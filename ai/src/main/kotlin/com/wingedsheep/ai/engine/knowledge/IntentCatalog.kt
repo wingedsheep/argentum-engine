@@ -4,6 +4,7 @@ import com.wingedsheep.ai.engine.castingCosts
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.legalactions.utils.CastPermissionUtils
+import com.wingedsheep.engine.mechanics.combat.CombatTaxes
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.ai.engine.castingCost
 import com.wingedsheep.engine.registry.CardRegistry
@@ -256,6 +257,25 @@ class IntentCatalog private constructor(private val registry: CardRegistry?) {
         definition.script.activatedAbilities.find { it.id == abilityId }?.let { return it }
         return definition.cardFaces.firstNotNullOfOrNull { face ->
             face.script.activatedAbilities.find { it.id == abilityId }
+        }
+    }
+
+    /**
+     * The activated ability [abilityId] of [permanentId] as it stands in [state]: printed on it, or
+     * handed to it by a static ability, its own included (Possessed Nomad's threshold ability).
+     */
+    fun activatedAbility(state: GameState, permanentId: EntityId, abilityId: AbilityId): ActivatedAbility? {
+        val name = state.getEntity(permanentId)?.get<CardComponent>()?.name ?: return null
+        return activatedAbility(name, abilityId)
+            ?: grants?.getStaticGrantedActivatedAbilities(permanentId, state)?.find { it.id == abilityId }
+    }
+
+    /** Whether [attacker] can be declared attacking each of [defenders] without paying anything. */
+    fun attacksUntaxed(state: GameState, attacker: EntityId, defenders: Collection<EntityId>): Boolean {
+        val registry = registry ?: return false
+        val predicates = predicates ?: return false
+        return defenders.all {
+            CombatTaxes.attackCosts(state, registry, mapOf(attacker to it), state.projectedState, predicates).isEmpty()
         }
     }
 

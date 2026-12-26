@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -560,30 +561,36 @@ data class SourceChosenModeIs(
  * effect on "a color was chosen", `CastChoiceMade(ChoiceSlot.KICKED)` is "this spell was kicked".
  *
  * @property slot Which cast-choice slot must hold a value.
+ * @property spell Read the named spell's cost declarations at resolution instead of the source's.
  */
 @SerialName("CastChoiceMade")
 @Serializable
-data class CastChoiceMade(val slot: com.wingedsheep.sdk.scripting.ChoiceSlot) : Condition {
+data class CastChoiceMade(
+    val slot: com.wingedsheep.sdk.scripting.ChoiceSlot,
+    val spell: EffectTarget.SingleEntity? = null
+) : Condition {
+    private val subject: String get() = if (spell == null) "this spell" else "that spell"
+
     // Flag-shaped slots record "this cost was paid / this thing was declared" rather than a chosen
     // value, so "if a bargained was chosen" would read as nonsense — phrase those the way the cards
     // do. Value slots keep the generic wording.
     override val description: String = when (slot) {
-        com.wingedsheep.sdk.scripting.ChoiceSlot.KICKED -> "if this spell was kicked"
+        com.wingedsheep.sdk.scripting.ChoiceSlot.KICKED -> "if $subject was kicked"
         // "Kicker [A] and/or [B]" (CR 702.33f) — the engine has no cost text here, so name the
         // kicker by its printed position; a card prints its own wording in `description`.
         com.wingedsheep.sdk.scripting.ChoiceSlot.FIRST_KICKER -> "if it was kicked with its first kicker"
         com.wingedsheep.sdk.scripting.ChoiceSlot.SECOND_KICKER -> "if it was kicked with its second kicker"
         com.wingedsheep.sdk.scripting.ChoiceSlot.BARGAINED -> "if it was bargained"
-        com.wingedsheep.sdk.scripting.ChoiceSlot.ENTWINED -> "if this spell was entwined"
+        com.wingedsheep.sdk.scripting.ChoiceSlot.ENTWINED -> "if $subject was entwined"
         com.wingedsheep.sdk.scripting.ChoiceSlot.EVIDENCE_COLLECTED -> "if evidence was collected"
-        com.wingedsheep.sdk.scripting.ChoiceSlot.ADDITIONAL_COST_PAID -> "if this spell's additional cost was paid"
+        com.wingedsheep.sdk.scripting.ChoiceSlot.ADDITIONAL_COST_PAID -> "if $subject's additional cost was paid"
         com.wingedsheep.sdk.scripting.ChoiceSlot.SNEAK -> "if its sneak cost was paid"
         com.wingedsheep.sdk.scripting.ChoiceSlot.WEB_SLUNG -> "if it was cast using web-slinging"
-        com.wingedsheep.sdk.scripting.ChoiceSlot.MAYHEM_CAST -> "if this spell's mayhem cost was paid"
+        com.wingedsheep.sdk.scripting.ChoiceSlot.MAYHEM_CAST -> "if $subject's mayhem cost was paid"
         com.wingedsheep.sdk.scripting.ChoiceSlot.WATERBEND_PAID -> "if its waterbend cost was paid"
         com.wingedsheep.sdk.scripting.ChoiceSlot.GIFT_PROMISED -> "if the gift was promised"
-        com.wingedsheep.sdk.scripting.ChoiceSlot.FORETOLD -> "if this spell was foretold"
-        com.wingedsheep.sdk.scripting.ChoiceSlot.MADNESS_CAST -> "if this spell's madness cost was paid"
+        com.wingedsheep.sdk.scripting.ChoiceSlot.FORETOLD -> "if $subject was foretold"
+        com.wingedsheep.sdk.scripting.ChoiceSlot.MADNESS_CAST -> "if $subject's madness cost was paid"
         com.wingedsheep.sdk.scripting.ChoiceSlot.SURGE_CAST -> "if its surge cost was paid"
         com.wingedsheep.sdk.scripting.ChoiceSlot.PROWL_CAST -> "if its prowl cost was paid"
         com.wingedsheep.sdk.scripting.ChoiceSlot.SELF_ZONE_COST_PAID -> "if it was cast this way"

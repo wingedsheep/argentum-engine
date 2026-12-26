@@ -1,5 +1,6 @@
 package com.wingedsheep.gameserver.config
 
+import com.wingedsheep.engine.limited.BoosterGenerator
 import com.wingedsheep.gameserver.coverage.SetCoverageService
 import com.wingedsheep.mtg.sets.definitions.emn.EldritchMoonSet
 import com.wingedsheep.mtg.sets.definitions.plc.PlanarChaosSet
@@ -25,6 +26,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlin.random.Random
 
 /**
  * Guards booster-pool construction for both all-reprint sets and mixed sets. Every distinct
@@ -35,7 +37,14 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
     val config = GameBeansConfig(GameProperties())
     val cardRegistry = config.cardRegistry()
     val setCoverageService = SetCoverageService()
-    val boosterGenerator = config.boosterGenerator(cardRegistry, setCoverageService)
+    val boosterSets = config.boosterGenerator(cardRegistry, setCoverageService).availableSets
+
+    // Seeded: the tests below compare measured rates with a tolerance, and there are enough of them that
+    // an unseeded run would now and then miss one by chance. Each test starts from the seed again, so
+    // adding one doesn't change what the others roll.
+    fun seededGenerator() = BoosterGenerator(boosterSets, Random(20020204))
+    var boosterGenerator = seededGenerator()
+    beforeTest { boosterGenerator = seededGenerator() }
 
     test("The Brothers' War draft pack is 10 commons, 3 uncommons and one rare or mythic from its booster pool") {
         val bro = boosterGenerator.availableSets["BRO"].shouldNotBeNull()
@@ -1084,6 +1093,32 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             }
         }
         boosterGenerator.getBasicLands("VIS").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+    }
+
+    test("Planeshift packs draw eleven commons, three uncommons and a rare from the whole set") {
+        // mtg.wtf/pack/pls: Foil variants replace a card of the same rarity. The pack always has 11/3/1 slots.
+        val pls = boosterGenerator.availableSets["PLS"].shouldNotBeNull()
+        pls.fullyImplemented shouldBe true
+        pls.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0)
+        val eligible = pls.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 55, Rarity.UNCOMMON to 44, Rarity.RARE to 44,
+        )
+        val eligibleNames = eligible.mapTo(hashSetOf()) { it.name }
+        repeat(500) {
+            val pack = boosterGenerator.generateBooster("PLS")
+            withClue("pack ${pack.map { it.name }}") {
+                pack.size shouldBe 15
+                pack.map { it.name }.toSet().size shouldBe 15
+                pack.all { it.name in eligibleNames } shouldBe true
+                pack.count { it.metadata.rarity == Rarity.COMMON } shouldBe 11
+                pack.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+                pack.count { it.metadata.rarity == Rarity.RARE } shouldBe 1
+            }
+        }
+        val basics = boosterGenerator.getBasicLands("PLS")
+        basics shouldBe boosterGenerator.getBasicLands("INV")
+        basics.keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
     }
 
     test("Apocalypse packs draw eleven commons, three uncommons and a rare from the whole set") {
@@ -3018,7 +3053,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             "MKM" to 13, "OTJ" to 13, "MH3" to 13, "BLB" to 13, "DSK" to 14, "FDN" to 14, "INR" to 13,
             "DFT" to 14, "TDM" to 14, "FIN" to 14, "EOE" to 13, "SPM" to 14, "TLA" to 14, "ECL" to 13,
             "TMT" to 14, "SOS" to 13, "MSH" to 14, "HOB" to 14, "ZNR" to 14, "STX" to 15,
-            "ICE" to 15, "HML" to 8, "ALL" to 12, "MIR" to 15, "APC" to 15, "MMQ" to 15, "PCY" to 15, "UDS" to 15, "NEM" to 15, "ULG" to 15, "USG" to 15, "EXO" to 15, "STH" to 15, "TMP" to 15, "WTH" to 15, "VIS" to 15, "JUD" to 15, "PLC" to 15, "FUT" to 15, "TSP" to 15, "CSP" to 15,
+            "ICE" to 15, "HML" to 8, "ALL" to 12, "MIR" to 15, "MMQ" to 15, "PCY" to 15, "UDS" to 15, "NEM" to 15, "ULG" to 15, "USG" to 15, "EXO" to 15, "STH" to 15, "TMP" to 15, "WTH" to 15, "VIS" to 15, "PLS" to 15, "APC" to 15, "JUD" to 15, "PLC" to 15, "FUT" to 15, "TSP" to 15, "CSP" to 15,
         )
         for ((code, size) in expected) {
             boosterGenerator.availableSets[code].shouldNotBeNull().fullyImplemented shouldBe true

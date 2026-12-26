@@ -608,6 +608,24 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Split cards', inPlay: 'Two spells on one card, like Fire // Ice, give you a choice of effect every time you draw them.' },
     ],
   },
+  PLS: {
+    tagline: 'How many times can you play the same Flametongue Kavu? A Horned Kavu can bring it back for another shot.',
+    setting: 'The Phyrexians bring the plane of Rath crashing into Dominaria, landing armies behind the Coalition’s lines.',
+    gameplay: 'The biggest creatures often ask you to return a smaller one to your hand. A cheap Familiar lets you start attacking early, while a Battlemage gives you a reason to welcome a longer game. Keep an eye on red and black mana across the table. Both Magma Burst and Terminate are commons.',
+    tips: [
+      'Start with two allied colours and look for a Lair that adds a third for your Charms and Battlemages.',
+      'Take enough cheap creatures to play before Silver Drake or Horned Kavu. A lone Drake or Kavu has to return itself.',
+      'Tap a basic land for mana before playing a Lair. Return the tapped land to your hand and spend the mana before the phase ends.',
+    ],
+    tryIf: 'three-colour decks and finding new uses for creatures you played early',
+    power: 3, speed: 3, complexity: 4,
+    themes: ['multicolor', 'flyers'],
+    mechanics: [
+      { name: 'Gating', inPlay: 'Return a creature of the right colour when a gating creature enters. Pick one whose ability you want to use again.' },
+      { name: 'Kicker', inPlay: 'Each Battlemage has two kicker costs in neighbouring colours. Pay either or both when you cast it.' },
+      { name: 'Domain', inPlay: 'Count the different basic land types you control. A Lair makes three colours of mana but adds nothing to that count.' },
+    ],
+  },
   JUD: {
     tagline: 'A seventh card in your graveyard can turn a pair of Bears into four. Casting a spell with flashback can cost you that bonus.',
     setting: 'On the continent of Otaria, Kamahl carries the Mirari into the Krosan Forest.',

@@ -131,6 +131,7 @@ object CardLinter {
         checkAttachedTriggerHost(card.name, fullTree, findings)
         checkProwessTrigger(card, findings)
         checkCascadeTrigger(card, findings)
+        checkCompositeAbilityGrants(card.name, fullTree, findings)
         checkManaAbilityClassification(card.name, fullTree, findings)
         return findings
     }
@@ -572,6 +573,46 @@ object CardLinter {
             )
         }
         card.backFace?.let { checkCascadeTrigger(it, findings) }
+    }
+
+    /** Serial names of the grants only read as a top-level static or inside a `GrantStaticAbility`. */
+    private val UNPROJECTED_GRANTS = setOf("GrantActivatedAbility", "GrantTriggeredAbility")
+
+    /**
+     * A `CompositeStaticAbility` is read through the layers, and the readers of activated and
+     * triggered grants don't look inside one. A bare grant there does nothing, which is how
+     * Goddric, Cloaked Reveler never offered his "{R}: Dragons you control get +1/+0".
+     */
+    private fun checkCompositeAbilityGrants(
+        cardName: String,
+        tree: JsonElement,
+        findings: MutableList<CardValidationError>
+    ) {
+        /** [part] without the conditions around it. */
+        fun gated(part: JsonElement): JsonObject? {
+            val node = part as? JsonObject ?: return null
+            return if (node.typeName() == "ConditionalStaticAbility") node["ability"]?.let(::gated) else node
+        }
+        when (tree) {
+            is JsonObject -> {
+                if (tree.typeName() == "CompositeStaticAbility") {
+                    val bare = (tree["abilities"] as? JsonArray).orEmpty()
+                        .mapNotNull { gated(it)?.typeName() }.filter { it in UNPROJECTED_GRANTS }
+                    for (grant in bare) findings.add(
+                        CardValidationError.UnreadAbilityGrantInComposite(
+                            cardName = cardName,
+                            message = "'$cardName' has a bare $grant inside a CompositeStaticAbility, " +
+                                "where nothing reads it, so the ability does nothing. Write an activated " +
+                                "ability as GrantStaticAbility(GrantActivatedAbility(ability, " +
+                                "GroupFilter.source()), group), and a triggered one as a static ability of its own."
+                        )
+                    )
+                }
+                tree.values.forEach { checkCompositeAbilityGrants(cardName, it, findings) }
+            }
+            is JsonArray -> tree.forEach { checkCompositeAbilityGrants(cardName, it, findings) }
+            else -> {}
+        }
     }
 
     /**
@@ -1256,7 +1297,8 @@ object CardLinter {
                     val slot = (element["slot"] as? JsonPrimitive)?.contentOrNull ?: it
                     slots.reads.add(slot to type.orEmpty())
                 }
-                if (type in slotFieldReaders) {
+                // A target spell declares its own costs, independently of the card examining it.
+                if (type in slotFieldReaders && !(type == "CastChoiceMade" && element["spell"] is JsonObject)) {
                     (element["slot"] as? JsonPrimitive)?.contentOrNull
                         ?.let { slots.reads.add(it to type.orEmpty()) }
                 }

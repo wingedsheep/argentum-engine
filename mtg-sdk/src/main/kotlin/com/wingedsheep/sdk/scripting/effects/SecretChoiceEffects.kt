@@ -38,6 +38,8 @@ sealed interface SecretChoice {
         val guessUnusedNumber: Boolean = false,
         /** Capture all tied high bidders so the controller can choose one after the reveal. */
         val storeHighestPlayers: String? = null,
+        /** Applies to every ranked chooser before any highest or lowest result, with X set to their number. */
+        val eachEffect: Effect? = null,
     ) : SecretChoice
 
     /**
@@ -101,6 +103,7 @@ data class SecretChoiceEffect(
         when (val spec = choice) {
             is SecretChoice.Number -> {
                 append("$players secretly choose a number. Then those numbers are revealed.")
+                spec.eachEffect?.let { append(" Each player ${it.description}.") }
                 spec.highestEffect?.let { append(" Each player with the highest number ${it.description}.") }
                 spec.lowestEffect?.let { append(" Each player with the lowest number ${it.description}.") }
                 spec.tiedEffect?.let { append(" If there is a tie, each tied player ${it.description}.") }
@@ -127,6 +130,7 @@ data class SecretChoiceEffect(
         choice = when (val spec = choice) {
             is SecretChoice.Number -> spec.copy(
                 maxValue = spec.maxValue.applyTextReplacement(replacer),
+                eachEffect = spec.eachEffect?.applyTextReplacement(replacer),
                 highestEffect = spec.highestEffect?.applyTextReplacement(replacer),
                 lowestEffect = spec.lowestEffect?.applyTextReplacement(replacer),
                 tiedEffect = spec.tiedEffect?.applyTextReplacement(replacer),

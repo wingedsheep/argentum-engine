@@ -603,7 +603,7 @@ object EffectWalker {
     /** The branches a secret number choice runs once for its controller, and what follows them. */
     private fun secretBranches(choice: SecretChoiceEffect): List<Effect> =
         (choice.choice as? SecretChoice.Number)?.let {
-            if (it.highestEffect != null || it.lowestEffect != null || it.tiedEffect != null) return emptyList()
+            if (it.eachEffect != null || it.highestEffect != null || it.lowestEffect != null || it.tiedEffect != null) return emptyList()
             listOfNotNull(it.matchedEffect, it.unmatchedEffect)
         }.orEmpty().let { branches -> if (branches.isEmpty()) branches else branches + listOfNotNull(choice.then) }
 

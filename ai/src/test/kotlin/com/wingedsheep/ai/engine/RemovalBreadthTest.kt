@@ -35,6 +35,7 @@ class RemovalBreadthTest : FunSpec({
     test("colour hosers and land destruction are narrow; real removal is not") {
         RemovalBreadth.isNarrow(card("Execute")) shouldBe true
         RemovalBreadth.isNarrow(card("Slay")) shouldBe true
+        RemovalBreadth.isNarrow(card("Terminate")) shouldBe false
         RemovalBreadth.isNarrow(card("Choking Sands")) shouldBe true
         RemovalBreadth.isNarrow(card("Murder")) shouldBe false
         RemovalBreadth.isNarrow(card("Doom Blade")) shouldBe false

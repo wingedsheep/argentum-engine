@@ -14,13 +14,14 @@ import com.wingedsheep.sdk.model.Rarity
  * {2}{G}{W}
  * Creature — Spider
  * 2/5
- * First strike; reach (This creature can block creatures with flying.)
+ * Reach (This creature can block creatures with flying.)
+ * First strike
  */
 val AncientSpider = card("Ancient Spider") {
     manaCost = "{2}{G}{W}"
     colorIdentity = "WG"
     typeLine = "Creature — Spider"
-    oracleText = "First strike; reach (This creature can block creatures with flying.)"
+    oracleText = "Reach (This creature can block creatures with flying.)\nFirst strike"
     power = 2
     toughness = 5
     keywords(Keyword.FIRST_STRIKE, Keyword.REACH)

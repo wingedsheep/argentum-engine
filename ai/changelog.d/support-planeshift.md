@@ -1,0 +1,1 @@
+- #5429 Bots consider target restrictions when rating removal. They recognize secret life bids and stay above the losing minimum when the lowest bidder is punished, discard after a permanent returns to hand, and random reveals from an opponent’s hand. They check which creatures can still fight before preventing combat damage from matching sources.

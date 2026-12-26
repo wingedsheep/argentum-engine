@@ -309,6 +309,11 @@ class Strategist(
      */
     private val tapToPingAtTheirEndStep: Boolean = false,
     /**
+     * [AiProfile.vigilantTapRemovalAttacksFirst] — passed straight through to [HoldPolicy], which
+     * hands it to [com.wingedsheep.ai.engine.knowledge.VigilantTapWindow].
+     */
+    private val vigilantTapRemovalAttacksFirst: Boolean = false,
+    /**
      * [AiProfile.borrowedCreaturesGoHome] — passed straight through to [HoldPolicy], which hands
      * it to [com.wingedsheep.ai.engine.knowledge.ExpiringGrantWindow].
      */
@@ -382,6 +387,7 @@ class Strategist(
         lifelinkWaitsForBlocks = lifelinkWaitsForBlocks,
         tapToGrowAtTheirEndStep = tapToGrowAtTheirEndStep,
         tapToPingAtTheirEndStep = tapToPingAtTheirEndStep,
+        vigilantTapRemovalAttacksFirst = vigilantTapRemovalAttacksFirst,
         borrowedCreaturesGoHome = borrowedCreaturesGoHome,
         castBansDenyTheirTurn = castBansDenyTheirTurn,
         forcedAttacksOnTheirTurn = forcedAttacksOnTheirTurn,

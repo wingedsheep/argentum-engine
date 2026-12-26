@@ -389,6 +389,16 @@ sealed interface CardValidationError {
         override val message: String
     ) : CardValidationError
 
+    /**
+     * A `GrantActivatedAbility` or `GrantTriggeredAbility` that is a direct part of a
+     * `CompositeStaticAbility`. No reader looks for one there, so the ability is never offered or
+     * never triggers.
+     */
+    data class UnreadAbilityGrantInComposite(
+        override val cardName: String,
+        override val message: String
+    ) : CardValidationError
+
     /** A face that lists `Keyword.CASCADE` without the "when you cast this spell" trigger that cascades. */
     data class CascadeWithoutTrigger(
         override val cardName: String,

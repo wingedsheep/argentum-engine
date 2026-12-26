@@ -113,6 +113,103 @@ class WhichCostWasPaidTest : RulesTest({
             }
             listOf(kicked("{1}"), kicked("{1}{B}", 0), kicked("{1}{R}", 1), kicked("{1}{B}{R}", 0, 1)) shouldBe listOf(0, 11, 101, 111)
         }
+        fact("a single kicker can require both mana and a discard, measured as the creature enters") {
+            val entrant = creature(1, 1, cost = "{1}") {
+                keywordAbility(KeywordAbility.kicker("{B}", Costs.additional.DiscardCards(filter = Filter.Creature)))
+                replacementEffect(EntersWithKeywords(listOf(Keyword.FLYING), condition = Conditions.WasKicked, selfOnly = true))
+                replacementEffect(EntersWithDynamicCounters(count = DynamicAmounts.conditional(
+                    Conditions.WasKicked, DynamicAmounts.discardedAsCostTotalManaValue(), Amount.Fixed(0)
+                )))
+            }
+            val plain = you.resolves(entrant)
+            (plain.counters() to (plain has Keyword.FLYING)) shouldBe (0 to false)
+
+            val card = you.holds(entrant)
+            val fuel = you.holds(creature(2, 2, cost = "{3}{G}"))
+            val kick = paying(ChoiceSlot.KICKED, costs = costs(discarding = listOf(fuel)))
+            illegal { you.casts(card, paying = "{1}{B}", with = paying(ChoiceSlot.KICKED)) }
+            illegal { you.casts(card, paying = "{1}", with = kick) }
+            you.casts(card, paying = "{1}{B}", with = kick)
+            fuel.inGraveyard shouldBe true
+            resolve()
+            (card.counters() to (card has Keyword.FLYING)) shouldBe (4 to true)
+
+            // CR 707.10: a copy of the kicked spell keeps the discard that paid for it.
+            val original = you.casts(entrant, paying = "{1}{B}",
+                with = paying(ChoiceSlot.KICKED, costs = costs(discarding = listOf(you.holds(creature(2, 2, cost = "{2}{G}"))))))
+            you.does(original) { Effects.CopyTargetSpell(it) }
+            you.tokens.map { it.counters() to (it has Keyword.FLYING) } shouldBe listOf(3 to true)
+        }
+        fact("a counterspell may target any spell and check the target's kicker at resolution") {
+            val creatureSpell = creature(1, 1) { keywordAbility(KeywordAbility.kicker("{1}")) }
+            val counter = instant {
+                val spell = target(TargetFilter.SpellOnStack)
+                effect = Effects.If(Conditions.CastChoiceMade(ChoiceSlot.KICKED, spell), Effects.CounterSpell())
+            }
+            val plain = you.casts(creatureSpell)
+            opponent.resolves(counter, plain)
+            plain.onBattlefield shouldBe true
+            val kicked = you.casts(creatureSpell, paying = "{1}", with = paying(ChoiceSlot.KICKED))
+            opponent.resolves(counter, kicked)
+            kicked.inGraveyard shouldBe true
+            val offspring = you.casts(creature(1, 1) { keywordAbility(KeywordAbility.offspring("{1}")) },
+                paying = "{1}", with = paying(ChoiceSlot.KICKED))
+            opponent.resolves(counter, offspring)
+            offspring.onBattlefield shouldBe true
+
+            val original = you.casts(creatureSpell, paying = "{1}", with = paying(ChoiceSlot.KICKED))
+            you.casts(targeting(TargetFilter.SpellOnStack) { Effects.CopyTargetSpell(it) }, original)
+            resolveTop()
+            opponent.resolves(counter, obj(state.stack.last()))
+            (you.tokens.size to original.onBattlefield) shouldBe (0 to true)
+        }
+        rule("702.33f", "a counterspell can ask which of its target's two kickers was paid") {
+            val spell = creature(1, 1) { for (cost in listOf("{B}", "{R}")) keywordAbility(KeywordAbility.kicker(cost)) }
+            val counter = instant {
+                val target = target(TargetFilter.SpellOnStack)
+                effect = Effects.If(Conditions.CastChoiceMade(ChoiceSlot.SECOND_KICKER, target), Effects.CounterSpell())
+            }
+            fun survives(paying: String, kicker: Int): Boolean {
+                val cast = you.casts(spell, paying = paying, with = { copy(declaredCostSlot = ChoiceSlot.KICKED, declaredCostIndices = setOf(kicker)) })
+                opponent.resolves(counter, cast)
+                return cast.onBattlefield
+            }
+            (survives("{B}", 0) to survives("{R}", 1)) shouldBe (true to false)
+        }
+        fact("a kicked spell requires a distinct second target and keeps the remaining legal target") {
+            val spell = instant(text = { keywordAbility(KeywordAbility.kicker(Costs.additional.SacrificePermanent(Filter.Land))) }) {
+                effect = Effects.ReturnToHand(target(TargetFilter.Creature))
+                val first = kickerTarget(TargetFilter.Creature)
+                val second = kickerTarget(TargetOther(TargetObject(filter = TargetFilter.Creature)))
+                kickerEffect = Effects.Sentences(Effects.ReturnToHand(first), Effects.ReturnToHand(second))
+            }
+            val land = you.controls(land())
+            val one = you.controls(bear)
+            val two = opponent.controls(bear)
+            val kick = paying(ChoiceSlot.KICKED, costs = costs(sacrificing = listOf(land)))
+            illegal { you.casts(spell, one, with = kick) }
+            illegal { you.casts(spell, one, one, with = kick) }
+            you.casts(spell, one, two, with = kick)
+            land.inGraveyard shouldBe true
+            opponent.does(one) { Effects.Destroy(it) }
+            resolve()
+            one.inGraveyard shouldBe true
+            two.zone shouldBe Zone.HAND
+        }
+        fact("a kicked spell can increase both the prevention pool and its target limit") {
+            val shield = instant(text = { keywordAbility(KeywordAbility.kicker("{1}")) }) {
+                target = AnyTarget(count = 1, minCount = 0, optional = true)
+                effect = Effects.PreventDamage(amount = Amount.Fixed(1), dividedAmongTargets = true)
+                kickerTarget = AnyTarget(count = 3, minCount = 0, optional = true)
+                kickerEffect = Effects.PreventDamage(amount = Amount.Fixed(3), dividedAmongTargets = true)
+            }
+            illegal { you.casts(shield, you, opponent) }
+            you.resolves(shield, you, opponent, paying = "{1}") {
+                copy(declaredCostSlot = ChoiceSlot.KICKED, damageDistribution = mapOf(you.id to 1, opponent.id to 2))
+            }
+            for (player in listOf(you, opponent)) you.resolves(damageSpell(3), player)
+            (you.life to opponent.life) shouldBe (18 to 19)
+        }
         fact("each of two, any number of times") {
             you.resolves(instant("{1}", text = {
                 for (cost in listOf("{R}", "{G}")) keywordAbility(KeywordAbility.OptionalAdditionalCost(

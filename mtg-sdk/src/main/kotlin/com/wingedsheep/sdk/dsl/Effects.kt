@@ -5332,11 +5332,12 @@ object Effects {
         additionalTargetRequirements: List<TargetRequirement> = emptyList(),
         fireOnPlayer: EffectTarget? = null,
         carry: List<CollectionSlot> = emptyList(),
-        stopCost: com.wingedsheep.sdk.scripting.effects.DelayedTriggerStopCost? = null
+        stopCost: com.wingedsheep.sdk.scripting.effects.DelayedTriggerStopCost? = null,
+        interveningIf: Condition? = null
     ): Effect = com.wingedsheep.sdk.scripting.effects.CreateDelayedTriggerEffect(
         step, effect, trigger, watchedTarget, watchedRecipient, expiry, fireOnce, repeatAtEachMatchingStep,
         timing, stepScope, targetRequirement, additionalTargetRequirements, fireOnPlayer,
-        carry.map { it.key }, stopCost
+        carry.map { it.key }, stopCost, interveningIf
     )
 
     /**
@@ -5462,10 +5463,11 @@ object Effects {
         then: Effect? = null,
         guessUnusedNumber: Boolean = false,
         storeHighestPlayers: CollectionSlot? = null,
+        eachEffect: Effect? = null,
     ): Effect = SecretChoice(
         com.wingedsheep.sdk.scripting.effects.SecretChoice.Number(
             minValue, maxValue, outcomeMinValue, highestEffect, lowestEffect, tiedEffect,
-            matchedEffect, unmatchedEffect, aboveLowestEffect, guessUnusedNumber, storeHighestPlayers?.key,
+            matchedEffect, unmatchedEffect, aboveLowestEffect, guessUnusedNumber, storeHighestPlayers?.key, eachEffect,
         ), participants, then,
     )
 

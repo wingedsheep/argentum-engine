@@ -482,7 +482,7 @@ internal object ExpiringGrantWindow {
                     ?: return false
             }
             if (payoff.kind == PayoffKind.SILENCE) {
-                return@none silenceCanStillPrevent(state, projected, playerId, payoff.target, sourceId, targets)
+                return@none silenceCanStillPrevent(state, projected, playerId, payoff, sourceId, targets, intents)
                     ?: return false
             }
             if (payoff.kind == PayoffKind.CONNECT) {
@@ -1707,11 +1707,12 @@ internal object ExpiringGrantWindow {
         state: GameState,
         projected: ProjectedState,
         playerId: EntityId,
-        target: EffectTarget?,
+        payoff: Payoff,
         sourceId: EntityId?,
         targets: List<ChosenTarget>,
+        intents: IntentCatalog,
     ): Boolean? {
-        val silenced = when (target) {
+        val silenced = when (payoff.target) {
             null -> state.getBattlefield().filter { id ->
                 val controller = projected.getController(id)
                 controller != null && controller != playerId
@@ -1720,7 +1721,12 @@ internal object ExpiringGrantWindow {
             else -> targets.mapNotNull { (it as? ChosenTarget.Permanent)?.entityId }.ifEmpty { return null }
         }
         if (silenced.any { it in state.getBattlefield() && projected.getController(it) == playerId }) return null
-        return silenced.any { opposingCanStillFight(state, projected, playerId, it) }
+        val filter = payoff.matching
+        val context = PredicateContext(controllerId = playerId)
+        return silenced.any { id ->
+            opposingCanStillFight(state, projected, playerId, id) &&
+                (filter == null || intents.predicates?.matches(state, projected, id, filter, context) != false)
+        }
     }
 
     /**
@@ -2051,7 +2057,7 @@ internal object ExpiringGrantWindow {
      * stack and prices what it prevents.
      */
     private fun shieldFacesTheStack(state: GameState, payoffs: List<Payoff>): Boolean =
-        state.stack.isNotEmpty() && payoffs.any { it.kind == PayoffKind.SHIELD || it.kind == PayoffKind.SILENCE }
+        state.stack.isNotEmpty() && payoffs.any { it.kind == PayoffKind.SHIELD || (it.kind == PayoffKind.SILENCE && it.matching == null) }
 
     /** The opponent-side debuffs [nothingCanSpend] reads under `readShrinks` alone, without the grants. */
     private val SHRINK_KINDS = setOf(
@@ -2096,7 +2102,7 @@ internal object ExpiringGrantWindow {
          * [canStillFight]'s `connects`.
          */
         val connects: Boolean = false,
-        /** For a [PayoffKind.CONNECT]: the creatures of ours whose combat damage fires the trigger. */
+        /** Creatures that can connect ([PayoffKind.CONNECT]) or whose damage is prevented ([PayoffKind.SILENCE]). */
         val matching: GameObjectFilter? = null,
         /**
          * For a [PayoffKind.STRIP] over a group: the group it strips — `IterationEntity` is its members.
@@ -2349,6 +2355,12 @@ internal object ExpiringGrantWindow {
                     CardIntentAnalyzer.drainsOpponentsOnOwnLifeGain(leaf.ability) ->
                     payoffs += Payoff(PayoffKind.LIFE_GAIN_DRAIN, null)
                 isIsolation(leaf) -> payoffs += Payoff(PayoffKind.ISOLATE, (leaf as PreventDamageEffect).target)
+                // Radiant Kavu stops combat damage from every matching source.
+                leaf is PreventDamageEffect && leaf.sourceFilter is PreventionSourceFilter.Matching &&
+                    leaf.scope == com.wingedsheep.sdk.scripting.effects.PreventionScope.CombatOnly &&
+                    leaf.direction == PreventionDirection.FromTarget && leaf.duration == Duration.EndOfTurn &&
+                    leaf.preventDamage && leaf.amount == null && leaf.onPrevented == null && leaf.recipientGroup == null ->
+                    payoffs += Payoff(PayoffKind.SILENCE, null, matching = (leaf.sourceFilter as PreventionSourceFilter.Matching).filter)
                 // A source chosen on resolution has no target to land on: null.
                 isSilence(leaf) -> payoffs += Payoff(
                     PayoffKind.SILENCE,

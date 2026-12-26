@@ -115,7 +115,7 @@ class StateProjector {
             com.wingedsheep.engine.mechanics.BestowCasts.effects(state)
 
         // Sort effects by layer and dependency
-        val sortedEffects = effectSorter.sortByLayerAndDependency(effects, state)
+        val sortedEffects = effectSorter.sortByLayerAndDependency(effects)
 
         // CR 613.6 group locking. A single multi-layer static ability lowers to several effects
         // that share a groupId (within one source permanent). Such an effect must affect the *same
@@ -131,19 +131,10 @@ class StateProjector {
             return lockedGroups.getOrPut(effect.sourceId to groupId) { resolved }
         }
 
-        // Earliest layer each group starts to apply. Per CR 613.6, a group that started applying
-        // before Layer 6 keeps applying its later-layer parts "even if the ability generating the
-        // effect is removed during this process" — used below to exempt such groups from the
-        // Layer-7 lose-all-abilities suppression.
-        val groupFirstLayer = HashMap<Pair<EntityId, String>, Layer>()
-        for (effect in sortedEffects) {
-            val groupId = effect.groupId ?: continue
-            val key = effect.sourceId to groupId
-            val existing = groupFirstLayer[key]
-            if (existing == null || effect.layer.ordinal < existing.ordinal) {
-                groupFirstLayer[key] = effect.layer
-            }
-        }
+        // Which groups started applying before Layer 6. Those keep applying their later parts "even
+        // if the ability generating the effect is removed during this process" (CR 613.6), so the
+        // lose-all-abilities suppressions of Layers 6 and 7 below exempt them.
+        val starts = EffectStarts(sortedEffects)
 
         // === Layer 2 (Control) ===
         // The controller gates are applied *inside* the loop rather than to the whole list first,
@@ -250,7 +241,7 @@ class StateProjector {
         // either layer, so the Layer 5-7 ones of a grant whose holders moved are re-derived here.
         // Its Layer 1-4 parts stay as collected: those layers have already applied.
         // Only boards where a grant's holders actually moved pay for the re-sort below.
-        val regrant = regrantMovedHolders(state, projectedValues, typeResolvedEffects, sortedEffects)
+        val regrant = regrantMovedHolders(state, projectedValues, typeResolvedEffects, sortedEffects, starts)
         val postTypeEffects: List<ContinuousEffect>
         val layer7Effects: List<ContinuousEffect>
         if (regrant == null) {
@@ -263,11 +254,8 @@ class StateProjector {
                 it.layer != Layer.TEXT && it.layer != Layer.TYPE
             val resolvedForm = java.util.IdentityHashMap<ContinuousEffect, ContinuousEffect>()
             sortedEffects.filter(::isPostType).zip(typeResolvedEffects).forEach { (raw, resolved) -> resolvedForm[raw] = resolved }
-            for (added in regrant.added) {
-                val groupId = added.groupId ?: continue
-                groupFirstLayer.merge(added.sourceId to groupId, added.layer) { a, b -> if (a.ordinal <= b.ordinal) a else b }
-            }
-            val resorted = effectSorter.sortByLayerAndDependency(sortedEffects.filterNot(regrant::drops) + regrant.added, state)
+            regrant.added.forEach(starts::add)
+            val resorted = effectSorter.sortByLayerAndDependency(sortedEffects.filterNot(regrant::drops) + regrant.added)
             postTypeEffects = resorted.filter(::isPostType).map { effect ->
                 resolvedForm[effect] ?: effect.copy(affectedEntities = lockAffected(effect, effect.affectedEntities))
             }
@@ -281,8 +269,9 @@ class StateProjector {
         val staticRemoveAllAbilitiesSources = sortedEffects
             .filter { it.modification is Modification.RemoveAllAbilities && it.fromStaticAbility }
             .mapTo(HashSet()) { it.sourceId }
-        // The latest lose-all-abilities effect on each object: an ability the object gained after
-        // it survives (CR 613.7a), see [ContinuousEffect.abilityGainedAt].
+        // The latest lose-all-abilities effect on each object: an ability the object gained no earlier
+        // survives it (CR 613.7a; "loses all abilities and has '…'" is one timestamp), see
+        // [ContinuousEffect.abilityGainedAt].
         val latestAbilityRemoval = HashMap<EntityId, Long>()
         for (effect in postTypeEffects) {
             if (effect.modification !is Modification.RemoveAllAbilities) continue
@@ -290,9 +279,9 @@ class StateProjector {
                 latestAbilityRemoval.merge(id, effect.timestamp, ::maxOf)
             }
         }
-        fun gainedAfterRemoval(effect: ContinuousEffect): Boolean =
+        fun survivesRemoval(effect: ContinuousEffect): Boolean =
             effect.abilityGainedAt != null &&
-                effect.abilityGainedAt > (latestAbilityRemoval[effect.sourceId] ?: Long.MIN_VALUE)
+                GrantDurationGate.survivesAbilityLoss(effect.abilityGainedAt, latestAbilityRemoval[effect.sourceId])
 
         // "Cards in graveyards lose all abilities" (Yixlid Jailer) marks its source while that source
         // still has the ability, so a Humility ends it whatever the timestamps (CR 613.8a: the effect
@@ -305,7 +294,7 @@ class StateProjector {
             val sourceLostIt = postTypeEffects.any { removal ->
                 removal.modification is Modification.RemoveAllAbilities &&
                     effect.sourceId in removal.affectedEntities &&
-                    (effect.abilityGainedAt ?: Long.MIN_VALUE) <= removal.timestamp &&
+                    !GrantDurationGate.survivesAbilityLoss(effect.abilityGainedAt, removal.timestamp) &&
                     effectApplicator.conditionsHold(removal, state, projectedValues)
             }
             if (!sourceLostIt) {
@@ -343,14 +332,12 @@ class StateProjector {
                 projectedValues[effect.sourceId]?.isFaceDown == true) continue
             // CR 613.6: a prohibition belonging to an effect begun in an earlier layer
             // keeps applying even when the source loses the ability during Layer 6.
-            val startedBeforeAbility = effect.groupId?.let { groupId ->
-                (groupFirstLayer[effect.sourceId to groupId]?.ordinal ?: Int.MAX_VALUE) < Layer.ABILITY.ordinal
-            } ?: false
+            val startedBeforeAbility = starts.startedBeforeAbility(effect)
             if (effect.layer == Layer.ABILITY && !startedBeforeAbility && fromStrippedGraveyardCard(effect)) continue
             // A Humility that lost its abilities to another effect first takes nobody's, and none of
             // its own other effects is exempt any more.
             if ((effect.modification as? Modification.RemoveAllAbilities)?.rulesTextOnly == false &&
-                effect.fromStaticAbility && !startedBeforeAbility && !gainedAfterRemoval(effect) &&
+                effect.fromStaticAbility && !startedBeforeAbility && !survivesRemoval(effect) &&
                 projectedValues[effect.sourceId]?.lostAllAbilities == true) {
                 staticRemoveAllAbilitiesSources -= effect.sourceId
                 continue
@@ -363,7 +350,7 @@ class StateProjector {
             if ((effect.modification.isAbilityGrant() ||
                     effect.modification.isKeywordProhibition()) && effect.fromStaticAbility &&
                 !startedBeforeAbility && effect.sourceId !in staticRemoveAllAbilitiesSources &&
-                !gainedAfterRemoval(effect) &&
+                !survivesRemoval(effect) &&
                 projectedValues[effect.sourceId]?.lostAllAbilities == true) continue
             // "Can't block" is a rules effect, not a characteristic: it applies once Layer 6 has
             // settled who still has which ability (CR 613.11), so a lose-all-abilities effect
@@ -435,9 +422,7 @@ class StateProjector {
             // process" (e.g. Bello's 4/4 set survives Bello losing all abilities). Only such
             // groups are exempt — a standalone P/T static (a lord anthem removed by Humility) has
             // no earlier-layer part and is still suppressed below.
-            val startedBeforeAbility = effect.groupId?.let { groupId ->
-                (groupFirstLayer[effect.sourceId to groupId]?.ordinal ?: Int.MAX_VALUE) < Layer.ABILITY.ordinal
-            } ?: false
+            val startedBeforeAbility = starts.startedBeforeAbility(effect)
 
             // Suppress effects from sources that lost all abilities (e.g., a lord under Humility),
             // but NOT from sources that are themselves the source of a RemoveAllAbilities effect,
@@ -452,7 +437,7 @@ class StateProjector {
             if (!startedBeforeAbility && fromStrippedGraveyardCard(effect)) return@mapNotNull null
             val sourceProjected = projectedValues[effect.sourceId]
             if (effect.fromStaticAbility && sourceProjected != null && sourceProjected.lostAllAbilities &&
-                effect.sourceId !in staticRemoveAllAbilitiesSources && !startedBeforeAbility && !gainedAfterRemoval(effect)) {
+                effect.sourceId !in staticRemoveAllAbilitiesSources && !startedBeforeAbility && !survivesRemoval(effect)) {
                 return@mapNotNull null
             }
 
@@ -522,7 +507,7 @@ class StateProjector {
         }
         for ((effect, startedBeforeAbility) in deferredRulesEffects) {
             if (effect.fromStaticAbility && !startedBeforeAbility &&
-                effect.sourceId !in staticRemoveAllAbilitiesSources && !gainedAfterRemoval(effect) &&
+                effect.sourceId !in staticRemoveAllAbilitiesSources && !survivesRemoval(effect) &&
                 projectedValues[effect.sourceId]?.lostAllAbilities == true) continue
             effectApplicator.applyEffect(withFinalSetResolved(effect), state, projectedValues)
         }
@@ -1097,7 +1082,8 @@ class StateProjector {
                     effects.add(collected)
                     val mod = effect.modification
                     if (mod is Modification.GrantStaticAbility && mod.holderEffects.isNotEmpty()) {
-                        addGrantedHolderEffects(state, projectedValues, collected, mod.holderEffects, effects)
+                        addGrantedHolderEffects(state, projectedValues, collected, mod.holderEffects, effects,
+                            grantStarted = EffectStarts.startsBeforeAbility(effect, ownEffects))
                     }
                 }
             }
@@ -1406,7 +1392,8 @@ class StateProjector {
      * effect as if the ability were printed on it: sourced from the holder (so the holder losing
      * its abilities stops it), filters resolved relative to the holder, and timestamped at the later
      * of the holder's and the granter's (CR 613.7a). [ContinuousEffect.grantedBy] stops it when the
-     * granter loses its abilities or the grant's own condition fails.
+     * granter loses its abilities or the grant's own condition fails. A grant that began before
+     * Layer 6 ([grantStarted]) outlasts that loss (CR 613.6), and so does what its holders generate.
      */
     private fun addGrantedHolderEffects(
         state: GameState,
@@ -1414,6 +1401,7 @@ class StateProjector {
         grant: ContinuousEffect,
         holderEffects: List<ContinuousEffectData>,
         out: MutableList<ContinuousEffect>,
+        grantStarted: Boolean,
         holders: Set<EntityId> = grant.affectedEntities,
         fromLayer: Layer = Layer.COPY
     ) {
@@ -1438,7 +1426,8 @@ class StateProjector {
                         abilityGainedAt = grant.timestamp,
                         grantedBy = grant.sourceId,
                         grantedThrough = grant.modification as? Modification.GrantStaticAbility,
-                        grantCondition = grant.sourceCondition
+                        grantCondition = grant.sourceCondition,
+                        grantStartedBeforeAbility = grantStarted
                     )
                 )
             }
@@ -1474,7 +1463,8 @@ class StateProjector {
         state: GameState,
         projectedValues: Map<EntityId, MutableProjectedValues>,
         grants: List<ContinuousEffect>,
-        collected: List<ContinuousEffect>
+        collected: List<ContinuousEffect>,
+        starts: EffectStarts
     ): HolderRegrant? {
         var retired: MutableList<Triple<EntityId, Modification.GrantStaticAbility, Set<EntityId>>>? = null
         val added = mutableListOf<ContinuousEffect>()
@@ -1502,7 +1492,7 @@ class StateProjector {
             }
             if (joined.isNotEmpty()) {
                 addGrantedHolderEffects(state, projectedValues, grant, mod.holderEffects, added,
-                    holders = joined, fromLayer = Layer.COLOR)
+                    grantStarted = starts.startedBeforeAbility(grant), holders = joined, fromLayer = Layer.COLOR)
             }
         }
         if (retired == null && added.isEmpty()) return null

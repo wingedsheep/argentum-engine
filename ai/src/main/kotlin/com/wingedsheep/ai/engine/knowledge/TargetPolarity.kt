@@ -271,6 +271,7 @@ import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.SecretChoiceEffect
 import com.wingedsheep.sdk.scripting.effects.MoveType
+import com.wingedsheep.sdk.scripting.effects.RevealCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.RevealHandEffect
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -851,6 +852,10 @@ object TargetPolarityAnalyzer {
             // "Target creature gains protection from each of the chosen colors" (Floating Shield): the
             // body repeats per color on the same targets, so each slot reads as the body does.
             if (space is IterationSpace.ChosenColorsOf || space is IterationSpace.ColorsOf) {
+                // Samite Elder uses our permanent only as a color reference.
+                if (space is IterationSpace.ColorsOf) {
+                    ownSideSlot(space.source, requirements)?.let { perSlot[it] += TargetPolarity.FLEXIBLE }
+                }
                 forRequirements((leaf as ForEachEffect).body, requirements, definitions, source).forEachIndexed { slot, reading ->
                     if (reading != TargetPolarity.UNKNOWN) perSlot[slot] += reading
                 }
@@ -2408,6 +2413,10 @@ object TargetPolarityAnalyzer {
             // "For each land target player controls in excess of the number you control, choose a land
             // that player controls, then the chosen permanents phase out" (Equipoise).
             if (leaf is PhaseOutEffect) return@mapNotNullTo slotOfHand[leaf.collectionName]
+            // Revealing even one random card from a targeted opponent's hand gives us information.
+            if (leaf is RevealCollectionEffect && !leaf.turnFaceUp &&
+                leaf.from !in graveyards && leaf.from !in libraries && leaf.from !in permanents
+            ) return@mapNotNullTo slotOfHand[leaf.from]?.takeIf { requirements[it] is TargetOpponent }
             // "Target opponent blights 2" (Champion of the Weird): a -1/-1 counter on a creature
             // that player controls is theirs to lose, as a sacrifice from among them would be.
             if (leaf is AddCountersToCollectionEffect) {

@@ -1045,6 +1045,19 @@ class ConditionEvaluator(
         condition: CastChoiceMade,
         ctx: ConditionEvaluationContext,
     ): Boolean {
+        condition.spell?.let { reference ->
+            val context = (ctx as? Resolution)?.effectContext ?: return false
+            val id = TargetResolutionUtils.resolveEntity(reference, context, state) ?: return false
+            val entity = state.getEntity(id) ?: return false
+            val spell = entity.get<SpellOnStackComponent>() ?: return false
+            // Printed offspring uses KICKED for its own rider, but it isn't a kicker ability.
+            if (condition.slot == ChoiceSlot.KICKED) {
+                return spell.declaredCostSlot == ChoiceSlot.KICKED && entity.get<CardComponent>()?.hasKicker == true
+            }
+            return spell.declaredCostSlot == condition.slot ||
+                condition.slot in spell.additionalCostChoices ||
+                ALTERNATIVE_COST_SLOTS[condition.slot]?.let { it == spell.alternativeCost } == true
+        }
         // Generic "was this choice made" guard over the durable cast-choices bag; works at
         // both resolution and projection. An optional-additional-cost declaration
         // (kicker/bargain) also answers from the context, so a still-on-the-stack spell's
