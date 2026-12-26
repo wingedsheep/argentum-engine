@@ -69,6 +69,19 @@ class ObjectReferenceTest : RulesTest({
                 bear.zone shouldBe Zone.EXILE
             }
         }
+        rule("400.7", "the enchanted creature, gathered into a collection, isn't its card come back as a new object") {
+            val bear = you.controls(creature(1, 1))
+            val aura = you.resolves(aura {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.Pipeline { toHand(gather(CardSource.Entity(EffectTarget.EnchantedCreature))) } then gainLife()
+                }
+            }, bear)
+            you.activates(aura)
+            you.does(bear) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }
+            resolve()
+            listOf(bear.zone, aura.zone, you.life) shouldBe listOf(Zone.BATTLEFIELD, Zone.GRAVEYARD, 21)
+        }
         fact("the permanent an Equipment was just attached to") {
             val bear = you.controls(creature(1, 1))
             val blade = you.controls(equipment {

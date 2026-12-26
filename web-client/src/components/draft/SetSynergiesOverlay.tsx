@@ -1075,6 +1075,72 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  UDS: {
+    setCode: 'UDS',
+    setName: "Urza's Destiny",
+    archetypes: [
+      {
+        name: 'Enchanted Fliers',
+        colors: ['W', 'U'],
+        keyCard: 'Fledgling Osprey',
+        description: 'Put Capashen Standard on Fledgling Osprey to send it over blockers. Cash in the Aura for a card if the creature is about to die.',
+      },
+      {
+        name: 'Evasive Saboteurs',
+        colors: ['U', 'B'],
+        keyCard: 'Sigil of Sleep',
+        description: 'Enchant Metathran Soldier with Sigil of Sleep to bounce a blocker. Replay Ravenous Rats with Rescue to attack the hand as well.',
+      },
+      {
+        name: 'Sacrifice Outlets',
+        colors: ['B', 'R'],
+        keyCard: 'Attrition',
+        description: 'Feed Goblin Marshal tokens to Attrition. Sacrifice the Marshal before its echo payment to get two more Goblins.',
+      },
+      {
+        name: 'Trample and Burn',
+        colors: ['R', 'G'],
+        keyCard: 'Scent of Cinder',
+        description: 'Clear a blocker with Scent of Cinder before casting more red creatures. Attack with Goliath Beetle and use Ivy Seer to push damage through.',
+      },
+      {
+        name: 'Growing Auras',
+        colors: ['G', 'W'],
+        keyCard: 'Yavimaya Enchantress',
+        description: 'Grow Yavimaya Enchantress with Momentum. Leave mana to sacrifice Capashen Standard if its host faces removal.',
+      },
+      {
+        name: 'Death Triggers',
+        colors: ['W', 'B'],
+        keyCard: 'Chime of Night',
+        description: 'Enchant a disposable creature with Chime of Night, then sacrifice it to Attrition to destroy two nonblack creatures.',
+      },
+      {
+        name: 'Tap and Attack',
+        colors: ['U', 'R'],
+        keyCard: 'Opposition',
+        description: 'Use Goblin Marshal tokens to tap blockers with Opposition. Leave a blue card in hand for Brine Seer.',
+      },
+      {
+        name: 'Graveyard Value',
+        colors: ['B', 'G'],
+        keyCard: 'Yavimaya Elder',
+        description: 'Sacrifice Yavimaya Elder for cards and lands. Apprentice Necromancer can bring it back for another trip to the graveyard.',
+      },
+      {
+        name: 'Goblin Assault',
+        colors: ['R', 'W'],
+        keyCard: 'Trumpet Blast',
+        description: 'Build a board with Goblin Marshal. After blocks, cast Trumpet Blast to turn small attackers into serious threats.',
+      },
+      {
+        name: 'Card Advantage',
+        colors: ['G', 'U'],
+        keyCard: 'Thieving Magpie',
+        description: 'Draw extra cards with Thieving Magpie. Use Ivy Seer to turn the green cards you keep into combat tricks.',
+      },
+    ],
+  },
   FUT: {
     setCode: 'FUT',
     setName: 'Future Sight',

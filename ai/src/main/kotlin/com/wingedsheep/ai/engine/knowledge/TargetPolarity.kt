@@ -854,6 +854,14 @@ object TargetPolarityAnalyzer {
                 // the player slot's call — our own to recycle what we want to draw again, or theirs
                 // to take back what their recursion wants. Either way, so the board decides; and
                 // the player named is the same choice.
+                // A group exiled from a graveyard (Rapid Decay) denies those cards to their owner.
+                val move = leaf.body as? MoveToZoneEffect
+                if (iterated >= 0 && move?.target == EffectTarget.IterationEntity &&
+                    move.fromZone == Zone.GRAVEYARD && move.destination == Zone.EXILE
+                ) {
+                    perSlot[iterated] += TargetPolarity.HARMFUL
+                    continue
+                }
                 val recycled = iterated.takeIf { it >= 0 }?.let { recycledGraveyardOfTargetPlayer(leaf.body, requirements, it) }
                 if (recycled != null) {
                     perSlot[iterated] += TargetPolarity.FLEXIBLE
@@ -1287,6 +1295,7 @@ object TargetPolarityAnalyzer {
         // Graveyard cards a pipeline lets us cast (Zul Ashur, Torrential Gearhulk): recursion by way of the stack.
         recursions += castGraveyardSlots(effect, requirements)
         for (slot in ownerRecastSlots(effect, requirements)) perSlot[slot] += TargetPolarity.FLEXIBLE
+        if (ownersPutTargetsOnTop(effect)) for (slot in permanentSlots(requirements)) perSlot[slot] += TargetPolarity.HARMFUL
         // "Exile up to two target creatures you control, then return those cards to the battlefield"
         // (Illusionist's Stratagem) as a pipeline: the blink [EffectWalker.blinkMoves] reads in its
         // single-move spelling — a save and an ETB re-buy on ours, either way on anyone's.
@@ -2987,6 +2996,20 @@ object TargetPolarityAnalyzer {
         return permanentSlots(requirements)
     }
 
+    /** Each owner orders their own targets on top (Plow Under). All targets leave play. */
+    internal fun ownersPutTargetsOnTop(effect: Effect): Boolean {
+        val steps = (effect as? CompositeEffect)?.effects ?: return false
+        val chosen = steps.firstOrNull() as? GatherCardsEffect ?: return false
+        if (chosen.source != CardSource.ChosenTargets) return false
+        val loop = steps.getOrNull(1) as? ForEachEffect ?: return false
+        if ((loop.space as? IterationSpace.Players)?.players != Player.ActivePlayerFirst) return false
+        val body = (loop.body as? CompositeEffect)?.effects ?: return false
+        val own = body.firstOrNull() as? FilterCollectionEffect ?: return false
+        val move = body.getOrNull(1) as? MoveCollectionEffect ?: return false
+        return own.from == chosen.storeAs && own.filter == GameObjectFilter.Any.ownedByYou() &&
+            move.from == own.storeMatching && move.destination == CardDestination.ToZone(Zone.LIBRARY, Player.You, ZonePlacement.Top)
+    }
+
     /**
      * Whether [effect] is a pipeline blink: it exiles its own chosen targets and, in the same
      * resolution, moves them — the exiled collection, or the source's linked-exile pile it filled —
@@ -4631,6 +4654,10 @@ object TargetPolarityAnalyzer {
         ) {
             for (ability in card.script.triggeredAbilities) readings += hostDeathPayoffReadings(ability)
         }
+        // An activation returning both Aura and host can save ours or bounce theirs.
+        if (card.script.auraTarget != null && card.script.activatedAbilities.any { returnsAuraAndHost(it.effect) }) {
+            readings += TargetPolarity.FLEXIBLE
+        }
         for (ability in card.script.triggeredAbilities) readings += hostDeathReturnReadings(ability)
         if (payPrices) readings += prices
         return readings
@@ -5553,9 +5580,18 @@ object TargetPolarityAnalyzer {
      * host's controller (Creature Bond) or moves the Aura (Angelic Destiny) isn't this shape.
      */
     private fun hostDeathPayoffReadings(ability: TriggeredAbility): List<TargetPolarity> {
-        if (ability.binding != TriggerBinding.ATTACHED) return emptyList()
         val dies = ability.trigger as? EventPattern.ZoneChangeEvent ?: return emptyList()
         if (dies.from != Zone.BATTLEFIELD || dies.to != Zone.GRAVEYARD) return emptyList()
+        // Putting the Aura on our own sacrifice fodder lets us time a separate targeted payoff,
+        // whether the trigger watches the Aura itself or the creature dying under it.
+        if (ability.binding in setOf(TriggerBinding.SELF, TriggerBinding.ATTACHED) && ability.targetRequirement != null &&
+            EffectWalker.payoffLeaves(ability.effect).any {
+                (it is MoveToZoneEffect && it.byDestruction && it.target.isSlot()) ||
+                    (it is DealDamageEffect && it.target.isSlot()) ||
+                    (it is MoveCollectionEffect && it.moveType == MoveType.Discard)
+            }
+        ) return listOf(TargetPolarity.BENEFICIAL)
+        if (ability.binding != TriggerBinding.ATTACHED) return emptyList()
         // Drawing three and discarding one of them still rewards the Aura's controller.
         val leaves = EffectWalker.payoffLeaves(ability.effect)
         val drawsAndDiscards = leaves.filterIsInstance<DrawCardsEffect>().any {
@@ -5563,6 +5599,18 @@ object TargetPolarityAnalyzer {
         } && leaves.filterIsInstance<MoveCollectionEffect>().singleOrNull()?.moveType == MoveType.Discard
         if (!drawsAndDiscards && !servesController(ability.effect) && !servesDeadHostController(ability.effect)) return emptyList()
         return listOf(TargetPolarity.BENEFICIAL)
+    }
+
+    private fun returnsAuraAndHost(effect: Effect): Boolean {
+        val steps = (effect as? CompositeEffect)?.effects ?: return false
+        val host = steps.firstOrNull() as? GatherCardsEffect ?: return false
+        if (host.source != CardSource.Entity(EffectTarget.EnchantedCreature)) return false
+        val gather = steps.getOrNull(1) as? GatherCardsEffect ?: return false
+        val filter = (gather.source as? CardSource.BattlefieldMatching)?.group?.baseFilter ?: return false
+        val move = steps.getOrNull(2) as? MoveCollectionEffect ?: return false
+        val both = GameObjectFilter.Any.sourceItself() or
+            GameObjectFilter.Any.withStatePredicate(StatePredicate.IsEntity(EffectTarget.PipelineTarget(host.storeAs)))
+        return filter == both && move.from == gather.storeAs && move.destination == CardDestination.ToZone(Zone.HAND)
     }
 
     /**
@@ -5576,6 +5624,11 @@ object TargetPolarityAnalyzer {
         EffectWalker.payoffLeaves(effect).let { leaves ->
             leaves.isNotEmpty() && leaves.all { leaf ->
                 when (leaf) {
+                    is ForEachEffect -> (leaf.space as? IterationSpace.Players)?.players == Player.TriggeringPlayer &&
+                        EffectWalker.payoffLeaves(leaf.body).any { step ->
+                            val zone = (step as? GatherCardsEffect)?.source as? CardSource.FromZone
+                            step is GatherCardsEffect && step.search && zone?.zone == Zone.LIBRARY && zone.player == Player.You
+                        }
                     is DrawCardsEffect -> leaf.target == EffectTarget.ControllerOfTriggeringEntity
                     is GainLifeEffect -> leaf.target == EffectTarget.ControllerOfTriggeringEntity
                     else -> false
