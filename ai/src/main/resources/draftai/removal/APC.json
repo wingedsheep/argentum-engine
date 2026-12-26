@@ -1,0 +1,177 @@
+{
+  "Aether Mutation": [
+    "removal",
+    "creature-removal"
+  ],
+  "Bloodfire Colossus": [
+    "removal",
+    "creature-removal"
+  ],
+  "Bloodfire Dwarf": [
+    "removal",
+    "creature-removal"
+  ],
+  "Bloodfire Infusion": [
+    "removal",
+    "creature-removal"
+  ],
+  "Bloodfire Kavu": [
+    "removal",
+    "creature-removal"
+  ],
+  "Captain's Maneuver": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Coastal Drake": [
+    "removal",
+    "creature-removal"
+  ],
+  "Consume Strength": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dead Ringers": [
+    "removal",
+    "creature-removal"
+  ],
+  "Death Grasp": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Death Mutation": [
+    "removal",
+    "creature-removal"
+  ],
+  "Desolation Angel": [
+    "removal"
+  ],
+  "Desolation Giant": [
+    "removal",
+    "creature-removal"
+  ],
+  "Diversionary Tactics": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dwarven Landslide": [
+    "removal"
+  ],
+  "Fire // Ice": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Foul Presence": [
+    "removal",
+    "creature-removal"
+  ],
+  "Gerrard Capashen": [
+    "removal",
+    "creature-removal"
+  ],
+  "Goblin Legionnaire": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Illuminate": [
+    "removal",
+    "creature-removal"
+  ],
+  "Illusion // Reality": [
+    "removal"
+  ],
+  "Jilt": [
+    "removal",
+    "creature-removal"
+  ],
+  "Last Stand": [
+    "removal",
+    "creature-removal"
+  ],
+  "Legacy Weapon": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Manacles of Decay": [
+    "removal",
+    "creature-removal"
+  ],
+  "Minotaur Illusionist": [
+    "removal",
+    "creature-removal"
+  ],
+  "Night // Day": [
+    "removal",
+    "creature-removal"
+  ],
+  "Order // Chaos": [
+    "removal",
+    "creature-removal"
+  ],
+  "Orim's Thunder": [
+    "removal",
+    "creature-removal"
+  ],
+  "Pernicious Deed": [
+    "removal",
+    "creature-removal"
+  ],
+  "Planar Despair": [
+    "removal",
+    "creature-removal"
+  ],
+  "Powerstone Minefield": [
+    "removal",
+    "creature-removal"
+  ],
+  "Prophetic Bolt": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Quagmire Druid": [
+    "removal"
+  ],
+  "Raka Sanctuary": [
+    "removal",
+    "creature-removal"
+  ],
+  "Razorfin Hunter": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Savage Gorilla": [
+    "removal",
+    "creature-removal"
+  ],
+  "Smash": [
+    "removal"
+  ],
+  "Suffocating Blast": [
+    "removal",
+    "creature-removal"
+  ],
+  "Temporal Spring": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Tranquil Path": [
+    "removal"
+  ],
+  "Vindicate": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Yavimaya's Embrace": [
+    "removal",
+    "creature-removal"
+  ]
+}

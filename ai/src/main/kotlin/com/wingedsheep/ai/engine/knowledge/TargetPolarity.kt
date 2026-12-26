@@ -123,6 +123,7 @@ import com.wingedsheep.sdk.scripting.effects.FlipCoinEffect
 import com.wingedsheep.sdk.scripting.effects.GainLifeEffect
 import com.wingedsheep.sdk.scripting.effects.LookAtTargetHandEffect
 import com.wingedsheep.sdk.scripting.effects.LoseAllCreatureTypesEffect
+import com.wingedsheep.sdk.scripting.effects.BecomeCreatureTypeEffect
 import com.wingedsheep.sdk.scripting.effects.SetCreatureSubtypesEffect
 import com.wingedsheep.sdk.scripting.effects.SetLandTypeEffect
 import com.wingedsheep.sdk.scripting.effects.AddColorEffect
@@ -3651,6 +3652,8 @@ object TargetPolarityAnalyzer {
             // loss is the curse it reads as.
             is LoseAllCreatureTypesEffect -> leaf.target to TargetPolarity.HARMFUL
                 .takeIf { it != TargetPolarity.UNKNOWN }
+            // Choosing the type can enable our tribal bonus or break theirs.
+            is BecomeCreatureTypeEffect -> leaf.target to TargetPolarity.FLEXIBLE
             // "Target creature becomes a Coward" / "becomes a Warrior" on a card whose own "Cowards
             // can't block Warriors" names the type: the blocker type takes the creature's blocks
             // away, the protected type makes it evade them — see [TypeEvasion]. A type change the
