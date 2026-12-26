@@ -1370,11 +1370,16 @@ data class FlipCoinsEffect(
 @Serializable
 data class FlipCoinsUntilLossEffect(
     val storeWinsAs: String = "wins",
-    val mayStop: Boolean = true
+    val mayStop: Boolean = true,
+    /** Limit evaluated before the first flip. Zero publishes no wins without flipping. */
+    val maxFlips: DynamicAmount? = null
 ) : Effect {
-    override val description: String =
-        if (mayStop) "Flip a coin until you lose a flip or choose to stop flipping"
-        else "Flip a coin until you lose a flip"
+    override val description: String = buildString {
+        append("Flip a coin ")
+        if (maxFlips != null) append("${maxFlips.description} times or ")
+        append("until you lose a flip")
+        if (mayStop) append(" or choose to stop flipping")
+    }
 }
 
 // =============================================================================
