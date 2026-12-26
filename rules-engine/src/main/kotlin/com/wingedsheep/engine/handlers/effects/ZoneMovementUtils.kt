@@ -811,7 +811,13 @@ object ZoneMovementUtils {
          * destruction for "destroyed this turn by a spell or ability an opponent controlled" (see
          * [ZoneEntryOptions.destroyedBy]). Null when no spell or ability is behind it.
          */
-        destroyedBy: EntityId? = null
+        destroyedBy: EntityId? = null,
+        /**
+         * The state that decides whether it is indestructible and which other permanents replace its
+         * destruction — for one of a simultaneous batch of destructions, the state before the batch
+         * began: a lord destroyed with it still protects it.
+         */
+        lookupState: GameState = state
     ): EffectResult {
         val container = state.getEntity(entityId)
             ?: return EffectResult.error(state, "Entity not found: $entityId")
@@ -825,7 +831,7 @@ object ZoneMovementUtils {
         }
 
         // Check for indestructible - indestructible permanents can't be destroyed
-        if (state.projectedState.hasKeyword(entityId, Keyword.INDESTRUCTIBLE)) {
+        if (lookupState.projectedState.hasKeyword(entityId, Keyword.INDESTRUCTIBLE)) {
             return EffectResult.success(state)
         }
 
@@ -846,7 +852,7 @@ object ZoneMovementUtils {
 
         // Check for regeneration shields
         if (canRegenerate) {
-            applyRegeneration(state, entityId, zones.predicateEvaluator)?.let { return it }
+            applyRegeneration(state, entityId, zones.predicateEvaluator, lookupState)?.let { return it }
         }
 
         // Check for remove-damage destruction shields (Pyramids). Independent of
@@ -859,12 +865,12 @@ object ZoneMovementUtils {
 
         // Umbra armor (CR 702.89a) — like Pyramids, not regeneration, so `canRegenerate` doesn't
         // gate it. The Aura it spends is destroyed by this same destruction, hence the flag passes on.
-        findUmbraArmorAura(state, entityId)?.let { auraId ->
-            return applyUmbraArmor(zones, state, entityId, auraId, canRegenerate)
+        findUmbraArmorAura(state, entityId, lookupState)?.let { auraId ->
+            return applyUmbraArmor(zones, state, entityId, auraId, canRegenerate, lookupState)
         }
 
         // A printed "if <it> would be destroyed, instead …" (Crackling Emergence).
-        findDestructionReplacement(state, entityId, zones.predicateEvaluator)?.let { found ->
+        findDestructionReplacement(lookupState, entityId, zones.predicateEvaluator)?.let { found ->
             return EffectResult.success(applyDestructionReplacement(state, entityId, found))
         }
 
@@ -872,7 +878,10 @@ object ZoneMovementUtils {
         val exiledState = consumeExileOnDeath(state, entityId)
         val result = zones.moveToZone(
             exiledState ?: state, entityId, if (exiledState != null) Zone.EXILE else Zone.GRAVEYARD,
-            ZoneEntryOptions(lookBackGrants = lookBackGrants, destroyedBy = destroyedBy)
+            ZoneEntryOptions(
+                lookBackGrants = lookBackGrants, destroyedBy = destroyedBy,
+                entryCounterReplacementState = lookupState.takeIf { it !== state }
+            )
         )
         return EffectResult.success(result.state, result.events)
     }
@@ -2080,20 +2089,24 @@ object ZoneMovementUtils {
      * [auraId] instead. Not regeneration — the permanent is neither tapped nor removed from combat.
      * The Aura's own destruction is an ordinary one (indestructible, shields and redirects all apply);
      * if it already left the battlefield in the same simultaneous batch, only the heal remains.
+     *
+     * @param lookupState as for [destroyPermanent], for the Aura's own destruction.
      */
     fun applyUmbraArmor(
         zones: ZoneTransitionService,
         state: GameState,
         entityId: EntityId,
         auraId: EntityId,
-        canRegenerate: Boolean = true
+        canRegenerate: Boolean = true,
+        lookupState: GameState = state
     ): EffectResult {
         val healed = DamageUtils.healMarkedDamage(state, entityId)
         if (auraId !in healed.getBattlefield()) return EffectResult.success(healed)
         // The Aura is destroyed by its own umbra armor ability, so its controller is the destroyer.
         return destroyPermanent(
             zones, healed, auraId, canRegenerate,
-            destroyedBy = healed.projectedState.getController(auraId)
+            destroyedBy = lookupState.projectedState.getController(auraId),
+            lookupState = lookupState
         )
     }
 
