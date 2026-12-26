@@ -189,6 +189,7 @@ internal class PermanentEntry(
                     )
                 }
                 val shieldedAgainst = when (change) {
+                    is SerializableModification.PreventAllDamageDealtBy -> spellId.takeIf { it in floating.effect.affectedEntities }
                     is SerializableModification.PreventNextDamageInstanceFromSource -> change.damageSourceId
                     is SerializableModification.PreventAllDamageFromSource -> change.damageSourceId
                     is SerializableModification.PreventNextDamage -> change.onlyFromSource

@@ -178,6 +178,58 @@ class DamageShieldTest : RulesTest({
         }
     }
 
+    section("Preventing all damage from a targeted spell") {
+        val shield = targeting(TargetFilter.SpellOnStack) {
+            Effects.PreventDamage(it, direction = PreventionDirection.FromTarget, gainLifeFromPrevented = true)
+        }
+
+        fact("life is gained for each amount prevented, regardless of recipient") {
+            val wall = you.controls(creature(0, 4))
+            val blast = opponent.casts(instant {
+                val creature = target(TargetFilter.Creature)
+                val player = target(Targets.Player)
+                effect = Effects.DealDamage(3, creature) then Effects.DealDamage(2, player)
+            }, wall, you)
+            you.resolves(shield, blast)
+            (wall.damage to you.life) shouldBe (0 to 25)
+            opponent.resolves(damageSpell(1), you)
+            you.life shouldBe 24
+        }
+
+        fact("damage that cannot be prevented gains no life") {
+            opponent.does(Effects.DamageCantBePreventedThisTurn())
+            val blast = opponent.casts(damageSpell(3), you)
+            you.resolves(shield, blast)
+            you.life shouldBe 17
+        }
+
+        rule("400.7c", "the shield follows the permanent spell even for damage from its sacrificed permanent") {
+            val source = you.casts(artifact {
+                activatedAbility {
+                    cost = Costs.Free
+                    val player = target(Targets.Player)
+                    effect = Effects.DealDamage(1, player)
+                }
+                activatedAbility {
+                    cost = Costs.SacrificeSelf
+                    val player = target(Targets.Player)
+                    effect = Effects.DealDamage(2, player)
+                }
+            })
+            opponent.resolves(shield, source)
+            you.activates(source, opponent)
+            resolve()
+            opponent.life shouldBe 21
+            you.activates(source, opponent, index = 1)
+            resolve()
+            opponent.life shouldBe 23
+            you.does(source) { Effects.Move(it, Zone.BATTLEFIELD) }
+            you.activates(source, opponent)
+            resolve()
+            opponent.life shouldBe 22
+        }
+    }
+
     section("A source of your choice") {
         val shooter = creature(1, 1, cost = "{1}") { activatedAbility { cost = Costs.Free; val t = target(Targets.Any); effect = Effects.DealDamage(1, t) } }
         rule("609.7a", "a permanent spell, and then the permanent it becomes") {

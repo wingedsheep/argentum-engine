@@ -217,7 +217,8 @@ data class PreventDamageEffect(
      * the shield *actually* prevented, never a precomputed total, so damage some other effect
      * prevented or replaced first gains nothing.
      *
-     * Honoured by the source-side group shield — [PreventionSourceFilter.Matching] with
+     * Honoured by a targeted source shield ("prevent all damage target spell would deal this
+     * turn", Hallow), by the source-side group shield — [PreventionSourceFilter.Matching] with
      * [PreventionDirection.FromTarget] and no [recipientGroup] ("prevent all damage that would be
      * dealt by creatures this turn") — and by the [amount] shield on a single [target] with
      * [PreventionSourceFilter.AnySource] ("prevent the next 3 damage that would be dealt to any

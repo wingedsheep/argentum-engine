@@ -283,6 +283,23 @@ class LayersTest : RulesTest({
     }
 
     section("Dependency") {
+        rule("613.8a", "animation of noncreature artifacts waits for artifact type removal") {
+            val equipment = you.controls(permanent("Artifact — Equipment", cost = "{2}"))
+            val artifacts = Group(Filter.Artifact.notCreature())
+            you.controls(static(CompositeStaticAbility(listOf(
+                GrantCardType("CREATURE", artifacts),
+                SetBasePowerToughnessStatic(2, 2, artifacts)
+            ))))
+            equipment.types shouldBe setOf("ARTIFACT", "Equipment", "CREATURE")
+            you.does(equipment) {
+                Effects.ChangeColor(it, setOf(Color.BLUE)) then
+                    Effects.GrantStaticAbility(RemoveCardType("ARTIFACT"), it, gainsAbility = false)
+            }
+            equipment.types shouldBe emptySet<String>()
+            equipment.colors shouldBe setOf("BLUE")
+            advanceToNextTurn()
+            equipment.types shouldBe setOf("ARTIFACT", "Equipment", "CREATURE")
+        }
         rule("613.8b", "within one layer too, before timestamps are asked") {
             val swamp = you.controls(land("Basic Land — Swamp", name = "Swamp"))
             you.controls(static(SetLandTypesForGroup(Group(Filter.Land.withSubtype("Forest")), setOf("Island"))))

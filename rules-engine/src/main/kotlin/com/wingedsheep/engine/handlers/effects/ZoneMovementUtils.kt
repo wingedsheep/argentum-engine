@@ -447,7 +447,9 @@ object ZoneMovementUtils {
                 floatingEffect
             } else {
                 val remaining = floatingEffect.effect.affectedEntities - entityId
-                if (remaining.isEmpty()) {
+                // Damage from an ability on the stack still comes from the departed source.
+                // Drop the badge, keeping the shield keyed to the old object until it expires.
+                if (remaining.isEmpty() && modification !is SerializableModification.PreventAllDamageDealtBy) {
                     null // Remove entirely — this effect only targeted the leaving entity
                 } else {
                     floatingEffect.copy(
