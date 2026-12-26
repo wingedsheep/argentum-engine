@@ -2,8 +2,10 @@ package com.wingedsheep.ai.engine.knowledge
 
 import com.wingedsheep.ai.engine.castingCosts
 import com.wingedsheep.engine.core.CastSpell
+import com.wingedsheep.engine.core.doesntUntapDuringUntapStep
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.legalactions.utils.CastPermissionUtils
+import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.ai.engine.castingCost
 import com.wingedsheep.engine.registry.CardRegistry
@@ -13,6 +15,8 @@ import com.wingedsheep.engine.state.components.identity.roomDoors
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
+import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
+import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceId
 import com.wingedsheep.engine.state.components.stack.AbilityOnStackComponent
@@ -75,6 +79,22 @@ class IntentCatalog private constructor(private val registry: CardRegistry?) {
      */
     fun availableMana(state: GameState, playerId: EntityId): Int? =
         manaSolver?.getAvailableManaCount(state, playerId)
+
+    /**
+     * The mana [playerId] could produce once their next turn begins: [availableMana] with their permanents
+     * untapped and no longer summoning sick. A land drop still to come isn't counted. Null for [NONE].
+     */
+    fun manaNextTurn(state: GameState, projected: ProjectedState, playerId: EntityId): Int? {
+        var ready = state
+        for (id in projected.getBattlefieldControlledBy(playerId)) {
+            val container = state.getEntity(id) ?: continue
+            val untaps = container.has<TappedComponent>() && !projected.doesntUntapDuringUntapStep(id)
+            val wakes = container.has<SummoningSicknessComponent>() && projected.isCreature(id)
+            if (untaps) ready = ready.updateEntity(id) { it.without<TappedComponent>() }
+            if (wakes) ready = ready.updateEntity(id) { it.without<SummoningSicknessComponent>() }
+        }
+        return availableMana(ready, playerId)
+    }
 
     /**
      * The definition of the card called [name], for a reader that needs the script itself rather
@@ -307,14 +327,11 @@ class IntentCatalog private constructor(private val registry: CardRegistry?) {
     fun attackTaxes(name: String): List<GatedEffect> = attackTaxesByName.getOrPut(name) {
         definition(name)?.script?.triggeredAbilities.orEmpty()
             .filter { it.interveningIf == null }
+            .filter { CardIntentAnalyzer.taxesAttacksOnUs(it) }
             .mapNotNull { it.effect as? GatedEffect }
-            .filter(CardIntentAnalyzer::taxesAttacksOnUs)
     }
 
     private val attackTaxesByName = java.util.concurrent.ConcurrentHashMap<String, List<GatedEffect>>()
-
-    /** Whether the card called [name] prints a mana ability (a mana rock, a mana creature). */
-    fun makesMana(name: String): Boolean = definition(name)?.script?.activatedAbilities.orEmpty().any { it.isManaAbility }
 
     private val grants: CastPermissionUtils? by lazy {
         val registry = registry ?: return@lazy null

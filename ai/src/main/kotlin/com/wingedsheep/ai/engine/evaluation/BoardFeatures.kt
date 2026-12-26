@@ -277,7 +277,7 @@ data class CreatureValuation(
     val expiringStatsNeedAFight: Boolean = false,
     /**
      * Price a planeswalker continuously in its loyalty, net of the attack it faces before its
-     * controller acts again ([PlaneswalkerThreat.boardValue] / [PlaneswalkerThreat.expectedDamage]),
+     * controller acts again ([PlaneswalkerThreat.boardValue] / [PlaneswalkerThreat.valueFacingNextAttack]),
      * instead of `max(4.0, prior + 0.8 × loyalty)`.
      *
      * Not a creature correction — it rides this carrier because it travels exactly the same

@@ -684,7 +684,7 @@ data class AiProfile(
      * - **The evaluator could not see loyalty below its floor.** `max(4, prior + 0.8 × loyalty)`
      *   priced a Jace token at 1 like a fresh one. With this on a walker is priced continuously
      *   in loyalty, net of the damage the next opposing attack pushes through its controller's
-     *   untapped blockers ([PlaneswalkerThreat.boardValue] / [PlaneswalkerThreat.expectedDamage]):
+     *   untapped blockers ([PlaneswalkerThreat.boardValue] / [PlaneswalkerThreat.valueFacingNextAttack]):
      *   a walker that attack kills is worth nothing, so spending its loyalty now beats keeping it
      *   ("use it or lose it"), a blocker kept home for it counts, and an attack that taps the
      *   walker's defenders pays for it.

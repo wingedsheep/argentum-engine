@@ -2,8 +2,21 @@ package com.wingedsheep.ai.engine
 
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.EffectWalker
+import com.wingedsheep.ai.engine.knowledge.IntentCatalog
+import com.wingedsheep.engine.core.doesntUntapDuringUntapStep
 import com.wingedsheep.engine.handlers.PredicateContext
+import com.wingedsheep.engine.mechanics.layers.ProjectedState
+import com.wingedsheep.engine.registry.CardRegistry
+import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.battlefield.CountersComponent
+import com.wingedsheep.engine.state.components.battlefield.TappedComponent
+import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.AbilityCost
+import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.CantAttackYou
 import com.wingedsheep.sdk.scripting.effects.Gate
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
@@ -11,19 +24,6 @@ import com.wingedsheep.sdk.scripting.effects.GrantStaticAbilityEffect
 import com.wingedsheep.sdk.scripting.effects.PayDynamicManaCostEffect
 import com.wingedsheep.sdk.scripting.effects.PayManaCostEffect
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
-import com.wingedsheep.ai.engine.knowledge.IntentCatalog
-import com.wingedsheep.engine.mechanics.layers.ProjectedState
-import com.wingedsheep.engine.registry.CardRegistry
-import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.battlefield.CountersComponent
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
-import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.core.doesntUntapDuringUntapStep
-import com.wingedsheep.sdk.core.CounterType
-import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.model.EntityId
-import com.wingedsheep.sdk.scripting.AbilityCost
-import com.wingedsheep.sdk.scripting.ActivatedAbility
 
 /**
  * What a planeswalker on the battlefield is worth as an **ongoing engine**, and what loyalty damage
@@ -64,13 +64,16 @@ import com.wingedsheep.sdk.scripting.ActivatedAbility
  *
  * **The defending side** ([AiProfile.defendPlaneswalkers]) asks two more questions of it: what a
  * walker is worth on the board *before its controller acts again* ([boardValue], read by the
- * evaluator with [expectedDamage]), and what blocking an attacker aimed at it saves (`CombatAdvisor`
+ * evaluator with [valueFacingNextAttack]), and what blocking an attacker aimed at it saves (`CombatAdvisor`
  * prices a block on a walker attacker by [damageValue]).
  */
 object PlaneswalkerThreat {
 
     /** Board worth of a walker that refuels itself, beyond its loyalty. The evaluator's walker floor. */
     const val ENGINE_VALUE = 4.0
+
+    /** How much of its reluctance to pay an attack tax a player with no card in hand keeps ([skipsTaxedAttack]). */
+    private const val EMPTY_HANDED_RELUCTANCE = 0.25
 
     /** Board worth of a walker that can only spend loyalty, beyond the loyalty it has left. */
     const val FUEL_VALUE = 1.0
@@ -338,10 +341,11 @@ object PlaneswalkerThreat {
     }
 
     /**
-     * How likely [team] is to let its attack go rather than pay [tax]: the share of its next turn's mana
-     * the tax would eat. Certain when it can't pay; half at {2} out of four lands; a formality at ten.
-     * Their mana is read as it will be on their turn — everything that makes mana untapped, and a land
-     * drop if they hold a card — and the best-supplied player of a team speaks for it.
+     * How likely [team] is to let its attack go rather than pay [tax] — read off whichever of its players
+     * is likeliest to pay. Certain only when they can't; otherwise it grows with the share of the turn's
+     * mana the tax eats: half with {2} out of three, a formality out of ten. The mana is what they will have
+     * on their turn ([IntentCatalog.manaNextTurn]), and a land drop if they hold a card. A player with an
+     * empty hand has little else to spend it on ([EMPTY_HANDED_RELUCTANCE]).
      */
     private fun skipsTaxedAttack(
         state: GameState,
@@ -349,17 +353,15 @@ object PlaneswalkerThreat {
         team: Collection<EntityId>,
         tax: Int,
         intents: IntentCatalog,
-    ): Double {
-        val mana = team.maxOfOrNull { player ->
-            val sources = projected.getBattlefieldControlledBy(player).count { id ->
-                val container = state.getEntity(id)
-                (projected.hasType(id, "LAND") || container?.get<CardComponent>()?.name?.let(intents::makesMana) == true) &&
-                    (container?.has<TappedComponent>() != true || !projected.doesntUntapDuringUntapStep(id))
-            }
-            sources + if (state.getHand(player).isNotEmpty()) 1 else 0
-        } ?: 0
-        return if (mana < tax) 1.0 else tax.toDouble() / mana
-    }
+    ): Double = team.minOfOrNull { player ->
+        val holdsCards = state.getHand(player).isNotEmpty()
+        val mana = (intents.manaNextTurn(state, projected, player) ?: return@minOfOrNull 0.0) + if (holdsCards) 1 else 0
+        when {
+            mana < tax -> 1.0
+            holdsCards -> tax / (mana + 1.0)
+            else -> EMPTY_HANDED_RELUCTANCE * tax / (mana + 1.0)
+        }
+    } ?: 1.0
 
     /**
      * Whether [walkerId] will probably not survive the next attack — anything it still has is spend-or-lose.
