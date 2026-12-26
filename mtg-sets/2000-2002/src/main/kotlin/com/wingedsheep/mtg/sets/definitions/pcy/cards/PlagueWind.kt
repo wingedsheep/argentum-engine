@@ -39,7 +39,7 @@ val PlagueWind = card("Plague Wind") {
         rarity = Rarity.RARE
         collectorNumber = "74"
         artist = "Alan Pollack"
-        flavorText = "\"The second wind of ascension is Reaver, slaying the unworthy.\"\n—Keld Triumphant"
+        flavorText = "\"The second wind of ascension is Reaver, slaying the unworthy.\"\n—*Keld Triumphant*"
         imageUri = "https://cards.scryfall.io/normal/front/b/0/b0d4bd20-7422-45ed-aa76-3ef055c556e7.jpg"
     }
 }

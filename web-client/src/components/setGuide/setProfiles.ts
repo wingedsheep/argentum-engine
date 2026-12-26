@@ -274,6 +274,24 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Rampage', inPlay: 'A creature with rampage gets a bonus for each blocker beyond the first.' },
     ],
   },
+  PCY: {
+    tagline: 'Do you spend your last mana or keep it for a Rhystic spell?',
+    setting: 'The Keldons invade Jamuraa, where the Kipamu League and the spellshapers of the land stand in their way.',
+    gameplay: 'Several creatures grow stronger when you tap your last land. Rhystic spells reward you for catching opponents without the mana to pay them off.',
+    tips: [
+      'Tap your last land before combat to turn on Scoria Cat. Spend that mana before the step ends.',
+      'Cast Rhystic Tutor after opponents spend their mana. Any player can pay to stop the search.',
+      'Save extra lands to discard to a Spellshaper or sacrifice to Troubled Healer.',
+    ],
+    tryIf: 'mana management, Spellshapers and large flying creatures',
+    power: 3, speed: 3, complexity: 4,
+    themes: ['flyers', 'bigThings'],
+    mechanics: [
+      { name: 'Rhystic spells', inPlay: 'Read who can pay to weaken or cancel each effect. Some cards give every player a chance.' },
+      { name: 'Tapped lands', inPlay: 'Scoria Cat grows and Vintara Snapper gains shroud while you have no untapped lands.' },
+      { name: 'Spellshapers', inPlay: 'The five legendary Spellshapers each discard two cards to use a powerful ability.' },
+    ],
+  },
   ULG: {
     tagline: 'When should a land join the attack?',
     setting: 'Urza builds the Legacy, a collection of artifacts and allies he hopes will stop the Phyrexian invasion.',

@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-pcy',
+    date: '2026-12-26',
+    kind: 'set',
+    setCode: 'PCY',
+    title: 'Prophecy is complete',
+    body:
+      'Tap out to grow Scoria Cat, punish a tapped-out opponent with Rhystic Lightning, or summon an Avatar. All 143 cards are available for Draft and Sealed play.',
+    tryIf: 'Rhystic spells, Avatars and land sacrifices',
+  },
+  {
     id: 'set-jud',
     date: '2026-12-25',
     kind: 'set',
