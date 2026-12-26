@@ -204,6 +204,98 @@ class CostModificationTest : RulesTest({
         }
     }
 
+    section("The minimum mana in a spell's total cost") {
+        fun minimum(amount: Int = 3) = artifact {
+            staticAbility {
+                ability = ModifySpellCost(
+                    SpellCostTarget.AnyCaster(Filter.Any),
+                    CostModification.MinimumMana(amount),
+                    CostGating.OnlyIf(Conditions.SourceIsUntapped)
+                )
+            }
+        }
+
+        rule("601.2f", "the highest applicable minimum adds generic mana after taxes and discounts") {
+            you.controls(minimum(2))
+            opponent.controls(minimum())
+            you.controls(minimum(5), tapped = true)
+            you.controls(static(ModifySpellCost(SpellCostTarget.YouCast(Filter.Any), CostModification.IncreaseGeneric(1))))
+            you.controls(static(ModifySpellCost(SpellCostTarget.YouCast(Filter.Any), CostModification.ReduceGeneric(4))))
+            illegal { you.casts(spell(idle, "{1}{B}"), paying = "{1}{B}") }
+            illegal { you.casts(spell(idle, "{1}{B}"), paying = "{3}") }
+            you.resolves(spell(idle, "{1}{B}"), paying = "{2}{B}")
+            opponent.resolves(spell(idle), paying = "{3}")
+            you.resolves(spell(idle, "{7}{B}"), paying = "{4}{B}")
+        }
+
+        rule("601.2f", "an alternative cost or a free cast still owes the minimum") {
+            opponent.controls(minimum())
+            val card = instant("{5}", text = { selfAlternativeCost = SelfAlternativeCost(ManaCost.parse("{U}")) }) {
+                effect = gainLife()
+            }
+            you.resolves(card, paying = "{2}{U}", with = via(AlternativeCostType.SELF_ALTERNATIVE))
+            you.controls(static(MayCastWithoutPayingManaCost()))
+            you.resolves(card, paying = "{3}") { copy(useWithoutPayingManaCost = true) }
+            you.life shouldBe 22
+        }
+
+        rule("601.2f", "the minimum is locked before the source is sacrificed as a cost") {
+            val source = you.controls(minimum())
+            val spell = instant("{G}", text = { additionalCost(Costs.additional.SacrificePermanent(Filter.Artifact)) }) {
+                effect = gainLife()
+            }
+            you.resolves(spell, paying = "{2}{G}") {
+                copy(additionalCostPayment = costs(sacrificing = listOf(source)))
+            }
+            source.inGraveyard shouldBe true
+            you.casts(artifact("{1}"))
+        }
+
+        rule("601.2f", "each point of X counts toward the minimum without changing the announced value") {
+            you.controls(minimum())
+            val draw = instant("{X}{U}") { effect = Effects.DrawCards(DynamicAmounts.xValue()) }
+            you.resolves(draw, x = 1, paying = "{2}{U}")
+            you.hand.size shouldBe 1
+            you.resolves(draw, x = 3, paying = "{3}{U}")
+            you.hand.size shouldBe 4
+            val held = you.holds(draw)
+            you.addMana("{2}{U}")
+            driver.legalActions(you.id).single { (it.action as? CastSpell)?.cardId == held.id }.maxAffordableX shouldBe 2
+        }
+
+        rule("601.2b", "a Phyrexian symbol counts only when paid with mana") {
+            opponent.controls(minimum())
+            val spell = spell(idle, "{G/P}")
+            you.resolves(spell, paying = "{2}{G}")
+            you.life shouldBe 20
+            you.resolves(spell, paying = "{3}") {
+                copy(paymentStrategy = PaymentStrategy.Explicit(emptyList(), phyrexianLifePayments = listOf(Color.GREEN)))
+            }
+            you.life shouldBe 18
+            illegal { you.casts(spell, paying = "{2}") { copy(paymentStrategy = PaymentStrategy.AutoPay) } }
+            you.resolves(spell, paying = "{3}") { copy(paymentStrategy = PaymentStrategy.AutoPay) }
+            you.life shouldBe 16
+        }
+
+        rule("702.51a", "convoke can pay the added generic mana") {
+            you.controls(minimum())
+            val helpers = List(2) { you.controls(creature(1, 1)) }
+            you.casts(creature(1, 1, Keyword.CONVOKE, cost = "{G}"), paying = "{G}") {
+                copy(alternativePayment = AlternativePaymentChoice(convokedCreatures = helpers.associate { it.id to ConvokePayment() }))
+            }
+            helpers.all { it.isTapped } shouldBe true
+        }
+
+        rule("702.66a", "delve can pay the added generic mana") {
+            opponent.controls(minimum())
+            val cards = List(2) { you.hasInGraveyard(land()) }
+            you.casts(creature(1, 1, Keyword.DELVE, cost = "{B}"), paying = "{B}") {
+                copy(alternativePayment = AlternativePaymentChoice(delvedCards = cards.map { it.id }))
+            }
+            you.exile.size shouldBe 2
+        }
+    }
+
     section("Taxes and discounts on colored mana and life") {
         fun Section.changes(words: String, change: CostModification, cost: String, paying: String, board: Game.() -> Unit = {}) =
             fact(words) {
