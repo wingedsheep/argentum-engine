@@ -230,6 +230,37 @@ class SetArchetypesTest : StringSpec({
             mapOf("Birds" to listOf("Bird"))
     }
 
+    "Coldsnap pairs its allied gold uncommons with five enemy-color plans" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("csp"))
+
+        synergies.setName shouldBe "Coldsnap"
+        synergies.archetypes.map { it.name } shouldContainExactly listOf(
+            "Frozen Skies",
+            "Snow Control",
+            "Sacrifice and Recover",
+            "Aurochs Stampede",
+            "Growing Ranks",
+            "Returning Martyrs",
+            "Skred Tempo",
+            "Snow Mana",
+            "Surging Assault",
+            "Deep Winter",
+        )
+        synergies.archetypes.map { it.colors.toSet() } shouldContainExactly listOf(
+            setOf(Color.WHITE, Color.BLUE),
+            setOf(Color.BLUE, Color.BLACK),
+            setOf(Color.BLACK, Color.RED),
+            setOf(Color.RED, Color.GREEN),
+            setOf(Color.GREEN, Color.WHITE),
+            setOf(Color.WHITE, Color.BLACK),
+            setOf(Color.BLUE, Color.RED),
+            setOf(Color.BLACK, Color.GREEN),
+            setOf(Color.RED, Color.WHITE),
+            setOf(Color.GREEN, Color.BLUE),
+        )
+        synergies.archetypes.filter { it.creatureTypes.isNotEmpty() }.map { it.name } shouldContainExactly listOf("Aurochs Stampede")
+    }
+
     "Urza's Legacy models all ten color pairs without gold signposts" {
         val synergies = requireNotNull(SetArchetypes.getForSet("ulg"))
 

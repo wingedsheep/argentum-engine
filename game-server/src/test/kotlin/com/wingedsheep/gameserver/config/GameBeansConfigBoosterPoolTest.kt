@@ -990,6 +990,42 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         boosterGenerator.getBasicLands("ICE").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
     }
 
+    test("Coldsnap packs open its snow-covered basics as five of the sixty commons") {
+        // mtg.wtf/pack/csp: 11 cards from a sheet of 55 commons and 5 snow-covered basics, 3 uncommons, a rare.
+        val csp = boosterGenerator.availableSets["CSP"].shouldNotBeNull()
+        csp.fullyImplemented shouldBe true
+        csp.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0)
+        val eligible = csp.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 60, Rarity.UNCOMMON to 55, Rarity.RARE to 40,
+        )
+        val snowBasics = eligible.filter { it.typeLine.isBasicLand }
+        snowBasics.map { it.name }.toSet() shouldBe setOf(
+            "Snow-Covered Plains", "Snow-Covered Island", "Snow-Covered Swamp",
+            "Snow-Covered Mountain", "Snow-Covered Forest",
+        )
+        snowBasics.all { it.setCode == "CSP" } shouldBe true
+        val eligibleNames = eligible.mapTo(hashSetOf()) { it.name }
+        val packs = 2000
+        var snowBasicsOpened = 0
+        repeat(packs) {
+            val pack = boosterGenerator.generateBooster("CSP")
+            withClue("pack ${pack.map { it.name }}") {
+                pack.size shouldBe 15
+                pack.map { it.name }.toSet().size shouldBe 15
+                pack.all { it.name in eligibleNames } shouldBe true
+                pack.count { it.metadata.rarity == Rarity.COMMON } shouldBe 11
+                pack.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+                pack.count { it.metadata.rarity == Rarity.RARE } shouldBe 1
+            }
+            snowBasicsOpened += pack.count { it.typeLine.isBasicLand }
+        }
+        (snowBasicsOpened.toDouble() / packs) shouldBe (11 * 5.0 / 60 plusOrMinus 0.1)
+        // Deck building offers the nonsnow basics only.
+        val freeBasics = boosterGenerator.getBasicLands("CSP")
+        freeBasics.keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+    }
+
     test("Homelands uses eight-card packs with the original common and uncommon sheet weights") {
         val set = boosterGenerator.availableSets["HML"].shouldNotBeNull()
         set.fullyImplemented shouldBe true
@@ -2956,7 +2992,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             "MKM" to 13, "OTJ" to 13, "MH3" to 13, "BLB" to 13, "DSK" to 14, "FDN" to 14, "INR" to 13,
             "DFT" to 14, "TDM" to 14, "FIN" to 14, "EOE" to 13, "SPM" to 14, "TLA" to 14, "ECL" to 13,
             "TMT" to 14, "SOS" to 13, "MSH" to 14, "HOB" to 14, "ZNR" to 14, "STX" to 15,
-            "ICE" to 15, "HML" to 8, "ALL" to 12, "MIR" to 15, "MMQ" to 15, "PCY" to 15, "UDS" to 15, "NEM" to 15, "ULG" to 15, "USG" to 15, "EXO" to 15, "STH" to 15, "TMP" to 15, "WTH" to 15, "VIS" to 15, "JUD" to 15, "PLC" to 15, "FUT" to 15, "TSP" to 15,
+            "ICE" to 15, "HML" to 8, "ALL" to 12, "MIR" to 15, "MMQ" to 15, "PCY" to 15, "UDS" to 15, "NEM" to 15, "ULG" to 15, "USG" to 15, "EXO" to 15, "STH" to 15, "TMP" to 15, "WTH" to 15, "VIS" to 15, "JUD" to 15, "PLC" to 15, "FUT" to 15, "TSP" to 15, "CSP" to 15,
         )
         for ((code, size) in expected) {
             boosterGenerator.availableSets[code].shouldNotBeNull().fullyImplemented shouldBe true

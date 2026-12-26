@@ -644,6 +644,33 @@ object SetArchetypes {
                     creatureTypes = listOf("Sliver")),
             )
         ),
+        "CSP" to SetSynergies(
+            setCode = "CSP",
+            setName = "Coldsnap",
+            archetypes = listOf(
+                Archetype("Frozen Skies", listOf(Color.WHITE, Color.BLUE),
+                    "Squall Drifter, Boreal Griffin and Frost Raptor attack in the air while Gelid Shackles and Frozen Solid lock down the ground. Vanish into Memory takes a blocker away for a turn and draws cards equal to its power."),
+                Archetype("Snow Control", listOf(Color.BLUE, Color.BLACK),
+                    "Chill to the Bone and Rune Snag answer early threats, and Rimewind Taskmage taps down a permanent each turn once you control four snow permanents. Every hit from Blizzard Specter costs your opponent a permanent or a card in hand."),
+                Archetype("Sacrifice and Recover", listOf(Color.BLACK, Color.RED),
+                    "Orcish Bloodpainter and Gutless Ghoul turn your creatures into damage and life, and each death lets you pay recover to get back Grim Harvest or Icefall. Later in the game, Deepfire Elemental spends your spare mana on destroying creatures and artifacts."),
+                Archetype("Aurochs Stampede", listOf(Color.RED, Color.GREEN),
+                    "Bull Aurochs, Rimehorn Aurochs and Aurochs Herd each grow for every other Aurochs in the attack, and Aurochs Herd finds the next one. Skred and Surging Flame clear blockers, and Wilderness Elemental punishes an opponent who plays nonbasic lands.",
+                    creatureTypes = listOf("Aurochs")),
+                Archetype("Growing Ranks", listOf(Color.GREEN, Color.WHITE),
+                    "Every creature you play after Juniper Order Ranger gets a +1/+1 counter and grows the Ranger as well. Surging Sentinels can bring extra copies along with ripple, and Kjeldoran War Cry wins combat for the whole team."),
+                Archetype("Returning Martyrs", listOf(Color.WHITE, Color.BLACK),
+                    "Sacrifice Martyr of Sands or Martyr of Bones with Grim Harvest in your graveyard, pay its recover cost, and cast it to get the Martyr back. Krovikan Rot and Sun's Bounty return the same way in a slow, grinding deck."),
+                Archetype("Skred Tempo", listOf(Color.BLUE, Color.RED),
+                    "With enough snow permanents, Skred kills almost anything for one mana. Surging Flame and Rune Snag improve with every copy you draft, and Frost Raptor and Krovikan Mist win in the air."),
+                Archetype("Snow Mana", listOf(Color.BLACK, Color.GREEN),
+                    "Boreal Druid and Into the North add to your snow mana. Spend it on pumping Chilling Shade in the air and Boreal Centaur on the ground, and on regenerating Zombie Musher."),
+                Archetype("Surging Assault", listOf(Color.RED, Color.WHITE),
+                    "Draft several copies of Surging Sentinels, Surging Flame and Kjeldoran War Cry, because each gets better the more of them you play. Goblin Rimerunner stops a blocker every turn to keep the attack going."),
+                Archetype("Deep Winter", listOf(Color.GREEN, Color.BLUE),
+                    "Boreal Druid and Into the North help you reach the four snow permanents that switch on Rimewind Taskmage and Rimewind Cryomancer. Adarkar Windform and Ronom Serpent finish the game."),
+            )
+        ),
         "PLC" to SetSynergies(
             setCode = "PLC",
             setName = "Planar Chaos",

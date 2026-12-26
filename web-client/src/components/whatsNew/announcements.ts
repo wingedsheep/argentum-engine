@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-csp',
+    date: '2026-12-26',
+    kind: 'set',
+    setCode: 'CSP',
+    title: 'Coldsnap is complete',
+    body:
+      'Draft snow lands to power Skred and Chilling Shade, let Surging Flame ripple into its own copies, and get spells back with recover when your creatures die. All 155 cards are available for Draft and Sealed play.',
+    tryIf: 'snow decks, drafting many copies of one common and grindy games',
+  },
+  {
     id: 'set-pcy',
     date: '2026-12-26',
     kind: 'set',
