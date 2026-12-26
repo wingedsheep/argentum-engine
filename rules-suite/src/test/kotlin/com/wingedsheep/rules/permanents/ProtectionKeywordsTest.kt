@@ -256,6 +256,41 @@ class ProtectionKeywordsTest : RulesTest({
             bear.onBattlefield shouldBe true
             bear.damage shouldBe 0
         }
+        /** Destroys all [these], and gains 1 life for each one destroyed this way. */
+        fun wrath(these: GameObjectFilter) = Effects.Pipeline {
+            val destroyed = runStoringCollection { Effects.DestroyAll(these, storeDestroyedAs = it) }
+            run(Effects.GainLife(destroyed.count))
+        }
+        rule("702.89a", "destroyed together with the permanent it saves, is destroyed this way, whichever comes first") {
+            val hosts = listOf(you, opponent).map { it.controls(creature(2, 2)) }
+            // Crossed, so one of the two Auras comes before its host on the battlefield.
+            val yours = you.resolves(aura { keywords(Keyword.UMBRA_ARMOR) }, hosts[1])
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            val umbras = listOf(yours, opponent.resolves(aura { keywords(Keyword.UMBRA_ARMOR) }, hosts[0]))
+            you.does(wrath(GameObjectFilter.Permanent))
+            hosts.map { it.onBattlefield } shouldBe listOf(true, true)
+            umbras.map { it.inGraveyard } shouldBe listOf(true, true)
+            you.life shouldBe 22
+        }
+        rule("702.89a", "is not destroyed this way unless it was to be destroyed, and was") {
+            val bear = you.controls(creature(2, 2))
+            val umbra = you.resolves(aura { keywords(Keyword.UMBRA_ARMOR) }, bear)
+            you.does(wrath(GameObjectFilter.Creature))
+            umbra.inGraveyard shouldBe true
+            you.life shouldBe 20
+            val lasting = you.resolves(aura { keywords(Keyword.UMBRA_ARMOR, Keyword.INDESTRUCTIBLE) }, bear)
+            you.does(wrath(GameObjectFilter.Permanent))
+            listOf(bear, lasting).map { it.onBattlefield } shouldBe listOf(true, true)
+            you.life shouldBe 20
+        }
+        rule("702.89a", "saves another such Aura, and is the one destroyed this way") {
+            val bear = you.controls(creature(2, 2))
+            val white = you.resolves(aura("{W}") { keywords(Keyword.UMBRA_ARMOR) }, bear)
+            val outer = you.resolves(aura(enchants = TargetFilter.Enchantment) { keywords(Keyword.UMBRA_ARMOR) }, white)
+            you.does(wrath(GameObjectFilter.Permanent.notColor(Color.WHITE)))
+            listOf(bear, white, outer).map { it.onBattlefield } shouldBe listOf(true, true, false)
+            you.life shouldBe 21
+        }
     }
 
     keyword(Keyword.PHASING) {

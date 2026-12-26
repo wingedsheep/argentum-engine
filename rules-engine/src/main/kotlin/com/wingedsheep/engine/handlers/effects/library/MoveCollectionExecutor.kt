@@ -1253,7 +1253,13 @@ class MoveCollectionExecutor(
                 val umbraAura = ZoneMovementUtils.findUmbraArmorAura(newState, cardId, state)
                 if (umbraAura != null) {
                     val umbraResult = ZoneMovementUtils.applyUmbraArmor(zones, newState, cardId, umbraAura, !noRegenerate)
+                    // An Aura of this batch spent here was destroyed this way too, whichever of the
+                    // two the loop reaches first. Compared by what left, not by [umbraAura]: that
+                    // Aura may itself be saved by the umbra armor of another one.
+                    val before = newState.getBattlefield().toSet()
+                    val after = umbraResult.state.getBattlefield().toSet()
                     newState = umbraResult.state
+                    movedIds.addAll(cards.filter { it in before && it !in after })
                     events.addAll(umbraResult.events)
                     continue
                 }
