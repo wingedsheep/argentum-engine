@@ -317,7 +317,7 @@
                 }
             },
             {
-                "type": "EntersWithKeywords",
+                "type": "EntersWithAbilities",
                 "keywords": [
                     "FLYING"
                 ],
@@ -337,29 +337,31 @@
                 }
             },
             {
-                "type": "EntersWithKeywords",
+                "type": "EntersWithAbilities",
                 "condition": {
                     "type": "CastChoiceMade",
                     "slot": "SECOND_KICKER"
                 },
                 "selfOnly": true,
-                "activatedAbility": {
-                    "id": "Anavolver:1",
-                    "cost": {
-                        "type": "CostAtomWrapper",
-                        "atom": {
-                            "type": "AtomPayLife",
-                            "amount": {
-                                "type": "Fixed",
-                                "amount": 3
+                "activatedAbilities": [
+                    {
+                        "id": "Anavolver:1",
+                        "cost": {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomPayLife",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                }
                             }
+                        },
+                        "effect": {
+                            "type": "Regenerate",
+                            "target": "Self"
                         }
-                    },
-                    "effect": {
-                        "type": "Regenerate",
-                        "target": "Self"
                     }
-                }
+                ]
             }
         ]
     },
@@ -1426,7 +1428,7 @@
                 }
             },
             {
-                "type": "EntersWithKeywords",
+                "type": "EntersWithAbilities",
                 "keywords": [
                     "FIRST_STRIKE"
                 ],
@@ -1446,7 +1448,7 @@
                 }
             },
             {
-                "type": "EntersWithKeywords",
+                "type": "EntersWithAbilities",
                 "keywords": [
                     "TRAMPLE"
                 ],
@@ -2557,29 +2559,31 @@
                 }
             },
             {
-                "type": "EntersWithKeywords",
+                "type": "EntersWithAbilities",
                 "condition": {
                     "type": "CastChoiceMade",
                     "slot": "FIRST_KICKER"
                 },
                 "selfOnly": true,
-                "activatedAbility": {
-                    "id": "Degavolver:1",
-                    "cost": {
-                        "type": "CostAtomWrapper",
-                        "atom": {
-                            "type": "AtomPayLife",
-                            "amount": {
-                                "type": "Fixed",
-                                "amount": 3
+                "activatedAbilities": [
+                    {
+                        "id": "Degavolver:1",
+                        "cost": {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomPayLife",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                }
                             }
+                        },
+                        "effect": {
+                            "type": "Regenerate",
+                            "target": "Self"
                         }
-                    },
-                    "effect": {
-                        "type": "Regenerate",
-                        "target": "Self"
                     }
-                }
+                ]
             },
             {
                 "type": "EntersWithCounters",
@@ -2591,7 +2595,7 @@
                 }
             },
             {
-                "type": "EntersWithKeywords",
+                "type": "EntersWithAbilities",
                 "keywords": [
                     "FIRST_STRIKE"
                 ],
@@ -6924,7 +6928,7 @@
                 }
             },
             {
-                "type": "EntersWithKeywords",
+                "type": "EntersWithAbilities",
                 "keywords": [
                     "TRAMPLE"
                 ],
@@ -6944,23 +6948,25 @@
                 }
             },
             {
-                "type": "EntersWithKeywords",
+                "type": "EntersWithAbilities",
                 "condition": {
                     "type": "CastChoiceMade",
                     "slot": "SECOND_KICKER"
                 },
                 "selfOnly": true,
-                "triggeredAbility": {
-                    "id": "Necravolver:1",
-                    "trigger": "DealsDamageEvent",
-                    "effect": {
-                        "type": "GainLife",
-                        "amount": {
-                            "type": "ContextProperty",
-                            "key": "TRIGGER_DAMAGE_AMOUNT"
+                "triggeredAbilities": [
+                    {
+                        "id": "Necravolver:1",
+                        "trigger": "DealsDamageEvent",
+                        "effect": {
+                            "type": "GainLife",
+                            "amount": {
+                                "type": "ContextProperty",
+                                "key": "TRIGGER_DAMAGE_AMOUNT"
+                            }
                         }
                     }
-                }
+                ]
             }
         ]
     },
@@ -8423,23 +8429,25 @@
                 }
             },
             {
-                "type": "EntersWithKeywords",
+                "type": "EntersWithAbilities",
                 "condition": {
                     "type": "CastChoiceMade",
                     "slot": "FIRST_KICKER"
                 },
                 "selfOnly": true,
-                "triggeredAbility": {
-                    "id": "Rakavolver:1",
-                    "trigger": "DealsDamageEvent",
-                    "effect": {
-                        "type": "GainLife",
-                        "amount": {
-                            "type": "ContextProperty",
-                            "key": "TRIGGER_DAMAGE_AMOUNT"
+                "triggeredAbilities": [
+                    {
+                        "id": "Rakavolver:1",
+                        "trigger": "DealsDamageEvent",
+                        "effect": {
+                            "type": "GainLife",
+                            "amount": {
+                                "type": "ContextProperty",
+                                "key": "TRIGGER_DAMAGE_AMOUNT"
+                            }
                         }
                     }
-                }
+                ]
             },
             {
                 "type": "EntersWithCounters",
@@ -8451,7 +8459,7 @@
                 }
             },
             {
-                "type": "EntersWithKeywords",
+                "type": "EntersWithAbilities",
                 "keywords": [
                     "FLYING"
                 ],
@@ -10515,29 +10523,29 @@
                                             "type": "FromZone",
                                             "zone": "Hand"
                                         },
-                                        "storeAs": "gathered1"
-                                    },
-                                    {
-                                        "type": "StorePlayer",
-                                        "storeAs": "players2",
-                                        "times": {
-                                            "type": "VariableReference",
-                                            "variableName": "gathered1_count"
-                                        }
+                                        "storeAs": "wheelHand"
                                     },
                                     {
                                         "type": "MoveCollection",
-                                        "from": "gathered1",
+                                        "from": "wheelHand",
                                         "destination": {
                                             "type": "ToZone",
                                             "zone": "Library",
                                             "placement": "Shuffled"
                                         }
+                                    },
+                                    {
+                                        "type": "StorePlayer",
+                                        "storeAs": "wheelSize",
+                                        "times": {
+                                            "type": "VariableReference",
+                                            "variableName": "wheelHand_count"
+                                        }
                                     }
                                 ]
                             },
                             "collectCollections": {
-                                "players2": "collected4"
+                                "wheelSize": "collected4"
                             }
                         },
                         {
@@ -10546,8 +10554,8 @@
                                 "type": "IterationSpace.Players",
                                 "players": "ActivePlayerFirst",
                                 "readsCollections": [
-                                    "gathered1",
-                                    "players2",
+                                    "wheelHand",
+                                    "wheelSize",
                                     "collected4"
                                 ]
                             },

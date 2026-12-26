@@ -3011,6 +3011,8 @@ class CastSpellEnumerator(
                                 spellContext = kickedSpellContext,
                                 cachedSources = context.availableManaSources,
                                 priceModeByTargets = kickerModalEffect.chooseCount == 1,
+                                declaredCostSlot = declaredSlot,
+                                declaredManaCost = kickedManaCost,
                             )
                         }
                         // The declaration is what moves the mode count, so evaluate it with *this* slot
@@ -3686,6 +3688,9 @@ class CastSpellEnumerator(
         // targets. A choose-N mode is only part of one: [baseEffectiveCost] is already the cheapest
         // reachable combination, and the combination's targets are priced at cast time.
         priceModeByTargets: Boolean = true,
+        // The optional cost [baseEffectiveCost] includes: reductions reach its mana too.
+        declaredCostSlot: ChoiceSlot? = null,
+        declaredManaCost: ManaCost? = null,
     ): ModeEnumeration {
         val state = context.state
 
@@ -3694,11 +3699,14 @@ class CastSpellEnumerator(
         // [baseEffectiveCost] was priced at the spell's cheapest mode, and target counts only move
         // the generic, so this mode owes the generic difference on top — per target count, too.
         val cardDef = state.getEntity(cardId)?.get<CardComponent>()?.name?.let { context.cardRegistry.getCard(it) }
-        val modePricing = cardDef?.takeIf { priceModeByTargets && context.costCalculator.pricedByTargets(state, it, playerId) }?.let {
-            context.costCalculator.priceByTargets(state, it, playerId, cardId, requirements = mode.targetRequirements)
+        val calculator = context.costCalculator.withDeclaredMana(declaredManaCost)
+        val modePricing = cardDef?.takeIf { priceModeByTargets && calculator.pricedByTargets(state, it, playerId) }?.let {
+            calculator.priceByTargets(state, it, playerId, cardId, requirements = mode.targetRequirements,
+                declaredCostSlot = declaredCostSlot)
         }
         val cheapestMode = if (modePricing != null) {
-            context.costCalculator.calculateMinPossibleCost(state, cardDef, playerId, cardId).cmc
+            calculator.priceByTargets(state, cardDef, playerId, cardId, withTable = false,
+                declaredCostSlot = declaredCostSlot).min.cmc
         } else null
         fun overCheapest(cost: ManaCost) =
             context.costCalculator.increaseGenericCost(baseEffectiveCost, cost.cmc - (cheapestMode ?: cost.cmc))
@@ -4092,7 +4100,8 @@ internal fun priceKickedCast(
         fromZone = fromZone, declaredCostSlot = declaredSlot, castUsing = castUsing,
     )
     val pricing = priceAt(null)
-    val credit = if (kickedManaCost?.hasX == true) context.costCalculator.xCredit(pricing.min) { priceAt(it).min } else 0
+    // The reductions reach a printed {X} and a kicker's alike; X that must stay apart takes none.
+    val credit = if (script.xManaRestriction.isEmpty()) context.costCalculator.xCredit(pricing.min) { priceAt(it).min } else 0
     return KickedCastPricing(pricing.min, pricing.byCount?.mapValues { it.value.toString() }, credit, targetReqs)
 }
 

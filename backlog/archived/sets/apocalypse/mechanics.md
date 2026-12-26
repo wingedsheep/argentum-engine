@@ -6,7 +6,7 @@ Apocalypse rewards enemy color pairs. A third color can unlock both kicker costs
 
 The Volvers have two independent kicker costs. Both can contribute counters and abilities as they enter. Emblazoned Golem’s variable kicker requires distinct colors.
 
-**Engine support** KeywordAbility.kicker, EntersWithCounters and EntersWithKeywords
+**Engine support** KeywordAbility.kicker, EntersWithCounters and EntersWithAbilities
 
 **Cards** Anavolver, Cetavolver, Degavolver, Desolation Angel, Desolation Giant, Dwarven Landslide, Emblazoned Golem, Illuminate, Jilt, Necravolver, Orim's Thunder, Rakavolver, Strength of Night
 

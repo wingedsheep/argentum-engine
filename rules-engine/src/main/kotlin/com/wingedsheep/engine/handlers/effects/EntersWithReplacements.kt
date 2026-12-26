@@ -48,7 +48,7 @@ import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.EntersWithCounters
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.EntersWithDynamicCounters
-import com.wingedsheep.sdk.scripting.EntersWithKeywords
+import com.wingedsheep.sdk.scripting.EntersWithAbilities
 import com.wingedsheep.sdk.scripting.EntersAs
 import com.wingedsheep.engine.handlers.effects.zones.CharacteristicsEntry
 import com.wingedsheep.sdk.scripting.Vanishing
@@ -56,7 +56,7 @@ import com.wingedsheep.sdk.scripting.conditions.SourceChosenModeIs
 
 /**
  * Applies "enters with …" replacement effects (CR 614.1c) — counters
- * ([EntersWithCounters] / [EntersWithDynamicCounters]), keywords ([EntersWithKeywords]) and added
+ * ([EntersWithCounters] / [EntersWithDynamicCounters]), abilities ([EntersWithAbilities]) and added
  * characteristics ([EntersAs]) —
  * both the entering permanent's own effects and global ones sourced from *other* battlefield
  * permanents (e.g., Gev, Scaled Scorch granting +1/+1 counters to creatures you control that
@@ -405,7 +405,7 @@ object EntersWithReplacements {
                     newState = afterCounters
                     events.addAll(counterEvents)
                 }
-                is EntersWithKeywords -> {
+                is EntersWithAbilities -> {
                     val context = EffectContext(
                         sourceId = entityId,
                         controllerId = controllerId,
@@ -751,7 +751,7 @@ object EntersWithReplacements {
                         }
                         count > 0
                     }
-                    is EntersWithKeywords -> {
+                    is EntersWithAbilities -> {
                         if (effect.selfOnly) continue
                         if (!matchesEnterFilter(effect.appliesTo, enteringEntityId, sourceId, sourceControllerId, entrant(), predicateEvaluator = predicateEvaluator)) continue
                         // Like the counters branch above: the condition describes the ENTERING
@@ -956,7 +956,7 @@ object EntersWithReplacements {
      */
     private fun grantEntryAbilities(
         state: GameState,
-        effect: EntersWithKeywords,
+        effect: EntersWithAbilities,
         enteringEntityId: EntityId,
         enteringEntityName: String,
         context: EffectContext,
@@ -968,12 +968,12 @@ object EntersWithReplacements {
             ?: enteringEntityName
         // Entry precedes the battlefield-zone check made on ordinary resolution. Use the
         // same grant records and timestamping so ability removal and zone changes apply.
-        effect.activatedAbility?.let {
-            val grant = GrantActivatedAbilityEffect(it, EffectTarget.SpecificEntity(enteringEntityId), Duration.Permanent)
+        for (ability in effect.activatedAbilities) {
+            val grant = GrantActivatedAbilityEffect(ability, EffectTarget.SpecificEntity(enteringEntityId), Duration.Permanent)
             newState = GrantActivatedAbilityExecutor().grant(newState, enteringEntityId, grant, context).state
         }
-        effect.triggeredAbility?.let {
-            val grant = GrantTriggeredAbilityEffect(it, EffectTarget.SpecificEntity(enteringEntityId), Duration.Permanent)
+        for (ability in effect.triggeredAbilities) {
+            val grant = GrantTriggeredAbilityEffect(ability, EffectTarget.SpecificEntity(enteringEntityId), Duration.Permanent)
             newState = GrantTriggeredAbilityExecutor().grant(newState, enteringEntityId, grant, context).state
         }
         for (keyword in effect.keywords) {

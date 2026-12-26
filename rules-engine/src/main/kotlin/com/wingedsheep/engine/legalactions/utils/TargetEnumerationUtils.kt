@@ -354,7 +354,8 @@ class TargetEnumerationUtils(
         wholeAnnouncement: Boolean = true,
     ): List<TargetInfo> {
         if (com.wingedsheep.engine.handlers.DependentTargetSelection.isRequired(targetReqs)) {
-            return dependentTargetInfos(state, playerId, targetReqs, sourceId, targetingSourceType)
+            return withRequiredTargets(state, playerId, targetReqs, targetingSourceType,
+                dependentTargetInfos(state, playerId, targetReqs, sourceId, targetingSourceType), wholeAnnouncement)
         }
         val infos = targetReqs.mapIndexed { index, req ->
             // A board-state count ("X target creatures, where X is …") is knowable now; an X from
@@ -439,6 +440,18 @@ class TargetEnumerationUtils(
                 distinctCategories = distinctCategories?.filterKeys { it in validTargets },
             )
         }
+        return withRequiredTargets(state, playerId, targetReqs, targetingSourceType, infos, wholeAnnouncement)
+    }
+
+    /** Point an announcement's [infos] at the permanents a required-target rule asks for (CR 601.2c). */
+    private fun withRequiredTargets(
+        state: GameState,
+        playerId: EntityId,
+        targetReqs: List<TargetRequirement>,
+        targetingSourceType: TargetingSourceType,
+        infos: List<TargetInfo>,
+        wholeAnnouncement: Boolean,
+    ): List<TargetInfo> {
         if (infos.isEmpty() ||
             targetingSourceType != TargetingSourceType.SPELL && targetingSourceType != TargetingSourceType.ACTIVATED_ABILITY
         ) return infos
@@ -461,7 +474,7 @@ class TargetEnumerationUtils(
                 info.copy(
                     validTargets = best,
                     requiredTargets = best,
-                    description = "one ${types.distinct().joinToString(" or ")}"
+                    description = (if (info.minTargets == 0) "up to one " else "one ") + types.distinct().joinToString(" or ")
                 )
             } else {
                 val objectReq = DynamicTargetCount.objectOf(targetReqs[i])

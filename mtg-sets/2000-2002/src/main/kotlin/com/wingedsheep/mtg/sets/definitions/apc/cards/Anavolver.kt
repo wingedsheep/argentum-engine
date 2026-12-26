@@ -8,7 +8,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.grantedActivatedAbility
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EntersWithCounters
-import com.wingedsheep.sdk.scripting.EntersWithKeywords
+import com.wingedsheep.sdk.scripting.EntersWithAbilities
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -31,7 +31,7 @@ val Anavolver = card("Anavolver") {
         EntersWithCounters(count = 2, selfOnly = true, condition = Conditions.WasKickedWithFirstKicker)
     )
     replacementEffect(
-        EntersWithKeywords(
+        EntersWithAbilities(
             selfOnly = true,
             condition = Conditions.WasKickedWithFirstKicker,
             keywords = listOf(Keyword.FLYING)
@@ -42,13 +42,13 @@ val Anavolver = card("Anavolver") {
         EntersWithCounters(count = 1, selfOnly = true, condition = Conditions.WasKickedWithSecondKicker)
     )
     replacementEffect(
-        EntersWithKeywords(
+        EntersWithAbilities(
             selfOnly = true,
             condition = Conditions.WasKickedWithSecondKicker,
-            activatedAbility = grantedActivatedAbility {
+            activatedAbilities = listOf(grantedActivatedAbility {
                 cost = Costs.PayLife(3)
                 effect = Effects.Regenerate(EffectTarget.Self)
-            }
+            })
         )
     )
 

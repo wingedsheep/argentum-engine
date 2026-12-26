@@ -116,6 +116,39 @@ class AdditionalCostsTest : RulesTest({
             val spell = artifact("{2}") { keywordAbility(KeywordAbility.kicker("{1}{R}")) }
             you.resolves(spell, paying = "{R}", with = paying(ChoiceSlot.KICKED))
         }
+        rule("601.2f", "what a kicker leaves of the reductions pays a printed X") {
+            repeat(3) { you.controls(reducer) }
+            val spell = you.holds(artifact("{X}") {
+                keywordAbility(KeywordAbility.kicker("{1}"))
+                replacementEffect(EntersWithDynamicCounters(count = DynamicAmounts.xValue()))
+            })
+            you.addMana("{R}")
+            driver.legalActions(you.id).single {
+                val cast = it.action as? CastSpell
+                cast?.cardId == spell.id && cast.declaredCostSlot == ChoiceSlot.KICKED
+            }.maxAffordableX shouldBe 3
+            you.resolves(spell, x = 3, paying = "", with = paying(ChoiceSlot.KICKED)).counters() shouldBe 3
+        }
+        rule("601.2f", "each mode of a kicked spell is offered at the price its own targets give") {
+            val target = you.controls(creature(1, 1))
+            you.controls(static(ModifySpellCost(
+                SpellCostTarget.YouCast(GameObjectFilter.Any), CostModification.ReduceGenericBy(CostReductionSource.ChosenTargets())
+            )))
+            val spell = you.holds(sorcery("{R}", text = { keywordAbility(KeywordAbility.kicker("{2}")) }) {
+                modal(chooseCount = 1) {
+                    mode("Tap") { effect = Effects.Tap(target(TargetFilter.Creature)) }
+                    mode("Gain life", gainLife())
+                }
+            })
+            you.addMana("{R}{R}")
+            driver.legalActions(you.id).single {
+                val cast = it.action as? CastSpell
+                cast?.cardId == spell.id && cast.declaredCostSlot == ChoiceSlot.KICKED
+            }.modalEnumeration!!.modes.map { it.available } shouldBe listOf(true, false)
+            you.casts(spell, target, paying = "") { paying(ChoiceSlot.KICKED)().copy(chosenModes = listOf(0)) }
+            resolve()
+            target.isTapped shouldBe true
+        }
         rule("702.33c", "multikicker may be paid any number of times") {
             you.resolves(
                 sorcery("{1}", text = { keywordAbility(KeywordAbility.multikicker("{1}")) }) {

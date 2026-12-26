@@ -280,6 +280,14 @@ data class ManaPoolComponent(
         snowColorless = snowColorless + other.snowColorless
     )
 
+    /** Every colored unit as [color] instead; colorless mana, restrictions, snow and provenance stay. */
+    fun withColoredManaAs(color: Color): ManaPoolComponent = copy(
+        white = 0, blue = 0, black = 0, red = 0, green = 0,
+        snowMana = emptyMap(),
+        manaUnits = manaUnits.map { if (it.color == null) it else it.copy(color = color) },
+        restrictedMana = restrictedMana.map { if (it.color == null) it else it.copy(color = color) },
+    ).add(color, white + blue + black + red + green).markSnow(color, snowMana.values.sum())
+
     private fun <K> sumCounts(a: Map<K, Int>, b: Map<K, Int>): Map<K, Int> =
         if (b.isEmpty()) a else a + b.mapValues { (k, v) -> (a[k] ?: 0) + v }
 

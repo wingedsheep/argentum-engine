@@ -139,6 +139,35 @@ class SeveralTargetsTest : RulesTest({
             resolve()
             (other.isTapped to flag.damage) shouldBe (true to 1)
         }
+        rule("601.2c", "a spell cast while an effect resolves owes one too, and its caster may pick again") {
+            val flag = opponent.controls(bearer())
+            val (a, b) = List(2) { you.controls(typed("Bear")) }
+            val pair = you.hasInGraveyard(instant { target = two { this }; effect = gainLife() })
+            you.does(Effects.Pipeline { run(Effects.CastFromCollectionWithoutPayingCost(gather(Zone.GRAVEYARD))) })
+            illegal { chooseTargets(a, b) }
+            pending<ChooseTargetsDecision>()
+            chooseTargets(a, flag)
+            pair.zone shouldBe Zone.STACK
+            resolve()
+            you.life shouldBe 21
+        }
+        fact("the offer points at a match for a target that depends on the first, or may be left out") {
+            val flag = opponent.controls(bearer())
+            opponent.controls(typed("Bear"))
+            fun offered(spell: CardDefinition) = you.holds(spell).let { card ->
+                driver.legalActions(you.id).single { (it.action as? CastSpell)?.cardId == card.id }.targetRequirements!!
+            }
+            val dependent = offered(instant {
+                target(Targets.Opponent)
+                target(TargetFilter(Filter.Creature.targetPlayerControls()))
+                effect = gainLife()
+            })
+            dependent[0].requiredTargets shouldBe null
+            dependent[1].requiredTargets shouldBe listOf(flag.id)
+            dependent[1].validTargets.size shouldBe 2
+            offered(instant { target(creatures, optional = true); effect = gainLife() })
+                .single().description shouldBe "up to one Flagbearer"
+        }
         fact("choosing new targets for a copy or changing a target is not an announcement") {
             val flag = opponent.controls(bearer())
             val other = you.controls(creature(1, 4))

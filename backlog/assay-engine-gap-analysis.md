@@ -851,7 +851,7 @@ Also (1–2 cards each): `CardTypeEnteredUnderControlThisTurn`, `CountersRemoved
 | `ModifyDamageAmount` | 6 | Valley Flamecaller; Akki Lavarunner; Far Fortune, End Boss; Invasion of Regatha |
 | `MultiplyTokenCreation` | 6 | Exalted Sunborn; Bard, King of Dale; Ojer Taq, Deepest Foundation; Doubling Season |
 | `PreventLifeGain` | 6 | Sunspine Lynx; Giant Cindermaw; Grievous Wound; Mornsong Aria |
-| `EntersWithKeywords` | 5 | Benalish Lancer; Duskwalker; Faerie Squadron; Kavu Titan |
+| `EntersWithAbilities` | 5 | Benalish Lancer; Duskwalker; Faerie Squadron; Kavu Titan |
 | `RedirectDamage` | 5 | Martyrs of Korlis; Ancient Adamantoise; Harsh Judgment; Pariah's Shield |
 | `ReplaceDamageWithCounters` | 5 | Soul-Scar Mage; Phytohydra; Szadek, Lord of Secrets; Force Bubble |
 | `CreateAdditionalToken` | 4 | Worldwalker Helm; Quina, Qu Gourmet; Peregrin Took; Case of the Pilfered Proof |

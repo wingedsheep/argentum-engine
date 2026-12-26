@@ -1241,7 +1241,7 @@ internal class PermanentEntry(
 
     /**
      * Apply the resolving permanent's "enters with …" replacement effects — counters
-     * (EntersWithCounters / EntersWithDynamicCounters) and keywords (EntersWithKeywords) —
+     * (EntersWithCounters / EntersWithDynamicCounters) and abilities (EntersWithAbilities) —
      * plus any global ones sourced from other battlefield permanents (e.g., Gev, Scaled
      * Scorch: "Other creatures you control enter with additional +1/+1 counters").
      * Thin wrapper over [EntersWithReplacements] carrying the cast context (X, mana spent).

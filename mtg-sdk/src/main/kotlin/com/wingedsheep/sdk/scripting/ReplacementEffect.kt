@@ -1281,26 +1281,26 @@ data class EntersRemovingCounters(
 /**
  * Permanent enters the battlefield with keywords or granted abilities (CR 614.1c) — the ability counterpart of
  * [EntersWithCounters]. Example: Kavu Titan "If this creature was kicked, it enters with three
- * +1/+1 counters on it and with trample" — an [EntersWithCounters] plus an [EntersWithKeywords],
+ * +1/+1 counters on it and with trample" — an [EntersWithCounters] plus an [EntersWithAbilities],
  * both gated on the same [condition].
  *
  * The grant happens as the permanent enters: no trigger, no stack, no response window. It is
  * entry-timestamped for Rule 613 layer ordering (a later "loses all abilities" effect removes
  * it) and lasts as long as the permanent remains on the battlefield — it is cleaned up when the
- * permanent leaves (a new object per CR 400.7) and does NOT re-apply if the keyword is removed.
+ * permanent leaves (a new object per CR 400.7) and does NOT re-apply if the ability is removed.
  *
  * @param keywords The keywords the entering permanent has from the moment it enters.
- * @param activatedAbility A quoted activated ability it enters with.
- * @param triggeredAbility A quoted triggered ability it enters with, already effective for the entry event.
- * @param condition When non-null, the keywords are only granted if this condition evaluates true
+ * @param activatedAbilities Quoted activated abilities it enters with.
+ * @param triggeredAbilities Quoted triggered abilities it enters with, already effective for the entry event.
+ * @param condition When non-null, the abilities are only granted if this condition evaluates true
  *                  at the moment the permanent enters (e.g. [conditions.WasKicked], read from the
  *                  durable cast-choices bag).
  * @param selfOnly When true, only applies to the permanent carrying this effect as it enters,
  *                 never to other permanents matching [appliesTo] (mirrors [EntersWithCounters]).
  */
-@SerialName("EntersWithKeywords")
+@SerialName("EntersWithAbilities")
 @Serializable
-data class EntersWithKeywords(
+data class EntersWithAbilities(
     val keywords: List<Keyword> = emptyList(),
     val condition: Condition? = null,
     val selfOnly: Boolean = false,
@@ -1308,18 +1308,17 @@ data class EntersWithKeywords(
         filter = GameObjectFilter.Creature.youControl(),
         to = Zone.BATTLEFIELD
     ),
-    val activatedAbility: ActivatedAbility? = null,
-    val triggeredAbility: TriggeredAbility? = null
+    val activatedAbilities: List<ActivatedAbility> = emptyList(),
+    val triggeredAbilities: List<TriggeredAbility> = emptyList()
 ) : ReplacementEffect {
     init {
-        require(keywords.isNotEmpty() || activatedAbility != null || triggeredAbility != null)
+        require(keywords.isNotEmpty() || activatedAbilities.isNotEmpty() || triggeredAbilities.isNotEmpty())
     }
 
     override val description: String = buildString {
         append("If ${appliesTo.description}, it enters with ")
-        val abilities = keywords.map { it.displayName.lowercase() } + listOfNotNull(
-            activatedAbility?.description, triggeredAbility?.description
-        )
+        val abilities = keywords.map { it.displayName.lowercase() } +
+            activatedAbilities.map { it.description } + triggeredAbilities.map { it.description }
         append(abilities.joinToString(" and "))
         if (condition != null) append(" if ${condition.description}")
     }
@@ -1327,11 +1326,11 @@ data class EntersWithKeywords(
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
         val newCondition = condition?.applyTextReplacement(replacer)
-        val activated = activatedAbility?.applyTextReplacement(replacer)
-        val triggered = triggeredAbility?.applyTextReplacement(replacer)
+        val activated = activatedAbilities.map { it.applyTextReplacement(replacer) }
+        val triggered = triggeredAbilities.map { it.applyTextReplacement(replacer) }
         return if (newAppliesTo !== appliesTo || newCondition !== condition ||
-            activated !== activatedAbility || triggered !== triggeredAbility)
-            copy(appliesTo = newAppliesTo, condition = newCondition, activatedAbility = activated, triggeredAbility = triggered)
+            activated != activatedAbilities || triggered != triggeredAbilities)
+            copy(appliesTo = newAppliesTo, condition = newCondition, activatedAbilities = activated, triggeredAbilities = triggered)
         else this
     }
 }
@@ -1346,13 +1345,13 @@ data class EntersWithKeywords(
  * object that is stripped when it leaves (CR 400.7). No trigger, no stack: the permanent is that
  * type from the moment it arrives, so its own "enters" triggers and later entry replacements see it.
  *
- * Closest neighbours: [EntersWithKeywords] (the same entry-time grant, but of abilities in layer 6 —
+ * Closest neighbours: [EntersWithAbilities] (the same entry-time grant, but of abilities in layer 6 —
  * its name and `keywords` field are ability-shaped, so a type axis there would make it lie) and
  * [EntersAsCopy] (copiable values of another object, not additions on top of the card's own).
  *
  * @param characteristics What the entering permanent gains as it enters.
  * @param condition When non-null, applied only if it holds at entry, judged against the entering
- *                  permanent (as on [EntersWithKeywords]).
+ *                  permanent (as on [EntersWithAbilities]).
  * @param selfOnly Only the permanent carrying this effect, as it enters ("this creature enters as …").
  * @param otherOnly Only *other* permanents matching [appliesTo] ("each other creature you control
  *                  enters as …"): the carrier's own entry skips it.

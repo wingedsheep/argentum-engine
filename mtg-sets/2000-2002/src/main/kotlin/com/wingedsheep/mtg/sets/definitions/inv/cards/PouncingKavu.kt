@@ -4,7 +4,7 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EntersWithCounters
-import com.wingedsheep.sdk.scripting.EntersWithKeywords
+import com.wingedsheep.sdk.scripting.EntersWithAbilities
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.conditions.WasKicked
 import com.wingedsheep.sdk.core.CounterType
@@ -39,7 +39,7 @@ val PouncingKavu = card("Pouncing Kavu") {
         selfOnly = true,
         condition = WasKicked
     ))
-    replacementEffect(EntersWithKeywords(
+    replacementEffect(EntersWithAbilities(
         keywords = listOf(Keyword.HASTE),
         selfOnly = true,
         condition = WasKicked

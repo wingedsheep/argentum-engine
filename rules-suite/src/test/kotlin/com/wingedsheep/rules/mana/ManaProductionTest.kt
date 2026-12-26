@@ -957,6 +957,13 @@ class ManaProductionTest : RulesTest({
             }
             opponent.pool.white shouldBe 1
         }
+        fact("mana another player lost is added in the new color, colorless mana as it was") {
+            opponent.addMana("{U}{U}{C}")
+            you.does(convert)
+            you.does(opponent) { Effects.LoseUnspentMana(it, transferTo = EffectTarget.Controller) }
+            (you.pool.white to you.pool.colorless) shouldBe (2 to 1)
+            (you.pool.blue to opponent.floatingMana) shouldBe (0 to 0)
+        }
         fact("the amount can depend on the chosen color before the output changes") {
             you.controls(creature(1, 1, cost = "{G}{G}"))
             you.does(convert)

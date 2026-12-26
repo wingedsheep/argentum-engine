@@ -1001,15 +1001,35 @@ internal class CastValidator(
         targetBinding(state, action, cardDef, source.transformedFace)?.error
 
     /**
+     * Why the otherwise legal targets of [action] break a requirement on the whole announcement
+     * (CR 601.2c, "must choose at least one Flagbearer … if able"), or null. A cast made while an
+     * effect resolves chooses its targets after [validate] would have run, so it asks this instead.
+     */
+    internal fun requiredTargetError(
+        state: GameState,
+        action: CastSpell,
+        cardDef: CardDefinition?,
+        transformedFace: CardDefinition?,
+    ): String? {
+        if (action.targets.isEmpty() || state.projectedState.requiredTargetSubtypes.isEmpty()) return null
+        val binding = targetBinding(state, action, cardDef, transformedFace, announcement = false)
+        if (binding == null || binding.error != null) return null
+        return targetBinding(state, action, cardDef, transformedFace)?.error
+    }
+
+    /**
      * How the cast's flat target list splits across its requirements (CR 601.2c) — see
      * [TargetValidator.bindTargetGroups] — or null when the cast has no targets to bind. The same
      * requirements [validate] checks, so the handler records exactly the split that was validated.
+     * [announcement] also applies the rules on the announcement as a whole ([RequiredTargets]),
+     * which say nothing about how the list splits.
      */
     internal fun targetBinding(
         state: GameState,
         action: CastSpell,
         cardDef: CardDefinition?,
         transformedFace: CardDefinition?,
+        announcement: Boolean = true,
     ): TargetValidator.TargetGroupBinding? {
         if (cardDef == null) return null
         // Adventure / split face cast (CR 715 / 709) — read targets from the face's script. A
@@ -1131,7 +1151,7 @@ internal class CastValidator(
             xValue = targetX,
             targetingSourceType = TargetingSourceType.SPELL,
             explicitCounts = action.targetGroupCounts ?: modeCounts,
-            announcement = true,
+            announcement = announcement,
             declaredCostSlot = action.declaredCostSlot,
             declaredCostTimes = action.declaredCostTimes,
         )

@@ -9,7 +9,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.grantedTriggeredAbility
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EntersWithCounters
-import com.wingedsheep.sdk.scripting.EntersWithKeywords
+import com.wingedsheep.sdk.scripting.EntersWithAbilities
 import com.wingedsheep.sdk.scripting.KeywordAbility
 
 val Rakavolver = card("Rakavolver") {
@@ -31,13 +31,13 @@ val Rakavolver = card("Rakavolver") {
         EntersWithCounters(count = 2, selfOnly = true, condition = Conditions.WasKickedWithFirstKicker)
     )
     replacementEffect(
-        EntersWithKeywords(
+        EntersWithAbilities(
             selfOnly = true,
             condition = Conditions.WasKickedWithFirstKicker,
-            triggeredAbility = grantedTriggeredAbility {
+            triggeredAbilities = listOf(grantedTriggeredAbility {
                 trigger = Triggers.self.dealsDamage()
                 effect = Effects.GainLife(DynamicAmounts.triggerDamageAmount())
-            }
+            })
         )
     )
 
@@ -45,7 +45,7 @@ val Rakavolver = card("Rakavolver") {
         EntersWithCounters(count = 1, selfOnly = true, condition = Conditions.WasKickedWithSecondKicker)
     )
     replacementEffect(
-        EntersWithKeywords(
+        EntersWithAbilities(
             selfOnly = true,
             condition = Conditions.WasKickedWithSecondKicker,
             keywords = listOf(Keyword.FLYING)

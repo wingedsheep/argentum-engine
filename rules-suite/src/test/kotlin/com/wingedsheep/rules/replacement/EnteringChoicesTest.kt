@@ -283,7 +283,7 @@ class EnteringChoicesTest : RulesTest({
         rule("614.12", "only itself with a keyword, if kicked") {
             val titan = creature(2, 2) {
                 keywordAbility(KeywordAbility.kicker("{2}"))
-                replacementEffect(EntersWithKeywords(keywords = listOf(Keyword.TRAMPLE), selfOnly = true, condition = Conditions.WasKicked))
+                replacementEffect(EntersWithAbilities(keywords = listOf(Keyword.TRAMPLE), selfOnly = true, condition = Conditions.WasKicked))
             }
             you.resolves(titan) has Keyword.TRAMPLE shouldBe false
             you.resolves(titan, paying = "{2}", with = paying(ChoiceSlot.KICKED)) has Keyword.TRAMPLE shouldBe true
@@ -293,13 +293,13 @@ class EnteringChoicesTest : RulesTest({
             val body = creature(2, 2) {
                 keywordAbility(KeywordAbility.kicker("{B}"))
                 keywordAbility(KeywordAbility.kicker("{W}"))
-                replacementEffect(EntersWithKeywords(
+                replacementEffect(EntersWithAbilities(
                     selfOnly = true, condition = Conditions.WasKickedWithFirstKicker,
-                    activatedAbility = grantedActivatedAbility { cost = Costs.PayLife(1); effect = gainLife(3) }
+                    activatedAbilities = listOf(grantedActivatedAbility { cost = Costs.PayLife(1); effect = gainLife(3) })
                 ))
-                replacementEffect(EntersWithKeywords(
+                replacementEffect(EntersWithAbilities(
                     selfOnly = true, condition = Conditions.WasKickedWithSecondKicker,
-                    triggeredAbility = grantedTriggeredAbility { trigger = Triggers.self.enters(); effect = gainLife(5) }
+                    triggeredAbilities = listOf(grantedTriggeredAbility { trigger = Triggers.self.enters(); effect = gainLife(5) })
                 ))
             }
             val white = you.resolves(body, paying = "{W}") {

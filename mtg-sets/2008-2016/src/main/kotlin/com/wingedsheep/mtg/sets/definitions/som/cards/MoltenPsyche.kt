@@ -31,7 +31,7 @@ val MoltenPsyche = card("Molten Psyche") {
         "Metalcraft — If you control three or more artifacts, Molten Psyche deals damage to each opponent equal to the number of cards that player has drawn this turn."
 
     spell {
-        effect = Patterns.Hand.wheelEffect(Player.Each) then Effects.If(
+        effect = Patterns.Hand.wheelEffect(Player.ActivePlayerFirst) then Effects.If(
             Conditions.YouControlAtLeast(3, GameObjectFilter.Artifact),
             Effects.ForEachPlayer(
                 Player.EachOpponent,

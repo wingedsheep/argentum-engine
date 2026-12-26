@@ -2180,7 +2180,7 @@
     "script": {
         "replacementEffects": [
             {
-                "type": "EntersWithKeywords",
+                "type": "EntersWithAbilities",
                 "keywords": [
                     "FLYING"
                 ],

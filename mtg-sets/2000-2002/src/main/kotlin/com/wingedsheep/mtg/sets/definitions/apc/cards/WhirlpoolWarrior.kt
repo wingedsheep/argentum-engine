@@ -1,15 +1,10 @@
 package com.wingedsheep.mtg.sets.definitions.apc.cards
 
-import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Costs
-import com.wingedsheep.sdk.dsl.DynamicAmounts
-import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.effects.CardDestination
-import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.references.Player
 
 /**
@@ -40,18 +35,7 @@ val WhirlpoolWarrior = card("Whirlpool Warrior") {
 
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{R}"), Costs.SacrificeSelf)
-        effect = Effects.Pipeline {
-            // Finish every shuffle before the active player starts drawing.
-            val (sizes) = forEachPlayerCollecting(Player.ActivePlayerFirst) {
-                val cards = gather(Zone.HAND)
-                val size = storePlayer(times = cards.count)
-                move(cards, CardDestination.ToZone(Zone.LIBRARY, placement = ZonePlacement.Shuffled))
-                listOf(size)
-            }
-            forEachPlayer(Player.ActivePlayerFirst) {
-                run(Effects.DrawCards(DynamicAmounts.tallyIn(sizes)))
-            }
-        }
+        effect = Patterns.Hand.wheelEffect(Player.ActivePlayerFirst)
         description = "{R}, Sacrifice this creature: Each player shuffles the cards from their hand into their library, then draws that many cards."
     }
 

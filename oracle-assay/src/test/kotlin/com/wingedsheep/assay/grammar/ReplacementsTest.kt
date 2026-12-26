@@ -15,7 +15,7 @@ import com.wingedsheep.sdk.scripting.EntersTapped
 import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.EntersWithCounters
 import com.wingedsheep.sdk.scripting.EntersWithDynamicCounters
-import com.wingedsheep.sdk.scripting.EntersWithKeywords
+import com.wingedsheep.sdk.scripting.EntersWithAbilities
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.ModifyLifeGain
@@ -353,7 +353,7 @@ class ReplacementsTest : StringSpec({
                             selfOnly = true,
                             condition = Conditions.WasKicked,
                         ),
-                        EntersWithKeywords(
+                        EntersWithAbilities(
                             keywords = listOf(Keyword.TRAMPLE),
                             selfOnly = true,
                             condition = Conditions.WasKicked,
@@ -378,10 +378,10 @@ class ReplacementsTest : StringSpec({
         listOf(
             listOf<com.wingedsheep.sdk.scripting.ReplacementEffect>(kicked.copy(selfOnly = false)),
             listOf(kicked.copy(condition = Conditions.WasBargained)),
-            listOf(kicked, EntersWithKeywords(listOf(Keyword.FLYING), condition = Conditions.WasKicked)),
+            listOf(kicked, EntersWithAbilities(listOf(Keyword.FLYING), condition = Conditions.WasKicked)),
             listOf(
                 kicked,
-                EntersWithKeywords(listOf(Keyword.FLYING, Keyword.HASTE), selfOnly = true, condition = Conditions.WasKicked),
+                EntersWithAbilities(listOf(Keyword.FLYING, Keyword.HASTE), selfOnly = true, condition = Conditions.WasKicked),
             ),
         ).forEach { effects ->
             Grammar.abilityLine.unparse(CardFragment.of(CardScript(replacementEffects = effects))) shouldBe null

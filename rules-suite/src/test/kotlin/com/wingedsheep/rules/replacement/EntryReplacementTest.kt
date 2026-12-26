@@ -53,7 +53,7 @@ class EntryReplacementTest : RulesTest({
             you.resolves(bear).isTapped shouldBe false
         }
         rule("614.1c", "with a keyword, or as something more") {
-            you.controls(replacing(EntersWithKeywords(listOf(Keyword.HASTE))))
+            you.controls(replacing(EntersWithAbilities(listOf(Keyword.HASTE))))
             you.controls(replacing(EntersAs(EntersWithCharacteristics(addedSubtypes = setOf(Subtype("Mutant")), addedColors = setOf(Color.BLUE)))))
             val bear = you.resolves(bear)
             bear has Keyword.HASTE shouldBe true

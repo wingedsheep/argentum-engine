@@ -22868,7 +22868,7 @@
                 "condition": "WasKicked"
             },
             {
-                "type": "EntersWithKeywords",
+                "type": "EntersWithAbilities",
                 "keywords": [
                     "HASTE"
                 ],

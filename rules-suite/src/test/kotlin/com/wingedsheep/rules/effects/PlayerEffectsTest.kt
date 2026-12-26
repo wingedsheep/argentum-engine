@@ -181,6 +181,20 @@ class PlayerEffectsTest : RulesTest({
             card.inGraveyard shouldBe true
             listOf(you.life, opponent.life) shouldBe listOf(17, 20)
         }
+        rule("121.2c", "every hand is shuffled away first, then the active player draws all of theirs") {
+            repeat(2) { you.holds(land()) }
+            opponent.holds(land())
+            val before = driver.events.size
+            you.does(Patterns.Hand.wheelEffect())
+            val order = driver.events.drop(before).mapNotNull {
+                when (it) {
+                    is LibraryShuffledEvent -> "shuffle"
+                    is CardsDrawnEvent -> it.playerId to it.count
+                    else -> null
+                }
+            }
+            order shouldBe listOf("shuffle", "shuffle", you.id to 2, opponent.id to 1)
+        }
         fact("looked at, revealed and shuffled") {
             val card = opponent.holds(creature(1, 1))
             you.does(opponent) { Effects.LookAtHand(it) }

@@ -606,6 +606,14 @@ class CastSpellHandler(
         return if (x in legal) null else "X must be ${legal.values?.joinToString(" or ") ?: "from ${legal.min} to ${legal.max}"}"
     }
 
+    /** [CastValidator.requiredTargetError] for a cast whose targets were chosen after validation. */
+    internal fun requiredTargetError(state: GameState, action: CastSpell): String? {
+        val definition = com.wingedsheep.engine.mechanics.CastCharacteristics.definitionForCast(
+            state.getEntity(action.cardId)?.get<CardComponent>()?.let { cardRegistry.getCard(it.cardDefinitionId) }, action
+        )
+        return castValidator.requiredTargetError(state, action, definition, transformedCastFace(state, action, null))
+    }
+
     /** Ask for the X [unannouncedX] finds still owed, then re-enter the cast with it. */
     private fun surfaceUnannouncedX(state: GameState, action: CastSpell, cardDef: com.wingedsheep.sdk.model.CardDefinition?): ExecutionResult? =
         when (val owed = unannouncedX(state, action, cardDef)) {
@@ -962,7 +970,7 @@ class CastSpellHandler(
         val announced = action.targets.isNotEmpty() || action.modeTargetsOrdered.any { it.isNotEmpty() } ||
             unbound.requirements.any { DynamicTargetCount.objectOf(it)?.ownerDistribution != null }
         val targeting = if (!announced || TargetValidator.hasFixedGroups(unbound.requirements)) unbound
-            else unbound.boundTo(castValidator.targetBinding(state, action, cardDef, transformedFace)
+            else unbound.boundTo(castValidator.targetBinding(state, action, cardDef, transformedFace, announcement = false)
                 ?.takeIf { it.error == null }?.counts)
 
         val returned = castCostPayer.returnForAlternativeCost(ledger, cardDef)
@@ -1972,12 +1980,7 @@ class CastSpellHandler(
         )
         // Deferred mode targets bypass the initial validation. Check requirements once across
         // all the chosen modes before paying, never on an individual mode.
-        if (flatTargets.isNotEmpty() && state.projectedState.requiredTargetSubtypes.isNotEmpty()) {
-            val definition = state.getEntity(finalAction.cardId)?.get<CardComponent>()
-                ?.let { cardRegistry.getCard(it.cardDefinitionId) }
-            castValidator.targetBinding(state, finalAction, definition, transformedCastFace(state, finalAction, null))
-                ?.error?.let { return ExecutionResult.error(state, it) }
-        }
+        requiredTargetError(state, finalAction)?.let { return ExecutionResult.error(state, it) }
         return execute(state, finalAction)
     }
 
