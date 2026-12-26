@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.core
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.DamageUtils
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
@@ -33,7 +34,8 @@ fun emptyingManaConversions(state: GameState, cardRegistry: CardRegistry): Map<E
     val result = mutableMapOf<EntityId, ConvertEmptyingMana>()
     for (entityId in state.getBattlefield()) {
         val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
-        val conversion = cardDef.script.staticAbilities.firstNotNullOfOrNull { it as? ConvertEmptyingMana } ?: continue
+        val conversion = cardDef.script.staticAbilities.withTextChangesOf(state, entityId)
+            .firstNotNullOfOrNull { it as? ConvertEmptyingMana } ?: continue
         val controller = projected.getController(entityId) ?: continue
         result.putIfAbsent(controller, conversion)
     }
@@ -60,7 +62,7 @@ fun retainedColorsFromStatics(
     for (entityId in state.getBattlefield()) {
         if (projected.getController(entityId) != playerId) continue
         val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
-        for (ability in cardDef.script.staticAbilities) {
+        for (ability in cardDef.script.staticAbilities.withTextChangesOf(state, entityId)) {
             if (ability is RetainUnspentColoredMana) colors.add(ability.color)
         }
     }

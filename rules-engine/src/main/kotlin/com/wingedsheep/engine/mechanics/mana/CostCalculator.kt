@@ -1,4 +1,7 @@
 package com.wingedsheep.engine.mechanics.mana
+import com.wingedsheep.engine.state.components.identity.TextChanges
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
+import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.mechanics.forEachStackStatic
@@ -190,7 +193,7 @@ class CostCalculator(
         val coloredIncreaseSymbols = mutableListOf<ManaSymbol>()
 
         // Self-reductions read from the spell card's own static abilities.
-        for (ability in cardDef.script.staticAbilities) {
+        for (ability in castStatics(state, cardDef)) {
             if (ability !is ModifySpellCost) continue
             if (ability.optionalLifePayment != null) continue
             if (ability.target != SpellCostTarget.SelfCast) continue
@@ -1285,6 +1288,14 @@ class CostCalculator(
             targetDiscounts(state, cardDef, casterId, modifiers).isNotEmpty()
     }
 
+    /**
+     * The spell's own static abilities, as they read while it is cast. It is a spell by the time its
+     * cost is determined (CR 601.2a, 601.2f), so a change to every spell's text reaches it. A card
+     * not yet cast has no text change of its own.
+     */
+    private fun castStatics(state: GameState, cardDef: CardDefinition): List<StaticAbility> =
+        cardDef.script.staticAbilities.applyTextReplacement(TextChanges.merge(state.globalTextChanges, null))
+
     /** What each "costs less if it targets …" reduction that applies to this cast asks for, with the permanent it is on. */
     private fun targetDiscounts(
         state: GameState,
@@ -1293,7 +1304,7 @@ class CostCalculator(
         modifiers: List<Pair<EntityId, ModifySpellCost>>,
         announcedX: Int? = null,
     ): List<Pair<GameObjectFilter, EntityId?>> = buildList {
-        for (ability in cardDef.script.staticAbilities) {
+        for (ability in castStatics(state, cardDef)) {
             if (ability !is ModifySpellCost) continue
             if (ability.target != SpellCostTarget.SelfCast) continue
             targetDiscountFilter(ability.modification)?.let { add(it to null) }
@@ -1410,7 +1421,7 @@ class CostCalculator(
         modifiers: List<Pair<EntityId, ModifySpellCost>>,
     ): PerTargetKey? {
         val keyed = buildList {
-            for (ability in cardDef.script.staticAbilities) {
+            for (ability in castStatics(state, cardDef)) {
                 if (ability is ModifySpellCost && ability.target == SpellCostTarget.SelfCast) {
                     chosenTargetsSource(ability.modification)?.let { add(null to it) }
                 }
@@ -2699,7 +2710,7 @@ class CostCalculator(
             val container = state.getEntity(entityId) ?: continue
             val permanentDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
             // Fold in unlocked Room-face statics (CR 709.5) so a face-level Warped Space is seen.
-            for (ability in com.wingedsheep.engine.state.components.identity.RoomFaceStatics.activeStaticAbilities(container, permanentDef)) {
+            for (ability in com.wingedsheep.engine.state.components.identity.RoomFaceStatics.activeStaticAbilities(state, entityId, container, permanentDef)) {
                 if (ability !is MayCastWithoutPayingManaCost) continue
                 // `fromZones` scopes the cast zone: Warped Space frees only exile casts, Omnipresence
                 // only hand casts, One with the Multiverse hand or library-top casts. The coarse probe
@@ -2845,7 +2856,7 @@ class CostCalculator(
             val container = state.getEntity(entityId) ?: continue
             val permanentDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
             // Fold in unlocked Room-face statics (CR 709.5) so a face-level Warped Space is seen.
-            for (ability in com.wingedsheep.engine.state.components.identity.RoomFaceStatics.activeStaticAbilities(container, permanentDef)) {
+            for (ability in com.wingedsheep.engine.state.components.identity.RoomFaceStatics.activeStaticAbilities(state, entityId, container, permanentDef)) {
                 if (ability !is MayCastWithoutPayingManaCost) continue
                 // A zone-scoped source (Warped Space: exile only) is only a candidate for a cast from
                 // one of its zones, so it isn't burned by a free cast granted by a different source.

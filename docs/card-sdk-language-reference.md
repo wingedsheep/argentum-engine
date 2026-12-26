@@ -398,7 +398,7 @@ carries the other side for the hover preview's flip toggle.
   - **Room face abilities are door-gated (CR 709.5).** A Room face's abilities function only while that door is
     unlocked. Triggered abilities are scoped to the unlocked face in `TriggerDetector`; **static** abilities —
     continuous effects, `GrantActivatedAbility` (incl. granted mana abilities), and `NoMaximumHandSize` — are folded
-    in by the engine helper `RoomFaceStatics.activeStaticAbilities(container, cardDef)`, the single source of truth
+    in by the engine helper `RoomFaceStatics.activeStaticAbilities(state, entityId, container, cardDef)`, the single source of truth
     every battlefield static-ability scan reads (continuous-effect projection, clickable granted abilities, the mana
     auto-payer, no-maximum-hand-size). So a static printed on a Room face (e.g. Greenhouse's "Lands you control have
     '{T}: Add one mana of any color.'") works exactly like the same static on a normal permanent, but only once its

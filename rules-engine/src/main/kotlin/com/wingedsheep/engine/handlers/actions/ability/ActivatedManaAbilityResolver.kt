@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.actions.ability
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.core.AbilityActivatedEvent
 import com.wingedsheep.engine.handlers.effects.mana.ManaProvenanceTracker
@@ -508,7 +509,7 @@ internal class ActivatedManaAbilityResolver(
         for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
             val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
-            for (staticAbility in cardDef.script.staticAbilities) {
+            for (staticAbility in cardDef.script.staticAbilities.withTextChangesOf(state, entityId)) {
                 val static = staticAbility as? MultiplyManaOnSourceTap ?: continue
                 if (static.multiplier <= 1) continue
                 val staticController = state.projectedState.getController(entityId) ?: continue

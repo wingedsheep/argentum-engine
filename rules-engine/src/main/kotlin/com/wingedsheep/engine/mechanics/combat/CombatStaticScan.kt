@@ -12,7 +12,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
-import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CompositeStaticAbility
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
@@ -54,9 +53,8 @@ internal object CombatStaticScan {
             val card = container.get<CardComponent>() ?: continue
             val definition = registry.getCard(card.cardDefinitionId) ?: continue
             val controller = projected.getController(holder) ?: continue
-            val text = TextChanges.of(state, holder)
-            for (ability in RoomFaceStatics.activeStaticAbilities(container, definition)) {
-                visit(holder, controller, if (text == null) ability else ability.applyTextReplacement(text))
+            for (ability in RoomFaceStatics.activeStaticAbilities(state, holder, container, definition)) {
+                visit(holder, controller, ability)
             }
         }
         for (grant in projected.liveStaticGrants) {

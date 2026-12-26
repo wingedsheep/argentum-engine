@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.legalactions.utils
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.mechanics.GraveyardPlay
 import com.wingedsheep.engine.mechanics.cost.ManaSymbolCosts
 import com.wingedsheep.engine.mechanics.forEachStackStatic
@@ -845,7 +846,7 @@ class CastPermissionUtils(
             val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
             val classLevel = state.getEntity(entityId)
                 ?.get<com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent>()?.currentLevel
-            for (ability in cardDef.script.effectiveStaticAbilities(classLevel)) {
+            for (ability in cardDef.script.effectiveStaticAbilities(classLevel).withTextChangesOf(state, entityId)) {
                 when (ability) {
                     is com.wingedsheep.sdk.scripting.ConditionalStaticAbility -> {
                         if (!predicate(ability.ability)) continue
@@ -1748,7 +1749,7 @@ class CastPermissionUtils(
             if (container.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>()) continue
             val card = container.get<CardComponent>() ?: continue
             val definition = cardRegistry.getCard(card.cardDefinitionId) ?: continue
-            for (ability in com.wingedsheep.engine.state.components.identity.RoomFaceStatics.activeStaticAbilities(container, definition)) {
+            for (ability in com.wingedsheep.engine.state.components.identity.RoomFaceStatics.activeStaticAbilities(state, sourceId, container, definition)) {
                 consider(sourceId, ability)
             }
         }
@@ -1792,7 +1793,7 @@ class CastPermissionUtils(
             val card = container.get<CardComponent>() ?: return@any false
             val definition = cardRegistry.getCard(card.cardDefinitionId) ?: return@any false
             com.wingedsheep.engine.state.components.identity.RoomFaceStatics
-                .activeStaticAbilities(container, definition).any(::grantsInZone)
+                .activeStaticAbilities(state, id, container, definition).any(::grantsInZone)
         }
     }
 
@@ -1845,7 +1846,7 @@ class CastPermissionUtils(
             // abilities (e.g. Greenhouse) only hands them out once its door is unlocked. A granter
             // that lost its abilities grants nothing.
             val printedStatics = if (projected.hasNoPrintedAbilities(permanentId)) emptyList()
-                else com.wingedsheep.engine.state.components.identity.RoomFaceStatics.activeStaticAbilities(container, cardDef)
+                else com.wingedsheep.engine.state.components.identity.RoomFaceStatics.printedStaticAbilities(container, cardDef)
                     .let { if (card.copyStaticAbilities.isEmpty()) it else it + card.copyStaticAbilities }
             val text = TextChanges.of(state, permanentId)
             for (printed in printedStatics) {

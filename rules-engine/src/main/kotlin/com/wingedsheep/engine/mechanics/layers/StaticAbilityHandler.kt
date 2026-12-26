@@ -319,7 +319,7 @@ class StaticAbilityHandler(
         // would wrongly override an older "all creatures are black" (CR 613.3: CDAs apply first).
         val foldedCdas = cardDefinition.selfDefinedSubtypes
         val foldsColorCda = cardDefinition.selfDefinedColors != null
-        val allStaticAbilities = RoomFaceStatics.activeStaticAbilities(container, cardDefinition)
+        val allStaticAbilities = RoomFaceStatics.printedStaticAbilities(container, cardDefinition)
             .filterNot { it is GrantSubtype && it.filter == GroupFilter.source() && com.wingedsheep.sdk.core.Subtype(it.subtype) in foldedCdas }
             .filterNot { foldsColorCda && it is com.wingedsheep.sdk.scripting.SetColors && it.isSelfColorShape } +
             container.get<CardComponent>()?.copyStaticAbilities.orEmpty() +

@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.state.components.identity
 
+import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.sdk.model.CardDefinition
@@ -37,11 +39,24 @@ import com.wingedsheep.sdk.scripting.StaticAbility
 object RoomFaceStatics {
 
     /**
-     * Static abilities functioning on [container]'s permanent given its [cardDef]: its top-level
-     * script's effective static abilities, plus the static abilities of every currently-unlocked
-     * Room face.
+     * Static abilities functioning on [entityId]'s permanent, as its text reads now (CR 612.1): what
+     * [printedStaticAbilities] lists with every text change applied, so a reader must not apply one
+     * again. The same list instance when nothing changes the text.
      */
     fun activeStaticAbilities(
+        state: GameState,
+        entityId: EntityId,
+        container: ComponentContainer,
+        cardDef: CardDefinition,
+    ): List<StaticAbility> = printedStaticAbilities(container, cardDef).withTextChangesOf(state, entityId)
+
+    /**
+     * Static abilities functioning on [container]'s permanent given its [cardDef]: its top-level
+     * script's effective static abilities, plus the static abilities of every currently-unlocked
+     * Room face. These are the printed words: for what is stored on the permanent and changed when
+     * it is read, and for a scan that changes only the few abilities it is after.
+     */
+    fun printedStaticAbilities(
         container: ComponentContainer,
         cardDef: CardDefinition,
     ): List<StaticAbility> {

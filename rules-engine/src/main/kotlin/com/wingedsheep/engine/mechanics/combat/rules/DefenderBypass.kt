@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat.rules
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.handlers.EffectContext
@@ -55,7 +56,7 @@ object DefenderBypass {
             val effectContext = EffectContext(
                 sourceId = entityId, controllerId = controllerId, defendingPlayerId = defenderId
             )
-            val selfBypass = cardDef.staticAbilities
+            val selfBypass = cardDef.staticAbilities.withTextChangesOf(state, entityId)
                 .filterIsInstance<CanAttackDespiteDefender>()
                 .filter { it.filter.scope is Scope.Self }
                 .any { conditionHolds(state, it, effectContext, predicateEvaluator = predicateEvaluator) }
@@ -86,7 +87,8 @@ object DefenderBypass {
             val permanent = state.getEntity(permanentId) ?: continue
             if (permanent.has<FaceDownComponent>()) continue
             val permCard = permanent.get<CardComponent>() ?: continue
-            val abilities = state.functioningCardDefinition(permanentId, cardRegistry)?.staticAbilities ?: continue
+            val abilities = state.functioningCardDefinition(permanentId, cardRegistry)?.staticAbilities
+                ?.withTextChangesOf(state, permanentId) ?: continue
             val grants = abilities.filterIsInstance<CanAttackDespiteDefender>()
                 .filter { it.filter.scope != Scope.Self }
             if (grants.isEmpty()) continue

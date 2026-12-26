@@ -30,6 +30,20 @@ class CharacteristicsTest : RulesTest({
 
     fun elf(text: CardBuilder.() -> Unit = {}) = creature(1, 2, cost = "{G}", type = "Creature — Elf", text = text)
 
+    fun of(color: Color) = Filter.Creature.withColor(color)
+    /** Changes a color word in the text of [of], for the turn unless told otherwise. */
+    fun Game.recolor(of: Obj, from: String, to: String, duration: Duration = Duration.EndOfTurn) {
+        you.does(of) { Effects.ChangeWordInText(setOf(TextWordCategory.COLOR_WORD), it, duration) }
+        changeWord(from, to)
+    }
+    /** The life you gain as [act] happens and everything resolves. */
+    fun Game.gained(act: () -> Unit): Int {
+        val before = you.life
+        act()
+        resolve()
+        return you.life - before
+    }
+
     section("Colors") {
         rule("105.3", "becoming a color replaces the old ones, unless it's in addition") {
             val elf = you.controls(elf())
@@ -153,21 +167,8 @@ class CharacteristicsTest : RulesTest({
     }
 
     section("Words changed in an ability") {
-        fun of(color: Color) = Filter.Creature.withColor(color)
         fun red() = creature(1, 1, cost = "{R}")
         fun blue() = creature(1, 1, cost = "{U}")
-        /** Changes a color word in the text of [of] for the turn. */
-        fun Game.recolor(of: Obj, from: String, to: String) {
-            you.does(of) { Effects.ChangeWordInText(setOf(TextWordCategory.COLOR_WORD), it) }
-            changeWord(from, to)
-        }
-        /** The life you gain as [act] happens and everything resolves. */
-        fun Game.gained(act: () -> Unit): Int {
-            val before = you.life
-            act()
-            resolve()
-            return you.life - before
-        }
         fun lifePer(color: Color) = Effects.GainLife(DynamicAmounts.battlefield(Player.You, of(color)).count())
         fun caster(color: Color) = TriggeredAbility.create(Triggers.you.casts(Filter.Any.withColor(color)), gainLife())
         fun altar(color: Color) = grantedActivatedAbility { cost = Costs.Sacrifice(of(color)); effect = gainLife() }
@@ -424,6 +425,244 @@ class CharacteristicsTest : RulesTest({
             you.controls(blue())
             recolor(room, "Red", "Blue")
             gained { you.takes(paying = "{1}") { UnlockRoomDoor(it, room.id, com.wingedsheep.engine.state.components.identity.RoomFaceId("Pit"), PaymentStrategy.FromPool) } } shouldBe 1
+        }
+    }
+
+    section("Words changed in a static ability") {
+        /**
+         * With [ability] naming green, and that word changed to red after red was changed to blue, [reaches]
+         * holds for red alone: not for the old word, and not for blue, which it would if a word changed twice.
+         */
+        fun Section.reads(words: String, ability: StaticAbility, theirs: Boolean = false, reaches: Game.(Color) -> Boolean) = rule("612.2", words) {
+            val source = (if (theirs) opponent else you).controls(static(ability))
+            recolor(source, "Red", "Blue")
+            recolor(source, "Green", "Red")
+            listOf(Color.RED, Color.BLUE, Color.GREEN).filter { reaches(it) } shouldBe listOf(Color.RED)
+        }
+        fun cost(color: Color) = "{${color.symbol}}"
+        fun bear(color: Color, vararg keywords: Keyword, text: CardBuilder.() -> Unit = {}) = creature(2, 2, *keywords, cost = cost(color), text = text)
+        fun group(color: Color) = Group(of(color))
+        fun spells(color: Color) = Filter.Any.withColor(color)
+        /** Whether [move] is illegal; either way the game is as it was. */
+        fun Game.refuses(move: () -> Unit): Boolean {
+            val before = state
+            return try { move(); false } catch (_: IllegalMove) { true } finally { driver.replaceState(before) }
+        }
+        fun whenever(trigger: TriggerSpec) = enchantment { triggeredAbility { this.trigger = trigger; effect = gainLife() } }
+        val green = Color.GREEN
+
+        reads("which spells can't be cast", PlayersCantCastSpells(Player.EachOpponent, of(green)), theirs = true) {
+            refuses { you.casts(creature(1, 1, cost = cost(it))) }
+        }
+        reads("which spells can't be countered", GrantCantBeCountered(of(green))) { color ->
+            val spell = you.casts(creature(1, 1, cost = cost(color)))
+            you.casts(counterSpell, spell)
+            resolve()
+            spell.onBattlefield
+        }
+        reads("which spells are free", MayCastWithoutPayingManaCost(controllerOnly = true, spellFilter = of(green))) {
+            you.canCast(you.holds(creature(1, 1, cost = "{9}" + cost(it))))
+        }
+        reads("which spells cost less", ModifySpellCost(SpellCostTarget.YouCast(spells(green)), CostModification.ReduceGeneric(1))) {
+            !refuses { you.casts(spell(Effects.Nothing, "{1}" + cost(it)), paying = cost(it)) }
+        }
+        reads("which spells have a keyword", GrantKeywordToOwnSpells(Keyword.CONVOKE, of(green))) {
+            you.controls(bear(it))
+            you.canCast(you.holds(creature(1, 1, cost = cost(it))))
+        }
+        reads("which cards have warp", GrantWarpToCardsInHand(of(green), ManaCost.parse("{0}"))) {
+            you.canCast(you.holds(creature(1, 1, cost = "{9}" + cost(it))))
+        }
+        reads("which cards can be plotted", PlotFromTopOfLibrary(spells(green))) {
+            val top = you.hasOnTopOfLibrary(creature(1, 1, cost = cost(it)))
+            !refuses { you.takes(cost(it)) { player -> PlotCard(player, top.id, PaymentStrategy.FromPool) } }
+        }
+        reads("which cards can't enter", CantEnterTheBattlefield(of(green), setOf(Zone.GRAVEYARD))) { color ->
+            val card = you.hasInGraveyard(creature(1, 1, cost = cost(color)))
+            you.does(card) { Effects.PutOntoBattlefieldFromGraveyard(it) }
+            card.inGraveyard
+        }
+        reads("what the legend rule spares", LegendRuleDoesNotApplyTo(of(green))) { color ->
+            val legend = creature(1, 1, cost = cost(color), type = "Legendary Creature — Bear")
+            repeat(2) { you.resolves(legend) }
+            (decision == null).also { spared -> if (!spared) choose(you.creatures.last()) }
+        }
+        rule("612.2", "what an Equipment can be attached to, once") {
+            val sword = you.controls(equipment {
+                staticAbility { ability = EquipmentAttachRestriction(of(green)) }
+                staticAbility { ability = ModifyStats(1, 1) }
+            })
+            recolor(sword, "Red", "Blue")
+            recolor(sword, "Green", "Red")
+            listOf(Color.RED, Color.BLUE, green).filter {
+                val bear = you.controls(bear(it))
+                you.activates(sword, bear)
+                resolve()
+                bear.stats == (3 to 3)
+            } shouldBe listOf(Color.RED)
+        }
+        rule("612.2", "what stays tapped, once") {
+            val lock = you.controls(static(UntapLimitPerStep(of(green), 0)))
+            recolor(lock, "Red", "Blue", permanently)
+            recolor(lock, "Green", "Red", permanently)
+            val bears = listOf(Color.RED, Color.BLUE, green).map { you.controls(bear(it), tapped = true) }
+            advanceTo(Step.UPKEEP, opponent)
+            advanceTo(Step.UPKEEP, you)
+            bears.map { it.isTapped } shouldBe listOf(true, false, false)
+        }
+
+        reads("what can't attack you", CantAttackYou(group(green)), theirs = true) { refuses { attack(you.controls(bear(it))) } }
+        reads("what you can't be attacked by", CantBeAttackedBy(of(green)), theirs = true) { refuses { attack(you.controls(bear(it))) } }
+        reads("what attacks despite defender", CanAttackDespiteDefender(filter = group(green))) {
+            !refuses { attack(you.controls(bear(it, Keyword.DEFENDER))) }
+        }
+        reads("what can block any number of creatures", CanBlockAnyNumber(group(green))) { color ->
+            val (one, other) = List(2) { you.controls(bear(Color.WHITE)) }
+            val wall = opponent.controls(bear(color))
+            !refuses { attack(one, other); block(wall to one, wall to other) }
+        }
+        reads("what blocks though tapped", CanBlockAsThoughUntapped(group(green))) {
+            val (attacker, wall) = you.controls(bear(Color.WHITE)) to opponent.controls(bear(it), tapped = true)
+            !refuses { attack(attacker); block(wall to attacker) }
+        }
+        reads("what one creature at most can block", CantBeBlockedByMoreThan(1, group(green))) {
+            val attacker = you.controls(bear(it))
+            val (one, other) = List(2) { opponent.controls(bear(Color.WHITE)) }
+            refuses { attack(attacker); block(one to attacker, other to attacker) }
+        }
+        reads("what must be blocked", MustBeBlocked(filter = group(green))) {
+            val attacker = you.controls(bear(it))
+            opponent.controls(bear(Color.WHITE))
+            refuses { attack(attacker); block() }
+        }
+        rule("612.2", "what can't block the creature it is on, once") {
+            val stalker = you.controls(creature(1, 1) { staticAbility { ability = CantBeBlockedBy(of(green)) } })
+            recolor(stalker, "Red", "Blue")
+            recolor(stalker, "Green", "Red")
+            listOf(Color.RED, Color.BLUE, green).filter {
+                val wall = opponent.controls(bear(it))
+                refuses { attack(stalker); block(wall to stalker) }
+            } shouldBe listOf(Color.RED)
+        }
+        rule("612.2", "what lets the creature it is on block or attack, and the price for it") {
+            fun counting(color: Color) = DynamicAmounts.battlefield(Player.Each, of(color)).count()
+            val sentry = you.controls(bear(Color.WHITE) { staticAbility { ability = CantAttackOrBlockUnlessPay(counting(Color.RED)) } })
+            val gate = opponent.controls(static(AttackTax(counting(Color.RED))))
+            val guard = opponent.controls(bear(Color.WHITE) { staticAbility { ability = CantBlockUnless(Conditions.YouControl(of(Color.RED))) } })
+            you.controls(bear(Color.RED))
+            opponent.controls(bear(Color.RED))
+            for (source in listOf(sentry, gate, guard)) recolor(source, "Red", "Blue")
+            attack(sentry)
+            illegal { block(guard to sentry) }
+        }
+
+        fun Section.doubles(words: String, doubler: StaticAbility, trigger: TriggerSpec, event: Game.(Color) -> Unit) = reads(words, doubler) {
+            val watcher = you.controls(whenever(trigger))
+            val life = gained { event(it) }
+            you.does(watcher) { Effects.Exile(it) }
+            life == 2
+        }
+        val creatures = Filter.Creature
+        doubles("what makes a trigger fire twice as it enters", AdditionalETBOrLTBTriggers(of(green)), Triggers.a(creatures).enters()) {
+            you.casts(creature(1, 1, cost = cost(it)))
+        }
+        doubles("or as it is cast", AdditionalCastOrCopyTriggers(spells(green)), Triggers.you.casts(creatures)) {
+            you.casts(creature(1, 1, cost = cost(it)))
+        }
+        reads("whose abilities trigger twice", AdditionalSourceTriggers(of(green))) { color ->
+            val watcher = you.controls(bear(color) { triggeredAbility { trigger = Triggers.you.casts(Filter.Instant); effect = gainLife() } })
+            val life = gained { you.casts(spell(Effects.Nothing)) }
+            you.does(watcher) { Effects.Exile(it) }
+            life == 2
+        }
+        reads("whose entering causes no trigger", SuppressZoneChangeTriggers(of(green))) {
+            val watcher = you.controls(whenever(Triggers.a(creatures).enters()))
+            val life = gained { you.casts(creature(1, 1, cost = cost(it))) }
+            you.does(watcher) { Effects.Exile(it) }
+            life == 0
+        }
+        rule("603.10a", "as it read when it left, for what dies or enters with it") {
+            val twice = you.controls(creature(1, 1, cost = "{G}") {
+                staticAbility { ability = AdditionalDeathTriggers(permanentsYouControl = of(Color.RED)) }
+                staticAbility { ability = SuppressZoneChangeTriggers(of(Color.RED), causes = setOf(ZoneChangeTriggerCause.DYING)) }
+            })
+            recolor(twice, "Red", "Blue")
+            for (color in listOf(Color.RED, Color.BLUE)) you.controls(bear(color) { triggeredAbility { trigger = Triggers.self.dies(); effect = gainLife() } })
+            gained { you.does(Effects.DestroyAll(creatures)) } shouldBe 1
+        }
+
+        rule("612.2", "the color of mana it keeps or makes of what you would lose") {
+            val keeper = you.controls(static(RetainUnspentColoredMana(green)))
+            val maker = you.controls(static(ConvertEmptyingMana(green)))
+            for (source in listOf(keeper, maker)) {
+                recolor(source, "Red", "Blue")
+                recolor(source, "Green", "Red")
+            }
+            you.addMana("{R}{G}{U}")
+            advanceTo(Step.BEGIN_COMBAT)
+            listOf(you.pool.red, you.pool.blue, you.pool.green) shouldBe listOf(3, 0, 0)
+        }
+        rule("612.2", "how much mana it adds, but not the mana symbol it shows") {
+            val grove = you.controls(land("Basic Land — Forest"))
+            val growth = you.resolves(aura(enchants = TargetFilter.Land) {
+                staticAbility { ability = AdditionalManaOnTap(Color.RED, DynamicAmounts.battlefield(Player.You, of(Color.RED)).count()) }
+            }, grove)
+            you.controls(bear(Color.BLUE))
+            recolor(growth, "Red", "Blue")
+            you.activates(grove)
+            listOf(you.pool.green, you.pool.red, you.pool.blue) shouldBe listOf(1, 1, 0)
+        }
+        rule("612.2", "how many cards you may keep") {
+            val tower = you.controls(static(SetMaximumHandSize(amount = DynamicAmounts.battlefield(Player.You, of(Color.RED)).count())))
+            you.controls(bear(Color.BLUE))
+            repeat(2) { you.holds(instant { effect = Effects.Nothing }) }
+            recolor(tower, "Red", "Blue")
+            advanceTo(Step.CLEANUP)
+            choose(you.hand.first())
+            you.hand.size shouldBe 1
+        }
+        rule("612.2", "what it is about, as long as its condition holds") {
+            val gate = opponent.controls(enchantment {
+                staticAbility { ability = PlayersCantCastSpells(Player.EachOpponent, of(Color.RED), condition = Conditions.YouControl(of(Color.RED))) }
+            })
+            recolor(gate, "Red", "Blue")
+            opponent.controls(bear(Color.RED))
+            you.casts(creature(1, 1, cost = "{U}"))
+            resolve()
+            opponent.controls(bear(Color.BLUE))
+            illegal { you.casts(creature(1, 1, cost = "{U}")) }
+            you.casts(creature(1, 1, cost = "{R}"))
+        }
+        rule("612.2", "what a spell costs, and when it can't be countered") {
+            val discounted = you.holds(instant("{1}", text = {
+                staticAbility { ability = ModifySpellCost(SpellCostTarget.SelfCast, CostModification.ReduceGenericBy(CostReductionSource.Dynamic(DynamicAmounts.battlefield(Player.You, of(Color.RED)).count()))) }
+            }) { effect = Effects.Nothing })
+            you.controls(bear(Color.BLUE))
+            you.canCast(discounted) shouldBe false
+            val stubborn = you.casts(instant(text = { cantBeCounteredIf = Conditions.YouControl(of(Color.RED)) }) { effect = gainLife() })
+            recolor(stubborn, "Red", "Blue")
+            you.casts(counterSpell, stubborn)
+            gained { } shouldBe 1
+            you.casts(enchantment { replacementEffect(EntersWithChoice(ChoiceType.COLOR)); staticAbility { ability = ChangeAllColorWordsToChosenColor } })
+            resolve()
+            chooseColor(Color.BLUE)
+            you.casts(discounted, paying = "")
+        }
+        rule("709.5", "what an unlocked door does") {
+            val room = you.controls(card("Guarded Rooms") {
+                layout = CardLayout.SPLIT
+                face("Hall") { manaCost = "{1}"; typeLine = "Enchantment — Room" }
+                face("Vault") {
+                    manaCost = "{1}"; typeLine = "Enchantment — Room"
+                    staticAbility { ability = CantAttackYou(group(Color.RED)) }
+                }
+            })
+            recolor(room, "Red", "Blue", permanently)
+            you.takes(paying = "{1}") { UnlockRoomDoor(it, room.id, com.wingedsheep.engine.state.components.identity.RoomFaceId("Vault"), PaymentStrategy.FromPool) }
+            val (red, blue) = opponent.controls(bear(Color.RED)) to opponent.controls(bear(Color.BLUE))
+            advanceTo(Step.BEGIN_COMBAT, opponent)
+            illegal { attack(blue) }
+            attack(red)
         }
     }
 

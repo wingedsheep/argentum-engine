@@ -1276,7 +1276,7 @@ internal class CardActiveEffectsProjector(
         val cardDefForRestrictions = state.functioningCardDefinition(entityId, cardRegistry) ?: return emptyList()
         val restrictionController = state.projectedState.getController(entityId) ?: return emptyList()
         val effects = mutableListOf<ClientCardEffect>()
-        for (ability in cardDefForRestrictions.script.staticAbilities) {
+        for (ability in cardDefForRestrictions.script.staticAbilities.withTextChangesOf(state, entityId)) {
             val active = visibility.activeStaticAbility(state, ability, entityId, restrictionController)
             if (active is CantBeBlockedByMoreThan && active.filter.scope is Scope.Self) {
                 val description = active.description.replaceFirstChar { it.uppercase() }

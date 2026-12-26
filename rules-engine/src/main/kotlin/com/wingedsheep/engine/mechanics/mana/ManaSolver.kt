@@ -2714,7 +2714,7 @@ class ManaSolver private constructor(
                     ?.effects?.isNotEmpty() == true) return@all false
             val card = container.get<CardComponent>() ?: return@all false
             val definition = cardRegistry.getCard(card.cardDefinitionId) ?: return@all false
-            RoomFaceStatics.activeStaticAbilities(container, definition).all {
+            RoomFaceStatics.activeStaticAbilities(state, id, container, definition).all {
                     it is AdditionalManaOnTap || it is AdditionalManaOnSourceTap
                 }
         }

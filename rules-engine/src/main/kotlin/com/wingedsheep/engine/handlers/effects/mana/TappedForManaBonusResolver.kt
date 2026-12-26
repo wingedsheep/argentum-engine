@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.mana
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.core.AnyColorTapBonus
 import com.wingedsheep.engine.core.ChooseAnyColorTapBonusContinuation
@@ -63,7 +64,7 @@ class TappedForManaBonusResolver(
             val container = state.getEntity(entityId) ?: continue
             if (container.get<AttachedToComponent>()?.targetId != landId) continue
             val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
-            for (staticAbility in cardDef.script.staticAbilities) {
+            for (staticAbility in cardDef.script.staticAbilities.withTextChangesOf(state, entityId)) {
                 val bonus = staticAbility as? AdditionalManaOnTap ?: continue
                 if (!bonus.anyColor) continue
                 val amount = dynamicAmountEvaluator.evaluate(state, bonus.amount, contextFor(state, entityId, landController))
