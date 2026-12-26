@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.CardBuilder
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.core.Keyword
@@ -25,6 +26,12 @@ import com.wingedsheep.sdk.scripting.TriggerSpec
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantWard
+import com.wingedsheep.sdk.scripting.CompositeStaticAbility
+import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
+import com.wingedsheep.sdk.scripting.GrantActivatedAbility
+import com.wingedsheep.sdk.scripting.GrantStaticAbility
+import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
+import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.ModifyStats
@@ -1307,6 +1314,44 @@ class CardLinterTest : DescribeSpec({
                     effect = Effects.Cascade
                 }
             }.shouldBeEmpty()
+        }
+    }
+
+    describe("abilities granted from inside a composite static") {
+
+        fun findings(static: StaticAbility) = CardLinter.lint(
+            card("Composite") {
+                manaCost = "{3}"
+                typeLine = "Artifact Creature — Golem"
+                power = 1
+                toughness = 1
+                staticAbility { ability = static }
+            }
+        ).filterIsInstance<CardValidationError.UnreadAbilityGrantInComposite>()
+
+        val self = GroupFilter.source()
+        val pump = ModifyStats(1, 1, self)
+        val activated = GrantActivatedAbility(
+            ActivatedAbility(id = AbilityId("a"), cost = Costs.Free, effect = Effects.GainLife(1)), self
+        )
+        val triggered = GrantTriggeredAbility(
+            TriggeredAbility(id = AbilityId("t"), trigger = Triggers.self.attacks().event, effect = Effects.GainLife(1)), self
+        )
+
+        it("flags a bare activated or triggered grant, under any wrapping") {
+            for (grant in listOf(activated, triggered)) {
+                val composite = CompositeStaticAbility(listOf(pump, grant))
+                findings(composite).shouldHaveSize(1)
+                findings(ConditionalStaticAbility(composite, Conditions.IsYourTurn)).shouldHaveSize(1)
+                findings(CompositeStaticAbility(listOf(pump, ConditionalStaticAbility(grant, Conditions.IsYourTurn))))
+                    .shouldHaveSize(1)
+            }
+        }
+
+        it("accepts the grant wrapped in GrantStaticAbility, or on its own") {
+            findings(CompositeStaticAbility(listOf(pump, GrantStaticAbility(activated, self)))).shouldBeEmpty()
+            findings(activated).shouldBeEmpty()
+            findings(triggered).shouldBeEmpty()
         }
     }
 })
