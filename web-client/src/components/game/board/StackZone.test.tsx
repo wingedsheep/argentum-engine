@@ -93,6 +93,18 @@ describe('a spell with an ability of its own', () => {
     expect(renderToStaticMarkup(<Harness />)).toContain('title="Charge counters: 4"')
   })
 
+  it('keeps its counters in the visible top strip when an ability covers it', () => {
+    const ability = { ...storm, id: entityId('ability'), name: 'Lightning Storm ability', counters: {} } as ClientCard
+    const state = stackWith(storm)
+    stage({
+      ...state,
+      cards: { ...state.cards, [ability.id]: ability },
+      zones: state.zones.map((zone) => ({ ...zone, cardIds: [storm.id, ability.id], size: 2 })),
+    })
+    const html = renderToStaticMarkup(<Harness />)
+    expect(html).toContain('margin-left:auto"><div style="display:flex;gap:3px;pointer-events:auto"><div title="Charge counters: 4"')
+  })
+
   it('glows only while the server offers the ability, and not while a target is being chosen', () => {
     stage(stackWith(storm))
     expect(renderToStaticMarkup(<Harness />)).not.toContain(TARGET_GLOW)

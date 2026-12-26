@@ -6481,6 +6481,19 @@ function isLand(card: SealedCardInfo): boolean {
   return card.typeLine.toLowerCase().includes('land')
 }
 
+/** Creature types whose plural isn't just "+s". */
+const CREATURE_TYPE_PLURALS: Readonly<Record<string, string>> = {
+  Ally: 'Allies', Elf: 'Elves', Fungus: 'Fungi', Hero: 'Heroes', Mercenary: 'Mercenaries', Mouse: 'Mice',
+  Werewolf: 'Werewolves', Wolf: 'Wolves',
+  Aurochs: 'Aurochs', Borg: 'Borg', Eldrazi: 'Eldrazi', Kithkin: 'Kithkin', Merfolk: 'Merfolk', Moonfolk: 'Moonfolk',
+  Myr: 'Myr', Samurai: 'Samurai', Spacecraft: 'Spacecraft', Treefolk: 'Treefolk',
+}
+
+/** "1 Aurochs", "5 Aurochs", "3 Elves", "2 Goblins". */
+export function creatureTypeCountLabel(type: string, count: number): string {
+  return `${count} ${count === 1 ? type : CREATURE_TYPE_PLURALS[type] ?? `${type}s`}`
+}
+
 function getCreatureSubtypes(card: SealedCardInfo): string[] {
   const dashIndex = card.typeLine.indexOf('—')
   if (dashIndex === -1) return []
@@ -6774,9 +6787,9 @@ function ArchetypeCard({
                     borderRadius: 4,
                     backdropFilter: 'blur(2px)',
                   }}
-                  title={`${count} ${type}${count !== 1 ? 's' : ''} in pool`}
+                  title={`${creatureTypeCountLabel(type, count)} in pool`}
                 >
-                  {count} {type}{count !== 1 ? 's' : ''}
+                  {creatureTypeCountLabel(type, count)}
                 </span>
               ))}
             </div>

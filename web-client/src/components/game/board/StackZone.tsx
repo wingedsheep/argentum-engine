@@ -244,6 +244,29 @@ export function StackDisplay() {
     ].filter((b): b is string => b !== null)
     const topOf = (badge: string) => 4 + Math.max(0, topLeftBadges.indexOf(badge)) * 22
 
+    // Counters on the spell itself (Lightning Storm's charge counters). They move up into the top badge
+    // row when a later item covers the rest of the card.
+    const isCovered = renderIndex < slots.length - 1
+    const counterBadges = counters.length > 0 && (
+      <div style={{ display: 'flex', gap: 3, pointerEvents: 'auto' }}>
+        {counters.map(({ type, label, count }) => (
+          <div
+            key={type}
+            title={`${label} counters: ${count}`}
+            style={{
+              ...(type === CounterType.CHARGE ? styles.chargeCounterBadge : passiveCounterBadgeStyle(type)),
+              position: 'static',
+              fontSize: compactStack ? 9 : 12,
+              padding: '1px 5px',
+            }}
+          >
+            <i className={`ms ms-${counterManaClass[type]}`} />
+            <span>{count}</span>
+          </div>
+        ))}
+      </div>
+    )
+
     return (
       <div
         key={opts.domKey}
@@ -417,7 +440,7 @@ export function StackDisplay() {
             the provenance label gives way (ellipsis) and the pips never do. It's the one row that
             stays visible when a cast trigger or a later spell covers the rest of this card, so the
             tooltip carries the whole story. Ends short of the corner when an X badge owns it. */}
-        {(card.castProvenanceLabel || card.manaPaidCost) && (
+        {(card.castProvenanceLabel || card.manaPaidCost || (counterBadges && isCovered)) && (
           <div
             style={{
               ...styles.stackTopBadgeRow,
@@ -443,6 +466,9 @@ export function StackDisplay() {
                 {!card.castProvenanceLabel && <span style={{ opacity: 0.75 }}>Paid</span>}
                 <ManaCost cost={card.manaPaidCost} size={9} gap={1} />
               </div>
+            )}
+            {counterBadges && isCovered && (
+              <div style={{ marginLeft: card.manaPaidCost ? 0 : 'auto' }}>{counterBadges}</div>
             )}
           </div>
         )}
@@ -497,25 +523,8 @@ export function StackDisplay() {
             Copy {card.copyIndex}/{card.copyTotal}
           </div>
         )}
-        {/* Counters on the spell itself (Lightning Storm's charge counters) */}
-        {counters.length > 0 && (
-          <div style={{ position: 'absolute', bottom: 4, right: 4, zIndex: 10, display: 'flex', gap: 3 }}>
-            {counters.map(({ type, label, count }) => (
-              <div
-                key={type}
-                title={`${label} counters: ${count}`}
-                style={{
-                  ...(type === CounterType.CHARGE ? styles.chargeCounterBadge : passiveCounterBadgeStyle(type)),
-                  position: 'static',
-                  fontSize: compactStack ? 9 : 12,
-                  padding: '1px 5px',
-                }}
-              >
-                <i className={`ms ms-${counterManaClass[type]}`} />
-                <span>{count}</span>
-              </div>
-            ))}
-          </div>
+        {counterBadges && !isCovered && (
+          <div style={{ position: 'absolute', bottom: 4, right: 4, zIndex: 10 }}>{counterBadges}</div>
         )}
         {/* Show chosen creature type for spells like Aphetto Dredging */}
         {card.chosenCreatureType && (

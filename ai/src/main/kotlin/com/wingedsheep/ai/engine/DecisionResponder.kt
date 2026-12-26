@@ -29,6 +29,7 @@ import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality
 import com.wingedsheep.sdk.scripting.values.CardNumericProperty
 import com.wingedsheep.engine.handlers.effects.player.VoteExecutor
+import com.wingedsheep.engine.handlers.effects.stack.ContestedRetargetLogic
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
@@ -789,6 +790,8 @@ class DecisionResponder(
             ?.answer as? ChangeSpellTargetContinuation)?.let { redirect ->
             spellRedirect.choose(state, decision, playerId, redirect)?.let { return CardsSelectedResponse(decision.id, it) }
         }
+        ((state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+            ?.answer as? ContestedRetargetContinuation)?.let { return respondOptionalRetarget(state, decision, playerId, it) }
 
         val sourceChoice = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }?.answer
         if (min == max && sourceChoice is SelectFromCollectionContinuation && sourceChoice.restrictions.isEmpty()) {
@@ -2662,6 +2665,34 @@ class DecisionResponder(
         val returned = projected.getBattlefieldControlledBy(playerId)
             .any { it in leafHand && projected.hasType(it, "LAND") }
         return returned && CardAdvantage.surplusLands(leaf, playerId, lookahead = 1) > 0
+    }
+
+    /**
+     * "You may choose new targets for it" on an object already on the stack (Lightning Storm's own
+     * ability), one slot at a time with the current target among the options: each is played out,
+     * since how much the object does by now decides between lethal and a creature. The current
+     * target and every player are always tried; permanents up to the budget.
+     */
+    private fun respondOptionalRetarget(
+        state: GameState,
+        decision: SelectCardsDecision,
+        playerId: EntityId,
+        retarget: ContestedRetargetContinuation,
+    ): DecisionResponse {
+        val current = ContestedRetargetLogic.entityIdOf(retarget.originalTargets[retarget.currentSlot])
+        val polarity = spellRedirect.polarityOf(state, retarget.stackObjectId, retarget.currentSlot)
+        val heuristic: (EntityId) -> Double =
+            if (polarity == TargetPolarity.BENEFICIAL) { id -> beneficialTargetHeuristic(state, id, playerId) }
+            else { id -> harmfulTargetHeuristic(state, id, playerId) }
+        val limit = budgetPolicy.budgetForDecision(state, playerId).allowances.targetCandidates
+        val permanents = TargetSelection.simulationCandidates(
+            state, decision.options.filter { it !in state.turnOrder }.sortedByDescending(heuristic), limit, playerId, polarity,
+        )
+        val candidates = (decision.options.filter { it == current || it in state.turnOrder } + permanents).distinct()
+        val best = pickBestBySimulation(
+            state, candidates, playerId, heuristic = heuristic, beneficial = polarity == TargetPolarity.BENEFICIAL,
+        ) { CardsSelectedResponse(decision.id, listOf(it)) }
+        return CardsSelectedResponse(decision.id, listOf(best))
     }
 
     private fun pickBestBySimulation(
