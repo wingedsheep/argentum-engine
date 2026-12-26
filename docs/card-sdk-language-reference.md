@@ -10231,7 +10231,7 @@ Drake), the exception to CR 608.2b. The illegal target still isn't affected: the
 it does nothing, and an `IfYouDo` around that part takes its `otherwise`.
 
 **`linksTargetedPlayer = true`** — remembers the player this ability targets for a linked ability of the same
-card (CR 607.1), which names them as `Player.TargetedByLinkedAbility`. Laquatus's Champion's "target player
+card (CR 607.1), which names them as `Player.TargetedByLinkedAbility`. A card can have one such pair. Laquatus's Champion's "target player
 loses 6 life" sets it, and its leaves-the-battlefield trigger gives "that player" the life back:
 
 ```kotlin

@@ -40,14 +40,20 @@ data class LinkedTargetPlayers(
          * The players the resolving ability's linked ability targeted, each once and in APNAP order,
          * without those who have left the game. Several only when the linked ability was copied or
          * triggered more than once. Abilities of another card's text the source had for a while, as
-         * a copy, aren't linked to this one.
+         * a copy, aren't linked to this one, and an ability no card's text has ([AbilityId.printedOn]
+         * is null) is linked to none.
+         *
+         * Two abilities are taken to be linked when they are from the same card's text, so a card can
+         * have one such pair: one ability with
+         * [com.wingedsheep.sdk.scripting.TriggeredAbility.linksTargetedPlayer].
          */
         fun of(state: GameState, context: EffectContext): List<EntityId> {
             if (state.linkedTargetPlayers.isEmpty()) return emptyList()
             val reader = context.resolvingTriggeredAbility?.id ?: context.abilityIdentity?.abilityId ?: return emptyList()
+            val card = reader.printedOn ?: return emptyList()
             val named = state.linkedTargetPlayers.values.filter {
                 it.sourceId == context.sourceId && it.sourceBattlefieldTimestamp == context.sourceBattlefieldTimestamp &&
-                    it.ability.printedOn == reader.printedOn
+                    it.ability.printedOn == card
             }.flatMapTo(HashSet()) { it.players }
             return state.apnapOrder.filter { it in named }
         }
