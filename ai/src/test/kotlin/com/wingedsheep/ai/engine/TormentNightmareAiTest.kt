@@ -144,6 +144,19 @@ class TormentNightmareAiTest : ScenarioTestBase() {
             listOf("Roar of the Wurm", "Ichorid", "Serra Angel").forEach { kept shouldContain it }
         }
 
+        test("Cemetery Desecrator exiles its own six-drop, not the land, when -X/-X reads the exiled card") {
+            val game = scenario().withPlayers()
+                .withLandsOnBattlefield(1, "Swamp", 6)
+                .withCardInHand(1, "Cemetery Desecrator")
+                .withCardInGraveyard(1, "Forest")
+                .withCardInGraveyard(1, "Craw Wurm")
+                .withCardOnBattlefield(2, "Serra Angel")
+                .main()
+            game.castSpell(1, "Cemetery Desecrator").error shouldBe null
+            game.passUntil { state.stack.isEmpty() && state.pendingDecision == null }
+            game.exiled(game.player1Id) shouldBe listOf("Craw Wurm")
+        }
+
         test("Pitchstone Wall is sacrificed for a discarded Shivan Dragon, not for a land") {
             fun sacrifices(discarded: String): Boolean {
                 val game = scenario().withPlayers()

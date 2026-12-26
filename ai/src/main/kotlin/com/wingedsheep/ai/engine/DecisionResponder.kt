@@ -54,12 +54,18 @@ import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.costs.PayCost
 import com.wingedsheep.sdk.scripting.effects.BecomeBlockingEffect
 import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
 import com.wingedsheep.sdk.scripting.effects.SecretChoice
 import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.serialization.CardSerialization
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.random.Random
 
 /**
@@ -928,7 +934,13 @@ class DecisionResponder(
         // "Exile seven cards from your graveyard" (False Memories), "exile a black creature card … if you
         // do, return this card" (Ichorid): cards given up, so the ones we can best spare go.
         if (min == max && exilesPickAsAPrice(state, decision, playerId)) {
-            return CardsSelectedResponse(decision.id, options.sortedBy { graveyardCardWorth(state, it, playerId) }.take(min))
+            // An X read off the exiled card wants the greatest mana value (Cemetery Desecrator's -X/-X).
+            val readsManaValue = usesOfPickLater(state).isNotEmpty()
+            val spare = options.sortedWith(
+                compareByDescending<EntityId> { if (readsManaValue) manaValueOf(state, it) else 0 }
+                    .thenBy { graveyardCardWorth(state, it, playerId) }
+            )
+            return CardsSelectedResponse(decision.id, spare.take(min))
         }
         // Return good future draws, but keep cards whose abilities work from the graveyard when possible.
         if (payment is ActivateAbilityPutOnLibraryContinuation &&
@@ -1035,13 +1047,15 @@ class DecisionResponder(
      * Whether [decision] picks cards out of [playerId]'s own graveyard that are exiled and never looked
      * at again: every step of the effects still resolving gathers, picks, exiles exactly this pick, or
      * moves the source itself. A step that could use the exiled card — a copy, a cast, an amount read off
-     * it, a pile the source keeps — makes the best card the right pick, and this false.
+     * it, a pile the source keeps — makes the best card the right pick, and this false. So does a "when you
+     * do" or "if you do" waiting for these steps that names the pick for more than its mana value.
      */
     private fun exilesPickAsAPrice(state: GameState, decision: SelectCardsDecision, playerId: EntityId): Boolean {
         val pick = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
             ?.answer as? SelectFromCollectionContinuation ?: return false
         val graveyard = state.getGraveyard(playerId).toSet()
         if (decision.options.isEmpty() || decision.options.any { it !in graveyard }) return false
+        if (usesOfPickLater(state).any { it != STORED_MANA_VALUE }) return false
         val leaves = state.continuationStack.filterIsInstance<EffectProgram>().flatMap { EffectWalker.payoffLeaves(it.root) }
         val exiles = leaves.filterIsInstance<MoveCollectionEffect>()
         return exiles.isNotEmpty() && exiles.all {
@@ -1050,6 +1064,35 @@ class DecisionResponder(
             it is GatherCardsEffect || it is SelectFromCollectionEffect || it is MoveCollectionEffect ||
                 (it is MoveToZoneEffect && it.target == EffectTarget.Self)
         }
+    }
+
+    /**
+     * What a "when you do" or "if you do" still waiting for the pending card choice reads the chosen cards
+     * for: the serial name of each node naming them, a target, a set of cards or [STORED_MANA_VALUE].
+     */
+    private fun usesOfPickLater(state: GameState): Set<String> {
+        val chosen = ((state.peekContinuation() as? Suspension)?.answer as? SelectFromCollectionContinuation)?.storeSelected
+            ?: return emptySet()
+        val uses = mutableSetOf<String>()
+        fun visit(element: JsonElement, node: String) {
+            when (element) {
+                is JsonPrimitive -> if (element.isString && element.content == chosen) uses += node
+                is JsonArray -> element.forEach { visit(it, node) }
+                is JsonObject -> {
+                    val type = (element["type"] as? JsonPrimitive)?.content ?: node
+                    element.values.forEach { visit(it, type) }
+                }
+            }
+        }
+        for (frame in state.continuationStack) {
+            val waiting = when (frame) {
+                is ReflexiveTriggerTargetContinuation -> listOf(frame.reflexiveEffect)
+                is GatedActionContinuation -> listOfNotNull(frame.then, frame.otherwise)
+                else -> emptyList()
+            }
+            waiting.forEach { visit(CardSerialization.json.encodeToJsonElement(Effect.serializer(), it), "") }
+        }
+        return uses
     }
 
     /** Reserve a dual land when picking it first would leave the next pick empty. */
@@ -2747,6 +2790,9 @@ class DecisionResponder(
 
         /** The most opponent permanents [opponentPermanentPick] simulates one pick each for. */
         const val OPPONENT_PICK_SIMULATION_CAP = 8
+
+        /** How a script names "the mana value of the chosen card" (see [usesOfPickLater]). */
+        const val STORED_MANA_VALUE = "StoredCardManaValue"
 
         /**
          * The most budget-modal spends simulated one by one. A five-pawprint Season with {P},
