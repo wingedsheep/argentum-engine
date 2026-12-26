@@ -547,6 +547,7 @@ Families:
 - `CostModification.IncreaseGenericPerOtherSpellThisTurn(amountPerSpell: Int)` — Damping-Sphere-style scaling tax: increase by `amountPerSpell` for each spell the casting player has already cast this turn.
 - `CostModification.IncreaseLife(amount: Int)` — Pay amount additional life as part of the casting cost (CR 601.2f).
 - `CostModification.IncreaseManaPerUnit(symbols: String, countSource: CostReductionSource)` — Add symbols — generic and colored alike — to the cost once per unit of countSource: the per-unit tax, reading the same CostReductionSource vocabulary as ReduceColoredPerUnit.
+- `CostModification.MinimumMana(amount: Int)` — Raise the mana in a spell's total cost to at least amount after all increases and reductions.
 - `CostModification.ReduceColored(symbols: String)` — Remove specific colored mana symbols from the cost (e.g. `"{W}{B}"`).
 - `CostModification.ReduceColoredIfAnyTargetMatches(symbols: String, filter: GameObjectFilter)` — Remove specific colored mana symbols from the cost if the spell targets any object matching filter.
 - `CostModification.ReduceColoredPerUnit(symbols: String, countSource: CostReductionSource)` — Remove `symbols` per unit of countSource.
@@ -944,7 +945,7 @@ Families:
 - `GatedEffect(gate: Gate, then: Effect, otherwise: Effect?, decisionMaker: EffectTarget?, descriptionOverride: String?, hint: String?, subject: EffectTarget.SingleEntity?)` — One resolution frame for the optional / gated-effect cluster.
 - `GatherCardsEffect(source: CardSource, storeAs: String, revealed: Boolean, lookAudience: LookAudience, search: Boolean, searcher: Player)` — Gather cards from a source and store them in a named collection.
 - `GatherSubtypesEffect(from: String, storeAs: String)` — Extract the subtypes of each entity in a stored collection and save the result as a list of subtype sets in `storedSubtypeGroupsstoreAs`.
-- `GatherUntilMatchEffect(player: Player, filter: GameObjectFilter, storeMatch: String, storeRevealed: String, count: DynamicAmount)` — Walk a player's library top-down until count cards matching filter have been revealed (or the library runs out).
+- `GatherUntilMatchEffect(player: Player, filter: GameObjectFilter, storeMatch: String, storeRevealed: String, count: DynamicAmount, maxCards: DynamicAmount?)` — Walk a player's library top-down until count cards matching filter have been revealed (or the library runs out).
 - `GiftGivenEffect` — Signals that a gift was given (Bloomburrow gift mechanic).
 - `GiveControlToTargetPlayerEffect(permanent: EffectTarget, newController: EffectTarget, duration: Duration)` — Give control of a permanent to a targeted player.
 - `GoadEffect(target: EffectTarget, storeGoadedAs: String?, remove: Boolean, duration: Duration)` — Goad a target creature (CR 701.15).
