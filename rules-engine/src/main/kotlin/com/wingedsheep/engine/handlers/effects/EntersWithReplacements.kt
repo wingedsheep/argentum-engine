@@ -85,7 +85,8 @@ object EntersWithReplacements {
         controllerId: EntityId,
         modeId: String,
         entityName: String,
-        predicateEvaluator: PredicateEvaluator
+        predicateEvaluator: PredicateEvaluator,
+        replacementSourceState: GameState? = null,
     ): Pair<GameState, List<GameEvent>> {
         val context = EffectContext(sourceId = entityId, controllerId = controllerId)
         val events = mutableListOf<GameEvent>()
@@ -94,14 +95,14 @@ object EntersWithReplacements {
                 val counterType = com.wingedsheep.sdk.core.CounterType.PLUS_ONE_PLUS_ONE
                 val count = ReplacementEffectUtils.applyCounterPlacementModifiers(
                     state, entityId, counterType, 1, placerId = controllerId,
-                    predicateEvaluator = predicateEvaluator, byEffect = true
+                    predicateEvaluator = predicateEvaluator, replacementSourceState = replacementSourceState, byEffect = true
                 )
                 // "If a creature entering the battlefield has riot but can't have a +1/+1 counter put
                 // onto it, it gains haste" (Rhythm of the Wild ruling, 2019-01-25).
                 if (count <= 0) {
                     if (modeId == com.wingedsheep.sdk.dsl.UNLEASH_MODE_COUNTER) return state to events
                     return applyGrantedRiotBranch(
-                        state, entityId, controllerId, com.wingedsheep.sdk.dsl.RIOT_MODE_HASTE, entityName, predicateEvaluator
+                        state, entityId, controllerId, com.wingedsheep.sdk.dsl.RIOT_MODE_HASTE, entityName, predicateEvaluator, replacementSourceState
                     )
                 }
                 val current = state.getEntity(entityId)?.get<CountersComponent>() ?: CountersComponent()
@@ -184,8 +185,7 @@ object EntersWithReplacements {
         newState = globalState
         events.addAll(globalEvents)
 
-        // Evaluation excludes other simultaneous entrants; preserve the actual moved zones.
-        if (replacementSourceState != null) newState = newState.copy(zones = state.zones)
+        newState = withBattlefieldOf(state, newState, replacementSourceState, enteringEntityId)
         if (counterTotals != null) {
             for ((kind, amount) in counterTotals) {
                 val (placed, placementEvents) = placeEntryCounters(
@@ -218,15 +218,18 @@ object EntersWithReplacements {
         cardDef: CardDefinition,
         controllerId: EntityId,
         predicateEvaluator: PredicateEvaluator,
+        replacementSourceState: GameState? = null,
     ): Pair<GameState, List<GameEvent>> {
-        val unchosen = state.updateEntity(entityId) {
+        val view = prospectiveEntryView(state, entityId, replacementSourceState)
+        val unchosen = view.updateEntity(entityId) {
             it.without<com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent>()
         }
         val context = EffectContext(sourceId = entityId, controllerId = controllerId)
-        return applyFromDefinition(state, entityId, cardDef, controllerId, predicateEvaluator = predicateEvaluator, only = { effect ->
+        val (countered, events) = applyFromDefinition(view, entityId, cardDef, controllerId, predicateEvaluator = predicateEvaluator, only = { effect ->
             effect is EntersWithCounters && effect.condition != null &&
                 !predicateEvaluator.conditions.evaluate(unchosen, effect.condition!!, context)
         })
+        return withBattlefieldOf(state, countered, replacementSourceState, entityId) to events
     }
 
     /**
@@ -556,16 +559,58 @@ object EntersWithReplacements {
         return predicateEvaluator.amounts.evaluate(state, rider.count, context)
     }
 
-    /** The current entrant's own prospective statics plus only pre-event battlefield sources. */
+    /**
+     * [state] as [entityId] sees it while it enters: what was on the battlefield [beforeEntry] and
+     * itself. The others entering at the same time aren't there yet, and what left since — devoured by
+     * one of them — still is, with the effects that ended as it left.
+     */
     fun prospectiveEntryView(state: GameState, entityId: EntityId, beforeEntry: GameState?): GameState {
         if (beforeEntry == null) return state
         val priorPermanents = beforeEntry.getBattlefield().toSet()
         // Nothing entered alongside: keep the instance, and with it the projection already computed.
-        if (state.getBattlefield().all { it == entityId || it in priorPermanents }) return state
-        return state.copy(zones = state.zones.mapValues { (zone, ids) ->
-            if (zone.zoneType == Zone.BATTLEFIELD) ids.filter { it == entityId || it in priorPermanents }
-            else ids
-        })
+        val current = state.getBattlefield()
+        val departed = departedSince(beforeEntry, state, entityId)
+        if (departed.isEmpty() && current.all { it == entityId || it in priorPermanents }) return state
+        var view = state.copy(
+            zones = (beforeEntry.zones.keys.filter { it.zoneType == Zone.BATTLEFIELD } + state.zones.keys).distinct().associateWith { zone ->
+                val ids = state.zones[zone].orEmpty()
+                if (zone.zoneType != Zone.BATTLEFIELD) ids.filterNot { it in departed }
+                else ids.filter { it == entityId || it in priorPermanents } + beforeEntry.zones[zone].orEmpty().filter { it in departed }
+            },
+        )
+        if (departed.isEmpty()) return view
+        view = view.copy(
+            floatingEffects = endedSince(beforeEntry.floatingEffects, state.floatingEffects) + state.floatingEffects,
+            grantedStaticAbilities = endedSince(beforeEntry.grantedStaticAbilities, state.grantedStaticAbilities) + state.grantedStaticAbilities,
+            objectIdentities = view.objectIdentities + departed.mapNotNull { id -> beforeEntry.objectIdentities[id]?.let { id to it } },
+        )
+        return departed.fold(view) { acc, id -> beforeEntry.getEntity(id)?.let { acc.withEntity(id, it) } ?: acc }
+    }
+
+    private fun departedSince(beforeEntry: GameState, state: GameState, entrant: EntityId): Set<EntityId> {
+        val current = state.getBattlefield().toHashSet()
+        return beforeEntry.getBattlefield().filterTo(HashSet()) { it != entrant && it !in current }
+    }
+
+    private fun <T> endedSince(before: List<T>, now: List<T>): List<T> = before - now.toSet()
+
+    /**
+     * [changed], worked out from the [prospectiveEntryView] of [state], with everything but the entrant
+     * where it really is again.
+     */
+    private fun withBattlefieldOf(state: GameState, changed: GameState, beforeEntry: GameState?, entrant: EntityId): GameState {
+        if (beforeEntry == null) return changed
+        val standing = changed.copy(zones = state.zones)
+        val departed = departedSince(beforeEntry, state, entrant)
+        if (departed.isEmpty()) return standing
+        val floating = endedSince(beforeEntry.floatingEffects, state.floatingEffects).toSet()
+        val statics = endedSince(beforeEntry.grantedStaticAbilities, state.grantedStaticAbilities).toSet()
+        val settled = standing.copy(
+            floatingEffects = changed.floatingEffects.filterNot { it in floating },
+            grantedStaticAbilities = changed.grantedStaticAbilities.filterNot { it in statics },
+            objectIdentities = changed.objectIdentities - departed + state.objectIdentities.filterKeys { it in departed },
+        )
+        return departed.fold(settled) { acc, id -> state.getEntity(id)?.let { acc.withEntity(id, it) } ?: acc.withoutEntity(id) }
     }
 
     /**
@@ -730,8 +775,7 @@ object EntersWithReplacements {
                 if (applied) newState = spendGrant(newState, source)
             }
         }
-        if (replacementSourceState != null) newState = newState.copy(zones = state.zones)
-        return newState to events
+        return withBattlefieldOf(state, newState, replacementSourceState, enteringEntityId) to events
     }
 
     /**

@@ -327,13 +327,13 @@ class CoreAutoResumerModule(
             mergeAndContinue(grouped.toExecutionResult(), events, checkForMore)
         },
 
-        // Every token of a creation event exists: add its "those tokens plus …" tokens.
+        // Every token of a creation event exists: add its "those tokens plus …" tokens and end it.
         autoResumer(AdditionalTokensContinuation::class) { state, continuation, events, checkForMore ->
             val added = com.wingedsheep.engine.handlers.effects.token.TokenCreationEvent(
                 services.cardRegistry, com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler(services.cardRegistry),
                 services.predicateEvaluator,
-            ).finish(state, continuation)
-            mergeAndContinue(added.toExecutionResult(), events, checkForMore)
+            ).resume(state, continuation, events)
+            mergeAndContinue(added.toExecutionResult(), emptyList(), checkForMore)
         },
 
         // CR 605.3a — the player activated a mana ability while the engine was asking them for a

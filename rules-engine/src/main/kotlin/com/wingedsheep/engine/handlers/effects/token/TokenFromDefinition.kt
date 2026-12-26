@@ -117,7 +117,7 @@ object TokenFromDefinition {
         val devour = cardDef.script.replacementEffects.filterIsInstance<EntersWithDevour>().firstOrNull()
         if (devoured == null && devour != null) {
             val candidates = PermanentEntryReplacements.devourSacrificeCandidates(
-                state, controllerId, devour, enteringId = null,
+                TokenEntryGroups.withoutEntrants(state, entryGroup), controllerId, devour, enteringId = null,
                 predicateEvaluator = predicateEvaluator
             )
             if (candidates.isNotEmpty()) {
@@ -223,6 +223,7 @@ object TokenFromDefinition {
                     carryEvents = counterEvents,
                     syntheticRiot = choicePlan.syntheticRiot,
                     syntheticRiotRemaining = choicePlan.syntheticRiotRemaining,
+                    entryGroup = entryGroup,
                 )
                 if (paused != null) return EffectResult.from(paused)
             }
@@ -231,14 +232,14 @@ object TokenFromDefinition {
         // counter (chapter I then triggers). BattlefieldEntry.place is the ad-hoc insertion path
         // and intentionally skips enters-with-counters setup, so apply the shared Saga-entry
         // helper here — the same one the standard moveToZone pipeline uses. No-op for non-Sagas.
-        val (sagaState, sagaEvents) = ZoneMovementUtils.applySagaEntryIfNeeded(newState, tokenId, predicateEvaluator)
+        val (sagaState, sagaEvents) = ZoneMovementUtils.applySagaEntryIfNeeded(newState, tokenId, predicateEvaluator, replacementSourceState = board)
         newState = sagaState
 
         // CR 306.5b: same for a minted planeswalker — it enters with its printed loyalty counters,
         // or state-based actions (CR 704.5i) bin it on arrival. No-op for non-planeswalkers.
         val (entryCounterState, entryCounterEvents) = ZoneMovementUtils.applyIntrinsicEntryCountersIfNeeded(
             newState, tokenId, controllerId, cardRegistry,
-            predicateEvaluator = predicateEvaluator
+            predicateEvaluator = predicateEvaluator, replacementSourceState = board
         )
         newState = entryCounterState
 

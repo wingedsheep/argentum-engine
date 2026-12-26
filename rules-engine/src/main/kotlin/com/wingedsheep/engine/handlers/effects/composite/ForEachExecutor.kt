@@ -416,7 +416,8 @@ class ForEachExecutor(
         )
 
         is ForEachItem.OfEntity -> {
-            val ref = state.objectRef(item.entityId)
+            // One the first of the tokens devoured is still what the loop visits (CR 608.2h).
+            val ref = TokenEntryGroups.boardBefore(state, outerContext).objectRef(item.entityId)
             val bound = outerContext.copy(
                 objectReferences = outerContext.objectReferences.copy(iteration =
                     com.wingedsheep.engine.handlers.CapturedObjectBinding(item.entityId, ref)),

@@ -104,7 +104,7 @@ class CreateTokenCopyOfTargetExecutor(
         // Who creates (controls + owns) the token. Defaults to the effect's controller; a player
         // target (e.g. "Target player creates a token …" — Echocasting Symposium) puts the token
         // under that player's control instead. A named player who resolves to nobody creates nothing.
-        val wouldBeControllerId = wouldBeController(state, effect, context) ?: return EffectResult.success(state)
+        val wouldBeControllerId = wouldBeController(board, effect, context) ?: return EffectResult.success(state)
         // "Created under your control instead" (Crafty Cutpurse, Gather Specimens) before any other
         // token replacement, judged on the copied object's copiable values.
         val controllerId = when (val redirect = TokenCreationReplacementHelper.redirectController(
@@ -219,6 +219,13 @@ class CreateTokenCopyOfTargetExecutor(
         effect: CreateTokenCopyOfTargetEffect,
         context: EffectContext,
     ): ComponentContainer? {
+        // What a "for each …" loop visits was there as the loop began, also if one of the tokens it
+        // makes devoured it since.
+        if (effect.target == EffectTarget.IterationEntity) {
+            val board = TokenEntryGroups.boardBefore(state, context)
+            context.iterationEntityId?.takeIf { it in board.getBattlefield() && it !in state.getBattlefield() }
+                ?.let { return board.getEntity(it) }
+        }
         // A value read (CR 608.2h), not an action: a source that died is a new object or gone, but
         // "a copy of it" still names it.
         val capturedId = if (effect.target == EffectTarget.IterationEntity) context.iterationEntityId
@@ -714,6 +721,7 @@ class CreateTokenCopyOfTargetExecutor(
                         carryEvents = events,
                         syntheticRiot = choicePlan.syntheticRiot,
                         syntheticRiotRemaining = choicePlan.syntheticRiotRemaining,
+                        entryGroup = TokenEntryGroups.group(context),
                     )
                 if (paused != null) return EffectResult.from(paused)
                 // A null pause means the choice couldn't actually be presented (e.g. no legal object) —
@@ -737,7 +745,7 @@ class CreateTokenCopyOfTargetExecutor(
             // and intentionally skips enters-with-counters setup, so apply the shared Saga-entry
             // helper here — the same one the standard moveToZone pipeline uses. No-op for non-Sagas.
             val (sagaState, sagaEvents) = com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
-                .applySagaEntryIfNeeded(newState, tokenId, amountEvaluator.predicates)
+                .applySagaEntryIfNeeded(newState, tokenId, amountEvaluator.predicates, replacementSourceState = board)
             newState = sagaState
             events.addAll(sagaEvents)
 
@@ -746,7 +754,7 @@ class CreateTokenCopyOfTargetExecutor(
             // bin the token the instant it enters. No-op for non-planeswalkers.
             cardRegistry?.let { registry ->
                 val (loyaltyState, loyaltyEvents) = com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
-                    .applyIntrinsicEntryCountersIfNeeded(newState, tokenId, controllerId, registry, predicateEvaluator = amountEvaluator.predicates)
+                    .applyIntrinsicEntryCountersIfNeeded(newState, tokenId, controllerId, registry, predicateEvaluator = amountEvaluator.predicates, replacementSourceState = board)
                 newState = loyaltyState
                 events.addAll(loyaltyEvents)
             }

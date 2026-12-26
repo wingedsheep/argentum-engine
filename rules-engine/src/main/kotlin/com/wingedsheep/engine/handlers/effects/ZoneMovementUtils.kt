@@ -181,13 +181,17 @@ object ZoneMovementUtils {
      * this to the as-enters choice resumer when it pauses for a choice (a read-ahead Saga's lore
      * count is that choice) while entries that placed the counters before pausing aren't doubled.
      *
+     * [replacementSourceState] is the board before the entry, when others enter at the same time: only
+     * what was there changes how many counters it enters with (CR 614.4, 614.12).
+     *
      * @return Pair of (updated state, list of events to emit) — empty events if not a Saga
      */
     fun applySagaEntryIfNeeded(
         state: GameState,
         entityId: EntityId,
         predicateEvaluator: PredicateEvaluator,
-        counterTotals: MutableMap<CounterType, Int>? = null
+        counterTotals: MutableMap<CounterType, Int>? = null,
+        replacementSourceState: GameState? = null,
     ): Pair<GameState, List<EngineGameEvent>> {
         val container = state.getEntity(entityId) ?: return state to emptyList()
         val cardComponent = container.get<CardComponent>() ?: return state to emptyList()
@@ -210,7 +214,8 @@ object ZoneMovementUtils {
         val placerId = state.projectedState.getController(entityId)
         val placed = ReplacementEffectUtils.applyCounterPlacementModifiers(
             state, entityId, CounterType.LORE, loreCount,
-            placerId = placerId, predicateEvaluator = predicateEvaluator, byEffect = true
+            placerId = placerId, predicateEvaluator = predicateEvaluator,
+            replacementSourceState = replacementSourceState, byEffect = true
         )
         // The chapters the entry reaches follow what was actually put on it.
         val sagaComponent = SagaComponent(triggeredChapters = (1..placed).toSet())
@@ -271,6 +276,8 @@ object ZoneMovementUtils {
      * (Doubling Season, Vorinclex, Pir) and the "a counter was placed this turn" tracker behave
      * exactly as they do for a printed "enters with counters".
      *
+     * [replacementSourceState]: see [applySagaEntryIfNeeded].
+     *
      * @return Pair of (updated state, events to emit) — empty events if the permanent has no
      *   intrinsic entry counters
      */
@@ -280,7 +287,8 @@ object ZoneMovementUtils {
         controllerId: EntityId,
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator,
-        counterTotals: MutableMap<CounterType, Int>? = null
+        counterTotals: MutableMap<CounterType, Int>? = null,
+        replacementSourceState: GameState? = null,
     ): Pair<GameState, List<EngineGameEvent>> {
         val container = state.getEntity(entityId) ?: return state to emptyList()
         if (container.has<FaceDownComponent>()) return state to emptyList()
@@ -301,7 +309,7 @@ object ZoneMovementUtils {
 
         return EntersWithReplacements.placeEntryCounters(
             state, entityId, counterType, amount, controllerId, cardComponent.name,
-            predicateEvaluator = predicateEvaluator
+            predicateEvaluator = predicateEvaluator, replacementSourceState = replacementSourceState
         )
     }
 

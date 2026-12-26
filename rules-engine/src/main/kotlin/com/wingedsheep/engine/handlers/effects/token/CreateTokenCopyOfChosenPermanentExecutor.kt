@@ -242,6 +242,7 @@ class CreateTokenCopyOfChosenPermanentExecutor(
                             carryEvents = counterEvents,
                             syntheticRiot = choicePlan.syntheticRiot,
                             syntheticRiotRemaining = choicePlan.syntheticRiotRemaining,
+                            entryGroup = TokenEntryGroups.group(remembered),
                         )
                     if (paused != null) return EffectResult.from(paused)
                 }
@@ -261,14 +262,14 @@ class CreateTokenCopyOfChosenPermanentExecutor(
             // counter. BattlefieldEntry.place skips enters-with-counters setup, so apply the shared
             // Saga-entry helper (as the standard moveToZone pipeline does). No-op for non-Sagas.
             val (sagaState, sagaEvents) = com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
-                .applySagaEntryIfNeeded(newState, tokenId, predicateEvaluator)
+                .applySagaEntryIfNeeded(newState, tokenId, predicateEvaluator, replacementSourceState = board)
 
             // CR 306.5b: likewise a token copy of a planeswalker enters with the copied printed
             // loyalty (a copiable value, CR 707.2), or state-based actions (CR 704.5i) bin it on
             // arrival. No-op for non-planeswalkers.
             val (loyaltyState, loyaltyEvents) = cardRegistry?.let { registry ->
                 com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
-                    .applyIntrinsicEntryCountersIfNeeded(sagaState, tokenId, controllerId, registry, predicateEvaluator = predicateEvaluator)
+                    .applyIntrinsicEntryCountersIfNeeded(sagaState, tokenId, controllerId, registry, predicateEvaluator = predicateEvaluator, replacementSourceState = board)
             } ?: (sagaState to emptyList())
 
             return EffectResult.success(

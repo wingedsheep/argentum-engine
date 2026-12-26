@@ -755,7 +755,7 @@ object TokenCreationReplacementHelper {
                     val continuation = TokenCreationReplacementContinuation(
                         entityId, null, effect, tokenCount, context, controllerId, multiplied,
                     )
-                    val offered = state.withEntity(entityId, container.with(TokenReplacementOfferedThisTurnComponent))
+                    val offered = TokenEntryGroups.updateBefore(state, context, entityId) { it.with(TokenReplacementOfferedThisTurnComponent) }
                     return EffectResult.from(offered.suspendForDecision(decision, continuation, emptyList()))
                 }
 
@@ -763,13 +763,13 @@ object TokenCreationReplacementHelper {
                 // or never attached can't fire). Attachment-type validation is enforced at
                 // cast/attach time by auraTarget / equipmentTarget — no re-check here.
                 val attachedTo = container.get<AttachedToComponent>() ?: continue
-                val attachedContainer = state.getEntity(attachedTo.targetId) ?: continue
+                val attachedContainer = board.getEntity(attachedTo.targetId) ?: continue
                 val attachedCard = attachedContainer.copiableCardComponent() ?: continue
 
                 val cardName = container.get<CardComponent>()?.name ?: "Source"
 
                 // Mark as offered this turn (prevents re-offering on decline)
-                var newState = state.withEntity(entityId, container.with(TokenReplacementOfferedThisTurnComponent))
+                var newState = TokenEntryGroups.updateBefore(state, context, entityId) { it.with(TokenReplacementOfferedThisTurnComponent) }
 
                 if (re.optional) {
                     val copyName = attachedCard.name.ifBlank { "the face-down creature" }
@@ -836,7 +836,7 @@ object TokenCreationReplacementHelper {
         rootEffect: Effect,
         context: EffectContext,
     ): EffectResult {
-        val attachedContainer = state.getEntity(attachedPermanentId)
+        val attachedContainer = TokenEntryGroups.boardBefore(state, context).getEntity(attachedPermanentId)
             ?: return EffectResult.success(state)
 
         val attachedCard = attachedContainer.copiableCardComponent()
@@ -958,7 +958,7 @@ object TokenCreationReplacementHelper {
                 val (afterLoyalty, loyaltyEvents) = com.wingedsheep.engine.handlers.effects
                     .ZoneMovementUtils.applyIntrinsicEntryCountersIfNeeded(
                         newState, tokenId, controllerId, cardRegistry,
-                        predicateEvaluator = predicateEvaluator
+                        predicateEvaluator = predicateEvaluator, replacementSourceState = board
                     )
                 newState = afterLoyalty
                 events.addAll(loyaltyEvents)

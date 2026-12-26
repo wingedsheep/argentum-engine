@@ -3844,8 +3844,12 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   judged by the board before it, for every iteration: the count and any dynamic amount, count replacements,
   "those tokens plus …", substitutions, controller redirects (CR 614.4), and what modifies how each token
   enters — tapped, with counters, as a copy, riot (CR 614.12). A doubler that was already there doubles every
-  iteration; a token copy of a doubler made by the first doubles none of the rest. The tokens of one
-  instruction (`count = 2`) don't modify each other either. A composite body is a sequence of separate events.
+  iteration, also if the first token devours it; a token copy of a doubler made by the first doubles none of
+  the rest. The tokens of one instruction (`count = 2`) don't modify each other either. What a player picks as
+  a token enters — to devour, sacrifice, enchant, copy or choose — is something on the battlefield at that
+  moment that isn't one of the event's own tokens (CR 303.4f, 614.12a, 614.13a). A "the next time … enter" grant
+  applies to all of them, and enters abilities are checked once the last is there (CR 603.6a), also when a
+  question comes between. A composite body is a sequence of separate events.
   **Aura copies (CR 303.4f)** need no extra parameter when `attachedTo` is unset — the executor handles them. A token copy of an Aura
   is created rather than cast, so it never targets; instead its controller *chooses* what it enchants as it
   enters, restricted to what the copied Aura could legally enchant (its `auraTarget`, with targeting

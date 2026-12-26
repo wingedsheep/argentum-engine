@@ -52,16 +52,18 @@ internal class MintedEntry(
         cards: List<CardComponent>,
         entersTapped: Boolean = false,
     ): EffectResult? {
+        val choosable = TokenEntryGroups.choosable(state, context)
         val definitions = cards.map { cardRegistry.getCard(it.cardDefinitionId) }
         if (definitions.any { EntryPayment.costOf(it) != null || EntryPayment.untappedLifeCostOf(it) != null }) {
             // Priced as the tokens would exist on the battlefield; the stand-ins never leave here.
             val keys = cards.indices.map(EffectCopyEntry::mintedKey)
-            val prospective = keys.foldIndexed(state) { index, acc, key ->
+            val prospective = keys.foldIndexed(choosable) { index, acc, key ->
                 acc.withEntity(key, ComponentContainer.of(cards[index], ControllerComponent(controllerId)))
             }
             EffectEntryPayments.prepare(
                 prospective, effect, context, keys.associateWith { controllerId }, cardRegistry, predicateEvaluator, entersTapped
-            )?.let { asked -> return asked.copy(state = keys.fold(asked.state) { acc, key -> acc.withoutEntity(key) }) }
+            )?.let { asked -> return asked.copy(
+                state = keys.fold(asked.state.copy(zones = state.zones)) { acc, key -> acc.withoutEntity(key) }) }
         }
         // One list of picks per token, in creation order; a token with nothing to ask devours nothing.
         var answered = context

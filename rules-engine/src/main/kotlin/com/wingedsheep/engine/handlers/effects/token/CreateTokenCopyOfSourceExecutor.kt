@@ -237,6 +237,7 @@ class CreateTokenCopyOfSourceExecutor(
                     carryEvents = events,
                     syntheticRiot = choicePlan.syntheticRiot,
                     syntheticRiotRemaining = choicePlan.syntheticRiotRemaining,
+                    entryGroup = TokenEntryGroups.group(context),
                 )
                 if (paused != null) return EffectResult.from(paused)
                 // null → choice couldn't be presented; complete this token's entry normally.
@@ -246,7 +247,7 @@ class CreateTokenCopyOfSourceExecutor(
             // counter. BattlefieldEntry.place skips enters-with-counters setup, so apply the shared
             // Saga-entry helper (as the standard moveToZone pipeline does). No-op for non-Sagas.
             val (sagaState, sagaEvents) = com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
-                .applySagaEntryIfNeeded(newState, tokenId, predicateEvaluator)
+                .applySagaEntryIfNeeded(newState, tokenId, predicateEvaluator, replacementSourceState = board)
             newState = sagaState
             events.addAll(sagaEvents)
 
@@ -254,7 +255,7 @@ class CreateTokenCopyOfSourceExecutor(
             // loyalty (a copiable value, CR 707.2), or state-based actions (CR 704.5i) bin it on
             // arrival. No-op for non-planeswalkers.
             val (loyaltyState, loyaltyEvents) = com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
-                .applyIntrinsicEntryCountersIfNeeded(newState, tokenId, controllerId, cardRegistry, predicateEvaluator = predicateEvaluator)
+                .applyIntrinsicEntryCountersIfNeeded(newState, tokenId, controllerId, cardRegistry, predicateEvaluator = predicateEvaluator, replacementSourceState = board)
             newState = loyaltyState
             events.addAll(loyaltyEvents)
 

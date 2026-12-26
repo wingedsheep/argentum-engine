@@ -5,6 +5,7 @@ import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
@@ -119,6 +120,8 @@ internal object ConditionalSelfGrants {
      *
      * Instructions nest, and each level hands its events on, so the innermost must win. It therefore
      * also freezes "no permanent had one" (an empty map), which an enclosing level leaves alone.
+     * The tokens one instruction creates enter at once, so while more of them may come the entries of
+     * the first are left alone, for the level that ends the event.
      */
     fun freeze(
         events: List<GameEvent>,
@@ -127,7 +130,7 @@ internal object ConditionalSelfGrants {
         conditionEvaluator: ConditionEvaluator,
     ): List<GameEvent> {
         fun GameEvent.unfrozenEntry() = this is ZoneChangeEvent && toZone == Zone.BATTLEFIELD &&
-            fromZone != Zone.BATTLEFIELD && selfGrantsAtEvent == null
+            fromZone != Zone.BATTLEFIELD && selfGrantsAtEvent == null && !TokenEntryGroups.isOpenEntry(state, this)
         fun GameEvent.unfrozenTargeting() = this is BecomesTargetEvent && selfGrantsAtEvent == null
         if (events.none { it.unfrozenEntry() || it.unfrozenTargeting() }) return events
         val entry by lazy { observers(state, cardRegistry, conditionEvaluator, Kind.ENTRY) }
