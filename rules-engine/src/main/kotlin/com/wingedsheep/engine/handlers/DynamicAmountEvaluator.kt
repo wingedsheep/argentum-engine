@@ -741,7 +741,16 @@ class DynamicAmountEvaluator(
         context: EffectContext,
     ): Int {
         val sourceFilter = amount.sourceFilter
-        return context.triggerContext?.lastKnownDamageSources.orEmpty().sumOf { source ->
+        val recipient = amount.recipient
+        val sources = if (recipient == null) {
+            context.triggerContext?.lastKnownDamageSources.orEmpty()
+        } else {
+            val id = TargetResolutionUtils.resolveEntity(recipient, context, state) ?: return 0
+            state.getEntity(id)
+                ?.get<com.wingedsheep.engine.state.components.battlefield.DamagedBySourcesThisTurnComponent>()
+                ?.sources.orEmpty()
+        }
+        return sources.sumOf { source ->
             val counted = !(amount.excludeSelf && source.sourceId == context.sourceId) &&
                 (sourceFilter == null || source.matches(sourceFilter, context.controllerId, state))
             if (counted) source.amount else 0

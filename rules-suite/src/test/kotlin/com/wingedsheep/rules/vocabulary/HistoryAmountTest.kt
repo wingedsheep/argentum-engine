@@ -160,6 +160,18 @@ class HistoryAmountTest : RulesTest({
             resolve()
             you.life shouldBe 21
         }
+        fact("damage already dealt to a target includes each hit this turn and no other creature's") {
+            val first = opponent.controls(creature(2, 6))
+            val second = opponent.controls(creature(2, 6))
+            you.resolves(damageSpell(1), first)
+            you.resolves(damageSpell(2), first)
+            you.resolves(damageSpell(4), second)
+            you.resolves(instant {
+                val creature = target(TargetFilter.Creature)
+                effect = Effects.GainLife(DynamicAmounts.damageDealtToThisTurn(creature))
+            }, first)
+            you.life shouldBe 23
+        }
         fact("damage dealt to it by others of its name") {
             val effigy = creature(2, 5, name = "Test Effigy") {
                 triggeredAbility {
