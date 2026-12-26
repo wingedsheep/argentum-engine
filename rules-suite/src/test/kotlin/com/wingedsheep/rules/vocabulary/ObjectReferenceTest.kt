@@ -373,6 +373,50 @@ class ObjectReferenceTest : RulesTest({
         }
     }
 
+    section("The discarded card") {
+        val returned = Effects.ReturnToHandFromGraveyard(EffectTarget.TriggeringEntity)
+        for ((payment, effect) in listOf("at once" to returned, "once its source was sacrificed for it" to Effects.MayPay(SacrificeSelfEffect, returned))) {
+            for (asCost in listOf(false, true)) rule("400.7e", "is found $payment, discarded ${if (asCost) "to pay a cost" else "by an effect"}") {
+                val watcher = you.controls(creature(1, 1) { triggeredAbility { trigger = Triggers.you.discards(); this.effect = effect } })
+                val outlet = you.controls(creature(1, 1) { activatedAbility { cost = Costs.DiscardCard; this.effect = gainLife() } })
+                val card = you.holds(creature(1, 1))
+                if (asCost) you.activates(outlet) { copy(costPayment = costs(discarding = listOf(card))) }
+                else { you.casts(spell(Effects.Discard(1))); resolveTop() }
+                resolveTop()
+                if (effect != returned) { yes(); watcher.zone shouldBe Zone.GRAVEYARD }
+                card.zone shouldBe Zone.HAND
+            }
+        }
+        val outlet = creature(1, 1) { activatedAbility { cost = Costs.DiscardCard; effect = gainLife() } }
+        rule("400.7e", "is found by its own ability, discarded to pay a cost") {
+            val card = you.holds(creature(1, 1) {
+                triggeredAbility { trigger = Triggers.self.isDiscarded(); effect = Effects.ReturnToHandFromGraveyard(EffectTarget.Self) }
+            })
+            you.activates(you.controls(outlet)) { copy(costPayment = costs(discarding = listOf(card))) }
+            resolveTop()
+            card.zone shouldBe Zone.HAND
+        }
+        rule("400.7", "isn't found once it left the graveyard, discarded to pay a cost") {
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.you.discards(); effect = returned } })
+            val card = you.holds(creature(1, 1))
+            you.activates(you.controls(outlet)) { copy(costPayment = costs(discarding = listOf(card))) }
+            card.putInto(Zone.EXILE)
+            card.putInto(Zone.GRAVEYARD)
+            resolve()
+            card.zone shouldBe Zone.GRAVEYARD
+        }
+        rule("702.35c", "is found after madness, discarded to pay a cost") {
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.you.discards(); effect = returned } })
+            val card = you.holds(instant("{5}", text = { madness("{R}") }) { effect = gainLife(3) })
+            you.activates(you.controls(outlet)) { copy(costPayment = costs(discarding = listOf(card))) }
+            resolveTop()
+            no()
+            card.zone shouldBe Zone.GRAVEYARD
+            resolve()
+            card.zone shouldBe Zone.HAND
+        }
+    }
+
     section("Read continuously") {
         rule("611.3a", "each permanent a static ability affects") {
             val worth = DynamicAmounts.manaValueOf(EffectTarget.AffectedEntity)

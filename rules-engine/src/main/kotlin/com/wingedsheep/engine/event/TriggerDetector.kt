@@ -487,8 +487,7 @@ class TriggerDetector(
                         )
                     }
                 val sourceEventContext = (event as? ZoneChangeEvent)?.takeIf { selfZoneEvent }?.let(TriggerContext::fromEvent)
-                val nextSourceMove = events.subList(eventIndex + 1, events.size)
-                    .filterIsInstance<ZoneChangeEvent>().firstOrNull { it.entityId == pending.sourceId }
+                val nextSourceMove = nextMoveAfter(events, eventIndex, pending.sourceId)
                 if (!selfZoneEvent && event is ZoneChangeEvent && event.toZone == Zone.BATTLEFIELD &&
                     nextSourceMove?.toZone == Zone.BATTLEFIELD &&
                     (event.simultaneousEntryGroup == null || event.simultaneousEntryGroup != nextSourceMove.simultaneousEntryGroup)) {
@@ -520,12 +519,10 @@ class TriggerDetector(
                     else if (selfZoneEvent) sourceEventContext?.triggeringObject else boundSourceAtEvent,
                     triggering = if (triggeringZoneEvent != null) eventContext.triggeringObject
                     else eventContext.triggeringObject ?: pending.triggerContext.triggeringEntityId?.let { id ->
-                        events.subList(eventIndex + 1, events.size).filterIsInstance<ZoneChangeEvent>()
-                            .firstOrNull { it.entityId == id }?.oldObject ?: state.objectRef(id)
+                        nextMoveAfter(events, eventIndex, id)?.oldObject ?: state.objectRef(id)
                     },
                     damageSource = pending.triggerContext.damageSourceId?.let { id ->
-                        events.subList(eventIndex + 1, events.size).filterIsInstance<ZoneChangeEvent>()
-                            .firstOrNull { it.entityId == id }?.oldObject ?: state.objectRef(id)
+                        nextMoveAfter(events, eventIndex, id)?.oldObject ?: state.objectRef(id)
                     },
                 ))
             })
@@ -3307,6 +3304,18 @@ class TriggerDetector(
                 )
             }
         }
+    }
+
+    /**
+     * The first move [entityId] made after the event at [eventIndex]: until then it was the object that
+     * event left it as. A discard is announced before the move out of the hand it made, unless an
+     * effect made it, so that move is part of the event and what it became is what an ability that
+     * triggered on the discard finds (CR 400.7e).
+     */
+    private fun nextMoveAfter(events: List<EngineGameEvent>, eventIndex: Int, entityId: EntityId): ZoneChangeEvent? {
+        val discarded = (events[eventIndex] as? CardsDiscardedEvent)?.cardIds.orEmpty()
+        return events.subList(eventIndex + 1, events.size).filterIsInstance<ZoneChangeEvent>()
+            .firstOrNull { it.entityId == entityId && !(entityId in discarded && it.fromZone == Zone.HAND) }
     }
 
     /**
