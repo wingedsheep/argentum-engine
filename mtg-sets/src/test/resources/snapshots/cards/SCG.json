@@ -1227,7 +1227,7 @@
     "name": "Chartooth Cougar",
     "manaCost": "{5}{R}",
     "typeLine": "Creature — Cat Beast",
-    "oracleText": "{R}: Chartooth Cougar gets +1/+0 until end of turn.\nMountaincycling {2}",
+    "oracleText": "{R}: This creature gets +1/+0 until end of turn.\nMountaincycling {2} ({2}, Discard this card: Search your library for a Mountain card, reveal it, put it into your hand, then shuffle.)",
     "creatureStats": {
         "power": 4,
         "toughness": 4
@@ -3159,7 +3159,7 @@
     "name": "Elvish Aberration",
     "manaCost": "{5}{G}",
     "typeLine": "Creature — Elf Mutant",
-    "oracleText": "{T}: Add {G}{G}{G}.\nForestcycling {2}",
+    "oracleText": "{T}: Add {G}{G}{G}.\nForestcycling {2} ({2}, Discard this card: Search your library for a Forest card, reveal it, put it into your hand, then shuffle.)",
     "creatureStats": {
         "power": 4,
         "toughness": 5
@@ -3754,7 +3754,7 @@
     "name": "Forgotten Ancient",
     "manaCost": "{3}{G}",
     "typeLine": "Creature — Elemental",
-    "oracleText": "Whenever a player casts a spell, you may put a +1/+1 counter on Forgotten Ancient.\nAt the beginning of your upkeep, you may move any number of +1/+1 counters from Forgotten Ancient onto other creatures.",
+    "oracleText": "Whenever a player casts a spell, you may put a +1/+1 counter on this creature.\nAt the beginning of your upkeep, you may move any number of +1/+1 counters from this creature onto other creatures.",
     "creatureStats": {
         "power": 0,
         "toughness": 3
@@ -5235,7 +5235,7 @@
     "name": "Noble Templar",
     "manaCost": "{5}{W}",
     "typeLine": "Creature — Human Cleric Soldier",
-    "oracleText": "Vigilance\nPlainscycling {2}",
+    "oracleText": "Vigilance\nPlainscycling {2} ({2}, Discard this card: Search your library for a Plains card, reveal it, put it into your hand, then shuffle.)",
     "creatureStats": {
         "power": 3,
         "toughness": 6
@@ -6317,8 +6317,8 @@
 {
     "name": "Shoreline Ranger",
     "manaCost": "{5}{U}",
-    "typeLine": "Creature — Bird Soldier",
-    "oracleText": "Flying\nIslandcycling {2}",
+    "typeLine": "Creature — Bird Soldier Ranger",
+    "oracleText": "Flying\nIslandcycling {2} ({2}, Discard this card: Search your library for an Island card, reveal it, put it into your hand, then shuffle.)",
     "creatureStats": {
         "power": 3,
         "toughness": 4
@@ -6908,7 +6908,7 @@
     "name": "Sulfuric Vortex",
     "manaCost": "{1}{R}{R}",
     "typeLine": "Enchantment",
-    "oracleText": "At the beginning of each player's upkeep, Sulfuric Vortex deals 2 damage to that player.\nIf a player would gain life, that player gains no life instead.",
+    "oracleText": "At the beginning of each player's upkeep, this enchantment deals 2 damage to that player.\nIf a player would gain life, that player gains no life instead.",
     "script": {
         "triggeredAbilities": [
             {
@@ -7398,7 +7398,7 @@
     "name": "Twisted Abomination",
     "manaCost": "{5}{B}",
     "typeLine": "Creature — Zombie Mutant",
-    "oracleText": "{B}: Regenerate Twisted Abomination.\nSwampcycling {2}",
+    "oracleText": "{B}: Regenerate this creature. (The next time this creature would be destroyed this turn, instead tap it, remove it from combat, and heal all damage on it.)\nSwampcycling {2} ({2}, Discard this card: Search your library for a Swamp card, reveal it, put it into your hand, then shuffle.)",
     "creatureStats": {
         "power": 5,
         "toughness": 3

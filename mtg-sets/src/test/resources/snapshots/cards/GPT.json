@@ -2242,6 +2242,70 @@
     ]
 }
 
+// Vertigo Spawn
+{
+    "name": "Vertigo Spawn",
+    "manaCost": "{1}{U}",
+    "typeLine": "Creature — Illusion",
+    "oracleText": "Defender\nWhenever this creature blocks a creature, tap that creature. That creature doesn't untap during its controller's next untap step.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 3
+    },
+    "keywords": [
+        "DEFENDER"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Vertigo Spawn:1",
+                "trigger": {
+                    "type": "BlockEvent",
+                    "attackerFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ]
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "TapUntap",
+                            "target": "TriggeringEntity"
+                        },
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "DOESNT_UNTAP",
+                            "target": "TriggeringEntity",
+                            "duration": "UntilAfterAffectedControllersNextUntap"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "42",
+        "rarity": "UNCOMMON",
+        "artist": "Ittoku",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/1/a1bdfb7d-029d-4a70-8ae3-ef9a27e729c3.jpg?1783943512",
+        "rulings": [
+            {
+                "date": "2006-02-01",
+                "text": "If the creature was already tapped when Vertigo Spawn blocked it, that creature still won't untap during its controller's next untap step."
+            },
+            {
+                "date": "2006-02-01",
+                "text": "If two Vertigo Spawns block the same creature, both abilities trigger, but each only affects the creature during its controller's next untap step. The creature can untap during its controller's untap step following that one."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Wee Dragonauts
 {
     "name": "Wee Dragonauts",

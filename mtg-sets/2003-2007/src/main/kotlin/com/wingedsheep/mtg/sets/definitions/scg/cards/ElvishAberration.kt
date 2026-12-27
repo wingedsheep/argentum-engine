@@ -23,7 +23,8 @@ val ElvishAberration = card("Elvish Aberration") {
     typeLine = "Creature — Elf Mutant"
     power = 4
     toughness = 5
-    oracleText = "{T}: Add {G}{G}{G}.\nForestcycling {2}"
+    oracleText = "{T}: Add {G}{G}{G}.\n" +
+        "Forestcycling {2} ({2}, Discard this card: Search your library for a Forest card, reveal it, put it into your hand, then shuffle.)"
 
     activatedAbility {
         cost = AbilityCost.Tap

@@ -18,10 +18,11 @@ import com.wingedsheep.sdk.scripting.KeywordAbility
 val ShorelineRanger = card("Shoreline Ranger") {
     manaCost = "{5}{U}"
     colorIdentity = "U"
-    typeLine = "Creature — Bird Soldier"
+    typeLine = "Creature — Bird Soldier Ranger"
     power = 3
     toughness = 4
-    oracleText = "Flying\nIslandcycling {2}"
+    oracleText = "Flying\n" +
+        "Islandcycling {2} ({2}, Discard this card: Search your library for an Island card, reveal it, put it into your hand, then shuffle.)"
 
     keywords(Keyword.FLYING)
 

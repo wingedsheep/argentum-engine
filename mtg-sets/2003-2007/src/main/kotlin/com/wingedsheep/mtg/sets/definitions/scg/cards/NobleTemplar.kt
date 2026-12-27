@@ -21,7 +21,8 @@ val NobleTemplar = card("Noble Templar") {
     typeLine = "Creature — Human Cleric Soldier"
     power = 3
     toughness = 6
-    oracleText = "Vigilance\nPlainscycling {2}"
+    oracleText = "Vigilance\n" +
+        "Plainscycling {2} ({2}, Discard this card: Search your library for a Plains card, reveal it, put it into your hand, then shuffle.)"
 
     keywords(Keyword.VIGILANCE)
 
