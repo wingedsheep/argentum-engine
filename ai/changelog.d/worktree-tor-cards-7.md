@@ -1,0 +1,1 @@
+- The AI aims rad counters it may give to any player (The Master, Transcendent, Nightkin Ambusher, Mirelurk Queen) at an opponent.
