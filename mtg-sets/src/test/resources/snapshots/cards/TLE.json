@@ -4116,6 +4116,68 @@
     ]
 }
 
+// Frantic Confrontation
+{
+    "name": "Frantic Confrontation",
+    "manaCost": "{X}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature you control gets +X/+0 and gains first strike and trample until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ModifyStats",
+                    "powerModifier": "XValue",
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "GrantKeyword",
+                    "keyword": "FIRST_STRIKE",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "GrantKeyword",
+                    "keyword": "TRAMPLE",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "117",
+        "rarity": "UNCOMMON",
+        "artist": "VEN",
+        "flavorText": "\"Enemies and traitors, all working together...\"\n—Azula",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/2/725bc6de-140e-4b28-a781-daf17c465a53.jpg?1783904822"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Hei Bai, Forest Guardian
 {
     "name": "Hei Bai, Forest Guardian",
