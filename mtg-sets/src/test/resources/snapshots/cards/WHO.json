@@ -1500,6 +1500,93 @@
     ]
 }
 
+// Antarctic Research Base
+{
+    "name": "Antarctic Research Base",
+    "manaCost": "",
+    "typeLine": "Plane — Earth",
+    "oracleText": "When you planeswalk to Antarctic Research Base and at the beginning of your upkeep, investigate.\nWhenever chaos ensues, put X +1/+1 counters on target creature you control, where X is the number of artifacts you control. It becomes a Plant in addition to its other types.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Antarctic Research Base:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        {
+                            "type": "VariantEvent",
+                            "kind": "ARRIVE"
+                        },
+                        {
+                            "type": "StepEvent",
+                            "step": "UPKEEP"
+                        }
+                    ],
+                    "bindings": [
+                        "SELF",
+                        "ANY"
+                    ]
+                },
+                "binding": "ANY",
+                "effect": "Investigate"
+            },
+            {
+                "id": "Antarctic Research Base:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddDynamicCounters",
+                            "counterType": "PLUS_ONE_PLUS_ONE",
+                            "amount": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": "artifact"
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "AddCreatureType",
+                            "subtype": "Plant",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature ctrl:you"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "567",
+        "artist": "Erikas Perl",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/c/3cc61f60-2f9d-4f67-8390-62873b4b8ddb.jpg?1783914487",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "If you control no artifacts for the chaos ability, you will still choose a target creature you control, and it will still become a Plant in addition to its other types."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Ashad, the Lone Cyberman
 {
     "name": "Ashad, the Lone Cyberman",
