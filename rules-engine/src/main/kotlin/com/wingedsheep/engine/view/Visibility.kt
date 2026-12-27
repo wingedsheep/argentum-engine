@@ -376,7 +376,7 @@ class Visibility(
      * [PlayersRevealTopOfLibrary] (Wizened Snitches) controlled by *any* player, which opens every
      * library including the libraries of players who control nothing.
      */
-    private fun revealsTopOfLibraryPublicly(state: GameState, playerId: EntityId): Boolean =
+    internal fun revealsTopOfLibraryPublicly(state: GameState, playerId: EntityId): Boolean =
         hasActiveStaticAbility(state, playerId) {
             it is PlayFromTopOfLibrary || it is RevealTopOfLibrary
         } ||

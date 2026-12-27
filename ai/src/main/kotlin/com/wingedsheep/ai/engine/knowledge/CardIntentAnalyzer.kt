@@ -5373,7 +5373,11 @@ object CardIntentAnalyzer {
                     (if (space.players == Player.Each) visitedOpponentLossTags(effect.body) else emptySet())
                 // Untapping lands and creatures together on both sides refreshes both players,
                 // even when only a particular subtype of land or color of creature qualifies.
-                space is IterationSpace.Group && symmetricLandAndCreatureUntap(space.filter) &&
+                // Refreshing everyone's artifacts (Blinkmoth Infusion) can also give opposing
+                // creatures a block or opposing mana rocks another activation.
+                space is IterationSpace.Group &&
+                    (symmetricLandAndCreatureUntap(space.filter) ||
+                        space.filter == GroupFilter(GameObjectFilter.Artifact)) &&
                     effect.body == TapUntapEffect(EffectTarget.IterationEntity, tap = false) ->
                     inner + IntentTag.SYMMETRIC_RULE
                 // "Untap all lands you control" (Emrakul, the Exigent Doom's cast trigger): every

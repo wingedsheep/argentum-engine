@@ -8,11 +8,13 @@ import com.wingedsheep.sdk.dsl.*
 import com.wingedsheep.sdk.dsl.mechanics.squad
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.effects.TextWordCategory
 import com.wingedsheep.sdk.scripting.filters.unified.*
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.sdk.scripting.targets.TargetOther
+import com.wingedsheep.sdk.scripting.targets.TargetSpellOrPermanent
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 
@@ -189,6 +191,26 @@ class AdditionalCostsTest : RulesTest({
     }
 
     keyword(Keyword.ENTWINE) {
+        fact("both modes can target the same permanent, even when the first mode pauses for a choice") {
+            val spell = instant(text = { entwine("{1}") }) {
+                entwineModal {
+                    mode("Change a basic land type") {
+                        val subject = target(TargetSpellOrPermanent())
+                        effect = Effects.ChangeWordInText(setOf(TextWordCategory.BASIC_LAND_TYPE), subject, Duration.Permanent)
+                    }
+                    mode("Tap a land") { effect = Effects.Tap(target(TargetFilter.Land)) }
+                }
+            }
+            val forest = opponent.controls(land("Basic Land — Forest"))
+            val one = listOf(chosenTarget(forest))
+            you.resolves(spell, forest, forest, paying = "{1}") {
+                paying(ChoiceSlot.ENTWINED)().copy(chosenModes = listOf(0, 1), modeTargetsOrdered = listOf(one, one))
+            }
+            forest.isTapped shouldBe false
+            changeWord("Forest", "Island")
+            forest.subtypes shouldBe setOf("Island")
+            forest.isTapped shouldBe true
+        }
         rule("702.42a", "chooses every mode") {
             you.resolves(
                 sorcery("{1}", text = { entwine("{2}") }) {

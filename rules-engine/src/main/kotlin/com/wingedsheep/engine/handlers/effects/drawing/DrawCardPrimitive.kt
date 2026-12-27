@@ -3,9 +3,11 @@ package com.wingedsheep.engine.handlers.effects.drawing
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.core.CardRevealedFromDrawEvent
+import com.wingedsheep.engine.core.CardsRevealedEvent
 import com.wingedsheep.engine.core.DrawFailedEvent
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.registry.CardRegistry
+import com.wingedsheep.engine.view.Visibility
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
@@ -44,6 +46,8 @@ class DrawCardPrimitive(
     private val cardRegistry: CardRegistry,
     private val predicateEvaluator: PredicateEvaluator
 ) {
+    private val visibility = Visibility(cardRegistry, conditionEvaluator = predicateEvaluator.conditions)
+
     /**
      * Result of a single [drawOne] call.
      *
@@ -128,7 +132,19 @@ class DrawCardPrimitive(
             container.with(CardsDrawnThisTurnComponent(drawCountBefore + 1, draws.outsideNormalDrawCount + increment))
         }
 
-        val events = mutableListOf<GameEvent>(
+        val events = mutableListOf<GameEvent>()
+        // Intermediate tops in a batch of draws never appear in a client state snapshot.
+        // Only a public reveal makes them known, never permission to look or a bottom draw.
+        // The drawer has the card in hand, and the zones let the client skip a top already on show.
+        if (!bottom && visibility.revealsTopOfLibraryPublicly(state, playerId)) {
+            state.getEntity(cardId)?.get<CardComponent>()?.let { card ->
+                events.add(CardsRevealedEvent(
+                    playerId, listOf(cardId), listOf(card.name), listOf(card.imageUri),
+                    revealToSelf = false, fromZone = Zone.LIBRARY, toZone = destination
+                ))
+            }
+        }
+        events.add(
             com.wingedsheep.engine.core.ZoneChangeEvent(
                 entityId = cardId,
                 entityName = newState.getEntity(cardId)?.get<CardComponent>()?.name ?: "Unknown",
