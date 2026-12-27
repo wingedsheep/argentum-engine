@@ -9,7 +9,7 @@ import com.wingedsheep.engine.handlers.actions.ActionHandlerModule
  *
  * Special actions include:
  * - Concede: Player gives up
- * - ChooseManaColor: Choosing a color for "any color" mana effects
+ * - TakePlayerAction: Using a permission an effect gave the player
  *
  * Modal spell mode selection and target selection go through [SubmitDecision] with the
  * appropriate [DecisionResponse] subtype (`ModesChosenResponse`, `TargetsResponse`) — see
@@ -20,7 +20,6 @@ class SpecialActionsModule(
 ) : ActionHandlerModule {
     override fun handlers(): List<ActionHandler<*>> = listOf(
         ConcedeHandler(services.sbaChecker, services.predicateEvaluator),
-        ChooseManaColorHandler(),
         TakePlayerActionHandler(services)
     )
 }
