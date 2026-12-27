@@ -155,6 +155,8 @@ export const counterManaClass: Record<string, string> = {
   FUSE: 'counter-charge',
   MINE: 'counter-charge',
   FORESHADOW: 'counter-flood',
+  EXPOSURE: 'counter-flood',
+  ERUPTION: 'counter-charge',
   LUCK: 'counter-charge',
   CHORUS: 'counter-charge',
   DREAM: 'counter-charge',

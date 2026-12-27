@@ -162,7 +162,7 @@ object LandDropUtils {
         // (`affected = Player.Each` — Rites of Flourishing) usually sits on someone else's side.
         val projected = state.projectedState
         var bonus = 0
-        for (entityId in state.getBattlefield()) {
+        for (entityId in state.abilitySources()) {
             val abilities = projected.getStaticAbilities(entityId)
             if (abilities.isEmpty()) continue
             val holderController = projected.getController(entityId) ?: continue

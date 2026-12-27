@@ -183,6 +183,17 @@ class PermanentFlagsTest : RulesTest({
             advanceTo(Step.UPKEEP, whose = you)
             sword.isTapped shouldBe true
         }
+        fact("only the declaration of an attacker can tap it") {
+            val guarded = you.controls(creature(2, 2) {
+                flags(AbilityFlag.CANT_TAP_EXCEPT_TO_ATTACK)
+                activatedAbility { cost = Costs.Tap; effect = Effects.GainLife(1) }
+            })
+            you.does(guarded) { Effects.Tap(it) }
+            guarded.isTapped shouldBe false
+            illegal { you.activates(guarded) }
+            attack(guarded)
+            guarded.isTapped shouldBe true
+        }
         fact("can't become untapped at all") {
             val frozen = afterYourUntapStep(AbilityFlag.CANT_BECOME_UNTAPPED)
             you.does(frozen) { Effects.Untap(it) }

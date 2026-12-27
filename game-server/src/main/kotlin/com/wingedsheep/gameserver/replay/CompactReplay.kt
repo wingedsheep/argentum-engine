@@ -236,6 +236,8 @@ data class ReplaySetup(
     val preserveGraveyardOrder: Boolean = false,
     /** Whether the game was played for ante (CR 407); anteing consumes RNG. Absent in old replays. */
     val playingForAnte: Boolean = false,
+    val planarDeck: List<String> = emptyList(),
+    val schemeDeck: List<String> = emptyList(),
 )
 
 /** Flattened, serializable form of [com.wingedsheep.engine.core.PlayerConfig]. */

@@ -541,7 +541,7 @@ object DamageReplacementChain {
         }
         data class Host(val id: EntityId, val controller: EntityId, val effects: List<ReplacementEffect>, val identity: String,
                         val oneShot: IndexedValue<GrantedReplacementEffect>? = null, val ref: ObjectRef? = null)
-        val hosts = (viewState.getBattlefield() + viewState.emblemReplacementHolders).mapNotNull { host ->
+        val hosts = (viewState.abilitySources() + viewState.emblemReplacementHolders).mapNotNull { host ->
             val source = viewState.activeReplacementSource(host) ?: return@mapNotNull null
             val controller = projected.getController(host) ?: state.getEntity(host)?.get<ControllerComponent>()?.playerId ?: return@mapNotNull null
             Host(host, controller, source.replacementEffects, "static:$host")

@@ -8,7 +8,6 @@ import com.wingedsheep.engine.mechanics.BipartiteMatching
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.combat.AttackedThisCombatComponent
 import com.wingedsheep.engine.state.components.combat.BlockedThisCombatComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -63,7 +62,7 @@ object CombatTapCosts {
     private fun eligible(state: GameState, predicates: PredicateEvaluator, cost: CombatTapCost, id: EntityId): Boolean {
         val projected = state.projectedState
         val entity = state.getEntity(id) ?: return false
-        return projected.getController(id) == cost.controller && !entity.has<TappedComponent>() &&
+        return projected.getController(id) == cost.controller && state.canTapForCost(id, entity) &&
             !entity.has<AttackedThisCombatComponent>() && !entity.has<BlockedThisCombatComponent>() &&
             predicates.matches(state, projected, id, cost.filter,
                 PredicateContext(controllerId = cost.controller, sourceId = cost.source))

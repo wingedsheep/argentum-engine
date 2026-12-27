@@ -217,6 +217,10 @@ value class CounterType(val name: String) {
          */
         val FORESHADOW = CounterType("FORESHADOW")
 
+        /** Plane counters track exposure and eruption while the plane remains face up. */
+        val EXPOSURE = CounterType("EXPOSURE")
+        val ERUPTION = CounterType("ERUPTION")
+
         /**
          * Luck counter (TSP — Gemstone Caverns). A marker: the land begins the game with one when put
          * onto the battlefield from an opening hand, and taps for any color while it has one.
@@ -1241,6 +1245,8 @@ value class CounterType(val name: String) {
             FUSE,
             MINE,
             FORESHADOW,
+            EXPOSURE,
+            ERUPTION,
             LUCK,
             CHORUS,
             DREAM,

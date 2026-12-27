@@ -126,6 +126,11 @@ class StateBasedActionChecker(
             currentState = riders.newState
             allEvents.addAll(riders.events)
             iterations++
+            // Before another pass, let the settler enqueue the newly encountered phenomenon.
+            if (currentState.variants != null && riders.events.any {
+                it is com.wingedsheep.engine.core.VariantDeckEvent &&
+                    it.kind == com.wingedsheep.sdk.scripting.VariantEventKind.ENCOUNTER
+            }) break
         } while (actionsApplied && !(stopAfterPlayerLoss && riders.events.any(::isPlayerLoss)))
 
         return ExecutionResult.success(currentState, allEvents)

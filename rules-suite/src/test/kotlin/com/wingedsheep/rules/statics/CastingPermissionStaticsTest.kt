@@ -829,6 +829,22 @@ class CastingPermissionStaticsTest : RulesTest({
     }
 
     section("From exile") {
+        fact("playing a linked card identifies both its owner and the player using the permission") {
+            val vault = you.controls(enchantment {
+                staticAbility {
+                    ability = GrantMayCastFromLinkedExile(
+                        onPlayRider = Effects.LoseLife(3, EffectTarget.PlayerRef(Player.OwnerOfTriggeringEntity))
+                    )
+                }
+                activatedAbility { cost = Costs.Free; val card = target(TargetFilter.CardInGraveyard); effect = Effects.ExileLinkedToSource(card) }
+            })
+            val card = opponent.hasInGraveyard(spell(gainLife(), "{1}"))
+            you.activates(vault, card)
+            resolve()
+            you.casts(card, paying = "{1}")
+            resolve()
+            opponent.life shouldBe 17
+        }
         fact("cards in exile, or exiled with it") {
             you.controls(static(MayPlayCardsFromExile(creatures)))
             you.casts(you.hasInExile(bear), paying = "{2}")
@@ -923,6 +939,29 @@ class CastingPermissionStaticsTest : RulesTest({
             resolve()
             you.hand.size shouldBe 2
         }
+        rule("611.2c", "a live exile permission includes later foretells and shares one cast across the whole pool") {
+            you.controls(static(GrantForetellToCardsInHand(creatures, costReduction = 2)))
+            you.does(Effects.Pipeline {
+                val filter = Filter.Any.ownedByYou().foretold()
+                run(Effects.GrantMayPlayFromExile(
+                    gather(Zone.EXILE, filter = filter), includeMatchingExiledCards = filter,
+                    nonLandOnly = true, maxPlays = 1, withoutPayingManaCost = true,
+                ))
+            })
+            val ordinary = you.hasInExile(bear)
+            val (first, second) = List(2) {
+                val card = you.holds(creature(4, 4, cost = "{4}"))
+                you.takes("{2}") { ForetellCard(it, card.id, PaymentStrategy.FromPool) }
+                card
+            }
+            val free: CastSpell.() -> CastSpell = { copy(useWithoutPayingManaCost = true) }
+            illegal { you.casts(ordinary, paying = "", with = free) }
+            you.resolves(first, paying = "", with = free).onBattlefield shouldBe true
+            illegal { you.casts(second, paying = "", with = free) }
+            advanceToNextTurn()
+            advanceToNextTurn()
+            you.resolves(second, paying = "{2}").onBattlefield shouldBe true
+        }
         rule("702.143a", "foretell, even on another player's turn, for less") {
             you.controls(static(GrantForetellToCardsInHand(creatures, costReduction = 2)))
             you.controls(static(MayForetellOnAnyTurn))
@@ -972,6 +1011,14 @@ class CastingPermissionStaticsTest : RulesTest({
             }
             helper.isTapped shouldBe true
         }
+        fact("a spell keyword granted to all players applies across the table") {
+            opponent.controls(static(GrantKeywordToOwnSpells(Keyword.CONVOKE, player = Player.Each)))
+            val helper = you.controls(creature(1, 1))
+            you.casts(bear, paying = "{1}") {
+                copy(alternativePayment = AlternativePaymentChoice(convokedCreatures = mapOf(helper.id to ConvokePayment())))
+            }
+            helper.isTapped shouldBe true
+        }
         fact("mana for counters") {
             you.controls(static(AdditionalManaForEntryCounters(creatures)))
             you.resolves(bear, paying = "{5}", with = { copy(additionalManaForCounters = 3) }).counters() shouldBe 3
@@ -982,6 +1029,17 @@ class CastingPermissionStaticsTest : RulesTest({
             val spell = spell(gainLife(), "{B}{B}")
             illegal { you.casts(spell, paying = "{B}{B}", with = { copy(additionalCostPayment = costs(sacrificing = fodder.take(1))) }) }
             you.casts(spell, paying = "{B}{B}", with = { copy(additionalCostPayment = costs(sacrificing = fodder)) })
+        }
+        rule("202.3e", "a keyword for the first qualifying spell checks its announced X") {
+            you.controls(static(GrantKeywordToOwnSpells(
+                Keyword.CASCADE, spellFilter = Filter.Any.manaValueAtLeast(2), firstEachTurn = true,
+            )))
+            val spell = instant("{X}") { effect = gainLife() }
+            you.resolves(spell, x = 1, paying = "{1}")
+            you.casts(spell, x = 2, paying = "{2}")
+            stackSize shouldBe 2
+            you.casts(spell, x = 3, paying = "{3}")
+            stackSize shouldBe 3
         }
         rule("702.51a", "convoke, for only the first spell each turn") {
             you.controls(static(GrantKeywordToOwnSpells(Keyword.CONVOKE, firstEachTurn = true)))

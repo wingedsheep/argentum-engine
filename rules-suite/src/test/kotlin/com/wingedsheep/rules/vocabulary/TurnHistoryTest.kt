@@ -140,6 +140,16 @@ class TurnHistoryTest : RulesTest({
     }
 
     section("Cards") {
+        fact("draws from the previous turn stay separate from new draws, including off-turn draws") {
+            you.does(Effects.DrawCards(2))
+            count(DynamicAmounts.cardsDrawnLastTurn()) shouldBe 0
+            advanceToNextTurn()
+            count(DynamicAmounts.cardsDrawnLastTurn()) shouldBe 2
+            you.does(Effects.DrawCards(1))
+            count(DynamicAmounts.cardsDrawnLastTurn()) shouldBe 2
+            advanceToNextTurn()
+            count(DynamicAmounts.cardsDrawnLastTurn()) shouldBe 1
+        }
         tallies("drawn, discarded and binned", TurnTracker.CARDS_DRAWN to 2, TurnTracker.CARDS_DISCARDED to 1, TurnTracker.CARDS_PUT_INTO_GRAVEYARD_FROM_HAND to 1,
             TurnTracker.CARDS_PUT_INTO_GRAVEYARD_FROM_LIBRARY to 2, TurnTracker.CREATURE_CARDS_PUT_INTO_GRAVEYARD to 1, TurnTracker.DESCENDED to 3) {
             you.does(Effects.DrawCards(2))

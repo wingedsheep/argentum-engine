@@ -1,5 +1,6 @@
 package com.wingedsheep.gameserver.social
 
+import com.wingedsheep.gameserver.lobby.CommanderVariant
 import com.wingedsheep.ai.engine.deck.GeneratedDeck
 import com.wingedsheep.gameserver.lobby.AiDeckSpec
 import com.wingedsheep.gameserver.lobby.QuickGameLobby
@@ -31,6 +32,7 @@ data class RematchRecipe(
     val recordedAt: Long = System.currentTimeMillis(),
     /** Whether the game was played for ante (CR 407). */
     val playingForAnte: Boolean = false,
+    val commanderVariant: CommanderVariant = CommanderVariant.NONE,
     /** A vs-AI game: [seats] holds the one human seat, and the AI plays [aiDeck]. */
     val vsAi: Boolean = false,
     /** Each human seat's deck as dealt, by player id; empty means "resolve the submissions again". */
@@ -52,6 +54,7 @@ data class RematchRecipe(
                 setCode = lobby.setCode,
                 seats = lobby.players.map { it.copy(ready = false) },
                 playingForAnte = lobby.playingForAnte,
+                commanderVariant = lobby.commanderVariant,
             )
         }
 
@@ -76,6 +79,7 @@ data class RematchRecipe(
                 setCode = sharedRandomSet,
                 seats = humans.map { it.copy(ready = false) },
                 playingForAnte = lobby.playingForAnte,
+                commanderVariant = lobby.commanderVariant,
                 vsAi = true,
                 decks = humanDecks,
                 aiDeck = aiDeck,

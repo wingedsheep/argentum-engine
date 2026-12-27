@@ -68,7 +68,14 @@ data class PhasedOutComponent(
      */
     val phaseInLock: PhaseInLock? = null,
     /** CR 702.26g — an indirectly phased attachment returns only with this host. */
-    val indirectHost: EntityId? = null
+    val indirectHost: EntityId? = null,
+    /**
+     * A plane forbids phasing in only while face up. Keep the source link for its departure
+     * trigger, but allow the next untap to phase this in even if that trigger is countered.
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val heldByPlane: Boolean = false,
 ) : Component
 
 /** A window during which a [PhasedOutComponent]'s permanent can't phase in. */
