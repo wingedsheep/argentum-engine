@@ -2310,6 +2310,37 @@
     ]
 }
 
+// Ronin Cavekeeper
+{
+    "name": "Ronin Cavekeeper",
+    "manaCost": "{5}{R}",
+    "typeLine": "Creature — Human Samurai",
+    "oracleText": "Bushido 2 (Whenever this creature blocks or becomes blocked, it gets +2/+2 until end of turn.)",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 3
+    },
+    "keywords": [
+        "BUSHIDO"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "BUSHIDO",
+            "n": 2
+        }
+    ],
+    "metadata": {
+        "collectorNumber": "111",
+        "artist": "Paolo Parente",
+        "flavorText": "The akki were surprised to encounter a human who could fight in the caves as well as they.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/c/3c532e5a-01f4-4258-ba48-99257cc577d4.jpg?1783944144"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Skull Collector
 {
     "name": "Skull Collector",
