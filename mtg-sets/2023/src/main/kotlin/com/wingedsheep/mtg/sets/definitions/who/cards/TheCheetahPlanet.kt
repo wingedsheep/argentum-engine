@@ -30,7 +30,7 @@ val TheCheetahPlanet = card("The Cheetah Planet") {
     triggeredAbility {
         trigger = VariantTriggers.chaos()
         effect = Effects.ForEachInGroup(
-            GroupFilter(GameObjectFilter.Creature.withSubtype("Cat")),
+            GroupFilter(GameObjectFilter.Permanent.withSubtype("Cat")),
             Effects.GrantKeyword(Keyword.PROVOKE, EffectTarget.IterationEntity) then
                 Effects.GrantTriggeredAbility(
                     grantedTriggeredAbility {

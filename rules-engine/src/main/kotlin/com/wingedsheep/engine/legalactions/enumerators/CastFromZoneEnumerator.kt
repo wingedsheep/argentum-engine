@@ -2837,11 +2837,12 @@ class CastFromZoneEnumerator(
             val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: continue
             if (cardComponent.typeLine.isLand) continue
             val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId)?.withCastingCostsOf(state, cardId) ?: continue
-            val blitz = context.grantedKeywordResolver.blitz(state, playerId, cardDef, cardId) ?: continue
-            if (!zones.hasBlitzPermission(state, playerId, cardId)) continue
-            enumerateKeywordAlternativeCast(
-                context, result, cardId, cardComponent, cardDef, zone,
-                blitz.cost, listOfNotNull(blitz.additionalCost), AlternativeCostType.BLITZ, "CastWithBlitz", "Blitz"
+            val instances = context.grantedKeywordResolver.blitzInstances(state, playerId, cardDef, cardId)
+            if (instances.isEmpty() || !zones.hasBlitzPermission(state, playerId, cardId)) continue
+            for (blitz in instances) enumerateKeywordAlternativeCast(
+                context, result, cardId, cardComponent, cardDef, zone, blitz.ability.cost,
+                listOfNotNull(blitz.ability.additionalCost), AlternativeCostType.BLITZ, "CastWithBlitz",
+                if (instances.size == 1) "Blitz" else "Blitz ${blitz.ability.cost}", blitz.source,
             )
         }
     }
@@ -2864,10 +2865,15 @@ class CastFromZoneEnumerator(
         alternativeCostType: AlternativeCostType,
         actionType: String,
         label: String,
+        alternativeCostSource: EntityId? = null,
     ) {
         val state = context.state
         val playerId = context.playerId
         val description = "Cast ${cardComponent.name} ($label)"
+        val cast = CastSpell(
+            playerId, cardId, useAlternativeCost = true,
+            alternativeCostType = alternativeCostType, alternativeCostSource = alternativeCostSource
+        )
 
         // Permanents at sorcery speed, instants at instant speed — dash (CR 702.109a), blitz
         // (CR 702.152a) and surge (CR 702.117a) fold into the normal alternative-cost casting rules (601.2b, 601.2f–h)
@@ -2883,7 +2889,7 @@ class CastFromZoneEnumerator(
                 LegalAction(
                     actionType = actionType,
                     description = description,
-                    action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = alternativeCostType),
+                    action = cast,
                     affordable = false,
                     manaCostString = alternativeCost.toString(),
                     sourceZone = zone.name
@@ -2940,7 +2946,7 @@ class CastFromZoneEnumerator(
                 LegalAction(
                     actionType = actionType,
                     description = description,
-                    action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = alternativeCostType),
+                    action = cast,
                     affordable = false,
                     manaCostString = costString,
                     manaCostByTargetCount = costByTargetCount,
@@ -2984,7 +2990,7 @@ class CastFromZoneEnumerator(
                     LegalAction(
                         actionType = actionType,
                         description = description,
-                        action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = alternativeCostType),
+                        action = cast,
                         validTargets = firstInfo.validTargets,
                         requiresTargets = true,
                         targetCount = firstInfo.maxTargets,
@@ -3006,7 +3012,7 @@ class CastFromZoneEnumerator(
                 LegalAction(
                     actionType = actionType,
                     description = description,
-                    action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = alternativeCostType),
+                    action = cast,
                     manaCostString = costString,
                     manaCostByTargetCount = costByTargetCount,
                     autoTapPreview = autoTapPreview,

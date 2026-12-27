@@ -2404,6 +2404,7 @@ class TriggerMatcher(
                 DamagePredicate.SourceSoleTargetIsRecipient -> {
                     event.sourceTargetIdsAtDamage?.singleOrNull() == event.targetId
                 }
+                DamagePredicate.SourcesFirstToPlayersThisTurn -> event.sourcesFirstToPlayersThisTurn
             }
         }
         return combatMatches && recipientMatches && sourceMatches && excessMatches && requirementsMatch
@@ -2477,6 +2478,10 @@ class TriggerMatcher(
         if (trigger.firstUpkeepOfGame) {
             val active = state.activePlayerId ?: return false
             if (state.controlAtUpkeepStart[active]?.previous != null) return false
+            // "The first upkeep of the game" is one upkeep, not each player's own first (Two Streams Facility).
+            if (trigger.player == Player.Each &&
+                state.controlAtUpkeepStart.keys.any { it != active && it !in state.teammatesOf(active) }
+            ) return false
         }
         return matchesPlayerForStep(trigger.player, controllerId, state, sourceId)
     }

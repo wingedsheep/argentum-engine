@@ -37,7 +37,7 @@ val RiptideIsland = card("Riptide Island") {
 
     triggeredAbility {
         trigger = VariantTriggers.chaos()
-        val slivers = GameObjectFilter.Creature.withSubtype("Sliver").youControl()
+        val slivers = GameObjectFilter.Permanent.withSubtype("Sliver").youControl()
         val count = DynamicAmounts.count(Player.You, Zone.BATTLEFIELD, slivers)
         effect = Patterns.Group.pumpAndGrantToAll(count, count, Keyword.HASTE, GroupFilter(slivers))
     }

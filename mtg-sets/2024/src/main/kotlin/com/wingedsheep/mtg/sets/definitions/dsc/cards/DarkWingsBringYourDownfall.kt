@@ -11,6 +11,7 @@ import com.wingedsheep.sdk.dsl.VariantEffects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
+import com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender
 
 val DarkWingsBringYourDownfall = card("Dark Wings Bring Your Downfall") {
     colorIdentity = ""
@@ -26,7 +27,8 @@ val DarkWingsBringYourDownfall = card("Dark Wings Bring Your Downfall") {
             creatureTypes = setOf("Demon"),
             keywords = setOf(Keyword.FLYING),
             tapped = true,
-            attacking = true
+            attacking = true,
+            attackDefender = EnteringAttackDefender.CONTROLLER_CHOOSES
         )
     }
 

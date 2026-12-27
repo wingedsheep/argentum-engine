@@ -3,6 +3,7 @@ package com.wingedsheep.rules.designations
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.state.components.battlefield.playerModes
 import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
@@ -11,6 +12,7 @@ import com.wingedsheep.sdk.dsl.*
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.GameRng
+import com.wingedsheep.sdk.scripting.AdditionalManaOnSourceTap
 import com.wingedsheep.sdk.scripting.CostModification
 import com.wingedsheep.sdk.scripting.DoubleDamage
 import com.wingedsheep.sdk.scripting.EventPattern
@@ -232,10 +234,13 @@ class VariantDeckTest : RulesTest({
             driver.replaceState(state.copy(variants = state.variants!!.copy(
                 planarDeck = listOf(phenomenon.name, plane.name, still.name)
             )))
-            you.does(VariantEffects.chaosOnNextPlane())
+            you.casts(spell(VariantEffects.chaosOnNextPlane()))
+            resolveTop()
+            pending<OrderObjectsDecision>().let { answer(OrderedResponse(it.id, it.objects.reversed())) }
+            resolve()
             you.life shouldBe 23
             state.faceUpVariants.single() shouldBe start
-            state.variants!!.planarDeck.first() shouldBe still.name
+            state.variants!!.planarDeck shouldBe listOf(still.name, plane.name, phenomenon.name)
         }
 
         fact("a blank can cause chaos until a player leaves that plane") {
@@ -300,6 +305,92 @@ class VariantDeckTest : RulesTest({
             roll(3)
             resolve()
             you.life shouldBe 21
+        }
+
+        rule("901.7", "a land tapped by hand makes the extra mana a plane adds") {
+            val fertile = card("Fertile Ground") {
+                typeLine = "Plane — Far Away"
+                staticAbility { ability = AdditionalManaOnSourceTap(GameObjectFilter.Land) }
+            }
+            start(listOf(fertile))
+            val source = you.controls(land {
+                activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddMana(Color.GREEN) }
+            })
+            you.activates(source)
+            you.pool.green shouldBe 2
+        }
+        rule("608.2h", "an ability on the stack reads the counters of the plane it left") {
+            val volcano = card("Rumbling Peak") {
+                typeLine = "Plane — Far Away"
+                triggeredAbility {
+                    trigger = VariantTriggers.chaos()
+                    effect = Effects.GainLife(DynamicAmounts.countersOnSelf(CounterType.CHARGE))
+                }
+            }
+            start(listOf(volcano, volcano))
+            val left = obj(state.faceUpVariants.single()).withCounters(CounterType.CHARGE, 3)
+            you.casts(spell(VariantEffects.chaos()))
+            resolveTop()
+            stackSize shouldBe 1
+            you.casts(spell(VariantEffects.planeswalk()))
+            resolveTop()
+            (left.id in state.faceUpVariants) shouldBe false
+            resolve()
+            you.life shouldBe 23
+            obj(state.faceUpVariants.single()).counters(CounterType.CHARGE) shouldBe 0
+        }
+        rule("901.11", "the starting plane was not planeswalked to this turn") {
+            val fresh = card("New Shore") {
+                typeLine = "Plane — Far Away"
+                triggeredAbility {
+                    trigger = VariantTriggers.chaos()
+                    interveningIf = Conditions.SourceEnteredThisTurn
+                    effect = Effects.GainLife(1)
+                }
+            }
+            start(listOf(fresh, fresh))
+            you.does(VariantEffects.chaos())
+            you.life shouldBe 20
+            you.does(VariantEffects.planeswalk())
+            you.does(VariantEffects.chaos())
+            you.life shouldBe 21
+        }
+        rule("901.11", "adding a plane is planeswalking, so what was phased out until then returns") {
+            val mist = card("Rolling Mist") {
+                typeLine = "Plane — Far Away"
+                triggeredAbility {
+                    trigger = VariantTriggers.chaos()
+                    effect = Effects.Pipeline {
+                        val all = gather(GameObjectFilter.Creature)
+                        run(Effects.ForEachInCollection(all, Effects.PhaseOutUntilLeaves(EffectTarget.IterationEntity)))
+                    }
+                }
+            }
+            start(listOf(mist, mist))
+            val bear = you.controls(creature(2, 2))
+            you.does(VariantEffects.chaos())
+            (bear in you.battlefield) shouldBe false
+            you.does(VariantEffects.addPlane())
+            state.faceUpVariants.size shouldBe 2
+            (bear in you.battlefield) shouldBe true
+        }
+        fact("the planar controller orders the revealed cards on the bottom") {
+            val other = card("Second Encounter") { typeLine = "Phenomenon" }
+            val still = card("Still Water") { typeLine = "Plane — Far Away" }
+            start(listOf(still))
+            listOf(phenomenon, other, plane).forEach(::register)
+            driver.replaceState(state.copy(variants = state.variants!!.copy(
+                planarDeck = listOf(phenomenon.name, other.name, plane.name, still.name)
+            )))
+            you.casts(spell(VariantEffects.addPlane()))
+            resolveTop()
+            val asked = pending<OrderObjectsDecision>()
+            asked.playerId shouldBe you.id
+            asked.objects.map { asked.cardInfo!![it]!!.name } shouldBe listOf(phenomenon.name, other.name)
+            answer(OrderedResponse(asked.id, asked.objects.reversed()))
+            state.variants!!.planarDeck shouldBe listOf(still.name, other.name, phenomenon.name)
+            resolve()
+            you.life shouldBe 22
         }
 
         rule("901.9", "the first roll is free, the next costs one, and a new turn resets the count") {
@@ -393,7 +484,16 @@ class VariantDeckTest : RulesTest({
             resolve()
             you.life shouldBe 21
             obj(state.faceUpVariants.single()).name shouldBe observer.name
-            state.variants!!.tripleNextScheme shouldBe false
+            state.variants!!.pendingSchemeTriples shouldBe 0
+        }
+        rule("616.1f", "two effects that triple the next scheme set five in motion") {
+            start(schemes = List(6) { scheme })
+            resolve()
+            repeat(2) { you.does(VariantEffects.tripleNextScheme()) }
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            state.faceUpVariants.size shouldBe 5
+            state.variants!!.pendingSchemeTriples shouldBe 0
         }
         rule("904.10", "the scheme waits for its trigger before returning to the bottom") {
             start(schemes = listOf(scheme))

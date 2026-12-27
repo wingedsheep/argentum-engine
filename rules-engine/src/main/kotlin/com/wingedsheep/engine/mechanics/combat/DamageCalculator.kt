@@ -287,7 +287,7 @@ class DamageCalculator(
     ): Int {
         var totalPrevention = AbsorbInstances.total(state, projected, targetId)
 
-        for (entityId in state.getBattlefield()) {
+        for (entityId in state.abilitySources()) {
             val container = state.getEntity(entityId) ?: continue
             val replacementComponent = state.activeReplacementSource(entityId) ?: continue
             val sourceControllerId = projected.getController(entityId) ?: container.get<ControllerComponent>()?.playerId ?: continue

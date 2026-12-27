@@ -17,7 +17,7 @@ val GlimmervoidBasin = card("Glimmervoid Basin") {
 
     triggeredAbility {
         trigger = Triggers.anyPlayer.casts(GameObjectFilter.InstantOrSorcery)
-        interveningIf = Conditions.TriggeringSpellHasSingleTarget
+        triggerRestriction = Conditions.TriggeringSpellHasSingleTarget
         effect = Effects.CopyForEachOtherPossibleTarget(
             candidates = GameObjectFilter.Any, copier = Player.TriggeringPlayer, includePlayers = true
         )

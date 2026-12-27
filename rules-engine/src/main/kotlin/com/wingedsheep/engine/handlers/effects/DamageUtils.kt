@@ -477,6 +477,7 @@ object DamageUtils {
                 sourceName = sourceName,
                 targetName = targetName,
                 targetIsPlayer = targetIsPlayer,
+                sourcesFirstToPlayersThisTurn = targetIsPlayer && isFirstDamageToPlayersThisTurn(state, sourceId),
                 targetWasFaceDown = targetIsFaceDown,
                 targetLastKnown = targetLastKnown,
                 excessAmount = creatureExcessDamage,
@@ -1236,6 +1237,10 @@ object DamageUtils {
             }
         }
     }
+
+    /** Whether [sourceId] has yet to deal damage to a player this turn. Read before [trackDamageDealt] records the hit. */
+    fun isFirstDamageToPlayersThisTurn(state: GameState, sourceId: EntityId?): Boolean =
+        sourceId?.let(state::getEntity)?.get<HasDealtDamageComponent>()?.toPlayer?.lastTurn != state.turnNumber
 
     /**
      * Add [amount] to the cast record of the spell [spellId] — "the damage dealt by one of those

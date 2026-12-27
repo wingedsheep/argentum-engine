@@ -1738,7 +1738,13 @@ class ModalAndCloneContinuationResumer(
         val spellId = continuation.spellId
         val controllerId = continuation.controllerId
         val ownerId = continuation.ownerId
-        val sacrificed = response.selectedCards
+        val name = state.getEntity(spellId)?.get<CardComponent>()?.name ?: ""
+        val choices = continuation.chosen + DevourChoice(continuation.instances.first(), response.selectedCards)
+        com.wingedsheep.engine.mechanics.stack.DevourChoices.askNext(
+            state, continuation.copy(instances = continuation.instances.drop(1), chosen = choices),
+            name, services.predicateEvaluator
+        )?.let { return it }
+        val sacrificed = choices.flatMap { it.permanents }
 
         var newState = state
         val events = mutableListOf<GameEvent>()
@@ -1752,12 +1758,12 @@ class ModalAndCloneContinuationResumer(
         // *as it enters* the battlefield (CR 702.82a), a placement under CR 122.6 — so the shared
         // entry-counter path applies the counter-placement replacements (Hardened Scales, Corpsejack
         // Menace) and CR 122.6a makes the entering permanent's controller the placer.
-        val counterCount = sacrificed.size * continuation.multiplier
-        if (counterCount > 0) {
+        for ((counterType, counted) in choices.groupBy { it.devour.counterType }) {
+            val counterCount = counted.sumOf { it.permanents.size * it.devour.multiplier }
+            if (counterCount == 0) continue
             val (placedState, placedEvents) = com.wingedsheep.engine.handlers.effects.EntersWithReplacements
                 .placeEntryCounters(
-                    newState, spellId, continuation.counterType, counterCount, controllerId,
-                    newState.getEntity(spellId)?.get<CardComponent>()?.name ?: "",
+                    newState, spellId, counterType, counterCount, controllerId, name,
                     predicateEvaluator = services.predicateEvaluator
                 )
             newState = placedState

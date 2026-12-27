@@ -3977,14 +3977,16 @@ export interface SetQuickGameLobbyRankedMessage {
   readonly ranked: boolean
 }
 
-/** Host toggles playing for ante (CR 407). The server ignores it while the lobby is ranked. */
+/** The planar or scheme deck added to a casual Commander quick game. */
 export type CommanderVariant = 'NONE' | 'MARCH_OF_THE_MACHINE' | 'DOCTOR_WHO' | 'ARCHENEMY'
 
+/** Host picks the variant deck. The server rejects it outside a casual 1v1 Commander lobby. */
 export interface SetQuickGameCommanderVariantMessage {
   readonly type: 'setQuickGameCommanderVariant'
   readonly variant: CommanderVariant
 }
 
+/** Host toggles playing for ante (CR 407). The server ignores it while the lobby is ranked. */
 export interface SetQuickGameLobbyAnteMessage {
   readonly type: 'setQuickGameLobbyAnte'
   readonly playingForAnte: boolean

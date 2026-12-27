@@ -164,7 +164,8 @@ class CastAdditionalCosts(
             if (action.altAllows(AlternativeCostType.BLITZ) &&
                 zoneResolver.hasBlitzPermission(state, action.playerId, action.cardId)
             ) {
-                cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Blitz>().firstOrNull()
+                com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry)
+                    .blitz(state, action.playerId, cardDef, action.cardId, action.alternativeCostSource)
                     ?.additionalCost
                     ?.let { add(it) }
             }

@@ -94,6 +94,24 @@ class CreatureKeywordsTest : RulesTest({
             meal.inGraveyard shouldBe true
         }
 
+        rule("702.82a", "each instance of devour counts only the creatures sacrificed to it") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.anyPlayer.casts(GameObjectFilter.Creature)
+                    effect = Effects.GrantReplacementEffect(EntersWithDevour(5), EffectTarget.TriggeringEntity)
+                }
+            })
+            val (first, second, third) = List(3) { you.controls(creature(1, 1)) }
+            val wurm = you.casts(creature(1, 1) { replacementEffect(EntersWithDevour(multiplier = 2)) })
+            resolve()
+            choose(first)
+            first.onBattlefield shouldBe true
+            pending<SelectCardsDecision>().options shouldBe listOf(second.id, third.id)
+            choose(second)
+            wurm.stats shouldBe (8 to 8)
+            listOf(first, second, third).map { it.onBattlefield } shouldBe listOf(false, false, true)
+        }
+
         rule("702.82a", "enters with counters for each creature sacrificed to it") {
             val snacks = List(2) { you.controls(creature(1, 1)) }
             val wurm = you.casts(creature(5, 5) {

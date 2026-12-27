@@ -414,6 +414,7 @@ CounterTargetSource.Chosen — CounterTargetSource
 CounterTargetSource.TriggeringEntity — CounterTargetSource
 DamagePredicate.RecipientInChosenPair — DamagePredicate — Sower of Discord — SourceSoleTargetIsRecipient, Recipient.AnyPlayer — Compares the damaged player with a particular choice of two players and captures the other player at trigger time.
 DamagePredicate.SourceSoleTargetIsRecipient — DamagePredicate
+DamagePredicate.SourcesFirstToPlayersThisTurn — DamagePredicate — Stensia — TriggeredAbility.oncePerTurn, HasDealtDamage — oncePerTurn on an ability granted to the creature counts its own firings, so it misses damage dealt before the grant and ends with the creature's abilities; HasDealtDamage is read after the damage was recorded and is always true by then
 DamageType.Any — DamageType
 DamageType.Combat — DamageType
 DamageType.NonCombat — DamageType

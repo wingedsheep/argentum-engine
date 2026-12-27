@@ -50,7 +50,7 @@ val ThePit = card("The Pit") {
 
     triggeredAbility {
         trigger = VariantTriggers.chaos()
-        effect = Effects.ForEachPlayer(Player.Each, Effects.SacrificeOwn(GameObjectFilter.Creature.nonartifact()))
+        effect = Effects.Sacrifice(GameObjectFilter.Creature.nonartifact(), target = EffectTarget.PlayerRef(Player.Each))
     }
 
     metadata {

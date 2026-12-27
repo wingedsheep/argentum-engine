@@ -14,7 +14,8 @@ data class VariantDecks(
     val rolls: Int = 0,
     val blanksAreChaos: Boolean = false,
     val replaceRollWalkUntil: EntityId? = null,
-    val tripleNextScheme: Boolean = false,
+    /** Replacements waiting for the next scheme. Each turns one scheme set in motion into three. */
+    val pendingSchemeTriples: Int = 0,
 ) {
     val faceUp: List<EntityId> get() = planes + schemes
 }

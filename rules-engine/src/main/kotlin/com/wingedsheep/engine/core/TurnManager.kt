@@ -126,11 +126,12 @@ class TurnManager(
 
     // ── Turn lifecycle ──
 
+    /** Hand the face-up planes to the active player and offer the turn's first planar die roll. */
+    internal fun startVariants(state: GameState): GameState = VariantDeckService.beginTurn(state, zones)
+
     /**
      * Start a new turn for a player.
      */
-    internal fun startVariants(state: GameState): GameState = VariantDeckService.beginTurn(state, zones)
-
     fun startTurn(state: GameState, playerId: EntityId): ExecutionResult {
         // [GameState.turnNumber] counts player turns, so every turn that begins gets the next
         // number — a four-player pod's opening round is turns 1..4, and an extra turn (CR 500.7)

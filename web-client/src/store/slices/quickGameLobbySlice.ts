@@ -82,8 +82,9 @@ export interface QuickGameLobbySliceActions {
   setQuickGameLobbySetCode: (setCodes: readonly string[]) => void
   setQuickGameLobbyPublic: (isPublic: boolean) => void
   setQuickGameLobbyRanked: (ranked: boolean) => void
-  /** Host-only: toggle playing for ante (CR 407). The server ignores it while the lobby is ranked. */
+  /** Host-only: add a planar or scheme deck to a casual Commander game. */
   setQuickGameCommanderVariant: (variant: import('@/types/messages').CommanderVariant) => void
+  /** Host-only: toggle playing for ante (CR 407). The server ignores it while the lobby is ranked. */
   setQuickGameLobbyAnte: (playingForAnte: boolean) => void
   setQuickGameLobbyFormat: (format: DeckFormat | null, momirBasic?: boolean) => void
   /** Host-only: choose what the AI opponent plays. No-op in a human lobby (server rejects). */

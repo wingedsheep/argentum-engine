@@ -2144,7 +2144,8 @@ class PredicateEvaluator(
             Player.TriggeringPlayer ->
                 context.triggeringEntityId?.takeIf { it in state.turnOrder }
             Player.ChosenPlayer -> context.sourceId?.let { state.getEntity(it)?.chosenPlayer() }
-            Player.TargetedByLinkedAbility ->
+            // "the player to your left" (Barroom Brawl, Bowie Base One): seats come from the state.
+            Player.TargetedByLinkedAbility, is Player.Neighbor ->
                 TargetResolutionUtils.resolvePlayerRef(player, context.toEffectContext(), state)
             // "you", read off the source rather than off the context's controller — which a
             // per-player loop rebinds to the iterated player. "Each player chooses a creature you

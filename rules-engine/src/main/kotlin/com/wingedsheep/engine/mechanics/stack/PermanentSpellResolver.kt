@@ -630,44 +630,11 @@ internal class PermanentSpellResolver(
         // entity, then completes the entry.
         val entryGrants = state.getEntity(spellId)?.get<com.wingedsheep.engine.state.components.stack.SpellOnStackComponent>()
             ?.entryReplacementGrants.orEmpty()
-        val devourEffect = (entryGrants.asSequence() + cardDef.entryReplacements(state, spellId).asSequence())
-            .filterIsInstance<com.wingedsheep.sdk.scripting.EntersWithDevour>().firstOrNull()
-        if (devourEffect != null) {
-            val candidates = com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
-                .devourSacrificeCandidates(state, controllerId, devourEffect, enteringId = spellId, predicateEvaluator = predicateEvaluator)
-
-            if (candidates.isNotEmpty()) {
-                val devourLabel = devourEffect.description.substringBefore(" (")
-                val continuation = DevourEntersContinuation(
-                    spellId = spellId,
-                    controllerId = controllerId,
-                    ownerId = ownerId,
-                    multiplier = devourEffect.multiplier,
-                    counterType = devourEffect.counterType
-                )
-                return state.suspendForDecision(
-                    question = { decisionId ->
-                        SelectCardsDecision(
-                            id = decisionId,
-                            playerId = controllerId,
-                            prompt = "$devourLabel: sacrifice any number of ${devourEffect.sacrificeFilter.description}s for ${cardComponent.name}",
-                            context = DecisionContext(
-                                sourceId = spellId,
-                                sourceName = cardComponent.name,
-                                phase = DecisionPhase.RESOLUTION
-                            ),
-                            options = candidates,
-                            minSelections = 0,
-                            maxSelections = candidates.size,
-                            useTargetingUI = true
-                        )
-                    },
-                    answer = continuation
-                )
-            }
-            // No valid permanents to sacrifice — enter with zero devour counters
-        }
-        return null
+        val devours = (entryGrants.asSequence() + cardDef.entryReplacements(state, spellId).asSequence())
+            .filterIsInstance<com.wingedsheep.sdk.scripting.EntersWithDevour>().toList()
+        return DevourChoices.askNext(
+            state, DevourEntersContinuation(spellId, controllerId, ownerId, devours), cardComponent.name, predicateEvaluator
+        )
     }
 
     private fun pauseForPayLifeOrEnterTapped(

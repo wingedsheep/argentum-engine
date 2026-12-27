@@ -48,6 +48,24 @@ class DamageTest : RulesTest({
             driver.events.filterIsInstance<DamageDealtEvent>().map { it.continuesInstruction } shouldBe
                 listOf(false, true, true)
         }
+        rule("120.4b", "several sources each damaging every creature deal it all at once") {
+            repeat(3) { you.controls(artifact()) }
+            val survivor = opponent.controls(creature(0, 6) {
+                triggeredAbility { trigger = Triggers.self.isDealtDamage(); effect = Effects.GainLife(DynamicAmounts.triggerDamageAmount()) }
+            })
+            you.does(Effects.Pipeline {
+                run(Effects.ForEachInCollection(gather(Filter.Artifact), Effects.Pipeline {
+                    val source = storeEntity(EffectTarget.IterationEntity)
+                    run(Effects.ForEachInGroup(Group.AllCreatures) { Effects.DealDamage(1, it, damageSource = source.asTarget(0)) })
+                }))
+            })
+            stackSize shouldBe 0
+            opponent.life shouldBe 23
+            val dealt = driver.events.filterIsInstance<DamageDealtEvent>()
+            dealt.map { it.continuesInstruction } shouldBe listOf(false, true, true)
+            dealt.map { it.sourceId }.distinct().size shouldBe 3
+            dealt.map { it.targetId }.distinct() shouldBe listOf(survivor.id)
+        }
         /** "Deals [amount] damage to target creature. If a creature dealt damage this way would die this turn, exile it instead." */
         fun fire(amount: Int) = targeting(TargetFilter.Creature) { victim ->
             Effects.Pipeline {

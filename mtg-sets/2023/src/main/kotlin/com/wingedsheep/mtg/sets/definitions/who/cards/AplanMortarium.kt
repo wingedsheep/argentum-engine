@@ -10,9 +10,10 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.VariantTriggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.RemoveCardType
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TriggeredAbility
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val AplanMortarium = card("Aplan Mortarium") {
@@ -36,8 +37,8 @@ val AplanMortarium = card("Aplan Mortarium") {
             artifactToken = true,
             triggeredAbilities = listOf(TriggeredAbility.create(
                 trigger = Triggers.anOpponent.casts(GameObjectFilter.Creature),
-                effect = Effects.BecomeArtifact(
-                    EffectTarget.Self, subtypes = null, colors = null, loseAllAbilities = false, duration = Duration.EndOfTurn
+                effect = Effects.GrantStaticAbility(
+                    RemoveCardType("CREATURE", GroupFilter.source()), EffectTarget.Self, gainsAbility = false
                 )
             )),
             imageUri = "https://cards.scryfall.io/normal/front/d/9/d928b9e7-2b21-4fd3-bb33-d69c0e91b415.jpg?1783914704"

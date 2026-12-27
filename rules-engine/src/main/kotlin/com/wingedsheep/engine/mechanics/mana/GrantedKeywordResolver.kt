@@ -54,17 +54,29 @@ class GrantedKeywordResolver(
         return findGrant(state, playerId, cardDef, keyword, spellId) != null
     }
 
-    /** A grant can supply its own blitz cost. Otherwise use the spell's mana cost. */
-    fun blitz(
+    /** One instance of blitz a spell has: printed when [source] is null, else granted by [source]. */
+    class BlitzInstance(val source: EntityId?, val ability: KeywordAbility.Blitz)
+
+    /**
+     * Every instance of blitz [cardDef] has, one for each cost. Its controller may use any one of them
+     * (CR 702.152b). A grant can supply its own cost; otherwise it is the spell's mana cost.
+     */
+    fun blitzInstances(
         state: GameState, playerId: EntityId, cardDef: CardDefinition, spellId: EntityId
-    ): KeywordAbility.Blitz? {
-        cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Blitz>().firstOrNull()?.let { return it }
-        if (!cardDef.typeLine.isCreature) return null
-        val source = findGrant(state, playerId, cardDef, Keyword.BLITZ, spellId) ?: return null
-        val cost = state.functioningCardDefinition(source, cardRegistry)?.script?.staticAbilities
-            ?.filterIsInstance<GrantKeywordToOwnSpells>()?.firstOrNull { it.keyword == Keyword.BLITZ }?.keywordCost
-        return KeywordAbility.Blitz(cost ?: cardDef.manaCost)
+    ): List<BlitzInstance> {
+        val printed = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Blitz>().map { BlitzInstance(null, it) }
+        val granted = if (!cardDef.typeLine.isCreature) emptyList() else
+            grantsOf(state, playerId, cardDef, Keyword.BLITZ, spellId).map { (source, grant) ->
+                BlitzInstance(source, KeywordAbility.Blitz(grant?.keywordCost ?: cardDef.manaCost))
+            }
+        return (printed + granted).distinctBy { it.ability.cost to it.ability.additionalCost }
     }
+
+    /** The instance [source] names, or the first when the action leaves it open. */
+    fun blitz(
+        state: GameState, playerId: EntityId, cardDef: CardDefinition, spellId: EntityId, source: EntityId? = null
+    ): KeywordAbility.Blitz? =
+        blitzInstances(state, playerId, cardDef, spellId).firstOrNull { source == null || it.source == source }?.ability
 
     fun replicateCost(
         state: GameState, playerId: EntityId, cardDef: CardDefinition, spellId: EntityId
@@ -166,16 +178,26 @@ class GrantedKeywordResolver(
         cardDef: CardDefinition,
         keyword: Keyword,
         spellId: EntityId? = null
-    ): List<Int?> = buildList {
+    ): List<Int?> = grantsOf(state, playerId, cardDef, keyword, spellId).map { it.second?.keywordParameter }
+
+    /** Every grant of [keyword] and its source. A "next spell you cast" rider has no static ability. */
+    private fun grantsOf(
+        state: GameState,
+        playerId: EntityId,
+        cardDef: CardDefinition,
+        keyword: Keyword,
+        spellId: EntityId?
+    ): List<Pair<EntityId, GrantKeywordToOwnSpells?>> = buildList {
         val colors = state.projectedState.spellColors(playerId, cardDef.colors, spellId)
-        repeat(state.pendingNextSpellKeywords.count { riderApplies(it, playerId, cardDef, keyword, colors) }) { add(null) }
+        state.pendingNextSpellKeywords.filter { riderApplies(it, playerId, cardDef, keyword, colors) }
+            .forEach { add(it.sourceId to null) }
         val spellZone by lazy(LazyThreadSafetyMode.NONE) { castZone(state, spellId) }
         for (grant in state.projectedState.liveStaticGrants) {
             val ability = grant.ability as? GrantKeywordToOwnSpells ?: continue
             if (affectsCaster(ability, state, grant.entityId, playerId) && ability.keyword == keyword &&
                 grantApplies(ability, state, playerId, spellId, cardDef, colors) { spellZone }
             ) {
-                add(ability.keywordParameter)
+                add(grant.entityId to ability)
             }
         }
         for (permanentId in state.abilitySources()) {
@@ -188,7 +210,7 @@ class GrantedKeywordResolver(
                     ability.keyword == keyword &&
                     grantApplies(ability, state, playerId, spellId, cardDef, colors) { spellZone }
                 ) {
-                    add(ability.keywordParameter)
+                    add(permanentId to ability)
                 }
             }
         }

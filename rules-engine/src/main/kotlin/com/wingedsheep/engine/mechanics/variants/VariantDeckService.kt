@@ -58,6 +58,10 @@ internal object VariantDeckService {
         if (decks.planes.isEmpty()) {
             // The starting plane is turned face up without triggering any abilities (CR 901.5).
             current = walk(current, zones, onlyPlanes = true).state
+            // Nor was it planeswalked to (CR 901.11), so it didn't "arrive this turn" either.
+            for (id in current.variants?.planes.orEmpty()) {
+                current = current.updateEntity(id) { it.without<EnteredThisTurnComponent>() }
+            }
         } else {
             for (id in decks.planes) {
                 val owner = current.getEntity(id)?.get<OwnerComponent>()?.playerId ?: continue
@@ -128,9 +132,23 @@ internal object VariantDeckService {
             .addToZone(ZoneKey(player, Zone.COMMAND), id)
     }
 
+    /**
+     * Take a face-up card out of the command zone. Its data stays as last-known information: an
+     * ability still on the stack reads its counters and the cards it exiled (CR 608.2h). The deck
+     * holds names, so the card turned up again is a new object.
+     */
+    private fun turnDown(state: GameState, id: EntityId): GameState {
+        val owner = state.getEntity(id)?.get<OwnerComponent>()?.playerId ?: return state
+        return state.removeFromZone(ZoneKey(owner, Zone.COMMAND), id)
+    }
+
+    /**
+     * Turn planar cards face up, leaving the current ones first unless [keep]. With [orderBottom], the
+     * planar controller orders two or more cards that are revealed and put on the bottom.
+     */
     fun walk(
         state: GameState, zones: ZoneTransitionService, count: Int = 1, keep: Boolean = false,
-        onlyPlanes: Boolean = false, chaosOnly: Boolean = false
+        onlyPlanes: Boolean = false, chaosOnly: Boolean = false, orderBottom: Boolean = false
     ): EffectResult {
         var decks = state.variants ?: return EffectResult.success(state)
         val player = state.activePlayerId ?: return EffectResult.success(state)
@@ -144,7 +162,7 @@ internal object VariantDeckService {
                     events += VariantDeckEvent(player, Kind.DEPART, id, card.name)
                     decks = decks.copy(blanksAreChaos = false)
                 }
-                current = current.removeEntity(id)
+                current = turnDown(current, id)
                 returned += card.name
             }
             val (phased, phaseEvents) = zones.phaseInHeldBy(current, decks.planes)
@@ -152,6 +170,15 @@ internal object VariantDeckService {
             events += phaseEvents
             decks = decks.copy(planes = emptyList())
         }
+        // The cards left go to the bottom before the next one is turned up (CR 701.31b).
+        if (returned.size > 1) {
+            val (bottom, shuffled) = current.nextRandom { shuffle(returned.toList()) }
+            current = shuffled
+            decks = decks.copy(planarDeck = decks.planarDeck + bottom)
+        } else {
+            decks = decks.copy(planarDeck = decks.planarDeck + returned)
+        }
+        val staying = decks.planes
         val choices = decks.planarDeck.toMutableList()
         val skipped = mutableListOf<String>()
         var found = 0
@@ -173,9 +200,44 @@ internal object VariantDeckService {
             decks = decks.copy(planes = decks.planes + id)
             events += VariantDeckEvent(player, if (plane) Kind.ARRIVE else Kind.ENCOUNTER, id, name)
         }
-        val (bottom, shuffled) = current.nextRandom { shuffle(returned) }
-        val next = decks.copy(planarDeck = choices + bottom + skipped)
-        return EffectResult.success(shuffled.copy(variants = next), events)
+        if (staying.isNotEmpty() && decks.planes.size > staying.size) {
+            // Turning up another plane is planeswalking even if no plane is left (CR 901.11), which
+            // ends "until a player planeswalks".
+            val (phased, phaseEvents) = zones.phaseInHeldBy(current, staying)
+            current = phased
+            events += phaseEvents
+        }
+        current = current.copy(variants = decks.copy(planarDeck = choices + skipped))
+        return if (orderBottom && skipped.distinct().size > 1) askBottomOrder(current, zones.cardRegistry, player, skipped, events)
+        else EffectResult.success(current, events)
+    }
+
+    /** "Put the rest on the bottom of your planar deck in any order": [names] are the deck's last cards. */
+    private fun askBottomOrder(
+        state: GameState, cards: CardRegistry, player: EntityId, names: List<String>, events: List<GameEvent>
+    ): EffectResult {
+        // The hidden deck holds names, so the prompt gets ids of its own.
+        val byId = names.indices.associate { EntityId("planar-bottom-$it") to names[it] }
+        val paused = state.suspendForDecision(
+            question = { id ->
+                OrderObjectsDecision(
+                    id, player, "Order the cards put on the bottom of the planar deck (top card first)",
+                    DecisionContext(phase = DecisionPhase.RESOLUTION), byId.keys.toList(),
+                    byId.mapValues { (_, name) ->
+                        val card = cards.requireCard(name)
+                        SearchCardInfo(name, "", card.typeLine.toString(), card.metadata.imageUri)
+                    },
+                    orderingTitle = "Order Planar Cards", firstLabel = "TOP", lastLabel = "BOTTOM"
+                )
+            },
+            answer = PlanarBottomOrderContinuation(byId), events = events
+        )
+        return EffectResult.propagatePause(paused.state, paused.events)
+    }
+
+    fun orderBottom(state: GameState, topFirst: List<String>): GameState {
+        val decks = state.variants ?: return state
+        return state.copy(variants = decks.copy(planarDeck = decks.planarDeck.dropLast(topFirst.size) + topFirst))
     }
 
     fun setInMotion(state: GameState, zones: ZoneTransitionService, repeatId: EntityId? = null): EffectResult {
@@ -183,8 +245,9 @@ internal object VariantDeckService {
         val player = decks.archenemy ?: return EffectResult.success(state)
         var current = state
         val events = mutableListOf<GameEvent>()
-        val count = if (decks.tripleNextScheme) 3 else 1
-        decks = decks.copy(tripleNextScheme = false)
+        // Each replacement applies once, to one of the schemes the last one left (CR 616.1f).
+        val count = 1 + 2 * decks.pendingSchemeTriples
+        decks = decks.copy(pendingSchemeTriples = 0)
         repeat(count) { index ->
             val id = if (repeatId != null && index == 0) {
                 if (repeatId !in decks.schemes) return@repeat
@@ -215,7 +278,7 @@ internal object VariantDeckService {
         val card = state.getEntity(id)?.get<CardComponent>() ?: return EffectResult.success(state)
         // Both go to the bottom, but only ongoing schemes are abandoned (CR 701.33a).
         if ((Supertype.ONGOING in card.typeLine.supertypes) != (kind == Kind.ABANDON)) return EffectResult.success(state)
-        return EffectResult.success(state.removeEntity(id).copy(variants = decks.copy(
+        return EffectResult.success(turnDown(state, id).copy(variants = decks.copy(
             schemes = decks.schemes - id, schemeDeck = decks.schemeDeck + card.name
         )), listOf(VariantDeckEvent(requireNotNull(decks.archenemy), kind, id, card.name)))
     }

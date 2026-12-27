@@ -36,12 +36,12 @@ internal class VariantDeckExecutor(private val zones: ZoneTransitionService) : E
                 else VariantDeckService.walk(state, zones)
             }
             Operation.CHAOS -> VariantDeckService.chaos(state)
-            Operation.NEXT_CHAOS -> VariantDeckService.walk(state, zones, keep = true, onlyPlanes = true, chaosOnly = true)
-            Operation.ADD_PLANE -> VariantDeckService.walk(state, zones, keep = true, onlyPlanes = true)
-            Operation.MERGE -> VariantDeckService.walk(state, zones, count = 2, onlyPlanes = true)
+            Operation.NEXT_CHAOS -> VariantDeckService.walk(state, zones, keep = true, onlyPlanes = true, chaosOnly = true, orderBottom = true)
+            Operation.ADD_PLANE -> VariantDeckService.walk(state, zones, keep = true, onlyPlanes = true, orderBottom = true)
+            Operation.MERGE -> VariantDeckService.walk(state, zones, count = 2, onlyPlanes = true, orderBottom = true)
             Operation.BLANKS_CHAOS -> EffectResult.success(state.copy(variants = decks.copy(blanksAreChaos = true)))
             Operation.WALK_CHAOS -> EffectResult.success(state.copy(variants = decks.copy(replaceRollWalkUntil = player)))
-            Operation.TRIPLE -> EffectResult.success(state.copy(variants = decks.copy(tripleNextScheme = true)))
+            Operation.TRIPLE -> EffectResult.success(state.copy(variants = decks.copy(pendingSchemeTriples = decks.pendingSchemeTriples + 1)))
             Operation.ABANDON -> VariantDeckService.abandon(state, context.sourceId ?: return EffectResult.success(state))
             Operation.REPEAT -> VariantDeckService.setInMotion(
                 state, zones, context.triggeringEntityId ?: return EffectResult.success(state)

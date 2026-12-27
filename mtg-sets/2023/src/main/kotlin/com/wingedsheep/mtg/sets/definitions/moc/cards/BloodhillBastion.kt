@@ -1,15 +1,12 @@
 package com.wingedsheep.mtg.sets.definitions.moc.cards
 
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.VariantTriggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.CardDestination
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -27,13 +24,8 @@ val BloodhillBastion = card("Bloodhill Bastion") {
 
     triggeredAbility {
         trigger = VariantTriggers.chaos()
-        target(TargetFilter(GameObjectFilter.Creature.youControl().nontoken()))
-        effect = Effects.Pipeline {
-            val chosen = gather(CardSource.ChosenTargets)
-            exile(chosen, linkToSource = true)
-            val returning = gather(CardSource.FromLinkedExile())
-            move(returning, CardDestination.ToZone(Zone.BATTLEFIELD))
-        }
+        val creature = target(TargetFilter(GameObjectFilter.Creature.youControl().nontoken()))
+        effect = Effects.Exile(creature) then Effects.PutOntoBattlefieldUnderYourControl(creature)
     }
 
     metadata {

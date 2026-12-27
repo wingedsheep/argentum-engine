@@ -650,11 +650,12 @@ class TriggerDetector(
         // Room abilities (CR 309.4c): "When you move your venture marker into this room, …".
         DungeonRoomAbilities.detect(events, triggers)
 
-        // The initiative's inherent triggers that fire off events (CR 726.2) — the venture on
-        // taking it, and the batched combat-damage steal.
         if (state.variants != null) {
             com.wingedsheep.engine.mechanics.variants.VariantDeckService.detectDetached(events, triggers, cardRegistry)
         }
+
+        // The initiative's inherent triggers that fire off events (CR 726.2) — the venture on
+        // taking it, and the batched combat-damage steal.
         InitiativeAbilities.detectTakeVentures(events, triggers)
         InitiativeAbilities.detectCombatDamageSteals(state, events, triggers)
 
@@ -2081,7 +2082,12 @@ class TriggerDetector(
                         sourceId = entityId,
                         sourceName = cardComponent.name,
                         controllerId = controllerId,
-                        triggerContext = TriggerContext(triggeringEntityId = attackerId)
+                        triggerContext = TriggerContext(
+                            triggeringEntityId = attackerId,
+                            capturedAttackerDefenders = state.getEntity(attackerId)
+                                ?.get<com.wingedsheep.engine.state.components.combat.AttackingComponent>()
+                                ?.let { mapOf(attackerId to it.defenderId) }
+                        )
                     )
                 )
             }

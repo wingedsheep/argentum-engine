@@ -1118,6 +1118,7 @@ internal class CombatDamageManager(
         val sourceName = state.getEntity(sourceId)?.get<CardComponent>()?.name ?: "Creature"
         events.add(DamageDealtEvent(sourceId, targetId, effectiveAmount, true,
             sourceName = sourceName, targetName = "Player", targetIsPlayer = true,
+            sourcesFirstToPlayersThisTurn = DamageUtils.isFirstDamageToPlayersThisTurn(state, sourceId),
             sourceAttachmentIds = attachmentIdsOf(state, sourceId),
             sourceLastKnown = captureDamageSource(state, sourceId)))
         if (!hasInfect) events.add(LifeChangedEvent(targetId, currentLife, newLife, LifeChangeReason.DAMAGE, firstLoss))

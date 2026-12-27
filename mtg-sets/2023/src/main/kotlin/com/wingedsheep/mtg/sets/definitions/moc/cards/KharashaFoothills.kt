@@ -21,7 +21,7 @@ val KharashaFoothills = card("Kharasha Foothills") {
 
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Creature.youControl()).attacks(setOf(AttackPredicate.DefenderIsPlayer))
-        val controller = EffectTarget.ControllerOfTriggeringEntity
+        val controller = EffectTarget.PlayerRef(Player.ControllerOfSource)
         effect = Effects.ForEachPlayer(
             Player.EachOpponent,
             Effects.If(

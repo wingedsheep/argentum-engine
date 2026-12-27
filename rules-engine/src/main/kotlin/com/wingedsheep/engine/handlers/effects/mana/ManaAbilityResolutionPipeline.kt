@@ -263,7 +263,7 @@ class ManaAbilityResolutionPipeline(
         // what lets a *spell* create one of these at all — High Tide has no permanent to print it
         // on and grants it to its controller for the turn.
         val holders: List<Pair<EntityId, AdditionalManaOnSourceTap>> =
-            currentState.getBattlefield().flatMap { entityId ->
+            currentState.abilitySources().flatMap { entityId ->
                 currentState.functioningPrintedStatics(entityId, cardRegistry)
                     .filterIsInstance<AdditionalManaOnSourceTap>()
                     .map { entityId to it }

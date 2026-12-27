@@ -55,6 +55,23 @@ class AlternativeCostsTest : RulesTest({
             rider has Keyword.HASTE shouldBe true
         }
 
+        rule("702.152b", "any one of several blitz costs may be paid") {
+            val grants = listOf("{2}", "{3}").map { cost ->
+                you.controls(static(GrantKeywordToOwnSpells(
+                    Keyword.BLITZ, GameObjectFilter.Creature, fromZone = Zone.HAND, keywordCost = ManaCost.parse(cost)
+                )))
+            }
+            fun rider() = you.holds(creature(2, 1, cost = "{5}") { keywordAbility(KeywordAbility.blitz("{1}")) })
+            val card = rider()
+            driver.legalActions(you.id).mapNotNull { it.action as? CastSpell }
+                .filter { it.cardId == card.id && it.alternativeCostType == BLITZ }
+                .map { it.alternativeCostSource } shouldBe listOf(null) + grants.map { it.id }
+            you.casts(card, paying = "{3}") { via(BLITZ)().copy(alternativeCostSource = grants[1].id) }
+            resolve()
+            card has Keyword.HASTE shouldBe true
+            you.casts(rider(), paying = "{1}", with = via(BLITZ))
+        }
+
         rule("702.152a", "has haste, draws a card when it dies, and is sacrificed at the next end step") {
             val devil = you.resolves(
                 creature(3, 1, cost = "{5}") { keywordAbility(KeywordAbility.blitz("{1}")) },

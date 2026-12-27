@@ -531,9 +531,8 @@
                         "baseFilter": "permanent ctrl:opponent"
                     },
                     "id": "t0",
-                    "dynamicMaxCount": "PlayerCount",
-                    "dynamicMinCount": "PlayerCount",
-                    "differentControllers": true
+                    "ownerDistribution": "EXACTLY_ONE",
+                    "distributeByController": true
                 }
             }
         ]
@@ -1297,7 +1296,8 @@
                         "FLYING"
                     ],
                     "tapped": true,
-                    "attacking": true
+                    "attacking": true,
+                    "attackDefender": "CONTROLLER_CHOOSES"
                 }
             },
             {
@@ -8736,17 +8736,7 @@
                                     "amount": 1
                                 }
                             },
-                            "filter": {
-                                "cardPredicates": [
-                                    "IsPermanent"
-                                ],
-                                "statePredicates": [
-                                    {
-                                        "type": "InZone",
-                                        "zone": "Graveyard"
-                                    }
-                                ]
-                            },
+                            "filter": "permanent",
                             "storeSelected": "selected4",
                             "prompt": "Choose a permanent card to put onto the battlefield"
                         },

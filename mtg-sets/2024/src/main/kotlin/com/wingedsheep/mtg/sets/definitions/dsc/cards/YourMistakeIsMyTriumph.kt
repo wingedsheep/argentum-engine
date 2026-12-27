@@ -24,7 +24,7 @@ val YourMistakeIsMyTriumph = card("Your Mistake Is My Triumph") {
             }
             val permanent = chooseExactly(
                 1, milled,
-                filter = GameObjectFilter.Permanent.currentlyIn(Zone.GRAVEYARD),
+                filter = GameObjectFilter.Permanent,
                 prompt = "Choose a permanent card to put onto the battlefield"
             )
             move(permanent, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))

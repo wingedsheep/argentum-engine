@@ -331,31 +331,21 @@
                     "type": "Composite",
                     "effects": [
                         {
-                            "type": "GatherCards",
-                            "source": "ChosenTargets",
-                            "storeAs": "gathered0"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "gathered0",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Exile"
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
                             },
-                            "linkToSource": true
+                            "destination": "Exile"
                         },
                         {
-                            "type": "GatherCards",
-                            "source": "FromLinkedExile",
-                            "storeAs": "gathered2"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "gathered2",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Battlefield"
-                            }
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "destination": "Battlefield",
+                            "controllerOverride": "Controller"
                         }
                     ]
                 },
@@ -3228,7 +3218,7 @@
                     "copier": "TriggeringPlayer",
                     "includePlayers": true
                 },
-                "interveningIf": "TriggeringSpellHasSingleTarget"
+                "triggerRestriction": "TriggeringSpellHasSingleTarget"
             },
             {
                 "id": "Glimmervoid Basin:2",
@@ -4157,34 +4147,29 @@
                     "kind": "DEPART"
                 },
                 "effect": {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Players",
-                        "players": "Each"
-                    },
-                    "body": {
-                        "type": "Composite",
-                        "effects": [
-                            {
-                                "type": "GatherCards",
-                                "source": {
-                                    "type": "FromZone",
-                                    "zone": "Graveyard",
-                                    "filter": "land"
-                                },
-                                "storeAs": "gathered0"
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Graveyard",
+                                "player": "Each",
+                                "filter": "land"
                             },
-                            {
-                                "type": "MoveCollection",
-                                "from": "gathered0",
-                                "destination": {
-                                    "type": "ToZone",
-                                    "zone": "Battlefield",
-                                    "placement": "Tapped"
-                                }
-                            }
-                        ]
-                    }
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield",
+                                "placement": "Tapped"
+                            },
+                            "underOwnersControl": true
+                        }
+                    ]
                 }
             },
             {
@@ -4885,13 +4870,19 @@
                                 "tapped": true,
                                 "attacking": true,
                                 "exileAtStep": "END",
-                                "controller": "ControllerOfTriggeringEntity",
+                                "controller": {
+                                    "type": "PlayerRef",
+                                    "player": "ControllerOfSource"
+                                },
                                 "attackedPlayer": {
                                     "type": "PlayerRef",
                                     "player": "You"
                                 }
                             },
-                            "decisionMaker": "ControllerOfTriggeringEntity"
+                            "decisionMaker": {
+                                "type": "PlayerRef",
+                                "player": "ControllerOfSource"
+                            }
                         }
                     }
                 }
@@ -7439,7 +7430,7 @@
                     "space": {
                         "type": "IterationSpace.Group",
                         "filter": {
-                            "baseFilter": "creature Sliver ctrl:you"
+                            "baseFilter": "permanent Sliver ctrl:you"
                         }
                     },
                     "body": {
@@ -7450,12 +7441,12 @@
                                 "powerModifier": {
                                     "type": "AggregateBattlefield",
                                     "player": "You",
-                                    "filter": "creature Sliver ctrl:you"
+                                    "filter": "permanent Sliver ctrl:you"
                                 },
                                 "toughnessModifier": {
                                     "type": "AggregateBattlefield",
                                     "player": "You",
-                                    "filter": "creature Sliver ctrl:you"
+                                    "filter": "permanent Sliver ctrl:you"
                                 },
                                 "target": "IterationEntity"
                             },
@@ -8509,6 +8500,27 @@
     "script": {
         "triggeredAbilities": [
             {
+                "id": "Stensia:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    },
+                    "sourceFilter": "creature",
+                    "requires": [
+                        "DamageSourcesFirstToPlayersThisTurn"
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": "TriggeringEntity"
+                }
+            },
+            {
                 "id": "Stensia:3",
                 "trigger": {
                     "type": "VariantEvent",
@@ -8537,31 +8549,6 @@
                             }
                         ]
                     }
-                }
-            }
-        ],
-        "staticAbilities": [
-            {
-                "type": "GrantTriggeredAbility",
-                "ability": {
-                    "id": "Stensia:1",
-                    "trigger": {
-                        "type": "DealsDamageEvent",
-                        "recipient": {
-                            "type": "RecipientPlayer",
-                            "player": "Any"
-                        }
-                    },
-                    "effect": {
-                        "type": "AddCounters",
-                        "counterType": "PLUS_ONE_PLUS_ONE",
-                        "count": 1,
-                        "target": "Self"
-                    },
-                    "oncePerTurn": true
-                },
-                "filter": {
-                    "baseFilter": "creature"
                 }
             }
         ]
@@ -9736,14 +9723,11 @@
                     "kind": "CHAOS"
                 },
                 "effect": {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Players",
-                        "players": "Each"
-                    },
-                    "body": {
-                        "type": "Sacrifice",
-                        "filter": "creature nonartifact"
+                    "type": "ForceSacrifice",
+                    "filter": "creature nonartifact",
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "Each"
                     }
                 }
             }

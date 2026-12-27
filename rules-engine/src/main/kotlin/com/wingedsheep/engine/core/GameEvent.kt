@@ -275,6 +275,8 @@ data class DamageDealtEvent(
      * damage event into one.
      */
     val continuesInstruction: Boolean = false,
+    /** The source's first damage to any player this turn, read before this damage was recorded. */
+    val sourcesFirstToPlayersThisTurn: Boolean = false,
 ) : GameEvent
 
 /**

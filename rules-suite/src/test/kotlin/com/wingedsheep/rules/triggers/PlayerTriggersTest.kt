@@ -92,6 +92,12 @@ class PlayerTriggersTest : RulesTest({
         }
     }
 
+    section("The first upkeep of the game") {
+        fires("only one, not each player's own", Triggers.anyPlayer.beginningOfFirstUpkeep(), times = 0, theirs = 0) {
+            repeat(4) { advanceToNextTurn() }
+        }
+    }
+
     section("Keyword actions") {
         fires("you investigate", Triggers.you.investigates()) { you.does(Effects.Investigate()) }
         fires("you clash", Triggers.you.clashes(), theirs = 1) {

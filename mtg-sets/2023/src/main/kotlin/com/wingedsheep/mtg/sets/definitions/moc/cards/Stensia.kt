@@ -9,10 +9,9 @@ import com.wingedsheep.sdk.dsl.VariantTriggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.grantedActivatedAbility
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
-import com.wingedsheep.sdk.scripting.TriggeredAbility
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.events.DamagePredicate
 import com.wingedsheep.sdk.scripting.events.Recipient
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val Stensia = card("Stensia") {
@@ -20,15 +19,11 @@ val Stensia = card("Stensia") {
     typeLine = "Plane — Innistrad"
     oracleText = "Whenever a creature deals damage to one or more players for the first time each turn, put a +1/+1 counter on it.\nWhenever chaos ensues, each creature you control gains \"{T}: This creature deals 1 damage to target player or planeswalker\" until end of turn."
 
-    staticAbility {
-        ability = GrantTriggeredAbility(
-            ability = TriggeredAbility.create(
-                trigger = Triggers.self.dealsDamage(Recipient.AnyPlayer),
-                effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.Self),
-                oncePerTurn = true
-            ),
-            filter = GroupFilter.AllCreatures
+    triggeredAbility {
+        trigger = Triggers.a(GameObjectFilter.Creature).dealsDamage(
+            Recipient.AnyPlayer, requires = setOf(DamagePredicate.SourcesFirstToPlayersThisTurn)
         )
+        effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.TriggeringEntity)
     }
 
     triggeredAbility {

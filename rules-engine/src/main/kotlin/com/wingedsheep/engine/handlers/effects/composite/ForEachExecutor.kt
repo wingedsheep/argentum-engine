@@ -169,9 +169,20 @@ class ForEachExecutor(
         val replayEffect = if (space is IterationSpace.Group && space.noRegenerate) {
             effect.copy(space = space.copy(noRegenerate = false))
         } else effect
+        val bound = items.map { bindIterationContext(prepared, context, it) }
+        val nested = nestedDamageLoopOf(effect)
+        val contexts = if (nested == null) bound else bound.flatMap { sourceContext ->
+            val named = nested.named.fold(sourceContext) { current, step ->
+                val stored = effectExecutor(prepared, step, current).updatedCollections
+                current.copy(pipeline = current.pipeline.copy(
+                    storedCollections = current.pipeline.storedCollections + stored
+                ))
+            }
+            enumerateItems(prepared, nested.loop.space, named).map { bindIterationContext(prepared, named, it) }
+        }
         return DamageLoop(
             prepared,
-            DealDamageExecutor.Step(damage, items.map { bindIterationContext(prepared, context, it) }, aggregateExcess = true),
+            DealDamageExecutor.Step(damage, contexts, aggregateExcess = true),
             replayEffect
         )
     }

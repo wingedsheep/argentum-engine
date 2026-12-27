@@ -1,7 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.dsc.cards
 
 import com.wingedsheep.sdk.core.Zone
-import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.VariantTriggers
 import com.wingedsheep.sdk.dsl.card
@@ -12,6 +11,7 @@ import com.wingedsheep.sdk.scripting.effects.CardOrder
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.OwnerDistribution
 
 val ChaosIsMyPlaything = card("Chaos Is My Plaything") {
     colorIdentity = ""
@@ -22,8 +22,8 @@ val ChaosIsMyPlaything = card("Chaos Is My Plaything") {
         trigger = VariantTriggers.setInMotion()
         targets(
             TargetFilter.PermanentOpponentControls,
-            exactly = DynamicAmounts.playerCount(Player.EachOpponent),
-            differentControllers = true
+            ownerDistribution = OwnerDistribution.EXACTLY_ONE,
+            distributeByController = true
         )
         effect = Effects.Pipeline {
             exile(gather(CardSource.ChosenTargets))

@@ -615,6 +615,7 @@ Families:
 - `DamagePredicate.RecipientInChosenPair` — The recipient belongs to the source's chosen player pair.
 - `DamagePredicate.SourceHadToAttackThisCombat` — The damage source was subject to an attack requirement when declared as an attacker this combat.
 - `DamagePredicate.SourceSoleTargetIsRecipient` — The damage source has exactly one chosen target, and that target is this damage recipient.
+- `DamagePredicate.SourcesFirstToPlayersThisTurn` — The source had not dealt damage to any player earlier this turn: "deals damage to one or more players for the first time each turn" (Stensia).
 
 ## DamageType
 
