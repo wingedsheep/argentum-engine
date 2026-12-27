@@ -1,6 +1,7 @@
 package com.wingedsheep.rules.stack
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.state.components.identity.RoomFaceId
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
@@ -324,6 +325,56 @@ class SpellKeywordsTest : RulesTest({
         rule("702.140a", "can't target a Human") {
             val human = you.controls(creature(1, 1, type = "Creature — Human"))
             illegal { you.casts(heron(), human, paying = "{2}", with = via(AlternativeCostType.MUTATE)) }
+        }
+    }
+
+    section("Given to the spells you cast") {
+        fun cascade(spells: GameObjectFilter) = GrantKeywordToOwnSpells(Keyword.CASCADE, spells)
+        /** You cast [spell]: whether cascade triggered. */
+        fun Game.cascades(spell: CardDefinition, x: Int? = null, paying: String = ""): Boolean {
+            you.casts(spell, x = x, paying = paying)
+            return (stackSize == 2).also { resolve() }
+        }
+        rule("604.2", "only while the condition of the ability that gives it holds") {
+            you.controls(enchantment {
+                staticAbility { ability = cascade(GameObjectFilter.Any); condition = Conditions.LifeAtLeast(21) }
+            })
+            cascades(instant { effect = gainLife() }) shouldBe false
+            cascades(instant { effect = gainLife() }) shouldBe true
+        }
+        rule("709.5", "by an unlocked door of a Room") {
+            fun room(name: String) = card("$name // Attic") {
+                layout = CardLayout.SPLIT
+                face(name) { manaCost = "{0}"; typeLine = "Enchantment — Room" }
+                face("Attic") { manaCost = "{0}"; typeLine = "Enchantment — Room"; staticAbility { ability = cascade(GameObjectFilter.Any) } }
+            }
+            val room = you.resolves(room("Porch"), paying = "") { copy(faceIndex = 0) }
+            cascades(instant { effect = gainLife() }) shouldBe false
+            you.takes { UnlockRoomDoor(it, room.id, RoomFaceId("Attic"), PaymentStrategy.FromPool) }
+            cascades(instant { effect = gainLife() }) shouldBe true
+        }
+        rule("903.3", "only if they are commanders", format = Format.Commander()) {
+            you.controls(static(cascade(GameObjectFilter.Any.commander())))
+            cascades(instant { effect = gainLife() }) shouldBe false
+            you.casts(obj(state.getZone(you.id, Zone.COMMAND).single()))
+            stackSize shouldBe 2
+        }
+        rule("702.73a", "for a creature type, when they have changeling") {
+            you.controls(static(cascade(GameObjectFilter.Any.withSubtype("Sliver"))))
+            cascades(creature(1, 1)) shouldBe false
+            cascades(creature(1, 1) { keywords(Keyword.CHANGELING) }) shouldBe true
+        }
+        rule("202.3e", "by mana value, counting the X that was chosen") {
+            you.controls(static(cascade(GameObjectFilter.Any.manaValueAtLeast(3))))
+            val spell = instant("{X}") { effect = gainLife() }
+            cascades(spell, x = 2, paying = "{2}") shouldBe false
+            cascades(spell, x = 3, paying = "{3}") shouldBe true
+        }
+        fact("by a mana value that changes during the game") {
+            you.controls(static(cascade(GameObjectFilter.Any.manaValueAtMostDynamic(DynamicAmounts.lifeLostThisTurn(Player.EachOpponent)))))
+            cascades(instant("{1}") { effect = gainLife() }, paying = "{1}") shouldBe false
+            opponent.does(Effects.LoseLife(1, EffectTarget.Controller))
+            cascades(instant("{1}") { effect = gainLife() }, paying = "{1}") shouldBe true
         }
     }
 })
