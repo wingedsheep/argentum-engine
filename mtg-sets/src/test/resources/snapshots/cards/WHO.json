@@ -2925,6 +2925,83 @@
     ]
 }
 
+// Bowie Base One
+{
+    "name": "Bowie Base One",
+    "manaCost": "",
+    "typeLine": "Plane — Mars",
+    "oracleText": "At the beginning of your end step, goad target creature controlled by the player to your left. (Until your next turn, that creature attacks each combat if able and attacks a player other than you if able.)\nWhenever chaos ensues, target creature gains islandwalk until end of turn. (It can't be blocked as long as defending player controls an Island.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Bowie Base One:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Goad",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "controllerPredicate": {
+                                "type": "ControlledByReferencedPlayer",
+                                "target": {
+                                    "type": "PlayerRef",
+                                    "player": {
+                                        "type": "Neighbor",
+                                        "direction": "LEFT"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "Bowie Base One:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "ISLANDWALK",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t1"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "571",
+        "artist": "Calder Moore",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/2/22e3ec5a-4bd5-452f-873a-3801253754dd.jpg?1783914484"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // City of Death
 {
     "name": "City of Death",
