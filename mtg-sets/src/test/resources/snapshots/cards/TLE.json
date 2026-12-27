@@ -2648,6 +2648,80 @@
     ]
 }
 
+// Dutiful Knowledge Seeker
+{
+    "name": "Dutiful Knowledge Seeker",
+    "manaCost": "{2}{U}",
+    "typeLine": "Creature — Fox Spirit",
+    "oracleText": "Whenever one or more cards are put into a library from anywhere, put a +1/+1 counter on this creature.\n{3}: Put target card from a graveyard on the bottom of its owner's library.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Dutiful Knowledge Seeker:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "nontoken",
+                    "to": "Library",
+                    "excludeFrom": "Library",
+                    "batch": true
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": "Self"
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Dutiful Knowledge Seeker:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{3}"
+                    }
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Library",
+                    "placement": "Bottom"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {},
+                            "zone": "Graveyard"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "92",
+        "rarity": "UNCOMMON",
+        "artist": "TAPIOCA",
+        "flavorText": "Wan Shi Tong rewards those who provide rare and insightful tomes.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/3/332914f3-9c79-4f76-882e-f72e42681d21.jpg?1783904831"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Earthbending Student
 {
     "name": "Earthbending Student",
