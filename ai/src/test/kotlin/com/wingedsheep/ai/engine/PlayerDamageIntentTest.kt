@@ -55,6 +55,10 @@ class PlayerDamageIntentTest : ScenarioTestBase() {
                 IntentTag.DAMAGE_TO_PLAYERS
         }
 
+        test("each other player losing life drains every opponent") {
+            CardIntentAnalyzer.analyze(cardRegistry.getCard("Bond of Agony")!!).tags shouldBe setOf(IntentTag.DAMAGE_TO_PLAYERS)
+        }
+
         test("each player losing life in a loop over every player drains the opponents too") {
             // Stronghold Discipline's "each player loses 1 life for each creature they control".
             CardIntentAnalyzer.analyze(cardRegistry.getCard("Stronghold Discipline")!!).tags shouldContain

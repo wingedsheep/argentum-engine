@@ -93,7 +93,8 @@ object XCostSelection {
      * Where X is paid in cards, permanents or life and not just mana ([xIsNotOnlyMana]), the small
      * values matter as much as the big ones: a seven-card hand must not discard three to Sickening Dreams because
      * the cap cut off the X = 1 that kills the same creatures. Then the cap keeps the largest X and
-     * the smallest few.
+     * the smallest few. Where it is paid in life, each opponent's life total in reach is kept as well:
+     * the X that takes a player out (Bond of Agony), without paying more for it.
      *
      * Empty when no X can legally be cast — every affordable value leaves a mandatory target slot
      * with nothing to point at. That is the caller's signal to drop the action outright, which
@@ -102,9 +103,17 @@ object XCostSelection {
     fun expandToX(state: GameState, action: LegalAction): List<LegalAction> =
         if (xIsNotOnlyMana(state, action)) {
             narrowedCandidates(state, action).toList().let { all ->
-                if (all.size <= MAX_X_CANDIDATES) all else all.take(1) + all.takeLast(MAX_X_CANDIDATES - 1)
+                if (all.size <= MAX_X_CANDIDATES) return@let all
+                val lethal = if (action.xAlsoPaidInLife) opposingLifeTotals(state, action) else emptySet()
+                val kept = (all.take(1) + all.filter { (it.action as? CastSpell)?.xValue in lethal }).distinct()
+                    .take(MAX_X_CANDIDATES - 1)
+                kept + (all - kept.toSet()).takeLast(MAX_X_CANDIDATES - kept.size)
             }
         } else narrowedCandidates(state, action).take(MAX_X_CANDIDATES).toList()
+
+    private fun opposingLifeTotals(state: GameState, action: LegalAction): Set<Int> =
+        (action.action as? CastSpell)?.let { cast -> state.getOpponents(cast.playerId).mapTo(HashSet(), state::lifeTotal) }
+            .orEmpty()
 
     /**
      * Whether [action] casts a spell whose X is announced for a cost other than its mana ("discard X
