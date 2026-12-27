@@ -668,6 +668,25 @@ class ChoiceEffectsTest : RulesTest({
     }
 
     section("Paying as it resolves") {
+        rule("702.26b", "a phased-out blocker cannot be returned to hand to pay for its trigger") {
+            val attacker = you.controls(creature(2, 2))
+            val blocker = opponent.controls(creature(1, 1) {
+                triggeredAbility {
+                    trigger = Triggers.self.blocks(Filter.Creature)
+                    effect = Effects.May(
+                        Effects.ReturnToHand(EffectTarget.Self) then gainLife(),
+                        sourceRequiredZone = Zone.BATTLEFIELD,
+                    )
+                }
+            })
+            attack(attacker)
+            block(blocker to attacker)
+            stackSize shouldBe 1
+            you.does(blocker) { Effects.PhaseOut(it) }
+            decision shouldBe null
+            stackSize shouldBe 0
+            opponent.life shouldBe 20
+        }
         fact("anyone may pay to stop it, in turn order") {
             val beast = you.controls(creature(5, 5) {
                 activatedAbility {

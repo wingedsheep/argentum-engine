@@ -1370,7 +1370,8 @@ class MoveCollectionExecutor(
                 val (counterState, counterEvents) = if (faceDown == null) {
                     EntersWithReplacements.applyOnEntry(
                         newState, cardId, actualDestPlayerId, cardRegistry,
-                        predicateEvaluator = predicateEvaluator, preEntryZone = fromZoneKey
+                        predicateEvaluator = predicateEvaluator, preEntryZone = fromZoneKey,
+                        replacementSourceState = replacementSourceState ?: state
                     )
                 } else {
                     EntersWithReplacements.applyGlobal(

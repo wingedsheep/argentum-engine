@@ -645,6 +645,10 @@ object TargetPolarityAnalyzer {
         if (requirements.isEmpty()) return emptyList()
         if (effect == null) return requirements.map { TargetPolarity.UNKNOWN }
         val perSlot = List(requirements.size) { mutableListOf<TargetPolarity>() }
+        // A haunted creature on either side can supply the death trigger.
+        EffectWalker.hauntHost(effect)?.let { host ->
+            slotOf(host, requirements)?.let { perSlot[it] += TargetPolarity.FLEXIBLE }
+        }
         // A tutor for a namesake uses the target as a reference, without changing it.
         for (gather in EffectWalker.leaves(effect).filterIsInstance<GatherCardsEffect>()) {
             val library = gather.source as? CardSource.FromZone ?: continue
@@ -1134,7 +1138,11 @@ object TargetPolarityAnalyzer {
                 for ((slot, polarity) in exchange) perSlot[slot] += polarity
             } else {
                 for ((target, polarity) in classify(withStoredNumbers(withRequirementZone(leaf, requirements), stored), definitions, source)) {
-                    if (target == EffectTarget.TargetController) controllerReadings += polarity
+                    // "Target spell's controller" may name the spell through its declared binding.
+                    val controller = (target as? EffectTarget.PlayerRef)?.player as? Player.ControllerOf
+                    if (target == EffectTarget.TargetController || controller?.entity?.let { slotOf(it, requirements) } == 0) {
+                        controllerReadings += polarity
+                    }
                     val slot = slotOf(target, requirements) ?: continue
                     perSlot[slot] += polarity
                 }
@@ -1189,7 +1197,7 @@ object TargetPolarityAnalyzer {
             // "Destroy target nonland permanent and all other permanents with the same name" (Maelstrom
             // Pulse, Sever the Bloodline) gathers the target and its namesakes in one board sweep.
             if (leaf is MoveCollectionEffect && removesForGood(leaf, effect)) {
-                for (slot in sweptTargetSlots(leaf.from, effect, requirements)) perSlot[slot] += TargetPolarity.HARMFUL
+                for ((slot, polarity) in sweptTargetSlots(leaf.from, effect, requirements)) perSlot[slot] += polarity
             }
             // "Exile X target cards from target player's graveyard. For each card exiled this way …"
             // (Suffer the Past) gathers its chosen graveyard cards and exiles them, to count what
@@ -1732,6 +1740,8 @@ object TargetPolarityAnalyzer {
         if (beneficial.isEmpty() || !beneficial.all { it is DrawCardsEffect } || harmful.isEmpty()) return null
         return when {
             harmful.all { it is LoseLifeEffect } -> TargetPolarity.BENEFICIAL
+            // Cerebral Vortex can refill our hand or punish an opponent who has drawn many cards.
+            harmful.all { it is DealDamageEffect } -> TargetPolarity.FLEXIBLE
             harmful.all { it is LoseLifeEffect || (it is AddCountersEffect && it.counterType == CounterType.POISON) } ->
                 TargetPolarity.FLEXIBLE
             else -> null
@@ -2938,11 +2948,30 @@ object TargetPolarityAnalyzer {
      * alternative of its filter is the target itself ([StatePredicate.IsEntity]), beside what else
      * the sweep takes along ("… and all other creatures with the same name as that creature").
      */
-    private fun sweptTargetSlots(collection: String, effect: Effect, requirements: List<TargetRequirement>): List<Int> =
+    private fun sweptTargetSlots(
+        collection: String, effect: Effect, requirements: List<TargetRequirement>,
+    ): List<Pair<Int, TargetPolarity>> =
         EffectWalker.leaves(effect).filterIsInstance<GatherCardsEffect>()
             .filter { it.storeAs == collection }
-            .mapNotNull { (it.source as? CardSource.BattlefieldMatching)?.filter }
-            .flatMap { filter -> namedMembers(filter, requirements) }
+            .flatMap { gather ->
+                when (val pool = gather.source) {
+                    is CardSource.BattlefieldMatching -> namedMembers(pool.filter, requirements)
+                        .map { it to TargetPolarity.HARMFUL }
+                    // A name supplied by our own graveyard card can remove an opposing permanent.
+                    // Leave both graveyards open for simulation when the sweep reaches the battlefield.
+                    is CardSource.FromMultipleZones -> {
+                        if (pool.player != Player.Each || Zone.GRAVEYARD !in pool.zones) return@flatMap emptyList()
+                        val same = pool.filter.cardPredicates.singleOrNull() as? CardPredicate.SharesNameWith
+                            ?: return@flatMap emptyList()
+                        if (pool.filter != GameObjectFilter.Any.sharingNameWith(same.entity)) return@flatMap emptyList()
+                        val slot = slotOf(same.entity, requirements) ?: return@flatMap emptyList()
+                        if (slot !in hateGraveyardSlots(requirements)) return@flatMap emptyList()
+                        val polarity = if (Zone.BATTLEFIELD in pool.zones) TargetPolarity.FLEXIBLE else TargetPolarity.HARMFUL
+                        listOf(slot to polarity)
+                    }
+                    else -> emptyList()
+                }
+            }
             .distinct()
 
     private fun bouncedSlots(
@@ -4455,6 +4484,10 @@ object TargetPolarityAnalyzer {
         CardPredicate.IsArtifact to "ARTIFACT",
     )
 
+    // A Magemark makes its host enchanted. Its bonus reaches that host when we control it,
+    // alongside the other creatures we control that already have an Aura.
+    private val ENCHANTED_CREATURES_YOU_CONTROL = GroupFilter(GameObjectFilter.Creature.youControl().enchanted())
+
     /**
      * Whether a group filter names the permanent its source is attached to — [Scope.AttachedTo], or
      * a battlefield group narrowed to it with `attachedToBySource()` (the form a type-gated grant
@@ -4775,6 +4808,12 @@ object TargetPolarityAnalyzer {
         for (replacement in card.script.replacementEffects) {
             when {
                 replacement.affectsOnlyTheAuraItself() -> Unit
+                // A creature we enchant returns to hand if it would die (Necromancer's Magemark).
+                replacement is RedirectZoneChange && replacement.newDestination == Zone.HAND &&
+                    (replacement.appliesTo as? EventPattern.ZoneChangeEvent)?.let {
+                        it.from == Zone.BATTLEFIELD && it.to == Zone.GRAVEYARD &&
+                            it.filter == ENCHANTED_CREATURES_YOU_CONTROL.baseFilter
+                    } == true -> readings += TargetPolarity.BENEFICIAL
                 damageInert && (hostDamageProtection(replacement) || hostDamagePrevention(replacement)) ->
                     readings += TargetPolarity.FLEXIBLE
                 hostDamageProtection(replacement) -> readings += TargetPolarity.BENEFICIAL
@@ -6054,10 +6093,11 @@ object TargetPolarityAnalyzer {
     private fun hostStaticPolarity(static: StaticAbility): TargetPolarity? = when (static) {
         is com.wingedsheep.sdk.scripting.BlockTax ->
             TargetPolarity.BENEFICIAL.takeIf { static.attackers?.let(::reachesHost) == true }
-        is ModifyStats -> if (static.filter.scope != Scope.AttachedTo) null
+        is ModifyStats -> if (static.filter.scope != Scope.AttachedTo && static.filter != ENCHANTED_CREATURES_YOU_CONTROL) null
             else statsPolarity(DynamicAmount.Fixed(static.powerBonus), DynamicAmount.Fixed(static.toughnessBonus))
                 ?: lastingTradePolarity(static.powerBonus, static.toughnessBonus)
-        is GrantKeyword -> if (!reachesHost(static.filter)) null else keywordPolarity(static.keyword)
+        is GrantKeyword -> if (reachesHost(static.filter) || static.filter == ENCHANTED_CREATURES_YOU_CONTROL)
+            keywordPolarity(static.keyword) else null
         // "Enchanted creature loses flying" (Grounded): the grant turned around — taking away a
         // keyword that helps its holder is a curse, taking away defender a gift.
         is RemoveKeywordStatic -> if (!reachesHost(static.filter)) null else keywordPolarity(static.keyword)?.let(::opposite)
@@ -6096,7 +6136,7 @@ object TargetPolarityAnalyzer {
         // "Enchanted creature can't be blocked except by creatures with flying or reach" (Canopy
         // Cover): narrows who may block the host and takes nothing from it — evasion, like CantBeBlocked.
         is com.wingedsheep.sdk.scripting.CantBeBlockedExceptBy ->
-            if (static.filter.scope != Scope.AttachedTo) null else TargetPolarity.BENEFICIAL
+            TargetPolarity.BENEFICIAL.takeIf { static.filter.scope == Scope.AttachedTo || static.filter == ENCHANTED_CREATURES_YOU_CONTROL }
         // "Enchanted creature can't be the target of spells or abilities your opponents control"
         // (Canopy Cover): a zone lock scoped to the permanent this Aura is attached to — a shield
         // for the host, like hexproof or shroud. A lock on anything else isn't about the host.

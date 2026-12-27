@@ -134,6 +134,17 @@ class StateBasedActionsTest : RulesTest({
             choose(new)
             listOf(theirs, old, new).map { it.onBattlefield } shouldBe listOf(true, false, true)
         }
+        fact("nameless legendary permanents coexist, but two tokens sharing a name do not") {
+            val bear = creature(2, 2)
+            val hidden = List(2) { you.controls(bear).also { card -> you.does(card) { Effects.TurnFaceDown(it) } } }
+            you.resolves(static(GrantSupertype("LEGENDARY", Group(Filter.NonlandPermanent))))
+            decision shouldBe null
+            hidden.all { "LEGENDARY" in it.types } shouldBe true
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Soldier"), count = 2))
+            choose(you.tokens.first())
+            you.tokens.size shouldBe 1
+            hidden.all { it.onBattlefield } shouldBe true
+        }
         rule("101.4", "the active player chooses first which to keep") {
             val king = creature(2, 2, type = "Legendary Creature — Human", name = "King")
             seats.forEach { it.controls(king) }

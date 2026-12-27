@@ -51,11 +51,14 @@ class RecordSourceObjectsExecutor : EffectExecutor<RecordSourceObjectsEffect> {
     override val effectType: KClass<RecordSourceObjectsEffect> = RecordSourceObjectsEffect::class
 
     override fun execute(state: GameState, effect: RecordSourceObjectsEffect, context: EffectContext): EffectResult {
-        val source = SourceObjectRecords.sourceReference(state, context) ?: return EffectResult.success(state)
+        val on = effect.on
+        val source = if (on == null) SourceObjectRecords.sourceReference(state, context)
+            else context.resolveTarget(on, state)?.let(state::objectRef)
+        if (source == null) return EffectResult.success(state)
         val scope = SourceObjectRecords.scopeKey(source)
         val existing = state.sourceObjectRecords[scope] ?: SourceObjectRecord(
             source,
-            context.sourceBattlefieldTimestamp ?: state.getEntity(source.entityId)
+            context.sourceBattlefieldTimestamp?.takeIf { on == null } ?: state.getEntity(source.entityId)
                 ?.takeIf { state.isCurrentObject(source) }
                 ?.get<BattlefieldEntryTimestampComponent>()?.timestamp,
         )

@@ -17,6 +17,7 @@ import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.ObjectRef
 import com.wingedsheep.engine.state.components.identity.isCopyOfSpell
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.chosenSubtype
@@ -125,7 +126,8 @@ class TriggerMatcher(
         event: EngineGameEvent,
         sourceId: EntityId,
         controllerId: EntityId,
-        state: GameState
+        state: GameState,
+        departedSource: ObjectRef? = null,
     ): Boolean {
         // ATTACHED triggers are generally handled by AttachmentTriggerDetector, not the main loop.
         // Combat exceptions need the full BlockersDeclaredEvent block map that the per-entity
@@ -149,9 +151,9 @@ class TriggerMatcher(
 
         return when (trigger) {
             is EventPattern.AnyOf -> trigger.events.indices.any { index ->
-                matchesTrigger(trigger.events[index], trigger.bindingAt(index, binding), event, sourceId, controllerId, state)
+                matchesTrigger(trigger.events[index], trigger.bindingAt(index, binding), event, sourceId, controllerId, state, departedSource)
             }
-            is EventPattern.ZoneChangeEvent -> matchesZoneChangeTrigger(trigger, binding, event, sourceId, controllerId, state)
+            is EventPattern.ZoneChangeEvent -> matchesZoneChangeTrigger(trigger, binding, event, sourceId, controllerId, state, departedSource)
             is EventPattern.DrawEvent -> matchesDrawEvent(trigger, event, sourceId, controllerId, state)
             // MillEvent is also the ModifyKeywordActionAmount announcement filter; as a trigger
             // it observes the cards a mill moved (CardsMilledEvent).
@@ -1914,7 +1916,8 @@ class TriggerMatcher(
         event: EngineGameEvent,
         sourceId: EntityId,
         controllerId: EntityId,
-        state: GameState
+        state: GameState,
+        departedSource: ObjectRef? = null,
     ): Boolean {
         if (event !is ZoneChangeEvent) return false
 
@@ -1933,13 +1936,12 @@ class TriggerMatcher(
         ) return false
         if (trigger.destroyedByOpponent && event.destroyedBy?.let { state.areOpponents(controllerId, it) } != true) return false
         trigger.recordedAs?.let { key ->
+            // Only a source that actually left uses its departed visit. An ability of a card
+            // watching from exile (haunt) reads that exile object, even after a later re-exile.
             val source = when {
                 event.entityId == sourceId -> event.oldObject
-                sourceId in state.getBattlefield() -> state.objectRef(sourceId)
-                // The source left in the same event and looks back (CR 603.10a): its records are
-                // filed under the permanent it was.
-                else -> state.objectIdentities[sourceId]?.previousGeneration
-                    ?.let { com.wingedsheep.engine.state.ObjectRef(sourceId, it) }
+                departedSource != null -> departedSource
+                else -> state.objectRef(sourceId)
             }
             val scope = com.wingedsheep.engine.handlers.effects.library.SourceObjectRecords.scopeKey(source ?: return false)
             val recorded = state.sourceObjectRecords[scope]?.slots?.get(key) ?: return false

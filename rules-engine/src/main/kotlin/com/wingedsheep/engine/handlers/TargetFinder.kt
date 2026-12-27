@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.handlers
 
 import com.wingedsheep.engine.mechanics.targeting.PlayerProtectionRules
+import com.wingedsheep.engine.mechanics.targeting.departedTargetingSource
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
@@ -145,8 +146,8 @@ class TargetFinder(
         val zoneLocks by lazy(LazyThreadSafetyMode.NONE) { UntargetableByRules.zoneLocks(state) }
         val prohibited = UntargetableByRules.targetingProhibited(state, targetingSourceType, sourceId)
         return restrictions.targetable(
-            state, candidates, requirement, controllerId, sourceId, targetingSourceType,
-            sourceSnapshot = pipelineContext?.lastKnownSourceSnapshot
+            state, candidates, requirement, controllerId, sourceId, targetingSourceType, xValue = pipelineContext?.xValue,
+            sourceSnapshot = pipelineContext?.departedTargetingSource(state, sourceId, targetingSourceType)
         ).filter { id ->
             if (owners != null && state.getEntity(id)
                     ?.get<com.wingedsheep.engine.state.components.identity.OwnerComponent>()?.playerId !in owners

@@ -1382,7 +1382,8 @@ data class SpellCastRestriction(
     val sourceId: EntityId? = null,
     val controllerId: EntityId? = null,
     val expiresAfterTurn: Int? = null,
-    val activeFromSpellCount: Int? = null
+    val activeFromSpellCount: Int? = null,
+    val includesLandPlays: Boolean = false
 ) {
     fun bindsNow(state: GameState, playerId: EntityId): Boolean =
         (activeFromSpellCount == null || (state.playerSpellsCastThisTurn[playerId] ?: 0) >= activeFromSpellCount) &&

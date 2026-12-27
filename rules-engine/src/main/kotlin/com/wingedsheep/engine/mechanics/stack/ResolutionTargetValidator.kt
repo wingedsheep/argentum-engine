@@ -2,6 +2,8 @@ package com.wingedsheep.engine.mechanics.stack
 
 import com.wingedsheep.engine.mechanics.targeting.ControllerProtection
 import com.wingedsheep.engine.mechanics.targeting.TypeQualityProtection
+import com.wingedsheep.engine.mechanics.targeting.TargetingRestrictions
+import com.wingedsheep.engine.mechanics.targeting.departedTargetingSource
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.toEntityId
 
 import com.wingedsheep.engine.mechanics.targeting.HexproofFromRules
@@ -39,6 +41,8 @@ import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
 internal class ResolutionTargetValidator(
     private val predicateEvaluator: PredicateEvaluator
 ) {
+    private val restrictions = TargetingRestrictions(predicateEvaluator)
+
     /**
      * Validate targets and return only valid ones.
      *
@@ -358,6 +362,17 @@ internal class ResolutionTargetValidator(
         // object (CR 400.7) that was never targeted, so the target is illegal.
         if (TargetsComponent.isDifferentObject(state, target.entityId, targetEntryStamps)) {
             return false
+        }
+
+        // Use the same departed source as at selection, checking the target as it is now.
+        val snapshot = predicateContext.departedTargetingSource(state, sourceId, targetingSourceType)
+        if (snapshot != null) {
+            return restrictions.error(
+                state, target, getRequirementForTargetIndex(index, targetRequirements), controllerId, sourceId,
+                targetingSourceType, sourceColors, snapshot.subtypes, predicateContext.xValue, snapshot
+            ) == null && stillMatchesRequirementFilter(
+                state, projected, index, target.entityId, Zone.BATTLEFIELD, targetRequirements, predicateContext
+            )
         }
 
         // CardsInZonesCantBeTargeted over the battlefield (Tomik) arriving after targeting (CR 608.2b).

@@ -1000,14 +1000,16 @@ sealed interface RetargetChooser {
 @Serializable
 data class ChangeTriggeringObjectTargetsEffect(
     val chooser: RetargetChooser = RetargetChooser.Controller,
-    val spell: EffectTarget = EffectTarget.TriggeringEntity
+    val spell: EffectTarget = EffectTarget.TriggeringEntity,
+    /** "Change the targets" requires a different legal choice for every slot, or no change. */
+    val allOrNone: Boolean = false
 ) : Effect {
     override val description: String = "${
         when (chooser) {
             is RetargetChooser.Controller -> "You"
             is RetargetChooser.OwnerOfStored -> "The chosen player"
         }
-    } may change the target or targets of ${
+    } may change ${if (allOrNone) "all the targets" else "the target or targets"} of ${
         if (spell == EffectTarget.TriggeringEntity) "the triggering spell or ability"
         else spell.description
     }"
@@ -1274,8 +1276,9 @@ enum class PossibleTargetCopies {
  * original keeps its chosen modes (700.2g). An "up to one target" the original left out stays left
  * out, and isn't an instance a candidate has to be legal for (707.10).
  *
- * [copier] is the player who copies — who controls every copy, and who [candidates] and the legality
- * of each candidate are read relative to. "You copy" (Zada, Agrus Kos — whose rulings give Agrus's
+ * [copier] controls every copy and is the reference player for [candidates]. [targetingPlayer]
+ * can independently specify whose targeting restrictions to check when determining the set of
+ * legal alternatives. "You copy" (Zada, Agrus Kos — whose rulings give Agrus's
  * controller the copies "no matter which player controlled the original ability") is [Player.You];
  * Mirrorwing Dragon's "**that player** copies … each other creature **they** control" watches every
  * seat and is [Player.TriggeringPlayer], the caster. Either way `GameObjectFilter.Creature.youControl()`
@@ -1321,6 +1324,10 @@ data class CopyForOtherPossibleTargetsEffect(
     /** Store the legal alternatives for a selection or payment before making copies. */
     val storeCandidatesAs: String? = null,
     val differentController: Boolean = false,
+    /** Whose targeting permissions determine which copies are made. Defaults to [copier]. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val targetingPlayer: Player? = null,
 ) : Effect {
     override val description: String = buildString {
         if (storeCandidatesAs != null) {

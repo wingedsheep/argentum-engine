@@ -254,9 +254,9 @@ class TriggerProcessor(
         val sequential = DependentTargetSelection.isRequired(allRequirements)
         val targetingContext = com.wingedsheep.engine.handlers.PredicateContext(
             controllerId = trigger.controllerId,
-            lastKnownSourceSnapshot = trigger.lastKnownSourceSnapshot
-                ?: trigger.triggerContext.triggeringLastKnownSnapshot?.takeIf { it.entityId == trigger.sourceId },
             sourceId = trigger.sourceId,
+            objectReferences = trigger.objectReferences,
+            lastKnownSourceSnapshot = trigger.lastKnownSourceSnapshot,
             triggeringEntityId = trigger.triggerContext.triggeringEntityId,
             triggeringPlayerId = trigger.triggerContext.triggeringPlayerId,
             // The trigger's event numbers, for a dynamic target cap like "mana value X or less,

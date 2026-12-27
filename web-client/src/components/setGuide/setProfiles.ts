@@ -839,6 +839,24 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Hybrid mana', inPlay: 'Hybrid cards can be cast with either colour, so they fit more decks and are easy to pick up early.' },
     ],
   },
+  GPT: {
+    tagline: 'An early point of damage can grow your next creature, and a single spell can tap every blocker.',
+    setting: 'The Gruul clans, Izzet League and Orzhov Syndicate vie for power in Ravnica.',
+    gameplay: 'Red drafters can start with burn and decide later between Gruul attackers and Izzet spells. Orzhov plays a longer game, draining life and trading haunted creatures. In Sealed, Signets and bounce lands make a splash tempting, but a slow opener can give Gruul a string of oversized threats.',
+    tips: [
+      'Against Gruul, blocking a small attacker can keep the next bloodthirst creature small too.',
+      'With a sacrifice outlet, haunt your own creature to control when you get the second effect.',
+      'Save Gigadrowse for the turn you can tap down every blocker and attack for the win.',
+    ],
+    tryIf: 'guild decks, close combat decisions and spells that scale with your mana',
+    power: 3, speed: 3, complexity: 3,
+    themes: ['multicolor', 'spells', 'counters', 'sacrifice'],
+    mechanics: [
+      { name: 'Bloodthirst', inPlay: 'If an opponent took damage this turn, your creatures with bloodthirst enter with extra +1/+1 counters.' },
+      { name: 'Replicate', inPlay: 'Pay the replicate cost any number of times as you cast a spell. Each payment buys a copy that can have its own targets.' },
+      { name: 'Haunt', inPlay: 'When a haunt card reaches the graveyard after dying or resolving, exile it haunting target creature. Its effect repeats when that creature dies.' },
+    ],
+  },
   DIS: {
     tagline: 'Three guilds with three different plans: Azorius flies and stalls, Rakdos throws its hand away to win fast, and Simic passes +1/+1 counters around until everything is huge.',
     setting: 'Ravnica, as the last three guilds step forward: Azorius, Rakdos and Simic.',

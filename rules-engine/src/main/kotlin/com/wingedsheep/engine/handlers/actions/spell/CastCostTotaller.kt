@@ -121,7 +121,7 @@ internal class CastCostTotaller(
                     state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator, action.faceIndex
                 )
             ),
-            action.declaredCostTimes, action.declaredSecondCostTimes
+            action.declaredCostTimes, action.declaredSecondCostTimes, action.additionalCostPayment?.replicatePayments.orEmpty()
         )?.withXAs(action.xValue ?: 0)
         var minimumMana = 0
         val pricing = calc.withDeclaredMana(declaredMana) { minimumMana = it }

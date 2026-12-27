@@ -131,10 +131,10 @@ class PlayLandHandler(
         // above deliberately ignores filtered locks, so the named card is asked about here — the
         // mirror of PlayLandEnumerator's per-candidate check.
         if (LandDropUtils.playerCantPlayLands(
-                state, action.playerId, cardRegistry, conditionEvaluator, landCardId = action.cardId
+                state, action.playerId, cardRegistry, conditionEvaluator, action.cardId, action.asBackFace
             )
         ) {
-            return "You can't play ${cardComponent.name}"
+            return "You can't play ${playedFace?.name ?: cardComponent.name}"
         }
 
         // Check card is in hand, on top of library with PlayFromTopOfLibrary, in exile with MayPlayPermission,

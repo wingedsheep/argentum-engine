@@ -99,7 +99,7 @@ class MimeoplasmReveredOneScenarioTest : FunSpec({
         d.state.getEntity(mimeoplasm)!!.get<CardComponent>()!!.name shouldBe "Grizzly Bears"
         d.state.projectedState.getPower(mimeoplasm) shouldBe 3
         d.state.projectedState.getToughness(mimeoplasm) shouldBe 3
-        d.state.grantedActivatedAbilities.count { it.entityId == mimeoplasm && it.ability.id == ability.id } shouldBe 1
+        d.state.getEntity(mimeoplasm)!!.get<CardComponent>()!!.copyActivatedAbilities.single().id shouldBe ability.id
 
         val illegal = d.submit(ActivateAbility(
             playerId = player,

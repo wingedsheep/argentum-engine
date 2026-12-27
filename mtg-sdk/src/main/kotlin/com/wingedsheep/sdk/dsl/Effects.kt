@@ -1374,10 +1374,11 @@ object Effects {
         MoveToZoneEffect(target, Zone.EXILE, linkToSource = true)
 
     /** Append current battlefield identities from [from] to this source visit's named history. */
-    fun RecordSourceObjects(from: String, key: String): Effect =
-        com.wingedsheep.sdk.scripting.effects.RecordSourceObjectsEffect(from, key)
+    fun RecordSourceObjects(from: String, key: String, on: EffectTarget.SingleEntity? = null): Effect =
+        com.wingedsheep.sdk.scripting.effects.RecordSourceObjectsEffect(from, key, on)
 
-    fun RecordSourceObjects(from: CollectionSlot, key: String): Effect = RecordSourceObjects(from.key, key)
+    fun RecordSourceObjects(from: CollectionSlot, key: String, on: EffectTarget.SingleEntity? = null): Effect =
+        RecordSourceObjects(from.key, key, on)
 
     /**
      * Record the card selected into the pipeline collection [from] as the source's "last chosen
@@ -6495,9 +6496,10 @@ object Effects {
     fun ChangeTriggeringObjectTargets(
         chooser: com.wingedsheep.sdk.scripting.effects.RetargetChooser =
             com.wingedsheep.sdk.scripting.effects.RetargetChooser.Controller,
-        spell: EffectTarget = EffectTarget.TriggeringEntity
+        spell: EffectTarget = EffectTarget.TriggeringEntity,
+        allOrNone: Boolean = false
     ): Effect =
-        com.wingedsheep.sdk.scripting.effects.ChangeTriggeringObjectTargetsEffect(chooser, spell)
+        com.wingedsheep.sdk.scripting.effects.ChangeTriggeringObjectTargetsEffect(chooser, spell, allOrNone)
 
     /**
      * The owner of the single card in [chooserOwnerOf] may change the targets of [spell]
@@ -6600,7 +6602,8 @@ object Effects {
      * ability could target" (Agrus Kos, Eternal Soldier — `target = TargetingSource`), and "that
      * player copies that spell for each other creature they control that the spell could target"
      * (Mirrorwing Dragon — `copier = Player.TriggeringPlayer`). [copier] controls the copies and is
-     * the player [candidates] is read relative to.
+     * the player [candidates] is read relative to. [targetingPlayer] can give the original spell's
+     * controller the targeting check even though someone else controls every copy.
      *
      * Contrast [CopyTargetSpell] with `copies`, which is the 707.10c "you may choose new targets"
      * shape and pauses for a decision per copy.
@@ -6611,6 +6614,7 @@ object Effects {
         copier: Player = Player.You,
         includePlayers: Boolean = false,
         among: CollectionSlot? = null,
+        targetingPlayer: Player? = null,
     ): Effect =
         com.wingedsheep.sdk.scripting.effects.CopyForOtherPossibleTargetsEffect(
             target = target,
@@ -6618,6 +6622,7 @@ object Effects {
             copier = copier,
             includePlayers = includePlayers,
             collection = among?.key,
+            targetingPlayer = targetingPlayer,
         )
 
     /**
@@ -7325,6 +7330,13 @@ object Effects {
         spellFilter: GameObjectFilter = GameObjectFilter.Any,
         moreAllowed: Int = 0
     ): Effect = CantCastSpellsEffect(target, duration, spellFilter, moreAllowed)
+
+    /** Prohibit casting matching spells and playing matching lands from any zone. */
+    fun CantPlayCards(
+        target: EffectTarget,
+        duration: Duration = Duration.EndOfTurn,
+        filter: GameObjectFilter = GameObjectFilter.Any
+    ): Effect = CantCastSpellsEffect(target, duration, filter, includesLandPlays = true)
 
     /**
      * Target player(s) can't search libraries for the duration (default: this turn). Pass

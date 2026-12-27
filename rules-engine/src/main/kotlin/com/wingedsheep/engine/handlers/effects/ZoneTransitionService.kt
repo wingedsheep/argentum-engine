@@ -128,7 +128,7 @@ data class ZoneEntryOptions(
      * Each one's `onlyIf` is read off the entrant's prospective characteristics.
      */
     val entryCounters: List<SuppliedEntryCounter> = emptyList(),
-    /** Original board for one simultaneous entry event; excludes other entrants' global replacements. */
+    /** Original battlefield for one simultaneous event, before any entries or departures. */
     val entryCounterReplacementState: GameState? = null,
     /** Opaque game-local token shared only by cards entering in this instruction. */
     val simultaneousEntryGroup: String? = null,
@@ -2059,9 +2059,8 @@ class ZoneTransitionService(
         val (entryGroup, stateForMoves) = if (destinationZone == Zone.BATTLEFIELD && entityIds.size > 1) {
             state.newRoutingId()
         } else null to state
-        // One simultaneous entry event: every entrant's replacements are read off the board as it
-        // stood before any of them arrived.
-        val entryBoard = if (entryGroup != null) options.entryCounterReplacementState ?: stateForMoves else null
+        // One event: a departing source still applies and an arriving one does not yet apply.
+        val originalBoard = if (entityIds.size > 1) stateForMoves else null
         var currentState = stateForMoves
         val allEvents = mutableListOf<EngineGameEvent>()
         val transitions = mutableListOf<ZoneTransitionOutcome>()
@@ -2084,7 +2083,7 @@ class ZoneTransitionService(
                 perCardOptions.copy(
                     lookBackGrants = perCardOptions.lookBackGrants ?: lookBack[entityId] ?: LookBackGrants(),
                     simultaneousEntryGroup = perCardOptions.simultaneousEntryGroup ?: entryGroup,
-                    entryCounterReplacementState = perCardOptions.entryCounterReplacementState ?: entryBoard
+                    entryCounterReplacementState = perCardOptions.entryCounterReplacementState ?: originalBoard
                 )
             )
             currentState = result.state

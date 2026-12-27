@@ -48,6 +48,7 @@ import com.wingedsheep.engine.core.PassPriority
 import com.wingedsheep.engine.core.PlayLand
 import com.wingedsheep.engine.core.SaddleMount
 import com.wingedsheep.engine.core.SuspendCardFromHand
+import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.toEntityId
 import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
 import com.wingedsheep.engine.state.components.battlefield.SuspendedComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
@@ -2775,7 +2776,7 @@ class Strategist(
         }
         if (profitableGroup != null && !budget.expired()) {
             fun score(targets: List<com.wingedsheep.engine.state.components.stack.ChosenTarget>): Double {
-                val result = simulator.simulate(state, TargetSelection.applyTargets(baseAction, targets))
+                val result = simulator.simulate(state, aimed(state, action, baseAction, targets))
                 return if (result is SimulationResult.Terminal) {
                     evaluator.evaluate(result.state, result.state.projectedState, playerId)
                 } else Double.NEGATIVE_INFINITY
@@ -2806,9 +2807,26 @@ class Strategist(
                 additions++
             }
         }
-        return withSumGatedExilePayment(
-            state, action, TargetSelection.applyTargets(baseAction, chosenTargets)
-        )
+        return withSumGatedExilePayment(state, action, aimed(state, action, baseAction, chosenTargets))
+    }
+
+    /**
+     * [baseAction] at [targets]. An ability whose damage total its own text fixes has to announce how
+     * several targets share it (Lukka, Bound to Ruin; Living Inferno).
+     */
+    private fun aimed(
+        state: GameState,
+        action: LegalAction,
+        baseAction: GameAction,
+        targets: List<com.wingedsheep.engine.state.components.stack.ChosenTarget>,
+    ): GameAction {
+        val aimed = TargetSelection.applyTargets(baseAction, targets)
+        if (aimed !is ActivateAbility || targets.size < 2 || !action.requiresDamageDistribution ||
+            action.distributionUnit != null || action.totalDamageByX != null) return aimed
+        val total = action.totalDamageToDistribute ?: return aimed
+        return aimed.copy(damageDistribution = DamageDivision.split(
+            state, targets.map { it.toEntityId() }, aimed.sourceId, total, action.minDamagePerTarget ?: 1
+        ))
     }
 
     /**

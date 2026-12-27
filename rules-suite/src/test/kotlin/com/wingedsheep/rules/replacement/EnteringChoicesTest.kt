@@ -280,6 +280,16 @@ class EnteringChoicesTest : RulesTest({
         }
         others("others with counters for an amount", EntersWithDynamicCounters(count = DynamicAmounts.fixed(1), otherOnly = true, appliesTo = yours)) { it.counters() == 1 }
         others("others with an added type", EntersAs(characteristics = EntersWithCharacteristics.adding(Subtype("Mutant")), otherOnly = true, appliesTo = yours)) { "Mutant" in it.subtypes }
+        rule("614.12", "with counters for what was already there, not for what enters alongside it") {
+            val counting = creature(1, 1) {
+                replacementEffect(EntersWithDynamicCounters(count = DynamicAmounts.battlefield(Player.You, Filter.Creature).count()))
+            }
+            you.controls(bear)
+            val entering = listOf(bear, counting, bear).map { you.hasInGraveyard(it) }
+            you.does(Effects.Pipeline { move(gather(Zone.GRAVEYARD), CardDestination.ToZone(Zone.BATTLEFIELD, Player.You)) })
+            entering.map { it.zone } shouldBe List(3) { Zone.BATTLEFIELD }
+            entering[1].counters() shouldBe 1
+        }
         rule("614.12", "only itself with a keyword, if kicked") {
             val titan = creature(2, 2) {
                 keywordAbility(KeywordAbility.kicker("{2}"))
