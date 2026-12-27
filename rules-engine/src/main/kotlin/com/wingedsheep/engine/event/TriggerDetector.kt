@@ -4553,7 +4553,8 @@ class TriggerDetector(
         slots: MutableMap<List<Any?>, Int>,
         damageInstruction: Int
     ): List<PendingTrigger> {
-        if (detected.isEmpty() || (event !is DamageDealtEvent && event !is CountersAddedEvent && event !is PhasedOutEvent)) return detected
+        if (detected.isEmpty() || (event !is DamageDealtEvent && event !is CountersAddedEvent &&
+                event !is PhasedOutEvent && event !is ZoneChangeEvent)) return detected
         val kept = mutableListOf<PendingTrigger>()
         val instancesSeen = mutableMapOf<List<Any?>, Int>()
         for (pending in detected) {
@@ -4571,7 +4572,7 @@ class TriggerDetector(
                 kept.add(pending)
                 continue
             }
-            if (event is PhasedOutEvent) continue
+            if (event is PhasedOutEvent || event is ZoneChangeEvent) continue
             val first = triggers[slot]
             val ctx = first.triggerContext
             triggers[slot] = first.copy(triggerContext = if (event is DamageDealtEvent) ctx.copy(
@@ -4591,6 +4592,8 @@ class TriggerDetector(
     private fun simultaneousFoldKey(pending: PendingTrigger, event: EngineGameEvent, damageInstruction: Int): List<Any?>? {
         val trigger = pending.ability.trigger
         return when {
+            event is ZoneChangeEvent && trigger is EventPattern.ZoneChangeEvent && trigger.batch ->
+                listOf(pending.sourceId, pending.ability.id, pending.granterId, event.toZone, event.ownerId)
             event is PhasedOutEvent && trigger == EventPattern.PhasesOutEvent &&
                 pending.ability.binding != TriggerBinding.SELF ->
                 listOf(pending.sourceId, pending.ability.id, pending.granterId, "phase-out")

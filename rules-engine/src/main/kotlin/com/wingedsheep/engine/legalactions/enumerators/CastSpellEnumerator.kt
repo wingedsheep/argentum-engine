@@ -310,7 +310,9 @@ class CastSpellEnumerator(
 
             // Check additional cost payability — each cost kind contributes its candidates to one
             // combined offer and says whether it can be paid.
-            val additionalCosts = cardDef.script.additionalCosts + ManaSymbolCosts.spell(state, cardDef.manaCost)
+            val additionalCosts = SpellCosts.resolveCounts(
+                cardDef.script.additionalCosts, state, playerId, context.predicateEvaluator
+            ) + ManaSymbolCosts.spell(state, cardDef.manaCost)
             val offer = SpellCostOffer()
             val costEnv = SpellCostEnumeration(context, cardId)
             if (!SpellCosts.enumerateAll(costEnv, additionalCosts, offer)) continue

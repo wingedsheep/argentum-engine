@@ -994,6 +994,12 @@ class BatchTriggerSubject internal constructor(
         return spec(CardsPutIntoGraveyardEvent(filter = filter, player = Player.Any))
     }
 
+    /** Reordering cards within a library is not putting cards into it. */
+    fun putIntoLibrary(): TriggerSpec {
+        noOther("putIntoLibrary")
+        return spec(ZoneChangeEvent(filter = filter.nontoken(), to = Zone.LIBRARY, excludeFrom = Zone.LIBRARY, batch = true))
+    }
+
     /**
      * "leave your graveyard" — however they leave. Pair with `triggerRestriction =
      * Conditions.IsYourTurn` for "during your turn".

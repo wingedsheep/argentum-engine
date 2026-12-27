@@ -40,6 +40,27 @@ class SpellCostsTest : RulesTest({
         .singleOrNull { (it.action as? CastSpell)?.cardId == card.id }
 
     section("Additional costs") {
+        for (count in 0..3) {
+            rule("601.2f", "sacrifice half of $count lands rounded up, before paying mana") {
+                val lands = List(count) { you.controls(land()) }
+                you.controls(creature(1, 1))
+                opponent.controls(land())
+                val spell = you.holds(costing(Costs.additional.SacrificeHalfRoundedUp(Filter.Land)))
+                val required = (count + 1) / 2
+                fun pay(n: Int) = costs(sacrificing = lands.take(n))
+                if (required > 0) illegal {
+                    you.casts(spell, with = { copy(additionalCostPayment = pay(required - 1)) })
+                }
+                if (required < count) illegal {
+                    you.casts(spell, with = { copy(additionalCostPayment = pay(required + 1)) })
+                }
+                if (count == 0) you.resolves(spell)
+                else you.resolves(spell, with = { copy(additionalCostPayment = pay(required)) })
+                lands.count { it.inGraveyard } shouldBe required
+                you.life shouldBe 21
+            }
+        }
+
         rule("601.2h", "an alternative cost requiring a land and another card offers both discards only with two cards") {
             val spell = you.holds(instant("{7}", text = {
                 selfAlternativeCost = SelfAlternativeCost(

@@ -202,12 +202,15 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
         val filter: GameObjectFilter = GameObjectFilter.Any,
         val count: Int = 1,
         val excludeSelf: Boolean = false,
-        val distinctNames: Boolean = false
+        val distinctNames: Boolean = false,
+        /** For spell costs only. Fixed before the caster selects payments (CR 601.2f). */
+        val halfRoundedUp: Boolean = false,
     ) : CostAtom {
         override val selectionCount: Int get() = count
         override val description: String get() = buildString {
             append("sacrifice ")
-            if (excludeSelf && count == 1) append("another ${filter.description}")
+            if (halfRoundedUp) append("half the ${filter.description}s you control, rounded up")
+            else if (excludeSelf && count == 1) append("another ${filter.description}")
             else append(quantify(count, filter.description))
             if (distinctNames) append(" with different names")
         }

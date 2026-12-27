@@ -212,6 +212,8 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         val recordedAs: String? = null,
         /** A zone to omit from an otherwise unrestricted origin, e.g. non-battlefield cards. */
         val excludeFrom: Zone? = null,
+        /** One trigger for cards entering the same destination in a simultaneous instruction. */
+        val batch: Boolean = false,
     ) : EventPattern {
         override val description: String = buildString {
             append(describeObjectForEvent(filter))

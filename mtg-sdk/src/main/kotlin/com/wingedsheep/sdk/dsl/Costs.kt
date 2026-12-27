@@ -837,6 +837,10 @@ object Costs {
         fun SacrificePermanent(filter: GameObjectFilter = GameObjectFilter.Any, count: Int = 1): AdditionalCost =
             AdditionalCost.Atom(CostAtom.Sacrifice(filter, count))
 
+        /** Count all matching permanents, including those a restriction prevents sacrificing. */
+        fun SacrificeHalfRoundedUp(filter: GameObjectFilter): AdditionalCost =
+            AdditionalCost.Atom(CostAtom.Sacrifice(filter, halfRoundedUp = true))
+
         /**
          * Sacrifice **every** permanent you control matching [filter] (Soulblast). Nothing is
          * chosen and controlling none pays it for free; the sacrificed permanents' last-known

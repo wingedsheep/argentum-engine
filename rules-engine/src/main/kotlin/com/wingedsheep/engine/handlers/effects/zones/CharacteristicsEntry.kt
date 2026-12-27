@@ -34,6 +34,10 @@ object CharacteristicsEntry {
         val context = EffectContext(sourceId = entityId, controllerId = controllerId)
         val target = setOf(entityId)
         val modifications = buildList {
+            characteristics.name?.let { add(Triple(Layer.TEXT, null, SerializableModification.SetName(it))) }
+            characteristics.cardTypes?.let { types ->
+                add(Triple(Layer.TYPE, null, SerializableModification.SetCardTypes(types.mapTo(linkedSetOf()) { it.name })))
+            }
             characteristics.addedCardTypes.forEach {
                 add(Triple(Layer.TYPE, null, SerializableModification.AddType(it.name)))
             }

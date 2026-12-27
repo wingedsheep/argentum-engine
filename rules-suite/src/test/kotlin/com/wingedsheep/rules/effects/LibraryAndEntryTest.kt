@@ -1,0 +1,103 @@
+package com.wingedsheep.rules.effects
+
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.CardType
+import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.TimingRule
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.CardOrder
+import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.predicates.CardPredicate
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import io.kotest.matchers.shouldBe
+
+class LibraryAndEntryTest : RulesTest({
+    section("Library destinations") {
+        val observer = enchantment {
+            triggeredAbility {
+                trigger = Triggers.oneOrMore(GameObjectFilter.Any).putIntoLibrary()
+                effect = Effects.GainLife(1)
+            }
+        }
+        rule("603.2c", "a simultaneous move of two cards triggers each observer just once") {
+            repeat(2) { you.controls(observer) }
+            val creatures = List(2) { you.controls(creature(1, 1)) }
+            you.resolves(instant {
+                effect = Effects.Pipeline {
+                    val cards = gather(CardSource.BattlefieldMatching(GameObjectFilter.Creature))
+                    toLibraryBottom(cards, order = CardOrder.Random)
+                }
+            })
+            creatures.all { it in you.library } shouldBe true
+            you.life shouldBe 22
+        }
+        rule("603.2c", "reordering the top card within the library does not trigger") {
+            you.controls(observer)
+            you.resolves(instant {
+                effect = Effects.Pipeline { toLibraryBottom(gather(CardSource.TopOfLibrary(1))) }
+            })
+            you.life shouldBe 20
+        }
+    }
+
+    section("Returning with different characteristics") {
+        rule("205.1a", "a returning land enters tapped with its new name and no creature type") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.a(GameObjectFilter.Land).enters()
+                    effect = Effects.GainLife(1)
+                }
+            })
+            val card = you.controls(creature(3, 2, type = "Legendary Creature — Human") {
+                triggeredAbility {
+                    trigger = Triggers.self.matching(GameObjectFilter.Creature.withCardPredicate(CardPredicate.IsNonland)).dies()
+                    effect = Effects.PutOntoBattlefieldFromGraveyard(
+                        EffectTarget.Self, tapped = true, underYourControl = true,
+                        entersWith = EntersWithCharacteristics(cardTypes = setOf(CardType.LAND), name = "Moon")
+                    ) then Effects.GrantActivatedAbility(
+                        grantedActivatedAbility {
+                            cost = Costs.Tap
+                            effect = Effects.AddColorlessMana(1)
+                            manaAbility = true
+                            timing = TimingRule.ManaAbility
+                        },
+                        EffectTarget.Self, Duration.Permanent
+                    )
+                }
+            })
+            you.resolves(instant { effect = Effects.Destroy(target(TargetFilter.Creature)) }, card)
+            card.name shouldBe "Moon"
+            card.isTapped shouldBe true
+            card.isCreature shouldBe false
+            ("LAND" in card.types) shouldBe true
+            ("Human" in card.subtypes) shouldBe false
+            you.life shouldBe 21
+            advanceToNextTurn()
+            advanceToNextTurn()
+            you.activates(card)
+            card.isTapped shouldBe true
+            you.floatingMana shouldBe 1
+            you.resolves(instant { effect = Effects.Destroy(target(TargetFilter.Land)) }, card)
+            card.inGraveyard shouldBe true
+        }
+    }
+
+    section("Multiple counterspell targets") {
+        rule("608.2b", "counter each spell in the first group and untap the second group") {
+            val body = you.controls(creature(1, 1), tapped = true)
+            val first = you.casts(instant { effect = Effects.GainLife(1) })
+            val second = you.casts(instant { effect = Effects.GainLife(2) })
+            you.resolves(instant {
+                val spells = targets(TargetFilter.SpellOrAbilityOnStack, count = 2)
+                val others = targets(TargetFilter.CreatureOrArtifact, count = 1)
+                effect = Effects.ForEachTargetOf(spells, Effects.CounterSpellOrAbility()) then
+                    Effects.ForEachTargetOf(others, Effects.Untap(EffectTarget.IterationEntity))
+            }, first, second, body)
+            you.life shouldBe 20
+            body.isTapped shouldBe false
+        }
+    }
+})
