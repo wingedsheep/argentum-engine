@@ -2,24 +2,25 @@ package com.wingedsheep.engine.mechanics.mana
 
 import com.wingedsheep.engine.event.GrantedStaticAbility
 import com.wingedsheep.engine.state.ObjectRef
-import com.wingedsheep.engine.state.components.identity.withTextChangesOf
-import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
+import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.PredicateContext
+import com.wingedsheep.engine.mechanics.FlashTypeGrants
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
+import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.state.ZoneKey
-import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ChoiceSlot
+import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantKeywordToOwnSpells
 import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.references.Player
 import kotlinx.serialization.Serializable
 
@@ -52,9 +53,8 @@ class GrantedKeywordResolver(
      * controlled by [playerId] has a [GrantKeywordToOwnSpells] static ability whose
      * `spellFilter` matches [cardDef].
      *
-     * [spellId] is the card being cast (or the spell on the stack). It is only needed to honour a
-     * zone-scoped grant ([GrantKeywordToOwnSpells.fromZone] — "spells you cast from exile have
-     * convoke"); without it such a grant fails closed.
+     * [spellId] is the card being cast (or the spell on the stack): what a grant's filter and zone are
+     * judged against. Without it only a grant for every spell, from any zone, applies.
      */
     fun hasKeyword(
         state: GameState,
@@ -143,15 +143,10 @@ class GrantedKeywordResolver(
             .filterIsInstance<KeywordAbility.Casualty>()
             .firstOrNull()
         if (printed != null) return printed
-        val grantSource = findGrant(state, playerId, cardDef, Keyword.CASUALTY, spellId) ?: return null
-        val spellZone by lazy(LazyThreadSafetyMode.NONE) { castZone(state, spellId) }
-        val sourceDef = state.getEntity(grantSource)?.get<CardComponent>()
-            ?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: return null
-        return sourceDef.script.staticAbilities.withTextChangesOf(state, grantSource)
-            .filterIsInstance<GrantKeywordToOwnSpells>()
-            .firstOrNull { it.keyword == Keyword.CASUALTY && grantApplies(it, state, playerId, spellId, cardDef, state.projectedState.spellColors(playerId, cardDef.colors, spellId)) { spellZone } }
-            ?.keywordParameter
-            ?.let { KeywordAbility.Casualty(it) }
+        forEachGrant(state, playerId, cardDef, Keyword.CASUALTY, spellId) { _, grant, _, _ ->
+            grant?.keywordParameter?.let { return KeywordAbility.Casualty(it) }
+        }
+        return null
     }
 
     /**
@@ -212,43 +207,30 @@ class GrantedKeywordResolver(
         includePending: Boolean = true,
         accept: (EntityId, GrantKeywordToOwnSpells?, Int, GrantedStaticAbility?) -> Unit,
     ) {
-        val colors = state.projectedState.spellColors(playerId, cardDef.colors, spellId)
+        val spell = ProposedSpell(state, playerId, cardDef, spellId)
         if (includePending) for (rider in state.pendingNextSpellKeywords) {
-            if (riderApplies(rider, playerId, cardDef, keyword, colors)) accept(rider.sourceId, null, 0, null)
+            if (rider.controllerId == playerId && (keyword == null || rider.keyword == keyword) &&
+                spell.matches(rider.spellFilter, rider.sourceId, playerId)
+            ) accept(rider.sourceId, null, 0, null)
         }
-        val spellZone by lazy(LazyThreadSafetyMode.NONE) { castZone(state, spellId) }
         for (grant in state.projectedState.liveStaticGrants) {
             val ability = grant.ability as? GrantKeywordToOwnSpells ?: continue
-            if (affectsCaster(ability, state, grant.entityId, playerId) && (keyword == null || ability.keyword == keyword) &&
-                grantApplies(ability, state, playerId, spellId, cardDef, colors) { spellZone }
-            ) {
-                accept(grant.entityId, ability, 0, grant)
-            }
+            if (keyword != null && ability.keyword != keyword) continue
+            if (applies(ability, grant.entityId, grant.entityId, spell)) accept(grant.entityId, ability, 0, grant)
         }
         for (permanentId in state.abilitySources()) {
             val controllerId = state.projectedState.getController(permanentId)
                 ?: state.getEntity(permanentId)?.get<ControllerComponent>()?.playerId ?: continue
-            val sourceDef = state.functioningCardDefinition(permanentId, cardRegistry) ?: continue
-            for ((index, ability) in sourceDef.script.staticAbilities.withTextChangesOf(state, permanentId).withIndex()) {
-                if (ability is GrantKeywordToOwnSpells &&
-                    affectsCaster(ability, state, controllerId, playerId) &&
-                    (keyword == null || ability.keyword == keyword) &&
-                    grantApplies(ability, state, playerId, spellId, cardDef, colors) { spellZone }
-                ) {
-                    accept(permanentId, ability, index, null)
-                }
+            for ((index, static) in state.functioningPrintedStatics(permanentId, cardRegistry).withIndex()) {
+                val gate = static as? ConditionalStaticAbility
+                val ability = (gate?.ability ?: static) as? GrantKeywordToOwnSpells ?: continue
+                if (keyword != null && ability.keyword != keyword) continue
+                if (gate != null && !predicateEvaluator.conditions.evaluate(
+                        state, gate.condition, EffectContext(sourceId = permanentId, controllerId = controllerId))) continue
+                if (applies(ability, permanentId, controllerId, spell)) accept(permanentId, ability, index, null)
             }
         }
     }
-
-    private fun riderApplies(
-        rider: com.wingedsheep.engine.state.PendingNextSpellKeyword,
-        playerId: EntityId,
-        cardDef: CardDefinition,
-        keyword: Keyword?,
-        colors: Set<Color>
-    ): Boolean = rider.controllerId == playerId && (keyword == null || rider.keyword == keyword) &&
-        matchesSpellFilter(rider.spellFilter, cardDef, colors)
 
     private fun affectsCaster(
         grant: GrantKeywordToOwnSpells, state: GameState, controllerId: EntityId, casterId: EntityId,
@@ -263,87 +245,50 @@ class GrantedKeywordResolver(
         (grant.fromZone == null || zone == grant.fromZone) &&
             (grant.fromZoneOtherThan == null || (zone != null && zone != grant.fromZoneOtherThan))
 
-    private inline fun grantApplies(
-        grant: GrantKeywordToOwnSpells,
-        state: GameState,
-        playerId: EntityId,
-        spellId: EntityId?,
-        cardDef: CardDefinition,
-        colors: Set<Color>,
-        castZone: () -> Zone?,
+    /** Whether [grant], held by [sourceId] for [controllerId], gives its keyword to [spell]. */
+    private fun applies(
+        grant: GrantKeywordToOwnSpells, sourceId: EntityId, controllerId: EntityId, spell: ProposedSpell,
     ): Boolean {
-        if ((grant.fromZone != null || grant.fromZoneOtherThan != null) && !coversZone(grant, castZone())) return false
-        if (!grant.firstEachTurn) return matchesSpellFilter(grant.spellFilter, cardDef, colors)
+        val state = spell.state
+        if (!affectsCaster(grant, state, controllerId, spell.casterId)) return false
+        if ((grant.fromZone != null || grant.fromZoneOtherThan != null) && !coversZone(grant, spell.zone)) return false
+        if (!grant.firstEachTurn) return spell.matches(grant.spellFilter, sourceId, controllerId)
 
         // Cast-trigger detection runs after the new record is appended. Judge the current
         // and prior spells alike, including the value of X chosen for this cast (CR 202.3e).
         // At proposal time every record is prior, even earlier casts of this same card.
-        val casts = state.spellsCastThisTurnByPlayer[playerId].orEmpty()
-        val current = casts.lastOrNull()?.takeIf {
-            spellId != null && it.sourceEntityId == spellId && state.getEntity(spellId)?.has<SpellOnStackComponent>() == true
-        }
+        val casts = state.spellsCastThisTurnByPlayer[spell.casterId].orEmpty()
+        val current = casts.lastOrNull()?.takeIf { spell.id != null && it.sourceEntityId == spell.id && spell.isOnStack }
         if (current != null) {
             if (!predicateEvaluator.matchesFilter(current, grant.spellFilter, state = state)) return false
-        } else if (!matchesSpellFilter(grant.spellFilter, cardDef, colors)) return false
+        } else if (!spell.matches(grant.spellFilter, sourceId, controllerId)) return false
         return casts.none { cast ->
             cast !== current && coversZone(grant, cast.castFromZone) &&
                 predicateEvaluator.matchesFilter(cast, grant.spellFilter, state = state)
         }
     }
 
-    /**
-     * Match a spell's [cardDef] against a [GameObjectFilter] using the card's printed
-     * characteristics, except [colors]: the spell's actual ones (Mycosynth Lattice). Only a narrow set of predicates is supported because spells being cast
-     * don't yet have battlefield state — the caller knows the card, not an entity.
-     */
-    private fun matchesSpellFilter(filter: GameObjectFilter, cardDef: CardDefinition, colors: Set<Color>): Boolean {
-        // GameObjectFilter.Any / empty predicates match everything.
-        if (filter.cardPredicates.isEmpty() && filter.controllerPredicate == null) return true
-        return filter.cardPredicates.all { matchesPredicate(it, cardDef, colors) }
-    }
+    /** The card [id] as [casterId] casts it with the characteristics of [definition], the face being cast. */
+    private inner class ProposedSpell(
+        val state: GameState, val casterId: EntityId, private val definition: CardDefinition, val id: EntityId?,
+    ) {
+        val isOnStack get() = id != null && state.getEntity(id)?.has<SpellOnStackComponent>() == true
+        val zone by lazy(LazyThreadSafetyMode.NONE) { castZone(state, id) }
 
-    /**
-     * Evaluate a single [CardPredicate] against a [CardDefinition]. Recurses through the
-     * boolean combinators ([CardPredicate.And]/[Or]/[Not]) so combined-type filters such as
-     * [GameObjectFilter.InstantOrSorcery] (an `Or` of `IsInstant`/`IsSorcery`) resolve, which
-     * is what "instant and sorcery spells you cast have storm" needs.
-     */
-    private fun matchesPredicate(predicate: CardPredicate, cardDef: CardDefinition, colors: Set<Color>): Boolean =
-        when (predicate) {
-            is CardPredicate.And -> predicate.predicates.all { matchesPredicate(it, cardDef, colors) }
-            is CardPredicate.Or -> predicate.predicates.any { matchesPredicate(it, cardDef, colors) }
-            is CardPredicate.Not -> !matchesPredicate(predicate.predicate, cardDef, colors)
-            CardPredicate.IsCreature -> cardDef.typeLine.isCreature
-            CardPredicate.IsNoncreature -> !cardDef.typeLine.isCreature
-            CardPredicate.IsArtifact -> cardDef.typeLine.isArtifact
-            CardPredicate.IsEnchantment -> cardDef.typeLine.isEnchantment
-            CardPredicate.IsInstant -> cardDef.typeLine.isInstant
-            CardPredicate.IsSorcery -> cardDef.typeLine.isSorcery
-            CardPredicate.IsKindred -> cardDef.typeLine.isKindred
-            CardPredicate.IsLand -> cardDef.typeLine.isLand
-            CardPredicate.IsNonland -> !cardDef.typeLine.isLand
-            CardPredicate.IsLegendary -> cardDef.typeLine.isLegendary
-            CardPredicate.IsSnow -> cardDef.typeLine.isSnow
-            CardPredicate.IsNonlegendary -> !cardDef.typeLine.isLegendary
-            CardPredicate.IsPermanent -> cardDef.typeLine.isPermanent
-            CardPredicate.IsNonenchantment -> !cardDef.typeLine.isEnchantment
-            CardPredicate.IsNonartifact -> !cardDef.typeLine.isArtifact
-            CardPredicate.IsToken, CardPredicate.IsNontoken -> true
-            is CardPredicate.HasSubtype -> cardDef.characteristicTypeLine.subtypes.any { it == predicate.subtype }
-            is CardPredicate.HasAnyOfSubtypes -> cardDef.characteristicTypeLine.subtypes.any { predicate.subtypes.contains(it) }
-            is CardPredicate.HasColor -> colors.contains(predicate.color)
-            CardPredicate.IsColorless -> colors.isEmpty()
-            CardPredicate.IsMulticolored -> colors.size >= 2
-            CardPredicate.IsMonocolored -> colors.size == 1
-            is CardPredicate.HasExactlyColors -> colors.size == predicate.count
-            is CardPredicate.ManaValueAtLeast -> cardDef.cmc >= predicate.min
-            CardPredicate.IsDoubleFaced -> cardDef.isDoubleFaced
-            // Fail closed: an unhandled predicate cannot be evaluated against a
-            // CardDefinition alone, so we conservatively refuse to grant the keyword
-            // rather than silently match every spell. Add explicit handling here when
-            // a new spell-filter predicate is needed (e.g. ManaValue, NameEquals).
-            else -> false
+        /** A spell on the stack already is the face it was cast as, with its X; a card still elsewhere is judged as that face. */
+        private val judged by lazy(LazyThreadSafetyMode.NONE) {
+            val card = id?.let { state.getEntity(it)?.get<CardComponent>() }
+            if (card == null || isOnStack) state
+            else FlashTypeGrants.proposedFace(state, id, cardRegistry.getCard(card.cardDefinitionId), definition)
         }
+
+        /** Whether [filter], read by [sourceId] for [controllerId], covers this spell. Without a card only an open filter does. */
+        fun matches(filter: GameObjectFilter, sourceId: EntityId?, controllerId: EntityId): Boolean =
+            if (id == null) filter == GameObjectFilter.Any
+            else predicateEvaluator.matches(
+                judged, state.projectedState, id, filter, PredicateContext(controllerId = controllerId, sourceId = sourceId),
+            )
+    }
 
     companion object {
         /**
