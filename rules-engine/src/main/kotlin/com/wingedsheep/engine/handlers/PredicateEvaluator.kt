@@ -69,6 +69,7 @@ import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
+import com.wingedsheep.engine.state.components.stack.EntryControllerComponent
 import com.wingedsheep.engine.state.components.stack.chosenSubtype
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
@@ -2002,10 +2003,11 @@ class PredicateEvaluator(
                         ?: return false
                     return playerMatchesControlLeaf(state, projected, lastController, predicate, context)
                 }
-                // A spell cast from someone else's hand can retain its owner's base controller.
-                // Keep the caller's projection for permanents, including mid-layer evaluations.
-                val controllerId = TargetResolutionUtils.stackObjectController(state, entityId)
+                // Entry replacements see the player the spell will enter under. Before resolution
+                // the caster controls the spell, even when its owner still owns the card in hand.
+                val controllerId = container.get<EntryControllerComponent>()?.playerId
                     ?: projected.getController(entityId)
+                    ?: TargetResolutionUtils.stackObjectController(state, entityId)
                     ?: container.get<ControllerComponent>()?.playerId
                     // An object that has left the battlefield answers with the controller it had
                     // there (CR 608.2h) — "a source you control" for a creature sacrificed to pay
