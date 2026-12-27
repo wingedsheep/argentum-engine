@@ -8909,6 +8909,163 @@
     "hasNoManaCost": true
 }
 
+// Human—Time Lord Meta-Crisis
+{
+    "name": "Human—Time Lord Meta-Crisis",
+    "manaCost": "",
+    "typeLine": "Phenomenon",
+    "oracleText": "When you encounter Human—Time Lord Meta-Crisis, each player chooses one or two creatures they control. Each player creates a token that's a copy of the first creature they chose, except it isn't legendary. Then each player who chose a second creature puts a number of +1/+1 counters on the token they created equal to the power of the second creature they chose. (Then planeswalk away from this phenomenon.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Human—Time Lord Meta-Crisis:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "ENCOUNTER"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "BattlefieldMatching",
+                                            "group": {
+                                                "baseFilter": "creature ctrl:you"
+                                            }
+                                        },
+                                        "storeAs": "gathered1"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered1",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "selected2",
+                                        "prompt": "Choose a creature to copy"
+                                    },
+                                    {
+                                        "type": "FilterCollection",
+                                        "from": "gathered1",
+                                        "collectionFilter": {
+                                            "type": "ExcludeOtherCollection",
+                                            "otherCollectionName": "selected2"
+                                        },
+                                        "storeMatching": "matching3"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "matching3",
+                                        "selection": {
+                                            "type": "ChooseUpTo",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "selected4",
+                                        "prompt": "Choose another creature for counters"
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "selected2": "collected5",
+                                "selected4": "collected6"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst",
+                                "readsCollections": [
+                                    "gathered1",
+                                    "selected2",
+                                    "matching3",
+                                    "selected4",
+                                    "collected5",
+                                    "collected6"
+                                ]
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "FilterCollection",
+                                        "from": "collected5",
+                                        "filter": "creature ctrl:you",
+                                        "storeMatching": "matching8"
+                                    },
+                                    {
+                                        "type": "FilterCollection",
+                                        "from": "collected6",
+                                        "filter": "creature ctrl:you",
+                                        "storeMatching": "matching9"
+                                    },
+                                    {
+                                        "type": "ConditionalOnCollection",
+                                        "collection": "matching8",
+                                        "ifNotEmpty": {
+                                            "type": "Composite",
+                                            "effects": [
+                                                {
+                                                    "type": "CreateTokenCopyOfTarget",
+                                                    "target": {
+                                                        "type": "PipelineTarget",
+                                                        "collectionName": "matching8"
+                                                    },
+                                                    "removedSupertypes": [
+                                                        "LEGENDARY"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "ConditionalOnCollection",
+                                                    "collection": "matching9",
+                                                    "ifNotEmpty": {
+                                                        "type": "AddCountersToCollection",
+                                                        "collectionName": "createdTokens",
+                                                        "counterType": "PLUS_ONE_PLUS_ONE",
+                                                        "amount": {
+                                                            "type": "SumOfCollection",
+                                                            "collectionName": "matching9",
+                                                            "measure": "MeasurePower"
+                                                        }
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "585",
+        "artist": "Elizabeth Peiró",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/5/f5def75a-f511-42e8-a652-7de4abfbd968.jpg?1783914468"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Hunted by The Family
 {
     "name": "Hunted by The Family",
