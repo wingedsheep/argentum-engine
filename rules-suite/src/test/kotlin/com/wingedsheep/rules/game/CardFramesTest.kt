@@ -73,6 +73,17 @@ class CardFramesTest : RulesTest({
             you.does(silence) { Effects.Destroy(it) }
             (you.life to saga.inGraveyard) shouldBe (21 to true)
         }
+        rule("715.4", "stays until its last chapter has resolved, also when that chapter was given a target") {
+            val bears = List(2) { opponent.controls(creature(2, 2)) }
+            val saga = you.casts(permanent("Enchantment — Saga") {
+                sagaChapter(1) { val t = target(TargetFilter.Creature); effect = Effects.Destroy(t) }
+            })
+            resolveTop()
+            chooseTargets(bears.first())
+            (stackSize to saga.onBattlefield) shouldBe (1 to true)
+            resolveTop()
+            (bears.first().inGraveyard to saga.inGraveyard) shouldBe (true to true)
+        }
         rule("715.4", "is sacrificed while an ability of its own that isn't a chapter is on the stack") {
             val saga = you.casts(creature(2, 2, type = "Enchantment Creature — Saga Bear") {
                 sagaChapter(1) { effect = gainLife(1) }

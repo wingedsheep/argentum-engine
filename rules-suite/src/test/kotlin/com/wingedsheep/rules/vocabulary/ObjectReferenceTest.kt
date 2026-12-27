@@ -349,6 +349,24 @@ class ObjectReferenceTest : RulesTest({
             resolve()
             sword.zone shouldBe Zone.EXILE
         }
+        fact("the permanent that granted a triggered ability with targets") {
+            val bears = List(2) { you.controls(creature(1, 1)) }
+            val sword = you.controls(equipment {
+                staticAbility {
+                    ability = GrantTriggeredAbility(grantedTriggeredAbility {
+                        trigger = Triggers.self.attacks()
+                        val t = target(TargetFilter.Creature)
+                        effect = Effects.Tap(t) then Effects.Move(EffectTarget.GrantingSource, Zone.EXILE)
+                    }, Group.attachedCreature())
+                }
+            })
+            you.activates(sword, bears.first())
+            resolve()
+            attack(bears.first())
+            chooseTargets(bears.last())
+            resolve()
+            (bears.last().isTapped to sword.zone) shouldBe (true to Zone.EXILE)
+        }
         /** "Equipped creature gets +1/+0 for each blood counter on this Equipment and has '{0}: Put a blood counter on [this Equipment].'" */
         val bloodKnife = equipment {
             staticAbility {
