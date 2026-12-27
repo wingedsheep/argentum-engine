@@ -7958,6 +7958,92 @@
     ]
 }
 
+// When Will You Learn?
+{
+    "name": "When Will You Learn?",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, each opponent exiles the top card of their library. You may cast any number of spells from among cards exiled this way without paying their mana costs.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "When Will You Learn?:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent"
+                            },
+                            "body": {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeAs": "gathered1"
+                            },
+                            "collectCollections": {
+                                "gathered1": "collected2"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected2",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            }
+                        },
+                        {
+                            "type": "CastAnyNumberFromCollectionWithoutPayingCost",
+                            "from": "collected2"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "358",
+        "artist": "Jana Heidersdorf",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/0/7035e079-df40-4cbc-ad89-837a1c99320c.jpg?1783909531",
+        "rulings": [
+            {
+                "date": "2017-06-13",
+                "text": "If the card has {X} in its mana cost, you must choose 0 as the value of X when casting it without paying its mana cost."
+            },
+            {
+                "date": "2017-06-13",
+                "text": "If you cast a card \"without paying its mana cost,\" you can't choose to cast it for any alternative costs, such as emerge costs. You can, however, pay additional costs. If the card has any mandatory additional costs, such as that of Tormenting Voice, you must pay those to cast the card."
+            },
+            {
+                "date": "2017-06-13",
+                "text": "Now you have learned."
+            },
+            {
+                "date": "2017-06-13",
+                "text": "You must cast any of the exiled cards you wish to cast for free while this scheme's ability is resolving. You can't wait until later in the turn. Any cards not cast this way remain exiled for the rest of the game. The spells will be added to the stack in the order that you cast them. "
+            },
+            {
+                "date": "2017-06-13",
+                "text": "If the owner of one of the exiled cards leaves the game, that card leaves the game as well."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Winter, Cynical Opportunist
 {
     "name": "Winter, Cynical Opportunist",
