@@ -18411,6 +18411,89 @@
     "hasNoManaCost": true
 }
 
+// The Drum, Mining Facility
+{
+    "name": "The Drum, Mining Facility",
+    "manaCost": "",
+    "typeLine": "Plane — Earth",
+    "oracleText": "Whenever you roll the planar die, creatures you control get +1/+1 and gain haste until end of turn.\nWhenever chaos ensues, end the turn. (Exile all spells and abilities from the stack. The player whose turn it is discards down to their maximum hand size. Damage wears off, and \"this turn\" and \"until end of turn\" effects end.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Drum, Mining Facility:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "ROLL"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ModifyStats",
+                                "powerModifier": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "toughnessModifier": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": "IterationEntity"
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "HASTE",
+                                "target": "IterationEntity"
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "id": "The Drum, Mining Facility:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": "EndTurnOrPhase"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "581",
+        "artist": "Piotr Dura",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/f/9fdb7dca-017a-49a7-b8de-4a8ccf7ac679.jpg?1783914468",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "Any \"at the beginning of the next end step\" triggered abilities won't get the chance to trigger that turn because the end step is skipped. Those abilities will trigger at the beginning of the end step of the next turn."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Ending the turn this way means the following things happen in order: 1) All spells and abilities on the stack are exiled. This includes spells and abilities that can't be countered. 2) If there are any attacking and blocking creatures, they're removed from combat. 3) State-based actions are checked. No player gets priority, and no triggered abilities are put onto the stack. 4) The current phase and/or step ends. The game skips straight to the cleanup step. 5) The cleanup step happens in its entirety."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Though other spells and abilities that are exiled won't get a chance to resolve, they don't count as being countered."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If any triggered abilities do trigger during this process, they're put onto the stack during the cleanup step. If this happens, players will have a chance to cast spells and activate abilities, then there will be another cleanup step before the turn is over."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // The Eighth Doctor
 {
     "name": "The Eighth Doctor",
