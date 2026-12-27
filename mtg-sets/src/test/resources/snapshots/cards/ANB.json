@@ -367,3 +367,42 @@
         "BLACK"
     ]
 }
+
+// Tin Street Cadet
+{
+    "name": "Tin Street Cadet",
+    "manaCost": "{R}",
+    "typeLine": "Creature — Goblin",
+    "oracleText": "Whenever this creature becomes blocked, create a 1/1 red Goblin creature token.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Tin Street Cadet:1",
+                "trigger": "BecomesBlockedEvent",
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "RED"
+                    ],
+                    "creatureTypes": [
+                        "Goblin"
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "87",
+        "artist": "Jarel Threat",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/6/26307e83-66ae-4def-9532-dd874fd39efc.jpg?1783929798"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
