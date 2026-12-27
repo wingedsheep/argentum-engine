@@ -2416,6 +2416,30 @@
     ]
 }
 
+// Deer-Dog
+{
+    "name": "Deer-Dog",
+    "manaCost": "{1}{R}",
+    "typeLine": "Creature — Elk Dog",
+    "oracleText": "First strike (This creature deals combat damage before creatures without first strike.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "keywords": [
+        "FIRST_STRIKE"
+    ],
+    "metadata": {
+        "collectorNumber": "114",
+        "artist": "Ionomycin",
+        "flavorText": "A predator once abundant in the dunes of ages past, now most commonly found as pets napping in the shady areas of the Misty Palms Oasis.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/4/54ec5233-6b27-4655-b68c-4c1aaf64d89b.jpg?1783904823"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Earthbending Student
 {
     "name": "Earthbending Student",
