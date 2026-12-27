@@ -12036,6 +12036,126 @@
     ]
 }
 
+// Mondassian Colony Ship
+{
+    "name": "Mondassian Colony Ship",
+    "manaCost": "",
+    "typeLine": "Plane — Spacecraft",
+    "oracleText": "Whenever a creature attacks, it gets +1/+1 until end of turn for each other creature its controller controls that shares a creature type with it.\nWhenever chaos ensues, turn target creature face down. It becomes a 2/2 Cyberman artifact creature.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Mondassian Colony Ship:1",
+                "trigger": {
+                    "type": "AttackEvent",
+                    "filter": "creature"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "AggregateBattlefield",
+                        "player": "ControllerOfTriggeringEntity",
+                        "filter": {
+                            "cardPredicates": [
+                                "IsCreature",
+                                {
+                                    "type": "SharesCreatureTypeWith",
+                                    "entity": "TriggeringEntity"
+                                }
+                            ],
+                            "statePredicates": [
+                                {
+                                    "type": "StateNot",
+                                    "predicate": "IsTriggeringEntity"
+                                }
+                            ]
+                        }
+                    },
+                    "toughnessModifier": {
+                        "type": "AggregateBattlefield",
+                        "player": "ControllerOfTriggeringEntity",
+                        "filter": {
+                            "cardPredicates": [
+                                "IsCreature",
+                                {
+                                    "type": "SharesCreatureTypeWith",
+                                    "entity": "TriggeringEntity"
+                                }
+                            ],
+                            "statePredicates": [
+                                {
+                                    "type": "StateNot",
+                                    "predicate": "IsTriggeringEntity"
+                                }
+                            ]
+                        }
+                    },
+                    "target": "TriggeringEntity"
+                }
+            },
+            {
+                "id": "Mondassian Colony Ship:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "TurnFaceDown",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "characteristics": {
+                        "addedCardTypes": [
+                            "ARTIFACT"
+                        ],
+                        "addedSubtypes": [
+                            "Cyberman"
+                        ]
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "590",
+        "artist": "Drew Tucker",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/a/ba6728e1-12f0-40a7-90f9-520f3572b190.jpg?1783914452",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "The player who controls a face-down permanent may look at it at any time. Notably, if the cards were put on the battlefield face down from another player's library, the player that owns them does not get to look at those cards."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If, for any reason, the face-down creature is turned face up, the effect making it a Cyberman ends. It will be whatever is printed on the card."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If the face-down card has a morph ability, its controller may turn it face up by paying the associated morph cost."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Double-faced permanents that are already on the battlefield can't be turned face down this way. However, a double-faced card can be put onto the battlefield face down from another zone this way."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Each creature turned face down this way or put onto the battlefield this way is a 2/2 Cyberman artifact creature with no name and no color."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Nanogene Conversion
 {
     "name": "Nanogene Conversion",
