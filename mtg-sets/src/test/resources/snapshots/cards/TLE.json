@@ -68,6 +68,61 @@
     ]
 }
 
+// Aang's Defense
+{
+    "name": "Aang's Defense",
+    "manaCost": "{W}",
+    "typeLine": "Instant",
+    "oracleText": "Target blocking creature you control gets +2/+2 until end of turn.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature blocking ctrl:you"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "211",
+        "artist": "Jo Cordisco",
+        "flavorText": "\"I guess you've never fought an Airbender before.\"\n—Aang",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/4/642e1b90-c240-44fe-82b2-7522026224ae.jpg?1783904788"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Aang, Airbending Master
 {
     "name": "Aang, Airbending Master",
