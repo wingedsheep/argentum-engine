@@ -8674,6 +8674,70 @@
     ]
 }
 
+// Ten Wizards Mountain
+{
+    "name": "Ten Wizards Mountain",
+    "manaCost": "",
+    "typeLine": "Plane — Shenmeng",
+    "oracleText": "Whenever you roll the planar die, put a +1/+1 counter on up to one target creature.\nWhenever chaos ensues, creatures you control gain flying until end of turn.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ten Wizards Mountain:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "ROLL"
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "optional": true,
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "Ten Wizards Mountain:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        }
+                    },
+                    "body": {
+                        "type": "GrantKeyword",
+                        "keyword": "FLYING",
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "66",
+        "artist": "Iris Compiet",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/2/d2603e7a-1b1b-4f71-81d9-7e84c766312d.jpg?1783917263"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Uncivil Unrest
 {
     "name": "Uncivil Unrest",
