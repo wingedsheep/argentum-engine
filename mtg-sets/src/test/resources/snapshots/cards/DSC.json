@@ -3552,6 +3552,71 @@
     ]
 }
 
+// Mine Is the Only Truth
+{
+    "name": "Mine Is the Only Truth",
+    "manaCost": "",
+    "typeLine": "Ongoing Scheme",
+    "oracleText": "(An ongoing scheme remains face up until it's abandoned.)\nWhenever a player casts a spell, you draw a card.\nAt the beginning of your upkeep, if you drew a card last turn, abandon this scheme.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Mine Is the Only Truth:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            },
+            {
+                "id": "Mine Is the Only Truth:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "VariantDeckEffect",
+                    "operation": "ABANDON"
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "TurnTracking",
+                        "player": "You",
+                        "tracker": "CARDS_DRAWN_LAST_TURN"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "340",
+        "artist": "Eli Minaya",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/0/70a37eed-0d6c-4164-8c1c-c67bc7d34b5f.jpg?1783909547",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "The first ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Persistent Constrictor
 {
     "name": "Persistent Constrictor",
