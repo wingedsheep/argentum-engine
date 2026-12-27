@@ -8365,6 +8365,164 @@
     "hasNoManaCost": true
 }
 
+// You Exist Only to Amuse
+{
+    "name": "You Exist Only to Amuse",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, choose one. If you control six or more lands, choose both instead.\n• Create three 1/1 red Devil creature tokens with \"When this token dies, it deals 1 damage to any target.\"\n• Until your next turn, creatures your opponents control have base power and toughness 1/1 and lose all abilities.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "You Exist Only to Amuse:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Modal",
+                    "modes": [
+                        {
+                            "effect": {
+                                "type": "CreateToken",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                },
+                                "power": 1,
+                                "toughness": 1,
+                                "colors": [
+                                    "RED"
+                                ],
+                                "creatureTypes": [
+                                    "Devil"
+                                ],
+                                "triggeredAbilities": [
+                                    {
+                                        "id": "You Exist Only to Amuse:1",
+                                        "trigger": {
+                                            "type": "ZoneChangeEvent",
+                                            "from": "Battlefield",
+                                            "to": "Graveyard"
+                                        },
+                                        "effect": {
+                                            "type": "DealDamage",
+                                            "amount": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            },
+                                            "target": {
+                                                "type": "BoundVariable",
+                                                "name": "t0"
+                                            }
+                                        },
+                                        "targetRequirement": {
+                                            "type": "AnyTarget",
+                                            "id": "t0"
+                                        }
+                                    }
+                                ]
+                            },
+                            "description": "Create three 1/1 red Devils with a damage ability"
+                        },
+                        {
+                            "effect": {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature ctrl:opponent"
+                                    }
+                                },
+                                "body": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "SetBaseStats",
+                                            "target": "IterationEntity",
+                                            "power": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            },
+                                            "toughness": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            },
+                                            "duration": "UntilYourNextTurn"
+                                        },
+                                        {
+                                            "type": "RemoveAllAbilities",
+                                            "target": "IterationEntity",
+                                            "duration": "UntilYourNextTurn"
+                                        }
+                                    ]
+                                }
+                            },
+                            "description": "Opposing creatures become 1/1 and lose all abilities until your next turn"
+                        }
+                    ],
+                    "chooseCount": 2,
+                    "dynamicChooseCount": {
+                        "type": "Conditional",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": "land"
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 6
+                            }
+                        },
+                        "ifTrue": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "ifFalse": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "dynamicMinChooseCount": {
+                        "type": "Conditional",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": "land"
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 6
+                            }
+                        },
+                        "ifTrue": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "ifFalse": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "361",
+        "artist": "WolfSkullJack",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/f/0fea7f06-f607-42a2-bb2f-50af43a0ff3a.jpg?1783909529"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Zimone's Hypothesis
 {
     "name": "Zimone's Hypothesis",
