@@ -8778,6 +8778,122 @@
     "hasNoManaCost": true
 }
 
+// Your Nightmares Are Delicious
+{
+    "name": "Your Nightmares Are Delicious",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, each opponent who has more than five cards in hand discards cards equal to the difference. Then if fewer than three cards were discarded this way, you draw three cards.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Your Nightmares Are Delicious:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand"
+                                        },
+                                        "storeAs": "gathered1"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered1",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "Max",
+                                                "left": {
+                                                    "type": "Fixed",
+                                                    "amount": 0
+                                                },
+                                                "right": {
+                                                    "type": "Subtract",
+                                                    "left": {
+                                                        "type": "AggregateZone",
+                                                        "player": "You",
+                                                        "zone": "Hand"
+                                                    },
+                                                    "right": {
+                                                        "type": "Fixed",
+                                                        "amount": 5
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "storeSelected": "selected2",
+                                        "prompt": "Choose cards to discard"
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "selected2": "collected3"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected3",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Discard"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Compare",
+                                    "left": {
+                                        "type": "VariableReference",
+                                        "variableName": "collected3_count"
+                                    },
+                                    "operator": "LT",
+                                    "right": {
+                                        "type": "Fixed",
+                                        "amount": 3
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "365",
+        "artist": "Lars Grant-West",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/7/d7f9b608-9f76-4af7-8b03-f6f3aa463ac5.jpg?1783909529"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Zimone's Hypothesis
 {
     "name": "Zimone's Hypothesis",
