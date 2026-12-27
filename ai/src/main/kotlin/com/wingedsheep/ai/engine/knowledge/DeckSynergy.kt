@@ -51,7 +51,12 @@ object DeckSynergy {
     ) {
         fun feedersOf(axis: SynergyAxis): Int = feeders[axis] ?: 0
         fun membersOf(tribe: Subtype): Int = (members[tribe] ?: 0) + everyTribe
-        fun answersTo(ask: CardAsk): Int = answers[ask.filter] ?: 0
+
+        /** How much of [ask] the cards other than [payoff] fill, 0–1: the mean over the kinds it wants together. */
+        fun askShare(ask: CardAsk, payoff: SynergyProfile): Double = ask.kinds.map { kind ->
+            val own = if (payoff.isKind(kind)) 1 else 0
+            min(1.0, ((answers[kind] ?: 0) - own).coerceAtLeast(0) / ask.wanted)
+        }.average()
 
         /** Members of the deck's biggest tribe, [payoff]'s own body set aside: what naming a type gets. */
         fun bestTribeMembers(payoff: SynergyProfile): Int {
@@ -81,8 +86,8 @@ object DeckSynergy {
             if (card.everyTribe) everyTribe++ else for (tribe in card.tribes) members.merge(tribe, 1, Int::plus)
         }
         val answers = HashMap<GameObjectFilter, Int>()
-        for (ask in cards.flatMap { it.asks }) {
-            if (ask.filter !in answers) answers[ask.filter] = cards.count { it.answers(ask) }
+        for (kind in cards.flatMap { it.asks }.flatMap { it.kinds }) {
+            if (kind !in answers) answers[kind] = cards.count { it.isKind(kind) }
         }
         return Counts(feeders, members, everyTribe, answers, cards)
     }
@@ -102,10 +107,7 @@ object DeckSynergy {
             val own = if (payoff.feedsTribe(tribe)) 1 else 0
             min(1.0, (counts.membersOf(tribe) - own).coerceAtLeast(0) / TRIBE_MEMBERS_WANTED)
         } ?: 0.0
-        val asks = payoff.asks.maxOfOrNull { ask ->
-            val own = if (payoff.answers(ask)) 1 else 0
-            min(1.0, (counts.answersTo(ask) - own).coerceAtLeast(0) / ask.wanted)
-        } ?: 0.0
+        val asks = payoff.asks.maxOfOrNull { counts.askShare(it, payoff) } ?: 0.0
         val chosenTribe = if (payoff.rewardsChosenTribe) min(1.0, counts.bestTribeMembers(payoff) / TRIBE_MEMBERS_WANTED) else 0.0
         return maxOf(axes, tribes, asks, chosenTribe, if (payoff.convertsTribe) counts.convertedTribeShare(payoff) else 0.0)
     }

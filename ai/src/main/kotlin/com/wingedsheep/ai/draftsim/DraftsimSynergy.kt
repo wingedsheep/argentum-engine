@@ -1,12 +1,13 @@
 package com.wingedsheep.ai.draftsim
 
 import com.wingedsheep.ai.engine.knowledge.DeckSynergy
+import com.wingedsheep.ai.engine.knowledge.LandSets
 import com.wingedsheep.ai.engine.knowledge.SynergyAxes
 import com.wingedsheep.ai.engine.knowledge.SynergyProfile
 import com.wingedsheep.sdk.model.CardDefinition
 
 /**
- * These tables plus the structural synergy reading ([SynergyAxes]) of every nonland card in
+ * These tables plus the structural synergy reading ([SynergyAxes.inDeck]) of every card in
  * [cards] — every one, since any card may be what some payoff asks for — so the Draftsim scorers can see enablers and payoffs on sets whose archetype tables don't
  * list them — which is most sets, and every card in a set we ship no archetype file for.
  *
@@ -16,10 +17,9 @@ import com.wingedsheep.sdk.model.CardDefinition
 fun DraftsimSetTables.withSynergyAxes(cards: Collection<CardDefinition>): DraftsimSetTables {
     val read = LinkedHashMap<String, SynergyProfile>()
     for (card in cards) {
-        if (card.typeLine.isLand) continue
         val key = DraftsimData.nameKey(card.name)
         if (key in axes || key in read) continue
-        read[key] = SynergyAxes.of(card)
+        read[key] = SynergyAxes.inDeck(card)
     }
     if (read.isEmpty()) return this
     return copy(axes = axes + read)
@@ -42,9 +42,13 @@ internal class DraftsimSynergy(private val ops: DraftsimCardOps) {
         return if (tagged && read.isPayoff) read.copy(rewards = emptySet(), tribesRewarded = emptySet(), asks = emptyList(), grantsChosenTribe = false, grantedTribes = emptySet(), rewardsChosenTribe = false) else read
     }
 
-    /** Payoff-equivalents [nonland] keeps fed ([DeckSynergy.fedPayoffs]); zero when synergy is off. */
-    fun fedPayoffs(nonland: List<ScorerCard>): Double =
-        if (!enabled) 0.0 else DeckSynergy.fedPayoffs(nonland.map(::profile))
+    /** Payoff-equivalents [cards], lands included, keep fed ([DeckSynergy.fedPayoffs]); zero when synergy is off. */
+    fun fedPayoffs(cards: List<ScorerCard>): Double =
+        if (!enabled) 0.0 else DeckSynergy.fedPayoffs(cards.map(::profile))
+
+    /** The [candidates] worth playing as a set in [room] land slots beside the lands [played] ([LandSets.pick]). */
+    fun landSets(candidates: List<DraftsimPoolCard>, played: List<DraftsimPoolCard>, room: Int): List<DraftsimPoolCard> =
+        if (!enabled) emptyList() else LandSets.pick(candidates, played.map { profile(it.card) }, room) { profile(it.card) }
 
     /** A pick-time adjustment and the reason line the scorer shows for it. */
     data class Adjustment(val points: Double, val reason: String)
@@ -73,12 +77,13 @@ internal class DraftsimSynergy(private val ops: DraftsimCardOps) {
         val counts = DeckSynergy.counts(others + profile)
         val feeding = FEED_WEIGHT * DeckSynergy.feedGain(profile, others)
         val fed = if (profile.isPayoff) FED_WEIGHT * DeckSynergy.fedShare(profile, counts) * profile.strength else 0.0
-        val unfed = UNDERFED_WEIGHT * DeckSynergy.unfed(profile, counts) * profile.strength * progress(others.size)
+        val spells = others.count { it.card?.typeLine?.isLand != true }
+        val unfed = UNDERFED_WEIGHT * DeckSynergy.unfed(profile, counts) * profile.strength * progress(spells)
         val punishing = FEED_WEIGHT * DeckSynergy.punishment(profile, counts)
         val points = (feeding + fed - unfed - punishing).coerceIn(-CAP, CAP)
         if (points == 0.0) return null
         val wants = profile.rewards.map { it.name.lowercase() } + profile.tribesRewarded.map { it.value } +
-            profile.asks.map { it.filter.description } +
+            profile.asks.map { it.description } +
             listOfNotNull(
                 "tribal payoffs and off-tribe creatures".takeIf { profile.convertsTribe },
                 "creatures of one type".takeIf { profile.rewardsChosenTribe },
@@ -87,7 +92,7 @@ internal class DraftsimSynergy(private val ops: DraftsimCardOps) {
             feeding < 0 -> "Hurt by a card in pool (${profile.tribes.joinToString("/") { it.value }})"
             punishing > 0 -> "Hurts creatures in pool (${profile.punishes.keys.joinToString("/") { it.value }})"
             points > 0 && feeding >= fed -> {
-                val asked = others.flatMap { it.asks }.filter(profile::answers).map { it.filter.description }
+                val asked = others.flatMap { it.asks }.flatMap { it.kinds }.filter(profile::isKind).map { it.description }
                 "Feeds payoffs in pool (${(profile.feeds.map { it.name.lowercase() } + profile.tribes.map { it.value } + asked).distinct().joinToString("/")})"
             }
             points > 0 -> "Payoff fed by pool (${wants.joinToString("/")})"

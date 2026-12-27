@@ -4,6 +4,7 @@ import com.wingedsheep.ai.engine.deck.ManaFixing
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.DeckSynergy
 import com.wingedsheep.ai.engine.knowledge.IntentTag
+import com.wingedsheep.ai.engine.knowledge.LandSets
 import com.wingedsheep.ai.engine.knowledge.SynergyAxes
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.ManaCost
@@ -139,7 +140,7 @@ private fun buildFreshSealedDeck(pool: List<CardDefinition>, targetSize: Int): M
         minCreatures = targetSize * CREATURES_PER_40 / 40,
         minCheap = targetSize * CHEAP_CREATURES_PER_40 / 40,
     )
-    selection.feedPayoffs()
+    selection.feedPayoffs(lands = nonbasics.flatMap { (name, n) -> List(n) { landDefs.getValue(name) } })
     selection.supportPips(bestColors, nonbasicCount = nonbasics.values.sum(), targetSize = targetSize, fixedSources = fixedSources)
 
     // A pool too thin in the pair fills the gap with a light splash before it reaches for a
@@ -164,6 +165,7 @@ private fun buildFreshSealedDeck(pool: List<CardDefinition>, targetSize: Int): M
     val deckSpells = selection.selected.map { it.card } + splash?.cards.orEmpty()
     utilityLand(poolLands, bestColors + listOfNotNull(splash?.color), deckSpells)?.let { nonbasics[it.name] = 1 }
     addColorlessSources(nonbasics, poolLands, deckSpells)
+    if (splash == null) addLandSets(nonbasics, poolLands, bestColors, selection.selected.map { it.card }, targetSize, fixedSources)
 
     for (slot in selection.selected) {
         deck[slot.card.name] = (deck[slot.card.name] ?: 0) + 1
@@ -330,16 +332,17 @@ private class SpellSelection(private val ranked: List<RankedCopy>, private val s
      *
      * The feeding swaps go first, with every payoff kept; only then may a payoff still short of
      * fuel be cut. Swaps keep a card's role ([bestSynergySwap]) and never bring in a card that does
-     * nothing in this deck.
+     * nothing in this deck. The deck's nonbasic [lands] feed the payoffs that ask for them: Guildgates
+     * for a Gatebreaker Ram.
      */
-    fun feedPayoffs() {
+    fun feedPayoffs(lands: List<CardDefinition>) {
         var swaps = 0
         // Feed first, cut second: one swap at a time, cutting an unfed payoff always beats feeding
         // it a third of the way, though three feeding swaps beat the cut.
         for (keepPayoffs in listOf(true, false)) {
             while (swaps < SYNERGY_SWAPS) {
                 val candidates = ranked.map { it.slot }.filter { canTake(it) && !DeckDependencies.inert(it.card, cards()) }
-                val (out, inn) = bestSynergySwap(selected, candidates, keepPayoffs) { value[it] ?: 0.0 } ?: break
+                val (out, inn) = bestSynergySwap(selected, candidates, keepPayoffs, lands) { value[it] ?: 0.0 } ?: break
                 drop(out)
                 take(inn)
                 swaps++
@@ -381,19 +384,21 @@ private class SpellSelection(private val ranked: List<RankedCopy>, private val s
  * the sum of [value], less [UNDERFED_COST] per payoff-share left unfed ([DeckSynergy.shortfall]) —
  * or null when none gains [MIN_SWAP_GAIN]. A swap keeps the card's role (creature for creature,
  * cheap creature for cheap creature), so it never undoes the creature minimum. With [keepPayoffs]
- * no payoff is swapped out.
+ * no payoff is swapped out. [lands] are the deck's nonbasics, which feed payoffs but are never swapped.
  */
 internal fun bestSynergySwap(
     selected: List<PoolSlot>,
     candidates: List<PoolSlot>,
     keepPayoffs: Boolean = false,
+    lands: List<CardDefinition> = emptyList(),
     value: (PoolSlot) -> Double,
 ): Pair<PoolSlot, PoolSlot>? {
     fun cheap(card: CardDefinition) = card.typeLine.isCreature && card.cmc <= 3
     fun sameRole(a: CardDefinition, b: CardDefinition) =
         a.typeLine.isCreature == b.typeLine.isCreature && cheap(a) == cheap(b)
+    val landProfiles = lands.map(SynergyAxes::inDeck)
     fun worth(slots: List<PoolSlot>) =
-        slots.sumOf(value) - UNDERFED_COST * DeckSynergy.shortfall(slots.map { SynergyAxes.of(it.card) })
+        slots.sumOf(value) - UNDERFED_COST * DeckSynergy.shortfall(slots.map { SynergyAxes.of(it.card) } + landProfiles)
 
     val current = worth(selected)
     var best: Pair<PoolSlot, PoolSlot>? = null
@@ -469,6 +474,33 @@ private fun sourceFloors(spells: List<Pair<CardDefinition, Int>>, colors: Set<Co
     colors.associateWith { color ->
         spells.maxOfOrNull { (card, _) -> PipDemand.sourcesNeeded(card.pipsPerCast(color).toDouble(), landCount) } ?: 0
     }
+
+/**
+ * Add the pool's lands that want other lands — an Urza's Mine, Tower and Power Plant, a run of
+ * Cloudposts — to [nonbasics] when they assemble ([LandSets]), in the land slots no colour's source
+ * floor needs: they make no colour, so the spells come first.
+ */
+private fun addLandSets(
+    nonbasics: MutableMap<String, Int>,
+    poolLands: List<CardDefinition>,
+    colors: Set<Color>,
+    spells: List<CardDefinition>,
+    targetSize: Int,
+    fixedSources: (Color) -> Int,
+) {
+    val landDefs = poolLands.associateBy { it.name }
+    val landCount = targetSize - spells.size
+    val basicsNeeded = sourceFloors(spells.map { it to 1 }, colors, landCount)
+        .entries.sumOf { (color, floor) -> (floor - fixedSources(color)).coerceAtLeast(0) }
+    val played = (spells + nonbasics.flatMap { (name, n) -> List(n) { landDefs.getValue(name) } }).map(SynergyAxes::inDeck)
+    val picked = LandSets.pick(
+        candidates = poolLands.filter { it.name !in nonbasics },
+        played = played,
+        room = landCount - nonbasics.values.sum() - basicsNeeded,
+        profile = SynergyAxes::inDeck,
+    )
+    for (land in picked) nonbasics.merge(land.name, 1, Int::plus)
+}
 
 /**
  * Completion mode: keep every locked card, then fill the remaining slots with the best on-color

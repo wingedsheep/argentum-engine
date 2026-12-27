@@ -182,6 +182,12 @@ three. The reader skips:
 A card that also rewards something every deck has (Shalai's "other creatures you control") is never
 short of fuel.
 
+**Lands** count only toward an ask that names a kind of land (`PrintedFilter.namesLandKind`): Guild
+Summit's Gates, Cloudpost's Loci. Every deck holds lands, so counting them toward anything broader
+would call it fed everywhere, and what else a land's abilities feed or reward is left out of a deck's
+count (`SynergyAxes.inDeck`). An Urza's Tower asks for a Mine *and* a Power Plant: each fills half of
+the ask.
+
 A payoff that is also an answer (removal, a Pacifism, a counterspell, a fight) **stands alone**.
 Caught in the Brights exiles its creature when a Vehicle attacks, but it is a Pacifism first. Fuel
 still makes such a card better, but leaving it unfed costs nothing. `just ai-card` lists a card's
@@ -200,6 +206,10 @@ asks and whether it stands alone.
   worth rises: the cards' ratings less 0.75 per payoff-share left unfed, weighed by strength, and per
   tribe-share a punisher shrinks. Feeding swaps go first; only
   then is a payoff that still lacks fuel cut for a better body.
+- **Lands that want each other** (`LandSets`: the Urza lands, Loci) make no colour, so both builders
+  play them only in the land slots no colour's source floor needs, only without a splash, and only
+  when every one of them has two thirds of what it asks for. A two-colour deck has about three such
+  slots, so it plays three Cloudposts and leaves a stray Tower in the sideboard.
 
 `just arena-synergy-decks GAMES SET` measures whether it makes stronger decks: the AI's build of
 each seeded pool with synergy against the same pool's build without, played live AI vs live AI.

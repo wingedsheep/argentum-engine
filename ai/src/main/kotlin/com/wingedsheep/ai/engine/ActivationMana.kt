@@ -54,7 +54,8 @@ object ActivationMana {
         }
     }
 
-    private fun manaIn(cost: AbilityCost): List<ManaCost> = when (cost) {
+    /** The mana parts of one ability's [cost]. */
+    internal fun manaIn(cost: AbilityCost): List<ManaCost> = when (cost) {
         is AbilityCost.Atom -> listOfNotNull((cost.atom as? CostAtom.Mana)?.cost)
         is AbilityCost.Composite -> cost.costs.flatMap(::manaIn)
         else -> emptyList()
