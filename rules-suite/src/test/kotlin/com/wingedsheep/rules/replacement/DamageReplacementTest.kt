@@ -64,6 +64,34 @@ class DamageReplacementTest : RulesTest({
         shotFor3("only up to an amount", PreventDamage(appliesTo = DamageEvent(amount = AmountFilter.AtMost(3))), life = 20)
         shotFor3("only exactly an amount", PreventDamage(appliesTo = DamageEvent(amount = AmountFilter.Exactly(3))), life = 20)
         shotFor3("prevented, then you gain life", PreventDamage(appliesTo = toYou, onPrevented = gainLife()), life = 21)
+        fact("the next hit includes both simultaneous blockers") {
+            val body = you.controls(creature(2, 2, Keyword.INDESTRUCTIBLE))
+            you.does(body) { target ->
+                Effects.GrantReplacementEffect(
+                    ReplaceDamageWith(Effects.Destroy(EffectTarget.Self)), target, Duration.NextUse("damage would be dealt")
+                )
+            }
+            val (one, two) = List(2) { opponent.controls(creature(2, 3, Keyword.LIFELINK)) }
+            attack(body)
+            block(one to body, two to body)
+            combatDamage()
+            body.damage shouldBe 0
+            opponent.life shouldBe 20
+            opponent.resolves(damageSpell(1), body)
+            body.damage shouldBe 1
+        }
+        fact("a granted damage replacement only replaces the next hit") {
+            val body = you.controls(creature(2, 2, Keyword.INDESTRUCTIBLE))
+            you.does(body) { target ->
+                Effects.GrantReplacementEffect(
+                    ReplaceDamageWith(Effects.Destroy(EffectTarget.Self)), target, Duration.NextUse("damage would be dealt")
+                )
+            }
+            opponent.resolves(damageSpell(2), body)
+            body.damage shouldBe 0
+            opponent.resolves(damageSpell(1), body)
+            body.damage shouldBe 1
+        }
         shotFor3("turned into something else", ReplaceDamageWith(gainLife(2), appliesTo = toYou), life = 22)
         shotFor3("not prevented after all", PreventDamage(appliesTo = toYou), DamageCantBePrevented(), life = 17)
         rule("616.1", "the affected player chooses the order") {

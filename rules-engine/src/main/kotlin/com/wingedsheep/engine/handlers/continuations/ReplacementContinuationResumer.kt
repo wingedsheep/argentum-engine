@@ -41,7 +41,9 @@ class ReplacementContinuationResumer(
         val result = if (continuation.effect != null && continuation.context != null)
             services.effectExecutorRegistry.execute(replay, continuation.effect, continuation.context)
         else com.wingedsheep.engine.handlers.effects.damage.DamageReplacementChain.deal(
-            services.zones, replay, continuation.instances, excessToController = continuation.excessToController)
+            services.zones, replay, continuation.instances, context = continuation.context,
+            excessToController = continuation.excessToController
+        )
         if (result.outcome is Outcome.Paused) return ExecutionResult.propagatePause(result.state, result.events)
         return checkForMore(result.stateWithOutputsHandedOn(), result.events)
     }

@@ -26091,3 +26091,12 @@ changes the card itself so it keeps the keyword across zone changes.
 - `DynamicAmounts.counterKindsOn(entity)` — how many different kinds of counters one object has, read as it last existed if it has left (Blitzball Stadium).
 - `TurnTracker.CREATURES_DEALT_COMBAT_DAMAGE_TO_PLAYER` — how many creatures a player controlled as they dealt combat damage to a player this turn, including ones that have since left (Indulge // Excess).
 - `becomesTarget(activatedOnly = true)` — only an activated ability's targeting counts (Bill Potts).
+
+### Damage, life gain and attachments
+
+- `Triggers.a().dealsDamage(Recipient.Opponent, atLeast = 3)` tests each source’s damage separately after replacement and prevention. Smaller hits never accumulate toward the threshold.
+- `ReplaceLifeGainWith(effect, appliesTo = EventPattern.LifeGainEvent(Player.Each), ownEffectOnly = true)` compares the gaining player with the controller of the spell or ability causing the gain. Combat lifelink has no such spell or ability.
+- Grant `ReplaceDamageWith(Effects.Destroy(EffectTarget.Self))` with `Duration.NextUse(...)` to replace the next damage to the recipient, including simultaneous damage from several blockers.
+- `SuppressLandwalkForGroup(Keyword.LANDWALK, blockers = Filters.EnchantedCreature)` lets just that blocker ignore landwalk. The optional attacker filter still applies.
+- `Effects.AddEnchantedManaCost()` reads the enchanted permanent’s mana cost. Generic symbols produce colorless mana, X is zero, and the player chooses separately for each hybrid symbol.
+- `JoinAttackOf.SameController` makes the other eligible creatures of the attacking creature’s controller join the attack.

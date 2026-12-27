@@ -941,7 +941,7 @@ Families:
 - `GainControlByActivePlayerEffect(target: EffectTarget)` — Gain control of target permanent for the active player (whoever's turn it is).
 - `GainControlByRankEffect(metric: PlayerRankMetric, target: EffectTarget, direction: PlayerRankDirection, tieBreak: RankTieBreak)` — Gain control of a permanent based on which player sits at one end of a PlayerRankMetric.
 - `GainControlEffect(target: EffectTarget, duration: Duration)` — Gain control of target permanent.
-- `GainLifeEffect(amount: DynamicAmount, target: EffectTarget)` — Gain life effect.
+- `GainLifeEffect(amount: DynamicAmount, target: EffectTarget, causedByOwnEffect: Boolean?)` — Gain life effect.
 - `GameIsDrawEffect` — "The game is a draw." (CR 104.4c) — the game ends at once with no winner and no loser (Divine Intervention).
 - `GatedEffect(gate: Gate, then: Effect, otherwise: Effect?, decisionMaker: EffectTarget?, descriptionOverride: String?, hint: String?, subject: EffectTarget.SingleEntity?)` — One resolution frame for the optional / gated-effect cluster.
 - `GatherCardsEffect(source: CardSource, storeAs: String, revealed: Boolean, lookAudience: LookAudience, search: Boolean, searcher: Player)` — Gather cards from a source and store them in a named collection.
@@ -1289,7 +1289,7 @@ Families:
 - `EventPattern.DamagePreventedEvent(player: Player?)` — Observe actual prevention for player across all shields.
 - `EventPattern.DamageReceivedEvent(source: GameObjectFilter?, recipient: GameObjectFilter?, damageType: DamageType)` — When a permanent is dealt damage.
 - `EventPattern.DayNightChangedEvent` — "Whenever day becomes night or night becomes day" (CR 731.1a) — the game *loses* one day/night designation and gains the other.
-- `EventPattern.DealsDamageEvent(damageType: DamageType, recipient: Recipient, sourceFilter: GameObjectFilter?, requires: Set<DamagePredicate>, requireExcess: Boolean, batch: Boolean, exactAmount: Int?, perSource: Boolean)` — When a source deals damage.
+- `EventPattern.DealsDamageEvent(damageType: DamageType, recipient: Recipient, sourceFilter: GameObjectFilter?, requires: Set<DamagePredicate>, requireExcess: Boolean, batch: Boolean, exactAmount: Int?, perSource: Boolean, minimumAmount: Int?)` — When a source deals damage.
 - `EventPattern.DesignationTakenEvent(designation: PlayerDesignation, player: Player)` — Whenever a player takes a single-holder designation — "when you take the initiative", "whenever you become the monarch".
 - `EventPattern.DestroyEvent(filter: GameObjectFilter)` — Replacement-only: a permanent matching filter would be **destroyed** (CR 701.8) — by a "destroy" effect or by the lethal-damage / deathtouch state-based actions (CR 704.5g, 704.5h).
 - `EventPattern.DieRolledEvent(player: Player, minimumResult: Int?, maximumResult: Int?, batch: Boolean, naturalResult: Int?, highestNatural: Boolean)` — A numerical die roll — each individual die, or (`batch`) each roll instruction for one roller; scopes on its roller and, per die, its final result.
@@ -1722,7 +1722,7 @@ Families:
 - `ReplaceDrawWith(replacementEffect: Effect, optional: Boolean, appliesTo: EventPattern, restrictions: List<Condition>)` — Replace drawing with another effect.
 - `ReplaceGameLossWith(replacementEffect: Effect, appliesTo: EventPattern.PlayerLostGameEvent)` — "If you would lose the game, instead <effect>" — the loss doesn't happen and replacementEffect runs in its place (CR 614.1a).
 - `ReplaceKeywordAction(replacementEffect: Effect, appliesTo: EventPattern, optional: Boolean, activeZones: Set<Zone>)` — Perform replacementEffect instead of a keyword action (CR 614.1a) — "If you would learn, you may instead return this card to the battlefield." The third member of the keyword-action family: ModifyK…
-- `ReplaceLifeGainWith(replacementEffect: Effect, appliesTo: EventPattern.LifeGainEvent, restrictions: List<Condition>)` — Replace a life-gain event with an effect, without gaining life or using the stack.
+- `ReplaceLifeGainWith(replacementEffect: Effect, appliesTo: EventPattern.LifeGainEvent, restrictions: List<Condition>, ownEffectOnly: Boolean)` — Replace a life-gain event with an effect, without gaining life or using the stack.
 - `ReplaceLifePaymentWithLibraryExile(appliesTo: EventPattern)` — A life *payment* becomes an exile of that many cards off the top of the payer's library, so long as the library is deep enough to cover it.
 - `ReplaceLifeReductionToZero(instead: Effect, restrictions: List<Condition>, appliesTo: EventPattern)` — "If your life total would be reduced to 0 or less, instead …" — the replaced reduction runs instead (Enduring Angel).
 - `ReplaceTokenCreationWithCopy(optional: Boolean, oncePerTurn: Boolean, attachmentVerb: String, appliesTo: EventPattern, chooseCopy: GameObjectFilter?, restrictions: List<Condition>)` — Replace token creation with creating token copies of the permanent this source is attached to.
@@ -2168,7 +2168,7 @@ Families:
 - `SpendAnyManaTypeForSpells(filter: GameObjectFilter, asThoughAnyColor: Boolean)` — You can spend mana of any type to cast spells matching filter (CR 118.14 / 609.4b — the colored, hybrid, Phyrexian and colorless requirements of the spell's mana cost may each be paid with mana of…
 - `SpendManaAsColor(fromColor: Color?, toColor: Color?, players: Player, otherManaOnlyAsColorless: Boolean)` — players may spend fromColor mana as though it were toColor mana, for any mana payment (CR 609.4b).
 - `StationUsingToughness` — Creatures this permanent's controller controls that are tapped to activate a Station ability contribute their toughness (rather than their power), as long as toughness is greater than power.
-- `SuppressLandwalkForGroup(landwalks: Set<Keyword>, filter: GroupFilter)` — Creatures matching filter can be blocked as though they didn't have landwalks — the landwalk evasion of CR 702.14 is ignored for them, and nothing else about the keywords changes.
+- `SuppressLandwalkForGroup(landwalks: Set<Keyword>, filter: GroupFilter, blockers: GroupFilter?)` — Creatures matching filter can be blocked as though they didn't have landwalks — the landwalk evasion of CR 702.14 is ignored for them, and nothing else about the keywords changes.
 - `SuppressTargetingKeywordForGroup(filter: GroupFilter, players: Player?, keyword: Keyword)` — Permanents matching filter, and the players named, can be the targets of spells and abilities you control as though they didn't have keyword: hexproof (the default) or shroud.
 - `SuppressWardForGroup(filter: GroupFilter)` — Ward abilities of creatures matching filter don't trigger.
 - `SuppressZoneChangeTriggers(filter: GameObjectFilter, abilitiesOf: GameObjectFilter?, causes: Set<ZoneChangeTriggerCause>)` — Permanents matching filter entering the battlefield and/or dying (per causes) don't cause abilities to trigger.

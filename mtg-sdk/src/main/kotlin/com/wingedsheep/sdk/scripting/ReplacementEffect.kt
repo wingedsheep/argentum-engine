@@ -2358,9 +2358,13 @@ data class PreventDraw(
 data class ReplaceLifeGainWith(
     val replacementEffect: Effect,
     override val appliesTo: EventPattern.LifeGainEvent = EventPattern.LifeGainEvent(),
-    override val restrictions: List<Condition> = emptyList()
+    override val restrictions: List<Condition> = emptyList(),
+    /** The gain must be caused by a spell or ability controlled by the gaining player. */
+    val ownEffectOnly: Boolean = false
 ) : ReplacementEffect {
-    override val description: String = "If ${appliesTo.description}, instead ${replacementEffect.description}"
+    override val description: String = if (ownEffectOnly)
+        "If a spell or ability would cause its controller to gain life, instead ${replacementEffect.description}"
+    else "If ${appliesTo.description}, instead ${replacementEffect.description}"
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newEffect = replacementEffect.applyTextReplacement(replacer)

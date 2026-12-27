@@ -461,7 +461,9 @@ internal class CombatDamageManager(
         SimultaneousDamage.markOneInstruction(events, eventsBeforeStep)
         SimultaneousDamage.coalesceCounterRemovals(events)
         for ((controllerId, gained) in preventionLifeGains) {
-            val (gainedState, gainEvent) = DamageUtils.gainLife(newState, controllerId, gained, predicateEvaluator = predicateEvaluator)
+            val (gainedState, gainEvent) = DamageUtils.gainLife(
+                newState, controllerId, gained, predicateEvaluator = predicateEvaluator, effectController = controllerId
+            )
             newState = gainedState
             gainEvent?.let { events.add(it) }
         }

@@ -136,7 +136,8 @@ class ExileFromTopRepeatingExecutor(private val zones: ZoneTransitionService) : 
             val totalDamage = cardsToHand * effect.damagePerCard
             val damageResult = DamageUtils.dealDamageToTarget(
                 zones,
-                currentState, controllerId, totalDamage, sourceId, damageSourceRef = context.objectReferences.origin ?: sourceId?.let(state::objectRef)
+                currentState, controllerId, totalDamage, sourceId,
+                damageSourceRef = context.objectReferences.origin ?: sourceId?.let(state::objectRef), context = context
             )
             if (damageResult.outcome is Outcome.Paused) return damageResult.copy(events = allEvents + damageResult.events)
             currentState = damageResult.state

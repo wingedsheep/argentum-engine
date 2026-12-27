@@ -50,5 +50,11 @@ data class GrantedReplacementEffect(
      * ends when the holder becomes a new object (CR 400.7).
      */
     fun isSelfScopedTo(holder: EntityId): Boolean =
-        entityId == holder && (replacement as? com.wingedsheep.sdk.scripting.RedirectZoneChange)?.selfOnly == true
+        entityId == holder && when (replacement) {
+            is com.wingedsheep.sdk.scripting.RedirectZoneChange -> replacement.selfOnly
+            is com.wingedsheep.sdk.scripting.ReplaceDamageWith ->
+                (replacement.appliesTo as? com.wingedsheep.sdk.scripting.EventPattern.DamageEvent)?.recipient ==
+                    com.wingedsheep.sdk.scripting.events.Recipient.Self
+            else -> false
+        }
 }

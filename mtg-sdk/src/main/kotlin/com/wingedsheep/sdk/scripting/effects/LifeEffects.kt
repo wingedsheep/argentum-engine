@@ -19,7 +19,11 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class GainLifeEffect(
     val amount: DynamicAmount,
-    val target: EffectTarget = EffectTarget.Controller
+    val target: EffectTarget = EffectTarget.Controller,
+    /** For gains requeued during replacement processing, preserve the original cause. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val causedByOwnEffect: Boolean? = null
 ) : Effect {
     /** Convenience constructor for fixed amounts */
     constructor(amount: Int, target: EffectTarget = EffectTarget.Controller) : this(DynamicAmount.Fixed(amount), target)

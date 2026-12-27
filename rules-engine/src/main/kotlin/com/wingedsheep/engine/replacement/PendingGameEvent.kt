@@ -122,7 +122,8 @@ sealed interface PendingGameEvent {
     @Serializable
     data class LifeGainPending(
         val playerId: EntityId,
-        val amount: Int
+        val amount: Int,
+        val causedByOwnEffect: Boolean = false
     ) : PendingGameEvent {
         override val affectedPlayerId: EntityId get() = playerId
 

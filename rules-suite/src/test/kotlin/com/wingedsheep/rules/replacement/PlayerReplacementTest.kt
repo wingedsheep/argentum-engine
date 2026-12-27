@@ -523,6 +523,32 @@ class PlayerReplacementTest : RulesTest({
         }
         life("gain twice as much", ModifyLifeGain(), gainLife(2), life = 24)
         life("gain none", PreventLifeGain(), gainLife(2), life = 20)
+        fact("only life gained from a spell or ability the recipient controls is replaced") {
+            you.controls(replacing(ReplaceLifeGainWith(
+                Effects.LoseLife(DynamicAmounts.replacementLifeGainAmount(), EffectTarget.PlayerRef(Player.TriggeringPlayer)),
+                appliesTo = EventPattern.LifeGainEvent(Player.Each), ownEffectOnly = true
+            )))
+            you.does(gainLife(2))
+            you.life shouldBe 18
+            opponent.does(you) { Effects.GainLife(3, it) }
+            you.life shouldBe 21
+            opponent.does(Effects.SetLifeTotal(23, EffectTarget.Controller))
+            opponent.life shouldBe 17
+            val linker = you.controls(creature(2, 2, Keyword.LIFELINK))
+            attack(linker)
+            combatDamage()
+            you.life shouldBe 23
+        }
+        rule("616.1", "a gain replacement can apply before a replacement that cancels the gain") {
+            you.controls(replacing(ReplaceLifeGainWith(
+                Effects.LoseLife(2, EffectTarget.Controller), ownEffectOnly = true
+            )))
+            you.controls(replacing(PreventLifeGain(replacesOnly = true)))
+            you.does(gainLife(2))
+            chooseOption(0)
+            resolve()
+            you.life shouldBe 18
+        }
         life("gain something else", ReplaceLifeGainWith(Effects.LoseLife(1, EffectTarget.Controller)), gainLife(2), life = 19)
         life("not be set higher, when they gain none", PreventLifeGain(), Effects.SetLifeTotal(30, EffectTarget.Controller), life = 20)
         life("lose twice as much", ModifyLifeLoss(2), Effects.LoseLife(2, EffectTarget.Controller), life = 16)

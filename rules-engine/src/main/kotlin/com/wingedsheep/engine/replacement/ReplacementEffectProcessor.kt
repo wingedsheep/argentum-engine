@@ -592,6 +592,8 @@ class ReplacementEffectProcessor(
         sourceId: EntityId? = null
     ): Boolean {
         // Delegate to the polymorphic event match
+        if (event is PendingGameEvent.LifeGainPending && effect is com.wingedsheep.sdk.scripting.ReplaceLifeGainWith &&
+            effect.ownEffectOnly && !event.causedByOwnEffect) return false
         if (!event.matches(effect.appliesTo, sourceControllerId, state, context)) {
             return false
         }

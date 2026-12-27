@@ -86,7 +86,8 @@ class DistributeDamageAmongCollectionExecutor(
         val continuation = DistributeDamageContinuation(
             sourceId = dealerId,
             controllerId = context.controllerId,
-            targets = recipients
+            targets = recipients,
+            context = context
         )
 
         return EffectResult.from(state.suspendForDecision(decision, continuation, eventType = "DISTRIBUTE"))

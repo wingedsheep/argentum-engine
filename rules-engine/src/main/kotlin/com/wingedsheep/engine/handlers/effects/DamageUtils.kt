@@ -23,6 +23,7 @@ import com.wingedsheep.engine.core.LifeChangeReason
 import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.core.GameEvent as EngineGameEvent
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.effects.life.LifeGainReplacements
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -211,13 +212,14 @@ object DamageUtils {
          * "Excess damage is dealt to that creature's controller instead.").
          */
         excessToController: Boolean = false,
-        damageSourceRef: com.wingedsheep.engine.state.ObjectRef? = sourceId?.let(state::objectRef)
+        damageSourceRef: com.wingedsheep.engine.state.ObjectRef? = sourceId?.let(state::objectRef),
+        context: EffectContext? = null
     ): EffectResult {
         return com.wingedsheep.engine.handlers.effects.damage.DamageReplacementChain.deal(
             zones, state,
             listOf(com.wingedsheep.engine.handlers.effects.damage.DamageReplacementChain.Instance(
                 sourceId, targetId, amount, isCombatDamage, cantBePrevented, damageSourceRef)),
-            excessToController = excessToController
+            context = context, excessToController = excessToController
         )
     }
 
@@ -972,11 +974,14 @@ object DamageUtils {
         playerId: EntityId,
         amount: Int,
         applyLifeGainModification: Boolean = true,
-        predicateEvaluator: PredicateEvaluator
+        predicateEvaluator: PredicateEvaluator,
+        // No spell or ability causes combat lifelink or a payment.
+        effectController: EntityId? = null
     ): Pair<GameState, LifeChangedEvent?> {
-        if (isLifeGainPrevented(state, playerId)) return state to null
-        if (com.wingedsheep.engine.handlers.effects.life.LifeGainReplacements.applies(state, playerId, amount, predicateEvaluator)) {
-            return com.wingedsheep.engine.handlers.effects.life.LifeGainReplacements.queue(state, playerId, amount) to null
+        if (isLifeGainPrevented(state, playerId, prohibitionsOnly = true)) return state to null
+        val ownEffect = effectController == playerId
+        if (LifeGainReplacements.applies(state, playerId, amount, predicateEvaluator, ownEffect)) {
+            return LifeGainReplacements.queue(state, playerId, amount, ownEffect) to null
         }
         val gainAmount = if (applyLifeGainModification) {
             LifeGainModifiers.apply(state, playerId, amount, predicateEvaluator = predicateEvaluator)
