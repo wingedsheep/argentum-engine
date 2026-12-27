@@ -353,7 +353,8 @@ data class TriggerContext(
      */
     val capturedEntitySnapshots: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot>? = null,
     /**
-     * For a "whenever [player] attack(s) with …" firing ([com.wingedsheep.sdk.scripting.EventPattern.YouAttackEvent]),
+     * For a "whenever [player] attack(s) with …" firing ([com.wingedsheep.sdk.scripting.EventPattern.YouAttackEvent])
+     * or an observer's "whenever a creature attacks",
      * whom each captured attacker was declared attacking — a player, planeswalker or battle id —
      * frozen as the trigger fired so a creature removed from combat in response still counts.
      * Read by [com.wingedsheep.sdk.scripting.conditions.TriggeringAttackersAttackedPlayer]
@@ -381,6 +382,7 @@ data class TriggerContext(
      * case, and leaves the attach case on its live read (CR 611.2b). `null` otherwise.
      */
     val unattachedFromEntityId: EntityId? = null,
+    val unattachedFromObject: com.wingedsheep.engine.state.ObjectRef? = null,
     /**
      * For an attachment's own "enters" trigger — the permanent it entered attached to, frozen at
      * trigger time. Resolves
@@ -417,6 +419,10 @@ data class TriggerContext(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val sacrificedPermanents: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> = emptyList(),
+    /** Exploit associated with this particular departure (CR 702.110b), if any. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val exploiterId: EntityId? = null,
 ) {
     /**
      * The triggering permanent's last-known type line ([lastKnownSupertypes], [lastKnownCardTypes]
@@ -692,9 +698,13 @@ data class TriggerContext(
                     // rides along as "that permanent" (Stitcher's Graft sacrifices it).
                     triggeringEntityId = event.attachmentId,
                     triggeringPlayerId = event.controllerId,
-                    unattachedFromEntityId = event.attachedToId
+                    unattachedFromEntityId = event.attachedToId,
+                    unattachedFromObject = event.formerHost
                 )
                 is BecomesTargetEvent -> fromBecomesTargetEvent(event)
+                is com.wingedsheep.engine.core.VariantDeckEvent -> TriggerContext(
+                    triggeringEntityId = event.cardId, triggeringPlayerId = event.playerId
+                )
                 // "That player" is the one who just took the designation.
                 is com.wingedsheep.engine.core.MonarchChangedEvent -> TriggerContext(
                     triggeringPlayerId = event.newMonarchId

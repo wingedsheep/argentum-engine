@@ -89,6 +89,8 @@ object TargetResolutionUtils {
             is EffectTarget.SpecificEntity -> state != null && references.isBoundLost(target.entityId, state)
             EffectTarget.GrantingSource -> state != null && references.isGranterLost(state)
             EffectTarget.DamageSource -> state != null && references.isDamageSourceLost(state)
+            EffectTarget.AttachedToTriggeringPermanent -> state != null &&
+                context.triggerContext?.unattachedFromObject?.let { !references.isCurrent(it, state) } == true
             // The host of an Aura/Equipment that has itself left: the object it was last attached to.
             EffectTarget.EnchantedCreature,
             EffectTarget.EquippedCreature,
@@ -185,8 +187,11 @@ object TargetResolutionUtils {
         val triggered = ability.get<TriggeredAbilityOnStackComponent>()
         val sourceId = activated?.sourceId ?: triggered?.sourceId ?: return null
         if (sourceId !in state.getBattlefield()) return null
-        // A source that left and came back since the ability was put on the stack is a new object
-        // (CR 400.7): it isn't the permanent whose ability this is.
+        // A source that left and came back since the ability was put on the stack, or that entered
+        // since it was activated from another zone, is a new object (CR 400.7): it isn't the
+        // permanent whose ability this is.
+        val origin = (activated?.objectReferences ?: triggered?.objectReferences)?.origin
+        if (origin != null && !state.isCurrentObject(origin)) return null
         val stamped = activated?.sourceBattlefieldTimestamp ?: triggered?.sourceBattlefieldTimestamp
         val current = state.getEntity(sourceId)
             ?.get<com.wingedsheep.engine.state.components.battlefield.BattlefieldEntryTimestampComponent>()?.timestamp
@@ -444,7 +449,11 @@ object TargetResolutionUtils {
      */
     fun resolveDefendingPlayer(context: EffectContext, state: GameState): EntityId? {
         context.defendingPlayerId?.let { return it }
-        defendingPlayerOfTriggerOrSource(state, context.triggeringEntityId, context.sourceId)?.let { return it }
+        defendingPlayerOfAttacker(state, context.triggeringEntityId)?.let { return it }
+        // The attacker left combat without a trace (a token that ceased to exist): whom it attacked as the trigger fired.
+        context.triggerContext?.capturedAttackerDefenders?.get(context.triggeringEntityId)
+            ?.let { playerDefending(state, it) }?.let { return it }
+        defendingPlayerOfAttacker(state, context.sourceId)?.let { return it }
         return (context.triggeringPlayerId ?: context.triggeringEntityId)
             ?.takeIf { it in state.turnOrder }
     }

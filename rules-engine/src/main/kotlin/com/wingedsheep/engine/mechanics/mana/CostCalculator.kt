@@ -562,6 +562,13 @@ class CostCalculator(
                 }
             }
         }
+        // Planes and ongoing schemes have statics but never appear in a player's battlefield.
+        for (source in state.faceUpVariants) {
+            if (source !in holders) continue
+            for (ability in state.functioningPrintedStatics(source, cardRegistry)) {
+                if (ability is ModifySpellCost) results += source to ability
+            }
+        }
         // Granted ones (a GrantStaticAbility — Jubilant Skybonder's flyers) exist only in
         // projection, paired with their holder so "this creature" reads relative to it. A printed
         // instance projects only when it carries an optional life payment, which is read through
@@ -2038,12 +2045,8 @@ class CostCalculator(
     /**
      * Count artifacts controlled by a player.
      */
-    private fun countArtifacts(state: GameState, playerId: EntityId): Int {
-        return state.getBattlefield(playerId).count { entityId ->
-            val card = state.getEntity(entityId)?.get<CardComponent>()
-            card?.typeLine?.isArtifact == true
-        }
-    }
+    private fun countArtifacts(state: GameState, playerId: EntityId): Int =
+        countPermanentsOfType(state, playerId, CardType.ARTIFACT)
 
     /**
      * Check if a player controls any permanent matching a GameObjectFilter.

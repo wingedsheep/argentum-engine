@@ -1,7 +1,9 @@
 package com.wingedsheep.engine.handlers.continuations
 
-import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.DecisionHandler
+import com.wingedsheep.engine.mechanics.sba.player.GameLoss
+import com.wingedsheep.engine.mechanics.sba.player.GameLossSourceChoiceCheck
+import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.effects.permanent.attachments.TransformAttachToPlayer
 import com.wingedsheep.engine.handlers.effects.permanent.types.TransformCopy
@@ -21,6 +23,7 @@ class StateBasedContinuationResumer(
         resumer(LegendRuleContinuation::class, ::resumeLegendRule),
         resumer(CommanderZoneChoiceContinuation::class, ::resumeCommanderZoneChoice),
         resumer(GameLossSourceChoiceContinuation::class, ::resumeGameLossSourceChoice),
+        resumer(GameLossReplacementContinuation::class, ::resumeGameLossReplacement),
         resumer(BattleProtectorChoiceContinuation::class, ::resumeBattleProtectorChoice),
         resumer(TransformAttachToPlayerContinuation::class, ::resumeTransformAttachToPlayer),
         resumer(TransformCopyContinuation::class, ::resumeTransformCopy),
@@ -72,6 +75,26 @@ class StateBasedContinuationResumer(
         return checkForMore(settled?.state ?: copied, settled?.events ?: events)
     }
 
+    /** Apply the replacement a player picked among several for one game loss (CR 616.1). */
+    private fun resumeGameLossReplacement(
+        state: GameState,
+        continuation: GameLossReplacementContinuation,
+        response: DecisionResponse,
+        checkForMore: CheckForMore,
+    ): ExecutionResult {
+        val index = (response as? OptionChosenResponse)?.optionIndex
+            ?: return ExecutionResult.error(state, "Expected a game-loss replacement")
+        val selected = GameLoss.select(state, continuation.subjectId, index)
+            ?: return ExecutionResult.error(state, "Invalid game-loss replacement")
+        // The chosen source may be leaving in the same pass, which is a second choice. Ask before
+        // [checkForMore] runs the replacement.
+        if (continuation.duringStateBasedActions) {
+            val source = GameLossSourceChoiceCheck(services.zones, DecisionHandler()).check(selected)
+            if (source.outcome !is Outcome.Done) return source
+        }
+        return checkForMore(selected, emptyList())
+    }
+
     /**
      * Apply the protector a battle's controller picked for the CR 704.5x/y state-based action.
      * The battle may have left the battlefield while the prompt was open (the SBA loop pauses
@@ -118,7 +141,11 @@ class StateBasedContinuationResumer(
 
         // Ask about the pass's other duplicates first: whatever isn't kept leaves at once (CR 704.3).
         val toRemove = continuation.discarded + continuation.allDuplicates.filter { it != keepEntityId }
-        val unasked = LegendRuleCheck.stillDuplicated(state, continuation.unasked)
+        // A legend with several names (a Room with both halves unlocked) can be in more than one set;
+        // one already on its way out no longer duplicates the others.
+        val unasked = LegendRuleCheck.stillDuplicated(
+            state, continuation.unasked.map { it.copy(legendIds = it.legendIds - toRemove.toSet()) }
+        )
         if (unasked.isNotEmpty()) {
             return LegendRuleCheck.ask(DecisionHandler(), state, unasked, continuation.lookBack, toRemove)
         }

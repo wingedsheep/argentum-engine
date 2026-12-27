@@ -440,6 +440,13 @@ class PermissionLimitsTest : RulesTest({
             you.activates(other, paying = "{3}")
             you.floatingMana shouldBe 0
         }
+        fact("a player can hold a temporary reduction on matching activated abilities") {
+            you.resolves(spell(Effects.GrantStaticAbility(
+                ReduceActivatedAbilityCost(Group(Filter.Artifact.youControl()), Amount.Fixed(2)), EffectTarget.Controller,
+            )))
+            you.activates(you.controls(rock("{3}")), paying = "{1}")
+            you.floatingMana shouldBe 0
+        }
         rule("601.2f", "less for the first ability each turn") {
             you.controls(static(ReduceActivatedAbilityCost(Group(Filter.Artifact), Amount.Fixed(2), firstEachTurn = true)))
             val rock = you.controls(rock("{3}"))

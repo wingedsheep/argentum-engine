@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.moc.cards
 
+import com.wingedsheep.mtg.sets.definitions.moc.willOfThePlaneswalkers
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.card
@@ -16,8 +17,7 @@ val PathOfTheEnigma = card("Path of the Enigma") {
     spell {
         val t = target(Targets.Player)
         effect = Effects.DrawCards(4, t) then
-            // The vote happens even without a planar deck.
-            Effects.Vote(listOf("Planeswalk", "Chaos"))
+            willOfThePlaneswalkers()
     }
 
     metadata {

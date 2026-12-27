@@ -270,6 +270,9 @@ enum class BlockerQuota {
     /** "Must be blocked if able": obeyed by one blocker or more. */
     AT_LEAST_ONE,
 
+    /** "Must be blocked by two or more creatures if able" (Gorm the Great). */
+    AT_LEAST_TWO,
+
     /**
      * "Must be blocked by exactly one creature if able" (Nacatl War-Pride): a second blocker breaks
      * the requirement. It is a requirement, not a restriction: where one blocker can't be obeyed
@@ -313,6 +316,9 @@ data class MustBeBlocked(
                     if (blockers == null) "$subject must be blocked each combat if able"
                     else "$subject must be blocked by ${blockers.indefiniteArticle} " +
                         "${blockers.singularPermanentDescription} if able"
+                BlockerQuota.AT_LEAST_TWO ->
+                    "$subject must be blocked by two or more " +
+                        "${blockers?.permanentNounPhrase(plural = true) ?: "creatures"} if able"
                 BlockerQuota.EXACTLY_ONE ->
                     "$subject must be blocked by exactly one " +
                         "${blockers?.singularPermanentDescription ?: "creature"} if able"

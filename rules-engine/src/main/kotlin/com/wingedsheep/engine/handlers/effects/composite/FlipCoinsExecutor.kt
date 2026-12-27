@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.suspendForDecision
 import com.wingedsheep.engine.core.CoinFlipChoiceContinuation
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.DecisionHandler
+import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.CoinFlipService
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
@@ -29,6 +30,7 @@ import kotlin.reflect.KClass
  */
 class FlipCoinsExecutor(
     private val cardRegistry: CardRegistry,
+    private val amounts: DynamicAmountEvaluator,
     private val decisionHandler: DecisionHandler = DecisionHandler()
 ) : EffectExecutor<FlipCoinsEffect> {
 
@@ -42,10 +44,10 @@ class FlipCoinsExecutor(
         val resolution = CoinFlipService.flip(
             state = state,
             flipperId = context.controllerId,
-            count = effect.count,
+            count = effect.dynamicCount?.let { amounts.evaluate(state, it, context) } ?: effect.count,
             sourceId = context.sourceId,
             cardRegistry = cardRegistry,
-            hasWinner = false,
+            hasWinner = effect.hasWinner,
         )
 
         return when (resolution) {

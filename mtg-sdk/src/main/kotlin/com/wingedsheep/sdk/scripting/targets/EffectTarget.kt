@@ -379,7 +379,8 @@ sealed interface EffectTarget : TextReplaceable<EffectTarget> {
      * this is fixed when the trigger fires, so it still names the creature that dealt the damage
      * after the Equipment moved or left in response. Read live: once that creature has left the
      * battlefield, an effect on it does nothing, even if it came back as a new object (CR 400.7). Its controller ("that creature's controller")
-     * is [ControllerOfDamageSource], which keeps last-known information.
+     * is [ControllerOfDamageSource], which keeps last-known information. In what replaces or follows
+     * damage dealt all at once, it names a source only when one source dealt it all.
      */
     @SerialName("DamageSource")
     @Serializable

@@ -26,7 +26,8 @@ val Chatterstorm = card("Chatterstorm") {
             power = 1,
             toughness = 1,
             colors = setOf(Color.GREEN),
-            creatureTypes = setOf("Squirrel")
+            creatureTypes = setOf("Squirrel"),
+            imageUri = "https://cards.scryfall.io/normal/front/9/7/977ddd05-1aae-46fc-95ce-866710d1c5c6.jpg?1783926589"
         )
     }
 

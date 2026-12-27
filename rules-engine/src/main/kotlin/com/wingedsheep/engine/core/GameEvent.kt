@@ -26,6 +26,17 @@ import com.wingedsheep.sdk.scripting.OnceOnlyAbilityKind
 @Serializable
 sealed interface GameEvent
 
+@Serializable
+@SerialName("VariantDeckEvent")
+data class VariantDeckEvent(
+    val playerId: EntityId,
+    val kind: com.wingedsheep.sdk.scripting.VariantEventKind,
+    val cardId: EntityId? = null,
+    val cardName: String? = null,
+    /** Schemes already face up at this step of a multi-scheme instruction (CR 701.32c). */
+    val faceUpSchemes: List<EntityId>? = null,
+) : GameEvent
+
 /** A turn occurrence was replaced before it began; it consumes no turn number. */
 @Serializable
 @SerialName("TurnSkippedEvent")
@@ -165,6 +176,8 @@ enum class ZoneTransitionCause { PRIMARY, REPLACEMENT_ADDITIONAL, DURATION_RETUR
  * turn" (Leech Collector); for every other reason, the first life-losing event (stamped via
  * `DamageUtils.isFirstLifeLossThisTurn` before the per-turn life-lost marker is set) — "whenever an
  * opponent loses life for the first time during each of their turns" (Valgavoth, Harrower of Souls).
+ *
+ * [causeControllerId] is the controller of the spell or ability that caused it, null when none did.
  */
 @Serializable
 @SerialName("LifeChangedEvent")
@@ -264,6 +277,8 @@ data class DamageDealtEvent(
      * damage event into one.
      */
     val continuesInstruction: Boolean = false,
+    /** The source's first damage to any player this turn, read before this damage was recorded. */
+    val sourcesFirstToPlayersThisTurn: Boolean = false,
 ) : GameEvent
 
 /**
@@ -791,7 +806,9 @@ data class PermanentConnivedEvent(
 data class CreatureFoughtEvent(
     val creatureId: EntityId,
     val opponentId: EntityId,
-    val controllerId: EntityId
+    val controllerId: EntityId,
+    /** Another fighter in this same simultaneous fight instruction. */
+    val continuesInstruction: Boolean = false
 ) : GameEvent
 
 /**
@@ -1843,6 +1860,7 @@ data class PermanentUnattachedEvent(
     val attachmentName: String,
     val attachedToId: EntityId,
     val controllerId: EntityId,
+    val formerHost: com.wingedsheep.engine.state.ObjectRef? = null,
 ) : GameEvent
 
 /**
@@ -2221,7 +2239,9 @@ data class ExploitedEvent(
     val sacrificedId: EntityId,
     val sacrificedWasToken: Boolean,
     val sacrificedName: String,
-    val sourceName: String
+    val sourceName: String,
+    /** A returned permanent with the same entity id did not perform the old object's exploit. */
+    val exploiterIsCurrent: Boolean = true,
 ) : GameEvent
 
 /**

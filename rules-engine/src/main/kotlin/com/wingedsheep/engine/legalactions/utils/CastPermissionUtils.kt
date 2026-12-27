@@ -300,8 +300,11 @@ class CastPermissionUtils(
         // prohibited X.
         val xCount = if (castCard.manaValueOverride == null && castCard.manaCost.hasX) castCard.manaCost.xCount else 0
         fun restrictionWith(card: CardComponent): String? {
-            val matchingState = if (card == current) announced else announced.updateEntity(action.cardId) {
-                it.with(card)
+            // The marker hides a card in exile. A face-up spell proposed from there has a
+            // name, even though viewers must keep seeing the hidden card until it is cast.
+            val faceUp = !action.castFaceDown && announced.getEntity(action.cardId)?.has<FaceDownComponent>() == true
+            val matchingState = if (card == current && !faceUp) announced else announced.updateEntity(action.cardId) {
+                if (faceUp) it.without<FaceDownComponent>().with(card) else it.with(card)
             }
             // The candidate is outside the battlefield; the existing projection is sufficient and
             // its absence for this entity makes the predicate read the announced CardComponent.
@@ -1261,11 +1264,20 @@ class CastPermissionUtils(
         var sacrifices: MutableList<GameObjectFilter>? = null
         val evaluator = predicateEvaluator.amounts
         val sourceOnBattlefield = sourceId in state.getBattlefield()
-        for (entityId in state.getBattlefield()) {
-            val card = state.getEntity(entityId)?.get<CardComponent>() ?: continue
-            val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
-            val controllerId by lazy { state.projectedState.getController(entityId) }
-            for (printed in cardDef.liveStaticAbilities(state, entityId)) {
+        // Temporary cost modifiers can be held by the player. Keep the common path free
+        // of allocations when no static ability was granted.
+        val projected = state.projectedState
+        val holders = state.abilitySources()
+        val granted = projected.liveStaticGrants
+        for (entityId in if (granted.isEmpty()) holders else holders + state.turnOrder) {
+            val printedAbilities = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry)
+                ?.liveStaticAbilities(state, entityId).orEmpty()
+            val abilities = if (granted.isEmpty()) printedAbilities
+                else printedAbilities + projected.liveStaticGrantsOn(entityId)
+            val controllerId by lazy {
+                if (entityId in state.turnOrder) entityId else projected.getController(entityId)
+            }
+            for (printed in abilities) {
                 // A "during your turn" tax (Tithe Taker) is a ConditionalStaticAbility around the
                 // cost static; its condition is read against the static's controller.
                 val ability = if (printed is ConditionalStaticAbility) {

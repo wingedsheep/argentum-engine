@@ -400,6 +400,22 @@ class ActivationCostsTest : RulesTest({
     }
 
     section("Other permanents") {
+        for (position in listOf("first", "last")) {
+            fact("a watcher sacrificed $position sees both other creatures sacrificed for the same cost die") {
+                val watcher = you.controls(creature(2, 3, cost = "{W}{B}") {
+                    gainsLifeFor(Costs.SacrificeMultiple(3, creatures.withColor(Color.WHITE)))
+                    triggeredAbility {
+                        trigger = Triggers.another(creatures.withColor(Color.BLACK).youControl()).dies()
+                        effect = Effects.CreateToken(1, 1, creatureTypes = setOf("Spirit"))
+                    }
+                })
+                val others = List(2) { you.controls(creature(2, 2, cost = "{W}{B}")) }
+                val chosen = if (position == "first") listOf(watcher) + others else others + watcher
+                you.activates(watcher) { copy(costPayment = costs(sacrificing = chosen)) }
+                gained()
+                you.tokens.size shouldBe 2
+            }
+        }
         fact("tapping creatures, even summoning sick ones") {
             val crew = List(3) { you.controls(creature(1, 1), summoningSick = true) }
             you.activates(you.controls(engine(Costs.TapPermanents(2)))) { copy(costPayment = costs(tapping = crew.take(2))) }

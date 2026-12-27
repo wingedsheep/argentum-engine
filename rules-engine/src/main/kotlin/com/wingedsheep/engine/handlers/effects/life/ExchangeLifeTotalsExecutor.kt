@@ -69,8 +69,8 @@ class ExchangeLifeTotalsExecutor(
         val events = mutableListOf<EngineGameEvent>()
         var newState = state
         // The first side moves toward the target's former total; the target toward the first side's.
-        newState = moveToTotal(newState, state, firstId, from = myLife, to = theirLife, events)
-        newState = moveToTotal(newState, state, targetId, from = theirLife, to = myLife, events)
+        newState = moveToTotal(newState, state, firstId, from = myLife, to = theirLife, context.causeControllerId, events)
+        newState = moveToTotal(newState, state, targetId, from = theirLife, to = myLife, context.causeControllerId, events)
 
         // "If you lost life this way, draw that many cards." Measure the controller's actual life
         // loss post-exchange so any life-loss modifier is reflected.
@@ -101,13 +101,15 @@ class ExchangeLifeTotalsExecutor(
         playerId: EntityId,
         from: Int,
         to: Int,
+        causeControllerId: EntityId?,
         events: MutableList<EngineGameEvent>
     ): GameState {
         val (newState, event) = when {
             to > from -> DamageUtils.gainLife(
                 state, playerId,
-                if (LifeGainReplacements.applies(beforeExchange, playerId, to - from, predicateEvaluator)) to - from
-                else LifeGainModifiers.apply(beforeExchange, playerId, to - from, predicateEvaluator),
+                if (LifeGainReplacements.applies(beforeExchange, playerId, to - from, causeControllerId, predicateEvaluator)) to - from
+                else LifeGainModifiers.apply(beforeExchange, playerId, to - from, causeControllerId, predicateEvaluator),
+                causeControllerId,
                 applyLifeGainModification = false,
                 predicateEvaluator = predicateEvaluator
             )

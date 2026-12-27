@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.actions.land
 
+import com.wingedsheep.engine.state.components.identity.entryChoices
 import com.wingedsheep.engine.state.components.identity.entryReplacements
 import com.wingedsheep.engine.mechanics.GraveyardPlay
 import com.wingedsheep.engine.core.LandEntryPaymentContinuation
@@ -130,10 +131,10 @@ class PlayLandHandler(
         // above deliberately ignores filtered locks, so the named card is asked about here — the
         // mirror of PlayLandEnumerator's per-candidate check.
         if (LandDropUtils.playerCantPlayLands(
-                state, action.playerId, cardRegistry, conditionEvaluator, landCardId = action.cardId
+                state, action.playerId, cardRegistry, conditionEvaluator, action.cardId, action.asBackFace
             )
         ) {
-            return "You can't play ${cardComponent.name}"
+            return "You can't play ${playedFace?.name ?: cardComponent.name}"
         }
 
         // Check card is in hand, on top of library with PlayFromTopOfLibrary, in exile with MayPlayPermission,
@@ -774,7 +775,7 @@ class PlayLandHandler(
         // Process first choice in priority order: COLOR → CREATURE_TYPE
         // Continuations handle chaining to subsequent choices.
         if (cardDef != null) {
-            val printedChoices = ownEntryDef.entryReplacements(newState, action.cardId).filterIsInstance<EntersWithChoice>()
+            val printedChoices = ownEntryDef.entryChoices(newState, action.cardId, entryControllerId, conditionEvaluator)
             // Granted Riot (a land that is a Spider with riot granted — vanishingly rare, but wired
             // for consistency with the token/spell entry seams; one choice per grant, CR 702.136b).
             val grantedRiotCount = com.wingedsheep.engine.mechanics.RiotSynthesis
@@ -1068,7 +1069,7 @@ class PlayLandHandler(
             .landGranterFor(state, action.playerId, action.cardId, legality)
         if (linkedGranter != null) {
             result = com.wingedsheep.engine.handlers.effects.linkedexile.LinkedExilePlayUtils.afterPlay(
-                result, linkedGranter.sourceId, action.playerId, linkedGranter.ability
+                result, linkedGranter.sourceId, action.playerId, linkedGranter.ability, action.cardId
             )
         }
         if (linkedGranter?.ability?.oncePerTurn == true) {

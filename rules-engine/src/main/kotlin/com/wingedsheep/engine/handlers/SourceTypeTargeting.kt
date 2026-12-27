@@ -55,14 +55,15 @@ object SourceTypeTargeting {
         targetId: EntityId,
         sourceId: EntityId?,
         controllerId: EntityId,
-        targetingSourceType: TargetingSourceType
+        targetingSourceType: TargetingSourceType,
+        lastKnownCardTypes: Set<String>? = null
     ): Boolean {
         if (targetingSourceType == TargetingSourceType.SPELL || sourceId == null) return false
         // An ANY-typed caller (a modal re-check) may still be validating a spell: read it off the source.
         if (targetingSourceType == TargetingSourceType.ANY && SourceKindProtection.isSpell(state, sourceId)) return false
         val projected = state.projectedState
         val byOpponent = projected.getController(targetId)?.let { state.isOpponentOf(controllerId, it) } ?: false
-        return sourceCardTypes(state, sourceId).any { type ->
+        return (lastKnownCardTypes ?: sourceCardTypes(state, sourceId)).any { type ->
             projected.hasKeyword(targetId, keyword(type)) ||
                 (byOpponent && projected.hasKeyword(targetId, opponentKeyword(type)))
         }

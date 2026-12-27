@@ -27,6 +27,8 @@ class CounterTypeTest : DescribeSpec({
             CounterType.BLOODLINE.printed shouldBe "bloodline"
             CounterType.INCARNATION.printed shouldBe "incarnation"
             CounterType.FORESHADOW.printed shouldBe "foreshadow"
+            CounterType.EXPOSURE.printed shouldBe "exposure"
+            CounterType.ERUPTION.printed shouldBe "eruption"
             CounterType.INVITATION.printed shouldBe "invitation"
             CounterType.IMPOSTOR.printed shouldBe "impostor"
             CounterType.DEVOTION.printed shouldBe "devotion"
@@ -184,6 +186,7 @@ class CounterTypeTest : DescribeSpec({
     private companion object {
         /** Kinds named after `object Counters` was retired, so they have no legacy constant. */
         val NEW_KINDS = setOf(CounterType.PETAL, CounterType.SOOT, CounterType.DESPAIR, CounterType.INCARNATION, CounterType.FORESHADOW, CounterType.BLOODLINE, CounterType.INVITATION, CounterType.IMPOSTOR, CounterType.DEVOTION,
+            CounterType.EXPOSURE, CounterType.ERUPTION,
             CounterType.CAGE, CounterType.FETCH, CounterType.FURY, CounterType.SLUMBER, CounterType.SPITE, CounterType.STRIFE,
             CounterType.THEFT, CounterType.TRAINING, CounterType.MINE, CounterType.MIRE, CounterType.COLLECTION,
             CounterType.REPRIEVE, CounterType.BOUNTY, CounterType.HIT, CounterType.CORPSE, CounterType.BRICK,
@@ -244,7 +247,7 @@ class CounterTypeTest : DescribeSpec({
             CounterType.PAGE to "page", CounterType.HOOFPRINT to "hoofprint",
             CounterType.MANNEQUIN to "mannequin", CounterType.BAIT to "bait", CounterType.REV to "rev",
             CounterType.BLOODSTAIN to "bloodstain", CounterType.BLOOD to "blood", CounterType.SOUL to "soul",
-            CounterType.DIVINITY to "divinity", CounterType.OMEN to "omen", CounterType.SUSPECT to "suspect",
+            CounterType.CORRUPTION to "corruption", CounterType.DIVINITY to "divinity", CounterType.OMEN to "omen", CounterType.SUSPECT to "suspect",
             CounterType.DOOM to "doom", CounterType.POSSESSION to "possession", CounterType.FIRE to "fire",
             CounterType.CONQUEROR to "conqueror", CounterType.NET to "net", CounterType.LANDMARK to "landmark", CounterType.LEVEL to "level",
             CounterType.DREAD to "dread", CounterType.INCUBATION to "incubation",

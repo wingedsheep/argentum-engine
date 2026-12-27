@@ -1114,6 +1114,8 @@ export interface LegalActionTargetInfo {
    * server enumerates targets permissively before X is bound.
    */
   readonly xConstrainsPower?: boolean
+  /** Keep only creatures with projected power at most the announced X. */
+  readonly xConstrainsPowerAtMost?: boolean
   /**
    * True when this requirement's max-count scales with the chosen X
    * (TargetObject.dynamicMaxCount == XValue server-side). The client must clamp
@@ -1176,6 +1178,8 @@ export interface LegalActionInfo {
    * [LegalActionTargetInfo.xConstrainsPower].
    */
   readonly xConstrainsTargetPower?: boolean
+  /** Keep only creatures with projected power at most the announced X. */
+  readonly xConstrainsTargetPowerAtMost?: boolean
   /**
    * True when the (single) target requirement's max-count scales with the chosen X
    * (e.g. Builder's Bane: "Destroy X target artifacts"). The client must clamp the
@@ -1502,10 +1506,8 @@ export interface AdditionalCostInfo {
   readonly tapBatchMaxActivations?: number
   readonly validDiscardTargets?: readonly EntityId[]
   readonly discardCount?: number
-  /**
-   * "Discard two cards with the same name" (Sphinx of the Chimes): validDiscardTargets split into
-   * name groups. One payment takes its cards from a single group.
-   */
+  /** Pick one from each name group instead of staying within the first chosen group. */
+  readonly discardDistinctNames?: boolean
   readonly discardSelectionGroups?: readonly (readonly EntityId[])[] | null
   /**
    * Upper bound for a variable discard ("discard X cards", Channeled Force): pick
@@ -2632,6 +2634,7 @@ export type ClientMessage =
   | SetQuickGameLobbyPublicMessage
   | SetQuickGameLobbyRankedMessage
   | SetQuickGameLobbyAnteMessage
+  | SetQuickGameCommanderVariantMessage
   | SetQuickGameAiDeckMessage
   | AddQuickGameAiMessage
   | RemoveQuickGameAiMessage
@@ -3663,6 +3666,7 @@ export interface QuickGameLobbyStateMessage {
   readonly rules?: GameRules
   /** True for a Momir Basic lobby: no deckbuilding, set scopes the creature pool. */
   readonly momirBasic?: boolean
+  readonly commanderVariant?: CommanderVariant
   /** Ranked toggle (host-controlled); only meaningful when [rankedEligible]. */
   readonly ranked?: boolean
   /** Whether ranked is offered for this lobby: a standard 1v1 human-vs-human lobby. */
@@ -3973,6 +3977,15 @@ export interface SetQuickGameLobbyFormatMessage {
 export interface SetQuickGameLobbyRankedMessage {
   readonly type: 'setQuickGameLobbyRanked'
   readonly ranked: boolean
+}
+
+/** The planar or scheme deck added to a casual Commander quick game. */
+export type CommanderVariant = 'NONE' | 'MARCH_OF_THE_MACHINE' | 'DOCTOR_WHO' | 'ARCHENEMY'
+
+/** Host picks the variant deck. The server rejects it outside a casual 1v1 Commander lobby. */
+export interface SetQuickGameCommanderVariantMessage {
+  readonly type: 'setQuickGameCommanderVariant'
+  readonly variant: CommanderVariant
 }
 
 /** Host toggles playing for ante (CR 407). The server ignores it while the lobby is ranked. */

@@ -27,6 +27,7 @@ val Frazzle = card("Frazzle") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "25"
         artist = "Pete Venters"
+        flavorText = "The chant was interrupted, the components cooked, and Zok worried that it was his brain he smelled smoking."
         imageUri = "https://cards.scryfall.io/normal/front/6/8/68b7f705-4d64-4551-8d76-826d91324e9e.jpg?1593271993"
     }
 }

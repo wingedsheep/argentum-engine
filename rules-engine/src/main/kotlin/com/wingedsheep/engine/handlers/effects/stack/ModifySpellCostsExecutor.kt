@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.stack
 
+import com.wingedsheep.engine.handlers.effects.SpellFilterSnapshot
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
@@ -53,11 +54,12 @@ class ModifySpellCostsExecutor(
         // "Until your next turn" is the effect controller's turn, even when the modified spells
         // are someone else's (Elspeth Conquers Death taxes the opponents until *you* untap).
         val effectControllerId = context.effectControllerId ?: context.controllerId
+        val spellFilter = SpellFilterSnapshot(amountEvaluator).lockIn(effect.spellFilter, state, context)
         val modifiers = context.resolvePlayerTargets(EffectTarget.PlayerRef(effect.player), effectiveState)
             .map { playerId ->
                 SpellCostModifier(
                     controllerId = playerId,
-                    spellFilter = effect.spellFilter,
+                    spellFilter = spellFilter,
                     amount = amount,
                     sourceId = sourceId,
                     sourceName = sourceName,

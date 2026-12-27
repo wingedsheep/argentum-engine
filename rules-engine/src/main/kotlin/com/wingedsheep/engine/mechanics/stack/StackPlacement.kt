@@ -117,9 +117,11 @@ internal object StackPlacement {
         copyTotal: Int? = null,
         controllerId: EntityId? = null,
         exceptions: com.wingedsheep.sdk.scripting.effects.CopyExceptions = com.wingedsheep.sdk.scripting.effects.CopyExceptions.None,
-        retainedTargetIndices: Set<Int>? = null
+        retainedTargetIndices: Set<Int>? = null,
+        // A copy trigger can name an earlier cast of a card that has already been cast again.
+        originalSpell: ComponentContainer? = null
     ): ExecutionResult {
-        val sourceContainer = state.spellOrLastKnown(sourceSpellId)
+        val sourceContainer = originalSpell ?: state.spellOrLastKnown(sourceSpellId)
             ?: return ExecutionResult.error(state, "Source spell not found: $sourceSpellId")
         // CR 707.10: a spell that can't be copied yields no copy. Succeed without change.
         if (sourceContainer.has<com.wingedsheep.engine.state.components.identity.CantBeCopiedComponent>()) {

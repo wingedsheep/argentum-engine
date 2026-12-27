@@ -405,7 +405,7 @@ class MoveCollectionExecutor(
             } else {
                 AttackedPermanents.markAttacked(
                     newState.updateEntity(cardId) {
-                        it.with(AttackingComponent(defender, defendingPlayerId = CombatDefenders.defendingPlayerOf(newState, defender)))
+                        it.with(CombatDefenders.attackAt(newState, defender))
                     },
                     defender,
                 )
@@ -1403,7 +1403,8 @@ class MoveCollectionExecutor(
                 val (counterState, counterEvents) = if (faceDown == null) {
                     EntersWithReplacements.applyOnEntry(
                         newState, cardId, actualDestPlayerId, cardRegistry,
-                        predicateEvaluator = predicateEvaluator, preEntryZone = fromZoneKey
+                        predicateEvaluator = predicateEvaluator, preEntryZone = fromZoneKey,
+                        replacementSourceState = replacementSourceState ?: state
                     )
                 } else {
                     EntersWithReplacements.applyGlobal(

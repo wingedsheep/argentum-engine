@@ -25,6 +25,21 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 class ChoiceEffectsTest : RulesTest({
 
     section("Coins") {
+        rule("705.2", "a batch of called flips triggers once per win and stores the total") {
+            you.controls(static(WinCoinFlips()))
+            you.controls(creature(1, 1) {
+                triggeredAbility {
+                    trigger = Triggers.you.flipsCoin(won = true)
+                    effect = Effects.GainLife(1)
+                }
+            })
+            you.resolves(instant {
+                effect = Effects.FlipCoins(DynamicAmounts.fixed(3), "wins", hasWinner = true) then
+                    Effects.GainLife(DynamicAmounts.storedNumber("wins"))
+            })
+            resolve()
+            you.life shouldBe 26
+        }
         rule("705.2", "flipping several, counting the wins") {
             you.controls(static(WinCoinFlips()))
             you.does(Effects.FlipCoins(3, storeHeadsAs = "heads") then Effects.GainLife(DynamicAmounts.storedNumber("heads")))
@@ -362,6 +377,19 @@ class ChoiceEffectsTest : RulesTest({
     }
 
     section("Choosing something") {
+        fact("the caster labels everyone before friends and foes act, regardless of team") {
+            you.resolves(instant {
+                effect = Effects.Pipeline {
+                    val (friends, foes) = chooseFriendsAndFoes()
+                    forEachPlayer(friends) { run(Effects.GainLife(2)) }
+                    forEachPlayer(foes) { run(Effects.LoseLife(1, EffectTarget.Controller)) }
+                }
+            })
+            chooseOption(1)
+            listOf(you.life, opponent.life) shouldBe listOf(20, 20)
+            chooseOption(0)
+            listOf(you.life, opponent.life) shouldBe listOf(19, 22)
+        }
         fact("a creature type") {
             val (elf, orc) = listOf("Elf", "Orc").map { opponent.controls(creature(1, 1, type = "Creature — $it")) }
             you.does(Effects.Pipeline {
@@ -676,6 +704,25 @@ class ChoiceEffectsTest : RulesTest({
     }
 
     section("Paying as it resolves") {
+        rule("702.26b", "a phased-out blocker cannot be returned to hand to pay for its trigger") {
+            val attacker = you.controls(creature(2, 2))
+            val blocker = opponent.controls(creature(1, 1) {
+                triggeredAbility {
+                    trigger = Triggers.self.blocks(Filter.Creature)
+                    effect = Effects.May(
+                        Effects.ReturnToHand(EffectTarget.Self) then gainLife(),
+                        sourceRequiredZone = Zone.BATTLEFIELD,
+                    )
+                }
+            })
+            attack(attacker)
+            block(blocker to attacker)
+            stackSize shouldBe 1
+            you.does(blocker) { Effects.PhaseOut(it) }
+            decision shouldBe null
+            stackSize shouldBe 0
+            opponent.life shouldBe 20
+        }
         fact("anyone may pay to stop it, in turn order") {
             val beast = you.controls(creature(5, 5) {
                 activatedAbility {

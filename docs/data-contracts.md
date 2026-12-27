@@ -142,6 +142,21 @@ Sent when the user interacts with the UI.
 }
 ```
 
+Preserve the server's replicate counts when submitting a cast. For example, a spell with
+printed replicate and two granted instances can pay its printed cost twice and one granted
+cost once. These action fields produce two triggers that make three copies in total.
+
+```json
+{
+  "declaredCostSlot": "REPLICATED",
+  "declaredCostTimes": 3,
+  "additionalCostPayment": { "replicatePayments": [2, 1, 0] }
+}
+```
+
+With just two instances, the server sends the second count as `declaredSecondCostTimes`.
+The first count is the total minus that second count.
+
 For an escape cast, the legal action includes `alternativeCostType: "ESCAPE"` and
 `escapeAbility`, the selected ability's mana cost and additional payment. Echo this payload
 unchanged when submitting the action: two escape abilities on the same card can carry different

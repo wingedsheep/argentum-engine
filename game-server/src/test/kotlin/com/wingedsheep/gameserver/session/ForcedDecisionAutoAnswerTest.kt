@@ -191,8 +191,12 @@ class ForcedDecisionAutoAnswerTest : ScenarioTestBase() {
             )
             ForcedDecisionAutoAnswer.responseFor(putBack, putBack).shouldBeNull()
 
-            // A failed library search names what was looked for; it is answered.
-            val search = look.copy(librarySearch = true)
+            // A failed search through a visible library still lets the searcher see the cards.
+            val visibleSearch = look.copy(librarySearch = true)
+            ForcedDecisionAutoAnswer.responseFor(visibleSearch, visibleSearch).shouldBeNull()
+
+            // Without a look, the client can report the failed search immediately.
+            val search = visibleSearch.copy(nonSelectableOptions = emptyList())
             ForcedDecisionAutoAnswer.responseFor(search, search)
                 .shouldBeInstanceOf<CardsSelectedResponse>().selectedCards shouldBe emptyList()
         }

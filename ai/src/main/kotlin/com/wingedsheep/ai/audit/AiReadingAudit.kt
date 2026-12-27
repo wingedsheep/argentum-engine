@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.scripting.effects.AnyPlayerMayPayEffect
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
 import com.wingedsheep.sdk.scripting.effects.ChooseActionEffect
 import com.wingedsheep.sdk.scripting.effects.PerformPhasingEffect
+import com.wingedsheep.sdk.scripting.effects.PhaseInLinkedToSourceEffect
 import com.wingedsheep.sdk.scripting.effects.ReplaceNextDrawWithEffect
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.ai.engine.knowledge.AmountSign
@@ -25,6 +26,7 @@ import com.wingedsheep.ai.engine.knowledge.statsSign
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.HAUNTED_CREATURE
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.CardScript
 import com.wingedsheep.sdk.scripting.CantBeTargetedBy
@@ -563,6 +565,7 @@ object AiReadingAudit {
                             // Summer's uncounterable half): HoldPolicy holds it for the counter or
                             // removal it answers.
                             (ExpiringGrantWindow.shieldsFromSpellsThisTurn(leaf) && IntentTag.PROTECTION in intent.tags) ||
+                            (ExpiringGrantWindow.shieldsPlayerThisTurn(spell) && IntentTag.PROTECTION in intent.tags) ||
                             // An instant-speed cast ban on an opponent: HoldPolicy rewards casting it
                             // before their main phase, where it covers their whole turn. Not a face
                             // (Revel in Silence): CastBanWindow reads the card's own spell only.
@@ -686,6 +689,12 @@ object AiReadingAudit {
                 (!movesToHand(trigger.effect) || script.additionalCosts.any(::exilesAsCost) || opponentsPile)
             ) {
                 sink += Finding(Check.INTENT, read = true, reason = "needs no intent: it only hands back what this permanent exiled, when it leaves")
+            } else if (EffectWalker.hauntHost(trigger.effect) != null && script.triggeredAbilities.any {
+                    Zone.EXILE in it.activeZones && (it.trigger as? EventPattern.ZoneChangeEvent)?.recordedAs == HAUNTED_CREATURE
+                }
+            ) {
+                // The host's polarity is checked above and the linked payoff is read separately.
+                sink += Finding(Check.INTENT, read = true, reason = "Links a creature to this card's death trigger in exile.")
             } else if ((trigger.trigger as? EventPattern.ZoneChangeEvent)?.recordedAs == null &&
                 TargetlessEntry.dependsOnReanimation(trigger, script.triggeredAbilities)
             ) {
@@ -1259,6 +1268,11 @@ object AiReadingAudit {
         IntentTag.SPELL_COPY -> "copies a spell or ability"
         IntentTag.CHANGE_X -> "changes X on a spell or ability"
         IntentTag.BECOME_MONARCH -> "becomes the monarch"
+        IntentTag.PLANESWALK -> "changes the active planes"
+        IntentTag.PLANAR_RULE -> "changes how a plane or the planar die works"
+        IntentTag.CHAOS -> "triggers a plane’s chaos ability"
+        IntentTag.SCHEME_MOTION -> "sets additional schemes in motion"
+        IntentTag.ABANDON_SCHEME -> "gives up an ongoing scheme"
         IntentTag.TAKE_INITIATIVE -> "takes the initiative"
         IntentTag.GRANT_DESIGNATION -> "gives a player the monarchy or initiative"
         IntentTag.CONJURE -> "conjures a card"
@@ -1408,7 +1422,9 @@ object AiReadingAudit {
         if (leaf is SetDayNightEffect) return true
         // "All phased-out creatures phase in and all creatures with phasing phase out" (Time and
         // Tide): nothing to aim, and whose board gains is the one the simulation sees after it.
-        if (leaf is PerformPhasingEffect) return true
+        // A linked group also returns automatically. The earlier phase-out selected
+        // its members, and the simulation sees them restored under their controllers.
+        if (leaf is PerformPhasingEffect || leaf is PhaseInLinkedToSourceEffect) return true
         // "That player chooses artifact, creature, land, or non-Aura enchantment. All nontoken
         // permanents of that type phase out" (Teferi's Realm): every branch empties every board alike.
         if (leaf is ChooseActionEffect && leaf.choices.isNotEmpty() && leaf.choices.all { phasesOutEveryBoard(it.effect) }) return true
@@ -1658,10 +1674,9 @@ object AiReadingAudit {
         // "You skip your next draw step" (Fasting, Elfhame Sanctuary) binds its own controller the
         // same way: the price of the card's payoff. Skipping part of an opponent's turn is read.
         if (leaf is SkipStepOrPhaseEffect && (leaf.target == EffectTarget.Controller || leaf.target == EffectTarget.PlayerRef(Player.You))) return true
-        // A cast ban that binds its controller too — "you can't cast spells this turn" (Conduit of
-        // Worlds), "each player can't cast noncreature spells this turn" (Calamity's Wake) — is the
-        // price of the card's payoff, not its point. A ban on an opponent reads CAST_BAN.
-        if (leaf is CantCastSpellsEffect && !CardIntentAnalyzer.bansAnOpponent(leaf.target)) return true
+        // A self-binding restriction (Calamity's Wake) is generally a price. The controller of
+        // a ban on a chosen name can pick an opposing card, so that one still reads CAST_BAN.
+        if (leaf is CantCastSpellsEffect && !CardIntentAnalyzer.isDisruptiveCastBan(leaf)) return true
         // "You can't play lands this turn" (Rock Jockey) binds its controller the same way: a price.
         if (leaf is com.wingedsheep.sdk.scripting.effects.PreventLandPlaysThisTurnEffect &&
             !CardIntentAnalyzer.bansAnOpponent(leaf.target)

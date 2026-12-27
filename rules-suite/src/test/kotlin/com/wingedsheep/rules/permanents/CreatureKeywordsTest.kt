@@ -79,6 +79,39 @@ class CreatureKeywordsTest : RulesTest({
     }
 
     keyword(Keyword.DEVOUR) {
+        fact("devour granted to a creature spell applies as it enters") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.anyPlayer.casts(GameObjectFilter.Creature)
+                    effect = Effects.GrantReplacementEffect(EntersWithDevour(3), EffectTarget.TriggeringEntity)
+                }
+            })
+            val meal = you.controls(creature(1, 1))
+            val eater = you.casts(creature(2, 2))
+            resolve()
+            choose(meal)
+            eater.stats shouldBe (5 to 5)
+            meal.inGraveyard shouldBe true
+        }
+
+        rule("702.82a", "each instance of devour counts only the creatures sacrificed to it") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.anyPlayer.casts(GameObjectFilter.Creature)
+                    effect = Effects.GrantReplacementEffect(EntersWithDevour(5), EffectTarget.TriggeringEntity)
+                }
+            })
+            val (first, second, third) = List(3) { you.controls(creature(1, 1)) }
+            val wurm = you.casts(creature(1, 1) { replacementEffect(EntersWithDevour(multiplier = 2)) })
+            resolve()
+            choose(first)
+            first.onBattlefield shouldBe true
+            pending<SelectCardsDecision>().options shouldBe listOf(second.id, third.id)
+            choose(second)
+            wurm.stats shouldBe (8 to 8)
+            listOf(first, second, third).map { it.onBattlefield } shouldBe listOf(false, false, true)
+        }
+
         rule("702.82a", "enters with counters for each creature sacrificed to it") {
             val snacks = List(2) { you.controls(creature(1, 1)) }
             val wurm = you.casts(creature(5, 5) {
@@ -152,6 +185,20 @@ class CreatureKeywordsTest : RulesTest({
         val body = creature(0, 0, type = "Artifact Creature — Construct") { modular(2) }
         val heir = creature(1, 1, type = "Artifact Creature — Golem")
 
+        rule("702.43a", "a modular trigger bonus excludes the entry replacement and unrelated counters") {
+            you.controls(replacing(ModifyCounterPlacement(fromKeyword = Keyword.MODULAR)))
+            val host = you.controls(heir)
+            val source = you.resolves(body)
+            source.stats shouldBe (2 to 2)
+            you.does(host) { Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, it) }
+            host.counters() shouldBe 1
+            you.resolves(destroySpell, source)
+            if (decision is ChooseTargetsDecision) chooseTargets(host)
+            resolve()
+            yes()
+            resolve()
+            host.counters() shouldBe 4
+        }
         rule("702.43a", "enters with N counters and offers the counters it actually had at death") {
             val host = you.controls(heir)
             val source = you.resolves(body)
@@ -323,6 +370,54 @@ class CreatureKeywordsTest : RulesTest({
     }
 
     keyword(Keyword.EXPLOIT) {
+        fun scavenger() = creature(2, 2) {
+            exploit()
+            triggeredAbility {
+                trigger = Triggers.another(GameObjectFilter.Creature.youControl()).dies()
+                effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.Self) then
+                    Effects.If(Conditions.TriggeringEntityWasExploitedBySource, Effects.GrantKeyword(Keyword.HASTE, EffectTarget.Self))
+            }
+        }
+
+        rule("400.7", "a returned creature sees the death but did not exploit for its previous object") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.you.exploits()
+                    effect = gainLife()
+                }
+            })
+            val fodder = you.controls(creature(1, 1))
+            val source = you.casts(scavenger())
+            resolveTop()
+            val blink = targeting(TargetFilter.Creature) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }
+            you.casts(blink, source)
+            resolve()
+            no() // The new creature declines its exploit.
+            resolve()
+            yes() // Pay for the original creature's trigger.
+            if (decision is SelectCardsDecision) choose(fodder)
+            if (decision is OrderTriggersDecision) answer(TriggerOrderResponse(pending<OrderTriggersDecision>().id, listOf(0, 1)))
+            resolve()
+            fodder.inGraveyard shouldBe true
+            source.counters() shouldBe 1
+            source.has(Keyword.HASTE) shouldBe false
+            you.life shouldBe 21
+        }
+
+        rule("702.110b", "only the exploiter gets the extra benefit on its death trigger") {
+            val watcher = scavenger()
+            val other = you.controls(watcher)
+            val fodder = you.controls(creature(1, 1))
+            val source = you.casts(watcher)
+            resolve()
+            if (decision is YesNoDecision) yes()
+            if (decision is SelectCardsDecision) choose(fodder)
+            if (decision is OrderTriggersDecision) answer(TriggerOrderResponse(pending<OrderTriggersDecision>().id, listOf(0, 1)))
+            resolve()
+            listOf(source, other).map { it.counters() } shouldBe listOf(1, 1)
+            listOf(source, other).map { it.has(Keyword.HASTE) } shouldBe listOf(true, false)
+        }
+
         rule("702.110a", "may sacrifice a creature when it enters, for its payoff") {
             val fodder = you.controls(creature(1, 1))
             you.casts(creature(2, 2) { exploit(onExploit = gainLife(3)) })

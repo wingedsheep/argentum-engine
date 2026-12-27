@@ -3,14 +3,11 @@ package com.wingedsheep.mtg.sets.definitions.ltc.cards
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Patterns
-import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.partnerWith
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.effects.SearchDestination
 
 val MerryWardenOfIsengard = card("Merry, Warden of Isengard") {
     manaCost = "{1}{G}{W}"
@@ -23,19 +20,7 @@ val MerryWardenOfIsengard = card("Merry, Warden of Isengard") {
         "Whenever one or more artifacts you control enter, create a 1/1 white Soldier creature token with " +
         "lifelink. This ability triggers only once each turn."
 
-    keywordAbility(KeywordAbility.partnerWith("Pippin, Warden of Isengard"))
-
-    triggeredAbility {
-        trigger = Triggers.self.enters()
-        val t = target(Targets.Player)
-        effect = Effects.ForEachPlayer(
-            t.asPlayer, Effects.May(Patterns.Library.searchLibrary(
-                filter = GameObjectFilter.Any.named("Pippin, Warden of Isengard"),
-                destination = SearchDestination.HAND,
-                reveal = true
-            ))
-        )
-    }
+    partnerWith("Pippin, Warden of Isengard")
 
     triggeredAbility {
         trigger = Triggers.oneOrMore(GameObjectFilter.Artifact.youControl()).enter()

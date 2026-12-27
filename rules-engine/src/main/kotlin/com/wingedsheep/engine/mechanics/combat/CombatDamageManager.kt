@@ -460,8 +460,8 @@ internal class CombatDamageManager(
         newState = SimultaneousDamage.undoReplacedLifeReductions(newState, lifeBeforeStep, ridersBeforeStep, events, eventsBeforeStep)
         SimultaneousDamage.markOneInstruction(events, eventsBeforeStep)
         SimultaneousDamage.coalesceCounterRemovals(events)
-        for ((controllerId, gained) in preventionLifeGains) {
-            val (gainedState, gainEvent) = DamageUtils.gainLife(newState, controllerId, gained, predicateEvaluator = predicateEvaluator)
+        for ((gain, gained) in preventionLifeGains) {
+            val (gainedState, gainEvent) = DamageUtils.gainLife(newState, gain.playerId, gained, gain.causeControllerId, predicateEvaluator = predicateEvaluator)
             newState = gainedState
             gainEvent?.let { events.add(it) }
         }
@@ -499,7 +499,10 @@ internal class CombatDamageManager(
         val availablePower: Int,
         val liveBlockers: List<EntityId>,
         /** Has trample and something left to assign the excess to (CR 506.4c). */
-        val tramples: Boolean
+        val tramples: Boolean,
+        /** Additional legal damage recipient after assigning loyalty (CR 702.19c). */
+        val overflowPlayer: EntityId? = null,
+        val damageTarget: EntityId = attackingComponent.defenderId,
     ) {
         /** Whether it has more than one thing to assign to. */
         val divides get() = tramples || liveBlockers.size > 1
@@ -549,17 +552,23 @@ internal class CombatDamageManager(
             if (!dealsDamageThisStep(state, projected, attackerId, firstStrike)) continue
 
             val blockedBy = attackerContainer.get<BlockedComponent>()
-            if (blockedBy == null || blockedBy.blockerIds.isEmpty()) continue
-            val liveBlockerIds = blockedBy.blockerIds.filter { it in battlefield }
-            if (liveBlockerIds.isEmpty()) continue
+            val defender = attackingComponent.defenderId
+            val live = AttackedPermanents.hasLiveTarget(state, attackingComponent)
+            val over = projected.hasKeyword(attackerId, Keyword.TRAMPLE_OVER_PLANESWALKERS)
+            val walker = live && projected.isPlaneswalker(defender)
+            val fallback = if (over && !live && attackingComponent.attackedPlaneswalker)
+                attackingComponent.defendingPlayerId else null
+            // Include simultaneous unblocked damage to the same walker in the loyalty check.
+            if (blockedBy == null && !walker) continue
 
             val attackerPower = CombatDamageUtils.getAssignedCombatDamage(state, projected, attackerId, cardRegistry, predicateEvaluator = predicateEvaluator)
             if (attackerPower <= 0) continue
 
             val orderedBlockers = attackerContainer.get<DamageAssignmentOrderComponent>()?.orderedBlockers
-                ?: blockedBy.blockerIds
+                ?: blockedBy?.blockerIds.orEmpty()
             val liveBlockers = orderedBlockers.filter { it in battlefield }
-            if (liveBlockers.isEmpty()) continue
+            val trample = over || projected.hasKeyword(attackerId, Keyword.TRAMPLE)
+            if (liveBlockers.isEmpty() && (!walker || (blockedBy != null && !trample))) continue
 
             val attackingPlayer = projected.getController(attackerId) ?: continue
             val chooser = CombatDamageUtils.combatDamageChooser(
@@ -576,8 +585,9 @@ internal class CombatDamageManager(
                     orderConstrained = chooser.orderConstrained,
                     availablePower = attackerPower,
                     liveBlockers = liveBlockers,
-                    tramples = projected.hasKeyword(attackerId, Keyword.TRAMPLE) &&
-                        AttackedPermanents.hasLiveTarget(state, attackingComponent)
+                    tramples = trample && (live || fallback != null) && (liveBlockers.isNotEmpty() || over),
+                    damageTarget = fallback ?: defender,
+                    overflowPlayer = if (over && walker) projected.getController(defender) else null,
                 )
             )
         }
@@ -585,7 +595,11 @@ internal class CombatDamageManager(
         // One with a single creature to assign to has no choice of its own, but what it assigns there
         // counts toward the lethal damage a trampler has to assign to the same creature (CR 702.19b).
         val trampledOver = assigning.filter { it.tramples }.flatMapTo(mutableSetOf()) { it.liveBlockers }
-        val candidates = assigning.filter { it.divides || it.liveBlockers.any(trampledOver::contains) }
+        val walkers = assigning.filter { it.overflowPlayer != null }.map { it.damageTarget }.toSet()
+        val candidates = assigning.filter {
+            it.divides || it.liveBlockers.any { blocker -> blocker in trampledOver || blocker in walkers } ||
+                (it.liveBlockers.isEmpty() && it.damageTarget in walkers)
+        }
 
         val dividingBlockers = state.findEntitiesWith<BlockingComponent>().filter { (blockerId, blocking) ->
             blockerId in battlefield &&
@@ -609,7 +623,7 @@ internal class CombatDamageManager(
     ): ExecutionResult {
         val battlefield = state.getBattlefield()
         val blockerIds = candidates.flatMap { it.liveBlockers }.toSet() + dividingBlockers
-        val defenderIds = candidates.map { it.attackingComponent.defenderId }.toSet()
+        val defenderIds = candidates.flatMap { listOfNotNull(it.damageTarget, it.overflowPlayer) }.toSet()
 
         // An attacker with nothing to choose is still a node, without edges of its own, when a
         // blocker divides damage among it and another: whoever chooses needs to see what it can take.
@@ -682,18 +696,43 @@ internal class CombatDamageManager(
 
         // Attacker -> blocker edges, plus a trample drain to the defender. Defaults come from the
         // lethal-first default distribution; the player may re-divide freely within budget (CR 510.1c).
-        for (c in candidates) {
-            val auto = damageCalculator.calculateAutoDamageDistribution(state, c.attackerId).assignments
+        val loyaltyLeft = defenderNodes.associate { it.id to (it.lifeOrLoyaltyOrDefense ?: 0) }.toMutableMap()
+        for (c in candidates.sortedBy { it.overflowPlayer != null }) {
+            val attacked = c.attackingComponent.defenderId
+            val defaults = if (c.liveBlockers.isEmpty()) mapOf(attacked to c.availablePower)
+                else damageCalculator.calculateAutoDamageDistribution(state, c.attackerId).assignments
+            val defenderId = c.damageTarget
+            // A planeswalker that blocked for itself and then stopped being one is only a blocker: what it
+            // was dealt past lethal goes on to whoever the attacker now tramples over to (CR 702.19e).
+            val auto = if (attacked != defenderId && attacked in c.liveBlockers) defaults + (attacked to minOf(
+                defaults[attacked] ?: 0, damageCalculator.calculateLethalDamage(state, attacked, c.attackerId).lethalAmount
+            )) else defaults
+            val defendingBlocker = defenderId in c.liveBlockers
+            val remaining = if (attacked in c.liveBlockers && attacked != defenderId) (defaults[attacked] ?: 0) - (auto[attacked] ?: 0)
+                else auto[attacked] ?: 0
+            val loyalty = loyaltyLeft.getOrDefault(defenderId, 0)
+            val needed = if (defendingBlocker && c.overflowPlayer != null) {
+                // A creature planeswalker blocking for itself receives one assignment that
+                // must cover both lethal damage and loyalty before any can reach its controller.
+                maxOf(loyalty, damageCalculator.calculateLethalDamage(state, defenderId, c.attackerId).lethalAmount)
+            } else loyalty
+            val excess = if (c.overflowPlayer != null) (remaining - needed).coerceAtLeast(0) else 0
+            loyaltyLeft[defenderId] = (loyalty - remaining).coerceAtLeast(0)
             // With nothing left to trample over to, the last blocker takes the excess (CR 506.4c).
-            val stranded = if (c.tramples) 0 else auto[c.attackingComponent.defenderId] ?: 0
+            val stranded = if (c.tramples || defendingBlocker) 0 else remaining
             for (blockerId in c.liveBlockers) {
+                if (blockerId != defenderId && blockerId in loyaltyLeft) {
+                    loyaltyLeft[blockerId] = (loyaltyLeft.getValue(blockerId) - auto.getOrDefault(blockerId, 0)).coerceAtLeast(0)
+                }
                 edges.add(
                     DamageEdge(
                         id = edgeId(c.attackerId, blockerId),
                         sourceId = c.attackerId,
                         targetId = blockerId,
                         direction = DamageEdgeDirection.ATTACKER_TO_BLOCKER,
-                        amount = (auto[blockerId] ?: 0) + if (blockerId == c.liveBlockers.last()) stranded else 0,
+                        amount = (auto[blockerId] ?: 0) +
+                            (if (blockerId == c.liveBlockers.last()) stranded else 0) -
+                            (if (blockerId == defenderId) excess else 0),
                         maximum = c.availablePower,
                         lethal = damageCalculator.calculateLethalDamage(state, blockerId, c.attackerId)
                             .lethalAmount,
@@ -703,8 +742,7 @@ internal class CombatDamageManager(
                     )
                 )
             }
-            if (c.tramples) {
-                val defenderId = c.attackingComponent.defenderId
+            if (!defendingBlocker && (c.tramples || c.liveBlockers.isEmpty())) {
                 val container = state.getEntity(defenderId)
                 val isPlayer = container?.get<LifeTotalComponent>() != null && container.get<CardComponent>() == null
                 val direction = when {
@@ -718,7 +756,7 @@ internal class CombatDamageManager(
                         sourceId = c.attackerId,
                         targetId = defenderId,
                         direction = direction,
-                        amount = auto[defenderId] ?: 0,
+                        amount = remaining - excess,
                         maximum = c.availablePower,
                         lethal = 0,
                         orderConstrained = false,
@@ -726,6 +764,20 @@ internal class CombatDamageManager(
                         editableBy = c.chooser,
                     )
                 )
+            }
+            c.overflowPlayer?.let { player ->
+                edges.add(DamageEdge(
+                    id = edgeId(c.attackerId, player),
+                    sourceId = c.attackerId,
+                    targetId = player,
+                    direction = DamageEdgeDirection.ATTACKER_TO_PLAYER,
+                    amount = excess,
+                    maximum = c.availablePower,
+                    lethal = 0,
+                    orderConstrained = false,
+                    isTrampleDrain = true,
+                    editableBy = c.chooser,
+                ))
             }
         }
 
@@ -900,7 +952,12 @@ internal class CombatDamageManager(
             if (dealsDamageThisStep(state, projected, attackerId, firstStrike)) {
                 val power = CombatDamageUtils.getAssignedCombatDamage(state, projected, attackerId, cardRegistry, predicateEvaluator = predicateEvaluator)
                 if (power > 0) {
-                    val defenderIsLive = AttackedPermanents.hasLiveTarget(state, attackingComponent)
+                    val live = AttackedPermanents.hasLiveTarget(state, attackingComponent)
+                    val over = projected.hasKeyword(attackerId, Keyword.TRAMPLE_OVER_PLANESWALKERS)
+                    val fallback = if (!live && over && attackingComponent.attackedPlaneswalker)
+                        attackingComponent.defendingPlayerId else null
+                    val defenderIsLive = live || fallback != null
+                    val damageTarget = fallback ?: attackingComponent.defenderId
                     val manualAssignment = attackerContainer.get<DamageAssignmentComponent>()
                     when {
                         manualAssignment != null && manualAssignment.assignments.isNotEmpty() -> {
@@ -911,12 +968,13 @@ internal class CombatDamageManager(
                             // (Assignments never cross a combat damage step — CR 510.1 makes each
                             // step a fresh division, and CombatManager
                             // .clearDamageAssignmentsForNewDamageStep drops the first-strike one.)
-                            val defenderId = attackingComponent.defenderId
-                            val hasTrample = projected.hasKeyword(attackerId, Keyword.TRAMPLE) && defenderIsLive
+                            val defenderId = damageTarget
+                            val hasTrample = (over || projected.hasKeyword(attackerId, Keyword.TRAMPLE)) && defenderIsLive
                             var trampleRedirect = 0
                             for ((targetId, damage) in manualAssignment.assignments) {
                                 if (damage <= 0) continue
                                 val targetIsLive = if (targetId == defenderId) defenderIsLive
+                                    else if (over && targetId in state.turnOrder) true
                                     else targetId in state.getBattlefield()
                                 if (targetIsLive) {
                                     assignments.add(CombatDamageAssignment(attackerId, targetId, damage))
@@ -931,7 +989,7 @@ internal class CombatDamageManager(
                         blockedBy == null -> {
                             // CR 510.1b: an unblocked creature attacking nothing assigns no damage.
                             if (defenderIsLive) {
-                                assignments.add(CombatDamageAssignment(attackerId, attackingComponent.defenderId, power))
+                                assignments.add(CombatDamageAssignment(attackerId, damageTarget, power))
                             }
                         }
                         else -> {
@@ -948,17 +1006,18 @@ internal class CombatDamageManager(
                                         stranded += damage
                                         continue
                                     }
-                                    assignments.add(CombatDamageAssignment(attackerId, targetId, damage))
+                                    val recipient = if (targetId == attackingComponent.defenderId) damageTarget else targetId
+                                    assignments.add(CombatDamageAssignment(attackerId, recipient, damage))
                                     if (targetId in liveBlockers) lastBlockerAssignment = assignments.lastIndex
                                 }
                                 if (stranded > 0 && lastBlockerAssignment != null) {
                                     val last = assignments[lastBlockerAssignment]
                                     assignments[lastBlockerAssignment] = last.copy(amount = last.amount + stranded)
                                 }
-                            } else if (projected.hasKeyword(attackerId, Keyword.TRAMPLE) && defenderIsLive) {
+                            } else if ((over || projected.hasKeyword(attackerId, Keyword.TRAMPLE)) && defenderIsLive) {
                                 // CR 702.19d: Blocked attacker with trample and no remaining blockers
                                 // assigns all damage to the defending player/planeswalker.
-                                assignments.add(CombatDamageAssignment(attackerId, attackingComponent.defenderId, power))
+                                assignments.add(CombatDamageAssignment(attackerId, damageTarget, power))
                             }
                         }
                     }
@@ -1118,6 +1177,7 @@ internal class CombatDamageManager(
         val sourceName = state.getEntity(sourceId)?.get<CardComponent>()?.name ?: "Creature"
         events.add(DamageDealtEvent(sourceId, targetId, effectiveAmount, true,
             sourceName = sourceName, targetName = "Player", targetIsPlayer = true,
+            sourcesFirstToPlayersThisTurn = DamageUtils.isFirstDamageToPlayersThisTurn(state, sourceId),
             sourceAttachmentIds = attachmentIdsOf(state, sourceId),
             sourceLastKnown = captureDamageSource(state, sourceId)))
         if (!hasInfect) events.add(LifeChangedEvent(targetId, currentLife, newLife, LifeChangeReason.DAMAGE, firstLoss))
@@ -1431,7 +1491,8 @@ internal class CombatDamageManager(
             // Route through the shared primitive so prevention (Sulfuric Vortex) and the
             // ModifyLifeGain pipeline (Alhammarret's Archive, Leyline of Hope) apply to combat
             // lifelink the same way they do to noncombat lifelink and direct GainLife effects.
-            val (gainedState, gainEvent) = DamageUtils.gainLife(newState, controllerId, totalDamage, predicateEvaluator = predicateEvaluator)
+            // No spell or ability deals combat damage, so none causes the gain (Rain of Gore's ruling).
+            val (gainedState, gainEvent) = DamageUtils.gainLife(newState, controllerId, totalDamage, causeControllerId = null, predicateEvaluator = predicateEvaluator)
             newState = gainedState
             if (gainEvent != null) lifelinkEvents.add(gainEvent)
         }

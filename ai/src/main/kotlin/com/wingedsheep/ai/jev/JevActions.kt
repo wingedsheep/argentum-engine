@@ -74,7 +74,9 @@ internal class JevActions(
                 maxTargets = info.targetCount, validTargets = info.validTargets.orEmpty(),
                 xConstrainsManaValue = info.xConstrainsTargetManaValue,
                 xConstrainsManaValueExactly = info.xConstrainsTargetManaValueExactly,
-                xConstrainsPower = info.xConstrainsTargetPower, xConstrainsCount = info.xConstrainsTargetCount,
+                xConstrainsPower = info.xConstrainsTargetPower,
+                xConstrainsPowerAtMost = info.xConstrainsTargetPowerAtMost,
+                xConstrainsCount = info.xConstrainsTargetCount,
                 xConstrainsCountExactly = info.xConstrainsTargetCountExactly,
             )) else emptyList(), x)
         val targets = targetGroups.flatten()
@@ -94,9 +96,11 @@ internal class JevActions(
         val groupCounts = targetGroups.map { it.size }.takeIf { modal == null && info.distributionTargetGroup != null }
         return when (action) {
             is CastSpell -> action.copy(targets = targets.ifEmpty { action.targets }, xValue = x ?: action.xValue,
-                // The engine pre-fills the named opponent of an "an opponent gains life" cost per cast.
-                additionalCostPayment = payment?.copy(lifeGainRecipient = action.additionalCostPayment?.lifeGainRecipient)
-                    ?: action.additionalCostPayment, paymentStrategy = manaPayment,
+                // Keep the choices already encoded in this cast variant when paying its other costs.
+                additionalCostPayment = payment?.copy(
+                    lifeGainRecipient = action.additionalCostPayment?.lifeGainRecipient,
+                    replicatePayments = action.additionalCostPayment?.replicatePayments.orEmpty(),
+                ) ?: action.additionalCostPayment, paymentStrategy = manaPayment,
                 alternativePayment = alternative.takeUnless { it.isEmpty } ?: action.alternativePayment, damageDistribution = damage,
                 targetGroupCounts = groupCounts ?: action.targetGroupCounts,
                 chosenModes = if (modal == null) action.chosenModes else modes.map { it.index },
@@ -128,7 +132,8 @@ internal class JevActions(
                 val card = state.cards[id]
                 (x == null || !r.xConstrainsManaValue || card == null || card.manaValue <= x) &&
                     (x == null || !r.xConstrainsManaValueExactly || card?.manaValue == x) &&
-                    (x == null || !r.xConstrainsPower || card?.power == x)
+                    (x == null || !r.xConstrainsPower || card?.power == x) &&
+                    (x == null || !r.xConstrainsPowerAtMost || card?.power?.let { it <= x } == true)
             }
             val max = if (r.xConstrainsCount && x != null) x else r.maxTargets
             val min = if (r.xConstrainsCountExactly && x != null) x else minOf(r.minTargets, max)

@@ -80,6 +80,7 @@ data class ContestedRetargetContinuation(
     val newTargets: List<ChosenTarget>,
     val currentSlot: Int,
     val sourceId: EntityId?,
+    val allOrNone: Boolean = false,
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
 ) : AnswerContinuation
 
@@ -601,6 +602,16 @@ data class LegendDuplicates(
 data class GameLossSourceChoiceContinuation(
     val hostId: EntityId,
     val subjectId: EntityId
+) : AnswerContinuation
+
+/**
+ * The options remain on the queued loss until its affected player decides. [duringStateBasedActions]
+ * marks a loss found by a state-based-action pass, whose chosen source may be leaving in that same pass.
+ */
+@Serializable
+data class GameLossReplacementContinuation(
+    val subjectId: EntityId,
+    val duringStateBasedActions: Boolean = false,
 ) : AnswerContinuation
 
 @Serializable

@@ -59,6 +59,19 @@ class PlayPermissionTest : RulesTest({
             resolve()
             card.onBattlefield shouldBe true
         }
+        rule("611.2a", "during your next turn excludes the intervening turns") {
+            val card = you.hasOnTopOfLibrary(spell(gainLife()))
+            you.activates(you.controls(impulse(MayPlayExpiry.DuringYourNextTurn)))
+            resolve()
+            card.zone shouldBe Zone.EXILE
+            you.canCast(card) shouldBe false
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            you.canCast(card) shouldBe false
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            you.canCast(card) shouldBe true
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            you.canCast(card) shouldBe false
+        }
         rule("611.2a", "until the end of your next turn") {
             val (card) = exiledUntil(MayPlayExpiry.UntilEndOfNextTurn)
             advanceTo(Step.PRECOMBAT_MAIN, opponent)
@@ -237,6 +250,24 @@ class PlayPermissionTest : RulesTest({
             resolve()
             (you.life to spell.zone) shouldBe (21 to Zone.GRAVEYARD)
         }
+        for (type in listOf(CardType.INSTANT, CardType.SORCERY)) {
+            fact("a destination restricted to $type applies only to a spell of that type") {
+                val spell = you.hasInGraveyard(artifact("{4}") {
+                    modalBack("Echo") {
+                        manaCost = "{1}"
+                        typeLine = "Instant"
+                        spell { effect = gainLife() }
+                    }
+                })
+                withGraveyard { run(Effects.CastFromCollectionWithoutPayingCost(
+                    it, insteadOfGraveyard = AfterResolveDestination.EXILE, redirectSpellTypes = setOf(type)
+                )) }
+                chooseOption("Echo")
+                resolve()
+                you.life shouldBe 21
+                spell.zone shouldBe (if (type == CardType.INSTANT) Zone.EXILE else Zone.GRAVEYARD)
+            }
+        }
         rule("608.2g", "any number of spells cast free") {
             val spells = List(3) { you.hasInGraveyard(instant("{4}") { effect = gainLife() }) }
             withGraveyard { castSpellsForFree(it, insteadOfGraveyard = AfterResolveDestination.EXILE) }
@@ -244,6 +275,51 @@ class PlayPermissionTest : RulesTest({
             if (decision != null) choose()
             resolve()
             (you.life to spells.count { it.zone == Zone.EXILE }) shouldBe (22 to 2)
+        }
+        rule("707.13", "copy by name from outside the game, paying for the spell") {
+            val model = creature(4, 3, cost = "{G}")
+            register(model)
+            you.addMana("{G}")
+            you.does(Effects.Pipeline {
+                val copy = copyCardNamed(chooseUnusedCardName(listOf(model.name)))
+                run(Effects.CastFromCollection(copy))
+            })
+            chooseOption(model.name)
+            if (decision is SelectManaSourcesDecision) pay()
+            resolve()
+            you.floatingMana shouldBe 0
+            you.tokens.single().stats shouldBe (4 to 3)
+            you.zone(Zone.SIDEBOARD).size shouldBe 0
+        }
+        rule("400.7", "even a declined copy uses up its name, only for that object") {
+            val names = List(2) { artifact().also { register(it) }.name }
+            val source = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.Pipeline {
+                        val copy = copyCardNamed(chooseUnusedCardName(names))
+                        ifNotEmpty(copy) { run(Effects.May(Effects.CastFromCollection(copy))) }
+                    }
+                }
+            })
+            fun decline(namesLeft: List<String>) {
+                you.activates(source)
+                resolve()
+                pending<ChooseOptionDecision>().options shouldBe namesLeft
+                chooseOption(0)
+                no()
+                resolve()
+                you.zone(Zone.SIDEBOARD).size shouldBe 0
+            }
+            decline(names)
+            decline(names.drop(1))
+            you.activates(source)
+            resolve()
+            decision shouldBe null
+            stackSize shouldBe 0
+            you.does(source) { Effects.Move(it, Zone.HAND) }
+            you.resolves(source)
+            decline(names)
         }
         rule("707.12", "a copy of a card, or of several") {
             val spell = you.hasInGraveyard(instant("{4}") { effect = gainLife() })
@@ -253,6 +329,31 @@ class PlayPermissionTest : RulesTest({
             if (decision != null) choose((decision as SelectCardsDecision).options.first().let(::obj))
             resolve()
             (you.life to spell.zone) shouldBe (22 to Zone.GRAVEYARD)
+        }
+        rule("707.12", "cast a copy from another player's hand without taking the original") {
+            val original = opponent.holds(instant("{4}") { effect = gainLife() })
+            you.does(Effects.Pipeline {
+                val hand = gather(Zone.HAND, Player.EachOpponent)
+                castOneForFree(copyCards(hand))
+            })
+            val copy = opponent.hand.single { it.id != original.id }
+            choose(copy)
+            resolve()
+            you.life shouldBe 21
+            opponent.hand.single().id shouldBe original.id
+            copy.zone shouldBe null
+        }
+        rule("707.10a", "declining the copy leaves only the original in its hand") {
+            val original = opponent.holds(instant("{4}") { effect = gainLife() })
+            you.does(Effects.Pipeline {
+                val hand = gather(Zone.HAND, Player.EachOpponent)
+                castOneForFree(copyCards(hand))
+            })
+            choose()
+            resolve()
+            you.life shouldBe 20
+            opponent.hand.single().id shouldBe original.id
+            you.hand.size shouldBe 0
         }
         fact("a card another player is made to play, with mana from only some sources") {
             val spell = opponent.holds(instant("{G}") { effect = gainLife() })

@@ -61,7 +61,7 @@ class CastAdditionalCosts(
                     state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator, action.faceIndex
                 )
             ),
-            action.declaredCostTimes
+            action.declaredCostTimes, action.declaredSecondCostTimes, action.additionalCostPayment?.replicatePayments.orEmpty()
         )
 
     /**
@@ -164,7 +164,8 @@ class CastAdditionalCosts(
             if (action.altAllows(AlternativeCostType.BLITZ) &&
                 zoneResolver.hasBlitzPermission(state, action.playerId, action.cardId)
             ) {
-                cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Blitz>().firstOrNull()
+                com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry)
+                    .blitz(state, action.playerId, cardDef, action.cardId, action.alternativeCostSource)
                     ?.additionalCost
                     ?.let { add(it) }
             }

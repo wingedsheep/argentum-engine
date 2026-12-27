@@ -386,6 +386,9 @@ data class EntitySnapshot(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val colorChoices: List<com.wingedsheep.sdk.core.Color> = emptyList(),
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val notedCardNames: Set<String> = emptySet(),
     /**
      * True if this permanent was face down (CR 708) when it left the battlefield.
      *
@@ -531,6 +534,7 @@ data class EntitySnapshot(
                 numberChoices = numberChoicesOf(state, entityId),
                 textChoices = textChoicesOf(state, entityId),
                 colorChoices = colorChoicesOf(state, entityId),
+                notedCardNames = notedCardNamesOf(state, entityId),
             )
         }
     }
@@ -549,6 +553,11 @@ internal fun textChoicesOf(state: GameState, entityId: EntityId): Map<com.winged
         ?.chosen.orEmpty().mapNotNull { (slot, value) ->
             (value as? com.wingedsheep.engine.state.components.battlefield.ChoiceValue.TextChoice)?.let { slot to it.text }
         }.toMap()
+
+/** Names chosen by this object's abilities as of the snapshot. */
+fun notedCardNamesOf(state: GameState, entityId: EntityId): Set<String> =
+    state.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent>()
+        ?.notedCardNames.orEmpty()
 
 /** The colors in [entityId]'s cast-choices bag (WUBRG order), empty when none was chosen. */
 fun colorChoicesOf(state: GameState, entityId: EntityId): List<com.wingedsheep.sdk.core.Color> =
@@ -751,6 +760,7 @@ fun captureLastKnown(state: GameState, entityId: EntityId): EntitySnapshot {
         numberChoices = numberChoicesOf(state, entityId),
         textChoices = textChoicesOf(state, entityId),
         colorChoices = colorChoicesOf(state, entityId),
+        notedCardNames = notedCardNamesOf(state, entityId),
     )
 }
 

@@ -2,7 +2,10 @@ package com.wingedsheep.ai.engine
 
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentTag
+import com.wingedsheep.ai.engine.knowledge.TargetPolarity
+import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
 import com.wingedsheep.engine.support.ScenarioTestBase
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -18,6 +21,31 @@ class MultiplayerIntentReadingAiTest : ScenarioTestBase() {
     private fun tags(name: String) = CardIntentAnalyzer.analyze(card(name)).tags
 
     init {
+        test("a loss shield, a chosen-name discount and caster-assigned friend and foe groups") {
+            tags("Stunning Reversal") shouldContain IntentTag.PROTECTION
+            tags("Cheering Fanatic") shouldContain IntentTag.COST_REDUCER
+            tags("Virtus's Maneuver") shouldContain IntentTag.REMOVAL
+            tags("Virtus's Maneuver") shouldContain IntentTag.RECURSION
+        }
+
+        test("drawing in turn order benefits both players in a single target declaration") {
+            TargetPolarityAnalyzer.forSpell(card("Huddle Up")) shouldBe listOf(TargetPolarity.BENEFICIAL)
+        }
+
+        test("a bite with two team creatures favors strong sources and an opposing victim") {
+            TargetPolarityAnalyzer.forSpell(card("Combo Attack")) shouldBe
+                listOf(TargetPolarity.BENEFICIAL, TargetPolarity.HARMFUL)
+        }
+
+
+        test("assist adds a small bonus to creatures and noncreature spells") {
+            for (name in listOf("Charging Binox", "Gang Up")) {
+                val spell = card(name)
+                LimitedCardRater.heuristicRate(spell) shouldBeGreaterThan
+                    LimitedCardRater.heuristicRate(spell.copy(keywords = spell.keywords - Keyword.ASSIST))
+            }
+        }
+
         test("returning stolen permanents to their owners is situational, and leaves every creature in play") {
             for (name in listOf("Homeward Path", "Brooding Saurian", "Order of Succession", "Assault Suit")) {
                 withClue(name) {

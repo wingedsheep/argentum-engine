@@ -1,0 +1,1 @@
+- #5459 The AI recognizes Planechase and Archenemy effects and distinguishes friendly targets from opponents when resolving scheme and planar abilities.

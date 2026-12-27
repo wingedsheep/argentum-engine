@@ -96,7 +96,7 @@ data class CastSpell(
      * Ignored when [declaredCostSlot] is null.
      */
     val declaredCostTimes: Int = 1,
-    /** How many of those payments use the second of two repeatable mana costs. */
+    /** How many payments use the second repeatable cost, e.g. granted replicate alongside printed replicate. */
     val declaredSecondCostTimes: Int = 0,
     /**
      * Which of the card's optional costs under [declaredCostSlot] this cast pays, by printed
@@ -243,8 +243,9 @@ data class CastSpell(
     val alternativeCostType: AlternativeCostType? = null,
     /**
      * Whose alternative cost this cast uses when several permanents grant one (Jodah's five colors,
-     * Conspiracy Unraveler's collected evidence), echoed from the legal action. Read only when
-     * [alternativeCostType] is `GRANTED`; null takes the first that covers the spell.
+     * Conspiracy Unraveler's collected evidence), echoed from the legal action. Read when
+     * [alternativeCostType] is `GRANTED`, or `BLITZ` for a card with several instances of blitz;
+     * null takes the first that covers the spell, a printed one before a granted one.
      */
     val alternativeCostSource: EntityId? = null,
     /**
@@ -565,8 +566,9 @@ sealed interface PaymentStrategy {
  *           has the division chosen **as the ability is activated**, not when it resolves, so
  *           opponents responding by removing a target lose that damage entirely rather than letting
  *           the controller re-divide (Chandra, Flameshaper's −4). Omitted for every other ability;
- *           when omitted for a divided-damage ability the executor falls back to a resolution-time
- *           `DistributeDecision`, which is how non-interactive controllers (the built-in AI) divide.
+ *           when the ability itself defines X, multiple damage targets require a division.
+ *           One target receives the entire announced amount. Older chosen-X activations can
+ *           still fall back to a resolution-time `DistributeDecision`.
  */
 @Serializable
 @SerialName("ActivateAbility")

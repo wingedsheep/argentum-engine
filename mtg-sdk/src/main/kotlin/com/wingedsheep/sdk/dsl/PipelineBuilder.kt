@@ -1156,6 +1156,19 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         return slot
     }
 
+    /** Choose and remember a name for this permanent. No choice is made once the list is exhausted. */
+    fun chooseUnusedCardName(names: List<String>, name: String? = null): ChosenSlot {
+        require(names.isNotEmpty())
+        val slot = ChosenSlot(slotKey("chosen", nextIndex(), name))
+        steps += ChooseOptionEffect(
+            optionType = OptionType.CARD_NAME,
+            storeAs = slot.key,
+            prompt = "Choose a card name that hasn't been chosen",
+            unusedCardNames = names.distinct()
+        )
+        return slot
+    }
+
     /** Each player chooses a creature type; the choices are stored as a list ([EachPlayerChoosesCreatureTypeEffect]). */
     fun eachPlayerChoosesCreatureType(name: String? = null): StringListSlot {
         val slot = StringListSlot(slotKey("chosenTypes", nextIndex(), name))
@@ -1222,6 +1235,20 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     fun copyCard(source: EffectTarget, name: String? = null): CollectionSlot {
         val slot = CollectionSlot(slotKey("copy", nextIndex(), name))
         steps += CopyCardIntoCollectionEffect(source = source, storeAs = slot.key)
+        return slot
+    }
+
+    /** Copy [spell] on the stack, keeping its targets, and store the copy ([CopyTargetSpellEffect.storeCopiesAs]). */
+    fun copySpell(spell: EffectTarget, name: String? = null): CollectionSlot {
+        val slot = CollectionSlot(slotKey("spellCopy", nextIndex(), name))
+        steps += Effects.CopyTargetSpell(spell, mayChooseNewTargets = false, storeCopiesAs = slot.key)
+        return slot
+    }
+
+    /** Create the named card's copy outside the game (CR 707.13), ready to cast. */
+    fun copyCardNamed(choice: ChosenSlot, name: String? = null): CollectionSlot {
+        val slot = CollectionSlot(slotKey("copy", nextIndex(), name))
+        steps += CopyCardIntoCollectionEffect(source = EffectTarget.Self, namedBy = choice.key, storeAs = slot.key)
         return slot
     }
 
@@ -1534,6 +1561,29 @@ class PipelineBuilder private constructor(private val shared: Shared) {
             includeEmpty = includeEmpty,
             effects = PipelineBuilder(shared).apply { block(count) }.steps.toList()
         )
+    }
+
+    /**
+     * Like [forEachCaptured], collecting one or more lists in controller order. All choices
+     * finish before a subsequent move acts on the cards together.
+     */
+    fun forEachCapturedCollecting(
+        collection: CollectionSlot,
+        original: CollectionSlot,
+        controllers: CollectionSlot,
+        block: PipelineBuilder.(count: NumberSlot) -> List<CollectionSlot>
+    ): List<CollectionSlot> {
+        val count = NumberSlot(slotKey("count", nextIndex(), null))
+        return collecting("forEachCapturedCollecting", { block(count) }) { body, outputs, _ ->
+            ForEachCapturedControllerEffect(
+                collection = collection.key,
+                originalCollection = original.key,
+                controllerSnapshot = controllers.key,
+                countVariable = count.key,
+                effects = listOf(body),
+                collectCollections = outputs,
+            )
+        }
     }
 
     /**

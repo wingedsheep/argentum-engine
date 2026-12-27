@@ -45,6 +45,7 @@ enum class Keyword(val displayName: String) {
     FIRST_STRIKE("First strike"),
     DOUBLE_STRIKE("Double strike"),
     TRAMPLE("Trample"),
+    TRAMPLE_OVER_PLANESWALKERS("Trample over planeswalkers"),
     DEATHTOUCH("Deathtouch"),
     LIFELINK("Lifelink"),
     VIGILANCE("Vigilance"),
@@ -234,6 +235,13 @@ enum class Keyword(val displayName: String) {
      * [com.wingedsheep.sdk.scripting.GrantKeywordToOwnSpells] (Ironheart, Clever Champion).
      */
     IMPROVISE("Improvise"),
+
+    /**
+     * Assist (CR 702.132). Another player the caster chooses may pay any amount of the generic mana
+     * in the spell's total cost. Colored symbols and additional costs stay with the caster. A
+     * permanent that lends assist to spells uses `GrantAssist` instead.
+     */
+    ASSIST("Assist"),
 
     /**
      * Emerge [cost] (CR 702.119, Eldritch Moon). "You may cast this spell by paying [cost] and

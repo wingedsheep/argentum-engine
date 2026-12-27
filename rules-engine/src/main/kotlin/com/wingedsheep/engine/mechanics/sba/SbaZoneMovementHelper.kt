@@ -61,10 +61,6 @@ object SbaZoneMovementHelper {
             ?: cardComponent.ownerId
             ?: return ExecutionResult.success(state)
 
-        // Check for ExileOnDeath replacement effect
-        val exileOnDeathIndex = ZoneMovementUtils.exileOnDeathMarkIndex(state, entityId)
-        val exileInstead = exileOnDeathIndex != -1
-
         // Check for RedirectZoneChange replacement effects. Battlefield-sourced shields are read
         // off the pass-start snapshot so a shield dying in the same SBA batch still applies.
         val redirectResult = ZoneMovementUtils.checkZoneChangeRedirect(
@@ -72,16 +68,9 @@ object SbaZoneMovementHelper {
             battlefieldSourceState = passStartState,
             predicateEvaluator = zones.predicateEvaluator
         )
-        val destinationZone = if (exileInstead) Zone.EXILE else redirectResult.destinationZone
+        val destinationZone = redirectResult.destinationZone
 
         var newState = state
-
-        // Consume the ExileOnDeath floating effect if used
-        if (exileInstead) {
-            val updatedEffects = state.floatingEffects.toMutableList()
-            updatedEffects.removeAt(exileOnDeathIndex)
-            newState = newState.copy(floatingEffects = updatedEffects)
-        }
 
         // Delegate zone movement to ZoneTransitionService for full cleanup. A redirect into the
         // library shuffles the card in (Darksteel Colossus, Progenitus) or puts it on the bottom
@@ -102,7 +91,7 @@ object SbaZoneMovementHelper {
         // The redirect was checked here, not by the move: record an optional replacement's
         // unasked question or accepted arrival for the action processor (OptionalReplacements).
         newState = com.wingedsheep.engine.replacement.OptionalReplacements.note(
-            transitionResult.state, entityId, redirectResult.takeUnless { exileInstead },
+            transitionResult.state, entityId, redirectResult,
             event = passStartState.nextObjectGeneration
         )
 
@@ -121,7 +110,7 @@ object SbaZoneMovementHelper {
         // list on a card in the graveyard that nothing cleans up (removeFromLinkedExiles only walks
         // the battlefield). Returning to the battlefield makes it a new object with no memory of
         // what the old one exiled (CR 400.7), so the link must not survive the source's death.
-        if (!exileInstead && destinationZone == Zone.EXILE && redirectResult.linkSourceId != null &&
+        if (destinationZone == Zone.EXILE && redirectResult.linkSourceId != null &&
             redirectResult.linkSourceId in newState.getBattlefield()
         ) {
             newState = ZoneMovementUtils.linkExiledToSource(newState, entityId, redirectResult.linkSourceId)
@@ -163,13 +152,9 @@ object SbaZoneMovementHelper {
         lastKnownAttachedTo: EntityId? = null,
         lookBack: LookBackGrants? = null
     ): ExecutionResult {
-        val exiledState = ZoneMovementUtils.consumeExileOnDeath(state, entityId)
-        val newState = exiledState ?: state
-        val destinationZone = if (exiledState != null) Zone.EXILE else Zone.GRAVEYARD
-
         // Delegate zone movement to ZoneTransitionService for full cleanup
         val transitionResult = zones.moveToZone(
-            newState, entityId, destinationZone,
+            state, entityId, Zone.GRAVEYARD,
             com.wingedsheep.engine.handlers.effects.ZoneEntryOptions(
                 lastKnownAttachedTo = lastKnownAttachedTo,
                 lookBackGrants = lookBack ?: passStartLookBack(zones, state, passStartState, entityId)

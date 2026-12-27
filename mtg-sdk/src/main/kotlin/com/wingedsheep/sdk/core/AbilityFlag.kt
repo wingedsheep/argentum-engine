@@ -48,6 +48,7 @@ enum class AbilityFlag(val displayName: String) {
      * untap path routes through.
      */
     CANT_BECOME_UNTAPPED("Can't become untapped"),
+    CANT_TAP_EXCEPT_TO_ATTACK("Can't become tapped except while being declared as an attacker"),
 
     /**
      * "Can't be the target of spells" — spells only, so abilities may still target this permanent.
@@ -124,6 +125,9 @@ enum class AbilityFlag(val displayName: String) {
      * in TargetValidator. Granted by effects like Guardian Beast.
      */
     CANT_BE_ENCHANTED("Can't be enchanted"),
+
+    /** Equipment can't attach or stay attached. This doesn't restrict targeting by equip abilities. */
+    CANT_BE_EQUIPPED("Can't be equipped"),
 
     /** A hand-zone permission to discard the card as a special action, even under activation locks. */
     MAY_DISCARD_SELF("You may discard this card any time you could cast an instant."),

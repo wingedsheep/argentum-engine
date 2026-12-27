@@ -72,7 +72,9 @@ object CitysBlessingService {
     ): Boolean {
         val controlled = projected.getBattlefieldControlledBy(playerId)
         if (controlled.size < ASCEND_THRESHOLD) return false
-        return controlled.any { projected.hasKeyword(it, Keyword.ASCEND) }
+        // Face-up planes can have ascend, but never count towards the ten permanents.
+        return controlled.any { projected.hasKeyword(it, Keyword.ASCEND) } ||
+            state.faceUpVariants.any { projected.getController(it) == playerId && projected.hasKeyword(it, Keyword.ASCEND) }
     }
 
     /**

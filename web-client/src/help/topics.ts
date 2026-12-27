@@ -558,7 +558,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { kind: 'p', text: 'That is also why the commander legalities aren’t offered at a Two-Headed Giant table: not a separate rule, just the one above arriving by a different route.' },
       { kind: 'p', text: 'A deck with two partner commanders starts with both in the command zone. Each is taxed separately for its own casts, and commander damage is tracked per commander: 21 from one of them knocks a player out, damage from the two never adds up.' },
     ],
-    related: ['rules-standard', 'axes', 'axis-limits', 'cards-bring-a-deck', 'commander-decks'],
+    related: ['rules-standard', 'axes', 'axis-limits', 'cards-bring-a-deck', 'commander-decks', 'variant-decks'],
   },
   {
     id: 'table-1v1',
@@ -637,6 +637,30 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { kind: 'p', text: 'Cards that only work with ante — Contract from Below, Darkpact, Demonic Attorney, Jeweled Bird and Bronze Tablet — are legal only in a game played for ante. A deck holding one is refused in any other lobby. When one of them targets a card in the ante (Darkpact), you pick it from a browser of every player’s ante.' },
     ],
     related: ['ranked', 'profile', 'tournament-flow', 'lobby-screen', 'game-over'],
+  },
+  {
+    id: 'variant-decks',
+    section: 'modes',
+    title: 'Planechase and Archenemy',
+    summary:
+      'Add a deck of planes or schemes to a casual 1v1 Commander quick game. The host picks it with the Variant deck row in the lobby’s Rules settings.',
+    body: [
+      { kind: 'p', text: 'The row is there whenever an unranked quick game uses Commander rules, against another player or the AI. Changing it un-readies everyone, so nobody starts a game they haven’t agreed to. Nobody brings these cards: the app shuffles the whole product for you, and Rematch keeps your choice.' },
+      { kind: 'h', text: 'Planechase: March of the Machine or Doctor Who' },
+      { kind: 'ul', items: [
+        'Both players share one planar deck. The current plane sits beside the active player’s commander and moves to the other side each turn.',
+        'Roll the planar die from the actions offered in your main phase while the stack is empty. The first roll each turn is free, the next costs {1}, then {2}, and so on.',
+        'One face planeswalks you to the next plane, one makes chaos ensue, and four are blank. The game log shows every roll.',
+      ] },
+      { kind: 'h', text: 'Archenemy: Duskmourn' },
+      { kind: 'ul', items: [
+        'The host is the archenemy and takes the first turn. Both players start at 60 life.',
+        'A scheme is set in motion at the start of each of the host’s first main phases. It appears beside their commander.',
+        'Most schemes leave once they have resolved. An ongoing scheme stays until something abandons it.',
+      ] },
+      { kind: 'p', text: 'Planes, phenomena and schemes can’t go into an ordinary deck or sideboard, and they never appear in draft or sealed pools.' },
+    ],
+    related: ['rules-commander', 'lobby-screen', 'game-log'],
   },
   {
     id: 'ranked',
@@ -1324,6 +1348,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     body: [
       { kind: 'p', text: 'Each pip of the cost shows whether it is paid from your mana pool, covered by a source you selected, or not yet covered. Auto Pay hands the rest to the auto-tapper; Decline backs out. If paying would sacrifice something, a warning says so first.' },
       { kind: 'p', text: 'When you tap a land that makes several types of mana, an effect such as Mirari’s Wake lets you choose which type to add again. A land with several tap abilities only offers types made by the ability you used. Auto Tap chooses a type that helps pay the cost.' },
+      { kind: 'p', text: 'With Assist, choose X and your targets first. Then pay on your own or ask one other player to help. They decide how much generic mana to contribute and may decline. You pay the rest, including all coloured mana.' },
       { kind: 'p', text: 'When a permanent lets you pay life for a spell discount, the card menu offers a separate cast option showing the life payment. Choose the ordinary cast option to keep your life. Each available source can contribute once.' },
       { kind: 'p', text: 'A Phyrexian pip like {G/P} gets its own Mana | 2 Life switch beside the cost, with the life total it leaves you at. A pip none of your lands can make starts on 2 Life; flip it and the selected lands adjust to cover what is still owed in mana.' },
       { kind: 'p', text: 'Alternative ways to pay — convoke, delve, tapping creatures for generic mana and the like — open their own selector, which shows the remaining cost as you choose.' },
@@ -1386,6 +1411,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { kind: 'p', text: 'When you order them, the game stops before your triggers go on the stack and lists them top to bottom in the order they will resolve: the top one resolves first. Drag a row, use its arrows, or press Alt+↑/↓ on it, then Put on the stack. Reset order puts them back in the suggested order.' },
       { kind: 'p', text: 'An ability that checks this turn as it resolves — Infusion’s “if you gained life this turn” — is marked checks as it resolves and starts at the bottom, so it sees the life your other triggers gain first. Automatic ordering does the same.' },
       { kind: 'p', text: 'You are only asked when the order can matter. A single trigger, or several copies of the same ability that choose no targets (two Soul Wardens seeing one creature enter), goes straight on the stack. Abilities that need targets pick them after you set the order, one by one.' },
+      { kind: 'p', text: 'When an ability like Ink-Treader Nephilim’s makes multiple copies of a spell for different targets, you choose their order. Move the target whose copy should resolve first to the leftmost position and select Confirm Order.' },
       { kind: 'p', text: 'If your opponent’s abilities triggered at the same moment, the player whose turn it is orders theirs first, so the other player’s end up on top and resolve first.' },
       { kind: 'tip', text: 'Tick Don’t ask again in the prompt to go back to automatic ordering; it takes effect straight away.' },
     ],

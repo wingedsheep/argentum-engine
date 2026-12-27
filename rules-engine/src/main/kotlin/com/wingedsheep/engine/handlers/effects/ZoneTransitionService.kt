@@ -129,7 +129,7 @@ data class ZoneEntryOptions(
      * Each one's `onlyIf` is read off the entrant's prospective characteristics.
      */
     val entryCounters: List<SuppliedEntryCounter> = emptyList(),
-    /** Original board for one simultaneous entry event; excludes other entrants' global replacements. */
+    /** Original battlefield for one simultaneous event, before any entries or departures. */
     val entryCounterReplacementState: GameState? = null,
     /** Opaque game-local token shared only by cards entering in this instruction. */
     val simultaneousEntryGroup: String? = null,
@@ -345,6 +345,9 @@ class ZoneTransitionService(
         options: ZoneEntryOptions = ZoneEntryOptions(),
         fromZoneKey: ZoneKey? = null
     ): ZoneTransitionResult {
+        if (state.variants != null && entityId in state.faceUpVariants) {
+            return ZoneTransitionResult(state, emptyList())
+        }
         val moved = move(state, entityId, destinationZone, options, fromZoneKey)
         // An optional replacement ("you may … instead") this move met: record the question it
         // couldn't ask, or the accepted arrival, for the action processor (OptionalReplacements).
@@ -353,6 +356,32 @@ class ZoneTransitionService(
         // A member of a simultaneous event shares the event's look-back; a lone move is its own event.
         val event = options.lookBackGrants?.event ?: state.nextObjectGeneration
         return moved.copy(state = com.wingedsheep.engine.replacement.OptionalReplacements.note(moved.state, entityId, redirect, event))
+    }
+
+    /**
+     * A card off the battlefield can be enchanted ("Enchant creature card in a graveyard",
+     * Animate Dead). When it leaves that zone the Aura becomes unattached on the spot
+     * (CR 701.3d: "the object leaves the zone it was in") — the card is a new object
+     * (CR 400.7), even when it comes back under the same entity id — and the CR 704.5m
+     * state-based action then puts the unattached Aura into its owner's graveyard unless an
+     * effect attaches it again first. (A battlefield host's attachments are instead marked
+     * and judged by that state-based action, after leaves-trigger detection.)
+     */
+    private fun unattachFromCard(state: GameState, cardId: EntityId, events: MutableList<EngineGameEvent>): GameState {
+        val attachedIds = state.getEntity(cardId)
+            ?.get<com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent>()?.attachedIds.orEmpty()
+        if (attachedIds.isEmpty()) return state
+        var current = state
+        for (attachmentId in attachedIds) {
+            if (current.getEntity(attachmentId)
+                    ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()?.targetId != cardId) continue
+            val (detached, unattachEvents) = ZoneMovementUtils.unattachEmittingEvent(current, attachmentId)
+            current = detached
+            events.addAll(unattachEvents)
+        }
+        return current.updateEntity(cardId) {
+            it.without<com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent>()
+        }
     }
 
     private fun move(
@@ -483,6 +512,11 @@ class ZoneTransitionService(
         }
 
         val destControllerId = controllerOnEntry(state, entityId, cardComponent, fromZone, actualDestZone, ownerId, options)
+        if (actualDestZone == Zone.BATTLEFIELD && fromZone != Zone.BATTLEFIELD &&
+            EntryLocks.controllerHasLeft(state, destControllerId)
+        ) {
+            return ZoneTransitionResult(state, emptyList(), redirectResult, actualDestination = fromZone)
+        }
         val destZoneKey = if (actualDestZone == Zone.BATTLEFIELD) {
             ZoneKey(destControllerId, actualDestZone)
         } else {
@@ -533,6 +567,7 @@ class ZoneTransitionService(
                         attachmentId = entityId,
                         attachmentName = cardComponent.name,
                         attachedToId = attached.targetId,
+                        formerHost = ZoneMovementUtils.attachedHostObject(newState, entityId),
                         // `controllerId` above is already the projected last-known controller.
                         controllerId = controllerId,
                     )
@@ -571,27 +606,7 @@ class ZoneTransitionService(
         newState = newState.removeFromZone(removeZoneKey, entityId)
         if (fromZone == Zone.STACK) newState = newState.removeFromStack(entityId)
 
-        // A card off the battlefield can be enchanted ("Enchant creature card in a graveyard",
-        // Animate Dead). When it leaves that zone the Aura becomes unattached on the spot
-        // (CR 701.3d: "the object leaves the zone it was in") — the card is a new object
-        // (CR 400.7), even when it comes back under the same entity id — and the CR 704.5m
-        // state-based action then puts the unattached Aura into its owner's graveyard unless an
-        // effect attaches it again first. (A battlefield host's attachments are instead marked
-        // and judged by that state-based action, after leaves-trigger detection.)
-        val enchantingIds = if (leavingBattlefield) emptyList() else newState.getEntity(entityId)
-            ?.get<com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent>()?.attachedIds.orEmpty()
-        if (enchantingIds.isNotEmpty()) {
-            for (attachmentId in enchantingIds) {
-                if (newState.getEntity(attachmentId)
-                        ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()?.targetId != entityId) continue
-                val (detached, unattachEvents) = ZoneMovementUtils.unattachEmittingEvent(newState, attachmentId)
-                newState = detached
-                events.addAll(unattachEvents)
-            }
-            newState = newState.updateEntity(entityId) {
-                it.without<com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent>()
-            }
-        }
+        if (!leavingBattlefield) newState = unattachFromCard(newState, entityId, events)
 
         // Drop any remaining linked-exile reference held by a granter still on the
         // battlefield (e.g. Maralen, Fae Ascendant). The card has just left exile by
@@ -1931,9 +1946,8 @@ class ZoneTransitionService(
         val (entryGroup, stateForMoves) = if (destinationZone == Zone.BATTLEFIELD && entityIds.size > 1) {
             state.newRoutingId()
         } else null to state
-        // One simultaneous entry event: every entrant's replacements are read off the board as it
-        // stood before any of them arrived.
-        val entryBoard = if (entryGroup != null) options.entryCounterReplacementState ?: stateForMoves else null
+        // One event: a departing source still applies and an arriving one does not yet apply.
+        val originalBoard = if (entityIds.size > 1) stateForMoves else null
         var currentState = stateForMoves
         val allEvents = mutableListOf<EngineGameEvent>()
         val transitions = mutableListOf<ZoneTransitionOutcome>()
@@ -1956,7 +1970,7 @@ class ZoneTransitionService(
                 perCardOptions.copy(
                     lookBackGrants = perCardOptions.lookBackGrants ?: lookBack[entityId] ?: LookBackGrants(),
                     simultaneousEntryGroup = perCardOptions.simultaneousEntryGroup ?: entryGroup,
-                    entryCounterReplacementState = perCardOptions.entryCounterReplacementState ?: entryBoard
+                    entryCounterReplacementState = perCardOptions.entryCounterReplacementState ?: originalBoard
                 )
             )
             currentState = result.state

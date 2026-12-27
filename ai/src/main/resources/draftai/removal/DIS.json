@@ -1,0 +1,172 @@
+{
+  "Cackling Flames": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Condemn": [
+    "removal",
+    "creature-removal"
+  ],
+  "Crime // Punishment": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Cytoplast Manipulator": [
+    "removal",
+    "creature-removal"
+  ],
+  "Demonfire": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Flame-Kin War Scout": [
+    "removal",
+    "creature-removal"
+  ],
+  "Freewind Equenaut": [
+    "removal",
+    "creature-removal"
+  ],
+  "Govern the Guildless": [
+    "removal",
+    "creature-removal"
+  ],
+  "Haazda Exonerator": [
+    "removal",
+    "enchantment-removal"
+  ],
+  "Hide // Seek": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Hit // Run": [
+    "removal",
+    "creature-removal",
+    "artifact-removal"
+  ],
+  "Indrik Stomphowler": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Kill-Suit Cultist": [
+    "removal",
+    "creature-removal"
+  ],
+  "Kindle the Carnage": [
+    "removal",
+    "creature-removal"
+  ],
+  "Lyzolda, the Blood Witch": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Odds // Ends": [
+    "removal",
+    "creature-removal"
+  ],
+  "Ogre Gatecrasher": [
+    "removal",
+    "creature-removal"
+  ],
+  "Plumes of Peace": [
+    "removal",
+    "creature-removal"
+  ],
+  "Pure // Simple": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Rakdos Guildmage": [
+    "removal",
+    "creature-removal"
+  ],
+  "Rakdos Ickspitter": [
+    "removal",
+    "creature-removal"
+  ],
+  "Rakdos Riteknife": [
+    "removal",
+    "creature-removal"
+  ],
+  "Riot Spikes": [
+    "removal",
+    "creature-removal"
+  ],
+  "Rise // Fall": [
+    "removal",
+    "creature-removal"
+  ],
+  "Seal of Doom": [
+    "removal",
+    "creature-removal"
+  ],
+  "Seal of Fire": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Simic Basilisk": [
+    "removal",
+    "creature-removal"
+  ],
+  "Slaughterhouse Bouncer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Stalking Vengeance": [
+    "removal",
+    "planeswalker-removal"
+  ],
+  "Stomp and Howl": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Stormscale Anarch": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Tidespout Tyrant": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Trial // Error": [
+    "removal",
+    "creature-removal"
+  ],
+  "Trygon Predator": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Twinstrike": [
+    "removal",
+    "creature-removal"
+  ],
+  "Unliving Psychopath": [
+    "removal",
+    "creature-removal"
+  ],
+  "Weight of Spires": [
+    "removal",
+    "creature-removal"
+  ],
+  "Wrecking Ball": [
+    "removal",
+    "creature-removal"
+  ]
+}

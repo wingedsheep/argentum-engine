@@ -165,6 +165,9 @@ object PlayerProtectionRules {
             ProtectionScope.Spells -> sourceSnapshot == null && SourceKindProtection.isSpell(state, sourceId)
             ProtectionScope.ColoredSpells -> sourceSnapshot == null && SourceKindProtection.isColoredSpell(state, sourceId)
             ProtectionScope.PermanentsCastThisTurn -> if (sourceSnapshot != null) sourceSnapshot.wasCast && sourceSnapshot.enteredOnTurn == state.turnNumber else SourceKindProtection.isPermanentCastThisTurn(state, sourceId)
+            is ProtectionScope.WithCounter ->
+                (sourceSnapshot?.counters ?: SourceKindProtection.permanentCounters(state, sourceId))
+                    .getOrDefault(scope.counterType, 0) > 0
             ProtectionScope.RingBearers -> if (sourceSnapshot != null) sourceSnapshot.wasRingBearer else SourceKindProtection.isRingBearer(state, sourceId)
             is ProtectionScope.ManaValueParity ->
                 (if (sourceSnapshot != null) sourceSnapshot.manaValue else SourceKindProtection.manaValue(state, sourceId))?.let(scope.parity::matches) == true

@@ -257,6 +257,17 @@ class DeckValidator @Autowired constructor(
             }
         }
 
+        for (name in countsByBaseName.keys + sideboard + commanders) {
+            val card = cardRegistry.getCard(name) ?: continue
+            if (card.typeLine.cardTypes.any { it.isSupplementary }) {
+                errors += DeckValidationIssue(
+                    code = "SUPPLEMENTARY_CARD",
+                    message = "${card.name} belongs in a planar or scheme deck",
+                    cardName = name,
+                )
+            }
+        }
+
         // CR 407.3 covers the sideboard too. Skip names already reported from the deck itself.
         if (!playingForAnte) {
             sideboard

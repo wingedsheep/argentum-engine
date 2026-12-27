@@ -8,10 +8,7 @@ import com.wingedsheep.sdk.model.Printing
 /**
  * Saviors of Kamigawa (2005)
  *
- * The final set of the Kamigawa block. Scaffolded here as the canonical home for cards whose
- * earliest real printing is SOK (e.g. Hidetsugu's Second Rite, reprinted in Foundations).
- * Intentionally incomplete relative to the official set — only cards relocated here as their
- * canonical earliest printing live in this package.
+ * The final set of the Kamigawa block.
  *
  * Set Code: SOK
  * Release Date: 2005-06-03

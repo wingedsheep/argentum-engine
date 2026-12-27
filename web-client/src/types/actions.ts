@@ -59,6 +59,8 @@ export type ChosenTarget =
   | { readonly type: 'Spell'; readonly spellEntityId: EntityId }
 
 export interface AdditionalCostPayment {
+  /** Independent counts for three or more replicate abilities, echoed with the offered cast. */
+  readonly replicatePayments?: readonly number[]
   readonly sacrificedPermanents?: readonly EntityId[]
   readonly discardedCards?: readonly EntityId[]
   readonly lifePaid?: number

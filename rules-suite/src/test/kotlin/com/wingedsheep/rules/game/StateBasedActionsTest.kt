@@ -65,6 +65,26 @@ class StateBasedActionsTest : RulesTest({
             thirdPlayer.resolves(damageSpell(20), opponent)
             (mine.controller to theirs.onBattlefield) shouldBe (you to false)
         }
+        rule("800.4b", "leaves a card where it is that would enter under the control of a player who has left", players = 3) {
+            val bear = you.controls(creature(2, 2) {
+                triggeredAbility {
+                    trigger = Triggers.self.dies()
+                    val heir = target(Targets.Opponent)
+                    effect = Effects.CreateDelayedTrigger(
+                        step = Step.END,
+                        effect = Effects.Move(EffectTarget.Self, fromZone = Zone.GRAVEYARD, destination = Zone.BATTLEFIELD, controllerOverride = heir),
+                    )
+                }
+            })
+            you.casts(targeting(TargetFilter.Creature) { Effects.Destroy(it) }, bear)
+            resolveTop()
+            chooseTargets(opponent)
+            resolve()
+            opponent.does(Effects.LoseGame(EffectTarget.Controller))
+            advanceTo(Step.END)
+            resolve()
+            bear.zone shouldBe Zone.GRAVEYARD
+        }
     }
 
     section("Creatures") {
@@ -192,6 +212,14 @@ class StateBasedActionsTest : RulesTest({
             choose(new)
             listOf(theirs, old, new).map { it.onBattlefield } shouldBe listOf(true, false, true)
         }
+        rule("704.5j", "but not two that each share a name only with one that isn't kept") {
+            fun legend(name: String) = creature(1, 1, type = "Legendary Creature — Human", name = name)
+            val (urza, mishra) = listOf("Urza", "Mishra").map { you.controls(legend(it)) }
+            val both = you.resolves(legend("Urza // Mishra"))
+            choose(urza)
+            decision shouldBe null
+            listOf(urza, mishra, both).map { it.onBattlefield } shouldBe listOf(true, true, false)
+        }
         rule("611.2b", "but not one that stopped being a copy of the other before the check") {
             val urza = opponent.controls(creature(1, 1, type = "Legendary Creature — Human", name = "Urza"))
             val shifter = you.controls(creature(3, 3) {
@@ -208,6 +236,17 @@ class StateBasedActionsTest : RulesTest({
             you.does(urza) { Effects.Untap(it) then Effects.GainControl(it, Duration.Permanent) }
             decision shouldBe null
             (you.creatures.toSet() to shifter.power) shouldBe (setOf(urza, shifter) to 3)
+        }
+        fact("nameless legendary permanents coexist, but two tokens sharing a name do not") {
+            val bear = creature(2, 2)
+            val hidden = List(2) { you.controls(bear).also { card -> you.does(card) { Effects.TurnFaceDown(it) } } }
+            you.resolves(static(GrantSupertype("LEGENDARY", Group(Filter.NonlandPermanent))))
+            decision shouldBe null
+            hidden.all { "LEGENDARY" in it.types } shouldBe true
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Soldier"), count = 2))
+            choose(you.tokens.first())
+            you.tokens.size shouldBe 1
+            hidden.all { it.onBattlefield } shouldBe true
         }
         rule("101.4", "the active player chooses first which to keep") {
             val king = creature(2, 2, type = "Legendary Creature — Human", name = "King")
@@ -251,6 +290,117 @@ class StateBasedActionsTest : RulesTest({
             val old = you.controls(permanent("World Enchantment"))
             val new = you.resolves(permanent("World Enchantment"))
             listOf(old, new).map { it.onBattlefield } shouldBe listOf(false, true)
+        }
+    }
+
+    section("An Aura on a player") {
+        fun curse(enchants: TargetRequirement, text: CardBuilder.() -> Unit = {}) = aura { auraTarget = enchants; text() }
+        val bear = creature(2, 2)
+
+        rule("303.4c", "that enchants an opponent stays while its controller is one, whoever that is", players = 3) {
+            for ((enchants, stays) in listOf(Targets.Opponent to false, Targets.Player to true)) {
+                val curse = you.resolves(curse(enchants), opponent)
+                for ((taker, remains) in listOf(thirdPlayer to true, opponent to stays)) {
+                    taker.does(curse) { Effects.GainControl(it) }
+                    curse.onBattlefield shouldBe remains
+                }
+                if (!stays) you.graveyard shouldContain curse
+            }
+        }
+        rule("303.4c", "goes at once, though the enchanted opponent has it only for the turn") {
+            val curse = you.resolves(curse(Targets.Opponent), opponent)
+            opponent.does(curse) { Effects.GainControl(it, Duration.EndOfTurn) }
+            curse.inGraveyard shouldBe true
+        }
+        rule("102.3", "goes when a teammate of the enchanted opponent has it, not one of yours", players = 4, format = Format.TwoHeadedGiant()) {
+            val curse = you.resolves(curse(Targets.Opponent), seats[2])
+            for ((taker, remains) in listOf(seats[1] to true, seats[3] to false)) {
+                taker.does(curse) { Effects.GainControl(it) }
+                curse.onBattlefield shouldBe remains
+            }
+        }
+        rule("303.4c", "goes when that player leaves the game", players = 3) {
+            val curses = listOf(Targets.Opponent, Targets.Player).map { you.resolves(curse(it), opponent) }
+            opponent.does(Effects.LoseGame(EffectTarget.Controller))
+            curses.map { it.inGraveyard } shouldBe listOf(true, true)
+            illegal { you.casts(curse(Targets.Player), opponent) }
+            illegal { you.casts(damageSpell(1), opponent) }
+        }
+        rule("603.10f", "sees that player lose the game, by conceding or by an effect, before it goes", players = 4) {
+            val curses = listOf(opponent, thirdPlayer).map { loser ->
+                you.resolves(curse(Targets.Player) { countsEach(Triggers.player(Player.EnchantedPlayer).losesGame()) }, loser)
+            }
+            opponent.takes { Concede(it) }
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 1
+            curses.map { it.inGraveyard } shouldBe listOf(true, false)
+            thirdPlayer.does(Effects.LoseGame(EffectTarget.Controller))
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 2
+            curses.map { it.inGraveyard } shouldBe listOf(true, true)
+        }
+        rule("702.16c", "goes when that player gains protection from it, not hexproof or shroud") {
+            for (enchants in listOf(Targets.Opponent, Targets.Player)) {
+                val curse = you.resolves(curse(enchants), opponent)
+                val shields = listOf(GrantHexproofToController, GrantShroudToController).map { opponent.controls(static(it)) }
+                illegal { you.casts(curse(enchants), opponent) }
+                curse.onBattlefield shouldBe true
+                shields.forEach { you.resolves(targeting(TargetFilter.Permanent) { Effects.Destroy(it) }, it) }
+                val ward = opponent.controls(static(GrantProtectionToController(ProtectionScope.CardType("Enchantment"))))
+                you.does(gainLife())
+                curse.inGraveyard shouldBe true
+                you.resolves(targeting(TargetFilter.Permanent) { Effects.Destroy(it) }, ward)
+            }
+        }
+        rule("702.5d", "can't be on a permanent, nor one for permanents on a player") {
+            val host = you.controls(bear)
+            val (onPlayer, onBear) = you.resolves(curse(Targets.Opponent), opponent) to you.resolves(aura { }, host)
+            val copied = you.resolves(aura { }, host) to you.resolves(curse(Targets.Player), opponent)
+            you.does(onPlayer, copied.first) { it, original -> Effects.EachPermanentBecomesCopyOfTarget(original, affected = it) }
+            you.does(onBear, copied.second) { it, original -> Effects.EachPermanentBecomesCopyOfTarget(original, affected = it) }
+            listOf(onPlayer, onBear).map { it.inGraveyard } shouldBe listOf(true, true)
+        }
+        rule("303.4f", "put there without being cast, picks one it can enchant, hexproof or not", players = 4) {
+            opponent.controls(static(GrantHexproofToController))
+            thirdPlayer.controls(static(GrantProtectionToController(ProtectionScope.CardType("Enchantment"))))
+            seats[3].does(Effects.LoseGame(EffectTarget.Controller))
+            fun offered() = pending<ChooseTargetsDecision>().legalTargets.values.flatten()
+            for ((enchants, hosts) in listOf(Targets.Opponent to listOf(opponent), Targets.Player to listOf(you, opponent))) {
+                val curse = you.hasInGraveyard(curse(enchants))
+                you.does(curse) { Effects.PutOntoBattlefield(it) }
+                offered() shouldContainExactlyInAnyOrder hosts.map { it.id }
+                chooseTargets(opponent)
+                curse.onBattlefield shouldBe true
+                you.does(curse) { Effects.CreateTokenCopyOfTarget(it) }
+                offered() shouldContainExactlyInAnyOrder hosts.map { it.id }
+                chooseTargets(opponent)
+            }
+            you.tokens.size shouldBe 2
+        }
+        rule("303.4i", "stays where it is when it would be put on one it can't enchant") {
+            val curse = you.resolves(curse(Targets.Opponent) {
+                countsEach(Triggers.self.enters())
+                triggeredAbility {
+                    trigger = Triggers.self.dies()
+                    effect = Effects.ReturnSelfToBattlefieldAttached(EffectTarget.PlayerRef(Player.AnOpponent))
+                }
+            }, opponent)
+            you.resolves(targeting(TargetFilter.Permanent) { Effects.Destroy(it) }, curse)
+            resolve()
+            curse.onBattlefield shouldBe true
+            opponent.controls(static(GrantProtectionToController(ProtectionScope.CardType("Enchantment"))))
+            you.does(gainLife())
+            resolve()
+            curse.inGraveyard shouldBe true
+            you.counters(CounterType.ENERGY) shouldBe 2
+        }
+        rule("303.4j", "moves only to one it can enchant", players = 3) {
+            val curse = you.resolves(curse(Targets.Opponent), opponent)
+            you.does(curse) { Effects.AttachToChosenHost(it, playerHosts = Player.Each) }
+            pending<ChooseTargetsDecision>().legalTargets.values.flatten() shouldNotContain you.id
+            chooseTargets(thirdPlayer)
+            thirdPlayer.does(curse) { Effects.GainControl(it) }
+            curse.inGraveyard shouldBe true
         }
     }
 })

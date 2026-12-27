@@ -21,6 +21,14 @@ import io.kotest.matchers.collections.*
 class SpellKeywordsTest : RulesTest({
 
     keyword(Keyword.STORM) {
+        fact("an instance granted by a stolen permanent counts for its new controller") {
+            val granter = opponent.controls(static(GrantKeywordToOwnSpells(Keyword.STORM, GameObjectFilter.InstantOrSorcery)))
+            you.does(granter) { Effects.GainControl(it) }
+            you.does(gainLife())
+            you.life shouldBe 22
+            opponent.does(gainLife())
+            opponent.life shouldBe 21
+        }
         rule("702.40a", "is copied for each spell cast before it this turn, by any player") {
             you.resolves(spell(Effects.Composite(emptyList())))
             opponent.resolves(spell(Effects.Composite(emptyList())))
@@ -71,6 +79,15 @@ class SpellKeywordsTest : RulesTest({
             resolve()
             val kicked = you.casts(disaster, paying = "{2}", with = paying(ChoiceSlot.KICKED))
             illegal { opponent.casts(counterSpell, kicked) }
+        }
+        rule("708.2", "a face-down creature spell can receive split second from an external grant") {
+            opponent.controls(enchantment {
+                staticAbility { ability = GrantKeywordToOwnSpells(Keyword.SPLIT_SECOND, player = Player.Each) }
+            })
+            val spell = you.casts(creature(1, 1, cost = "{5}") { morph = "{1}" }, paying = "{3}") {
+                copy(castFaceDown = true)
+            }
+            illegal { opponent.casts(counterSpell, spell) }
         }
         rule("708.2", "not while it is face down, nor anything else its text says") {
             you.does(gainLife())

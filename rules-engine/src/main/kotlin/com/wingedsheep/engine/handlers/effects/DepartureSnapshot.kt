@@ -135,6 +135,7 @@ internal fun captureDeparture(
         numberChoices = numberChoicesOf(state, entityId),
         textChoices = textChoicesOf(state, entityId),
         colorChoices = colorChoicesOf(state, entityId),
+        notedCardNames = notedCardNamesOf(state, entityId),
         copiableCard = container.copiableCardComponent(),
         copiableNumericKeywords = container.copiableNumericKeywords(cardRegistry),
         copiableDoubleFaced = container.copiableDoubleFacedComponent { it },
