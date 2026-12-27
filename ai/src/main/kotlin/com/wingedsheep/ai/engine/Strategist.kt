@@ -2439,15 +2439,22 @@ class Strategist(
         val activation = action.action as? ActivateAbility ?: return 0.0
         val sourceId = activation.sourceId
         if (!SelfTapGrowthWindow.tapIsFree(root, playerId)) return 0.0
-        if (root.getEntity(sourceId)?.has<TappedComponent>() != false) return 0.0
         val name = root.getEntity(sourceId)?.get<CardComponent>()?.name ?: return 0.0
         val ability = intents.activatedAbility(name, activation.abilityId) ?: return 0.0
-        if (ability.isManaAbility || !SelfTapGrowthWindow.tapsItself(ability.cost)) return 0.0
-        if (sourceId !in leaf.getBattlefield(playerId)) return 0.0
+        if (ability.isManaAbility) return 0.0
+        // The creature tapped is the source, or the target an effect taps to grow (Evolution Vat).
+        val tappedId = when {
+            SelfTapGrowthWindow.growsTheTargetItTaps(ability) ->
+                (activation.targets.singleOrNull() as? ChosenTarget.Permanent)?.entityId ?: return 0.0
+            SelfTapGrowthWindow.tapsItself(ability.cost) -> sourceId
+            else -> return 0.0
+        }
+        if (root.getEntity(tappedId)?.has<TappedComponent>() != false) return 0.0
         val leafProjected = leaf.projectedState
-        if (!leafProjected.isCreature(sourceId) || leafProjected.doesntUntapDuringUntapStep(sourceId)) return 0.0
-        if (leaf.getEntity(sourceId)?.has<TappedComponent>() != true) return 0.0
-        val untapped = leaf.updateEntity(sourceId) { it.without<TappedComponent>() }
+        if (tappedId !in leaf.getBattlefield() || leafProjected.getController(tappedId) != playerId) return 0.0
+        if (!leafProjected.isCreature(tappedId) || leafProjected.doesntUntapDuringUntapStep(tappedId)) return 0.0
+        if (leaf.getEntity(tappedId)?.has<TappedComponent>() != true) return 0.0
+        val untapped = leaf.updateEntity(tappedId) { it.without<TappedComponent>() }
         val charge = evaluator.evaluate(untapped, untapped.projectedState, playerId) -
             evaluator.evaluate(leaf, leafProjected, playerId)
         return charge.coerceAtLeast(0.0)

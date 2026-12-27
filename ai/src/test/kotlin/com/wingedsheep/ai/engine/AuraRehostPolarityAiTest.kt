@@ -39,5 +39,12 @@ class AuraRehostPolarityAiTest : ScenarioTestBase() {
                 AiReadingAudit.read(definition).readFully shouldBe true
             }
         }
+
+        test("a re-host limited to the current host's controller reads the same: finding that player is plumbing") {
+            val guildmage = card("Simic Guildmage")
+            val ability = guildmage.script.activatedAbilities[1]
+            TargetPolarityAnalyzer.forAbility(guildmage, ability) shouldBe listOf(TargetPolarity.FLEXIBLE)
+            AiReadingAudit.read(guildmage).readFully shouldBe true
+        }
     }
 }
