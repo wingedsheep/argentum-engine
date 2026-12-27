@@ -5360,6 +5360,45 @@
     ]
 }
 
+// Kindly Customer
+{
+    "name": "Kindly Customer",
+    "manaCost": "{1}{W}",
+    "typeLine": "Creature — Human Citizen",
+    "oracleText": "When this creature enters, draw a card.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kindly Customer:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "79",
+        "artist": "Enishi",
+        "flavorText": "\"I've seen that girl in here quite a lot. Seems to me she has quite a little crush on you.\"\n—Iroh, to Zuko",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/4/84332812-367a-4ac4-9be5-2adc57562c9d.jpg?1783904835"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Kyoshi Warrior Guard
 {
     "name": "Kyoshi Warrior Guard",
