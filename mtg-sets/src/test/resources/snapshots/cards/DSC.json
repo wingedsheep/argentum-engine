@@ -703,6 +703,111 @@
     "hasNoManaCost": true
 }
 
+// Choose Your Demise
+{
+    "name": "Choose Your Demise",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, look at the top four cards of your library and separate them into a face-down pile and a face-up pile. An opponent chooses one of those piles. Put the cards in that pile into your hand and the rest on the bottom of your library in any order.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Choose Your Demise:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 4
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": "ChooseAnyNumber",
+                            "storeSelected": "selected1",
+                            "storeRemainder": "remainder1",
+                            "prompt": "Choose which cards to reveal in the face-up pile",
+                            "selectedLabel": "Face-up pile",
+                            "remainderLabel": "Face-down pile",
+                            "alwaysPrompt": true
+                        },
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromVariable",
+                                "variableName": "selected1"
+                            },
+                            "storeAs": "gathered2",
+                            "revealed": true
+                        },
+                        {
+                            "type": "ChoosePile",
+                            "pileA": "gathered2",
+                            "pileB": "remainder1",
+                            "pileALabel": "Face-up pile",
+                            "pileBLabel": "Face-down pile",
+                            "chooser": "Opponent",
+                            "storeChosenAs": "chosenPile3",
+                            "storeOtherAs": "otherPile3",
+                            "prompt": "Choose which pile goes to your opponent's hand"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "chosenPile3",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "otherPile3",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Library",
+                                "placement": "Bottom"
+                            },
+                            "order": "ControllerChooses"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "331",
+        "artist": "Volkan Baǵa",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/9/b905efac-6373-4dbf-8d74-0c8509e52b57.jpg?1783909562",
+        "rulings": [
+            {
+                "date": "2017-06-13",
+                "text": "You don't have to reveal the cards in the face-down pile, no matter which zone they're put into. Resist the urge to gloat at the heroes if their decision serves your master plan."
+            },
+            {
+                "date": "2017-06-13",
+                "text": "You choose one opponent to make the final choice of which pile is put into your hand, but all players may discuss and advise this choice."
+            },
+            {
+                "date": "2017-06-13",
+                "text": "The split doesn't have to be even. The piles can be split with a single card in one pile and three cards in another. A pile can even have zero cards in it—in this case, an opponent chooses whether to put all the cards into your hand or into your library."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Convert to Slime
 {
     "name": "Convert to Slime",
