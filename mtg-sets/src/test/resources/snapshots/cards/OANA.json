@@ -131,6 +131,59 @@
     ]
 }
 
+// Inspiring Commander
+{
+    "name": "Inspiring Commander",
+    "manaCost": "{4}{W}{W}",
+    "typeLine": "Creature — Human Soldier",
+    "oracleText": "Whenever another creature you control with power 2 or less enters, you gain 1 life and draw a card.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Inspiring Commander:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature pow<=2 ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "OTHER",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GainLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "4",
+        "rarity": "RARE",
+        "artist": "Antonio José Manzanedo",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/f/6f88ad29-5398-468f-843d-06ec80a9ec9a.jpg?1783934412"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Shrine Keeper
 {
     "name": "Shrine Keeper",
