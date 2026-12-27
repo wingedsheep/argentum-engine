@@ -12719,6 +12719,78 @@
     "colorIdentityOverride": []
 }
 
+// Ood Sphere
+{
+    "name": "Ood Sphere",
+    "manaCost": "",
+    "typeLine": "Plane — Horsehead Nebula",
+    "oracleText": "Song of the Ood — Noncreature spells have convoke. (A player's creatures can help cast those spells. Each creature they tap while casting a noncreature spell pays for {1} or one mana of that creature's color.)\nRed-Eye — Whenever chaos ensues, for each opponent, goad up to one target creature that opponent controls. Until your next turn, those creatures can't become tapped unless they're being declared as attackers.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ood Sphere:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": "IterationSpace.Targets",
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            "Goad",
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "CANT_TAP_EXCEPT_TO_ATTACK",
+                                "target": {
+                                    "type": "ContextTarget",
+                                    "index": 0
+                                },
+                                "duration": "UntilYourNextTurn"
+                            }
+                        ]
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature ctrl:opponent"
+                    },
+                    "id": "t0",
+                    "ownerDistribution": "UP_TO_ONE",
+                    "distributeByController": true
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeywordToOwnSpells",
+                "keyword": "CONVOKE",
+                "spellFilter": {
+                    "cardPredicates": [
+                        "IsNoncreature"
+                    ]
+                },
+                "player": "Each"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "594",
+        "artist": "Evan Shipard",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/4/642c9e68-4d5f-4e7f-894b-56dec4081fc7.jpg?1783914452",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "The creatures goaded by the Red-Eye ability can't be tapped by effects or tapped to pay any costs of abilities."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Osgood, Operation Double
 {
     "name": "Osgood, Operation Double",
