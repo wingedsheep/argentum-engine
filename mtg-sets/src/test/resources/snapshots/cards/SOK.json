@@ -1757,6 +1757,48 @@
     ]
 }
 
+// One with Nothing
+{
+    "name": "One with Nothing",
+    "manaCost": "{B}",
+    "typeLine": "Instant",
+    "oracleText": "Discard your hand.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Hand"
+                    },
+                    "storeAs": "discardedHand"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "discardedHand",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard"
+                    },
+                    "moveType": "Discard"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "84",
+        "rarity": "RARE",
+        "artist": "Jim Nelson",
+        "flavorText": "When nothing remains, everything is equally possible.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/a/5a5841fa-4f30-495a-b840-3ef5a2af8fad.jpg?1783944151"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Oni of Wild Places
 {
     "name": "Oni of Wild Places",
