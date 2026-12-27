@@ -1,1 +1,0 @@
-- #5451 The AI now values lands that want other lands: it drafts and plays the Urza lands, Loci and Gate payoffs together, and counts the extra mana an assembled set makes when it judges the board.
