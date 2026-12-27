@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.tle.cards
 
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -24,7 +25,8 @@ val FireNationOccupation = card("Fire Nation Occupation") {
             2,
             setOf(Color.RED),
             setOf("Soldier"),
-            count = 1,
+            keywords = setOf(Keyword.FIREBENDING),
+            imageUri = "https://cards.scryfall.io/normal/front/2/d/2de43b03-9ac5-4292-ab29-2dc6210ef3d9.jpg?1777982247",
             triggeredAbilities = listOf(firebendingAttackTrigger(1))
         )
     }
@@ -37,7 +39,8 @@ val FireNationOccupation = card("Fire Nation Occupation") {
             2,
             setOf(Color.RED),
             setOf("Soldier"),
-            count = 1,
+            keywords = setOf(Keyword.FIREBENDING),
+            imageUri = "https://cards.scryfall.io/normal/front/2/d/2de43b03-9ac5-4292-ab29-2dc6210ef3d9.jpg?1777982247",
             triggeredAbilities = listOf(firebendingAttackTrigger(1))
         )
     }

@@ -1403,6 +1403,10 @@ picker is offered, and a payment that names the cards is rejected (CR 701.9b). T
 - `Costs.additional.SacrificePermanent(filter = Any, count = 1)` — sacrifice exactly `count` distinct
   matching permanents you control as a casting cost. Extra selections and repeated entities are rejected
   before payment; the battlefield picker uses the same fixed count.
+- `Costs.additional.SacrificeHalfRoundedUp(filter)` — "sacrifice half the lands you control, rounded up"
+  (**Tectonic Split**). The number is fixed when the total cost is determined (CR 601.2f), wherever the spell is
+  cast from; every matching permanent counts, even one that can't be sacrificed. Controlling none pays it for
+  nothing. Backed by `CostAtom.Sacrifice(halfRoundedUp = true)`, which only spell costs read.
 
 - `Costs.additional.ReturnXToHand(filter)` — return exactly X matching permanents you control.
   The player announces X before targeting and chooses the permanents when paying. The maximum is the
@@ -2727,7 +2731,7 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   Voyage**: `EntryCounter(PLUS_ONE_PLUS_ONE, count = voyage.amount)` after
   `storeNumber(countersOnSelf(VOYAGE))`; the exiled card's counters are gone once it leaves exile). A
   count of zero or less places none.
-- `EntersWithCharacteristics(addedCardTypes, addedSubtypes, addedColors, power?, toughness?, creatureSubtypes?, overrideColors?, onlyIf?)` — characteristics
+- `EntersWithCharacteristics(addedCardTypes, addedSubtypes, addedColors, power?, toughness?, creatureSubtypes?, overrideColors?, onlyIf?, cardTypes?, name?)` — characteristics
   a card an effect puts onto the battlefield has **as it enters**, carried as `entersWith` on `MoveToZoneEffect`
   (also `Effects.Move(…, entersWith = …)` and `Effects.PutOntoBattlefieldFromGraveyard(…, entersWith = …)`) and `MoveCollectionEffect` (pipeline
   `move` / `moveTracked`). Everything *adds* — "in addition to their other types" — and `power`/`toughness`
@@ -2759,6 +2763,9 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   exactly that set (empty = colorless), applied before `addedColors` — "That creature is black and is a Nightmare in
   addition to its other creature types" is `EntersWithCharacteristics(overrideColors = setOf(BLACK), addedSubtypes =
   setOf(NIGHTMARE))` (**Chainer, Dementia Master**).
+  `cardTypes` replaces the card types as it enters — subtypes of the lost types go with them (CR 205.1a), supertypes and
+  printed abilities stay — and `name` replaces its name: "She's a land named Moon. (She's still legendary.)" is
+  `EntersWithCharacteristics(cardTypes = setOf(CardType.LAND), name = "Moon")` (**Princess Yue**).
   `onlyIf` gates the whole rider on the card as it enters — "if it's a creature, it's a Zombie in addition to its other
   creature types": `adding(Subtype.ZOMBIE, onlyIf = GameObjectFilter.Creature)` (**Lim-Dûl the Necromancer**; an animated
   land that died returns as a plain land). Asked once, of the card as it would exist on the battlefield (CR 614.12) without
@@ -10324,7 +10331,9 @@ only, `beginningOf(step)` (the enchanted creature's controller's step) and
 
 **Batch verbs** (`oneOrMore` / `oneOrMoreOther`): `enter()`, `die()`, `leaveWithoutDying()`,
 `dealCombatDamageToAPlayer()`, `dealCombatDamageToAnOpponent()`, `dealCombatDamageToAPlayerOrBattle()`, `dealCombatDamageToOneOrMorePlayers()`, `dealCombatDamageToOneOrMoreOpponents()`, `dealCombatDamageToYou(perSourceController = false, orPlaneswalkersYouControl = false)`, `becomeTapped(reason?)`, `becomeUntapped()`,
-`putIntoYourGraveyard(fromLibrary?, firstTimeEachTurn?)`, `putIntoGraveyards()`, `leaveYourGraveyard()`, `putIntoExile(from, includeTokens)`.
+`putIntoYourGraveyard(fromLibrary?, firstTimeEachTurn?)`, `putIntoGraveyards()`, `leaveYourGraveyard()`, `putIntoExile(from, includeTokens)`,
+`putIntoLibrary()` ("are put into a library from anywhere" — any player's, once per library; moving cards within a library, as
+scry and surveil do, isn't putting them there: **Wan Shi Tong, All-Knowing**).
 For `enter()` and `die()`, a filter with no controller predicate means "you control"; say
 `.youControl()` anyway.
 
@@ -11370,6 +11379,8 @@ owner); a card a replacement sent to exile instead is still milled (CR 701.17c).
   cards are the trigger's captured collection (`CollectionSlot.TriggerCaptured`), so "that many" is
   `DynamicAmounts.distinctEntitiesIn(CollectionSlot.TriggerCaptured)`. Mirelurk Queen adds
   `oncePerTurn = true` for "This ability triggers only once each turn."
+  On `anOpponent` the batch fires once for *each* opponent who milled — "whenever an opponent mills one or more
+  cards" (**Lo and Li, Royal Advisors**).
 As a replacement filter the same pattern is the mill announcement (`ModifyKeywordActionAmount`);
 `cardFilter` and `batch` don't apply there.
 

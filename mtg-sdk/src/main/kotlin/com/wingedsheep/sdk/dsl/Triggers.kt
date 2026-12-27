@@ -1384,7 +1384,8 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
 
     /**
      * "mills a [card] card" — once per milled card; [batch] is "one or more [card] cards are
-     * milled", once per mill instruction (CR 603.2c), the matching cards captured. Only a real
+     * milled", once per mill instruction (CR 603.2c) — on `anOpponent`, once for each opponent who
+     * milled — the matching cards captured. Only a real
      * mill counts (CR 701.17), never surveil or another library-to-graveyard move.
      */
     fun mills(card: GameObjectFilter? = null, batch: Boolean = false): TriggerSpec =

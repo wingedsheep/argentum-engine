@@ -24,7 +24,7 @@ val ChakraMeditation = card("Chakra Meditation") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val t = target(TargetFilter.InstantOrSorceryInYourGraveyard, optional = true)
-        effect = Effects.ReturnToHandFromGraveyard(t)
+        effect = Effects.ReturnToHand(t)
     }
 
     triggeredAbility {

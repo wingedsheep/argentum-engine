@@ -1,9 +1,8 @@
 package com.wingedsheep.mtg.sets.definitions.tle.cards
 
-import com.wingedsheep.sdk.core.Step
-import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
@@ -38,8 +37,7 @@ val BaboonSpirit = card("Baboon Spirit") {
     activatedAbility {
         cost = Costs.Mana("{3}{U}")
         val t = target(TargetFilter.CreatureYouControl.other())
-        effect = Effects.Exile(t) then
-            Effects.CreateDelayedTrigger(step = Step.END, effect = Effects.Move(t, Zone.BATTLEFIELD))
+        effect = Patterns.Exile.exileUntilEndStep(t)
     }
 
     metadata {

@@ -17,14 +17,18 @@ val RecklessBlaze = card("Reckless Blaze") {
         "way dies this turn, add {R}."
 
     spell {
-        effect = Effects.CreateDelayedTrigger(
-            trigger = Triggers.a(GameObjectFilter.Creature.youControl().wasDealtDamageBySourceThisTurn()).dies(),
-            effect = Effects.AddMana(Color.RED)
-        ) then
-            Effects.ForEachInGroup(
-                GroupFilter(GameObjectFilter.Creature),
-                Effects.DealDamage(5, EffectTarget.IterationEntity)
+        effect = Effects.ForEachInGroup(
+            GroupFilter(GameObjectFilter.Creature),
+            Effects.DealDamage(5, EffectTarget.IterationEntity)
+        ) then Effects.ForEachInGroup(
+            // Every damaged creature, whoever controls it now: "you control" is read as it dies.
+            GroupFilter(GameObjectFilter.Creature.wasDealtDamageBySourceThisTurn()),
+            Effects.CreateDelayedTrigger(
+                trigger = Triggers.a(GameObjectFilter.Creature.youControl()).dies(),
+                watchedTarget = EffectTarget.IterationEntity,
+                effect = Effects.AddMana(Color.RED)
             )
+        )
     }
 
     metadata {

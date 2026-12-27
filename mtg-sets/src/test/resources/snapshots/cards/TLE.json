@@ -1192,7 +1192,8 @@
                                     "type": "BoundVariable",
                                     "name": "t0"
                                 },
-                                "destination": "Battlefield"
+                                "destination": "Battlefield",
+                                "fromZone": "Exile"
                             }
                         }
                     ]
@@ -1799,8 +1800,7 @@
                         "type": "BoundVariable",
                         "name": "t0"
                     },
-                    "destination": "Hand",
-                    "fromZone": "Graveyard"
+                    "destination": "Hand"
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -3525,6 +3525,10 @@
                     "creatureTypes": [
                         "Soldier"
                     ],
+                    "keywords": [
+                        "FIREBENDING"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/2/d/2de43b03-9ac5-4292-ab29-2dc6210ef3d9.jpg?1777982247",
                     "triggeredAbilities": [
                         {
                             "id": "Fire Nation Occupation:1",
@@ -3562,6 +3566,10 @@
                     "creatureTypes": [
                         "Soldier"
                     ],
+                    "keywords": [
+                        "FIREBENDING"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/2/d/2de43b03-9ac5-4292-ab29-2dc6210ef3d9.jpg?1777982247",
                     "triggeredAbilities": [
                         {
                             "id": "Fire Nation Occupation:3",
@@ -5139,6 +5147,21 @@
                     "to": "Battlefield"
                 },
                 "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "triggerRestriction": "WaterbendWasPaid"
+            },
+            {
+                "id": "Katara, Seeking Revenge:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
                     "type": "Composite",
                     "effects": [
                         {
@@ -5149,51 +5172,45 @@
                             }
                         },
                         {
-                            "type": "Gated",
-                            "gate": {
-                                "type": "Gate.WhenCondition",
-                                "condition": {
-                                    "type": "Not",
-                                    "condition": "WaterbendWasPaid"
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "FromZone",
+                                        "zone": "Hand"
+                                    },
+                                    "storeAs": "hand"
+                                },
+                                {
+                                    "type": "SelectFromCollection",
+                                    "from": "hand",
+                                    "selection": {
+                                        "type": "ChooseExactly",
+                                        "count": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        }
+                                    },
+                                    "storeSelected": "discarded",
+                                    "prompt": "Choose 1 card to discard"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "discarded",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Graveyard"
+                                    },
+                                    "moveType": "Discard"
                                 }
-                            },
-                            "then": {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "GatherCards",
-                                        "source": {
-                                            "type": "FromZone",
-                                            "zone": "Hand"
-                                        },
-                                        "storeAs": "hand"
-                                    },
-                                    {
-                                        "type": "SelectFromCollection",
-                                        "from": "hand",
-                                        "selection": {
-                                            "type": "ChooseExactly",
-                                            "count": {
-                                                "type": "Fixed",
-                                                "amount": 1
-                                            }
-                                        },
-                                        "storeSelected": "discarded",
-                                        "prompt": "Choose 1 card to discard"
-                                    },
-                                    {
-                                        "type": "MoveCollection",
-                                        "from": "discarded",
-                                        "destination": {
-                                            "type": "ToZone",
-                                            "zone": "Graveyard"
-                                        },
-                                        "moveType": "Discard"
-                                    }
-                                ]
-                            }
+                            ]
                         }
                     ]
+                },
+                "triggerRestriction": {
+                    "type": "Not",
+                    "condition": "WaterbendWasPaid"
                 }
             }
         ],
@@ -7390,30 +7407,6 @@
             "type": "Composite",
             "effects": [
                 {
-                    "type": "CreateDelayedTrigger",
-                    "effect": {
-                        "type": "AddMana",
-                        "color": "RED"
-                    },
-                    "trigger": {
-                        "event": {
-                            "type": "ZoneChangeEvent",
-                            "filter": {
-                                "cardPredicates": [
-                                    "IsCreature"
-                                ],
-                                "statePredicates": [
-                                    "WasDealtDamageBySourceThisTurn"
-                                ],
-                                "controllerPredicate": "ControlledByYou"
-                            },
-                            "from": "Battlefield",
-                            "to": "Graveyard"
-                        },
-                        "binding": "ANY"
-                    }
-                },
-                {
                     "type": "ForEach",
                     "space": {
                         "type": "IterationSpace.Group",
@@ -7428,6 +7421,39 @@
                             "amount": 5
                         },
                         "target": "IterationEntity"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    "WasDealtDamageBySourceThisTurn"
+                                ]
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "CreateDelayedTrigger",
+                        "effect": {
+                            "type": "AddMana",
+                            "color": "RED"
+                        },
+                        "trigger": {
+                            "event": {
+                                "type": "ZoneChangeEvent",
+                                "filter": "creature ctrl:you",
+                                "from": "Battlefield",
+                                "to": "Graveyard"
+                            },
+                            "binding": "ANY"
+                        },
+                        "watchedTarget": "IterationEntity"
                     }
                 }
             ]
@@ -8622,15 +8648,17 @@
                 "type": "GrantTriggeredAbility",
                 "ability": {
                     "id": "Tale of Katara and Toph:1",
-                    "trigger": "TapEvent",
+                    "trigger": {
+                        "type": "TapEvent",
+                        "firstTimeEachTurn": true
+                    },
                     "effect": {
                         "type": "AddCounters",
                         "counterType": "PLUS_ONE_PLUS_ONE",
                         "count": 1,
                         "target": "Self"
                     },
-                    "triggerRestriction": "IsYourTurn",
-                    "oncePerTurn": true
+                    "triggerRestriction": "IsYourTurn"
                 },
                 "filter": {
                     "baseFilter": "creature ctrl:you"
@@ -9767,7 +9795,7 @@
                                                                             {
                                                                                 "type": "And",
                                                                                 "predicates": [
-                                                                                    "IsCreature",
+                                                                                    "IsPermanent",
                                                                                     {
                                                                                         "type": "HasSubtype",
                                                                                         "subtype": "Fish"
@@ -9777,7 +9805,7 @@
                                                                             {
                                                                                 "type": "And",
                                                                                 "predicates": [
-                                                                                    "IsCreature",
+                                                                                    "IsPermanent",
                                                                                     {
                                                                                         "type": "HasSubtype",
                                                                                         "subtype": "Octopus"
@@ -9789,7 +9817,7 @@
                                                                     {
                                                                         "type": "And",
                                                                         "predicates": [
-                                                                            "IsCreature",
+                                                                            "IsPermanent",
                                                                             {
                                                                                 "type": "HasSubtype",
                                                                                 "subtype": "Otter"
@@ -9801,7 +9829,7 @@
                                                             {
                                                                 "type": "And",
                                                                 "predicates": [
-                                                                    "IsCreature",
+                                                                    "IsPermanent",
                                                                     {
                                                                         "type": "HasSubtype",
                                                                         "subtype": "Seal"
@@ -9813,7 +9841,7 @@
                                                     {
                                                         "type": "And",
                                                         "predicates": [
-                                                            "IsCreature",
+                                                            "IsPermanent",
                                                             {
                                                                 "type": "HasSubtype",
                                                                 "subtype": "Serpent"
@@ -9825,7 +9853,7 @@
                                             {
                                                 "type": "And",
                                                 "predicates": [
-                                                    "IsCreature",
+                                                    "IsPermanent",
                                                     {
                                                         "type": "HasSubtype",
                                                         "subtype": "Whale"

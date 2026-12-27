@@ -4105,7 +4105,9 @@ internal fun additionalCostPresentation(
     env: SpellCostEnumeration,
     costs: List<AdditionalCost>,
 ): Pair<Boolean, AdditionalCostData?> {
-    val leaves = SpellCosts.flattenComposites(costs)
+    val leaves = SpellCosts.resolveCounts(
+        SpellCosts.flattenComposites(costs), env.state, env.playerId, env.predicateEvaluator,
+    )
     // Enumeration aggregates life and player-counter payments across the complete cost.
     var payable = SpellCosts.enumerateAll(env, leaves, SpellCostOffer())
     val selections = leaves.mapNotNull { leaf ->

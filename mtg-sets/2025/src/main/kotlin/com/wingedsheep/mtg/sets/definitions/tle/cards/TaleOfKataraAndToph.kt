@@ -22,9 +22,8 @@ val TaleOfKataraAndToph = card("Tale of Katara and Toph") {
     staticAbility {
         ability = GrantTriggeredAbility(
             ability = grantedTriggeredAbility {
-                trigger = Triggers.self.becomesTapped()
+                trigger = Triggers.self.becomesTapped(firstTimeEachTurn = true)
                 triggerRestriction = Conditions.IsYourTurn
-                oncePerTurn = true
                 effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.Self)
             },
             filter = GroupFilter(GameObjectFilter.Creature.youControl())

@@ -25,10 +25,17 @@ val KataraSeekingRevenge = card("Katara, Seeking Revenge") {
 
     waterbendCost(amount = 2, optional = true)
 
+    // Whether it was paid is read as she enters, so it still counts if she leaves before this resolves.
     triggeredAbility {
         trigger = Triggers.self.enters()
-        effect = Effects.DrawCards(1) then
-            Effects.If(Conditions.Not(Conditions.WaterbendWasPaid), Effects.Discard(1))
+        triggerRestriction = Conditions.WaterbendWasPaid
+        effect = Effects.DrawCards(1)
+    }
+
+    triggeredAbility {
+        trigger = Triggers.self.enters()
+        triggerRestriction = Conditions.Not(Conditions.WaterbendWasPaid)
+        effect = Effects.DrawCards(1) then Effects.Discard(1)
     }
 
     val lessons = DynamicAmounts.count(Player.You, Zone.GRAVEYARD, GameObjectFilter.Any.withSubtype("Lesson"))

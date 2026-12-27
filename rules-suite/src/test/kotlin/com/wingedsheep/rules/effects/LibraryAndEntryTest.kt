@@ -34,6 +34,31 @@ class LibraryAndEntryTest : RulesTest({
             creatures.all { it in you.library } shouldBe true
             you.life shouldBe 22
         }
+        rule("603.10a", "a permanent put into a library sees itself go, once however many go with it") {
+            val watcher = creature(1, 1) {
+                triggeredAbility {
+                    trigger = Triggers.oneOrMore(GameObjectFilter.Any).putIntoLibrary()
+                    effect = Effects.GainLife(1)
+                }
+            }
+            fun tuckAll() = you.resolves(instant {
+                effect = Effects.Pipeline {
+                    val cards = gather(CardSource.BattlefieldMatching(GameObjectFilter.Creature))
+                    toLibraryBottom(cards, order = CardOrder.Random)
+                }
+            })
+            you.controls(watcher)
+            tuckAll()
+            you.life shouldBe 21
+            you.controls(watcher)
+            repeat(2) { you.controls(creature(1, 1)) }
+            tuckAll()
+            you.life shouldBe 22
+            you.controls(watcher)
+            opponent.controls(creature(1, 1))
+            tuckAll()
+            you.life shouldBe 24
+        }
         rule("603.2c", "reordering the top card within the library does not trigger") {
             you.controls(observer)
             you.resolves(instant {

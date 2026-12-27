@@ -61,6 +61,26 @@ class SpellCostsTest : RulesTest({
             }
         }
 
+        rule("601.2f", "half the lands is counted the same way when the spell is cast from the library") {
+            you.controls(static(PlayFromTopOfLibrary))
+            val lands = List(3) { you.controls(land()) }
+            val spell = you.hasOnTopOfLibrary(costing(Costs.additional.SacrificeHalfRoundedUp(Filter.Land)))
+            offer(spell)!!.additionalCostInfo!!.sacrificeCount shouldBe 2
+            you.resolves(spell, with = { copy(additionalCostPayment = costs(sacrificing = lands.take(2))) })
+            lands.count { it.inGraveyard } shouldBe 2
+            you.life shouldBe 21
+        }
+        rule("601.2g", "the lands a spell sacrifices can be tapped for its mana first") {
+            val lands = List(4) { you.controls(land("Basic Land — Forest", name = "Woods")) }
+            val spell = you.holds(costing(Costs.additional.SacrificeHalfRoundedUp(Filter.Land), "{2}{G}{G}"))
+            you.resolves(spell, paying = "", with = {
+                copy(additionalCostPayment = costs(sacrificing = lands.take(2)), paymentStrategy = PaymentStrategy.AutoPay)
+            })
+            lands.count { it.inGraveyard } shouldBe 2
+            lands.drop(2).all { it.isTapped } shouldBe true
+            you.life shouldBe 21
+        }
+
         rule("601.2h", "an alternative cost requiring a land and another card offers both discards only with two cards") {
             val spell = you.holds(instant("{7}", text = {
                 selfAlternativeCost = SelfAlternativeCost(

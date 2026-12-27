@@ -18,12 +18,12 @@ val UnagiSSpray = card("Unagi's Spray") {
         val t = target(TargetFilter.Creature)
         effect = Effects.ModifyStats(-4, 0, t) then
             Effects.If(Conditions.YouControl(
-            GameObjectFilter.Creature.withSubtype("Fish") or
-            GameObjectFilter.Creature.withSubtype("Octopus") or
-            GameObjectFilter.Creature.withSubtype("Otter") or
-            GameObjectFilter.Creature.withSubtype("Seal") or
-            GameObjectFilter.Creature.withSubtype("Serpent") or
-            GameObjectFilter.Creature.withSubtype("Whale")
+            GameObjectFilter.Permanent.withSubtype("Fish") or
+            GameObjectFilter.Permanent.withSubtype("Octopus") or
+            GameObjectFilter.Permanent.withSubtype("Otter") or
+            GameObjectFilter.Permanent.withSubtype("Seal") or
+            GameObjectFilter.Permanent.withSubtype("Serpent") or
+            GameObjectFilter.Permanent.withSubtype("Whale")
         ), Effects.DrawCards(1))
     }
 
