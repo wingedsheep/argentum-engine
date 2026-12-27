@@ -1221,6 +1221,55 @@
     ]
 }
 
+// Kuro's Taken
+{
+    "name": "Kuro's Taken",
+    "manaCost": "{1}{B}",
+    "typeLine": "Creature — Rat Samurai",
+    "oracleText": "Bushido 1 (Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.)\n{1}{B}: Regenerate this creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "BUSHIDO"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "BUSHIDO",
+            "n": 1
+        }
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Kuro's Taken:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}{B}"
+                    }
+                },
+                "effect": {
+                    "type": "Regenerate",
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "79",
+        "artist": "Puddnhead",
+        "flavorText": "Simple bargains are the most tempting, and oni bargains are the simplest of all: eternal life for eternal service.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/e/1e301a46-f321-4fa6-a8c4-08dd4079a458.jpg?1783944153"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Michiko Konda, Truth Seeker
 {
     "name": "Michiko Konda, Truth Seeker",
