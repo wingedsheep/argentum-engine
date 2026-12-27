@@ -125,7 +125,11 @@ object LandManaColorInspector {
         }
         val colors = mutableSetOf<Color>()
         for (ability in manaAbilities(state, projected, entityId, cardRegistry)) {
-            collectColors(ability.effect, container, colors, reflect)
+            collectColors(ability.effect, container, colors, reflect) { abilityId ->
+                projected.getController(entityId)?.let { state.getEntity(it) }
+                    ?.get<com.wingedsheep.engine.state.components.player.DraftNotesComponent>()
+                    ?.notes?.colors?.get(abilityId).orEmpty()
+            }
         }
         return colors
     }
@@ -286,18 +290,19 @@ object LandManaColorInspector {
         sourceContainer: com.wingedsheep.engine.state.ComponentContainer,
         out: MutableSet<Color>,
         reflect: (ManaColorSet.LandsCouldProduce) -> Set<Color>,
+        drafted: (com.wingedsheep.sdk.model.DraftAbility) -> Set<Color>,
     ) {
         when (effect) {
             is AddManaEffect -> out.add(effect.color)
             is AddColorlessManaEffect -> Unit
-            is AddManaOfChoiceEffect -> collectChoiceColors(effect.colorSet, sourceContainer, out, reflect)
+            is AddManaOfChoiceEffect -> collectChoiceColors(effect.colorSet, sourceContainer, out, reflect, drafted)
             is AddDynamicManaEffect -> out.addAll(effect.allowedColors)
             is CompositeEffect -> {
-                for (sub in effect.effects) collectColors(sub, sourceContainer, out, reflect)
+                for (sub in effect.effects) collectColors(sub, sourceContainer, out, reflect, drafted)
             }
-            is ChooseColorThenEffect -> collectColors(effect.then, sourceContainer, out, reflect)
+            is ChooseColorThenEffect -> collectColors(effect.then, sourceContainer, out, reflect, drafted)
             is AnyPlayerMayPayEffect -> listOfNotNull(effect.consequence, effect.consequenceIfNonePaid)
-                .forEach { collectColors(it, sourceContainer, out, reflect) }
+                .forEach { collectColors(it, sourceContainer, out, reflect, drafted) }
             else -> Unit
         }
     }
@@ -315,17 +320,19 @@ object LandManaColorInspector {
         sourceContainer: com.wingedsheep.engine.state.ComponentContainer,
         out: MutableSet<Color>,
         reflect: (ManaColorSet.LandsCouldProduce) -> Set<Color>,
+        drafted: (com.wingedsheep.sdk.model.DraftAbility) -> Set<Color>,
     ) {
         when (colorSet) {
             is ManaColorSet.AnyColor -> out.addAll(Color.entries)
             is ManaColorSet.Specific -> out.addAll(colorSet.colors)
             is ManaColorSet.SacrificedLand, is ManaColorSet.UntappedLand -> Unit
+            is ManaColorSet.Drafted -> out.addAll(drafted(colorSet.ability))
             is ManaColorSet.SourceChosenColor -> {
                 sourceContainer.chosenColor()?.let { out.add(it) }
             }
-            is ManaColorSet.Union -> colorSet.members.forEach { collectChoiceColors(it, sourceContainer, out, reflect) }
+            is ManaColorSet.Union -> colorSet.members.forEach { collectChoiceColors(it, sourceContainer, out, reflect, drafted) }
             // No resolution-time choice exists outside an effect, so nothing is removed.
-            is ManaColorSet.ExceptChosenColor -> collectChoiceColors(colorSet.base, sourceContainer, out, reflect)
+            is ManaColorSet.ExceptChosenColor -> collectChoiceColors(colorSet.base, sourceContainer, out, reflect, drafted)
             is ManaColorSet.LandsCouldProduce -> out.addAll(reflect(colorSet))
             is ManaColorSet.CommanderIdentity,
             is ManaColorSet.AmongPermanents,

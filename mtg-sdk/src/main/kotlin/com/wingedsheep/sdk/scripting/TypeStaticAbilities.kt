@@ -515,9 +515,17 @@ data class LoseAllAbilities(
 data class SetName(
     /** No fixed name means the last card name chosen for the source. */
     val name: String? = null,
-    val filter: GroupFilter = GroupFilter.attachedCreature()
+    val filter: GroupFilter = GroupFilter.attachedCreature(),
+    /** Also has the names of all nonlegendary creature cards, retaining its previous names. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val addNonlegendaryCreatureNames: Boolean = false
 ) : StaticAbility {
-    override val description: String = if (name == null) "has the chosen name" else "is named $name"
+    override val description: String = when {
+        addNonlegendaryCreatureNames -> "has all names of nonlegendary creature cards in addition to its name"
+        name == null -> "has the chosen name"
+        else -> "is named $name"
+    }
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)

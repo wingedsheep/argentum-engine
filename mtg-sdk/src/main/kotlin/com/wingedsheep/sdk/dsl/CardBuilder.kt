@@ -261,6 +261,9 @@ abstract class ScriptDeclarations internal constructor() : AbilityDeclarations()
 
 @CardDsl
 class CardBuilder(private val name: String) : ScriptDeclarations() {
+    var conspiracy: com.wingedsheep.sdk.model.Conspiracy? = null
+    var draftAbility: com.wingedsheep.sdk.model.DraftAbility? = null
+
 
     // =========================================================================
     // Basic Properties
@@ -971,6 +974,8 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
         }
 
         val script = buildScript(name).copy(
+            conspiracy = conspiracy,
+            draftAbility = draftAbility,
             spellWaterbend = spellWaterbend,
             auraTarget = auraTarget,
             auraCastTarget = auraCastTarget,
@@ -1780,10 +1785,9 @@ class TriggeredAbilityBuilder(declaredTargets: TargetList = TargetList()) : Card
 // =============================================================================
 
 @CardDsl
-class StateTriggeredAbilityBuilder {
+class StateTriggeredAbilityBuilder : CardEffectBuilder() {
     /** The state predicate. Evaluated against the source permanent's context. */
     var condition: Condition? = null
-    var effect: Effect? = null
     var activeZone: Zone = Zone.BATTLEFIELD
     /** Optional human-readable description that overrides the auto-generated one. */
     var description: String? = null
@@ -1794,6 +1798,7 @@ class StateTriggeredAbilityBuilder {
         return StateTriggeredAbility.create(
             condition = cond,
             effect = eff,
+            targetRequirements = targetRequirements,
             activeZone = activeZone,
             descriptionOverride = description
         )
@@ -1914,6 +1919,16 @@ class ActivatedAbilityBuilder(declaredTargets: TargetList = TargetList()) : Card
 
     /** Choose a player during announcement to define X. See [ActivatedAbility.xPlayerChoices]. */
     var xPlayerChoices: Player? = null
+
+    private var xExiledCardChoices: GameObjectFilter? = null
+
+    /** Choose an exiled card as X is announced and bind it for the effect (Caller of the Untamed). */
+    fun xFromExiledCard(filter: GameObjectFilter): EffectTarget.PipelineTarget {
+        val chosen = EffectTarget.PipelineTarget(ActivatedAbility.X_EXILED_CARD)
+        xExiledCardChoices = filter
+        xDefinedAs = DynamicAmounts.manaValueOf(chosen)
+        return chosen
+    }
     /** When true, this ability can't be copied by copy-ability effects (CR 707.10e). */
     var cantBeCopied: Boolean = false
 
@@ -1968,6 +1983,7 @@ class ActivatedAbilityBuilder(declaredTargets: TargetList = TargetList()) : Card
             rollForX = rollForX,
             xDefinedAs = xDefinedAs,
             xPlayerChoices = xPlayerChoices,
+            xExiledCardChoices = xExiledCardChoices,
             cantBeCopied = cantBeCopied
         )
     }

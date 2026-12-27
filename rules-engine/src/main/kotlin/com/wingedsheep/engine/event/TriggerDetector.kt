@@ -247,7 +247,7 @@ class TriggerDetector(
                         // A card exiled face down has no printed abilities (CR 406.3a), and under
                         // "Cards in graveyards lose all abilities" (Yixlid Jailer) neither does a
                         // graveyard card — "put into a graveyard from anywhere" doesn't look back.
-                        ownAbilities = lostAt == null && (zone != Zone.EXILE || !container.has<FaceDownComponent>()),
+                        ownAbilities = lostAt == null && (zone == Zone.GRAVEYARD || !container.has<FaceDownComponent>()),
                     ).filter { zone in it.activeZones && (lostAt == null || !grantLostInGraveyard(state, entityId, it, lostAt)) }
                     if (abilities.isEmpty()) continue
                     // The controller of a card outside the battlefield is its owner.
@@ -2657,7 +2657,7 @@ class TriggerDetector(
                     sourceName = cardComponent.name,
                     carriedPipeline = (event as? com.wingedsheep.engine.core.VotingFinishedEvent)?.let { vote ->
                         val mine = vote.ballots.filter { it.playerId == controllerId }.map { it.choice }.toSet()
-                        val opponents = vote.ballots.filter { it.playerId != controllerId }
+                        val opponents = vote.ballots.filter { state.areOpponents(controllerId, it.playerId) }
                         val (same, different) = opponents.partition { it.choice in mine }
                         com.wingedsheep.engine.handlers.PipelineState(storedCollections = mapOf(
                             com.wingedsheep.sdk.scripting.effects.IterationSpace.VOTED_TOGETHER to same.map { it.playerId }.distinct(),
@@ -3234,8 +3234,17 @@ class TriggerDetector(
                         sourceId = global.sourceId,
                         sourceName = global.sourceName,
                         controllerId = global.controllerId,
-                        triggerContext = TriggerContext.fromEvent(event)
-                            .withAttackersAgainstYou(ability.trigger, event, global.sourceId, global.controllerId, state)
+                        triggerContext = TriggerContext.fromEvent(event).let { context ->
+                            val targets = (event as? SpellCastEvent)?.let {
+                                matcher.capturedCastTargets(ability.trigger, it, state, global.sourceId, global.controllerId)
+                            }
+                            if (targets == null) context.withAttackersAgainstYou(
+                                ability.trigger, event, global.sourceId, global.controllerId, state
+                            ) else context.copy(
+                                capturedEntityIds = targets,
+                                capturedEntitySnapshots = copiableSnapshots(state, targets)
+                            )
+                        }
                     )
                 )
             }

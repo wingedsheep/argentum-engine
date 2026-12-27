@@ -139,14 +139,15 @@ class GameTestDriver {
         deck2: Deck,
         skipMulligans: Boolean = true,
         startingLife: Int = 20,
-        startingPlayer: Int = 0
+        startingPlayer: Int = 0,
+        draftSetup: com.wingedsheep.sdk.model.DraftSetup = com.wingedsheep.sdk.model.DraftSetup(),
     ) {
         val initializer = GameInitializer(cardRegistry)
         val result = initializer.initializeGame(
             GameConfig(
                 preserveGraveyardOrder = false,
                 players = listOf(
-                    PlayerConfig("Player 1", deck1, startingLife),
+                    PlayerConfig("Player 1", deck1, startingLife, draftSetup = draftSetup),
                     PlayerConfig("Player 2", deck2, startingLife)
                 ),
                 skipMulligans = skipMulligans,

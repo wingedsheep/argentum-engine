@@ -229,7 +229,16 @@ internal class NewGameProcedure(private val cardRegistry: CardRegistry) {
             events += LibraryShuffledEvent(playerId, ShuffleCause.GAME_SETUP)
         }
         for (playerId in players) {
-            val (drawn, drawEvents) = GameInitializer.drawCards(current, playerId, MulliganStateComponent.STARTING_HAND_SIZE)
+            val rules = current.conspiraciesOf(playerId).map { it.rules }
+            val size = rules.mapNotNull { it.startingHand }.minOrNull() ?: MulliganStateComponent.STARTING_HAND_SIZE
+            val mulligans = current.getEntity(playerId)?.get<MulliganStateComponent>()
+            val extras = if (mulligans?.skipped == false) rules.sumOf { it.additionalHands } else 0
+            if (rules.isNotEmpty() && mulligans != null) {
+                current = current.updateEntity(playerId) {
+                    it.with(mulligans.copy(startingHandSize = size, extraHands = extras))
+                }
+            }
+            val (drawn, drawEvents) = GameInitializer.drawCards(current, playerId, size + 7 * extras)
             current = drawn
             events += drawEvents
             if (drawEvents.any { it is DrawFailedEvent }) {

@@ -24,6 +24,40 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 /** Effects that let a player play cards from exile or a graveyard, or make spells out of cards. */
 class PlayPermissionTest : RulesTest({
 
+    section("Outside the game") {
+        rule("400.11a", "command-zone activation grants only basic lands and respects the land allowance") {
+            val source = you.holds(artifact {
+                activatedAbility {
+                    activateFromZone = Zone.COMMAND
+                    cost = Costs.ExileFromHand()
+                    effect = Effects.Pipeline {
+                        val basics = gather(Zone.SIDEBOARD, Player.You, Filter.BasicLand)
+                        run(Effects.GrantMayPlayFromExile(basics, MayPlayExpiry.EndOfTurn))
+                    }
+                }
+            }).also { it.putInto(Zone.COMMAND) }
+            val basic = you.holds(land("Basic Land — Forest")).also { it.putInto(Zone.SIDEBOARD) }
+            val second = you.holds(land("Basic Land — Mountain")).also { it.putInto(Zone.SIDEBOARD) }
+            val nonbasic = you.holds(land()).also { it.putInto(Zone.SIDEBOARD) }
+            val payment = you.holds(artifact())
+            you.holds(creature(1, 1))
+            illegal { you.plays(basic) }
+            you.legalActions.filterIsInstance<ActivateAbility>().any { it.sourceId == source.id } shouldBe true
+            you.activates(source)
+            choose(payment)
+            payment.zone shouldBe Zone.EXILE
+            resolve()
+            illegal { you.plays(nonbasic) }
+            you.legalActions.filterIsInstance<PlayLand>().map { it.cardId }.toSet() shouldBe setOf(basic.id, second.id)
+            you.plays(basic)
+            basic.onBattlefield shouldBe true
+            illegal { you.plays(second) }
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+            illegal { you.plays(second) }
+        }
+    }
+
     /** An artifact that exiles your top card and lets you play it until [expiry]. */
     fun impulse(expiry: MayPlayExpiry) = artifact {
         activatedAbility {

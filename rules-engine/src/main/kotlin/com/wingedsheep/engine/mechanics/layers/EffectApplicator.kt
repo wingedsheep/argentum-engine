@@ -331,8 +331,15 @@ internal class EffectApplicator(
                     values.toughness = p
                 }
                 is Modification.SetName -> {
-                    val name = mod.name ?: state.getEntity(effect.sourceId)?.chosenCardName()
-                    if (name != null) values.name = name
+                    if (mod.addNonlegendaryCreatureNames) {
+                        values.hasNonlegendaryCreatureNames = true
+                    } else {
+                        val name = mod.name ?: state.getEntity(effect.sourceId)?.chosenCardName()
+                        if (name != null) {
+                            values.name = name
+                            values.hasNonlegendaryCreatureNames = false
+                        }
+                    }
                 }
                 is Modification.GrantKeyword -> {
                     addKeyword(values, mod.keyword)

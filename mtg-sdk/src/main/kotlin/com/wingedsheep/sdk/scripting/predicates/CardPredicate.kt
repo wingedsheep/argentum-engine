@@ -247,6 +247,20 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
     }
 
     /**
+     * Match a record belonging to the player, independent of this particular source's visit.
+     * NameEqualsChosenComponent reads a single permanent. HasChosenColor reads a single
+     * resolution, not the union of colors chosen for multiple draft picks.
+     */
+    @SerialName("InDraftRecord")
+    @Serializable
+    data class InDraftRecord(
+        val ability: com.wingedsheep.sdk.model.DraftAbility,
+        val field: com.wingedsheep.sdk.model.DraftField,
+    ) : CardPredicate {
+        override val description: String = field.description
+    }
+
+    /**
      * Matches cards whose colors include the color chosen during this effect's resolution
      * (e.g. via [ChooseColorThenEffect][com.wingedsheep.sdk.scripting.effects.ChooseColorThenEffect]).
      * Reads the chosen color from the resolution context, so it only matches inside an effect that

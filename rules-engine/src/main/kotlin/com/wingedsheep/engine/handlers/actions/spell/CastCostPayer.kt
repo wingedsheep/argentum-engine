@@ -556,7 +556,7 @@ internal class CastCostPayer(
      *    gate open, and the `withAnyManaType` flag must be set on at least one of them.
      */
     fun isCastWithAnyManaType(state: GameState, action: CastSpell): Boolean {
-        if (castPermissionUtils.staticSpellManaRelaxation(state, action.playerId, action.cardId) ==
+        if (castPermissionUtils.staticSpellManaRelaxation(state, action.playerId, action.cardId, action) ==
             com.wingedsheep.engine.legalactions.utils.SpellManaRelaxation.ANY_TYPE
         ) {
             return true
@@ -584,7 +584,7 @@ internal class CastCostPayer(
     fun isCastWithAnyManaColor(state: GameState, action: CastSpell): Boolean {
         // A blanket static (Oath of Nissa: "you may spend mana as though it were mana of any color
         // to cast planeswalker spells") — zone-agnostic, like the any-type one.
-        if (castPermissionUtils.staticSpellManaRelaxation(state, action.playerId, action.cardId) ==
+        if (castPermissionUtils.staticSpellManaRelaxation(state, action.playerId, action.cardId, action) ==
             com.wingedsheep.engine.legalactions.utils.SpellManaRelaxation.ANY_COLOR
         ) {
             return true

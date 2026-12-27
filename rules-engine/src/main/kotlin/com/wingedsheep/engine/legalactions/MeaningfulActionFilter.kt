@@ -166,6 +166,9 @@ object MeaningfulActionFilter {
         // Paying to stop a waiting delayed trigger (CR 116.2c, Quenchable Fire's {U}) is a special
         // action taken any time you have priority, and its window closes when the trigger fires.
         "StopDelayedTrigger",
+        // CR 116.2: turning a card face up, including a hidden agenda, can be a player's
+        // only way to act before an opposing spell resolves.
+        "TurnFaceUp",
         // An Aura may be keeping a needed blocker or an activated ability unavailable.
         "IgnoreStaticEffect",
         // A land is offered outside a main phase with an empty stack only while it may be played as

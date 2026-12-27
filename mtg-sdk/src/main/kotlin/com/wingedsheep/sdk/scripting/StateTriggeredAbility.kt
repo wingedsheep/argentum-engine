@@ -3,6 +3,7 @@ package com.wingedsheep.sdk.scripting
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import kotlinx.serialization.Serializable
@@ -39,7 +40,10 @@ data class StateTriggeredAbility(
     val effect: Effect,
     val activeZone: Zone = Zone.BATTLEFIELD,
     /** Optional human-readable override; otherwise auto-generated from condition + effect. */
-    val descriptionOverride: String? = null
+    val descriptionOverride: String? = null,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val targetRequirements: List<TargetRequirement> = emptyList()
 ) : TextReplaceable<StateTriggeredAbility> {
 
     val description: String
@@ -63,13 +67,15 @@ data class StateTriggeredAbility(
             condition: Condition,
             effect: Effect,
             activeZone: Zone = Zone.BATTLEFIELD,
-            descriptionOverride: String? = null
+            descriptionOverride: String? = null,
+            targetRequirements: List<TargetRequirement> = emptyList()
         ): StateTriggeredAbility = StateTriggeredAbility(
             id = AbilityId.next(),
             condition = condition,
             effect = effect,
             activeZone = activeZone,
-            descriptionOverride = descriptionOverride
+            descriptionOverride = descriptionOverride,
+            targetRequirements = targetRequirements
         )
     }
 }

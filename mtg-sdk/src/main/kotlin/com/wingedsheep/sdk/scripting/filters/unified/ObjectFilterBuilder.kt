@@ -65,6 +65,9 @@ interface ObjectFilterBuilder<out Self> {
      */
     fun withChosenColor() = withCardPredicate(CardPredicate.HasChosenColor)
 
+    fun inDraftRecord(ability: com.wingedsheep.sdk.model.DraftAbility, field: com.wingedsheep.sdk.model.DraftField) =
+        withCardPredicate(CardPredicate.InDraftRecord(ability, field))
+
     /** Restrict to monocolored objects (exactly one color). Colorless objects do not match. */
     fun monocolored() = withCardPredicate(CardPredicate.IsMonocolored)
 

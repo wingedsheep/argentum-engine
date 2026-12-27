@@ -666,6 +666,7 @@ class PredicateEvaluator(
             CardPredicate.HasKicker,
             CardPredicate.CouldProduceColorlessMana,
             CardPredicate.HasAdventure,
+            is CardPredicate.InDraftRecord,
             CardPredicate.HasChosenColor,
             CardPredicate.HasNoAbilities,
             CardPredicate.HasNonManaActivatedAbility,
@@ -880,6 +881,44 @@ class PredicateEvaluator(
      * A face-down permanent or a spell cast face down has no name (CR 708.2a), so no name
      * predicate matches it.
      */
+    // Keep an open class of additional names symbolic. Neither a projection nor a
+    // client-visible name should contain thousands of names from the card registry.
+    private fun matchesDraftRecord(
+        state: GameState,
+        entityId: EntityId,
+        predicate: CardPredicate.InDraftRecord,
+        context: PredicateContext?,
+        values: ProjectedValues?,
+        container: ComponentContainer,
+        colors: () -> Set<String>,
+        hasSubtype: (String) -> Boolean,
+    ): Boolean {
+        val draft = context?.controllerId?.let { state.getEntity(it) }
+            ?.get<com.wingedsheep.engine.state.components.player.DraftNotesComponent>() ?: return false
+        return when (predicate.field) {
+            com.wingedsheep.sdk.model.DraftField.NAME -> draft.notes.names[predicate.ability].orEmpty().any {
+                sharesName(nameOf(container, values), values, it) ||
+                    (values?.hasNonlegendaryCreatureNames == true && it in draft.nonlegendaryCreatureNames)
+            }
+            com.wingedsheep.sdk.model.DraftField.COLOR -> draft.notes.colors[predicate.ability].orEmpty().any { it.name in colors() }
+            com.wingedsheep.sdk.model.DraftField.SUBTYPE -> draft.notes.creatureTypes.any(hasSubtype)
+            com.wingedsheep.sdk.model.DraftField.EXILED -> entityId in draft.exiled[predicate.ability].orEmpty()
+        }
+    }
+
+    private fun sharesName(
+        first: String?, firstValues: ProjectedValues?,
+        second: String?, secondValues: ProjectedValues? = null
+    ): Boolean {
+        if (ObjectNames.share(first, second)) return true
+        fun creatureName(name: String?) = ObjectNames.each(name).any {
+            cardRegistry?.getCard(it)?.typeLine?.let { type -> type.isCreature && !type.isLegendary } == true
+        }
+        return (firstValues?.hasNonlegendaryCreatureNames == true &&
+            (secondValues?.hasNonlegendaryCreatureNames == true || creatureName(second))) ||
+            (secondValues?.hasNonlegendaryCreatureNames == true && creatureName(first))
+    }
+
     private fun nameOf(container: ComponentContainer, projectedValues: ProjectedValues?): String? =
         if (projectedValues?.isFaceDown == true) null else ObjectNames.of(container, projectedValues?.name)
 
@@ -1070,6 +1109,9 @@ class PredicateEvaluator(
             // Color predicates - use projected colors
             is CardPredicate.HasColor -> predicate.color.name in colors()
             is CardPredicate.NotColor -> predicate.color.name !in colors()
+            is CardPredicate.InDraftRecord -> matchesDraftRecord(
+                state, entityId, predicate, context, projectedValues, container, ::colors, ::hasSubtype
+            )
             CardPredicate.HasChosenColor -> context?.chosenColor?.let { it.name in colors() } ?: false
             CardPredicate.IsColorless -> colors().isEmpty()
             CardPredicate.IsColored -> colors().isNotEmpty()
@@ -1093,7 +1135,7 @@ class PredicateEvaluator(
             is CardPredicate.NameEquals -> {
                 val name = nameOf(container, projectedValues)
                 val extra = predicate.alsoCountsInGraveyard
-                ObjectNames.share(name, predicate.name) ||
+                sharesName(name, projectedValues, predicate.name) ||
                     (extra != null && ObjectNames.share(name, extra) &&
                         state.logicalZone(entityId)?.zoneType == Zone.GRAVEYARD && !lostInGraveyard())
             }
@@ -1372,7 +1414,7 @@ class PredicateEvaluator(
                 // "The same name as that spell": the name it was cast with, wherever its card is now.
                 if (predicate.entity == EffectTarget.TriggeringEntity) {
                     context?.resolution?.triggerContext?.triggeringSpellName?.let {
-                        return ObjectNames.share(nameOf(container, projectedValues), it)
+                        return sharesName(nameOf(container, projectedValues), projectedValues, it)
                     }
                 }
                 val referenceId = resolveEntity(state, predicate.entity, context, projected) ?: return false
@@ -1382,7 +1424,7 @@ class PredicateEvaluator(
                 val lastKnown = referenceLastKnown(state, projected, predicate.entity, referenceId, context)
                 if (lastKnown?.wasFaceDown == true) return false
                 val referenceName = lastKnown?.name ?: nameOf(state, projected, referenceId) ?: return false
-                ObjectNames.share(nameOf(container, projectedValues), referenceName)
+                sharesName(nameOf(container, projectedValues), projectedValues, referenceName, projected.getProjectedValues(referenceId))
             }
 
             // "With the same name as a <filter> you control / in your <zone>" (Key to the Side-Door,
@@ -1426,7 +1468,7 @@ class PredicateEvaluator(
             is CardPredicate.NameEqualsChosen -> {
                 val chosenName = context?.chosenValues?.get(predicate.variableName) ?: return false
                 // Nameless while face down (CR 708.2a) — see [CardPredicate.NameEquals] above.
-                ObjectNames.share(nameOf(container, projectedValues), chosenName)
+                sharesName(nameOf(container, projectedValues), projectedValues, chosenName)
             }
 
             // Source-component name reference: the name durably chosen by the source permanent as it
@@ -1437,7 +1479,7 @@ class PredicateEvaluator(
                 val chosenName = context?.let { chosenComponentText(state, it, predicate.slot) } ?: return false
                 // Nameless while face down, on the battlefield or as a face-down spell (CR 708.2a) —
                 // a morph cast face down is no "spell with the chosen name" (Declaration of Naught).
-                ObjectNames.share(nameOf(container, projectedValues), chosenName)
+                sharesName(nameOf(container, projectedValues), projectedValues, chosenName)
             }
 
             // Pipeline-variable card-type reference (Alrund): the type chosen earlier in this resolution.
@@ -1732,7 +1774,7 @@ class PredicateEvaluator(
             .flatMap { ObjectNames.each(it) }
             .toSet()
         if (exiledNames.isEmpty()) return false
-        return ObjectNames.each(nameOf(container, projectedValues)).any { it in exiledNames }
+        return exiledNames.any { sharesName(nameOf(container, projectedValues), projectedValues, it) }
     }
 
     private fun matchesSharesNameWithYourCard(
@@ -1756,7 +1798,7 @@ class PredicateEvaluator(
         }
         return compared.any { otherId ->
             (!predicate.excludeSelf || otherId != entityId) &&
-                ObjectNames.share(nameOf(state, projected, otherId), name) &&
+                sharesName(name, projectedValues, nameOf(state, projected, otherId), projected.getProjectedValues(otherId)) &&
                 matches(state, projected, otherId, predicate.filter, context)
         }
     }
@@ -1777,7 +1819,7 @@ class PredicateEvaluator(
         val attached = state.getEntity(hostId)?.get<AttachmentsComponent>()?.attachedIds.orEmpty()
         return attached.any { otherId ->
             otherId != entityId && otherId in state.getBattlefield() &&
-                ObjectNames.share(nameOf(state, projected, otherId), name) &&
+                sharesName(name, projectedValues, nameOf(state, projected, otherId), projected.getProjectedValues(otherId)) &&
                 matches(state, projected, otherId, predicate.filter, ctx)
         }
     }
@@ -2089,6 +2131,7 @@ class PredicateEvaluator(
         context: PredicateContext,
     ): EntityId? = when (target) {
         is EffectTarget.AttackedBy -> resolveEntity(state, target, context, projected)
+        EffectTarget.IterationEntity -> context.iterationEntityId?.takeIf { it in state.turnOrder }
         EffectTarget.ControllerOfTriggeringEntity -> {
             val triggeringId = context.triggeringEntityId ?: return null
             projected.getController(triggeringId)
@@ -3601,6 +3644,7 @@ class PredicateEvaluator(
             is CardPredicate.HasKeyword, is CardPredicate.NotKeyword -> false
 
             // The color chosen in this resolution ("for each of the chosen colors it is").
+            is CardPredicate.InDraftRecord -> false
             CardPredicate.HasChosenColor -> context?.chosenColor?.let { it in record.colors } ?: false
             // "A spell of the chosen color" / "at least one of the chosen colors" — the source's
             // recorded choice (Tablet of the Guilds' intervening "if").

@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.event
 
+import com.wingedsheep.engine.core.ConspiracyComponent
+import com.wingedsheep.engine.core.activeConspiracies
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
@@ -134,6 +136,14 @@ class BattlefieldStaticsIndex private constructor(
                                 .add(WardGrantProvider(permanentId, grant, sourceControllerId))
                         else -> Unit
                     }
+                }
+            }
+
+            if (state.anyEntityHas<ConspiracyComponent>()) {
+                for (player in state.turnOrder) for (source in state.activeConspiracies(player)) {
+                    val grant = state.getEntity(source)?.get<ConspiracyComponent>()?.triggeredGrant ?: continue
+                    (triggerGrants ?: mutableListOf<TriggerIndex.GrantProviderEntry>().also { triggerGrants = it })
+                        .add(TriggerIndex.GrantProviderEntry(grant, player, source))
                 }
             }
 

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects
 
+import com.wingedsheep.engine.core.activeConspiracies
 import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
 import com.wingedsheep.engine.state.components.battlefield.chosenCreatureOf
 import com.wingedsheep.engine.state.components.battlefield.entitiesChoice
@@ -877,6 +878,11 @@ object EntersWithReplacements {
         }
         if (cardRegistry != null) {
             for (playerId in sourceState.turnOrder) {
+                for (sourceId in sourceState.activeConspiracies(playerId)) {
+                    val card = sourceState.getEntity(sourceId)?.get<CardComponent>() ?: continue
+                    val effects = cardRegistry.getCard(card.cardDefinitionId)?.script?.replacementEffects.orEmpty()
+                    if (effects.isNotEmpty()) sources.add(GlobalReplacementSource(sourceId, playerId, effects))
+                }
                 for (sourceId in sourceState.getGraveyard(playerId)) {
                     if (sourceId == enteringEntityId) continue
                     val cardComponent = sourceState.getEntity(sourceId)?.get<CardComponent>() ?: continue

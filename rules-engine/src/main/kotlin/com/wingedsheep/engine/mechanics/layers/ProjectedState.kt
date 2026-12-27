@@ -101,6 +101,7 @@ data class ProjectedValues(
     /** The toughness sibling of [basePower]. */
     val baseToughness: Int? = null,
     val name: String? = null,
+    val hasNonlegendaryCreatureNames: Boolean = false,
     val keywords: Set<String> = emptySet(),
     /**
      * How many continuous effects granted each `RENOWN_<n>` / `ABSORB_<n>` (or bare `EXALTED` / `VANISHING`) string in [keywords] since the last "loses all abilities" or removal of that

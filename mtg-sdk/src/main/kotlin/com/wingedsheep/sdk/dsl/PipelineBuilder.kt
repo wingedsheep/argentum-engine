@@ -1890,6 +1890,13 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         return slots
     }
 
+    /** Public vote retaining every voter (in voting order, including duplicates) for each choice. */
+    fun recordVotes(vararg choices: String): List<CollectionSlot> {
+        val slots = choices.map { CollectionSlot(slotKey("voters", nextIndex(), null)) }
+        steps += Effects.Vote(choices.toList(), storeVoters = slots.zip(choices).associate { (slot, choice) -> slot.key to choice })
+        return slots
+    }
+
     /** Public object vote, returning every object with the most votes. */
     fun vote(from: CollectionSlot): CollectionSlot = runStoringCollection { Effects.Vote(from, it) }
 

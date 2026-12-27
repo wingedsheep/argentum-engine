@@ -958,6 +958,7 @@ data class ClientZone(
 @Serializable
 data class ClientPlayer(
     val playerId: EntityId,
+    val draftNotes: List<String> = emptyList(),
     val name: String,
     val life: Int,
     val poisonCounters: Int,

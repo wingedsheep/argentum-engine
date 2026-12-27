@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.mechanics.mana
 
+import com.wingedsheep.engine.core.activeConspiracies
+import com.wingedsheep.engine.core.ConspiracyComponent
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
@@ -359,6 +361,14 @@ class ManaStaticsIndex private constructor(
             // never visits, but its grant reads exactly like a battlefield-scope static of a
             // permanent its owner controls, so it joins the same bucket the mana-ability
             // enumerator's `getEmblemGrantedActivatedAbilities` mirrors.
+            if (state.anyEntityHas<ConspiracyComponent>()) {
+                for (player in state.turnOrder) for (id in state.activeConspiracies(player)) {
+                    val grant = state.getEntity(id)?.get<ConspiracyComponent>()?.activatedGrant ?: continue
+                    if (!grant.ability.isManaAbility) continue
+                    (grantors ?: mutableListOf<ManaAbilityGrantor>().also { grantors = it })
+                        .add(ManaAbilityGrantor(id, grant, player))
+                }
+            }
             for (emblemId in state.emblems) {
                 val container = state.getEntity(emblemId) ?: continue
                 val grant = container.get<EmblemActivatedAbilityComponent>() ?: continue

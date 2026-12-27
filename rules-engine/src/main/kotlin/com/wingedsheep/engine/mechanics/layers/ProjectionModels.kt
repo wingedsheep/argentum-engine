@@ -356,7 +356,7 @@ sealed interface Modification {
      * facade's `setName` lowers to this.
      */
     @Serializable
-    data class SetName(val name: String?) : Modification {
+    data class SetName(val name: String?, val addNonlegendaryCreatureNames: Boolean = false) : Modification {
         override val layer get() = Layer.TEXT
     }
 
@@ -1070,6 +1070,7 @@ internal data class MutableProjectedValues(
     var basePower: Int? = null,
     var baseToughness: Int? = null,
     var name: String? = null,
+    var hasNonlegendaryCreatureNames: Boolean = false,
     val keywords: CopyOnWriteSet<String> = CopyOnWriteSet(),
     /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.prohibitedKeywords]. */
     val prohibitedKeywords: CopyOnWriteSet<String> = CopyOnWriteSet(),
@@ -1203,6 +1204,7 @@ internal data class MutableProjectedValues(
         basePower = basePower,
         baseToughness = baseToughness,
         name = name,
+        hasNonlegendaryCreatureNames = hasNonlegendaryCreatureNames,
         keywords = keywords.freeze(),
         grantedKeywordInstances = ownGrantedKeywordInstances?.toMap().orEmpty(),
         staticAbilities = ownStaticAbilities?.toList().orEmpty(),

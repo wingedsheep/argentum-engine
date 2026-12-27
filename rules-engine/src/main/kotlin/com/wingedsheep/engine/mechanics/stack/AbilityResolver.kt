@@ -247,9 +247,14 @@ internal class AbilityResolver(
             pipeline = PipelineState(
                 declaredTargetNames = activatedReqs.mapNotNull { it.id }.toSet(),
                 namedTargets = EffectContext.buildNamedTargets(activatedReqs, alignedActivatedTargets),
-                storedCollections = abilityComponent.revealedOpponent?.let {
-                    mapOf(com.wingedsheep.engine.handlers.RESOLUTION_CHOSEN_OPPONENT to listOf(it))
-                }.orEmpty(),
+                storedCollections = buildMap {
+                    abilityComponent.revealedOpponent?.let {
+                        put(com.wingedsheep.engine.handlers.RESOLUTION_CHOSEN_OPPONENT, listOf(it))
+                    }
+                    abilityComponent.xCardId?.let {
+                        put(com.wingedsheep.sdk.scripting.ActivatedAbility.X_EXILED_CARD, listOf(it))
+                    }
+                },
                 // A "Reveal the creature type you chose" cost hands its type to the effect under the
                 // same key a mid-pipeline ChooseOption write uses, so CardPredicate
                 // .HasSubtypeFromVariable reads it without knowing where it came from.

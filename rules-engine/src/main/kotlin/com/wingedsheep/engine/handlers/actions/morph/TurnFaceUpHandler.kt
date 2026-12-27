@@ -1,5 +1,9 @@
 package com.wingedsheep.engine.handlers.actions.morph
 
+import com.wingedsheep.engine.core.CardsRevealedEvent
+import com.wingedsheep.engine.core.ConspiracyComponent
+import com.wingedsheep.engine.core.revealAgenda
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.engine.mechanics.layers.LayerTimestamps
 import com.wingedsheep.engine.mechanics.mana.withSpendingColors
 import com.wingedsheep.engine.core.ExecutionResult
@@ -85,6 +89,12 @@ class TurnFaceUpHandler(
         val container = state.getEntity(action.sourceId)
             ?: return "Permanent not found: ${action.sourceId}"
 
+        if (container.has<ConspiracyComponent>()) {
+            return if (action.sourceId in state.getZone(action.playerId, Zone.COMMAND) &&
+                container.has<FaceDownComponent>() && action.procedureIndex == 0 &&
+                action.costTargetIds.isEmpty() && action.xValue == null
+            ) null else "Not your face-down agenda"
+        }
         val controller = state.projectedState.getController(action.sourceId)
             ?: container.get<ControllerComponent>()?.playerId
         if (controller != action.playerId) {
@@ -203,6 +213,15 @@ class TurnFaceUpHandler(
 
         val container = state.getEntity(action.sourceId)
             ?: return ExecutionResult.error(state, "Permanent not found")
+
+        if (container.has<ConspiracyComponent>()) {
+            val choice = requireNotNull(container.get<ConspiracyComponent>()).choice
+            val event = CardsRevealedEvent(
+                action.playerId, listOf(action.sourceId), listOf(choice.card),
+                source = choice.names.joinToString(" and ")
+            )
+            return ExecutionResult.success(state.updateEntity(action.sourceId) { it.revealAgenda(cardRegistry) }, listOf(event))
+        }
 
         val morphData = container.get<MorphDataComponent>()
             ?: return ExecutionResult.error(state, "No morph data found")

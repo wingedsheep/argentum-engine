@@ -7,6 +7,7 @@ import com.wingedsheep.engine.handlers.effects.linkedexile.LinkedExileLookup
 import com.wingedsheep.engine.state.CastSpellRecord
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
+import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.state.components.battlefield.AbilityActivatedThisTurnComponent
@@ -2738,6 +2739,13 @@ class ConditionEvaluator(
         // Conditions.YouCastFirstSpellOfTypeThisTurn) to express "first X spell this turn" — this
         // guard is what stops a non-matching cast from satisfying that count-based payoff.
         val triggeringId = context.triggeringEntityId ?: return false
+        // A cast record preserves characteristics but not a live target list. A condition
+        // about what the spell targets must see changes at resolution (CR 603.4, 115.9b).
+        if (filter.cardPredicates.any { it is CardPredicate.TargetsMatching || it is CardPredicate.TargetsPlayer }) {
+            return triggeringId in state.stack && predicates.matches(
+                state, state.projectedState, triggeringId, filter, PredicateContext.fromEffectContext(context)
+            )
+        }
         val entity = state.getEntity(triggeringId) ?: return false
         val card = entity.get<CardComponent>() ?: return false
         val triggeringRecord = CastSpellRecord(

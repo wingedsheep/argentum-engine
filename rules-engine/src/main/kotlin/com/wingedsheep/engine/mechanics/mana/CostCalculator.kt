@@ -10,6 +10,7 @@ import com.wingedsheep.engine.state.components.battlefield.chosenPlayer
 import com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent
 import com.wingedsheep.engine.state.components.battlefield.ChoiceValue
 
+import com.wingedsheep.engine.core.conspiraciesOf
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.state.permissions.gateOpen
 import com.wingedsheep.engine.handlers.effects.linkedexile.LinkedExileLookup
@@ -210,7 +211,9 @@ class CostCalculator(
     ): ManaCost {
         val manaValue = spellManaValue(cardDef, announcedX)
         val spell = spellTraitsFor(state, cardDef, casterId, spellId)
-        var totalReduction = 0
+        var totalReduction = if (cardDef.typeLine.isCreature &&
+            state.spellsCastThisTurnByPlayer[casterId].orEmpty().none { it.typeLine.isCreature }
+        ) state.conspiraciesOf(casterId).sumOf { it.rules.firstCreatureDiscount } else 0
         var totalIncrease = 0
         var minimumMana = 0
         val coloredReductionSymbols = mutableListOf<ManaSymbol>()
@@ -2423,7 +2426,7 @@ class CostCalculator(
             is CardPredicate.HasColor -> predicate.color in spell.colors
             is CardPredicate.NotColor -> predicate.color !in spell.colors
             // CostCalculator has no resolution-time chosen color; no static answer here.
-            CardPredicate.HasChosenColor -> false
+            is CardPredicate.InDraftRecord, CardPredicate.HasChosenColor -> false
             CardPredicate.IsColorless -> spell.colors.isEmpty()
             CardPredicate.IsColored -> spell.colors.isNotEmpty()
             CardPredicate.IsMulticolored -> spell.colors.size > 1

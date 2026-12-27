@@ -476,6 +476,8 @@ data class LandDropsComponent(
 data class MulliganStateComponent(
     /** Number of mulligans taken so far */
     val mulligansTaken: Int = 0,
+    val startingHandSize: Int = STARTING_HAND_SIZE,
+    val extraHands: Int = 0,
     /** Whether the player has decided to keep their current hand */
     val hasKept: Boolean = false,
     /**
@@ -526,17 +528,17 @@ data class MulliganStateComponent(
      * them to bottom their whole hand — so the cap is on [countedMulligans], not the raw mulligan
      * count. With [freeMulligan] the free first mulligan grants one extra mulligan before that cap.
      */
-    val canMulligan: Boolean get() = !hasKept && countedMulligans < STARTING_HAND_SIZE
+    val canMulligan: Boolean get() = !hasKept && countedMulligans < startingHandSize
 
     /**
      * Record a mulligan taken.
      */
-    fun takeMulligan(): MulliganStateComponent = copy(mulligansTaken = mulligansTaken + 1, bottomedBeforeDecision = false)
+    fun takeMulligan(): MulliganStateComponent = copy(extraHands = 0, mulligansTaken = mulligansTaken + 1, bottomedBeforeDecision = false)
 
     /**
      * Record that the player keeps their hand.
      */
-    fun keep(): MulliganStateComponent = copy(hasKept = true)
+    fun keep(): MulliganStateComponent = copy(hasKept = true, extraHands = 0)
 
     /**
      * Whether this player still has leyline cards awaiting a yes/no choice.

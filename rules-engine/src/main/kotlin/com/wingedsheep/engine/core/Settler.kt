@@ -1,5 +1,9 @@
 package com.wingedsheep.engine.core
 
+import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.event.PendingTrigger
 import com.wingedsheep.engine.event.StateTriggerPoller
 import com.wingedsheep.engine.event.TriggerDetector
@@ -86,11 +90,44 @@ class Settler(
      * [before] is the state the action started from ([StaticControlChanges]).
      */
     fun settle(executed: ExecutionResult, before: GameState): ExecutionResult {
-        val settled = settleThisGame(executed, before)
+        val settled = settleThisGame(executed, before).withAgendaReveals(before)
         if (settled.outcome is Outcome.Rejected || !settled.state.gameOver) return settled
         val ended = subgames?.takeIf { settled.state.mainGame != null }?.end(settled.state) ?: return settled
         val main = settle(ended, ended.state)
         return main.copy(events = settled.events + main.events)
+    }
+
+    /**
+     * CR 702.106e. Leaving the game reveals the card, not its secret choice. This isn't the
+     * special action of turning it face up. Report the name from the state before CR 800.4a
+     * removed that seat's objects, and don't enable any of the card's abilities.
+     */
+    private fun ExecutionResult.withAgendaReveals(before: GameState): ExecutionResult {
+        if (outcome is Outcome.Rejected ||
+            events.none { it is PlayerLostEvent || it is GameEndedEvent || it is GameRestartedEvent } ||
+            !before.anyEntityHas<ConspiracyComponent>()
+        ) return this
+        val revealed = mutableSetOf<EntityId>()
+        val publicEvents = mutableListOf<GameEvent>()
+        for (event in events) {
+            val owners = when (event) {
+                is PlayerLostEvent -> listOf(event.playerId)
+                is GameEndedEvent, is GameRestartedEvent -> before.turnOrder
+                else -> emptyList()
+            }
+            for (owner in owners) {
+                val ids = before.getZone(owner, Zone.COMMAND).filter { id ->
+                    val card = before.getEntity(id)
+                    card != null && card.has<ConspiracyComponent>() &&
+                        card.has<FaceDownComponent>() && revealed.add(id)
+                }
+                if (ids.isEmpty()) continue
+                val cards = ids.map { requireNotNull(before.getEntity(it)?.get<CardComponent>()) }
+                publicEvents += CardsRevealedEvent(owner, ids, cards.map { it.name }, cards.map { it.imageUri })
+            }
+            publicEvents += event
+        }
+        return if (revealed.isEmpty()) this else copy(events = publicEvents)
     }
 
     private fun settleThisGame(executed: ExecutionResult, before: GameState): ExecutionResult {

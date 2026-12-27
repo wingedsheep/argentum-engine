@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
+import com.wingedsheep.engine.core.ConspiracyComponent
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.core.TurnFaceUp
 import com.wingedsheep.engine.legalactions.ActionEnumerator
@@ -39,6 +41,12 @@ class TurnFaceUpEnumerator(
         val state = context.state
         val playerId = context.playerId
 
+        for (id in state.getZone(playerId, Zone.COMMAND)) {
+            val card = state.getEntity(id) ?: continue
+            if (card.has<ConspiracyComponent>() && card.has<FaceDownComponent>()) {
+                result.add(LegalAction(actionType = "TurnFaceUp", description = "Reveal agenda", action = TurnFaceUp(playerId, id)))
+            }
+        }
         for (entityId in context.battlefieldPermanents) {
             val container = state.getEntity(entityId) ?: continue
 

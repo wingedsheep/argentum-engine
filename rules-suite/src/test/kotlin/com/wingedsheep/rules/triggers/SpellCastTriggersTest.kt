@@ -120,6 +120,23 @@ class SpellCastTriggersTest : RulesTest({
     section("What it targets") {
         casting("this creature", SpellCastPredicate.TargetsSource, yes = { you.casts(bolt, it) }, no = { you.casts(bolt, opponent) })
         val twoTargets = instant { targets(TargetFilter.Creature, count = 2); effect = gainLife() }
+        rule("601.2i", "an emblem remembers every matching permanent the spell targeted when cast") {
+            val first = opponent.controls(creature(1, 2))
+            val second = opponent.controls(creature(1, 2))
+            you.resolves(instant { effect = Effects.CreateGlobalTriggeredAbility(
+                emblem = true,
+                ability = TriggeredAbility.create(
+                    trigger = Triggers.you.casts(requires = setOf(SpellCastPredicate.TargetsMatching(Filter.Permanent.onBattlefield()))),
+                    effect = Effects.ForEachInCollection(
+                        CollectionSlot.TriggerCaptured, Effects.GainControl(EffectTarget.IterationEntity)
+                    )
+                )
+            ) })
+            you.casts(twoTargets, first, second)
+            resolveTop()
+            (first.controller to second.controller) shouldBe (you to you)
+            resolve()
+        }
         casting("only this creature", SpellCastPredicate.TargetsOnlySource,
             yes = { you.casts(bolt, it) }, no = { you.casts(twoTargets, it, you.controls(creature(1, 1))) })
         casting("an opponent", SpellCastPredicate.TargetsOpponent, yes = { you.casts(bolt, opponent) }, no = { you.casts(bolt, you) })

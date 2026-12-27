@@ -266,6 +266,8 @@ data class ActivatedAbility(
      * so the ability itself and any references to "you" still belong to the activator.
      */
     val xPlayerChoices: Player? = null,
+    /** Announce a matching exiled card without targeting it. Its mana value gives X (CR 107.3c). */
+    val xExiledCardChoices: GameObjectFilter? = null,
     /**
      * When true, this activated ability can't be copied by effects that copy abilities (CR 707.10e).
      * The engine tags the ability instance on the stack with a can't-be-copied marker so a
@@ -277,6 +279,9 @@ data class ActivatedAbility(
     val requiresPriority: Boolean = false
 ) : TextReplaceable<ActivatedAbility> {
     init {
+        require(xExiledCardChoices == null || (xDefinedAs != null && !isManaAbility && xPlayerChoices == null)) {
+            "An exiled card may define X for a non-mana ability with no player choice"
+        }
         require(xPlayerChoices == null || (
             xDefinedAs != null && !isManaAbility && xPlayerChoices in setOf(Player.Each, Player.EachOpponent)
         )) { "xPlayerChoices needs a non-mana ability with X defined for a player or opponent" }
@@ -393,6 +398,9 @@ data class ActivatedAbility(
     }
 
     companion object {
+
+        /** Pipeline binding shared by the cost and the resolving effect. */
+        const val X_EXILED_CARD = "xExiledCard"
 
         /**
          * The ability "Equip [cost]" *is* — CR 702.6a's "attach this Equipment to target creature you

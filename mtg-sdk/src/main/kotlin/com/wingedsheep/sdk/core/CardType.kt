@@ -12,6 +12,7 @@ enum class CardType(val displayName: String) {
     LAND("Land"),
     PLANESWALKER("Planeswalker"),
     KINDRED("Kindred"),  // Replaces "Tribal" - allows non-creature spells to have creature types
+    CONSPIRACY("Conspiracy"),
     VANGUARD("Vanguard"),  // Oversized avatar card; lives only in the command zone (Momir Basic)
     BATTLE("Battle");  // CR 310 — defense counters, a protector, and it can be attacked
 

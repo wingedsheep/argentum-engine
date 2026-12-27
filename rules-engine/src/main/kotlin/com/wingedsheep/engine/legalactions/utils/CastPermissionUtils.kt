@@ -1,5 +1,8 @@
 package com.wingedsheep.engine.legalactions.utils
 
+import com.wingedsheep.engine.core.ConspiracyComponent
+import com.wingedsheep.engine.core.activeConspiracies
+import com.wingedsheep.engine.core.conspiraciesOf
 import com.wingedsheep.engine.mechanics.GraveyardPlay
 import com.wingedsheep.engine.mechanics.cost.ManaSymbolCosts
 import com.wingedsheep.engine.mechanics.forEachStackStatic
@@ -28,6 +31,7 @@ import com.wingedsheep.engine.mechanics.layers.LayerTimestamps
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.PipelineState
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.mana.anyTargetInGroup
@@ -249,6 +253,26 @@ class CastPermissionUtils(
         staticRestrictionPresent: Boolean = true,
     ): Boolean = proposedSpellRestriction(state, action, staticRestrictionPresent) != null
 
+    private fun announcedFace(state: GameState, action: CastSpell, current: CardComponent): CardComponent {
+        val definition = cardRegistry.getCard(current.cardDefinitionId)
+        val face = action.faceIndex?.let { definition?.cardFaces?.getOrNull(it) }
+        val back = (if (action.useAlternativeCost && action.altAllows(AlternativeCostType.DISTURB)) {
+            castZones.disturbCastFace(state, action.playerId, action.cardId)
+        } else null) ?: (if (action.useAlternativeCost && action.altAllows(AlternativeCostType.MODAL_BACK_FACE)) {
+            castZones.modalBackCastFace(state, action.playerId, action.cardId)
+        } else null) ?: castZones.permissionTransformedCastFace(state, action.playerId, action.cardId)
+        return when {
+            action.castFaceDown -> com.wingedsheep.engine.mechanics.FaceDownSpell.characteristics(current)
+            face != null -> current.copy(
+                name = face.name, manaCost = face.manaCost, typeLine = face.typeLine,
+                colors = face.manaCost.colors, baseStats = null, baseKeywords = face.keywords,
+                baseFlags = emptySet(), manaValueOverride = null
+            )
+            back != null && definition != null -> buildCardComponentForDfcFace(current, back, dfcBackFaceManaValue(definition, current.manaValue))
+            else -> current
+        }
+    }
+
     private fun proposedSpellRestriction(
         state: GameState, action: CastSpell,
         staticRestrictionPresent: Boolean = true,
@@ -266,27 +290,13 @@ class CastPermissionUtils(
         val mayBeLegendary = state.getEntity(action.cardId)?.get<CardComponent>()?.let { card ->
             card.typeLine.isLegendary || cardRegistry.getCard(card.cardDefinitionId)?.cardFaces?.any { it.typeLine.isLegendary } == true
         } == true
-        if (bans.isEmpty() && statics.isEmpty() && reachedCaps.isEmpty() && lockedColors.isEmpty() && !mayBeLegendary) return null
+        val noncreatureBan = state.conspiraciesOf(action.playerId).any { it.rules.prohibitInstantsAndSorceries }
+        if (!noncreatureBan && bans.isEmpty() && statics.isEmpty() && reachedCaps.isEmpty() && lockedColors.isEmpty() && !mayBeLegendary) return null
         statics.firstOrNull { it.second.spellFilter == GameObjectFilter.Any }?.let { return PROHIBITED }
         val announced = CastCharacteristics.announce(state, action, cardRegistry)
         val current = announced.getEntity(action.cardId)?.get<CardComponent>() ?: return null
-        val definition = cardRegistry.getCard(current.cardDefinitionId)
-        val face = action.faceIndex?.let { definition?.cardFaces?.getOrNull(it) }
-        val back = (if (action.useAlternativeCost && action.altAllows(AlternativeCostType.DISTURB)) {
-            castZones.disturbCastFace(state, action.playerId, action.cardId)
-        } else null) ?: (if (action.useAlternativeCost && action.altAllows(AlternativeCostType.MODAL_BACK_FACE)) {
-            castZones.modalBackCastFace(state, action.playerId, action.cardId)
-        } else null) ?: castZones.permissionTransformedCastFace(state, action.playerId, action.cardId)
-        val castCard = when {
-            action.castFaceDown -> com.wingedsheep.engine.mechanics.FaceDownSpell.characteristics(current)
-            face != null -> current.copy(
-                name = face.name, manaCost = face.manaCost, typeLine = face.typeLine,
-                colors = face.manaCost.colors, baseStats = null, baseKeywords = face.keywords,
-                baseFlags = emptySet(), manaValueOverride = null
-            )
-            back != null && definition != null -> buildCardComponentForDfcFace(current, back, dfcBackFaceManaValue(definition, current.manaValue))
-            else -> current
-        }
+        val castCard = announcedFace(state, action, current)
+        if (noncreatureBan && (castCard.typeLine.isInstant || castCard.typeLine.isSorcery)) return PROHIBITED
         if (lockedColors.isNotEmpty() &&
             state.projectedState.spellColors(action.playerId, castCard.colors, action.cardId).any { it in lockedColors }
         ) return SHARES_COLOR
@@ -379,6 +389,7 @@ class CastPermissionUtils(
      * play. Cached once per enumeration pass by [EnumerationContext].
      */
     fun anyPerSpellCastRestrictionPresent(state: GameState): Boolean =
+        state.anyEntityHas<ConspiracyComponent>() ||
         state.getBattlefield().any { id ->
             val cardDef = state.faceUpCardDefinition(id, cardRegistry)
             cardDef?.liveStaticAbilities(state, id)?.any {
@@ -949,16 +960,33 @@ class CastPermissionUtils(
         ability: ActivatedAbility,
         sourceId: EntityId?,
         controllerId: EntityId,
-        xPlayerId: EntityId? = null,
+        xChoiceId: EntityId? = null,
     ): Int? {
         val amount = ability.xDefinedAs ?: return null
-        fun price(player: EntityId): Int = predicateEvaluator.amounts.evaluate(
-            state, amount, EffectContext(sourceId = sourceId, controllerId = player)
-        ).coerceAtLeast(0)
-        if (ability.xPlayerChoices == null) return price(controllerId)
-        if (xPlayerId != null) return price(xPlayerId)
+        fun price(player: EntityId, card: EntityId? = null): Int {
+            val pipeline = card?.let {
+                PipelineState(storedCollections = mapOf(ActivatedAbility.X_EXILED_CARD to listOf(it)))
+            } ?: PipelineState.EMPTY
+            return predicateEvaluator.amounts.evaluate(
+                state, amount, EffectContext(sourceId = sourceId, controllerId = player, pipeline = pipeline)
+            ).coerceAtLeast(0)
+        }
         // Before announcement, the lowest price determines whether any activation is possible.
-        return playersDefiningX(state, ability, controllerId).minOfOrNull(::price)
+        if (ability.xExiledCardChoices != null) {
+            if (xChoiceId != null) return price(controllerId, xChoiceId)
+            return cardsDefiningX(state, ability, controllerId).minOfOrNull { price(controllerId, it) } ?: 0
+        }
+        if (ability.xPlayerChoices == null) return price(controllerId)
+        if (xChoiceId != null) return price(xChoiceId)
+        return playersDefiningX(state, ability, controllerId).minOfOrNull { price(it) }
+    }
+
+    fun cardsDefiningX(state: GameState, ability: ActivatedAbility, controllerId: EntityId): List<EntityId> {
+        val filter = ability.xExiledCardChoices ?: return emptyList()
+        val context = PredicateContext(controllerId = controllerId)
+        return state.getExile(controllerId).filter {
+            predicateEvaluator.matches(state, state.projectedState, it, filter, context)
+        }
     }
 
     fun playersDefiningX(state: GameState, ability: ActivatedAbility, controllerId: EntityId): List<EntityId> =
@@ -1012,9 +1040,9 @@ class CastPermissionUtils(
         state: GameState,
         sourceId: EntityId?,
         controllerId: EntityId,
-        xPlayerId: EntityId? = null,
+        xChoiceId: EntityId? = null,
     ): AbilityCost {
-        val x = definedXValue(state, ability, sourceId, controllerId, xPlayerId) ?: return cost
+        val x = definedXValue(state, ability, sourceId, controllerId, xChoiceId) ?: return cost
         fun priceCounters(c: AbilityCost): AbilityCost = when (c) {
             is AbilityCost.Atom -> {
                 val atom = c.atom as? CostAtom.PayPlayerCounters
@@ -2293,9 +2321,29 @@ class CastPermissionUtils(
      * [com.wingedsheep.sdk.scripting.SpendAnyManaTypeForSpells] static controlled by [playerId]
      * whose filter matches [cardId], or null.
      */
-    fun staticSpellManaRelaxation(state: GameState, playerId: EntityId, cardId: EntityId): SpellManaRelaxation? {
+    fun staticSpellManaRelaxation(
+        state: GameState,
+        playerId: EntityId,
+        cardId: EntityId,
+        action: CastSpell? = null,
+    ): SpellManaRelaxation? {
         val projected = state.projectedState
-        var best: SpellManaRelaxation? = null
+        val permitsColor = state.conspiraciesOf(playerId).any {
+            if (!it.rules.spendAnyColorForName && !it.rules.chooseManaValue) return@any false
+            val announced = if (action == null) state else CastCharacteristics.announce(state, action, cardRegistry)
+            val current = announced.getEntity(cardId)?.get<CardComponent>() ?: return@any false
+            val spell = if (action == null) current else announcedFace(state, action, current)
+            if (it.rules.spendAnyColorForName) return@any spell.name in it.choice.names
+            if (!spell.isCreature) return@any false
+            // CR 202.3e: X counts once per symbol on the stack. Before X is chosen, offer
+            // the spell if some legal announcement could match. Payment uses its exact X.
+            val value = it.choice.manaValue ?: return@any false
+            val symbols = if (spell.manaValueOverride == null) spell.manaCost.xCount else 0
+            if (action == null && symbols > 0) {
+                value >= spell.manaValue && (value - spell.manaValue) % symbols == 0
+            } else spell.manaValue + (action?.xValue ?: 0) * symbols == value
+        }
+        var best = if (permitsColor) SpellManaRelaxation.ANY_COLOR else null
         for (granterId in state.getBattlefield()) {
             if (projected.getController(granterId) != playerId) continue
             for (ability in state.functioningPrintedStatics(granterId, cardRegistry)) {
@@ -2348,21 +2396,27 @@ class CastPermissionUtils(
         entityId: EntityId,
         state: GameState,
         projected: ProjectedState = state.projectedState,
-    ): List<ActivatedAbility> = state.emblems.flatMap { emblemId ->
-        val emblemContainer = state.getEntity(emblemId) ?: return@flatMap emptyList()
-        val grant = emblemContainer.get<EmblemActivatedAbilityComponent>()
-            ?: return@flatMap emptyList()
-        val controllerId = emblemContainer.get<ControllerComponent>()?.playerId
-            ?: return@flatMap emptyList()
-        val matches = predicateEvaluator.matches(
-            state,
-            projected,
-            entityId,
-            grant.filter.baseFilter,
-            PredicateContext(controllerId = controllerId, sourceId = emblemId),
-        ) && (!grant.filter.excludeSelf || entityId != emblemId)
-        if (!matches) emptyList()
-        else grant.abilities.filterNot { projected.abilityGrantFromLost(entityId, emblemId, it.isManaAbility) }
+    ): List<ActivatedAbility> {
+        val sources = if (!state.anyEntityHas<ConspiracyComponent>()) state.emblems
+            else state.emblems + state.turnOrder.flatMap { state.activeConspiracies(it) }
+        return sources.flatMap { emblemId ->
+            val emblemContainer = state.getEntity(emblemId) ?: return@flatMap emptyList()
+            val grant = emblemContainer.get<EmblemActivatedAbilityComponent>()
+                ?: emblemContainer.get<ConspiracyComponent>()?.activatedGrant?.let {
+                    EmblemActivatedAbilityComponent(it.filter, listOf(it.ability))
+                } ?: return@flatMap emptyList()
+            val controllerId = emblemContainer.get<ControllerComponent>()?.playerId
+                ?: return@flatMap emptyList()
+            val matches = predicateEvaluator.matches(
+                state,
+                projected,
+                entityId,
+                grant.filter.baseFilter,
+                PredicateContext(controllerId = controllerId, sourceId = emblemId),
+            ) && (!grant.filter.excludeSelf || entityId != emblemId)
+            if (!matches) emptyList()
+            else grant.abilities.filterNot { projected.abilityGrantFromLost(entityId, emblemId, it.isManaAbility) }
+        }
     }
 }
 

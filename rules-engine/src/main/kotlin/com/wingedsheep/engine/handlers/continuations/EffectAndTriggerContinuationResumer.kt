@@ -277,6 +277,9 @@ class EffectAndTriggerContinuationResumer(
 
         val abilityComponent = TriggeredAbilityOnStackComponent(
             resolvingTriggeredAbility = continuation.resolvingTriggeredAbility,
+            stateTriggerAbilityId = continuation.resolvingTriggeredAbility?.takeIf {
+                it.trigger == com.wingedsheep.sdk.scripting.EventPattern.StateConditionMetEvent
+            }?.id,
             sourceId = continuation.sourceId,
             sourceName = continuation.sourceName,
             sourceBattlefieldTimestamp = continuation.sourceBattlefieldTimestamp,

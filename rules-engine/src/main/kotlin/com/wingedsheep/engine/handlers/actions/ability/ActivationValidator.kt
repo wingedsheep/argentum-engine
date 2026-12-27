@@ -106,6 +106,9 @@ internal class ActivationValidator(
         val abilityLookup = abilityResolver.lookup(state, action.sourceId, action.abilityId)
             ?: return "Ability not found on this card"
         val ability = abilityLookup.ability
+        if (action.xCardId != null && action.xCardId !in castPermissionUtils.cardsDefiningX(state, ability, action.playerId)) {
+            return "Invalid exiled card choice for X"
+        }
         if (action.xPlayerId != null || ability.xPlayerChoices != null) {
             val candidates = castPermissionUtils.playersDefiningX(state, ability, action.playerId)
             if (candidates.isEmpty() || (action.xPlayerId != null && action.xPlayerId !in candidates)) {

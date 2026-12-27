@@ -1549,6 +1549,12 @@ object CardLinter {
                 multiSlotRequirementIds(reqs), collectionParent,
             )
         }
+        // Choosing an exiled card during announcement writes the same binding read by
+        // the defined X and the eventual effect.
+        if (obj["xExiledCardChoices"]?.takeIf { it !is JsonNull } != null) {
+            scope.writes.add(Access(state.pos++, Space.COLLECTION,
+                com.wingedsheep.sdk.scripting.ActivatedAbility.X_EXILED_CARD, null, "xExiledCardChoices"))
+        }
         walkInto(obj, scope, state)
     }
 

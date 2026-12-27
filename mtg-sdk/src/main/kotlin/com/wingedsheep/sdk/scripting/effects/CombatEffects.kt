@@ -506,7 +506,7 @@ data class MustAttackGroupEffect(
     val namedPlayer: EffectTarget? = null
 ) : Effect {
     init {
-        require(defender != MustAttackDefender.EnchantedCreatureController && defender != MustAttackDefender.OpponentWithMostLife) {
+        require(defender != MustAttackDefender.EnchantedCreatureController && defender != MustAttackDefender.OpponentWithMostLife && defender != MustAttackDefender.NotedPlayer) {
             "MustAttackGroupEffect can't name enchanted creature's controller"
         }
         require(duration != Duration.DuringAffectedPlayersNextTurn || namesOnePlayer(filter)) {
