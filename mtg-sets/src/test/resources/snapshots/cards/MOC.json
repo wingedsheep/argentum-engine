@@ -2920,6 +2920,65 @@
     ]
 }
 
+// Gavony
+{
+    "name": "Gavony",
+    "manaCost": "",
+    "typeLine": "Plane — Innistrad",
+    "oracleText": "All creatures have vigilance.\nWhenever chaos ensues, creatures you control gain indestructible until end of turn.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Gavony:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        }
+                    },
+                    "body": {
+                        "type": "GrantKeyword",
+                        "keyword": "INDESTRUCTIBLE",
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "VIGILANCE",
+                "filter": {
+                    "baseFilter": "creature"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "142",
+        "artist": "Dave Kendall",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/b/cb03f60c-d317-4b4c-9747-380abf5fa7ef.jpg?1783917225",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "The chaos ability grants indestructible only to creatures that you control at the time it resovles. Creatures that you gain control of later in the turn will not have indestructible."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "If another player gains control of one of your creatures after the chaos ability resolves, that creature will continue to have indestructible until end of turn."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Gimbal, Gremlin Prodigy
 {
     "name": "Gimbal, Gremlin Prodigy",
