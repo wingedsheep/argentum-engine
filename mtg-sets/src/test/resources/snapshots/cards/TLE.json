@@ -5399,6 +5399,45 @@
     ]
 }
 
+// Koala-Sheep
+{
+    "name": "Koala-Sheep",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Bear Sheep",
+    "oracleText": "When this creature enters, you gain 3 life.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Koala-Sheep:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "80",
+        "artist": "Dee Nguyen",
+        "flavorText": "Koala-sheep can fall asleep anywhere, and often do.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/7/7785ddfe-f8ae-473a-8064-549884c5aabc.jpg?1783904834"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Kyoshi Warrior Guard
 {
     "name": "Kyoshi Warrior Guard",
