@@ -19,7 +19,7 @@ import com.wingedsheep.sdk.model.EntityId
  * 2. Each player (in turn order) decides to keep or mulligan
  * 3. If mulligan: shuffle hand into library, draw 7 again
  * 4. After all players keep, each player who mulliganed puts N cards
- *    on the bottom of their library (where N = mulligans taken)
+ *    on the bottom of their library (where N counts only mulligans beyond the free allowance)
  *
  * ## Usage
  * The handler processes three action types:

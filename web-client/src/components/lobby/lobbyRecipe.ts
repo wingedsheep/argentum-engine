@@ -60,6 +60,7 @@ import {
 } from './modeMatrix'
 import type { UnifiedLobbyView } from './lobbyViewModel'
 import { NO_PICK_TIME_LIMIT } from './pickTime'
+import { freeMulliganLabel, isFreeMulliganCount } from './freeMulligans'
 import { DEFAULT_JUMPSTART_SET } from './jumpstartSets'
 
 /**
@@ -89,6 +90,7 @@ export interface RecipeSettings {
   readonly allowDuplicates?: boolean
   readonly limitedCopyLimit?: boolean
   readonly commanderPreset?: CommanderPreset
+  readonly freeMulligans?: number
   readonly attackMode?: AttackMode
   readonly randomTeams?: boolean
   readonly aiAssistEnabled?: boolean
@@ -258,6 +260,7 @@ export function recipeFromLobby(
         allowDuplicates: s.allowDuplicates,
         limitedCopyLimit: s.limitedCopyLimit ?? false,
         commanderPreset: s.commanderPreset,
+        ...(s.freeMulligans != null ? { freeMulligans: s.freeMulligans } : {}),
         attackMode: s.attackMode,
         randomTeams: s.randomTeams,
         aiAssistEnabled: s.aiAssistEnabled,
@@ -268,6 +271,7 @@ export function recipeFromLobby(
       }
     : {
         deckFormat: quick?.format ?? null,
+        ...(quick?.freeMulligans != null ? { freeMulligans: quick.freeMulligans } : {}),
         rules: view.axes.rules,
         isPublic: view.isPublic,
         ranked: view.ranked.on,
@@ -474,6 +478,7 @@ function trimSettings(
   if (typeof raw.isPublic === 'boolean') out.isPublic = raw.isPublic
   if (typeof raw.ranked === 'boolean') out.ranked = raw.ranked
   if (typeof raw.playingForAnte === 'boolean') out.playingForAnte = raw.playingForAnte
+  if (isFreeMulliganCount(raw.freeMulligans)) out.freeMulligans = raw.freeMulligans
   if (raw.rules === 'STANDARD' || raw.rules === 'COMMANDER') out.rules = raw.rules
   if (raw.attackMode === 'MULTIPLE' || raw.attackMode === 'LEFT' || raw.attackMode === 'RIGHT') {
     out.attackMode = raw.attackMode
@@ -546,6 +551,7 @@ function settingsTail(recipe: LobbyRecipe, availableSets: readonly AvailableSet[
       .join(' + ')}`)
   }
   if (s.playingForAnte && !s.ranked) tail.push('For ante')
+  if (s.freeMulligans != null && !s.ranked) tail.push(freeMulliganLabel(s.freeMulligans))
   return tail
 }
 

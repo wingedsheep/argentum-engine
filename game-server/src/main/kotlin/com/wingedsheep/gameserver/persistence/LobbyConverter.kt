@@ -100,6 +100,7 @@ fun TournamentLobby.toPersistent(): PersistentTournamentLobby {
         ffaGameSessionId = ffaGameSessionId,
         ffaGamesPlayed = ffaGamesPlayed,
         playingForAnte = playingForAnte,
+        freeMulligans = freeMulligans,
     )
 }
 
@@ -158,6 +159,7 @@ fun restoreTournamentLobby(
             ?.let { runCatching { com.wingedsheep.sdk.core.AttackMode.valueOf(it) }.getOrNull() },
         randomTeams = persistent.randomTeams,
         playingForAnte = persistent.playingForAnte,
+        freeMulligans = persistent.freeMulligans,
     )
     lobby.bannedCardNames = persistent.bannedCardNames
     lobby.includedSetProducts = persistent.includedSetProducts

@@ -368,6 +368,7 @@ sealed interface ClientMessage {
         val limitedCopyLimit: Boolean? = null,
         /** Commander Draft/Sealed only — "BRAWL" or "COMMANDER". */
         val commanderPreset: String? = null,
+        val freeMulligans: Int? = null,
         /** Toggle Chaos boosters: each pack pulls from the union of selected sets. */
         val chaosBoosters: Boolean? = null,
         /** Optional non-booster product ids selected per set code. */
@@ -655,6 +656,7 @@ sealed interface ClientMessage {
         val ranked: Boolean = false,
         /** Play for ante (CR 407). Forced off when the lobby ends up [ranked]. */
         val playingForAnte: Boolean = false,
+        val freeMulligans: Int? = null,
     ) : ClientMessage
 
     /**
@@ -786,6 +788,10 @@ sealed interface ClientMessage {
     @Serializable
     @SerialName("setQuickGameCommanderVariant")
     data class SetQuickGameCommanderVariant(val variant: CommanderVariant) : ClientMessage
+
+    @Serializable
+    @SerialName("setQuickGameFreeMulligans")
+    data class SetQuickGameFreeMulligans(val count: Int) : ClientMessage
 
     /**
      * Set the deck-format restriction for the lobby (host-only). Null = no restriction.

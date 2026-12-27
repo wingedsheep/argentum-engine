@@ -800,17 +800,7 @@ class TournamentMatchHandler(
             tokenArtRegistry = tokenArtRegistry,
         )
         if (usesCommanders) {
-            // Where the deck came from decides the shape: a pool-built deck reads life total /
-            // commander damage / deck size from the lobby's preset (BRAWL = 60/25/16, COMMANDER =
-            // 60/30/21). Every match here is 1v1, so TournamentLobby.effectiveCommanderPreset
-            // resolves to the host's choice — it is read rather than commanderPreset so the preset
-            // rule lives in exactly one place. A brought deck is paper Commander (100/40/21).
-            gameSession.engineFormat =
-                if (lobby.format == com.wingedsheep.gameserver.lobby.TournamentFormat.PREMADE_DECKS) {
-                    com.wingedsheep.sdk.core.Format.Commander()
-                } else {
-                    lobby.effectiveCommanderPreset.toFormat().copy(deckSize = lobby.deckSizeMin)
-                }
+            gameSession.engineFormat = lobby.commanderGameFormat()
         }
         // Ranked tournaments adjust both players' ELO per 1v1 match. Only TOURNAMENT-mode lobbies are
         // ranked-eligible and the start gate rejects AI/guest seats, so a ranked match here is always

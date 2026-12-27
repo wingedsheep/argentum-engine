@@ -153,6 +153,16 @@ describe('validateRecipe', () => {
   }
   const ctx = { aiEnabled: true, availableSets: SETS }
 
+  it.each([0, 1, 12, -1])('preserves a free mulligan count of %i', freeMulligans => {
+    expect(validateRecipe({ ...base, settings: { ...base.settings, freeMulligans } }, ctx)
+      ?.recipe.settings.freeMulligans).toBe(freeMulligans)
+  })
+
+  it.each([-2, 1.5, 2147483648, '1'])('drops invalid free mulligans %s', freeMulligans => {
+    expect(validateRecipe({ ...base, settings: { ...base.settings, freeMulligans } }, ctx)
+      ?.recipe.settings.freeMulligans).toBeUndefined()
+  })
+
   it('accepts a well-formed recipe unchanged', () => {
     const out = validateRecipe(base, ctx)
     expect(out?.recipe.settings.setCodes).toEqual(['ECL'])

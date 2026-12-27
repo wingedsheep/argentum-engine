@@ -93,12 +93,7 @@ class FreeForAllHandler(
         // damage arrives from three opponents ended pods before they started. Where the *deck* came
         // from still decides which shape applies: a brought deck is paper Commander (the engine's
         // 100/40/21 defaults), a generated pool is the lobby's 60-card limited configuration.
-        val commanderFormat = when {
-            !usesCommanders -> null
-            lobby.format == com.wingedsheep.gameserver.lobby.TournamentFormat.PREMADE_DECKS ->
-                com.wingedsheep.sdk.core.Format.Commander()
-            else -> lobby.effectiveCommanderPreset.toFormat().copy(deckSize = lobby.deckSizeMin)
-        }
+        val commanderFormat = if (usesCommanders) lobby.commanderGameFormat() else null
         // CR 802 / 803 — the lobby's chosen attack rule applies to this multiplayer game.
         gameSession.attackMode = lobby.attackMode
         // CR 407 — play the game for ante when the host turned it on.
@@ -121,6 +116,7 @@ class FreeForAllHandler(
                     commanderDamageThreshold = commanderFormat.commanderDamageThreshold,
                     deckSize = commanderFormat.deckSize,
                     alwaysDivertToCommand = commanderFormat.alwaysDivertToCommand,
+                    freeMulligans = commanderFormat.freeMulligans,
                 )
             } else {
                 com.wingedsheep.sdk.core.Format.TeamVsTeam()

@@ -180,7 +180,7 @@ internal class NewGameProcedure(private val cardRegistry: CardRegistry) {
             PlayerTurnsTakenComponent(count = if (isStarting) 1 else 0),
             MulliganStateComponent(
                 hasKept = skipMulligans,
-                freeMulligan = mulligans?.freeMulligan == true,
+                freeMulligans = mulligans?.freeMulligans ?: 0,
                 skipped = skipMulligans,
             ),
         )

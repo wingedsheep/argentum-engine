@@ -8,6 +8,7 @@ import com.wingedsheep.gameserver.protocol.ServerMessage
 import com.wingedsheep.engine.limited.BoosterGenerator
 import com.wingedsheep.engine.limited.CubeDealer
 import com.wingedsheep.gameserver.session.PlayerIdentity
+import com.wingedsheep.sdk.core.Format
 import com.wingedsheep.sdk.limited.BoosterStrategy
 import com.wingedsheep.sdk.limited.CommanderDraftBooster
 import com.wingedsheep.sdk.model.CardDefinition
@@ -447,6 +448,7 @@ class TournamentLobby(
      * (CR 407.3). Never on together with [ranked] — the handlers clear one when the other is set.
      */
     var playingForAnte: Boolean = false,
+    var freeMulligans: Int? = null,
     /** When the lobby opened, for the public list's newest-first order. Not persisted: a restored lobby restarts its clock. */
     val createdAt: Long = System.currentTimeMillis(),
 ) {
@@ -607,6 +609,16 @@ class TournamentLobby(
      * even observe it. Everything now reads this.
      */
     val usesCommanderRules: Boolean get() = rules.usesCommanders
+
+    /** Both brackets and pods use the same deck shape and casual mulligan rule. */
+    fun commanderGameFormat(): Format.Commander {
+        val base = if (format == TournamentFormat.PREMADE_DECKS) {
+            Format.Commander()
+        } else {
+            effectiveCommanderPreset.toFormat().copy(deckSize = deckSizeMin)
+        }
+        return base.copy(freeMulligans = freeMulligans.takeUnless { ranked })
+    }
 
     /**
      * Which opponents creatures may attack in a Free-for-All game (CR 802 / 803; CR 806.2b requires
@@ -2276,6 +2288,7 @@ class TournamentLobby(
                 allowDuplicates = allowDuplicates,
                 limitedCopyLimit = limitedCopyLimit,
                 commanderPreset = commanderPreset.name,
+                freeMulligans = freeMulligans,
                 chaosBoosters = chaosBoosters,
                 includedSetProducts = includedSetProducts.mapValues { (_, ids) -> ids.sorted() },
                 bannedCardNames = bannedCardNames.sorted(),

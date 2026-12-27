@@ -50,7 +50,7 @@ class QuickGamePlayAgainVsAiTest(
             val client = createClient().apply { connectAs("Archenemy") }
             val library = mapOf("Plains" to 99)
             val commander = "Zetalpa, Primal Dawn"
-            client.send(ClientMessage.CreateQuickGameLobby(vsAi = true, format = DeckFormat.COMMANDER))
+            client.send(ClientMessage.CreateQuickGameLobby(vsAi = true, format = DeckFormat.COMMANDER, freeMulligans = -1))
             eventually(5.seconds) { client.messages.any { it is ServerMessage.QuickGameLobbyState } shouldBe true }
             client.send(ClientMessage.SetQuickGameCommanderVariant(CommanderVariant.ARCHENEMY))
             client.send(ClientMessage.SetQuickGameAiDeck(
@@ -60,6 +60,7 @@ class QuickGamePlayAgainVsAiTest(
             client.send(ClientMessage.SetQuickGameLobbyReady(true))
 
             fun checkSetup(id: String) {
+                client.messages.filterIsInstance<ServerMessage.MulliganDecision>().last().freeMulligansRemaining shouldBe -1
                 val session = gameRepository.findById(id).shouldNotBeNull()
                 val game = session.getStateForTesting().shouldNotBeNull()
                 val host = session.getPlayers().single { it.webSocketSession !is AiWebSocketSession }.playerId

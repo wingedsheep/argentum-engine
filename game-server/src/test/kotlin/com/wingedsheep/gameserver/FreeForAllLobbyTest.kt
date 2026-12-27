@@ -694,6 +694,11 @@ class FreeForAllLobbyTest : FunSpec() {
             // Commander defaults the attack rule to any opponent, not the attack-left of other pods.
             host.latestLobbyUpdate()?.settings?.attackMode shouldBe "MULTIPLE"
 
+            host.send(ClientMessage.UpdateLobbySettings(freeMulligans = 0))
+            eventually(5.seconds) {
+                pod.all { it.latestLobbyUpdate()?.settings?.freeMulligans == 0 } shouldBe true
+            }
+
             for (client in pod) {
                 client.send(ClientMessage.SubmitSealedDeck(
                     deckList = commanderDeck,
@@ -714,6 +719,9 @@ class FreeForAllLobbyTest : FunSpec() {
                     c.messages.filterIsInstance<ServerMessage.GameStarted>().any { it.players.size == 4 } &&
                         c.messages.any { it is ServerMessage.MulliganDecision }
                 } shouldBe true
+            }
+            for (client in pod) {
+                client.messages.filterIsInstance<ServerMessage.MulliganDecision>().last().freeMulligansRemaining shouldBe 0
             }
             for (client in pod) client.send(ClientMessage.KeepHand())
 

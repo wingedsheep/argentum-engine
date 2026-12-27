@@ -107,6 +107,7 @@ export function useApplyRecipe(): (recipe: LobbyRecipe, notes?: readonly string[
         settings.ranked ?? false,
         // Ranked forces ante off server-side; don't ask for both.
         (settings.playingForAnte ?? false) && !(settings.ranked ?? false),
+        settings.rules === 'COMMANDER' && !settings.ranked ? settings.freeMulligans : undefined,
       )
       const aiDeck = aiDeckSpecFor(recipe)
       const randomSetCodes = recipe.deck.kind === 'RANDOM' ? recipe.deck.setCodes ?? [] : []
@@ -208,6 +209,8 @@ function tournamentSettings(settings: RecipeSettings): PendingSettingsUpdate {
     ...(settings.allowDuplicates !== undefined ? { allowDuplicates: settings.allowDuplicates } : {}),
     ...(settings.limitedCopyLimit !== undefined ? { limitedCopyLimit: settings.limitedCopyLimit } : {}),
     ...(settings.commanderPreset ? { commanderPreset: settings.commanderPreset } : {}),
+    ...(settings.rules === 'COMMANDER' && !settings.ranked && settings.freeMulligans != null
+      ? { freeMulligans: settings.freeMulligans } : {}),
     ...(settings.attackMode ? { attackMode: settings.attackMode } : {}),
     ...(settings.randomTeams !== undefined ? { randomTeams: settings.randomTeams } : {}),
     ...(settings.aiAssistEnabled !== undefined ? { aiAssistEnabled: settings.aiAssistEnabled } : {}),

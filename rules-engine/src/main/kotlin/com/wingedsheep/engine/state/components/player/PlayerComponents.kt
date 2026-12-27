@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.core.BendType
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Format
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
@@ -496,14 +497,8 @@ data class MulliganStateComponent(
      * stays in hand). The leyline phase for this player is "complete" once the list is empty.
      */
     val pendingLeylineCardIds: List<EntityId> = emptyList(),
-    /**
-     * Whether this player's *first* mulligan is free (CR 800.6). In a multiplayer game (a game
-     * that began with more than two players) the first mulligan a player takes doesn't count
-     * toward the number of cards they put on the bottom or the number of mulligans they may take;
-     * subsequent mulligans count as normal. Set once at game setup from the table size and carried
-     * through bottoming — see [GameInitializer]. False for two-player games (London Mulligan as-is).
-     */
-    val freeMulligan: Boolean = false,
+    /** Per-player allowance fixed at setup, including [Format.UNLIMITED_MULLIGANS]. */
+    val freeMulligans: Int = 0,
     /**
      * The game was set up without a mulligan phase (`GameConfig.skipMulligans` — training and
      * self-play drivers that can't answer one). A restarted game (CR 728) skips it too.
@@ -516,18 +511,21 @@ data class MulliganStateComponent(
         const val STARTING_HAND_SIZE = 7
     }
 
-    /**
-     * The number of cards this player must put on the bottom after keeping. With [freeMulligan]
-     * (CR 800.6) the first mulligan is discounted, so an N-mulligan keep bottoms N−1 cards.
-     */
-    val cardsToBottom: Int get() = if (bottomedBeforeDecision) 0 else countedMulligans
-    private val countedMulligans: Int get() = if (freeMulligan) maxOf(0, mulligansTaken - 1) else mulligansTaken
+    init {
+        require(freeMulligans >= 0 || freeMulligans == Format.UNLIMITED_MULLIGANS)
+    }
 
-    /**
-     * Check if the player can still mulligan. A player can mulligan until keeping would force
-     * them to bottom their whole hand — so the cap is on [countedMulligans], not the raw mulligan
-     * count. With [freeMulligan] the free first mulligan grants one extra mulligan before that cap.
-     */
+    val freeMulligansRemaining: Int get() = when (freeMulligans) {
+        Format.UNLIMITED_MULLIGANS -> Format.UNLIMITED_MULLIGANS
+        else -> (freeMulligans - mulligansTaken).coerceAtLeast(0)
+    }
+
+    // Only paid mulligans count toward either the hand-size limit or the London bottom.
+    private val countedMulligans: Int get() = when (freeMulligans) {
+        Format.UNLIMITED_MULLIGANS -> 0
+        else -> (mulligansTaken - freeMulligans).coerceAtLeast(0)
+    }
+    val cardsToBottom: Int get() = if (bottomedBeforeDecision) 0 else countedMulligans
     val canMulligan: Boolean get() = !hasKept && countedMulligans < startingHandSize
 
     /**

@@ -347,3 +347,14 @@
   .start { min-height: 42px; font-size: 15px; }
   .blockReason { order: 0; flex: 1 1 auto; text-align: right; font-size: 12px; }
 }
+
+input.mulliganCount {
+  width: 6.5em;
+  padding-inline: 3px;
+  text-align: center;
+  cursor: text;
+}
+
+.mulliganCount::placeholder {
+  color: inherit;
+}

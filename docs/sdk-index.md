@@ -1384,10 +1384,10 @@ Families:
 
 ## Format
 
-- `Format.Commander(commanderDamageThreshold: Int, deckSize: Int, startingLife: Int, startingHandSize: Int, alwaysDivertToCommand: Boolean)` — Commander, at any table size.
+- `Format.Commander(commanderDamageThreshold: Int, deckSize: Int, startingLife: Int, startingHandSize: Int, alwaysDivertToCommand: Boolean, freeMulligans: Int?)` — Commander, at any table size.
 - `Format.MomirBasic(startingLife: Int, startingHandSize: Int, avatarCardName: String, eligibleCreatureNames: List<String>)` — Momir Basic — the classic Vanguard format (<https://mtg.fandom.com/wiki/Momir>).
 - `Format.Standard`
-- `Format.TeamVsTeam(startingLife: Int, startingHandSize: Int, commanderDamageThreshold: Int?, deckSize: Int?, alwaysDivertToCommand: Boolean)` — Team vs. Team — the general N-per-team multiplayer variant (CR 808).
+- `Format.TeamVsTeam(startingLife: Int, startingHandSize: Int, commanderDamageThreshold: Int?, deckSize: Int?, alwaysDivertToCommand: Boolean, freeMulligans: Int?)` — Team vs. Team — the general N-per-team multiplayer variant (CR 808).
 - `Format.TwoHeadedGiant(startingLife: Int, startingHandSize: Int, poisonThreshold: Int)` — Two-Headed Giant — the 2v2 team variant (CR 810).
 
 ## Gate

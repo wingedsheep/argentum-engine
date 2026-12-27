@@ -30,6 +30,13 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'commander-free-mulligans',
+    date: '2026-12-27',
+    kind: 'feature',
+    title: 'Choose how many mulligans are free in Commander',
+    body: 'Hosting casual Commander? Open Rules and give each player a set number of free redraws. Choose 0 to count every mulligan or Unlimited to let everyone keep a full hand.',
+  },
+  {
     id: 'set-tle',
     date: '2026-12-27',
     kind: 'set',

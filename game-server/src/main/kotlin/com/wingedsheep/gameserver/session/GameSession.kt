@@ -952,23 +952,21 @@ class GameSession(
         val state = gameState
         val cards = mulliganCardInfo(state, hand)
         val isOnThePlay = gameState?.activePlayerId == playerId
-        // Cards bottomed if this player keeps now. Reads the component's free-mulligan-aware
-        // cardsToBottom (CR 800.6) rather than the raw mulligan count, so a multiplayer first
-        // mulligan correctly shows "bottom 0".
-        val cardsToPutOnBottom = state?.getEntity(playerId)
-            ?.get<MulliganStateComponent>()?.cardsToBottom ?: count
+        val mulligans = state?.getEntity(playerId)?.get<MulliganStateComponent>()
         return toSeat(playerId, ServerMessage.MulliganDecision(
             hand = hand,
             mulliganCount = count,
-            extraHands = state?.getEntity(playerId)?.get<MulliganStateComponent>()?.extraHands ?: 0,
+            freeMulligansRemaining = mulligans?.freeMulligansRemaining ?: 0,
+            canMulligan = mulligans?.canMulligan == true,
+            extraHands = mulligans?.extraHands ?: 0,
             pregameReveals = state?.turnOrder.orEmpty().flatMap { seat ->
                 state?.getEntity(seat)?.get<DraftNotesComponent>()?.revealedBeforeShuffle.orEmpty().map {
                     "${players[seat]?.playerName ?: "Player"} revealed $it"
                 }
             },
-            startingHandSize = state?.getEntity(playerId)?.get<MulliganStateComponent>()?.startingHandSize ?: 7,
+            startingHandSize = mulligans?.startingHandSize ?: 7,
             canExileAndRedraw = state != null && MulliganHandler.canExileAndRedraw(state, playerId),
-            cardsToPutOnBottom = cardsToPutOnBottom,
+            cardsToPutOnBottom = mulligans?.cardsToBottom ?: count,
             cards = cards,
             isOnThePlay = isOnThePlay
         ), ServerMessage.MulliganDecision.serializer())
