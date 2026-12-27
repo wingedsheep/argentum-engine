@@ -10563,6 +10563,96 @@
     ]
 }
 
+// Kerblam! Warehouse
+{
+    "name": "Kerblam! Warehouse",
+    "manaCost": "",
+    "typeLine": "Plane — Kandoka",
+    "oracleText": "Whenever one or more creatures you control deal combat damage to a player, create a Treasure token.\nWhenever chaos ensues, until your next turn, noncreature artifacts you control gain \"{T}, Sacrifice this artifact: Flip a coin. If you win the flip, this artifact deals 3 damage to any target.\"",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kerblam! Warehouse:1",
+                "trigger": {
+                    "type": "OneOrMoreDealCombatDamageToPlayerEvent",
+                    "sourceFilter": "creature ctrl:you"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreatePredefinedToken",
+                    "tokenType": "Treasure"
+                }
+            },
+            {
+                "id": "Kerblam! Warehouse:3",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "GrantActivatedAbilityToGroup",
+                    "ability": {
+                        "id": "Kerblam! Warehouse:2",
+                        "cost": {
+                            "type": "CostComposite",
+                            "costs": [
+                                "CostTap",
+                                "CostSacrificeSelf"
+                            ]
+                        },
+                        "effect": {
+                            "type": "FlipCoin",
+                            "wonEffect": {
+                                "type": "DealDamage",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        },
+                        "targetRequirements": [
+                            {
+                                "type": "AnyTarget",
+                                "id": "t0"
+                            }
+                        ]
+                    },
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsArtifact",
+                                {
+                                    "type": "Not",
+                                    "predicate": "IsCreature"
+                                }
+                            ],
+                            "controllerPredicate": "ControlledByYou"
+                        }
+                    },
+                    "duration": "UntilYourNextTurn"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "586",
+        "artist": "David Auden Nash",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/c/4c46b6c1-0c84-4bd3-b317-9b8191ad937e.jpg?1783914469",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "You choose a target for the activated ability before flipping a coin. Opponents will know what or who you are targeting before you flip, and can respond with spells and abilities at that point. They can't respond once the ability has begun to resolve and they see what the result of the coin flip is."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Laser Screwdriver
 {
     "name": "Laser Screwdriver",
