@@ -45,6 +45,12 @@ class CostModificationTest : RulesTest({
         lessFor("artifacts you control", Per.ArtifactsYouControl, 2) {
             repeat(2) { you.controls(artifact()) }; opponent.controls(artifact())
         }
+        lessFor("artifacts you control, borrowed or animated into one", Per.ArtifactsYouControl, 2) {
+            val (borrowed, lent) = opponent.controls(artifact()) to you.controls(artifact())
+            you.does(borrowed) { Effects.GainControl(it) }
+            opponent.does(lent) { Effects.GainControl(it) }
+            you.does(you.controls(creature(1, 1))) { Effects.AddCardType("ARTIFACT", it) }
+        }
         lessFor("creatures you control", Per.CreaturesYouControl, 2) {
             repeat(2) { you.controls(creature(1, 1)) }; opponent.controls(creature(1, 1))
         }

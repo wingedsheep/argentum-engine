@@ -588,6 +588,7 @@ object ZoneMovementUtils {
         val formerHostId = container.get<AttachedToComponent>()?.targetId
             ?: return state to emptyList()
 
+        val formerHost = attachedHostObject(state, attachmentId)
         var newState = cleanupReverseAttachmentLink(state, attachmentId)
         newState = newState.updateEntity(attachmentId) { c -> c.without<AttachedToComponent>() }
         newState = com.wingedsheep.engine.mechanics.BestowCasts.end(newState, attachmentId)
@@ -597,7 +598,7 @@ object ZoneMovementUtils {
                 attachmentId = attachmentId,
                 attachmentName = container.get<CardComponent>()?.name ?: "",
                 attachedToId = formerHostId,
-                formerHost = state.objectRef(formerHostId),
+                formerHost = formerHost,
                 // Read before the detach so a control-changing effect on the attachment is honored;
                 // falls back to the owner for an attachment already off the battlefield.
                 controllerId = container.get<ControllerComponent>()?.playerId
@@ -605,6 +606,17 @@ object ZoneMovementUtils {
                     ?: formerHostId,
             )
         )
+    }
+
+    /**
+     * The object [attachmentId] is attached to. A host that has left may already be back under the
+     * same id as a new object (CR 400.7), so the one recorded as it left wins over the live read.
+     */
+    fun attachedHostObject(state: GameState, attachmentId: EntityId): com.wingedsheep.engine.state.ObjectRef? {
+        val attachment = state.getEntity(attachmentId) ?: return null
+        val hostId = attachment.get<AttachedToComponent>()?.targetId ?: return null
+        val departed = attachment.get<AttachmentHostLeftComponent>()?.takeIf { it.lastKnownHostId == hostId }
+        return departed?.hostSnapshot?.objectRef ?: state.objectRef(hostId)
     }
 
     /**

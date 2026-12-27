@@ -166,8 +166,9 @@ class UnattachedAurasCheck(
                     } else {
                         // CR 704.5n: an Equipment whose host left becomes unattached but stays on
                         // the battlefield.
-                        val (detached, unattachEvents) = unattachEmittingEvent(unmark(newState), entityId)
-                        newState = detached
+                        val (detached, unattachEvents) = unattachEmittingEvent(newState, entityId)
+                        // Consumed only now: the event names the host the marker recorded.
+                        newState = unmark(detached)
                         events.addAll(unattachEvents)
                     }
                     continue

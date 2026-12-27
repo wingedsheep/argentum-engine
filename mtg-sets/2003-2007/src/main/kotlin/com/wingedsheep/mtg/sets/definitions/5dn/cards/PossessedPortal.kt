@@ -33,11 +33,12 @@ val PossessedPortal = card("Possessed Portal") {
                 )
                 listOf(choice, storePlayer(onlyIf = Conditions.Not(Conditions.CollectionContainsMatch(choice))))
             }
-            discard(discards)
             val sacrifices = collectFrom(declined.asPlayers) {
                 val eligible = gather(CardSource.ControlledPermanents(Player.You, GameObjectFilter.Permanent, forSacrifice = true))
                 chooseExactly(1, eligible, prompt = "Choose a permanent to sacrifice", useTargetingUI = true)
             }
+            // Every choice is made before anything is discarded or sacrificed.
+            discard(discards)
             sacrifice(sacrifices)
         }
     }

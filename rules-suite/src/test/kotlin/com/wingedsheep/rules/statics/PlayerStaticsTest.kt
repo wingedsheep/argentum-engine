@@ -233,7 +233,9 @@ class PlayerStaticsTest : RulesTest({
             val second = you.hasOnTopOfLibrary(land())
             val first = you.hasOnTopOfLibrary(creature(1, 1))
             you.does(Effects.DrawCards(2))
-            driver.events.filterIsInstance<CardsRevealedEvent>().flatMap { it.cardIds } shouldBe listOf(first.id, second.id)
+            val reveals = driver.events.filterIsInstance<CardsRevealedEvent>()
+            reveals.flatMap { it.cardIds } shouldBe listOf(first.id, second.id)
+            reveals.map { Triple(it.revealToSelf, it.fromZone, it.toZone) }.toSet() shouldBe setOf(Triple(false, Zone.LIBRARY, Zone.HAND))
         }
         rule("708.5", "only its controller may look at a face-down creature, unless something says so") {
             val giant = opponent.controls(creature(5, 5))

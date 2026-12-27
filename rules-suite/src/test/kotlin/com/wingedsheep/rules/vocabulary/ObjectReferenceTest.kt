@@ -308,6 +308,20 @@ class ObjectReferenceTest : RulesTest({
             resolve()
             second.inGraveyard shouldBe true
         }
+        fact("an unattach trigger cannot sacrifice a host that left and returned within one resolution") {
+            val host = you.controls(creature(1, 1))
+            val blade = you.controls(equipment {
+                triggeredAbility {
+                    trigger = Triggers.self.becomesUnattached()
+                    effect = Effects.SacrificeTarget(EffectTarget.AttachedToTriggeringPermanent)
+                }
+            })
+            you.activates(blade, host)
+            resolve()
+            you.does(host) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }
+            resolve()
+            host.onBattlefield shouldBe true
+        }
         fact("the permanent that granted the ability") {
             val bear = you.controls(creature(1, 1))
             val sword = you.controls(equipment {

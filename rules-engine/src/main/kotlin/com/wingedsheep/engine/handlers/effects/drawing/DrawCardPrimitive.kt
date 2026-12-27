@@ -135,9 +135,13 @@ class DrawCardPrimitive(
         val events = mutableListOf<GameEvent>()
         // Intermediate tops in a batch of draws never appear in a client state snapshot.
         // Only a public reveal makes them known, never permission to look or a bottom draw.
+        // The drawer has the card in hand, and the zones let the client skip a top already on show.
         if (!bottom && visibility.revealsTopOfLibraryPublicly(state, playerId)) {
             state.getEntity(cardId)?.get<CardComponent>()?.let { card ->
-                events.add(CardsRevealedEvent(playerId, listOf(cardId), listOf(card.name), listOf(card.imageUri)))
+                events.add(CardsRevealedEvent(
+                    playerId, listOf(cardId), listOf(card.name), listOf(card.imageUri),
+                    revealToSelf = false, fromZone = Zone.LIBRARY, toZone = destination
+                ))
             }
         }
         events.add(

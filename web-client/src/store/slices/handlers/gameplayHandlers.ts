@@ -212,6 +212,27 @@ export function battlefieldIdsAlreadyPublic(
 }
 
 /**
+ * Whether a revealed card was already face up on top of a library before this update (Courser of
+ * Kruphix, Lantern of Insight). Drawing it isn't news, so the reveal overlay skips it; only the
+ * cards turned over and drawn within the same update open it.
+ */
+export function wasFaceUpInLibrary(previous: ClientGameState | null, cardId: EntityId): boolean {
+  return (
+    previous?.cards[cardId] != null &&
+    previous.zones.some((z) => z.zoneId.zoneType === ZoneType.LIBRARY && z.cardIds.includes(cardId))
+  )
+}
+
+/** Drop from a library → hand reveal the cards that were already face up on the library. */
+function withoutKnownDraws(
+  event: RawCardsRevealedEvent,
+  previous: ClientGameState | null
+): RawCardsRevealedEvent | null {
+  if (event.fromZone !== ZoneType.LIBRARY || event.toZone !== ZoneType.HAND) return event
+  return event.cardIds.every((id) => wasFaceUpInLibrary(previous, id)) ? null : event
+}
+
+/**
  * Common state update fields shared by both full and delta update messages.
  */
 interface StateUpdateEnvelope {
@@ -415,9 +436,11 @@ function processStateUpdate(
     (e) => e.type === 'handRevealed' && (e as { revealingPlayerId: EntityId }).revealingPlayerId !== playerId
   ) as { type: 'handRevealed'; cardIds: readonly EntityId[] } | undefined
 
-  const cardsRevealedEvents = msg.events.filter(
+  const cardsRevealedEvents = (msg.events.filter(
     (e) => e.type === 'cardsRevealed'
-  ) as RawCardsRevealedEvent[]
+  ) as RawCardsRevealedEvent[])
+    .map((e) => withoutKnownDraws(e, get().gameState))
+    .filter((e) => e != null)
 
   // A single resolution can reveal more than once (e.g. Defossilize's creature explores
   // twice → two cardsRevealed events in one update). Merge them into one overlay payload

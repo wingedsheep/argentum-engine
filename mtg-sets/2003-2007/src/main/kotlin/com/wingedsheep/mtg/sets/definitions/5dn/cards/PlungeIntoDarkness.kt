@@ -11,6 +11,8 @@ import com.wingedsheep.sdk.dsl.times
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.references.Player
 
 val PlungeIntoDarkness = card("Plunge into Darkness") {
     manaCost = "{1}{B}"
@@ -27,8 +29,12 @@ val PlungeIntoDarkness = card("Plunge into Darkness") {
     spell {
         entwineModal {
             mode("Sacrifice any number of creatures and gain 3 life for each") {
-                effect = Effects.SacrificeAnyNumber(GameObjectFilter.Creature) then
-                    Effects.GainLife(DynamicAmounts.permanentsSacrificedThisWay() * 3)
+                effect = Effects.Pipeline {
+                    val creatures = gather(CardSource.ControlledPermanents(Player.You, GameObjectFilter.Creature, forSacrifice = true))
+                    val chosen = chooseAnyNumber(creatures, prompt = "Choose any number of creatures to sacrifice", useTargetingUI = true)
+                    sacrifice(chosen)
+                    run(Effects.GainLife(chosen.count * 3))
+                }
             }
             mode("Pay any amount of life, look at that many cards, keep one and exile the rest") {
                 effect = Effects.MayPayAnyAmountOfLife(
