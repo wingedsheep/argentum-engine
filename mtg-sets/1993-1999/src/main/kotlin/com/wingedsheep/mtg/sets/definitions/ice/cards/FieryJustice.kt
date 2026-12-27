@@ -14,9 +14,9 @@ val FieryJustice = card("Fiery Justice") {
         "gains 5 life."
 
     spell {
-        val damaged = targets(AnyTarget(count = 5, minCount = 1))
+        val damaged = targets(AnyTarget(count = 5, minCount = 0, optional = true))
         val opponent = target(Targets.Opponent)
-        effect = Effects.DividedDamage(total = 5, minTargets = 1, maxTargets = 5, among = damaged) then
+        effect = Effects.DividedDamage(total = 5, minTargets = 0, maxTargets = 5, among = damaged) then
             Effects.GainLife(5, opponent)
     }
 

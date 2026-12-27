@@ -1091,13 +1091,15 @@
                             "reflexiveEffect": {
                                 "type": "DividedDamage",
                                 "totalDamage": 8,
+                                "minTargets": 0,
                                 "maxTargets": 8
                             },
                             "reflexiveTargetRequirements": [
                                 {
                                     "type": "AnyTarget",
                                     "count": 8,
-                                    "minCount": 1
+                                    "minCount": 0,
+                                    "optional": true
                                 }
                             ]
                         }

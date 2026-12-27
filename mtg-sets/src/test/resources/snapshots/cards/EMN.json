@@ -11497,13 +11497,15 @@
         "spellEffect": {
             "type": "DividedDamage",
             "totalDamage": 6,
+            "minTargets": 0,
             "maxTargets": 6
         },
         "targetRequirements": [
             {
                 "type": "TargetObject",
                 "count": 6,
-                "minCount": 1,
+                "minCount": 0,
+                "optional": true,
                 "filter": {
                     "baseFilter": "creature"
                 }

@@ -1704,13 +1704,15 @@
         "spellEffect": {
             "type": "DividedDamage",
             "totalDamage": 5,
+            "minTargets": 0,
             "maxTargets": 5
         },
         "targetRequirements": [
             {
                 "type": "AnyTarget",
                 "count": 5,
-                "minCount": 1
+                "minCount": 0,
+                "optional": true
             }
         ]
     },

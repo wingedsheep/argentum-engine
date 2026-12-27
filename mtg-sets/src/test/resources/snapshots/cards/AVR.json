@@ -986,7 +986,8 @@
             {
                 "type": "TargetObject",
                 "count": 4,
-                "minCount": 1,
+                "minCount": 0,
+                "optional": true,
                 "filter": {
                     "baseFilter": "creature"
                 },
