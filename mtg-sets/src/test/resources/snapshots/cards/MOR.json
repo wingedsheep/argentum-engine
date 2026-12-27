@@ -11063,8 +11063,9 @@
                     "gate": {
                         "type": "Gate.WhenCondition",
                         "condition": {
-                            "type": "SacrificedPermanentHadSubtype",
-                            "subtype": "Goblin"
+                            "type": "EntityMatches",
+                            "entity": "SacrificedAsCost",
+                            "filter": "Goblin"
                         }
                     },
                     "then": {

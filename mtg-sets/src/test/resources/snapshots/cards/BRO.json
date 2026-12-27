@@ -15056,7 +15056,15 @@
                     "type": "Gated",
                     "gate": {
                         "type": "Gate.WhenCondition",
-                        "condition": "SacrificedPermanentWasLegendary"
+                        "condition": {
+                            "type": "EntityMatches",
+                            "entity": "SacrificedAsCost",
+                            "filter": {
+                                "cardPredicates": [
+                                    "IsLegendary"
+                                ]
+                            }
+                        }
                     },
                     "then": {
                         "type": "DrawCards",

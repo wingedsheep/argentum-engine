@@ -409,7 +409,15 @@
                     "type": "Gated",
                     "gate": {
                         "type": "Gate.WhenCondition",
-                        "condition": "SacrificedPermanentWasSuspected"
+                        "condition": {
+                            "type": "EntityMatches",
+                            "entity": "SacrificedAsCost",
+                            "filter": {
+                                "statePredicates": [
+                                    "IsSuspected"
+                                ]
+                            }
+                        }
                     },
                     "then": {
                         "type": "DrawCards",
