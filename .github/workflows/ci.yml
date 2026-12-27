@@ -235,7 +235,7 @@ jobs:
   # test runs, and report generation + the PR comment add serial steps). Coverage is non-gating
   # (min 0); main-only keeps PR feedback fast while still tracking the trend on the default branch.
   coverage:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.head_ref == 'ci/coverage-memory' # TEMPORARY trial, removed before merge
     runs-on: ubuntu-latest
     env:
       GRADLE_BUILD_CACHE_DIR: ${{ github.workspace }}/.gradle/build-cache
