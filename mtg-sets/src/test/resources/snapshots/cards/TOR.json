@@ -9485,7 +9485,26 @@
             {
                 "type": "TargetObject",
                 "filter": {
-                    "baseFilter": "creature"
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "PowerAtMostDynamic",
+                                "amount": {
+                                    "type": "Subtract",
+                                    "left": {
+                                        "type": "AggregateZone",
+                                        "player": "You",
+                                        "zone": "Graveyard"
+                                    },
+                                    "right": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                }
+                            }
+                        ]
+                    }
                 },
                 "id": "t0"
             }
