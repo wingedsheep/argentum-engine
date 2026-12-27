@@ -162,6 +162,33 @@ describe('browser live action origins', () => {
     })
   })
 
+  it.each(['declareAttackers', 'declareBlockers'] as const)('ignores a click meant for Pass that lands on an empty %s', (mode) => {
+    vi.useFakeTimers()
+    try {
+      const attackAt = entityId('opponent')
+      useGameStore.setState({
+        gameState: { ...position, players: [{ playerId: attackAt, hasLost: false } as ClientGameState['players'][number]] },
+      })
+      const combat: CombatState = {
+        interactionEpoch: 'original', mode, actingSeat: ME, stickyDefenderId: null,
+        selectedAttackers: [], attackerTargets: {}, validAttackTargets: [], attackTargetsByAttacker: {},
+        blockerAssignments: {}, validCreatures: [MANA], mandatoryAttackers: [],
+        attackingCreatures: [TARGET], mustBeBlockedAttackers: [], blockerMaxBlockCounts: {}, bands: [],
+      }
+      useGameStore.getState().startCombat(combat)
+      vi.advanceTimersByTime(300)
+      useGameStore.getState().confirmCombat('original')
+      expect(send).not.toHaveBeenCalled()
+      // A refreshed list of blockers is still the same question, so the wait doesn't start over.
+      useGameStore.getState().startCombat({ ...useGameStore.getState().combatState!, validCreatures: [MANA, SPELL] })
+      vi.advanceTimersByTime(300)
+      useGameStore.getState().confirmCombat('original')
+      expect(send).toHaveBeenCalledOnce()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it.each([false, true])('clears the previous seat block draft on a same-epoch handoff (delta=%s)', (delta) => {
     const nextSeat = entityId('teammate')
     const combat: CombatState = {

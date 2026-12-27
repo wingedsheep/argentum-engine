@@ -41,6 +41,12 @@ function combatActingSeat(
   )
 }
 
+/**
+ * How long a new declaration ignores "No Blocks" and "Skip Attacking". Both appear exactly where the
+ * Pass button was, so the second click of a double-click on Pass would give the combat away.
+ */
+export const EMPTY_DECLARATION_DELAY_MS = 500
+
 export interface CombatSliceState {
   combatState: CombatState | null
   draggingBlockerId: EntityId | null
@@ -106,7 +112,7 @@ export const createCombatSlice: SliceCreator<CombatSlice> = (set, get) => ({
 
   startCombat: (combatState) => {
     if (!combatState.interactionEpoch || combatState.interactionEpoch !== get().interactionEpoch) return
-    set({ combatState })
+    set({ combatState: { ...combatState, openedAt: combatState.openedAt ?? Date.now() } })
     // Sync pre-populated blocker assignments with opponent
     if (combatState.mode === 'declareBlockers' && Object.keys(combatState.blockerAssignments).length > 0) {
       getWebSocket()?.send(createUpdateBlockerAssignmentsMessage(combatState.blockerAssignments))
@@ -329,6 +335,10 @@ export const createCombatSlice: SliceCreator<CombatSlice> = (set, get) => ({
     // The submission below carries combatState's captured origin, so that is the value that has
     // to be current — checking only the caller's would let a stale declaration through.
     if (!combatState || combatState.interactionEpoch !== interactionEpoch || !playerId) return
+    const declaresNothing = combatState.mode === 'declareAttackers'
+      ? combatState.selectedAttackers.length === 0
+      : Object.keys(combatState.blockerAssignments).length === 0
+    if (declaresNothing && Date.now() - (combatState.openedAt ?? 0) < EMPTY_DECLARATION_DELAY_MS) return
     // In hotseat the single connection declares for whichever seat the server is asking:
     // the acting seat from the legal action (active player / defending player fallback).
     const actingSeat = combatActingSeat(combatState, playerId, gameState)
