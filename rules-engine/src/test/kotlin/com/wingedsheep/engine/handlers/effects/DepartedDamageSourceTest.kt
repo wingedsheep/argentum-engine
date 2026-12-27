@@ -182,11 +182,11 @@ class DepartedDamageSourceTest : FunSpec({
             objectRef = captured.objectRef!!.copy(generation = captured.objectRef!!.generation - 1))
         val live = DamageReplacementChain.deal(d.zones, d.state, listOf(
             DamageReplacementChain.Instance(source, recipient, 1)
-        ))
+        ), causeControllerId = null)
         live.state.getEntity(recipient)?.get<DamageComponent>()?.amount shouldBe 1
         val result = DamageReplacementChain.deal(d.zones, d.state, listOf(
             DamageReplacementChain.Instance(source, recipient, 1, sourceSnapshot = snapshot)
-        ))
+        ), causeControllerId = null)
         result.error shouldBe null
         (result.state.getEntity(recipient)?.get<DamageComponent>()?.amount ?: 0) shouldBe 0
     }

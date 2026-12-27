@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.view
 
 import com.wingedsheep.engine.event.DelayedTriggeredAbility
+import com.wingedsheep.engine.event.GrantedReplacementEffect
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.layers.ActiveFloatingEffect
 import com.wingedsheep.engine.mechanics.layers.FloatingEffectData
@@ -11,14 +12,18 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.dsl.Conditions
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.ReplaceDamageWith
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.effects.DelayedTriggerExpiry
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -248,5 +253,33 @@ class EffectDurationBadgeTest : FunSpec({
         )
         transformer(driver).transform(state.copy(delayedTriggers = listOf(trigger)), driver.player2).players
             .single { it.playerId == driver.player1 }.activeEffects.none { "Secret Morph" in it.name } shouldBe true
+    }
+
+    test("a one-shot damage replacement badges the creature it waits on, counting several alike") {
+        val driver = createDriver()
+        val bears = driver.putCreatureOnBattlefield(driver.player1, "Grizzly Bears")
+        val other = driver.putCreatureOnBattlefield(driver.player1, "Grizzly Bears")
+        val grant = GrantedReplacementEffect(
+            bears, driver.player2, ReplaceDamageWith(Effects.Destroy(EffectTarget.TriggeringEntity)), Duration.NextUse("damage would be dealt to it"),
+        )
+        val once = driver.state.copy(grantedReplacementEffects = listOf(grant))
+        driver.badges(once, bears).single().description shouldBe
+            "The next time damage would be dealt to this permanent, destroy that creature instead (until end of turn)"
+        driver.badges(once, other).shouldBeEmpty()
+        driver.badges(once.copy(grantedReplacementEffects = listOf(grant, grant)), bears).single().name shouldBe "Next damage replaced x2"
+    }
+
+    test("a creature all damage to which is prevented, with a counter for each 1, shows the prevention") {
+        val driver = createDriver()
+        val bears = driver.putCreatureOnBattlefield(driver.player1, "Grizzly Bears")
+        val shield = SerializableModification.PreventAllDamageTo(
+            onPrevented = Effects.AddDynamicCounters(CounterType.PLUS_ONE_PLUS_ONE, DynamicAmounts.preventedDamage(), EffectTarget.TriggeringEntity),
+        )
+        val braced = driver.state.copy(
+            floatingEffects = listOf(floating(bears, driver.player1, shield, Duration.EndOfTurn, sourceName = "Brace for Impact", layer = Layer.ABILITY)),
+        )
+        val badge = driver.badges(braced, bears).single()
+        badge.name shouldBe "Brace for Impact"
+        badge.description shouldBe "damage to it is prevented (until end of turn)"
     }
 })

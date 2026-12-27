@@ -306,7 +306,7 @@ class CombatContinuationResumer(
                 continuation.sourceId, target, amount,
                 sourceRef = continuation.objectReferences.origin ?: continuation.sourceId?.let(state::objectRef))
         }
-        val result = com.wingedsheep.engine.handlers.effects.damage.DamageReplacementChain.deal(services.zones, state, instances)
+        val result = com.wingedsheep.engine.handlers.effects.damage.DamageReplacementChain.deal(services.zones, state, instances, continuation.controllerId)
         if (result.outcome is Outcome.Paused) return ExecutionResult.propagatePause(result.state, result.events)
         return checkForMore(result.state, result.events)
     }

@@ -3422,7 +3422,7 @@
                 "trigger": {
                     "type": "LifeLossEvent",
                     "exactAmount": 1,
-                    "causedByYourEffectOnly": true
+                    "cause": "OwnSpellOrAbility"
                 },
                 "binding": "ANY",
                 "effect": {

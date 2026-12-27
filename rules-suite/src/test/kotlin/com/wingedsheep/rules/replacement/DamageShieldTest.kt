@@ -527,4 +527,111 @@ class DamageShieldTest : RulesTest({
             listOf(big.zone, small.zone, you.life) shouldBe listOf(Zone.GRAVEYARD, Zone.GRAVEYARD, 16)
         }
     }
+
+    section("Preventing all damage to a creature, with a +1/+1 counter for each 1 prevented") {
+        fun braced(it: EffectTarget, combatOnly: Boolean = false, sources: PreventionSourceFilter = PreventionSourceFilter.AnySource) =
+            Effects.PreventDamage(it, combatOnly = combatOnly, sources = sources,
+                onPrevented = Effects.AddDynamicCounters(CounterType.PLUS_ONE_PLUS_ONE, DynamicAmounts.preventedDamage(), it))
+        val brace = targeting(TargetFilter(Filter.Creature and Filter.Multicolored)) { braced(it) }
+        fun gold(power: Int, toughness: Int, vararg keywords: Keyword) = creature(power, toughness, *keywords, cost = "{G}{W}")
+        fun Obj.damageAndCounters() = damage to counters()
+        /** Your creature [it] attacks and [enemies] all block it. */
+        fun Game.fights(it: Obj, vararg enemies: Obj) {
+            attack(it)
+            block(*enemies.map { enemy -> enemy to it }.toTypedArray())
+            combatDamage()
+        }
+
+        rule("615.5", "each time it would be dealt damage this turn, as many as that time") {
+            val bear = you.controls(gold(2, 2)).also { you.resolves(brace, it) }
+            opponent.resolves(damageSpell(3), bear)
+            bear.damageAndCounters() shouldBe (0 to 3)
+            opponent.resolves(damageSpell(4), bear)
+            bear.damageAndCounters() shouldBe (0 to 7)
+        }
+        rule("615.13", "once for the combat damage several creatures deal it at once") {
+            you.controls(replacing(ModifyCounterPlacement()))
+            val bear = you.controls(gold(2, 2)).also { you.resolves(brace, it) }
+            fights(bear, opponent.controls(creature(2, 9)), opponent.controls(creature(3, 9)))
+            bear.damageAndCounters() shouldBe (0 to 6)
+        }
+        rule("510.4", "in time for regular combat damage, for the first-strike damage prevented") {
+            val bear = you.controls(gold(1, 1)).also { you.resolves(brace, it) }
+            val enemy = opponent.controls(creature(2, 9, Keyword.FIRST_STRIKE))
+            fights(bear, enemy)
+            (bear.damageAndCounters() to enemy.damage) shouldBe ((0 to 2) to 3)
+        }
+        rule("615.12", "but damage that can't be prevented is dealt, for no counters") {
+            val bear = you.controls(gold(2, 9)).also { you.resolves(brace, it) }
+            opponent.does(bear) { Effects.DealDamage(3, it, cantBePrevented = true) }
+            bear.damageAndCounters() shouldBe (3 to 0)
+            opponent.resolves(damageSpell(2), bear)
+            bear.damageAndCounters() shouldBe (3 to 2)
+        }
+        rule("615.12", "counting only the damage that can be prevented of what it is dealt at once") {
+            val bear = you.controls(gold(2, 9)).also { you.resolves(brace, it) }
+            opponent.controls(replacing(DamageCantBePrevented(EventPattern.DamageEvent(source = Filter.Creature.withKeyword(Keyword.REACH)))))
+            fights(bear, opponent.controls(creature(2, 9, Keyword.REACH)), opponent.controls(creature(3, 9)))
+            bear.damageAndCounters() shouldBe (2 to 3)
+        }
+        fact("while a creature damaged along with it is dealt its damage") {
+            val (bear, other) = List(2) { you.controls(gold(2, 9)) }
+            you.resolves(brace, bear)
+            opponent.resolves(spell(Patterns.Group.dealDamageToAll(2, Group(Filter.Creature))))
+            (bear.damageAndCounters() to other.damageAndCounters()) shouldBe ((0 to 2) to (2 to 0))
+        }
+        rule("514.2", "this turn only") {
+            val bear = you.controls(gold(2, 9)).also { you.resolves(brace, it) }
+            opponent.resolves(damageSpell(1), bear)
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            opponent.resolves(damageSpell(3), bear)
+            bear.damageAndCounters() shouldBe (3 to 1)
+        }
+        rule("400.7", "not once it has left the battlefield and come back") {
+            val bear = you.controls(gold(2, 9)).also { you.resolves(brace, it) }
+            you.does(bear) { Effects.Exile(it) then Effects.Move(it, Zone.BATTLEFIELD) }
+            opponent.resolves(damageSpell(3), bear)
+            bear.damageAndCounters() shouldBe (3 to 0)
+        }
+        rule("608.2b", "if it is still multicolored as the spell resolves, and whatever it is after that") {
+            val (early, late) = List(2) { you.controls(gold(2, 9)) }
+            fun turnsGreen(it: Obj) = opponent.casts(targeting(TargetFilter.Creature) { Effects.ChangeColor(it, setOf(Color.GREEN)) }, it)
+            you.casts(brace, early)
+            turnsGreen(early)
+            resolve()
+            you.resolves(brace, late)
+            turnsGreen(late)
+            resolve()
+            for (it in listOf(early, late)) opponent.resolves(damageSpell(3), it)
+            (early.damageAndCounters() to late.damageAndCounters()) shouldBe ((3 to 0) to (0 to 3))
+        }
+        rule("615.6", "and just once with two such shields, without a question") {
+            val bear = you.controls(gold(2, 2))
+            repeat(2) { you.resolves(brace, bear) }
+            opponent.resolves(damageSpell(3), bear)
+            bear.damageAndCounters() shouldBe (0 to 3)
+            fights(bear, opponent.controls(creature(2, 9)), opponent.controls(creature(3, 9)))
+            bear.damageAndCounters() shouldBe (0 to 8)
+        }
+        rule("616.1", "or none, if its controller applies another prevention first") {
+            val bear = you.controls(gold(2, 2)).also { you.resolves(brace, it) }
+            you.does(bear) { Effects.PreventNextDamage(2, it) }
+            opponent.casts(damageSpell(3), bear)
+            resolve()
+            decision!!.playerId shouldBe you.id
+            chooseOption("prevent 2 damage")
+            bear.damageAndCounters() shouldBe (0 to 1)
+        }
+        fact("of combat damage, or damage from some sources, if it says so") {
+            val (one, other) = List(2) { you.controls(creature(2, 9)) }
+            you.does(one) { braced(it, combatOnly = true) }
+            you.does(other) { braced(it, sources = PreventionSourceFilter.Matching(Filter.Creature)) }
+            for (it in listOf(one, other)) opponent.resolves(damageSpell(1), it)
+            val enemies = List(2) { opponent.controls(creature(2, 9)) }
+            attack(one, other)
+            block(enemies[0] to one, enemies[1] to other)
+            combatDamage()
+            for (it in listOf(one, other)) it.damageAndCounters() shouldBe (1 to 2)
+        }
+    }
 })

@@ -72,7 +72,7 @@ object EffectDiscardDestinations {
      * whose "unless" demand it pays ([EffectContext.discardCostCausedBy]; null for other costs).
      */
     fun causeControllerOf(context: EffectContext): EntityId? =
-        if (context.discardIsCost) context.discardCostCausedBy else context.effectControllerId ?: context.controllerId
+        if (context.discardIsCost) context.discardCostCausedBy else context.causeControllerId
 
     /**
      * Pay an "unless [that player] discards …" demand with [cards] from [payerId]'s hand — ward's
