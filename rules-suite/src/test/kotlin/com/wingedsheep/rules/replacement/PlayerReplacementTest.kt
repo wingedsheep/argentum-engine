@@ -50,6 +50,14 @@ class PlayerReplacementTest : RulesTest({
             }
             lands.map { it.counters(CounterType.CHARGE) } shouldBe listOf(3, 3, 2, 2)
         }
+        fact("a suspended card isn't a permanent, so it gets no extra time counter") {
+            you.controls(replacing(ModifyCounterPlacement(
+                appliesTo = CounterPlacementEvent(recipient = Recipient.Object(Filter.Permanent.yourTeamControls()))
+            )))
+            val cards = listOf(you, opponent).map { it.hasInExile(creature(1, 1)) }
+            for (card in cards) you.does(card) { Effects.Suspend(it, 2) }
+            cards.map { it.counters(CounterType.TIME) } shouldBe listOf(2, 2)
+        }
         twoCounters("twice as many", ScaleCounterPlacement(), total = 4)
         twoCounters("half as many", ScaleCounterPlacement(CounterPlacementScale.HALF_ROUNDED_DOWN), total = 1)
         fact("only one, and no more this turn") {
@@ -596,6 +604,50 @@ class PlayerReplacementTest : RulesTest({
                 you.life shouldBe if (explicit) 3 else 8
                 you.does(Effects.LoseGame())
                 you.hasLost shouldBe true
+            }
+        }
+        /** Two sources that each save you by exiling themselves, dealt a loss of all your life. */
+        fun Game.twoShields() = List(2) {
+            you.controls(creature(2, 2) {
+                replacementEffect(ReplaceGameLossWith(Effects.Exile(EffectTarget.Self, fromZone = Zone.BATTLEFIELD) then Effects.SetLifeTotal(7)))
+            })
+        }
+        fun loseAllLife() = Effects.LoseLife(20, EffectTarget.Controller)
+        rule("104.3a", "concede while choosing a replacement, and the game is over") {
+            twoShields()
+            you.does(loseAllLife())
+            pending<ChooseOptionDecision>().playerId shouldBe you.id
+            driver.submit(Concede(you.id)).error shouldBe null
+            state.gameOver shouldBe true
+            state.winnerId shouldBe opponent.id
+        }
+        rule("104.3a", "the player choosing a replacement can leave a game that goes on", players = 3) {
+            twoShields()
+            you.does(loseAllLife())
+            driver.submit(Concede(you.id)).error shouldBe null
+            you.hasLost shouldBe true
+            decision shouldBe null
+            state.gameOver shouldBe false
+        }
+        rule("104.3a", "another player can concede while the choice stays open", players = 3) {
+            val shields = twoShields()
+            you.does(loseAllLife())
+            driver.submit(Concede(thirdPlayer.id)).error shouldBe null
+            pending<ChooseOptionDecision>().playerId shouldBe you.id
+            state.gameOver shouldBe false
+            chooseOption(0)
+            you.life shouldBe 7
+            shields.count { it.onBattlefield } shouldBe 1
+        }
+        for (exile in listOf(true, false)) {
+            rule("704.3", "a chosen source dying in the same pass goes to ${if (exile) "exile" else "the graveyard"} if you like") {
+                val shields = twoShields()
+                you.does(shields[0]) { Effects.DealDamage(2, it) then loseAllLife() }
+                val question = pending<ChooseOptionDecision>()
+                chooseOption(question.optionCardIds!!.entries.single { it.value == listOf(shields[0].id) }.key)
+                if (exile) yes() else no()
+                you.life shouldBe 7
+                shields.map { it.zone } shouldBe listOf(if (exile) Zone.EXILE else Zone.GRAVEYARD, Zone.BATTLEFIELD)
             }
         }
         fact("the next loss this turn is replaced only once, even after the spell is exiled") {

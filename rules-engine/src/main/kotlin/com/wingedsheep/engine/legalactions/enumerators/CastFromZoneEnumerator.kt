@@ -921,8 +921,11 @@ class CastFromZoneEnumerator(
                         ) {
                             context.costUtils.findConvokeCreatures(state, playerId).also { convokeByCard[cardId] = it }
                         } else emptyList()
+                        // Spending mana as any color does not turn colored symbols into costs a helper can pay.
+                        val assistLimit = basePricing.reducedBy(printedOwed.maxReduction).min.genericAmount +
+                            (offeredCostIncrease?.cost?.genericAmount ?: 0)
                         val canAfford = if (playForFree) context.canPayMana(effectiveCost, spellContext) else
-                            context.canPayForSpell(state, effectiveCost, spellContext) ||
+                            context.canPayForSpell(state, effectiveCost, spellContext, assistLimit = assistLimit) ||
                             (convokeCreatures.isNotEmpty() && context.costUtils.canAffordWithConvoke(
                                 state, playerId, effectiveCost, convokeCreatures,
                                 precomputedSources = context.availableManaSources, spellContext = spellContext
@@ -1287,7 +1290,10 @@ class CastFromZoneEnumerator(
             val costString = effectiveCost?.toString() ?: "0"
             val costByTargetCount = pricing?.byCount?.mapValues { permitted(it.value).toString() }
             val canAfford = effectiveCost == null ||
-                context.canPayForSpell(state, effectiveCost, form.payment)
+                context.canPayForSpell(
+                    state, effectiveCost, form.payment,
+                    assistLimit = (pricing?.min ?: exiledCard.manaCost).genericAmount,
+                )
 
             // "Pay life equal to its mana value rather than pay its mana cost" (Valgavoth):
             // the life cost is per-card (the cast card's mana value), so its affordability
@@ -3321,7 +3327,7 @@ class CastFromZoneEnumerator(
                 val effectiveCost = payable(pricing.min)
                 val costString = effectiveCost.toString()
                 val costByTargetCount = pricing.byCount?.mapValues { payable(it.value).toString() }
-                val canAfford = context.canPayForSpell(state, effectiveCost, form.payment)
+                val canAfford = context.canPayForSpell(state, effectiveCost, form.payment, assistLimit = pricing.min.genericAmount)
 
                 if (!canAfford) {
                     result.add(

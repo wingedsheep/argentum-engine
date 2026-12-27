@@ -132,6 +132,9 @@ object ReplacementRiders {
         state: GameState,
         execute: (GameState, Effect, EffectContext) -> EffectResult
     ): EffectResult {
+        // A replaced loss stays queued while its player chooses how, and anyone may concede in the
+        // meantime (CR 104.3a). The answer resumes the queue.
+        if (state.pendingDecision != null) return EffectResult.success(state)
         var current = state
         val events = mutableListOf<GameEvent>()
         while (current.pendingReplacementRiders.isNotEmpty()) {

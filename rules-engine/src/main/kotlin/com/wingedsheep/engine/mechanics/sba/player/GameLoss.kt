@@ -82,7 +82,12 @@ internal object GameLoss {
         replacesGameLoss = true,
     )
 
-    fun ask(state: GameState, rider: PendingReplacementRider, events: List<GameEvent> = emptyList()): ExecutionResult =
+    fun ask(
+        state: GameState,
+        rider: PendingReplacementRider,
+        events: List<GameEvent> = emptyList(),
+        duringStateBasedActions: Boolean = false,
+    ): ExecutionResult =
         state.suspendForDecision(
             question = { id -> ChooseOptionDecision(
                 id = id,
@@ -100,7 +105,7 @@ internal object GameLoss {
                     option.sourceId.takeIf { it in state.getBattlefield() }?.let { index to listOf(it) }
                 }.toMap().ifEmpty { null },
             ) },
-            answer = GameLossReplacementContinuation(rider.subjectId),
+            answer = GameLossReplacementContinuation(rider.subjectId, duringStateBasedActions),
             events = events,
         )
 

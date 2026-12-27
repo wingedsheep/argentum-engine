@@ -565,8 +565,7 @@ class DynamicAmountEvaluator(
                 // Damage history includes a player who has since lost (Lightning Phoenix).
                 // Preserve that scope when comparing individual opponents instead of summing them.
                 val inner = amount.inner as? DynamicAmount.TurnTracking
-                val players = if (inner?.player == Player.You && (inner.tracker == TurnTracker.DAMAGE_RECEIVED ||
-                        inner.tracker == TurnTracker.NONCOMBAT_DAMAGE_RECEIVED || inner.tracker == TurnTracker.CARDS_DISCARDED))
+                val players = if (inner?.player == Player.You && inner.tracker in COUNTS_DEPARTED_OPPONENTS)
                     opponentsIncludingDeparted(state, amount.players, context, current)
                 else current
                 players.maxOfOrNull { playerId ->
@@ -1145,7 +1144,9 @@ class DynamicAmountEvaluator(
         context: EffectContext,
         projectedState: ProjectedState?,
     ): Int {
-        val playerIds = resolveUnifiedPlayerIds(state, amount.player, context, projectedState)
+        val current = resolveUnifiedPlayerIds(state, amount.player, context, projectedState)
+        val playerIds = if (amount.tracker in COUNTS_DEPARTED_OPPONENTS)
+            opponentsIncludingDeparted(state, amount.player, context, current) else current
         return when (amount.tracker) {
             TurnTracker.CREATURES_DIED -> everyoneIncludingDeparted(state, amount.player, playerIds)
                 .sumTracked<com.wingedsheep.engine.state.components.player.CreaturesDiedThisTurnComponent>(state) { it.count }
@@ -1168,14 +1169,14 @@ class DynamicAmountEvaluator(
             // Damage dealt to opponents who have since lost the game still counts
             // (Notorious Throng, Chandra's Incinerator rulings): their damage history stays
             // on their entity, so widen EachOpponent back past the active-player filter.
-            TurnTracker.DAMAGE_RECEIVED -> opponentsIncludingDeparted(state, amount.player, context, playerIds)
+            TurnTracker.DAMAGE_RECEIVED -> playerIds
                 .sumOf { playerId ->
                     state.getEntity(playerId)
                         ?.get<com.wingedsheep.engine.state.components.player.DamageReceivedThisTurnComponent>()
                         ?.amount ?: 0
                 }
             TurnTracker.NONCOMBAT_DAMAGE_RECEIVED -> {
-                opponentsIncludingDeparted(state, amount.player, context, playerIds).sumOf { playerId ->
+                playerIds.sumOf { playerId ->
                     state.getEntity(playerId)
                         ?.get<com.wingedsheep.engine.state.components.player.DamageReceivedThisTurnComponent>()
                         ?.noncombatAmount ?: 0
@@ -1204,7 +1205,7 @@ class DynamicAmountEvaluator(
                 }
             TurnTracker.OPPONENTS_ATTACKED -> playerIds.sumTracked<com.wingedsheep.engine.state.components.combat.PlayerAttackedPlayersThisTurnComponent>(state) { it.defendingPlayerIds?.size }
             TurnTracker.CREATURES_ATTACKED_THIS_COMBAT -> playerIds.sumTracked<com.wingedsheep.engine.state.components.combat.PlayerAttackersThisCombatComponent>(state) { it.attackerIds?.size }
-            TurnTracker.DEALT_COMBAT_DAMAGE -> opponentsIncludingDeparted(state, amount.player, context, playerIds)
+            TurnTracker.DEALT_COMBAT_DAMAGE -> playerIds
                 .countTracked<com.wingedsheep.engine.state.components.player.WasDealtCombatDamageThisTurnComponent>(state)
             TurnTracker.DEALT_NONCOMBAT_DAMAGE -> playerIds.count { it in state.playersDealtNoncombatDamageThisTurn }
             TurnTracker.DEALT_NONCOMBAT_DAMAGE_LAST_TURN -> playerIds.count { it in state.playersDealtNoncombatDamageLastTurn }
@@ -1265,7 +1266,7 @@ class DynamicAmountEvaluator(
                             state.getEntity(id)?.has<com.wingedsheep.engine.state.components.battlefield.TappedComponent>() != true
                     }
             }
-            TurnTracker.CARDS_DISCARDED -> opponentsIncludingDeparted(state, amount.player, context, playerIds)
+            TurnTracker.CARDS_DISCARDED -> playerIds
                 .sumTracked<com.wingedsheep.engine.state.components.player.CardsDiscardedThisTurnComponent>(state) { it.count }
             TurnTracker.CARDS_PUT_INTO_EXILE -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsPutIntoExileThisTurnComponent>(state) { it.count }
             TurnTracker.RED_NONCOMBAT_DAMAGE_DEALT -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.RedNoncombatDamageDealtThisTurnComponent>(state) { it.amount }
@@ -2362,3 +2363,14 @@ class DynamicAmountEvaluator(
         return counterType?.let(counters::getCount) ?: counters.counters.values.sum()
     }
 }
+
+/**
+ * The histories that keep counting an opponent who has since lost the game. [DynamicAmount.TurnTracking]
+ * sums them and [DynamicAmount.GreatestAmongPlayers] compares them, so both must widen the same ones.
+ */
+private val COUNTS_DEPARTED_OPPONENTS = setOf(
+    TurnTracker.DAMAGE_RECEIVED,
+    TurnTracker.NONCOMBAT_DAMAGE_RECEIVED,
+    TurnTracker.DEALT_COMBAT_DAMAGE,
+    TurnTracker.CARDS_DISCARDED,
+)

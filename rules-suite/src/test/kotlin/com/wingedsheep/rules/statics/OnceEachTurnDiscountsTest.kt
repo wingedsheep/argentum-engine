@@ -67,6 +67,20 @@ class OnceEachTurnDiscountsTest : RulesTest({
             you.addMana("{R}")
             you.canCast(assisted) shouldBe true
         }
+        for ((where, grant) in listOf(
+            "exile" to MayPlayCardsFromExile(Filter.Creature, withAnyManaType = true),
+            "a graveyard" to MayCastFromGraveyard(Filter.Creature, withAnyManaColor = true),
+        )) fact("mana of any color for a spell cast from $where leaves its colored symbols to the caster") {
+            you.controls(static(grant))
+            val spell = creature(2, 2, Keyword.ASSIST, cost = "{2}{G}")
+            val assisted = if (where == "exile") you.hasInExile(spell) else you.hasInGraveyard(spell)
+            opponent.addMana("{3}")
+            givePriorityTo(you)
+            fun affordable() = driver.legalActions(you.id).any { (it.action as? CastSpell)?.cardId == assisted.id && it.affordable }
+            affordable() shouldBe false
+            you.addMana("{R}")
+            affordable() shouldBe true
+        }
         fact("a private mana ability in the helper's hand does not reveal itself to the caster") {
             opponent.holds(creature(1, 1) {
                 activatedAbility {

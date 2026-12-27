@@ -662,7 +662,6 @@ object CardIntentAnalyzer {
         if (Keyword.EXALTED in card.keywords) tags += IntentTag.COMBAT_ENHANCEMENT
         // Printed bushido grows its holder in every fight it is in, so nobody blocks or attacks into it.
         if (Keyword.BUSHIDO in card.keywords) tags += IntentTag.COMBAT_ENHANCEMENT
-        if (Keyword.ASSIST in card.keywords) tags += IntentTag.COST_REDUCER
 
         val activated = scripts.flatMap { it.activatedAbilities }
         if (activated.any { it.isManaAbility }) tags += IntentTag.RAMP

@@ -52,10 +52,12 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
     id: 'set-oana',
     date: '2026-12-27',
-    kind: 'feature',
-    title: 'Arena’s original tutorial cards are here',
+    kind: 'set',
+    setCode: 'OANA',
+    title: 'Arena New Player Experience Cards is complete',
     body:
       'All 14 Arena New Player Experience cards are available in the deck builder. Try Inspiring Commander with small creatures to fill your hand and gain life.',
+    tryIf: 'simple creature decks and a gentle start for a new player',
   },
   {
     id: 'set-tor',

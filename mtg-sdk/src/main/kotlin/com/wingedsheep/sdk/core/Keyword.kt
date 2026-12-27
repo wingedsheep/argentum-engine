@@ -234,6 +234,12 @@ enum class Keyword(val displayName: String) {
      * [com.wingedsheep.sdk.scripting.GrantKeywordToOwnSpells] (Ironheart, Clever Champion).
      */
     IMPROVISE("Improvise"),
+
+    /**
+     * Assist (CR 702.132). Another player the caster chooses may pay any amount of the generic mana
+     * in the spell's total cost. Colored symbols and additional costs stay with the caster. A
+     * permanent that lends assist to spells uses `GrantAssist` instead.
+     */
     ASSIST("Assist"),
 
     /**

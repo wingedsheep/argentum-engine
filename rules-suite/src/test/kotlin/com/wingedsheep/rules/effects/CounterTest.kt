@@ -55,6 +55,19 @@ class CounterTest : RulesTest({
     }
 
     section("Putting them on") {
+        fact("a source sacrificed to pay for its own counters gets none in the graveyard") {
+            val source = you.controls(creature(1, 1) {
+                activatedAbility {
+                    cost = Costs.SacrificeSelf
+                    effect = Effects.AddDynamicCounters(CounterType.PLUS_ONE_PLUS_ONE, Amount.Fixed(2), EffectTarget.Self) then gainLife()
+                }
+            })
+            you.activates(source)
+            resolve()
+            you.life shouldBe 21
+            source.zone shouldBe Zone.GRAVEYARD
+            source.counters() shouldBe 0
+        }
         rule("701.46a", "adapt does nothing to a creature that already has a +1/+1 counter") {
             val frog = you.controls(creature(1, 1))
             you.does(frog) { Effects.Adapt(2, it) }

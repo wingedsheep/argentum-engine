@@ -86,6 +86,9 @@ object ReplacementEffectUtils {
         // Every one of these speaks of a permanent or a player, never of a spell with counters
         // (Lightning Storm), even where its recipient is spelled "any" (Vorinclex).
         if (targetId in state.stack) return count
+        // Nor of a card in exile (a suspended card's time counters). An entrant is read before it is
+        // placed, so [replacementSourceState] marks the one case where the zone isn't there yet.
+        if (replacementSourceState == null && state.logicalZone(targetId)?.zoneType == Zone.EXILE) return count
 
         val additions = mutableListOf<Int>()
         var doublings = 0

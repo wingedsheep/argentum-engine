@@ -27,7 +27,9 @@ val PirsWhim = card("Pir's Whim") {
             move(lands, CardDestination.ToZone(Zone.BATTLEFIELD, placement = ZonePlacement.Tapped), underOwnersControl = true)
             forEachPlayer(friends) { run(Effects.ShuffleLibrary() then Effects.EmitLibrarySearched()) }
             sacrifice(collectFrom(foes) {
-                val choices = gather(GameObjectFilter.ArtifactOrEnchantment.youControl())
+                val choices = gather(CardSource.ControlledPermanents(
+                    Player.You, GameObjectFilter.ArtifactOrEnchantment, forSacrifice = true
+                ))
                 chooseExactly(1, choices, prompt = "Choose an artifact or enchantment to sacrifice", useTargetingUI = true)
             })
         }

@@ -3,14 +3,10 @@ package com.wingedsheep.mtg.sets.definitions.voc.cards
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Patterns
-import com.wingedsheep.sdk.dsl.Targets
-import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.partnerWith
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.effects.SearchDestination
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val LaurineTheDiversion = card("Laurine, the Diversion") {
@@ -25,24 +21,7 @@ val LaurineTheDiversion = card("Laurine, the Diversion") {
         "{2}, Sacrifice an artifact or creature: Goad target creature. (Until your next turn, that " +
         "creature attacks each combat if able and attacks a player other than you if able.)"
 
-    keywordAbility(KeywordAbility.partnerWith("Kamber, the Plunderer"))
-
-    triggeredAbility {
-        trigger = Triggers.self.enters()
-        val player = target(Targets.Player)
-        effect = Effects.ForEachPlayer(
-            player.asPlayer,
-            Effects.May(
-                Patterns.Library.searchLibrary(
-                    filter = GameObjectFilter.Any.named("Kamber, the Plunderer"),
-                    count = 1,
-                    destination = SearchDestination.HAND,
-                    reveal = true,
-                    shuffleAfter = true
-                )
-            )
-        )
-    }
+    partnerWith("Kamber, the Plunderer")
 
     keywords(Keyword.FIRST_STRIKE)
 

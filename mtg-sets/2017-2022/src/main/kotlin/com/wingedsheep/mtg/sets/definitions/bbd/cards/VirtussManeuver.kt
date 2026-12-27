@@ -6,6 +6,8 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.chooseFriendsAndFoes
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.references.Player
 
 val VirtussManeuver = card("Virtus's Maneuver") {
     manaCost = "{2}{B}"
@@ -21,7 +23,8 @@ val VirtussManeuver = card("Virtus's Maneuver") {
                 chooseExactly(1, cards, prompt = "Choose a creature card to return to hand")
             })
             sacrifice(collectFrom(foes) {
-                chooseExactly(1, gather(GameObjectFilter.Creature.youControl()), prompt = "Choose a creature to sacrifice", useTargetingUI = true)
+                val choices = gather(CardSource.ControlledPermanents(Player.You, GameObjectFilter.Creature, forSacrifice = true))
+                chooseExactly(1, choices, prompt = "Choose a creature to sacrifice", useTargetingUI = true)
             })
         }
     }

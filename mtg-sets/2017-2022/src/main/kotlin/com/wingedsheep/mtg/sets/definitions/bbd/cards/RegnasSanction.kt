@@ -28,7 +28,10 @@ val RegnasSanction = card("Regna's Sanction") {
                 val (_, rest) = chooseExactlySplit(1, untapped, prompt = "Choose a creature to leave untapped", useTargetingUI = true)
                 rest
             }
-            run(Effects.TapCollection(toTap))
+            // Each foe taps their own creatures, so "whenever you tap" abilities see the right player.
+            forEachPlayer(foes) {
+                run(Effects.TapCollection(filter(toTap, GameObjectFilter.Creature.youControl())))
+            }
         }
     }
 

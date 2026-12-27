@@ -73,6 +73,22 @@ class SetArchetypesTest : StringSpec({
         )
     }
 
+    "Jumpstart maps its themes to ten colour pairs" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("JMP"))
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Flying patrol" to setOf(Color.WHITE, Color.BLUE),
+            "Milling" to setOf(Color.BLUE, Color.BLACK),
+            "Sacrifice and drain" to setOf(Color.BLACK, Color.RED),
+            "Fight for cards" to setOf(Color.RED, Color.GREEN),
+            "Growing army" to setOf(Color.GREEN, Color.WHITE),
+            "Life and counters" to setOf(Color.WHITE, Color.BLACK),
+            "Spells and tempo" to setOf(Color.BLUE, Color.RED),
+            "Graveyard value" to setOf(Color.BLACK, Color.GREEN),
+            "Wide attacks" to setOf(Color.RED, Color.WHITE),
+            "Big creatures and draw" to setOf(Color.GREEN, Color.BLUE),
+        )
+    }
+
     "Darksteel has ten colour pairs built around artifacts and their answers" {
         val synergies = requireNotNull(SetArchetypes.getForSet("dst"))
         synergies.setName shouldBe "Darksteel"

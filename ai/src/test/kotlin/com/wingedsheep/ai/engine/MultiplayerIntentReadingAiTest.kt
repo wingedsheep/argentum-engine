@@ -38,10 +38,9 @@ class MultiplayerIntentReadingAiTest : ScenarioTestBase() {
         }
 
 
-        test("assist offers a conditional cost reduction on creatures and noncreature spells") {
+        test("assist adds a small bonus to creatures and noncreature spells") {
             for (name in listOf("Charging Binox", "Gang Up")) {
                 val spell = card(name)
-                tags(name) shouldContain IntentTag.COST_REDUCER
                 LimitedCardRater.heuristicRate(spell) shouldBeGreaterThan
                     LimitedCardRater.heuristicRate(spell.copy(keywords = spell.keywords - Keyword.ASSIST))
             }

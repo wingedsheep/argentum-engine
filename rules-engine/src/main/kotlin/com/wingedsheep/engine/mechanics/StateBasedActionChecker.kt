@@ -121,7 +121,8 @@ class StateBasedActionChecker(
             // A pass that only queued a replacement's rest (a replaced game loss whose rest changed
             // nothing visible) still acted: the next pass must re-check what the rest left behind.
             actionsApplied = riders.events.isNotEmpty() ||
-                (effectExecutor != null && result.state.pendingReplacementRiders.isNotEmpty())
+                (effectExecutor != null && result.state.pendingDecision == null &&
+                    result.state.pendingReplacementRiders.isNotEmpty())
             lastIterationEvents = riders.events
             currentState = riders.newState
             allEvents.addAll(riders.events)
