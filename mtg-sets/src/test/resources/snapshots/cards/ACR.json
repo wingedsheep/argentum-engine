@@ -30,7 +30,7 @@
                 "powerBonus": 2,
                 "toughnessBonus": 0,
                 "filter": {
-                    "baseFilter": "creature Assassin ctrl:you",
+                    "baseFilter": "permanent Assassin ctrl:you",
                     "excludeSelf": true
                 }
             }
@@ -693,7 +693,7 @@
                 "targetRequirement": {
                     "type": "TargetObject",
                     "filter": {
-                        "baseFilter": "creature Assassin ctrl:you",
+                        "baseFilter": "permanent Assassin ctrl:you",
                         "excludeSelf": true
                     },
                     "id": "t0"

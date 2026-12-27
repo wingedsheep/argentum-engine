@@ -21,7 +21,7 @@ val PoisonBladeMentor = card("Poison-Blade Mentor") {
 
     triggeredAbility {
         trigger = Triggers.self.attacks()
-        val t = target(TargetFilter.OtherCreatureYouControl.withSubtype(Subtype.ASSASSIN))
+        val t = target(TargetFilter.PermanentYouControl.other().withSubtype(Subtype.ASSASSIN))
         effect = Effects.GrantKeyword(Keyword.DEATHTOUCH, t)
     }
 

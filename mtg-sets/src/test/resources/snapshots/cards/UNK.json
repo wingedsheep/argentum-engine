@@ -293,7 +293,7 @@
                 "powerBonus": 1,
                 "toughnessBonus": 1,
                 "filter": {
-                    "baseFilter": "creature Wurm ctrl:you",
+                    "baseFilter": "permanent Wurm ctrl:you",
                     "excludeSelf": true
                 }
             }

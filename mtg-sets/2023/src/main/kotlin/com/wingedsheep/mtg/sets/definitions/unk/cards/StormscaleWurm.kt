@@ -20,7 +20,7 @@ val StormscaleWurm = card("Stormscale Wurm") {
     keywords(Keyword.TRAMPLE, Keyword.STORM)
 
     staticAbility {
-        ability = ModifyStats(1, 1, GroupFilter(GameObjectFilter.Creature.withSubtype("Wurm").youControl(), excludeSelf = true))
+        ability = ModifyStats(1, 1, GroupFilter(GameObjectFilter.Permanent.withSubtype("Wurm").youControl(), excludeSelf = true))
     }
 
     metadata {

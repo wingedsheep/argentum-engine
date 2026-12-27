@@ -1259,32 +1259,41 @@
         "toughness": 4
     },
     "script": {
-        "spellEffect": {
-            "type": "ForEach",
-            "space": {
-                "type": "IterationSpace.Group",
-                "filter": {
-                    "baseFilter": {
-                        "cardPredicates": [
-                            "IsCreature"
-                        ],
-                        "statePredicates": [
-                            {
-                                "type": "HasCounter",
-                                "counterType": "PLUS_ONE_PLUS_ONE"
+        "triggeredAbilities": [
+            {
+                "id": "Twisted Spider-Clone:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    {
+                                        "type": "HasCounter",
+                                        "counterType": "PLUS_ONE_PLUS_ONE"
+                                    }
+                                ],
+                                "controllerPredicate": "ControlledByYou"
                             }
-                        ],
-                        "controllerPredicate": "ControlledByYou"
+                        }
+                    },
+                    "body": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "IterationEntity"
                     }
                 }
-            },
-            "body": {
-                "type": "AddCounters",
-                "counterType": "PLUS_ONE_PLUS_ONE",
-                "count": 1,
-                "target": "IterationEntity"
             }
-        }
+        ]
     },
     "metadata": {
         "collectorNumber": "19",

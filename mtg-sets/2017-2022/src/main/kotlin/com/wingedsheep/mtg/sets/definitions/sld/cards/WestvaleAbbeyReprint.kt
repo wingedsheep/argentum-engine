@@ -8,12 +8,13 @@ import com.wingedsheep.sdk.model.Rarity
  */
 val WestvaleAbbeyReprint = Printing(
     oracleId = "04eeb9ad-5c59-411b-8809-db8349838588",
-    name = "Westvale Abbey // Ormendahl, Profane Prince",
+    name = "Westvale Abbey",
     setCode = "SLD",
     collectorNumber = "1159",
     scryfallId = "d3182b40-a731-4957-9d6e-a1f69c3aeb5e",
     artist = "Nana Qi & GodMachine",
-    imageUri = "https://cards.scryfall.io/normal/front/d/3/d3182b40-a731-4957-9d6e-a1f69c3aeb5e.jpg",
+    imageUri = "https://cards.scryfall.io/normal/front/d/3/d3182b40-a731-4957-9d6e-a1f69c3aeb5e.jpg?1783916537",
+    backFaceImageUri = "https://cards.scryfall.io/normal/back/d/3/d3182b40-a731-4957-9d6e-a1f69c3aeb5e.jpg?1783916537",
     releaseDate = "2023-05-08",
     rarity = Rarity.RARE,
 )

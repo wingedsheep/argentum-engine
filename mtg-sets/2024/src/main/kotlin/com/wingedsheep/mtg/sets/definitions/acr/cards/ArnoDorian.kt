@@ -21,7 +21,7 @@ val ArnoDorian = card("Arno Dorian") {
     disguise = "{B}{R}"
 
     staticAbility {
-        ability = ModifyStats(2, 0, GroupFilter(GameObjectFilter.Creature.withSubtype("Assassin").youControl(), excludeSelf = true))
+        ability = ModifyStats(2, 0, GroupFilter(GameObjectFilter.Permanent.withSubtype("Assassin").youControl(), excludeSelf = true))
     }
 
     metadata {

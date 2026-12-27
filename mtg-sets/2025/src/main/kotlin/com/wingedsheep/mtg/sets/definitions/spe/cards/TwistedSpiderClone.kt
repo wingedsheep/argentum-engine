@@ -2,6 +2,7 @@ package com.wingedsheep.mtg.sets.definitions.spe.cards
 
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -16,7 +17,8 @@ val TwistedSpiderClone = card("Twisted Spider-Clone") {
     toughness = 4
     oracleText = "When this creature enters, put a +1/+1 counter on each creature you control with a +1/+1 counter on it."
 
-    spell {
+    triggeredAbility {
+        trigger = Triggers.self.enters()
         effect = Effects.ForEachInGroup(
             GroupFilter(GameObjectFilter.Creature.youControl().withCounter(CounterType.PLUS_ONE_PLUS_ONE)),
             Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.IterationEntity)

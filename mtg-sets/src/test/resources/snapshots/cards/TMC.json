@@ -135,7 +135,7 @@
                     "count": 1,
                     "target": "Self"
                 },
-                "interveningIf": "IsYourTurn"
+                "triggerRestriction": "IsYourTurn"
             }
         ]
     },

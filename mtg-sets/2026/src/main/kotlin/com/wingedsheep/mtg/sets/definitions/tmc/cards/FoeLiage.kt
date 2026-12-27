@@ -19,7 +19,7 @@ val FoeLiage = card("Foe-liage") {
 
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Land).enters()
-        interveningIf = Conditions.IsYourTurn
+        triggerRestriction = Conditions.IsYourTurn
         effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.Self)
     }
 

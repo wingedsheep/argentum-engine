@@ -8,12 +8,12 @@ import com.wingedsheep.sdk.model.Rarity
  */
 val VirtueOfPersistenceReprint = Printing(
     oracleId = "fae36da0-bf9c-484f-b2fe-dd8ab2effc5c",
-    name = "Virtue of Persistence // Locthwain Scorn",
+    name = "Virtue of Persistence",
     setCode = "SLD",
     collectorNumber = "2129",
     scryfallId = "0e48e154-a1e0-49c8-888a-a1f6b568aa39",
     artist = "Ricardo Cavolo",
-    imageUri = "https://cards.scryfall.io/normal/front/0/e/0e48e154-a1e0-49c8-888a-a1f6b568aa39.jpg",
+    imageUri = "https://cards.scryfall.io/normal/front/0/e/0e48e154-a1e0-49c8-888a-a1f6b568aa39.jpg?1790743551",
     releaseDate = "2026-09-28",
     rarity = Rarity.MYTHIC,
 )
