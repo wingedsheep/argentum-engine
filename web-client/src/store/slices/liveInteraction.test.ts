@@ -422,3 +422,39 @@ describe('browser live action origins', () => {
     expect(send).not.toHaveBeenCalled()
   })
 })
+
+describe('Fast priority', () => {
+  it('waits for the mode echo, stamps the arm request and clears it on the consuming delta', () => {
+    useGameStore.setState({ priorityMode: 'auto' })
+    useGameStore.getState().setPriorityMode('fast')
+    expect(send).toHaveBeenCalledWith({ type: 'setPriorityMode', mode: 'fast' })
+    expect(useGameStore.getState().priorityMode).toBe('auto')
+    const update = {
+      type: 'stateUpdate', state: position, priorityMode: 'fast', interactionEpoch: 'original',
+      events: [], legalActions: [],
+    } as const
+    handlers.onStateUpdate(update)
+    useGameStore.getState().toggleNextResponse()
+    expect(send).toHaveBeenLastCalledWith({ type: 'setNextResponse', enabled: true, turnNumber: 1 })
+    expect(useGameStore.getState().nextResponseArmed).toBe(false)
+    handlers.onStateUpdate({ ...update, nextResponseArmed: true })
+    expect(useGameStore.getState().nextResponseArmed).toBe(true)
+    useGameStore.getState().toggleNextResponse()
+    expect(send).toHaveBeenLastCalledWith({ type: 'setNextResponse', enabled: false, turnNumber: 1 })
+    receive('original', true)
+    expect(useGameStore.getState().nextResponseArmed).toBe(false)
+  })
+
+  it('keeps rapid stop edits pending until the server confirms the last selection', () => {
+    const stops = { myTurnStops: [Step.PRECOMBAT_MAIN], opponentTurnStops: [Step.END] }
+    useGameStore.setState({ stopOverrides: stops, stopsPending: true })
+    const delta = {
+      type: 'stateDeltaUpdate', delta: { players: [] }, events: [], legalActions: [], interactionEpoch: 'original',
+    } as const
+    handlers.onStateDeltaUpdate({ ...delta, stopOverrides: { ...stops, opponentTurnStops: [] } })
+    expect(useGameStore.getState().stopOverrides).toEqual(stops)
+    expect(useGameStore.getState().stopsPending).toBe(true)
+    handlers.onStateDeltaUpdate({ ...delta, stopOverrides: stops })
+    expect(useGameStore.getState().stopsPending).toBe(false)
+  })
+})

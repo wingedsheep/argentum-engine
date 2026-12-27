@@ -27,6 +27,14 @@ const signedIn = () =>
   } as never)
 
 describe('parsePreferences', () => {
+  it('starts in Auto unless Fast is explicitly selected and remembers main-phase response stops', () => {
+    expect(DEFAULT_PREFERENCES.gameplay.priorityMode).toBe('auto')
+    const saved = parsePreferences({ gameplay: { priorityMode: 'fast', myTurnStops: ['PRECOMBAT_MAIN'] } })
+    expect(saved.gameplay.priorityMode).toBe('fast')
+    expect(saved.gameplay.myTurnStops).toEqual([Step.PRECOMBAT_MAIN])
+    expect(parsePreferences({ gameplay: { priorityMode: 'unknown' } }).gameplay.priorityMode).toBe('auto')
+  })
+
   it('reads an empty or garbage document as the defaults', () => {
     expect(parsePreferences({})).toEqual(DEFAULT_PREFERENCES)
     expect(parsePreferences(null)).toEqual(DEFAULT_PREFERENCES)

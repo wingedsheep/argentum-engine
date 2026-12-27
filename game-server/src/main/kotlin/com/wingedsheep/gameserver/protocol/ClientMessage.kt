@@ -533,11 +533,20 @@ sealed interface ClientMessage {
 
     /**
      * Set priority mode for the current game.
-     * Values: "auto", "stops", "fullControl"
+     * Values: "auto", "stops", "fullControl", "fast"
      */
     @Serializable
     @SerialName("setPriorityMode")
-    data class SetPriorityMode(val mode: String) : ClientMessage
+    data class SetPriorityMode(
+        val mode: String,
+        /** Apply saved stops atomically when starting in Fast. */
+        val stops: SetStopOverrides? = null,
+    ) : ClientMessage
+
+    /** Turn stamped so a delayed tap cannot arm the following turn. */
+    @Serializable
+    @SerialName("setNextResponse")
+    data class SetNextResponse(val enabled: Boolean, val turnNumber: Int) : ClientMessage
 
     /**
      * Set per-step stop overrides for the current game.

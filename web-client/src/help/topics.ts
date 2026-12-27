@@ -1266,13 +1266,15 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   {
     id: 'priority-modes',
     section: 'playing',
-    title: 'Priority modes: Auto, Stops, Full Control',
+    title: 'Priority modes and Next response',
     summary:
-      'Auto passes for you whenever you have nothing worth doing. Stops pauses on opponent spells and abilities, on combat damage, and in a declare attackers step where nothing attacks. Full Control gives you priority at every single step.',
+      'Choose the mode beside Pass. Auto skips windows when you have little to do. Stops also pauses on opposing spells and abilities, combat damage and empty attacks. Full Control gives you every window and lets you order triggers. Fast passes optional responses even when you can act.',
     body: [
-      { kind: 'p', text: 'The button cycles Auto → Stops → Full Control. Auto is right for most games; switch to Full Control when you need a specific window, such as casting an instant in your own upkeep. Full Control also lets you order your own simultaneous triggers. Games start in Auto unless you pick another starting mode in Preferences.' },
+      { kind: 'p', text: 'Games start in Auto unless you change Starting priority mode in Preferences. The in-game button opens a menu for this game only. Switching modes leaves your current prompt open.' },
+      { kind: 'p', text: 'Fast pauses in your main phases when the stack is empty, when you have attacks or blocks to declare, and for decisions. It can pass removal aimed at your creatures or even lethal damage. Mark a step before you pass if you want to respond there. Mark Blockers for a combat trick before damage.' },
+      { kind: 'p', text: 'In Fast, press Next response to pause once when you next get priority over an opposing spell or ability this turn. Armed means the server has accepted it. Press again to cancel. It expires on a turn change or leaving Fast. A prompt already on screen does not spend it.' },
       { kind: 'p', text: 'Auto never passes when you have a decision that matters — it is a convenience, not a rules shortcut. It skips your own upkeep, for example, but stops there when you can pay for an ability that works only in that step, such as forecast.' },
-      { kind: 'p', text: 'In Auto and Stops your own spells and abilities pass straight to your opponent. To respond to one of your own — Overkill on the creature whose Jaws of Defeat trigger is waiting, say — switch that kind on under Hold priority over my own in Preferences, or play that turn in Full Control.' },
+      { kind: 'p', text: 'Auto, Stops and Fast normally pass your own spells and abilities to your opponent. To respond to one of your own — Overkill on the creature whose Jaws of Defeat trigger is waiting, say — switch that kind on under Hold priority over my own in Preferences, or play that turn in Full Control.' },
     ],
     related: ['stops', 'yields', 'preferences', 'own-stack-stops', 'trigger-order'],
   },
@@ -1281,8 +1283,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     section: 'playing',
     title: 'Stops on the phase bar',
     summary:
-      'Hover a step on the phase bar to reveal two dots: a blue “my turn” stop and an amber “opponent turn” stop. Click one and you will always get priority at that step.',
+      'Select a step or choose Edit step stops from the priority menu. Mark your turn, opposing turns or both. With a mouse, hover a step to use its blue and amber dots.',
     body: [
+      { kind: 'p', text: 'Fast pauses every time you get priority in a marked step, even over a spell or an ability you normally yield to. A stop cannot bring back a window that has passed. Wait for Saving… to clear before relying on a change.' },
       { kind: 'p', text: 'Stops are part of your Preferences: they apply to every game you play, and follow you to other devices once you are signed in. Preferences also lists them all in one table, for both turns.' },
     ],
     related: ['priority-modes', 'phase-bar', 'preferences'],
@@ -1313,7 +1316,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     body: [
       { kind: 'h', text: 'Gameplay' },
       { kind: 'ul', items: [
-        'Starting priority mode — Auto, Stops or Full Control. Every game begins in it; the mode button still switches it for the game you are in.',
+        'Starting priority mode — Auto, Stops, Full Control or Fast. Every game begins in it; the mode button still switches it for the game you are in.',
         'Always stop at — your standing stops, for your turn and your opponents’. The phase-bar dots edit the same list.',
         'Hold priority over my own — triggered abilities, activated abilities, spells: get priority back while one of yours waits on the stack, whenever you can respond to it.',
         'Auto-tap mana, Order my triggers automatically, Choices with only one answer (answer instantly, answer for me after a short pause, or ask me every time), and Follow the action for games with three or more players.',
@@ -1417,7 +1420,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     summary:
       'When several of your abilities trigger at once, they go on the stack in the order they triggered. Switch to Full Control for the turn that needs it, or turn off Order my triggers automatically (Preferences → Gameplay), to choose the order yourself — scry before you draw, make the token before the counters go out.',
     body: [
-      { kind: 'p', text: 'Full Control always lets you order them, whatever the preference says — the priority-mode button is the quickest way in, and switching back to Auto or Stops returns to your preference. The first time the game orders your triggers for you where the order could matter, a short notice says so; Always let me order turns the preference off.' },
+      { kind: 'p', text: 'Full Control always lets you order them, whatever the preference says — the priority-mode button is the quickest way in, and switching back to Auto, Stops or Fast returns to your preference. The first time the game orders your triggers for you where the order could matter, a short notice says so; Always let me order turns the preference off.' },
       { kind: 'p', text: 'When you order them, the game stops before your triggers go on the stack and lists them top to bottom in the order they will resolve: the top one resolves first. Drag a row, use its arrows, or press Alt+↑/↓ on it, then Put on the stack. Reset order puts them back in the suggested order.' },
       { kind: 'p', text: 'An ability that checks this turn as it resolves — Infusion’s “if you gained life this turn” — is marked checks as it resolves and starts at the bottom, so it sees the life your other triggers gain first. Automatic ordering does the same.' },
       { kind: 'p', text: 'You are only asked when the order can matter. A single trigger, or several copies of the same ability that choose no targets (two Soul Wardens seeing one creature enter), goes straight on the stack. Abilities that need targets pick them after you set the order, one by one.' },

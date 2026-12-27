@@ -1186,7 +1186,10 @@ export type GameStore = {
   toggleAutoTap: () => void
   cancelGame: () => void
   setFullControl: (enabled: boolean) => void
-  cyclePriorityMode: () => void
+  setPriorityMode: (mode: import('../../types').PriorityModeValue) => void
+  toggleNextResponse: () => void
+  nextResponseArmed: boolean
+  stopsPending: boolean
   toggleStopOverride: (step: Step, isMyTurn: boolean) => void
   setAbilityYield: (cardDefinitionId: string, abilityId: string, kind: YieldKind) => void
   clearAbilityYield: (cardDefinitionId: string, abilityId: string) => void

@@ -102,6 +102,7 @@ class GameWebSocketHandler(
                 is ClientMessage.UpdateAttackerTargets,
                 is ClientMessage.UpdateBlockerAssignments,
                 is ClientMessage.SetFullControl,
+                is ClientMessage.SetNextResponse,
                 is ClientMessage.SetPriorityMode,
                 is ClientMessage.SetStopOverrides,
                 is ClientMessage.SetAbilityYield,

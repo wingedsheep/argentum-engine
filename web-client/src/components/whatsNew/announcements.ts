@@ -30,6 +30,13 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'fast-priority',
+    date: '2026-12-27',
+    kind: 'feature',
+    title: 'Fast priority and Next response',
+    body: 'Choose Fast beside Pass to skip optional responses, even with an instant ready. Set step stops to keep your windows or tap Next response to catch one opposing spell or ability this turn.',
+  },
+  {
     id: 'set-clu',
     date: '2026-12-27',
     kind: 'set',

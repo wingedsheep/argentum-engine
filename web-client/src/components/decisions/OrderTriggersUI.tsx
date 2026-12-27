@@ -241,7 +241,7 @@ export function OrderTriggersUI({ decision }: { decision: OrderTriggersDecision 
           </div>
           {fullControl && autoOrderTriggers ? (
             <p className={styles.stopAskingHint}>
-              You’re in Full Control, so you order your own triggers. Switch back to Auto or Stops to have them ordered for you.
+              You’re in Full Control, so you order your own triggers. Switch back to Auto, Stops or Fast to have them ordered for you.
             </p>
           ) : (
             <label className={styles.stopAsking}>

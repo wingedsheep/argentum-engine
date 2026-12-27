@@ -61,12 +61,16 @@ class AutoPassManager(
         myTurnStops: Set<Step> = emptySet(),
         opponentTurnStops: Set<Step> = emptySet(),
         stopsMode: Boolean = false,
-        ownStackStops: Set<OwnStackStop> = emptySet()
+        ownStackStops: Set<OwnStackStop> = emptySet(),
+        fastMode: Boolean = false
     ): Boolean {
-        val verdict = MeaningfulActionFilter.autoPassVerdict(
+        val actions = legalActions.map { it.asPriorityAction() }
+        val verdict = if (fastMode) {
+            MeaningfulActionFilter.fastPassVerdict(state, playerId, actions, myTurnStops, opponentTurnStops, ownStackStops)
+        } else MeaningfulActionFilter.autoPassVerdict(
             state = state,
             playerId = playerId,
-            legalActions = legalActions.map { it.asPriorityAction() },
+            legalActions = actions,
             myTurnStops = myTurnStops,
             opponentTurnStops = opponentTurnStops,
             stopsMode = stopsMode,
@@ -102,7 +106,8 @@ class AutoPassManager(
         hasMeaningfulActions: Boolean,
         myTurnStops: Set<Step> = emptySet(),
         opponentTurnStops: Set<Step> = emptySet(),
-        stopsMode: Boolean = false
+        stopsMode: Boolean = false,
+        fastMode: Boolean = false
     ): String? {
         // If there's something on the stack, passing will resolve it
         if (state.stack.isNotEmpty()) {
@@ -112,6 +117,19 @@ class AutoPassManager(
         val currentStep = state.step
         // Team-aware (see [MeaningfulActionFilter]): a Two-Headed Giant teammate shares the turn.
         val isMyTurn = state.isActiveTurnFor(playerId)
+
+        if (fastMode) {
+            // Attack/block eligibility and new stack items aren't predictable from the current
+            // action list. Only promise a destination for an immediately following marked step.
+            val next = currentStep.next()
+            val stops = if (isMyTurn) myTurnStops else opponentTurnStops
+            return when {
+                next in stops && next in setOf(Step.BEGIN_COMBAT, Step.DECLARE_ATTACKERS, Step.END, Step.POSTCOMBAT_MAIN) ->
+                    "To ${stepLabel(next)}"
+                isMyTurn && currentStep == Step.POSTCOMBAT_MAIN -> "End Turn"
+                else -> "Pass"
+            }
+        }
 
         // Special combat damage labels when there are attacking creatures
         val hasAttackers = state.getBattlefield().any { entityId ->
