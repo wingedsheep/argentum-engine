@@ -86,6 +86,7 @@ Abu Ja'far
 Abuelo's Awakening
 Abuelo, Ancestral Echo
 Abuna Acolyte
+Abuna's Chant
 Abundance
 Abundant Countryside
 Abundant Growth
@@ -165,6 +166,7 @@ Acolyte of the Inferno
 Acolyte's Reward
 Acorn Catapult
 Acorn Harvest
+Acquire
 Acquired Mutation
 Acquisition Octopus
 Acquisitions Expert
@@ -590,6 +592,7 @@ Alive // Well
 All Good Things...
 All Hallow's Eve
 All Is Dust
+All Suns' Dawn
 All That Glitters
 All Will Be One
 All of History, All at Once
@@ -1118,6 +1121,7 @@ Arcbound Reclaimer
 Arcbound Slasher
 Arcbound Slith
 Arcbound Stinger
+Arcbound Wanderer
 Arcbound Whelp
 Arcbound Worker
 Arch of Orazca
@@ -1268,6 +1272,7 @@ Armament of Nyx
 Armasaur Guide
 Armed // Dangerous
 Armed Assailant
+Armed Response
 Armed and Armored	timing: ForEach>AddCardTypeEffect
 Armed with Proof
 Armguard Familiar
@@ -1347,6 +1352,7 @@ Artificer's Assistant
 Artificer's Dragon
 Artificer's Epiphany
 Artificer's Hex
+Artificer's Intuition
 Artificial Anomaly
 Artificial Evolution	intent: ChangeCreatureTypeTextEffect; polarity: ChangeCreatureTypeTextEffect
 Artifist Acumen
@@ -1585,11 +1591,13 @@ Auriok Champion
 Auriok Edgewright
 Auriok Glaivemaster
 Auriok Replica
+Auriok Salvagers
 Auriok Siege Sled
 Auriok Steelshaper
 Auriok Sunchaser
 Auriok Survivors
 Auriok Transfixer
+Auriok Windwalker
 Aurochs
 Aurochs Herd
 Auron's Inspiration
@@ -1636,6 +1644,7 @@ Avalanche Tusker
 Avalanche of Sector 7
 Avarax
 Avarice Amulet
+Avarice Totem
 Avaricious Dragon
 Avatar Aang
 Avatar Destiny
@@ -2077,9 +2086,11 @@ Bat Whisperer
 Bat'leth
 Bathe in Dragonfire
 Bathe in Light
+Baton of Courage
 Baton of Morale
 Batroc the Leaper
 Battalion Foot Soldier
+Battered Golem
 Batterhorn
 Battering Craghorn
 Battering Krasis
@@ -2157,9 +2168,11 @@ Be'lakor, the Dark Master
 Beacon Behemoth
 Beacon Bolt
 Beacon Hawk
+Beacon of Creation
 Beacon of Destiny
 Beacon of Destruction
 Beacon of Immortality
+Beacon of Tomorrows
 Beacon of Unrest
 Beaming Defiance
 Beamsaw Prospector
@@ -2632,7 +2645,7 @@ Blink
 Blink Dog
 Blink of an Eye
 Blinking Spirit
-Blinkmoth Infusion	intent: ForEach>TapUntapEffect
+Blinkmoth Infusion
 Blinkmoth Nexus
 Blinkmoth Urn
 Blinkmoth Well
@@ -3329,7 +3342,12 @@ Bring Low
 Bring the Ending
 Bring to Light
 Bring to Trial
+Bringer of the Black Dawn
+Bringer of the Blue Dawn
+Bringer of the Green Dawn
 Bringer of the Last Gift
+Bringer of the Red Dawn
+Bringer of the White Dawn
 Brink of Disaster
 Brink of Madness
 Brion Stoutarm
@@ -4365,6 +4383,7 @@ Chilling Grasp
 Chilling Shade
 Chilling Trap
 Chime of Night
+Chimeric Coils
 Chimeric Egg
 Chimeric Idol
 Chimeric Mass
@@ -4589,6 +4608,7 @@ Clear a Path
 Clear the Land
 Clear the Mind
 Clear the Stage
+Clearwater Goblet
 Clearwater Pathway
 Cleaver Riot
 Cleaver Skaab
@@ -4983,6 +5003,7 @@ Congregation Gryff
 Congregation at Dawn
 Conifer Strider
 Conjured Currency
+Conjurer's Bauble
 Conjurer's Closet
 Conjurer's Mantle
 Connecting the Dots
@@ -6574,6 +6595,7 @@ Devotee of Strength
 Devour Flesh
 Devour Intellect
 Devour in Flames
+Devour in Shadow
 Devourer of Destiny
 Devourer of Memory
 Devouring Deep
@@ -6789,6 +6811,7 @@ Dispossess
 Disrupt
 Disrupt Decorum
 Disrupting Scepter
+Disruption Aura
 Disruption Protocol
 Disruptive Pitmage
 Disruptive Stormbrood
@@ -8081,6 +8104,7 @@ Endless Ranks of HYDRA
 Endless Ranks of the Dead
 Endless Sands
 Endless Scream
+Endless Whispers
 Endless Wurm
 Endoskeleton
 Endrek Sahr, Master Breeder
@@ -8105,6 +8129,7 @@ Energize
 Energizer
 Energy Arc
 Energy Bolt
+Energy Chamber
 Energy Field
 Energy Flux
 Energy Refractor
@@ -8158,6 +8183,7 @@ Ensnare
 Ensnared by the Mara
 Ensnaring Bridge
 Ensoul Artifact
+Ensouled Scimitar
 Ent's Fury
 Ent-Draught Basin
 Entangler	polarity: Aura>CanBlockAnyNumber
@@ -8195,6 +8221,7 @@ Environmental Scientist
 Envoy of Okinec Ahau
 Envoy of the Ancestors
 Eon Frolicker
+Eon Hub
 Ephara's Dispersal
 Ephara's Enlightenment
 Ephara's Radiance
@@ -8634,6 +8661,7 @@ Eyes Everywhere
 Eyes in the Skies
 Eyes of Gitaxias
 Eyes of the Beholder
+Eyes of the Watcher
 Eyes of the Wisent
 Eyetwitch
 Ezekiel Sims, Spider-Totem
@@ -9052,6 +9080,7 @@ Ferocity of the Wilds
 Feroz's Ban
 Feroz, Ulgrotha's Warden
 Ferrafor, Young Yew	polarity: CreateTokenEffect
+Ferropede
 Ferrous Lake
 Ferrovore
 Fertile Ground
@@ -9458,6 +9487,7 @@ Flesh to Dust
 Flesh-Eater Imp
 Fleshbag Marauder
 Fleshformer
+Fleshgrafter
 Fleshless Gladiator
 Fleshmad Steed
 Fleshpulper Giant
@@ -9592,6 +9622,7 @@ Foggy Swamp Visions
 Fogwalker
 Fogwell's Gym
 Foil
+Fold into Aether
 Folio of Fancies
 Folk Hero
 Folk Medicine
@@ -10263,6 +10294,7 @@ Gempalm Polluter
 Gempalm Sorcerer
 Gempalm Strider
 Gemrazer
+Gemstone Array
 Gemstone Caverns
 Gemstone Mine
 Genasi Enforcers
@@ -10838,6 +10870,7 @@ Goblin Boarders
 Goblin Bomb
 Goblin Bombardment
 Goblin Boom Keg
+Goblin Brawler
 Goblin Brigand
 Goblin Bully
 Goblin Burrows
@@ -11180,6 +11213,7 @@ Granite Grip
 Granite Shard
 Granite Witness
 Granitic Titan
+Granulate
 Grapeshot
 Grapeshot Catapult
 Grapple with Death
@@ -11410,6 +11444,7 @@ Grimoire Thief
 Grimoire of the Dead
 Grind // Dust
 Grindclock
+Grinding Station
 Grindstone
 Grinning Demon
 Grinning Ignus
@@ -11980,6 +12015,7 @@ Healer of the Glade
 Healer of the Pride
 Healer's Flock
 Healer's Hawk
+Healer's Headdress
 Healing Grace
 Healing Hands
 Healing Leaves
@@ -12095,6 +12131,7 @@ Heliod, God of the Sun
 Heliod, Sun-Crowned
 Heliod, the Radiant Dawn
 Helionaut
+Heliophial
 Helitrooper
 Helium Squirter
 Helix Pinnacle
@@ -12131,6 +12168,7 @@ Hellspur Brute
 Hellspur Posse Boss
 Helm of Awakening
 Helm of Chatzuk
+Helm of Kaldra
 Helm of Obedience
 Helm of Possession
 Helm of the Ghastlord	polarity: Aura>ConditionalStaticAbility
@@ -12521,6 +12559,7 @@ Horn of the Mark
 Hornbash Mentor
 Horncaller's Chant
 Horned Cheetah
+Horned Helm
 Horned Kavu
 Horned Loch-Whale
 Horned Sliver
@@ -13164,6 +13203,7 @@ Infuriate
 Infuse
 Infuse with Vitality	timing: GrantKeywordEffect
 Infuse with the Elements
+Infused Arrows
 Inga Rune-Eyes
 Inga and Esika
 Ingenious Artillerist
@@ -14663,8 +14703,10 @@ Krang, Utrom Warlord
 Kranioceros
 Krark's Thumb
 Krark, the Thumbless
+Krark-Clan Engineers
 Krark-Clan Grunt
 Krark-Clan Ironworks
+Krark-Clan Ogre
 Krark-Clan Shaman
 Krark-Clan Stoker
 Krasis Incubation
@@ -14873,6 +14915,7 @@ Lantern Flare
 Lantern Kami
 Lantern Scout
 Lantern Spirit
+Lantern of Insight
 Lantern of Revealing
 Lantern of the Lost
 Lantern-Lit Graveyard
@@ -15090,6 +15133,7 @@ Leonin Scimitar
 Leonin Shikari
 Leonin Skyhunter
 Leonin Snarecaster
+Leonin Squire
 Leonin Sun Standard
 Leonin Surveyor
 Leonin Vanguard
@@ -15686,6 +15730,7 @@ Luminous Rebuke
 Luminous Wake
 Lumithread Field
 Lumra, Bellow of the Woods
+Lunar Avenger
 Lunar Convocation
 Lunar Force
 Lunar Frenzy
@@ -15875,6 +15920,7 @@ Magnetic Flux
 Magnetic Mine
 Magnetic Mountain	intent: GatedEffect
 Magnetic Snuffler
+Magnetic Theft
 Magnetic Web
 Magnificent End
 Magnify
@@ -16469,6 +16515,7 @@ Mental Note
 Mental Vapors
 Mentor of the Meek
 Mentor's Guidance
+Mephidross Vampire
 Mephitic Draught
 Mephitic Ooze
 Mephitic Vapors
@@ -17260,6 +17307,7 @@ Moria Scavenger
 Morinfen
 Moriok Reaver
 Moriok Replica
+Moriok Rigger
 Moriok Scavenger
 Moritte of the Frost
 Morkrut Banshee
@@ -17474,6 +17522,7 @@ Mycologist
 Mycoloth
 Myconid Spore Tender
 Mycosynth Fiend
+Mycosynth Golem
 Mycosynth Lattice
 Mycosynth Wellspring
 Myojin of Blooming Dawn
@@ -17500,9 +17549,11 @@ Myr Mindservant
 Myr Moonvessel
 Myr Propagator
 Myr Prototype
+Myr Quadropod
 Myr Reservoir
 Myr Retriever
 Myr Scrapling
+Myr Servitor
 Myr Sire
 Myr Superion
 Myr Turbine
@@ -17872,6 +17923,7 @@ Neurok Invisimancer
 Neurok Prodigy
 Neurok Replica
 Neurok Spy
+Neurok Stealthsuit
 Neurok Transmuter
 Neutralize
 Neutralize the Guards
@@ -18009,6 +18061,7 @@ Nils, Discipline Enforcer
 Nim Abomination
 Nim Deathmantle
 Nim Devourer
+Nim Grotesque
 Nim Lasher
 Nim Replica
 Nim Shambler
@@ -18600,6 +18653,7 @@ Opal Lake Gatekeepers
 Opal Palace
 Opal Titan
 Opalescence
+Opaline Bracers
 Opaline Sliver
 Opaline Unicorn
 Open Communications
@@ -18800,6 +18854,7 @@ Otrimi, the Ever-Playful
 Otter-Penguin
 Otterball Antics
 Oubliette	polarity: PhaseOutUntilLeavesEffect
+Ouphe Vandals
 Ouroboroid
 Oust
 Out Cold
@@ -19006,6 +19061,7 @@ Papercraft Decoy
 Paperfin Rascal
 Paradigm Shift
 Paradise Druid
+Paradise Mantle
 Paradise Plume
 Paradox Engine
 Paradox Gardens
@@ -19675,6 +19731,7 @@ Plunder the Trollshaws
 Plundering Barbarian
 Plundering Pirate
 Plundering Predator
+Plunge into Darkness
 Plunge into Winter
 Poet's Quill
 Poetic Ingenuity
@@ -19753,6 +19810,7 @@ Possessed Barbarian
 Possessed Centaur
 Possessed Goat	intent: AddCreatureTypeEffect
 Possessed Nomad
+Possessed Portal
 Possessed Skaab
 Possession Engine
 Possibility Storm
@@ -20565,6 +20623,7 @@ Rain of Filth
 Rain of Gore
 Rain of Revelation
 Rain of Riches
+Rain of Rust
 Rain of Salt
 Rain of Tears
 Rain of Thorns
@@ -20870,6 +20929,7 @@ Razorfin Hunter
 Razorfoot Griffin
 Razorgrass Ambush
 Razorgrass Invoker
+Razorgrass Screen
 Razorjaw Oni
 Razorkin Hordecaller
 Razorkin Needlehead
@@ -21361,6 +21421,7 @@ Resurrected Cultist
 Resurrection
 Resurrection Orb
 Resuscitate	timing: GrantActivatedAbilityToGroupEffect
+Retaliate
 Retaliation
 Retaliator Griffin
 Retched Wretch
@@ -21435,6 +21496,7 @@ Reverent Howl
 Reverent Hunter
 Reverent Mantra
 Reverent Silence
+Reversal of Fortune
 Reverse Damage
 Reverse Engineer
 Reverse Polarity
@@ -21682,6 +21744,7 @@ Rite of Consumption
 Rite of Flame
 Rite of Harmony
 Rite of Oblivion
+Rite of Passage
 Rite of Renewal
 Rite of Replication
 Rite of Ruin
@@ -21764,6 +21827,7 @@ Roaming Ghostlight
 Roaming Throne
 Roar of Challenge
 Roar of Endless Song
+Roar of Reclamation
 Roar of Resistance
 Roar of the Crowd
 Roar of the Kha
@@ -22012,6 +22076,7 @@ Ruby Collector
 Ruby Leech
 Ruby Medallion
 Ruby, Daring Tracker
+Rude Awakening
 Rufus Shinra
 Rug of Smothering
 Rugged Highlands
@@ -22316,6 +22381,7 @@ Salvage Titan
 Salvaged Manaworker
 Salvager of Ruin
 Salvager of Secrets
+Salvaging Station
 Salvation Colossus
 Salvation Engine
 Salvation Swan
@@ -22580,6 +22646,7 @@ Sawblade Slinger
 Sawhorn Nemesis
 Sawtooth Loon
 Sawtooth Ogre
+Sawtooth Thresher
 Sawtusk Demolisher
 Say Its Name
 Sazacap's Brew
@@ -23418,6 +23485,7 @@ Shatter the Source
 Shattered Acolyte
 Shattered Angel
 Shattered Crypt
+Shattered Dreams
 Shattered Landscape
 Shattered Perception
 Shattered Sanctum
@@ -24076,6 +24144,7 @@ Skull Storm
 Skull of Orm
 Skull of Ramos
 Skullbriar, the Walking Grave
+Skullcage
 Skullcap Snail
 Skullclamp
 Skullcrack
@@ -24148,6 +24217,7 @@ Skymarch Bloodletter
 Skymarcher Aspirant
 Skymark Roc
 Skyraker Giant
+Skyreach Manta
 Skyreaping
 Skyrider Elf
 Skyrider Patrol
@@ -24456,6 +24526,7 @@ Solar Blast
 Solar Blaze
 Solar Tide
 Solar Transformer
+Solarion
 Solarium Sentry
 Sold Out
 Soldevi Adnate
@@ -24729,6 +24800,7 @@ Sparkshaper Visionary
 Sparksmith
 Sparkspitter
 Sparktongue Dragon
+Sparring Collar
 Sparring Construct
 Sparring Dummy
 Sparring Golem
@@ -24798,6 +24870,7 @@ Spectral Sailor
 Spectral Searchlight
 Spectral Shepherd
 Spectral Shield
+Spectral Shift
 Spectral Sliver
 Spectral Snatcher
 Spectral Steel
@@ -24955,6 +25028,7 @@ Spin into Myth
 Spinal Centipede
 Spinal Embrace
 Spinal Graft
+Spinal Parasite
 Spinal Villain
 Spincrusher
 Spindrift Drake
@@ -25328,6 +25402,7 @@ Starving Revenant
 Starwinder
 Stasis
 Stasis Cell
+Stasis Cocoon
 Stasis Field
 Stasis Snare
 Statecraft
@@ -25893,10 +25968,12 @@ Summon: Valefor
 Summon: Yojimbo
 Summoned Dromedary
 Summoner's Bane
+Summoner's Egg
 Summoner's Grimoire
 Summoner's Pact
 Summoner's Sending	polarity: AddCountersEffect; polarity: CreateTokenEffect
 Summoning Materia
+Summoning Station
 Summoning Trap
 Summons of Saruman
 Sun Ce, Young Conquerer
@@ -25930,6 +26007,7 @@ Sunblast Angel
 Sunbond
 Sunbringer's Touch
 Suncleanser	intent: ModalEffect; polarity: GrantKeywordEffect
+Suncrusher
 Sunder
 Sunder Shaman
 Sunder from Within
@@ -26004,6 +26082,7 @@ Sunstone
 Sunstreak Phoenix
 Sunstrike Legionnaire
 Suntail Hawk
+Suntouched Myr
 Sunweb
 Super Intelligence	polarity: Aura>DrawCardsEffect
 Super Mutant Scavenger
@@ -26277,6 +26356,7 @@ Syndicate Liquidators
 Syndicate Messenger
 Syndicate Trafficker
 Synod Artificer
+Synod Centurion
 Synod Sanctum
 Synth Eradicator
 Synth Infiltrator
@@ -26457,6 +26537,7 @@ Tandem Tactics
 Tandem Takedown
 Tangle
 Tangle Angler
+Tangle Asp
 Tangle Golem
 Tangle Hulk
 Tangle Kelp
@@ -26629,6 +26710,7 @@ Tel-Jilad Defiance
 Tel-Jilad Exile
 Tel-Jilad Fallen
 Tel-Jilad Justice
+Tel-Jilad Lifebreather
 Tel-Jilad Outrider
 Tel-Jilad Stylus
 Tel-Jilad Wolf
@@ -29106,6 +29188,7 @@ Vedalken Mesmerist
 Vedalken Orrery
 Vedalken Outlander
 Vedalken Plotter
+Vedalken Shackles
 Vega, the Watcher
 Veil of Assimilation
 Veil of Birds
@@ -29321,6 +29404,7 @@ Vibrant Outburst
 Vibrating Sphere
 Vic Fontaine, One Night Only
 Vicious Battlerager
+Vicious Betrayal
 Vicious Clown
 Vicious Conquistador
 Vicious Hunger
@@ -29435,6 +29519,7 @@ Viridian Emissary
 Viridian Harvest
 Viridian Joiner
 Viridian Longbow
+Viridian Lorebearers
 Viridian Revel
 Viridian Scout
 Viridian Shaman
