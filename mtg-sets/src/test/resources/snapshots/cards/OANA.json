@@ -89,6 +89,48 @@
     ]
 }
 
+// Feral Roar
+{
+    "name": "Feral Roar",
+    "manaCost": "{1}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target creature gets +4/+4 until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "ModifyStats",
+            "powerModifier": {
+                "type": "Fixed",
+                "amount": 4
+            },
+            "toughnessModifier": {
+                "type": "Fixed",
+                "amount": 4
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "46",
+        "artist": "Jonathan Kuo",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/e/ae085c66-9235-4636-a86f-fca7e6ed7c62.jpg?1783934405"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Shrine Keeper
 {
     "name": "Shrine Keeper",
