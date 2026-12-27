@@ -1406,6 +1406,11 @@ object AiReadingAudit {
         // "Flip a coin until you lose a flip" (Crazed Firecat) only counts the wins; the effect that
         // spends the count is a leaf of its own, read beside it.
         if (leaf is com.wingedsheep.sdk.scripting.effects.FlipCoinsUntilLossEffect) return true
+        // A die total stored for a subsequent effect only computes a number. The
+        // consuming effect (including conditional life loss) is audited separately.
+        if (leaf is com.wingedsheep.sdk.scripting.effects.RollDiceEffect &&
+            !leaf.planar && leaf.storeTotalAs != null && leaf.player == EffectTarget.Controller
+        ) return true
         // "Shuffle your library" on its own (Madblind Mountain, the Shadowmoor "-blind" lands) only
         // randomizes the controller's own draws — no target, nothing to answer, nothing to hold.
         // Inside a pipeline it is plumbing, and the gather and move around it still name the pipeline.

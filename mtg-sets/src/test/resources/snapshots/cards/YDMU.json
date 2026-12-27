@@ -1,3 +1,42 @@
+// Marwyn's Kindred
+{
+    "name": "Marwyn's Kindred",
+    "manaCost": "{X}{2}{G}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Conjure a card named Marwyn, the Nurturer and X cards named Llanowar Elves onto the battlefield.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "Conjure",
+                    "cardName": "Marwyn, the Nurturer",
+                    "destination": "Battlefield"
+                },
+                {
+                    "type": "RepeatDynamicTimes",
+                    "amount": "XValue",
+                    "body": {
+                        "type": "Conjure",
+                        "cardName": "Llanowar Elves",
+                        "destination": "Battlefield"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "16",
+        "rarity": "MYTHIC",
+        "artist": "Alessandra Pisano",
+        "flavorText": "\"We are one family, connected by the sacred roots of Llanowar.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/e/8ef95e7a-9f07-41f8-908b-2df93e03d391.jpg?1793866125"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Oracle of the Alpha
 {
     "name": "Oracle of the Alpha",

@@ -12,6 +12,9 @@ import com.wingedsheep.mtg.sets.definitions.clu.cards.CommanderMustard
 import com.wingedsheep.mtg.sets.definitions.clu.cards.IncriminatingImpetus
 import com.wingedsheep.mtg.sets.definitions.clu.cards.PortalManipulator
 import com.wingedsheep.mtg.sets.definitions.tmc.cards.DonatellosScienceLesson
+import com.wingedsheep.mtg.sets.definitions.unf.cards.MonoxaMidwayManager
+import com.wingedsheep.mtg.sets.definitions.unf.cards.DissatisfiedCustomer
+import com.wingedsheep.ai.audit.AiReadingAudit
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
@@ -47,6 +50,20 @@ class GrantedCombatReadingAiTest : FunSpec({
         val script = DonatellosScienceLesson.script
         TargetPolarityAnalyzer.forRequirements(script.spellEffect!!, script.targetRequirements) shouldBe
             listOf(TargetPolarity.HARMFUL, TargetPolarity.BENEFICIAL)
+    }
+
+    test("rolling for a creature's own combat keywords can improve combat") {
+        val card = MonoxaMidwayManager
+        val roll = card.script.activatedAbilities.single().effect
+        CardIntentAnalyzer.analyzeEffect(roll, source = card).tags shouldContain IntentTag.COMBAT_ENHANCEMENT
+        AiReadingAudit.audit(card) shouldBe emptyList()
+    }
+
+    test("rolling for an entry life loss does not count as damage to the opponent") {
+        val card = DissatisfiedCustomer
+        val trigger = card.script.triggeredAbilities.single()
+        CardIntentAnalyzer.analyzeEffect(trigger.effect, source = card).tags.contains(IntentTag.DAMAGE_TO_PLAYERS) shouldBe false
+        AiReadingAudit.audit(card) shouldBe emptyList()
     }
 
     test("suspecting the enchanted creature affects blocking") {

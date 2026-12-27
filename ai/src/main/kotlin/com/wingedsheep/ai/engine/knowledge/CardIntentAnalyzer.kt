@@ -2541,6 +2541,18 @@ object CardIntentAnalyzer {
         requirements: List<TargetRequirement>,
     ): Set<IntentTag> = buildSet {
         addAll(markerCounterTags(source, leaves, requirements))
+        // A roll can enable the source's own "whenever you roll" combat abilities.
+        // Read the actual grants, without treating every roll as a combat trick.
+        if (source != null && leaves.any { it is com.wingedsheep.sdk.scripting.effects.RollDiceEffect &&
+                !it.planar && it.player == EffectTarget.Controller }) {
+            for (ability in source.script.triggeredAbilities) {
+                val trigger = ability.trigger as? EventPattern.DieRolledEvent ?: continue
+                if (trigger.player != Player.You) continue
+                for (grant in readingLeaves(ability.effect).filterIsInstance<GrantKeywordEffect>()) {
+                    if (grant.target == EffectTarget.Self) addAll(keywordTags(grant.keyword))
+                }
+            }
+        }
         for (effect in leaves.filterIsInstance<AmplifyDamageThisTurnEffect>()) {
             // Doubling a chosen source can amplify one of ours without amplifying theirs.
             val target = effect.onlyFromSource ?: continue

@@ -567,6 +567,9 @@ value class CounterType(val name: String) {
          */
         val ENERGY = CounterType("ENERGY")
 
+        /** Ticket counters are kept on a player and can be proliferated (CR 122.1). */
+        val TICKET = CounterType("TICKET")
+
         /** Player counters whose inherent precombat-main trigger processes radiation. */
         val RAD = CounterType("RAD")
 
@@ -1308,6 +1311,7 @@ value class CounterType(val name: String) {
             FILM,
             SKEWER,
             ENERGY,
+            TICKET,
             RAD,
             EXPERIENCE,
             ICE,

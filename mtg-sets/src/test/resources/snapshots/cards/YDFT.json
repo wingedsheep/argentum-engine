@@ -1,3 +1,104 @@
+// Motivated Muralist
+{
+    "name": "Motivated Muralist",
+    "manaCost": "{1}{R}",
+    "typeLine": "Creature — Dwarf Bard",
+    "oracleText": "Improvise\nWhen this creature enters, conjure a card named Inspiring Statuary into your hand.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "IMPROVISE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Motivated Muralist:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Conjure",
+                    "cardName": "Inspiring Statuary",
+                    "destination": "Hand"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "15",
+        "rarity": "UNCOMMON",
+        "artist": "Alexandre Honoré",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/f/1f536096-7cf0-4407-a554-940e5322dc27.jpg?1783907497"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Trackhand Trainer
+{
+    "name": "Trackhand Trainer",
+    "manaCost": "{U}",
+    "typeLine": "Creature — Merfolk",
+    "oracleText": "{3}{U}{U}: Draw a card.\nExhaust — {U}: Conjure a card named Training Grounds onto the battlefield.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Trackhand Trainer:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{3}{U}{U}"
+                    }
+                },
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            },
+            {
+                "id": "Trackhand Trainer:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{U}"
+                    }
+                },
+                "effect": {
+                    "type": "Conjure",
+                    "cardName": "Training Grounds",
+                    "destination": "Battlefield"
+                },
+                "restrictions": [
+                    "Once"
+                ],
+                "isExhaust": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "6",
+        "rarity": "RARE",
+        "artist": "Maxime Minard",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/8/28a718f3-fb8d-433a-95ab-a35a11ee41a0.jpg?1783907504"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Tsagan, Raider Warlord
 {
     "name": "Tsagan, Raider Warlord",

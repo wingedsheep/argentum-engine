@@ -77,6 +77,51 @@
     ]
 }
 
+// Hidetsugu's Poison Rite
+{
+    "name": "Hidetsugu's Poison Rite",
+    "manaCost": "{3}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target player with exactly seven poison counters loses the game.",
+    "script": {
+        "spellEffect": {
+            "type": "LoseGame",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0",
+                "restriction": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "PlayerCounterCount",
+                        "counterType": "POISON",
+                        "player": "Candidate"
+                    },
+                    "operator": "EQ",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 7
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "20230218",
+        "rarity": "RARE",
+        "artist": "",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/3/03ece5ca-bf16-4738-a9cf-89c43f8d4262.jpg?1783917764"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Joven and Chandler
 {
     "name": "Joven and Chandler",
@@ -242,6 +287,57 @@
     ]
 }
 
+// Mox Poison
+{
+    "name": "Mox Poison",
+    "manaCost": "{0}",
+    "typeLine": "Artifact",
+    "oracleText": "{T}: Add one mana of any color. You get two poison counters.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Mox Poison:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        "AddManaOfChoice",
+                        {
+                            "type": "AddCounters",
+                            "counterType": "POISON",
+                            "count": 2,
+                            "target": "Controller"
+                        }
+                    ]
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "20230251",
+        "rarity": "RARE",
+        "artist": "",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/2/22c26e44-e129-4c4d-b552-3cc8774ce1a4.jpg?1783917757",
+        "rulings": [
+            {
+                "date": "2024-11-08",
+                "text": "Playtest cards aren’t legal for play in any tournament format other than Mystery Booster Limited formats. On the other hand, we expect they will spice up a wide variety of non-tournament games (as long as everyone’s on the same page about using them!)."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "For many playtest cards, you’ll need to make a generous assumption that basic game rules would be updated to allow them to work. The Mystery Booster 2 Playtest Card Notes section (reproduced here in individual Gatherer rulings) provides guidance for fitting these cards into the existing rules structure."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "Playtest cards use a modified version of game symbols, such as {T} and {W}. These modified symbols should be treated as the standard symbols during play."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
 // Phyrexian Ornithopter
 {
     "name": "Phyrexian Ornithopter",
@@ -305,6 +401,50 @@
         "artist": "",
         "flavorText": "GV 7/18 Why isn't anybody on Tarkir talking about wurmstorms??\nMR 7/22 We don't talk about the wurmstorms.",
         "imageUri": "https://cards.scryfall.io/normal/front/5/7/57332bc4-cc0a-467a-afb1-1b24445c9552.jpg?1783906102"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// The Dilu Horse
+{
+    "name": "The Dilu Horse",
+    "manaCost": "{2}{G}",
+    "typeLine": "Legendary Creature — Horse",
+    "oracleText": "Horsemanship (This creature can't be blocked except by creatures with horsemanship.)\nCommanders you control have horsemanship.\nPartner (You can have two commanders if both have partner.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "HORSEMANSHIP",
+        "PARTNER"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "HORSEMANSHIP",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsPermanent"
+                        ],
+                        "statePredicates": [
+                            "IsCommander"
+                        ],
+                        "controllerPredicate": "ControlledByYou"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "20230739",
+        "rarity": "RARE",
+        "artist": "",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/1/f1caaf2d-b0f1-4733-8dc5-2540af3a809e.jpg?1783915756"
     },
     "colorIdentityOverride": [
         "GREEN"

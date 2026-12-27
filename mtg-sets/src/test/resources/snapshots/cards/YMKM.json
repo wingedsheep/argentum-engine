@@ -118,6 +118,111 @@
     ]
 }
 
+// Emporium Thopterist
+{
+    "name": "Emporium Thopterist",
+    "manaCost": "{1}{U}",
+    "typeLine": "Creature — Vedalken Artificer",
+    "oracleText": "Thopters you control get +2/+0.\nAt the beginning of your upkeep, conjure a card named Ornithopter into your hand.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Emporium Thopterist:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Conjure",
+                    "cardName": "Ornithopter",
+                    "destination": "Hand"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 2,
+                "toughnessBonus": 0,
+                "filter": {
+                    "baseFilter": "permanent Thopter ctrl:you"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "5",
+        "rarity": "UNCOMMON",
+        "artist": "Ryan Alexander Lee",
+        "flavorText": "\"All my machines come with a lifetime warranty! With exceptions, of course, for intentional crash, user error, and ghosts.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/f/2f1cde8b-e73e-4cca-973c-93f3936e70e0.jpg?1793873627"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Izzet Polarizer
+{
+    "name": "Izzet Polarizer",
+    "manaCost": "{U}{R}",
+    "typeLine": "Creature — Lizard Wizard",
+    "oracleText": "When this creature dies, conjure a card named Ionize or a card named Electrolyze into your hand. (Your choice is not revealed to other players.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Izzet Polarizer:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "ChooseAction",
+                    "choices": [
+                        {
+                            "label": "Ionize",
+                            "effect": {
+                                "type": "Conjure",
+                                "cardName": "Ionize",
+                                "destination": "Hand"
+                            }
+                        },
+                        {
+                            "label": "Electrolyze",
+                            "effect": {
+                                "type": "Conjure",
+                                "cardName": "Electrolyze",
+                                "destination": "Hand"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "24",
+        "rarity": "RARE",
+        "artist": "Michele Giorgi",
+        "flavorText": "\"The experiment went off without a hitch—only one casualty!\"\n—Zibens, Izzet record-keeper",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/1/310ff920-31a7-4534-a356-18ff1495de88.jpg?1793873790"
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "BLUE"
+    ]
+}
+
 // Perforator Crocodile
 {
     "name": "Perforator Crocodile",
@@ -169,5 +274,66 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Spotlight Falcon
+{
+    "name": "Spotlight Falcon",
+    "manaCost": "{2}{W}{W}",
+    "typeLine": "Artifact Creature — Bird",
+    "oracleText": "As an additional cost to cast this spell, you may collect evidence 5.\nFlying\nWhen this creature enters, if evidence was collected, conjure a card named Spotlight Falcon into your hand.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "additionalCost": {
+                "type": "AdditionalAtom",
+                "atom": {
+                    "type": "AtomCollectEvidence",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 5
+                    }
+                }
+            },
+            "declaredSlot": "EVIDENCE_COLLECTED"
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Spotlight Falcon:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Conjure",
+                    "cardName": "Spotlight Falcon",
+                    "destination": "Hand"
+                },
+                "interveningIf": {
+                    "type": "CastChoiceMade",
+                    "slot": "EVIDENCE_COLLECTED"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "3",
+        "rarity": "RARE",
+        "artist": "Julia Metzger",
+        "flavorText": "\"It's the newest model—10 percent lighter and 20 percent more expensive!\"\n—Kylox",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/3/0331d326-36b3-47fd-b6bd-c87a241f1995.jpg?1793873617"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }

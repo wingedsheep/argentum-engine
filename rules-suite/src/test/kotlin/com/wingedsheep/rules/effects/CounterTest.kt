@@ -181,6 +181,14 @@ class CounterTest : RulesTest({
             choose(bear)
             listOf(bear.counters(plusOne), bear.counters(charge), bare.counters(plusOne)) shouldBe listOf(2, 3, 0)
         }
+        rule("701.34a", "tickets are player counters and proliferate alongside energy") {
+            you.does(Effects.AddCounters(CounterType.TICKET, 1, EffectTarget.Controller) then Effects.GetEnergy(2))
+            you.does(Effects.Proliferate())
+            choose(you)
+            you.counters(CounterType.TICKET) shouldBe 2
+            you.counters(CounterType.ENERGY) shouldBe 3
+            opponent.counters(CounterType.TICKET) shouldBe 0
+        }
         rule("122.1", "a player who can't get counters gets none") {
             you.does(opponent) { Effects.LockPlayerCounters(it) }
             opponent.does(Effects.GetEnergy(2))
