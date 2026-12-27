@@ -210,6 +210,7 @@ import com.wingedsheep.sdk.scripting.effects.GrantHexproofFromChosenColorEffect
 import com.wingedsheep.sdk.scripting.effects.GrantKeywordEffect
 import com.wingedsheep.sdk.scripting.effects.LockPlayerCountersEffect
 import com.wingedsheep.sdk.scripting.effects.GrantProtectionFromChosenColorEffect
+import com.wingedsheep.sdk.scripting.effects.GrantProtectionFromColorlessOrChosenColorEffect
 import com.wingedsheep.sdk.scripting.effects.HijackNextTurnEffect
 import com.wingedsheep.sdk.scripting.effects.GrantStaticAbilityEffect
 import com.wingedsheep.sdk.scripting.effects.GrantFlashbackEffect
@@ -712,7 +713,11 @@ object TargetPolarityAnalyzer {
                     // grows the creature we took is ours to attack with, part of the theft.
                     is AddCountersEffect ->
                         if (part.target in stolen && counterPolarity(part.counterType) == TargetPolarity.BENEFICIAL) gifts += part
-                        else stolen.clear()
+                        // A marker for a later theft still leaves this creature under our control
+                        // for any following haste grant. Keep the marker's own harmful reading.
+                        else if (part.target !in stolen || markerCounterPolarity(source, part.counterType, definitions) != TargetPolarity.HARMFUL) {
+                            stolen.clear()
+                        }
                     // "You may attach an Equipment you control to that creature" (Unexpected Request):
                     // the Equipment rides the stolen creature into the attack, part of the theft.
                     // "If that artifact is an Equipment, attach it to this creature" (Thieving
@@ -3213,6 +3218,12 @@ object TargetPolarityAnalyzer {
                 is CardSource.ChosenTargets ->
                     requirements.indices.toList().takeIf { it.isNotEmpty() && it.all(::inGraveyard) }
                 is CardSource.Entity -> slotOf(source.entity, requirements)?.takeIf(::inGraveyard)?.let(::listOf)
+                // A sweep may explicitly select the target alongside all of its namesakes.
+                is CardSource.FromZone -> if (source.zone == Zone.GRAVEYARD && source.player == Player.You) {
+                    namedMembers(source.filter, requirements)
+                        .filter { inGraveyard(it) && ownGraveyardOnly(objectFilter(requirements[it])) }
+                        .takeIf { it.isNotEmpty() }
+                } else null
                 else -> null
             } ?: continue
             val collections = hashSetOf(gather.storeAs)
@@ -3682,6 +3693,7 @@ object TargetPolarityAnalyzer {
             // creatures" (Firefright Mage, Tatsunari): the same evasion, its blockers named by a filter.
             is GrantCantBeBlockedExceptByEffect -> leaf.target to TargetPolarity.BENEFICIAL
             is GrantProtectionFromChosenColorEffect -> leaf.target to TargetPolarity.BENEFICIAL
+            is GrantProtectionFromColorlessOrChosenColorEffect -> leaf.target to TargetPolarity.BENEFICIAL
             is GrantHexproofFromChosenColorEffect -> leaf.target to TargetPolarity.BENEFICIAL
             // A marker counter with no rule of its own (fate) means what the card that places it
             // does to what bears one — see [markerCounterPolarity].
@@ -4125,7 +4137,8 @@ object TargetPolarityAnalyzer {
         }.filter { it != TargetPolarity.UNKNOWN }.toSet()
         return when {
             readings.isEmpty() -> counterCarrierPolarity(source, type) ?: TargetPolarity.HARMFUL.takeIf {
-                source.script.triggeredAbilities.any { CardIntentAnalyzer.removesGatheredBearers(it.effect, type) }
+                source.script.triggeredAbilities.any { CardIntentAnalyzer.removesGatheredBearers(it.effect, type) } ||
+                    source.script.activatedAbilities.any { CardIntentAnalyzer.removesGatheredBearers(it.effect, type) }
             }
             TargetPolarity.HARMFUL in readings && TargetPolarity.BENEFICIAL !in readings -> TargetPolarity.HARMFUL
             readings.size == 1 -> readings.single()

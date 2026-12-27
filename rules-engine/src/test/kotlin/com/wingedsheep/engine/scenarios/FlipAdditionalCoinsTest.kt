@@ -119,7 +119,7 @@ class FlipAdditionalCoinsTest : FunSpec({
             is FlipTwoCoinsEffect ->
                 FlipTwoCoinsExecutor(driver.cardRegistry, noSubEffects).execute(seeded, effect, context)
             is FlipCoinsEffect ->
-                FlipCoinsExecutor(driver.cardRegistry).execute(seeded, effect, context)
+                FlipCoinsExecutor(driver.cardRegistry, driver.services.predicateEvaluator.amounts).execute(seeded, effect, context)
             else -> error("not a flip effect")
         }
     }

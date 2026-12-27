@@ -52,7 +52,10 @@ data class AddDynamicCountersEffect(
     val counterType: CounterType,
     val amount: DynamicAmount,
     val target: EffectTarget,
-    val asCost: Boolean = false
+    val asCost: Boolean = false,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val fromKeyword: com.wingedsheep.sdk.core.Keyword? = null
 ) : Effect {
     override val description: String =
         "Put ${amount.description} ${counterType.printed} counters on ${target.description}"

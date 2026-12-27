@@ -39,5 +39,9 @@ data class ProtectionComponent(
     /** "Protection from everything" (`PROTECTION_FROM_EVERYTHING`) — Progenitus. */
     val everything: Boolean = false,
     /** "Protection from monocolored" (`PROTECTION_FROM_MONOCOLORED`) — Guardian of the Guildpact. */
-    val monocolored: Boolean = false
+    val monocolored: Boolean = false,
+    /** "Protection from permanents with corruption counters on them" — Geyadrone Dihada. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val withCounters: Set<com.wingedsheep.sdk.scripting.ProtectionScope.WithCounter> = emptySet(),
 ) : Component

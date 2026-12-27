@@ -20,7 +20,8 @@ fun CardBuilder.modular(count: Int) {
         effect = Effects.AddDynamicCounters(
             CounterType.PLUS_ONE_PLUS_ONE,
             DynamicAmounts.lastKnownPlusOneCounters(),
-            heir
+            heir,
+            fromKeyword = com.wingedsheep.sdk.core.Keyword.MODULAR
         )
         description = "When this creature dies, you may put its +1/+1 counters on target artifact creature."
     }

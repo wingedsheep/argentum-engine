@@ -1330,6 +1330,68 @@
     ]
 }
 
+// Sanctum Prelate
+{
+    "name": "Sanctum Prelate",
+    "manaCost": "{1}{W}{W}",
+    "typeLine": "Creature — Human Cleric",
+    "oracleText": "As this creature enters, choose a number.\nNoncreature spells with mana value equal to the chosen number can't be cast.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "PlayersCantCastSpells",
+                "affected": "Each",
+                "spellFilter": {
+                    "cardPredicates": [
+                        {
+                            "type": "Not",
+                            "predicate": "IsCreature"
+                        },
+                        {
+                            "type": "ManaValueEqualsDynamic",
+                            "amount": {
+                                "type": "CastChoice",
+                                "slot": "CHOSEN_NUMBER"
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "NUMBER",
+                "maxValue": 2147483647
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "23",
+        "rarity": "MYTHIC",
+        "artist": "Winona Nelson",
+        "flavorText": "\"These halls are sacred. You *will* be silent.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/d/1d95a7dd-2803-4164-8979-d7e8e8085ca2.jpg?1783937362",
+        "rulings": [
+            {
+                "date": "2016-08-23",
+                "text": "For spells with {X} in their mana costs, use the value chosen for X to determine if the spell's mana value is the chosen number. For example, if the chosen number is 4, a noncreature spell with mana cost {X}{R}{R} couldn't be cast with X equal to 2, but it could be cast with X equal to any other number."
+            },
+            {
+                "date": "2016-08-23",
+                "text": "Effects that increase or reduce the cost to cast a spell don't affect that spell's mana value."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Selvala's Stampede
 {
     "name": "Selvala's Stampede",

@@ -1,6 +1,6 @@
 package com.wingedsheep.engine.handlers.continuations
 
-import com.wingedsheep.engine.state.components.identity.entryReplacements
+import com.wingedsheep.engine.state.components.identity.entryChoices
 import com.wingedsheep.engine.core.BeginFirstTurnContinuation
 import com.wingedsheep.engine.core.CardsRevealedEvent
 import com.wingedsheep.engine.core.DecisionResponse
@@ -185,8 +185,7 @@ class LeylineContinuationResumer(
     ): ExecutionResult? {
         val cardComponent = state.getEntity(leylineCardId)?.get<CardComponent>() ?: return null
         val cardDef = services.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: return null
-        val firstChoice = cardDef.entryReplacements(state, leylineCardId)
-            .filterIsInstance<EntersWithChoice>()
+        val firstChoice = cardDef.entryChoices(state, leylineCardId, playerId, services.predicateEvaluator.conditions)
             .sortedBy { it.choiceType.ordinal }
             .firstOrNull() ?: return null
 

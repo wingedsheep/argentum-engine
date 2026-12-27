@@ -261,6 +261,9 @@ data class GameObjectFilter(
         /** Match any object */
         val Any = GameObjectFilter()
 
+        /** An empty disjunction matches nothing, including for mana produced by a departed source. */
+        val None = GameObjectFilter(cardPredicates = listOf(CardPredicate.Or(emptyList())))
+
         // Type filters
         val Creature = GameObjectFilter(cardPredicates = listOf(CardPredicate.IsCreature))
         val Land = GameObjectFilter(cardPredicates = listOf(CardPredicate.IsLand))

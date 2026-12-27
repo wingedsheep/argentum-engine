@@ -354,6 +354,36 @@ class ZoneTransitionService(
         return moved.copy(state = com.wingedsheep.engine.replacement.OptionalReplacements.note(moved.state, entityId, redirect, event))
     }
 
+    /**
+     * A card off the battlefield can be enchanted ("Enchant creature card in a graveyard",
+     * Animate Dead). When it leaves that zone the Aura becomes unattached on the spot
+     * (CR 701.3d: "the object leaves the zone it was in") — the card is a new object
+     * (CR 400.7), even when it comes back under the same entity id — and the CR 704.5m
+     * state-based action then puts the unattached Aura into its owner's graveyard unless an
+     * effect attaches it again first. (A battlefield host's attachments are instead marked
+     * and judged by that state-based action, after leaves-trigger detection.)
+     */
+    private fun unattachFromDepartedCard(
+        state: GameState,
+        entityId: EntityId,
+        events: MutableList<EngineGameEvent>
+    ): GameState {
+        val enchantingIds = state.getEntity(entityId)
+            ?.get<com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent>()?.attachedIds.orEmpty()
+        if (enchantingIds.isEmpty()) return state
+        var newState = state
+        for (attachmentId in enchantingIds) {
+            if (newState.getEntity(attachmentId)
+                    ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()?.targetId != entityId) continue
+            val (detached, unattachEvents) = ZoneMovementUtils.unattachEmittingEvent(newState, attachmentId)
+            newState = detached
+            events.addAll(unattachEvents)
+        }
+        return newState.updateEntity(entityId) {
+            it.without<com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent>()
+        }
+    }
+
     private fun move(
         state: GameState,
         entityId: EntityId,
@@ -588,27 +618,7 @@ class ZoneTransitionService(
         newState = newState.removeFromZone(removeZoneKey, entityId)
         if (fromZone == Zone.STACK) newState = newState.removeFromStack(entityId)
 
-        // A card off the battlefield can be enchanted ("Enchant creature card in a graveyard",
-        // Animate Dead). When it leaves that zone the Aura becomes unattached on the spot
-        // (CR 701.3d: "the object leaves the zone it was in") — the card is a new object
-        // (CR 400.7), even when it comes back under the same entity id — and the CR 704.5m
-        // state-based action then puts the unattached Aura into its owner's graveyard unless an
-        // effect attaches it again first. (A battlefield host's attachments are instead marked
-        // and judged by that state-based action, after leaves-trigger detection.)
-        val enchantingIds = if (leavingBattlefield) emptyList() else newState.getEntity(entityId)
-            ?.get<com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent>()?.attachedIds.orEmpty()
-        if (enchantingIds.isNotEmpty()) {
-            for (attachmentId in enchantingIds) {
-                if (newState.getEntity(attachmentId)
-                        ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()?.targetId != entityId) continue
-                val (detached, unattachEvents) = ZoneMovementUtils.unattachEmittingEvent(newState, attachmentId)
-                newState = detached
-                events.addAll(unattachEvents)
-            }
-            newState = newState.updateEntity(entityId) {
-                it.without<com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent>()
-            }
-        }
+        if (!leavingBattlefield) newState = unattachFromDepartedCard(newState, entityId, events)
 
         // Drop any remaining linked-exile reference held by a granter still on the
         // battlefield (e.g. Maralen, Fae Ascendant). The card has just left exile by
@@ -1429,6 +1439,7 @@ class ZoneTransitionService(
             numberChoices = com.wingedsheep.engine.state.components.stack.numberChoicesOf(state, entityId),
             textChoices = com.wingedsheep.engine.state.components.stack.textChoicesOf(state, entityId),
             colorChoices = com.wingedsheep.engine.state.components.stack.colorChoicesOf(state, entityId),
+            notedCardNames = com.wingedsheep.engine.state.components.stack.notedCardNamesOf(state, entityId),
             copiableCard = container.copiableCardComponent(),
             copiableNumericKeywords = container.copiableNumericKeywords(cardRegistry),
             copiableDoubleFaced = container.copiableDoubleFacedComponent { it },

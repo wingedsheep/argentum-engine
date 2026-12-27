@@ -43,6 +43,20 @@ class CommanderTest : RulesTest({
             illegal { you.casts(chief, paying = "{1}{G}") }
             you.resolves(chief, paying = "{3}{G}")
         }
+        rule("702.51a", "convoke and delve pay for one no mana can be spent on", format = Format.Commander(),
+            commander = creature(8, 8, Keyword.CONVOKE, Keyword.DELVE, cost = "{1}{B/G}", type = "Legendary Creature — Avatar") {
+                castManaSources = Filter.None
+            }) {
+            val avatar = commander()
+            val green = you.controls(creature(1, 1, cost = "{G}"))
+            you.canCast(avatar) shouldBe false
+            val buried = you.hasInGraveyard(land())
+            you.canCast(avatar) shouldBe true
+            you.resolves(avatar, paying = "") {
+                copy(alternativePayment = AlternativePaymentChoice(delvedCards = listOf(buried.id), convokedCreatures = mapOf(green.id to ConvokePayment(Color.GREEN))))
+            }
+            avatar.onBattlefield shouldBe true
+        }
         commander("202.3", "its mana value counts wherever it is") {
             you.does(Effects.GainLife(DynamicAmounts.commanderMaxManaValue()))
             you.life shouldBe 42

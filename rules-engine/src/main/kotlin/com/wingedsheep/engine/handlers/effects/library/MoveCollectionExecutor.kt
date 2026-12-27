@@ -405,7 +405,7 @@ class MoveCollectionExecutor(
             } else {
                 AttackedPermanents.markAttacked(
                     newState.updateEntity(cardId) {
-                        it.with(AttackingComponent(defender, defendingPlayerId = CombatDefenders.defendingPlayerOf(newState, defender)))
+                        it.with(CombatDefenders.attackAt(newState, defender))
                     },
                     defender,
                 )
