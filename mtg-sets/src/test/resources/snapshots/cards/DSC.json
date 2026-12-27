@@ -4365,6 +4365,320 @@
     "hasNoManaCost": true
 }
 
+// Only I Know What Awaits
+{
+    "name": "Only I Know What Awaits",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, for each card type among permanents your opponents control, you may put a permanent card of that type from your hand onto the battlefield.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Only I Know What Awaits:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Conditional",
+                                    "condition": {
+                                        "type": "Exists",
+                                        "player": "EachOpponent",
+                                        "zone": "Battlefield",
+                                        "filter": "artifact"
+                                    },
+                                    "ifTrue": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    },
+                                    "ifFalse": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    }
+                                }
+                            },
+                            "filter": "artifact",
+                            "storeSelected": "selected1",
+                            "selectedLabel": "Put onto the battlefield"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "gathered0",
+                            "collectionFilter": {
+                                "type": "ExcludeOtherCollection",
+                                "otherCollectionName": "selected1"
+                            },
+                            "storeMatching": "matching2"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "matching2",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Conditional",
+                                    "condition": {
+                                        "type": "Exists",
+                                        "player": "EachOpponent",
+                                        "zone": "Battlefield",
+                                        "filter": "battle"
+                                    },
+                                    "ifTrue": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    },
+                                    "ifFalse": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    }
+                                }
+                            },
+                            "filter": "battle",
+                            "storeSelected": "selected3",
+                            "selectedLabel": "Put onto the battlefield"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "matching2",
+                            "collectionFilter": {
+                                "type": "ExcludeOtherCollection",
+                                "otherCollectionName": "selected3"
+                            },
+                            "storeMatching": "matching4"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "matching4",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Conditional",
+                                    "condition": {
+                                        "type": "Exists",
+                                        "player": "EachOpponent",
+                                        "zone": "Battlefield",
+                                        "filter": "creature"
+                                    },
+                                    "ifTrue": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    },
+                                    "ifFalse": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    }
+                                }
+                            },
+                            "filter": "creature",
+                            "storeSelected": "selected5",
+                            "selectedLabel": "Put onto the battlefield"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "matching4",
+                            "collectionFilter": {
+                                "type": "ExcludeOtherCollection",
+                                "otherCollectionName": "selected5"
+                            },
+                            "storeMatching": "matching6"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "matching6",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Conditional",
+                                    "condition": {
+                                        "type": "Exists",
+                                        "player": "EachOpponent",
+                                        "zone": "Battlefield",
+                                        "filter": "enchantment"
+                                    },
+                                    "ifTrue": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    },
+                                    "ifFalse": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    }
+                                }
+                            },
+                            "filter": "enchantment",
+                            "storeSelected": "selected7",
+                            "selectedLabel": "Put onto the battlefield"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "matching6",
+                            "collectionFilter": {
+                                "type": "ExcludeOtherCollection",
+                                "otherCollectionName": "selected7"
+                            },
+                            "storeMatching": "matching8"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "matching8",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Conditional",
+                                    "condition": {
+                                        "type": "Exists",
+                                        "player": "EachOpponent",
+                                        "zone": "Battlefield",
+                                        "filter": "land"
+                                    },
+                                    "ifTrue": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    },
+                                    "ifFalse": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    }
+                                }
+                            },
+                            "filter": "land",
+                            "storeSelected": "selected9",
+                            "selectedLabel": "Put onto the battlefield"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "matching8",
+                            "collectionFilter": {
+                                "type": "ExcludeOtherCollection",
+                                "otherCollectionName": "selected9"
+                            },
+                            "storeMatching": "matching10"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "matching10",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Conditional",
+                                    "condition": {
+                                        "type": "Exists",
+                                        "player": "EachOpponent",
+                                        "zone": "Battlefield",
+                                        "filter": "planeswalker"
+                                    },
+                                    "ifTrue": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    },
+                                    "ifFalse": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    }
+                                }
+                            },
+                            "filter": "planeswalker",
+                            "storeSelected": "selected11",
+                            "selectedLabel": "Put onto the battlefield"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "matching10",
+                            "collectionFilter": {
+                                "type": "ExcludeOtherCollection",
+                                "otherCollectionName": "selected11"
+                            },
+                            "storeMatching": "matching12"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "matching12",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Conditional",
+                                    "condition": {
+                                        "type": "Exists",
+                                        "player": "EachOpponent",
+                                        "zone": "Battlefield",
+                                        "filter": "kindred permanent"
+                                    },
+                                    "ifTrue": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    },
+                                    "ifFalse": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    }
+                                }
+                            },
+                            "filter": "kindred permanent",
+                            "storeSelected": "selected13",
+                            "selectedLabel": "Put onto the battlefield"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "matching12",
+                            "collectionFilter": {
+                                "type": "ExcludeOtherCollection",
+                                "otherCollectionName": "selected13"
+                            },
+                            "storeMatching": "matching14"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "gathered0",
+                            "collectionFilter": {
+                                "type": "ExcludeOtherCollection",
+                                "otherCollectionName": "matching14"
+                            },
+                            "storeMatching": "matching15"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "matching15",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "350",
+        "artist": "Samuel Araya",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/2/624565f0-41c1-4df5-a95e-d3e4a1a29618.jpg?1783909547",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "The card types in Magic include artifact, battle, creature, enchantment, instant, kindred, land, planeswalker, and sorcery. Legendary, basic, and snow are supertypes, not card types; Horror and Room are subtypes, not card types. Schemes are not permanents."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Persistent Constrictor
 {
     "name": "Persistent Constrictor",
