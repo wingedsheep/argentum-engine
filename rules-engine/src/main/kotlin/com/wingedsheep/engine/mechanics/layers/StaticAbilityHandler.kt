@@ -936,7 +936,7 @@ class StaticAbilityHandler(
             }
             is GrantKeyword -> when (ability.reach) {
                 KeywordGrantReach.PERMANENTS -> ContinuousEffectData(
-                    modification = Modification.GrantKeyword(ability.keyword),
+                    modification = Modification.GrantKeyword(ability.keyword, ability.fixedWord),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
                 // No affectsFilter: the effect marks its own source, and the readers of a card off
@@ -944,7 +944,8 @@ class StaticAbilityHandler(
                 KeywordGrantReach.OWNED_CARDS_OFF_BATTLEFIELD -> ContinuousEffectData(
                     modification = Modification.GrantKeywordOffBattlefield(
                         ability.keyword,
-                        com.wingedsheep.sdk.scripting.GameObjectFilter(cardPredicates = ability.filter.baseFilter.cardPredicates)
+                        com.wingedsheep.sdk.scripting.GameObjectFilter(cardPredicates = ability.filter.baseFilter.cardPredicates),
+                        ability.fixedWord
                     )
                 )
             }
@@ -1208,7 +1209,7 @@ class StaticAbilityHandler(
             }
             is GrantProtection -> {
                 ContinuousEffectData(
-                    modification = Modification.GrantProtectionFromColor(ability.color.name, ability.spares),
+                    modification = Modification.GrantProtectionFromColor(ability.color.name, ability.spares, ability.fixedColor),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
             }
@@ -1262,7 +1263,8 @@ class StaticAbilityHandler(
                                     cardPredicates = ability.filter.baseFilter.cardPredicates
                                 )
                             )
-                        }
+                        },
+                        ability.fixedColor
                     ),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )

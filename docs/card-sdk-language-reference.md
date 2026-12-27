@@ -8513,9 +8513,10 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
 - `.withSubtype(s)` / `.withKeyword(k)` — type/ability predicate. The type, or the land type in a landwalk, is a
   word of the card, which a text change rewrites. Pass `fixedWord = true` when the card doesn't print it, as in
   "landwalk of the chosen type" or "all basic land types" spelled one type at a time. `Effects.GrantKeyword`,
-  `AddSubtype`, `SetLandTypesForGroup`, `Conditions.ControlCreatureWithKeyword` and
-  `SacrificedHadSubtype` take the same flag (Giant Slug, Energybending, Illusionary Terrain, Concerted Effort,
-  Excavator). A set holding all five basic land types (`GrantAdditionalTypesToGroup`, `Subtype.ALL_BASIC_LAND_TYPES`)
+  the static `GrantKeyword`, `AddSubtype`, `SetLandTypesForGroup`, `Conditions.ControlCreatureWithKeyword` and
+  `SacrificedHadSubtype` take the same flag (Giant Slug, Magnigoth Treefolk, Energybending, Illusionary Terrain,
+  Concerted Effort, Excavator). A set holding all five basic land types (`GrantAdditionalTypesToGroup`,
+  `Subtype.ALL_BASIC_LAND_TYPES`)
   or the whole `Keyword.LANDWALK` family needs no flag: it reads as "every basic land type" or "landwalk".
   For a numeric keyword, `withKeyword(k)` asks
   whether the object has *any* instance of it: toxic projects only as `TOXIC_<n>` (printed toxic 2 is `TOXIC_2`,
@@ -8544,8 +8545,9 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
 - `.withColor(c)` / `.withAnyColor(c…)` / `.notColor(c)` — fixed-color predicates (`CardPredicate.HasColor`/`NotColor`).
   The color is a word of the card, which a text change rewrites. Pass `fixedColor = true` when the card
   prints no such word: "shares a color with" or "for each color" spelled one color at a time (Common Cause,
-  Grindstone). `UnprintedWordTest` fails for a card definition holding a color word or basic land type its text
-  doesn't print.
+  Grindstone). The static `GrantProtection`, `SetColors` and `Conditions.ColorIsMostCommon` take the same flag
+  (Earnest Fellowship, Shifting Sky, Heroic Defiance). `UnprintedWordTest` fails for a card definition holding a
+  color word or basic land type its text doesn't print.
 - `.nonartifact()` — appends `CardPredicate.IsNonartifact` ("nonartifact creature", the Terror template);
   the type-negation analogue of `.notColor(c)` / `.notSubtype(s)`.
 - `.notCreature()` — appends `CardPredicate.Not(CardPredicate.IsCreature)` ("noncreature artifact",
@@ -12824,11 +12826,12 @@ staticAbility {
 - `SetPower(p)` — overwrite power.
 - `SetToughness(t)` — overwrite toughness.
 - `SetStats(p, t)` — overwrite both.
-- `GrantKeyword(keyword)` — grant a keyword.
+- `GrantKeyword(keyword, filter, fixedWord = false)` — grant a keyword. `fixedWord`: see `.withSubtype` under Filters.
 - `RemoveKeyword(keyword)` — remove a keyword.
-- `GrantProtection(color, spares = NONE)` — grant protection from a color; `spares` is the "doesn't remove this Aura" clause (see `ProtectionSpares` below).
+- `GrantProtection(color, filter, spares = NONE, fixedColor = false)` — grant protection from a color; `spares` is the "doesn't remove this Aura" clause (see `ProtectionSpares` below).
   "Protection from each color" is `GrantProtectionFromToGroup(ProtectionScope.Colors(Color.entries.toSet()), filter, spares)`
-  (Pristine Angel): one grant, which no text change alters since the card prints no color word.
+  (Pristine Angel): one grant, which no text change alters since the card prints no color word. "From each of its
+  colors" is one grant per color to the creatures of that color, with `fixedColor = true` (see `.withColor` under Filters).
 - `Custom(...)` — escape hatch for one-off modifications.
 
 **Composite static abilities**
@@ -13276,9 +13279,11 @@ staticAbility {
   when applying protection, prevention and damage replacement. Ghostly Flame uses
   `ColorlessDamageSources(setOf(Color.BLACK, Color.RED))`. A multicolored red source counts as
   completely colorless for damage. The source retains its colors for targeting and triggered abilities.
-- `SetColors(colors, filter, offBattlefield = null)` — Layer 5 color-*setting* static (CR 613.1e): the objects
+- `SetColors(colors, filter, offBattlefield = null, fixedColor = false)` — Layer 5 color-*setting* static (CR 613.1e): the objects
   `filter` matches have exactly `colors`, replacing their own; an empty set is "are colorless". The add-a-color
-  siblings are `GrantColor` / `GrantChosenColor`. `offBattlefield` (a `Player`, read relative to the static's
+  siblings are `GrantColor` / `GrantChosenColor`. "Are the chosen color" is one per color, each under
+  `Conditions.CastChoiceIs(ChoiceSlot.COLOR, color.name)` with `fixedColor = true`, since the card prints no color
+  word (Shifting Sky). `offBattlefield` (a `Player`, read relative to the static's
   controller) extends it past the battlefield to the spells that player controls and the cards they own in every other
   zone — `Player.You` for "the same is true for spells you control and cards you own that aren't on the battlefield",
   `Player.Each` for every player's. Only the card predicates of `filter` qualify an off-battlefield object, so a
@@ -19505,7 +19510,7 @@ answer it and would silently return `false`.
   using projected colors), takes the highest tally, and checks whether the target has any color
   in that (possibly tied) most-common set. A board with no colored permanents is `false`. Used by
   Tsabo's Assassin.
-- `ColorIsMostCommon(color)` — the self-gating sibling of the above: true when `color` is the most
+- `ColorIsMostCommon(color, fixedColor = false)` — the self-gating sibling of the above: true when `color` is the most
   common color among all permanents, or tied for most common (same tally rules). Board-derived
   only — no targets/triggering/kicker — so it evaluates identically in resolution and in
   projection, which lets it gate a `ConditionalStaticAbility`. Used by the Invasion djinn cycle
@@ -20485,7 +20490,7 @@ Conditions that need resolution-only facts (e.g. `TargetMatchesFilter`, `TargetS
 
 Other gates available in both contexts:
 
-- `ColorIsMostCommon(color)` — board-derived, so it gates a `ConditionalStaticAbility` directly
+- `ColorIsMostCommon(color, fixedColor = false)` — board-derived, so it gates a `ConditionalStaticAbility` directly
   (the Invasion djinns rely on this).
 - `SourceChosenModeIs("id")` — gate on the chosen mode (Sieges / `EntersWithChoice`). Works at both
   resolution and projection.

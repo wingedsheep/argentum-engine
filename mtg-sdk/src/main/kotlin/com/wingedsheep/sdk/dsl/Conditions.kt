@@ -735,10 +735,10 @@ object Conditions {
     /**
      * If [color] is the most common color among all permanents on the battlefield, or is tied
      * for most common. Board-derived, so it works as a `ConditionalStaticAbility` gate. Used by
-     * the Invasion djinn cycle (Goham/Halam/Ruham/Sulam/Zanam).
+     * the Invasion djinn cycle (Goham/Halam/Ruham/Sulam/Zanam). [fixedColor]: the card doesn't print [color].
      */
-    fun ColorIsMostCommon(color: Color): ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.ColorIsMostCommon(color)
+    fun ColorIsMostCommon(color: Color, fixedColor: Boolean = false): ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.ColorIsMostCommon(color, fixedColor = fixedColor)
 
     /**
      * If the permanent enchanted by the source Aura matches [filter] (color, type, etc.).

@@ -25,19 +25,24 @@ import kotlinx.serialization.Serializable
  * battlefield have flash" (Teferi, Mage of Zhalfir), where only [filter]'s card predicates count.
  * The cards *have* the keyword, unlike [GrantFlashToSpellType]'s "as though they had flash", so
  * "a spell with flash" sees it.
+ *
+ * @property fixedWord The text doesn't print the word in [keyword], as "landwalk of that type" given type by type
+ *   (Magnigoth Treefolk), so a text change leaves it (CR 612.2).
  */
 @SerialName("GrantKeyword")
 @Serializable
 data class GrantKeyword(
     val keyword: String,
     val filter: GroupFilter = GroupFilter.attachedCreature(),
-    val reach: KeywordGrantReach = KeywordGrantReach.PERMANENTS
+    val reach: KeywordGrantReach = KeywordGrantReach.PERMANENTS,
+    val fixedWord: Boolean = false
 ) : StaticAbility {
     constructor(
         keyword: Keyword,
         filter: GroupFilter = GroupFilter.attachedCreature(),
-        reach: KeywordGrantReach = KeywordGrantReach.PERMANENTS
-    ) : this(keyword.name, filter, reach)
+        reach: KeywordGrantReach = KeywordGrantReach.PERMANENTS,
+        fixedWord: Boolean = false
+    ) : this(keyword.name, filter, reach, fixedWord)
 
     init {
         require(
@@ -62,7 +67,7 @@ data class GrantKeyword(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        val newKeyword = replaceKeywordText(keyword, replacer)
+        val newKeyword = if (fixedWord) keyword else replaceKeywordText(keyword, replacer)
         return if (newFilter !== filter || newKeyword != keyword)
             copy(filter = newFilter, keyword = newKeyword) else this
     }

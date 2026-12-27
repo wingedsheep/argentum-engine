@@ -421,7 +421,12 @@ data class ColorIsMostCommon(
     val color: Color? = null,
     val player: Player = Player.Each,
     val filter: GameObjectFilter = GameObjectFilter.Permanent,
-    val includeTies: Boolean = true
+    val includeTies: Boolean = true,
+    /**
+     * The text prints no word for [color], as "the most common color" asked about color by color
+     * (Heroic Defiance), so a text change leaves it (CR 612.2).
+     */
+    val fixedColor: Boolean = false
 ) : Condition {
     override val description: String = buildString {
         append("as long as ${color?.displayName?.lowercase() ?: "the chosen color"} is the most common color")
@@ -432,7 +437,7 @@ data class ColorIsMostCommon(
 
     override fun applyTextReplacement(replacer: TextReplacer): Condition {
         val newFilter = filter.applyTextReplacement(replacer)
-        val newColor = color?.let(replacer::replaceColor)
+        val newColor = if (fixedColor) color else color?.let(replacer::replaceColor)
         return if (newFilter === filter && newColor == color) this
         else copy(filter = newFilter, color = newColor)
     }

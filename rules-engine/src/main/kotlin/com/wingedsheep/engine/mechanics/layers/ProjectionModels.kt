@@ -601,14 +601,21 @@ sealed interface Modification : TextReplaceable<Modification> {
      * carries a `SetColors` static's reach past the battlefield; like [CrossZoneReach] it isn't
      * read by [EffectApplicator] — [StateProjector] resolves it into the off-battlefield color
      * overlay that [ProjectedState.colorsOf] consults.
+     *
+     * [fixedColor]: the ability's text prints no word for [colors] ([com.wingedsheep.sdk.scripting.SetColors.fixedColor]).
      */
     @Serializable
-    data class ChangeColor(val colors: Set<String>, val offBattlefield: OffBattlefieldReach? = null) : Modification {
+    data class ChangeColor(
+        val colors: Set<String>,
+        val offBattlefield: OffBattlefieldReach? = null,
+        val fixedColor: Boolean = false
+    ) : Modification {
         override val layer get() = Layer.COLOR
         override fun applyTextReplacement(replacer: TextReplacer): Modification {
-            val newColors = colors.replaceColorNames(replacer)
+            val newColors = if (fixedColor) colors else colors.replaceColorNames(replacer)
             val newReach = offBattlefield?.applyTextReplacement(replacer)
-            return if (newColors === colors && newReach === offBattlefield) this else ChangeColor(newColors, newReach)
+            return if (newColors === colors && newReach === offBattlefield) this
+            else copy(colors = newColors, offBattlefield = newReach)
         }
     }
 
@@ -655,11 +662,12 @@ sealed interface Modification : TextReplaceable<Modification> {
 
     // --- Layer 6: Ability-adding/removing ---
 
+    /** [fixedWord]: the ability's text doesn't print the word in [keyword] ([com.wingedsheep.sdk.scripting.GrantKeyword.fixedWord]). */
     @Serializable
-    data class GrantKeyword(val keyword: String) : Modification {
+    data class GrantKeyword(val keyword: String, val fixedWord: Boolean = false) : Modification {
         override val layer get() = Layer.ABILITY
         override fun applyTextReplacement(replacer: TextReplacer): Modification {
-            val changed = replaceKeywordWords(keyword, replacer)
+            val changed = if (fixedWord) keyword else replaceKeywordWords(keyword, replacer)
             return if (changed == keyword) this else copy(keyword = changed)
         }
     }
@@ -669,16 +677,20 @@ sealed interface Modification : TextReplaceable<Modification> {
      * [keyword] ("Creature cards you own that aren't on the battlefield have flash"). Projection
      * only covers permanents, so [EffectApplicator] marks the source
      * ([ProjectedValues.offBattlefieldKeywordGrants]) and
-     * [ProjectedState.offBattlefieldGrantedKeywords] answers for the cards.
+     * [ProjectedState.offBattlefieldGrantedKeywords] answers for the cards. [fixedWord]: as for [GrantKeyword].
      */
     @Serializable
-    data class GrantKeywordOffBattlefield(val keyword: String, val eligibility: GameObjectFilter) : Modification {
+    data class GrantKeywordOffBattlefield(
+        val keyword: String,
+        val eligibility: GameObjectFilter,
+        val fixedWord: Boolean = false
+    ) : Modification {
         override val layer get() = Layer.ABILITY
         override fun applyTextReplacement(replacer: TextReplacer): Modification {
-            val newKeyword = replaceKeywordWords(keyword, replacer)
+            val newKeyword = if (fixedWord) keyword else replaceKeywordWords(keyword, replacer)
             val newEligibility = eligibility.applyTextReplacement(replacer)
             return if (newKeyword == keyword && newEligibility === eligibility) this
-            else GrantKeywordOffBattlefield(newKeyword, newEligibility)
+            else copy(keyword = newKeyword, eligibility = newEligibility)
         }
     }
 
@@ -808,15 +820,17 @@ sealed interface Modification : TextReplaceable<Modification> {
 
     /**
      * [spares]: which attachments this protection doesn't remove — see [ProjectedState.protectionRemovesAttachment].
+     * [fixedColor]: the ability's text prints no word for [color] ([com.wingedsheep.sdk.scripting.GrantProtection.fixedColor]).
      */
     @Serializable
     data class GrantProtectionFromColor(
         val color: String,
-        val spares: ProtectionSpares = ProtectionSpares.NONE
+        val spares: ProtectionSpares = ProtectionSpares.NONE,
+        val fixedColor: Boolean = false
     ) : Modification {
         override val layer get() = Layer.ABILITY
         override fun applyTextReplacement(replacer: TextReplacer): Modification {
-            val changed = setOf(color).replaceColorNames(replacer).single()
+            val changed = if (fixedColor) color else setOf(color).replaceColorNames(replacer).single()
             return if (changed == color) this else copy(color = changed)
         }
     }

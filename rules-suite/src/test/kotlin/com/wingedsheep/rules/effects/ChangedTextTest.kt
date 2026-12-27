@@ -528,6 +528,17 @@ class ChangedTextTest : RulesTest({
             resolve()
             Keyword.LANDWALK.filter { effort has it } shouldBe listOf(Keyword.ISLANDWALK)
         }
+        unchanged("landwalk of the type of each land you control") {
+            you.controls(land("Basic Land — Island"))
+            val walker = you.controls(creature(2, 2) {
+                for ((type, walk) in listOf("Island" to Keyword.ISLANDWALK, "Swamp" to Keyword.SWAMPWALK)) staticAbility {
+                    condition = Conditions.YouControl(Filter.Land.withSubtype(type, fixedWord = true))
+                    ability = GrantKeyword(walk, Group.source(), fixedWord = true)
+                }
+            })
+            islandsBecomeSwamps(walker)
+            Keyword.LANDWALK.filter { walker has it } shouldBe listOf(Keyword.ISLANDWALK)
+        }
     }
 
     section("But not in text that prints no color word") {
@@ -547,6 +558,17 @@ class ChangedTextTest : RulesTest({
             you.does(bear) { Effects.GrantProtectionFromEachColor(it) }
             guarded(bear) shouldBe 5
         }
+        unchanged("protection from each of its colors") {
+            you.controls(enchantment {
+                for (color in Color.entries) staticAbility {
+                    ability = GrantProtection(color, Group(creatures.withColor(color, fixedColor = true)), fixedColor = true)
+                }
+            })
+            val (green, gold) = opponent.controls(bear(green)) to opponent.controls(bear(red, green))
+            everyWordBecomes(blue)
+            (guarded(green) to guarded(gold)) shouldBe (1 to 2)
+            guarded(opponent.controls(bear())) shouldBe 0
+        }
         unchanged("hexproof from each color") {
             val breaker = opponent.controls(creature(2, 2) { keywordAbility(KeywordAbility.Hexproof(ProtectionScope.Colors(Color.entries.toSet()))) })
             everyWordBecomes(blue)
@@ -557,6 +579,32 @@ class ChangedTextTest : RulesTest({
             val bear = you.controls(bear())
             everyWordBecomes(blue)
             bear.colors.size shouldBe 5
+        }
+        unchanged("being the chosen color") {
+            you.casts(enchantment {
+                replacementEffect(EntersWithChoice(ChoiceType.COLOR))
+                for (color in Color.entries) staticAbility {
+                    condition = Conditions.CastChoiceIs(ChoiceSlot.COLOR, color.name)
+                    ability = SetColors(setOf(color), Group.AllCreatures, fixedColor = true)
+                }
+            })
+            resolve()
+            chooseColor(red)
+            val bear = you.controls(bear(green))
+            everyWordBecomes(blue)
+            bear.colors shouldBe setOf("RED")
+        }
+        unchanged("the most common color") {
+            val shared = Conditions.Any(*Color.entries.map {
+                Conditions.All(Conditions.SourceMatches(Filter.Any.withColor(it, fixedColor = true)), Conditions.ColorIsMostCommon(it, fixedColor = true))
+            }.toTypedArray())
+            val loner = you.controls(bear(red) { staticAbility { condition = Conditions.Not(shared); ability = ModifyStats(3, 3, Group.source()) } })
+            opponent.controls(bear(green))
+            opponent.controls(bear(green))
+            everyWordBecomes(blue)
+            loner.power shouldBe 5
+            opponent.controls(bear(red))
+            loner.power shouldBe 2
         }
         unchanged("sharing a color") {
             val shared = Conditions.Any(*Color.entries.map { Conditions.AnyPlayerControls(creatures.notColor(it, fixedColor = true), negate = true) }.toTypedArray())

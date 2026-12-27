@@ -341,13 +341,17 @@ data class GrantColor(
  * characteristic-defining ability — "Sphinx of the Guildpact is all colors" (CR 604.3a). Such an
  * ability is folded into `CardDefinition.colors` (`selfDefinedColors`), so the card has those colors
  * in every zone, and is not projected again as a timestamped layer-5 effect (CR 613.3).
+ *
+ * @property fixedColor The text prints no word for [colors], as "the chosen color" asked about color by color
+ *   (Shifting Sky), so a text change leaves it (CR 612.2).
  */
 @SerialName("SetColors")
 @Serializable
 data class SetColors(
     val colors: Set<Color>,
     val filter: GroupFilter,
-    val offBattlefield: Player? = null
+    val offBattlefield: Player? = null,
+    val fixedColor: Boolean = false
 ) : StaticAbility {
     init {
         require(offBattlefield == null || offBattlefield == Player.You || offBattlefield == Player.Each || offBattlefield == Player.EachOpponent) {
@@ -376,7 +380,7 @@ data class SetColors(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        val newColors = colors.replaceColorWords(replacer)
+        val newColors = if (fixedColor) colors else colors.replaceColorWords(replacer)
         return if (newFilter === filter && newColors == colors) this else copy(colors = newColors, filter = newFilter)
     }
 }
