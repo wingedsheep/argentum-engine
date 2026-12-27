@@ -3,10 +3,12 @@ package com.wingedsheep.mtg.sets.definitions.moc.cards
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.VariantTriggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.minus
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TriggeredAbility
@@ -14,6 +16,7 @@ import com.wingedsheep.sdk.scripting.effects.EffectChoice
 import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 val ThePit = card("The Pit") {
     colorIdentity = ""
@@ -22,12 +25,12 @@ val ThePit = card("The Pit") {
 
     triggeredAbility {
         trigger = VariantTriggers.planeswalkTo()
-        val angel = Effects.CreateToken(
-            3, 3, setOf(Color.WHITE), setOf("Angel"), setOf(Keyword.FLYING),
+        fun angel(count: DynamicAmount) = Effects.CreateToken(
+            count, 3, 3, setOf(Color.WHITE), setOf("Angel"), setOf(Keyword.FLYING),
             imageUri = "https://cards.scryfall.io/normal/front/e/c/ecba3428-716d-4dab-b2ee-baf8d9bf5ec8.jpg?1783916655"
         )
-        val demon = Effects.CreateToken(
-            6, 6, setOf(Color.BLACK), setOf("Demon"), setOf(Keyword.FLYING, Keyword.TRAMPLE),
+        fun demon(count: DynamicAmount) = Effects.CreateToken(
+            count, 6, 6, setOf(Color.BLACK), setOf("Demon"), setOf(Keyword.FLYING, Keyword.TRAMPLE),
             triggeredAbilities = listOf(TriggeredAbility.create(
                 trigger = Triggers.you.beginningOf(Step.UPKEEP),
                 effect = Effects.IfYouDo(
@@ -39,13 +42,21 @@ val ThePit = card("The Pit") {
             )),
             imageUri = "https://cards.scryfall.io/normal/front/5/9/598e58b8-d26f-4bbf-a002-a93cac642a17.jpg?1783916649"
         )
-        effect = Effects.ForEachPlayer(
-            Player.Each,
-            Effects.ChooseAction(listOf(
-                EffectChoice("Create a 3/3 Angel", angel),
-                EffectChoice("Create a 6/6 Demon", demon)
-            ))
-        )
+        // Every player chooses, in turn order, before any token is created; then all enter together.
+        effect = Effects.Pipeline {
+            val angels = collectFrom(Player.ActivePlayerFirst) {
+                runStoringCollection { choseAngel ->
+                    Effects.ChooseAction(listOf(
+                        EffectChoice("Create a 3/3 Angel", Effects.StorePlayerIn(choseAngel)),
+                        EffectChoice("Create a 6/6 Demon", Effects.Nothing)
+                    ))
+                }
+            }
+            val angelCount = DynamicAmounts.tallyIn(angels)
+            forEachPlayer(Player.ActivePlayerFirst) {
+                run(Effects.CreateTokensTogether(angel(angelCount), demon(1 - angelCount)))
+            }
+        }
     }
 
     triggeredAbility {

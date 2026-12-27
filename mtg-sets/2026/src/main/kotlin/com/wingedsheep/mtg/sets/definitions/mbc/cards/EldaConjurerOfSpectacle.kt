@@ -1,12 +1,10 @@
 package com.wingedsheep.mtg.sets.definitions.mbc.cards
 
-import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Triggers
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.GrantKeywordToOwnSpells
 
 val EldaConjurerOfSpectacle = card("Elda, Conjurer of Spectacle") {
     manaCost = "{2}{G}{W}"
@@ -17,11 +15,8 @@ val EldaConjurerOfSpectacle = card("Elda, Conjurer of Spectacle") {
     oracleText = "The first nonlegendary creature spell you cast each turn has demonstrate. (When you cast that " +
         "spell, you may copy it. If you do, choose an opponent to also copy it. Each copy becomes a token.)"
 
-    triggeredAbility {
-        trigger = Triggers.you.castsNth(1, GameObjectFilter.Creature.nonlegendary())
-        effect = Effects.May(Effects.CopyTargetSpell(EffectTarget.TriggeringEntity) then
-            Effects.ChooseOpponent() then
-            Effects.CopyTargetSpell(EffectTarget.TriggeringEntity, copier = Player.ChosenOpponent))
+    staticAbility {
+        ability = GrantKeywordToOwnSpells(Keyword.DEMONSTRATE, GameObjectFilter.Creature.nonlegendary(), firstEachTurn = true)
     }
 
     metadata {

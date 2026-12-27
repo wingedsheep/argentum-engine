@@ -8583,66 +8583,6 @@
             {
                 "id": "Strixhaven:1",
                 "trigger": {
-                    "type": "SpellCastEvent",
-                    "spellFilter": {
-                        "cardPredicates": [
-                            {
-                                "type": "Or",
-                                "predicates": [
-                                    "IsInstant",
-                                    "IsSorcery"
-                                ]
-                            }
-                        ]
-                    },
-                    "player": "Each"
-                },
-                "binding": "ANY",
-                "effect": {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Players",
-                        "players": "TriggeringPlayer"
-                    },
-                    "body": {
-                        "type": "Gated",
-                        "gate": "Gate.MayDecide",
-                        "then": {
-                            "type": "Composite",
-                            "effects": [
-                                {
-                                    "type": "CopyTargetSpell",
-                                    "target": "TriggeringEntity"
-                                },
-                                {
-                                    "type": "SelectTarget",
-                                    "requirement": "TargetOpponent",
-                                    "storeAs": "target1",
-                                    "nonTargeting": true,
-                                    "prompt": "Choose an opponent to copy this spell."
-                                },
-                                {
-                                    "type": "ForEach",
-                                    "space": {
-                                        "type": "IterationSpace.Players",
-                                        "players": {
-                                            "type": "InCollection",
-                                            "collection": "target1"
-                                        }
-                                    },
-                                    "body": {
-                                        "type": "CopyTargetSpell",
-                                        "target": "TriggeringEntity"
-                                    }
-                                }
-                            ]
-                        }
-                    }
-                }
-            },
-            {
-                "id": "Strixhaven:2",
-                "trigger": {
                     "type": "VariantEvent",
                     "kind": "CHAOS"
                 },
@@ -8664,6 +8604,24 @@
                     },
                     "id": "t0"
                 }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeywordToOwnSpells",
+                "keyword": "DEMONSTRATE",
+                "spellFilter": {
+                    "cardPredicates": [
+                        {
+                            "type": "Or",
+                            "predicates": [
+                                "IsInstant",
+                                "IsSorcery"
+                            ]
+                        }
+                    ]
+                },
+                "player": "Each"
             }
         ]
     },
@@ -9633,87 +9591,134 @@
                     "kind": "ARRIVE"
                 },
                 "effect": {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Players",
-                        "players": "Each"
-                    },
-                    "body": {
-                        "type": "ChooseAction",
-                        "choices": [
-                            {
-                                "label": "Create a 3/3 Angel",
-                                "effect": {
-                                    "type": "CreateToken",
-                                    "power": 3,
-                                    "toughness": 3,
-                                    "colors": [
-                                        "WHITE"
-                                    ],
-                                    "creatureTypes": [
-                                        "Angel"
-                                    ],
-                                    "keywords": [
-                                        "FLYING"
-                                    ],
-                                    "imageUri": "https://cards.scryfall.io/normal/front/e/c/ecba3428-716d-4dab-b2ee-baf8d9bf5ec8.jpg?1783916655"
-                                }
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
                             },
-                            {
-                                "label": "Create a 6/6 Demon",
-                                "effect": {
-                                    "type": "CreateToken",
-                                    "power": 6,
-                                    "toughness": 6,
-                                    "colors": [
-                                        "BLACK"
-                                    ],
-                                    "creatureTypes": [
-                                        "Demon"
-                                    ],
-                                    "keywords": [
-                                        "FLYING",
-                                        "TRAMPLE"
-                                    ],
-                                    "imageUri": "https://cards.scryfall.io/normal/front/5/9/598e58b8-d26f-4bbf-a002-a93cac642a17.jpg?1783916649",
-                                    "triggeredAbilities": [
-                                        {
-                                            "id": "The Pit:1",
-                                            "trigger": {
-                                                "type": "StepEvent",
-                                                "step": "UPKEEP"
+                            "body": {
+                                "type": "ChooseAction",
+                                "choices": [
+                                    {
+                                        "label": "Create a 3/3 Angel",
+                                        "effect": {
+                                            "type": "StorePlayer",
+                                            "storeAs": "stored1"
+                                        }
+                                    },
+                                    {
+                                        "label": "Create a 6/6 Demon",
+                                        "effect": {
+                                            "type": "Composite",
+                                            "effects": []
+                                        }
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "stored1": "collected2"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst",
+                                "readsCollections": [
+                                    "stored1",
+                                    "collected2"
+                                ]
+                            },
+                            "body": {
+                                "type": "CreateTokenBatch",
+                                "groups": [
+                                    {
+                                        "type": "CreateToken",
+                                        "count": {
+                                            "type": "TallyInCollection",
+                                            "collectionName": "collected2"
+                                        },
+                                        "power": 3,
+                                        "toughness": 3,
+                                        "colors": [
+                                            "WHITE"
+                                        ],
+                                        "creatureTypes": [
+                                            "Angel"
+                                        ],
+                                        "keywords": [
+                                            "FLYING"
+                                        ],
+                                        "imageUri": "https://cards.scryfall.io/normal/front/e/c/ecba3428-716d-4dab-b2ee-baf8d9bf5ec8.jpg?1783916655"
+                                    },
+                                    {
+                                        "type": "CreateToken",
+                                        "count": {
+                                            "type": "Subtract",
+                                            "left": {
+                                                "type": "Fixed",
+                                                "amount": 1
                                             },
-                                            "binding": "ANY",
-                                            "effect": {
-                                                "type": "Gated",
-                                                "gate": {
-                                                    "type": "Gate.DoAction",
-                                                    "action": {
-                                                        "type": "Sacrifice",
-                                                        "filter": "creature",
-                                                        "excludeSource": true
-                                                    },
-                                                    "successCriterion": "SuccessCriterion.PermanentsSacrificed"
+                                            "right": {
+                                                "type": "TallyInCollection",
+                                                "collectionName": "collected2"
+                                            }
+                                        },
+                                        "power": 6,
+                                        "toughness": 6,
+                                        "colors": [
+                                            "BLACK"
+                                        ],
+                                        "creatureTypes": [
+                                            "Demon"
+                                        ],
+                                        "keywords": [
+                                            "FLYING",
+                                            "TRAMPLE"
+                                        ],
+                                        "imageUri": "https://cards.scryfall.io/normal/front/5/9/598e58b8-d26f-4bbf-a002-a93cac642a17.jpg?1783916649",
+                                        "triggeredAbilities": [
+                                            {
+                                                "id": "The Pit:1",
+                                                "trigger": {
+                                                    "type": "StepEvent",
+                                                    "step": "UPKEEP"
                                                 },
-                                                "then": {
-                                                    "type": "Composite",
-                                                    "effects": []
-                                                },
-                                                "otherwise": {
-                                                    "type": "DealDamage",
-                                                    "amount": {
-                                                        "type": "Fixed",
-                                                        "amount": 6
+                                                "binding": "ANY",
+                                                "effect": {
+                                                    "type": "Gated",
+                                                    "gate": {
+                                                        "type": "Gate.DoAction",
+                                                        "action": {
+                                                            "type": "Sacrifice",
+                                                            "filter": "creature",
+                                                            "excludeSource": true
+                                                        },
+                                                        "successCriterion": "SuccessCriterion.PermanentsSacrificed"
                                                     },
-                                                    "target": "Controller"
+                                                    "then": {
+                                                        "type": "Composite",
+                                                        "effects": []
+                                                    },
+                                                    "otherwise": {
+                                                        "type": "DealDamage",
+                                                        "amount": {
+                                                            "type": "Fixed",
+                                                            "amount": 6
+                                                        },
+                                                        "target": "Controller"
+                                                    }
                                                 }
                                             }
-                                        }
-                                    ]
-                                }
+                                        ]
+                                    }
+                                ]
                             }
-                        ]
-                    }
+                        }
+                    ]
                 }
             },
             {
