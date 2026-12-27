@@ -1,0 +1,1 @@
+- #5490 The AI values effects that destroy one selected creature per opponent as removal, including Highcliff Felidar.
