@@ -9,8 +9,6 @@ import com.wingedsheep.sdk.dsl.VariantTriggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.effects.GrantKeywordEffect
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 val NewNewYork = card("New New York") {
@@ -26,7 +24,7 @@ val NewNewYork = card("New New York") {
                 Effects.SetBasePowerAndToughness(3, 3, artifact) then
                 Effects.GrantKeyword(Keyword.FLYING, artifact) then
                 Effects.GrantKeyword(Keyword.HASTE, artifact) then
-                GrantKeywordEffect(KeywordAbility.grantedCrew(1), artifact)
+                Effects.GrantCrew(1, artifact)
         }
     }
 

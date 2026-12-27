@@ -7,10 +7,10 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.VariantTriggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.plus
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 val GardensOfTranquilRepose = card("Gardens of Tranquil Repose") {
     colorIdentity = ""
@@ -25,7 +25,7 @@ val GardensOfTranquilRepose = card("Gardens of Tranquil Repose") {
 
     triggeredAbility {
         trigger = VariantTriggers.chaos()
-        val count = DynamicAmount.Add(DynamicAmounts.fixed(1), DynamicAmounts.linkedExileCardCount())
+        val count = 1 + DynamicAmounts.linkedExileCardCount()
         effect = Effects.CreateToken(
             power = 3, toughness = 3, count = count,
             colors = setOf(Color.BLACK), creatureTypes = setOf("Dalek"),

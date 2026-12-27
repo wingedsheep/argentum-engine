@@ -26,10 +26,9 @@ val OodSphere = card("Ood Sphere") {
     triggeredAbility {
         trigger = VariantTriggers.chaos()
         targets(TargetFilter.CreatureOpponentControls, ownerDistribution = OwnerDistribution.UP_TO_ONE, distributeByController = true)
-        val creature = EffectTarget.ContextTarget(0)
         effect = Effects.ForEachTarget(
-            Effects.Goad(creature),
-            Effects.GrantKeyword(AbilityFlag.CANT_TAP_EXCEPT_TO_ATTACK, creature, Duration.UntilYourNextTurn),
+            Effects.Goad(EffectTarget.ContextTarget(0)),
+            Effects.GrantKeyword(AbilityFlag.CANT_TAP_EXCEPT_TO_ATTACK, EffectTarget.ContextTarget(0), Duration.UntilYourNextTurn),
         )
     }
 

@@ -6,11 +6,11 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.VariantTriggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.minus
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 val EnigmaRidges = card("Enigma Ridges") {
     colorIdentity = ""
@@ -26,7 +26,7 @@ val EnigmaRidges = card("Enigma Ridges") {
             Effects.If(
                 Conditions.CompareAmounts(most, ComparisonOperator.GT, lands),
                 Patterns.Library.searchLibrary(
-                    GameObjectFilter.BasicLand, count = DynamicAmount.Subtract(most, lands), reveal = true
+                    GameObjectFilter.BasicLand, count = most - lands, reveal = true
                 )
             )
         )

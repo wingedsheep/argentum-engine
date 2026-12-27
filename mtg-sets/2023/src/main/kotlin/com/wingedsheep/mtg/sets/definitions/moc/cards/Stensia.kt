@@ -7,9 +7,8 @@ import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.VariantTriggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.grantedActivatedAbility
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.AbilityId
-import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.events.Recipient
@@ -35,12 +34,11 @@ val Stensia = card("Stensia") {
     triggeredAbility {
         trigger = VariantTriggers.chaos()
         effect = Effects.GrantActivatedAbilityToGroup(
-            ActivatedAbility(
-                id = AbilityId.next(),
-                cost = Costs.Tap,
-                effect = Effects.DealDamage(1, EffectTarget.ContextTarget(0)),
-                targetRequirements = listOf(Targets.PlayerOrPlaneswalker)
-            )
+            grantedActivatedAbility {
+                cost = Costs.Tap
+                val recipient = target(Targets.PlayerOrPlaneswalker)
+                effect = Effects.DealDamage(1, recipient)
+            }
         )
     }
 

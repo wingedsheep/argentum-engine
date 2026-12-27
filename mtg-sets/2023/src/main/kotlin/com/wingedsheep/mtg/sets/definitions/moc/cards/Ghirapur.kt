@@ -10,8 +10,6 @@ import com.wingedsheep.sdk.dsl.VariantTriggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.effects.GrantKeywordEffect
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
@@ -28,7 +26,7 @@ val Ghirapur = card("Ghirapur") {
                 Effects.SetBasePowerAndToughness(5, 3, it) then
                 Effects.GrantKeyword(Keyword.TRAMPLE, it) then
                 Effects.GrantKeyword(Keyword.HASTE, it) then
-                GrantKeywordEffect(KeywordAbility.grantedCrew(2), it)
+                Effects.GrantCrew(2, it)
         }
     }
 

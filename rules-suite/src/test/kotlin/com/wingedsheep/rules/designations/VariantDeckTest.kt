@@ -209,6 +209,99 @@ class VariantDeckTest : RulesTest({
             you.resolves(damageSpell(3), opponent)
             opponent.life shouldBe 14
         }
+        fact("adding a plane keeps the current plane while merging replaces the whole group") {
+            val still = card("Still Water") { typeLine = "Plane — Far Away" }
+            start(List(4) { still })
+            val start = state.faceUpVariants.single()
+            you.does(VariantEffects.addPlane())
+            val pair = state.faceUpVariants
+            pair.size shouldBe 2
+            (start in pair) shouldBe true
+            you.does(VariantEffects.mergePlanes())
+            state.faceUpVariants.size shouldBe 2
+            state.faceUpVariants.any { it in pair } shouldBe false
+            state.variants!!.planarDeck.size shouldBe 2
+        }
+
+        fact("chaos on the next plane skips phenomena and leaves the current plane in play") {
+            val still = card("Still Water") { typeLine = "Plane — Far Away" }
+            start(listOf(still))
+            register(plane)
+            register(phenomenon)
+            val start = state.faceUpVariants.single()
+            driver.replaceState(state.copy(variants = state.variants!!.copy(
+                planarDeck = listOf(phenomenon.name, plane.name, still.name)
+            )))
+            you.does(VariantEffects.chaosOnNextPlane())
+            you.life shouldBe 23
+            state.faceUpVariants.single() shouldBe start
+            state.variants!!.planarDeck.first() shouldBe still.name
+        }
+
+        fact("a blank can cause chaos until a player leaves that plane") {
+            start(listOf(plane, plane))
+            you.does(VariantEffects.blanksAreChaos())
+            roll(3)
+            resolve()
+            you.life shouldBe 23
+            you.does(VariantEffects.planeswalk())
+            you.life shouldBe 25
+            you.addMana("{1}")
+            roll(3)
+            stackSize shouldBe 0
+            you.life shouldBe 25
+        }
+
+        fact("replacing a rolled planeswalk with chaos leaves other planeswalks intact") {
+            start(listOf(plane, plane))
+            val start = state.faceUpVariants.single()
+            you.does(VariantEffects.replacePlaneswalkWithChaosUntilNextTurn())
+            roll(0)
+            resolve()
+            state.faceUpVariants.single() shouldBe start
+            you.life shouldBe 23
+            you.does(VariantEffects.planeswalk())
+            you.life shouldBe 25
+            advanceToNextTurn()
+            advanceToNextTurn()
+            state.variants!!.replaceRollWalkUntil shouldBe null
+        }
+
+        fact("a roll trigger fires on both symbols and blanks") {
+            val watch = card("Roll Watcher") {
+                typeLine = "Plane — Far Away"
+                triggeredAbility {
+                    trigger = VariantTriggers.planarDieRolled()
+                    effect = Effects.GainLife(1)
+                }
+            }
+            start(listOf(watch))
+            roll(1)
+            resolve()
+            you.life shouldBe 21
+            you.addMana("{1}")
+            roll(3)
+            resolve()
+            you.life shouldBe 22
+        }
+
+        fact("a blank trigger ignores the chaos symbol") {
+            val watch = card("Blank Watcher") {
+                typeLine = "Plane — Far Away"
+                triggeredAbility {
+                    trigger = VariantTriggers.planarDieBlank()
+                    effect = Effects.GainLife(1)
+                }
+            }
+            start(listOf(watch))
+            roll(1)
+            stackSize shouldBe 0
+            you.addMana("{1}")
+            roll(3)
+            resolve()
+            you.life shouldBe 21
+        }
+
         rule("901.9", "the first roll is free, the next costs one, and a new turn resets the count") {
             start(listOf(plane, plane))
             roll(1)

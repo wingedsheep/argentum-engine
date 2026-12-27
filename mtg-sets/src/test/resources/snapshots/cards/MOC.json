@@ -8526,12 +8526,15 @@
                                 "amount": 1
                             },
                             "target": {
-                                "type": "ContextTarget",
-                                "index": 0
+                                "type": "BoundVariable",
+                                "name": "t0"
                             }
                         },
                         "targetRequirements": [
-                            "TargetPlayerOrPlaneswalker"
+                            {
+                                "type": "TargetPlayerOrPlaneswalker",
+                                "id": "t0"
+                            }
                         ]
                     }
                 }
