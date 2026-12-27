@@ -246,7 +246,16 @@
                 "type": "TargetObject",
                 "optional": true,
                 "filter": {
-                    "baseFilter": "white own:you",
+                    "baseFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "HasColor",
+                                "color": "WHITE",
+                                "fixedColor": true
+                            }
+                        ],
+                        "controllerPredicate": "OwnedByYou"
+                    },
                     "zone": "Graveyard"
                 },
                 "id": "t0"
@@ -257,7 +266,16 @@
                     "type": "TargetObject",
                     "optional": true,
                     "filter": {
-                        "baseFilter": "blue own:you",
+                        "baseFilter": {
+                            "cardPredicates": [
+                                {
+                                    "type": "HasColor",
+                                    "color": "BLUE",
+                                    "fixedColor": true
+                                }
+                            ],
+                            "controllerPredicate": "OwnedByYou"
+                        },
                         "zone": "Graveyard"
                     }
                 },
@@ -270,7 +288,16 @@
                     "type": "TargetObject",
                     "optional": true,
                     "filter": {
-                        "baseFilter": "black own:you",
+                        "baseFilter": {
+                            "cardPredicates": [
+                                {
+                                    "type": "HasColor",
+                                    "color": "BLACK",
+                                    "fixedColor": true
+                                }
+                            ],
+                            "controllerPredicate": "OwnedByYou"
+                        },
                         "zone": "Graveyard"
                     }
                 },
@@ -283,7 +310,16 @@
                     "type": "TargetObject",
                     "optional": true,
                     "filter": {
-                        "baseFilter": "red own:you",
+                        "baseFilter": {
+                            "cardPredicates": [
+                                {
+                                    "type": "HasColor",
+                                    "color": "RED",
+                                    "fixedColor": true
+                                }
+                            ],
+                            "controllerPredicate": "OwnedByYou"
+                        },
                         "zone": "Graveyard"
                     }
                 },
@@ -296,7 +332,16 @@
                     "type": "TargetObject",
                     "optional": true,
                     "filter": {
-                        "baseFilter": "green own:you",
+                        "baseFilter": {
+                            "cardPredicates": [
+                                {
+                                    "type": "HasColor",
+                                    "color": "GREEN",
+                                    "fixedColor": true
+                                }
+                            ],
+                            "controllerPredicate": "OwnedByYou"
+                        },
                         "zone": "Graveyard"
                     }
                 },

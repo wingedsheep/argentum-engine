@@ -20,7 +20,7 @@ val AllSunsDawn = card("All Suns' Dawn") {
         // Lock each card to its announced color, even if it has several colors.
         val graveyard = TargetFilter.CardInGraveyard.ownedByYou()
         for ((index, color) in Color.entries.withIndex()) {
-            val card = TargetObject(filter = graveyard.withColor(color), optional = true)
+            val card = TargetObject(filter = graveyard.withColor(color, fixedColor = true), optional = true)
             target(if (index == 0) card else TargetOther(card, excludeSource = false))
         }
         effect = Effects.Pipeline { toHand(gather(CardSource.ChosenTargets)) }
