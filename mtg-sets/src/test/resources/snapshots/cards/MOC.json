@@ -4957,6 +4957,95 @@
     "hasNoManaCost": true
 }
 
+// Krosa
+{
+    "name": "Krosa",
+    "manaCost": "",
+    "typeLine": "Plane — Dominaria",
+    "oracleText": "All creatures get +2/+2.\nWhenever chaos ensues, you may add {W}{U}{B}{R}{G}.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Krosa:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "AddMana",
+                                "color": "WHITE"
+                            },
+                            {
+                                "type": "AddMana",
+                                "color": "BLUE"
+                            },
+                            {
+                                "type": "AddMana",
+                                "color": "BLACK"
+                            },
+                            {
+                                "type": "AddMana",
+                                "color": "RED"
+                            },
+                            {
+                                "type": "AddMana",
+                                "color": "GREEN"
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 2,
+                "toughnessBonus": 2,
+                "filter": {
+                    "baseFilter": "creature"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "150",
+        "artist": "Steven Belledin",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/6/86b5e553-c871-4750-a839-82b7581c5a2d.jpg?1783917215",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "If an ability of a plane refers to \"you,\" it's referring to whoever the plane's controller is at the time, not to the player that started the game with that plane card in their deck. Many abilities of plane cards affect all players, while many others affect only the planar controller, so read each ability carefully."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "A plane card is treated as if its text box included \"When you roll {PW}, put this card on the bottom of its owner's planar deck face down, then move the top card of your planar deck off that planar deck and turn it face up.\" This is called the \"planeswalking ability.\""
+            },
+            {
+                "date": "2009-10-01",
+                "text": "The controller of a face-up plane card is the player designated as the \"planar controller.\" Normally, the planar controller is whoever the active player is. However, if the current planar controller would leave the game, instead the next player in turn order that wouldn't leave the game becomes the planar controller, then the old planar controller leaves the game. The new planar controller retains that designation until they leave the game or a different player becomes the active player, whichever comes first."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "A face-up plane card that's turned face down becomes a new object with no relation to its previous existence. In particular, it loses all counters it may have had."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE",
+        "BLACK",
+        "RED",
+        "GREEN"
+    ],
+    "hasNoManaCost": true
+}
+
 // Liliana's Talent
 {
     "name": "Liliana's Talent",
