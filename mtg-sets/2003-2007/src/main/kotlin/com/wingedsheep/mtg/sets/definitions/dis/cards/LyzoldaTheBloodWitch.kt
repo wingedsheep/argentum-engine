@@ -28,7 +28,8 @@ val LyzoldaTheBloodWitch = card("Lyzolda, the Blood Witch") {
             Conditions.SacrificedPermanentMatches(GameObjectFilter.Any.withColor(Color.BLACK)),
             Effects.DrawCards(1)
         )
-        description = "Lyzolda deals 2 damage to any target if the sacrificed creature was red. " +
+        description = "{2}, Sacrifice a creature: Lyzolda deals 2 damage to any target if the sacrificed " +
+            "creature was red. " +
             "Draw a card if the sacrificed creature was black."
     }
 

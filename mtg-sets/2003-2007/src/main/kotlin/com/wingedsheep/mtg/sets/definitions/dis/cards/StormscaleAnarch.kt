@@ -25,7 +25,8 @@ val StormscaleAnarch = card("Stormscale Anarch") {
             then = Effects.DealDamage(4, victim),
             otherwise = Effects.DealDamage(2, victim),
         )
-        description = "This creature deals 2 damage to any target. If the discarded card was multicolored, this " +
+        description = "{2}{R}, Discard a card at random: This creature deals 2 damage to any target. " +
+            "If the discarded card was multicolored, this " +
             "creature deals 4 damage instead."
     }
 

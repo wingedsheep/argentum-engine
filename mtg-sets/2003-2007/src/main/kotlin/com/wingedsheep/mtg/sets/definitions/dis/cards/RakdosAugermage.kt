@@ -44,7 +44,7 @@ val RakdosAugermage = card("Rakdos Augermage") {
             )
             discard(theirs, opponent.asPlayer)
         }
-        description = "Reveal your hand and discard a card of target opponent's choice. Then that player " +
+        description = "{T}: Reveal your hand and discard a card of target opponent's choice. Then that player " +
             "reveals their hand and discards a card of your choice. Activate only as a sorcery."
     }
 
