@@ -8191,6 +8191,74 @@
     ]
 }
 
+// You Are Unworthy of Mercy
+{
+    "name": "You Are Unworthy of Mercy",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, each opponent sacrifices a nonland permanent of their choice. If you control six or more lands, each opponent sacrifices three nonland permanents of their choice instead.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "You Are Unworthy of Mercy:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": "land"
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 6
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "ForceSacrifice",
+                        "filter": "nonland permanent",
+                        "count": 3,
+                        "target": {
+                            "type": "PlayerRef",
+                            "player": "EachOpponent"
+                        }
+                    },
+                    "otherwise": {
+                        "type": "ForceSacrifice",
+                        "filter": "nonland permanent",
+                        "target": {
+                            "type": "PlayerRef",
+                            "player": "EachOpponent"
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "359",
+        "artist": "WolfSkullJack",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/1/d17f5640-5477-49fd-bedd-4a3d9f768e4f.jpg?1783909529",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "When this scheme's ability resolves, the next opponent in turn order chooses a nonland permanent (or three nonland permanents) they control to sacrifice. Then each other opponent in turn order does the same. Then all of the chosen permanents are sacrificed simultaneously. Opponents will know what choices opponents earlier in the turn order made."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Zimone's Hypothesis
 {
     "name": "Zimone's Hypothesis",
