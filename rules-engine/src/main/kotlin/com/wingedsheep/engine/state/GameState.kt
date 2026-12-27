@@ -1888,7 +1888,8 @@ data class GameState(
     /**
      * Drop the triggered, state-triggered and activated abilities granted to [entityId] — the
      * object stopped existing as the object those grants were made to (CR 400.7) — and the
-     * self-scoped replacement abilities it gained (a `selfOnly` [com.wingedsheep.sdk.scripting.RedirectZoneChange]).
+     * self-scoped replacements it was given (a `selfOnly` [com.wingedsheep.sdk.scripting.RedirectZoneChange],
+     * a replacement of damage dealt to it).
      * Other replacement grants anchored to it are floating riders that outlive their anchor
      * (Forgotten Cellar's "this turn" exile rider), so they stay.
      */

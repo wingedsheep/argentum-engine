@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.ReplaceDamageWith
 import com.wingedsheep.sdk.scripting.ReplaceLandManaColor
 import com.wingedsheep.sdk.scripting.OnEnterRun
+import com.wingedsheep.sdk.scripting.effects.AddManaEqualToManaCostEffect
 import com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect
 import com.wingedsheep.sdk.scripting.conditions.IsYourTurn
 import com.wingedsheep.sdk.scripting.conditions.PlayerAttackedWithCreaturesThisTurn
@@ -4917,7 +4918,7 @@ object CardIntentAnalyzer {
         is AmassEffect -> setOf(IntentTag.TOKEN_MAKER)
 
         is AddManaEffect, is AddColorlessManaEffect, is AddDynamicManaEffect,
-        is AddManaOfChoiceEffect, is AddNotedManaEffect, is AddOneManaOfEachColorAmongEffect,
+        is AddManaOfChoiceEffect, is AddNotedManaEffect, is AddOneManaOfEachColorAmongEffect, is AddManaEqualToManaCostEffect,
         is PlayAdditionalLandsEffect -> setOf(IntentTag.RAMP)
         // "You have no maximum hand size for the rest of the game" (Praetor's Counsel, Tamiyo the
         // Moon Sage's −8 emblem), "…until your next turn" (Enter the Infinite): the static's one-shot form.
@@ -5230,9 +5231,15 @@ object CardIntentAnalyzer {
         // control instead" (Gather Specimens): so do their creatures. Only a redirect toward its
         // controller from the opponents' side reads; other granted replacement kinds are still unread.
         is GrantReplacementEffectEffect -> when (val replacement = effect.replacement) {
-            is ReplaceDamageWith -> if ((replacement.appliesTo as? EventPattern.DamageEvent)?.recipient == Recipient.You &&
-                replacement.replacementEffect is RemoveCountersEffect
-            ) setOf(IntentTag.PROTECTION) else emptySet()
+            is ReplaceDamageWith -> when {
+                (replacement.appliesTo as? EventPattern.DamageEvent)?.recipient == Recipient.You &&
+                    replacement.replacementEffect is RemoveCountersEffect -> setOf(IntentTag.PROTECTION)
+                // "The next time damage would be dealt to target creature this turn, destroy that
+                // creature instead" (Kill-Suit Cultist): it turns any damage into a kill.
+                effect.target != EffectTarget.Self && TargetPolarityAnalyzer.removesWhatWouldBeDamaged(replacement) ->
+                    setOf(IntentTag.REMOVAL)
+                else -> emptySet()
+            }
             is RedirectEntryController -> when {
                 replacement.wouldBeController != com.wingedsheep.sdk.scripting.references.Player.EachOpponent -> emptySet()
                 replacement.filter == com.wingedsheep.sdk.scripting.GameObjectFilter.Token ->
@@ -7038,7 +7045,13 @@ object CardIntentAnalyzer {
         is CantBlockUnless -> if (static.filter.scope == Scope.Self) setOf(IntentTag.COMBAT_RESTRICTION) else emptySet()
         // "This creature can't block artifact creatures" (Hinterland Drake), "can block only
         // creatures with flying" (Cloud Sprite): a narrower "can't block" on its own body.
-        is CanOnlyBlockCreaturesWith -> if (static.filter.scope == Scope.Self) setOf(IntentTag.COMBAT_RESTRICTION) else emptySet()
+        is CanOnlyBlockCreaturesWith -> when {
+            static.filter.scope == Scope.Self -> setOf(IntentTag.COMBAT_RESTRICTION)
+            // Dense Canopy limits which attackers flyers can block on both sides of the table.
+            static.filter.scope == Scope.Battlefield && static.filter.baseFilter.controllerPredicate == null &&
+                static.blockerFilter.controllerPredicate == null -> setOf(IntentTag.SYMMETRIC_RULE)
+            else -> emptySet()
+        }
         // "This creature attacks or blocks each combat if able" (Relentless Raptor, Juggernaut) binds
         // its own combat choices the way "can't block" does: a drawback on the body, not a payoff.
         // "Creatures enchanted player controls attack each combat if able" (Curse of the Nightly

@@ -104,9 +104,7 @@ class TargetFinder(
         pipelineContext: PredicateContext? = null
     ): List<EntityId> {
         val candidates = when (requirement) {
-            is TargetPlayer -> findPlayerTargets(state, requirement, controllerId, sourceId, ignoreTargetingRestrictions,
-                triggeringEntityId ?: pipelineContext?.triggeringEntityId, pipelineContext?.triggeringPlayerId)
-            is TargetOpponent -> findOpponentTargets(state, requirement, controllerId, sourceId, ignoreTargetingRestrictions,
+            is TargetPlayer, is TargetOpponent -> findPlayerTargets(state, requirement, controllerId, sourceId, ignoreTargetingRestrictions,
                 triggeringEntityId ?: pipelineContext?.triggeringEntityId, pipelineContext?.triggeringPlayerId)
             is AnyTarget -> {
                 val candidates = findAnyTargets(state, controllerId, sourceId, targetingSourceType)
@@ -168,7 +166,7 @@ class TargetFinder(
 
     private fun findPlayerTargets(
         state: GameState,
-        requirement: TargetPlayer,
+        requirement: TargetRequirement,
         controllerId: EntityId,
         sourceId: EntityId?,
         ignoreTargetingRestrictions: Boolean = false,
@@ -179,24 +177,9 @@ class TargetFinder(
             state.hasEntity(playerId) &&
                 (ignoreTargetingRestrictions ||
                     (!playerHasShroud(state, playerId) && !playerHasHexproofAgainst(state, playerId, controllerId))) &&
-                PlayerTargetRestriction.isSatisfied(state, requirement.restriction, playerId, controllerId, sourceId,
+                PlayerTargetRestriction.admits(state, requirement, playerId, controllerId, sourceId,
                     triggeringEntityId, triggeringPlayerId, predicateEvaluator = predicateEvaluator)
         }
-    }
-
-    private fun findOpponentTargets(
-        state: GameState,
-        requirement: TargetOpponent,
-        controllerId: EntityId,
-        sourceId: EntityId?,
-        ignoreTargetingRestrictions: Boolean = false,
-        triggeringEntityId: EntityId? = null,
-        triggeringPlayerId: EntityId? = null
-    ): List<EntityId> {
-        return state.turnOrder.filter { state.isOpponentOf(it, controllerId) && state.hasEntity(it) &&
-            (ignoreTargetingRestrictions || (!playerHasShroud(state, it) && !playerHasHexproofAgainst(state, it, controllerId))) &&
-            PlayerTargetRestriction.isSatisfied(state, requirement.restriction, it, controllerId, sourceId,
-                triggeringEntityId, triggeringPlayerId, predicateEvaluator = predicateEvaluator) }
     }
 
     private fun findOpponentOrPlaneswalkerTargets(

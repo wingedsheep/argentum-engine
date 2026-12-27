@@ -330,16 +330,10 @@ internal class ResolutionTargetValidator(
         // gained life above the threshold, or whose "lost life this turn" never
         // happened, is removed at resolution.
         val requirement = getRequirementForTargetIndex(index, targetRequirements)
-        if ((requirement is TargetOpponent || requirement is TargetOpponentOrPlaneswalker) &&
-            !state.isOpponentOf(target.playerId, controllerId)) return false
-        val restriction = when (requirement) {
-            is TargetPlayer -> requirement.restriction
-            is TargetOpponent -> requirement.restriction.takeUnless { requirement.restrictionOnlyWhenChosen }
-            else -> null
-        }
         // A trigger's restriction may read Player.TriggeringPlayer ("another target player", The Lord of Pain).
-        return PlayerTargetRestriction.isSatisfied(state, restriction, target.playerId, controllerId, sourceId,
-            predicateContext.triggeringEntityId, predicateContext.triggeringPlayerId, predicateEvaluator = predicateEvaluator)
+        return PlayerTargetRestriction.admits(state, requirement, target.playerId, controllerId, sourceId,
+            predicateContext.triggeringEntityId, predicateContext.triggeringPlayerId, alreadyChosen = true,
+            predicateEvaluator = predicateEvaluator)
     }
 
     private fun isPermanentTargetLegal(

@@ -838,6 +838,26 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Haunt', inPlay: 'When a haunt card reaches the graveyard after dying or resolving, exile it haunting target creature. Its effect repeats when that creature dies.' },
     ],
   },
+  DIS: {
+    tagline: 'Three guilds with three different plans: Azorius flies and stalls, Rakdos throws its hand away to win fast, and Simic passes +1/+1 counters around until everything is huge.',
+    setting: 'Ravnica, as the last three guilds step forward: Azorius, Rakdos and Simic.',
+    gameplay: 'Pick a guild early, because the gold and hybrid cards only support white-blue, black-red and green-blue. Azorius wins in the air and uses forecast, which lets a card in hand do something small every upkeep. Rakdos has the best removal and wants an empty hand: its hellbent cards are fair until you run out of cards and brutal afterwards. Simic starts slowly, then its graft creatures hand their counters to each new arrival and a creature with a counter can gain reach, trample, flying or regeneration. The bounce lands and Signets make a splash possible, and split cards often give you two spells in different guild colours.',
+    tips: [
+      'Forecast works only in your own upkeep, once per turn for each card, and the mana you spend there is gone for the rest of that turn. Use it on turns when you have nothing better to cast.',
+      'In Rakdos, play your lands and cheap creatures out. Save Cackling Flames or Twinstrike for last: hellbent counts only the other cards in your hand, so it is on when you cast your final card.',
+      'Play a graft creature before your other creatures, so each one that follows can take a counter. A creature that enters with 0 power and toughness dies when you move its last counter.',
+    ],
+    tryIf: 'guild decks, counters that move around the board and living without a hand',
+    power: 3, speed: 3, complexity: 4,
+    themes: ['multicolor', 'counters', 'flyers'],
+    mechanics: [
+      { name: 'Hellbent', inPlay: 'A bonus while you have no cards in hand, so discard costs and cheap spells become ways to power up.' },
+      { name: 'Graft', inPlay: 'The creature enters with +1/+1 counters and may give one to each creature that enters after it, yours or not, so it keeps improving later plays.' },
+      { name: 'Forecast', inPlay: 'During your upkeep, pay and reveal the card from your hand for a small effect. You keep the card, but your opponent sees it.' },
+      { name: 'Split cards', inPlay: 'Two spells on one card, and you cast one half. The halves are often in different guilds, so a deck may only ever use one of them.' },
+      { name: 'Hybrid mana', inPlay: 'Hybrid symbols can be paid with either colour, so cards such as Minister of Impediments and Riot Spikes fit more than one deck.' },
+    ],
+  },
   LRW: {
     tagline: 'One of the most intricate drafts: eight tribes, changelings and instant-speed Faeries mean many decisions every turn. Staying in a tribe matters more than raw card quality.',
     setting: 'Lorwyn, a sunlit fairy-tale plane of Kithkin, Merfolk, Faeries, Elves, Giants, Elementals, Goblins and Treefolk.',

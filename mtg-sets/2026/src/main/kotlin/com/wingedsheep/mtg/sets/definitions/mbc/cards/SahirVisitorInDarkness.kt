@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.LifeChangeCause
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.effects.IncrementAbilityResolutionCountEffect
 import com.wingedsheep.sdk.scripting.events.Recipient
@@ -45,7 +46,7 @@ val SahirVisitorInDarkness = card("Sahir, Visitor in Darkness") {
     }
 
     triggeredAbility {
-        trigger = Triggers.you.losesLife(exactly = 1, causedByYourEffectOnly = true)
+        trigger = Triggers.you.losesLife(exactly = 1, cause = LifeChangeCause.OwnSpellOrAbility)
         effect = grow
     }
 

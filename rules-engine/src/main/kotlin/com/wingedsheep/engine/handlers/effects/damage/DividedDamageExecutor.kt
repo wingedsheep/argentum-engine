@@ -60,7 +60,7 @@ class DividedDamageExecutor(
             val stillLegal = targets.toSet()
             return storeDamaged(effect, context, DamageReplacementChain.deal(zones, state, distribution
                 .filter { (targetId, amount) -> amount > 0 && targetId in stillLegal }
-                .map { (targetId, amount) -> damage(targetId, amount) }, effect, context))
+                .map { (targetId, amount) -> damage(targetId, amount) }, context.causeControllerId, effect, context))
         }
 
         val total = effect.dynamicTotal?.let { amountEvaluator.evaluate(state, it, context) }
@@ -69,7 +69,7 @@ class DividedDamageExecutor(
         // With one recipient the entire pool is already fixed on the stack object.
         if (targets.size == 1) {
             return storeDamaged(effect, context, DamageReplacementChain.deal(zones, state,
-                listOf(damage(targets.first(), total)), effect, context))
+                listOf(damage(targets.first(), total)), context.causeControllerId, effect, context))
         }
 
         return createDistributionDecision(state, effect, context, targets, total)

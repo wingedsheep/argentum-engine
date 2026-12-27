@@ -300,4 +300,208 @@ class DamageReplacementTest : RulesTest({
             }
         }
     }
+
+    section("The next time a creature would be dealt damage") {
+        /** "The next time damage would be dealt to [creature] this turn, destroy that creature instead", by you. */
+        fun Game.marks(creature: Obj) = you.does(creature) { Effects.ReplaceNextDamage(it, Effects.Destroy(EffectTarget.TriggeringEntity)) }
+
+        rule("614.1a", "it is destroyed instead, however little the damage") {
+            val giant = opponent.controls(creature(5, 5)).also { marks(it) }
+            giant.onBattlefield shouldBe true
+            you.resolves(damageSpell(1), giant)
+            giant.inGraveyard shouldBe true
+        }
+        rule("614.1a", "it is destroyed instead, in combat") {
+            val attacker = you.controls(creature(1, 1))
+            val giant = opponent.controls(creature(5, 5)).also { marks(it) }
+            attack(attacker)
+            block(giant to attacker)
+            combatDamage()
+            (giant.inGraveyard to attacker.inGraveyard) shouldBe (true to true)
+        }
+        rule("614.3", "and is dealt later damage as usual once that is used up") {
+            val god = opponent.controls(creature(0, 9, Keyword.INDESTRUCTIBLE)).also { marks(it) }
+            you.resolves(damageSpell(4), god)
+            god.damage shouldBe 0
+            you.resolves(damageSpell(3), god)
+            (god.onBattlefield to god.damage) shouldBe (true to 3)
+        }
+        rule("701.19a", "and a regenerated creature is dealt later damage as usual") {
+            val troll = opponent.controls(creature(2, 5)).also { marks(it) }
+            opponent.does(troll) { Effects.Regenerate(it) }
+            you.resolves(damageSpell(4), troll)
+            Triple(troll.onBattlefield, troll.isTapped, troll.damage) shouldBe Triple(true, true, 0)
+            you.resolves(damageSpell(3), troll)
+            troll.damage shouldBe 3
+        }
+        rule("510.2", "all combat damage dealt to it at once is one time, and \"that much\" is all of it") {
+            val god = opponent.controls(creature(0, 9, Keyword.INDESTRUCTIBLE))
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            val (one, other) = List(2) { you.controls(creature(2, 2)) }
+            you.does(god) { Effects.ReplaceNextDamage(it, Effects.GainLife(DynamicAmounts.wouldBeDamage()) then gainLife(10)) }
+            attack(god)
+            block(one to god, other to god)
+            combatDamage()
+            (god.damage to you.life) shouldBe (0 to 34)
+            you.resolves(damageSpell(1), god)
+            (god.damage to you.life) shouldBe (1 to 34)
+        }
+        rule("510.4", "first-strike and regular combat damage are two times") {
+            val god = you.controls(creature(0, 9, Keyword.INDESTRUCTIBLE)).also { marks(it) }
+            val blockers = listOf(opponent.controls(creature(2, 2, Keyword.FIRST_STRIKE)), opponent.controls(creature(3, 3)))
+            attack(god)
+            block(*blockers.map { it to god }.toTypedArray())
+            combatDamage()
+            god.damage shouldBe 3
+        }
+        rule("614.1a", "a creature damaged along with it is dealt its damage") {
+            val (marked, other) = List(2) { opponent.controls(creature(3, 5)) }
+            marks(marked)
+            you.resolves(spell(Patterns.Group.dealDamageToAll(2, Group(creatures))))
+            (marked.inGraveyard to other.damage) shouldBe (true to 2)
+        }
+        rule("614.1a", "\"destroy its source\" needs one source to have dealt it all") {
+            for (count in 1..2) {
+                val god = you.controls(creature(0, 9, Keyword.INDESTRUCTIBLE))
+                you.does(god) { Effects.ReplaceNextDamage(it, Effects.Destroy(EffectTarget.DamageSource)) }
+                val blockers = List(count) { opponent.controls(creature(1, 5)) }
+                attack(god)
+                block(*blockers.map { it to god }.toTypedArray())
+                combatDamage()
+                god.damage shouldBe 0
+                blockers.map { it.inGraveyard } shouldBe List(count) { count == 1 }
+                advanceTo(Step.PRECOMBAT_MAIN, opponent)
+                advanceTo(Step.PRECOMBAT_MAIN, you)
+            }
+        }
+        rule("615.12", "damage that can't be prevented is replaced all the same") {
+            you.controls(replacing(DamageCantBePrevented()))
+            val god = opponent.controls(creature(0, 9, Keyword.INDESTRUCTIBLE)).also { marks(it) }
+            you.does(god) { Effects.DealDamage(4, it, cantBePrevented = true) }
+            god.damage shouldBe 0
+        }
+        rule("614.6", "nothing happens that damage being dealt would cause") {
+            val counted = opponent.controls(creature(0, 5) { countsEach(Triggers.self.isDealtDamage()) })
+            opponent.controls(creature(0, 1) { countsEach(Triggers.a(creatures).dealsDamage()) })
+            val vampire = you.controls(creature(2, 9, Keyword.LIFELINK) { countsEach(Triggers.self.dealsDamage()) })
+            marks(counted)
+            attack(vampire)
+            block(counted to vampire)
+            combatDamage()
+            counted.inGraveyard shouldBe true
+            (you.life to opponent.life) shouldBe (20 to 20)
+            (you.counters(CounterType.ENERGY) to opponent.counters(CounterType.ENERGY)) shouldBe (0 to 0)
+        }
+        rule("614.6", "it isn't exiled for having been dealt damage this way") {
+            val giant = opponent.controls(creature(5, 5)).also { marks(it) }
+            you.does(giant) { victim ->
+                Effects.Pipeline {
+                    val damaged = runStoringCollection { Effects.DealDamage(Amount.Fixed(5), victim, storeDamagedAs = it) }
+                    run(Effects.ForEachInCollection(damaged, Effects.MarkExileOnDeath(EffectTarget.IterationEntity)))
+                }
+            }
+            giant.zone shouldBe Zone.GRAVEYARD
+        }
+        rule("514.2", "this turn only") {
+            val wall = opponent.controls(creature(0, 9)).also { marks(it) }
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            you.resolves(damageSpell(3), wall)
+            (wall.onBattlefield to wall.damage) shouldBe (true to 3)
+        }
+        rule("400.7", "not once it has left the battlefield and come back") {
+            val wall = opponent.controls(creature(0, 9)).also { marks(it) }
+            opponent.does(wall) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }
+            you.resolves(damageSpell(3), wall)
+            (wall.onBattlefield to wall.damage) shouldBe (true to 3)
+        }
+        rule("614.5", "each of two such effects takes a time of its own, without a question") {
+            val god = opponent.controls(creature(0, 9, Keyword.INDESTRUCTIBLE))
+            repeat(2) { marks(god) }
+            for (damage in listOf(0, 0, 2)) {
+                you.resolves(damageSpell(2), god)
+                (decision to god.damage) shouldBe (null to damage)
+            }
+        }
+        rule("616.1", "its controller chooses between that and a prevention shield, and the other one waits") {
+            val god = opponent.controls(creature(0, 9, Keyword.INDESTRUCTIBLE)).also { marks(it) }
+            opponent.does(god) { Effects.PreventNextDamage(Amount.Fixed(2), it) }
+            you.casts(damageSpell(2), god)
+            resolve()
+            decision!!.playerId shouldBe opponent.id
+            chooseOption("destroy that creature")
+            for (damage in listOf(0, 2)) {
+                you.resolves(damageSpell(2), god)
+                (decision to god.damage) shouldBe (null to damage)
+            }
+        }
+        rule("616.1f", "what a prevention shield leaves of the damage is replaced") {
+            val god = opponent.controls(creature(0, 9, Keyword.INDESTRUCTIBLE))
+            you.does(god) { Effects.ReplaceNextDamage(it, Effects.GainLife(DynamicAmounts.wouldBeDamage())) }
+            opponent.does(god) { Effects.PreventNextDamage(Amount.Fixed(2), it) }
+            you.casts(damageSpell(5), god)
+            resolve()
+            chooseOption("prevent")
+            (god.damage to you.life) shouldBe (0 to 23)
+        }
+        rule("614.9", "damage redirected away from it leaves the effect for the next time") {
+            val giant = opponent.controls(creature(5, 5)).also { marks(it) }
+            val guard = opponent.controls(creature(0, 9) {
+                replacementEffect(RedirectDamage(EffectTarget.Self, DamageEvent(recipient = Recipient.Object(Filter.Creature.youControl()))))
+            })
+            you.casts(damageSpell(2), giant)
+            resolve()
+            chooseOption("redirect")
+            (giant.onBattlefield to guard.damage) shouldBe (true to 2)
+        }
+        rule("614.3", "or the amount is another one, for each source that time") {
+            val wall = opponent.controls(creature(0, 9))
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            val (one, other) = List(2) { you.controls(creature(3, 3)) }
+            you.does(wall) { Effects.GrantReplacementEffect(SetDamageAmount(1, appliesTo = toIt), it, Duration.NextUse("damage would be dealt to it")) }
+            attack(wall)
+            block(one to wall, other to wall)
+            combatDamage()
+            wall.damage shouldBe 2
+            you.resolves(damageSpell(3), wall)
+            wall.damage shouldBe 5
+        }
+    }
+
+    section("Damage a creature deals, tripled by an effect about that creature") {
+        /** "Until end of turn, if that creature would deal damage, it deals triple that damage instead", about [creature]. */
+        fun Game.triples(creature: Obj) = you.does(creature) {
+            Effects.GrantReplacementEffect(DoubleDamage(appliesTo = DamageEvent(source = creatures.sourceItself()), multiplier = 3), it, Duration.EndOfTurn, yours = true)
+        }
+        fun Game.blinks(creature: Obj) = you.does(creature) { Effects.Exile(it) then Effects.Move(it, Zone.BATTLEFIELD) }
+        fun Game.hits(creature: Obj) = you.does(creature, opponent) { source, victim -> Effects.DealDamage(1, victim, damageSource = source) }
+
+        fact("isn't damage another creature deals") {
+            val (it, other) = List(2) { you.controls(creature(1, 1)) }
+            triples(it)
+            hits(other)
+            opponent.life shouldBe 19
+            hits(it)
+            opponent.life shouldBe 16
+        }
+        rule("400.7", "isn't damage it deals once it has left the battlefield and come back") {
+            val it = you.controls(creature(1, 1, Keyword.HASTE)).also { triples(it) }
+            blinks(it)
+            hits(it)
+            opponent.life shouldBe 19
+            attack(it)
+            combatDamage()
+            opponent.life shouldBe 18
+        }
+        rule("113.7a", "is still damage from its ability on the stack after it has left, even if it is back") {
+            val it = you.controls(creature(1, 1) {
+                activatedAbility { cost = Costs.Mana("{0}"); effect = Effects.DealDamage(1, EffectTarget.PlayerRef(Player.EachOpponent)) }
+            }).also { triples(it) }
+            you.activates(it)
+            blinks(it)
+            opponent.life shouldBe 17
+            you.activates(it)
+            resolve()
+            opponent.life shouldBe 16
+        }
+    }
 })

@@ -517,12 +517,24 @@ data class EffectContext(
     /** The battlefield before an atomic move over a group, retained across iteration pauses. */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val beforeDepartures: com.wingedsheep.engine.handlers.effects.token.BoardBeforeTokens? = null,
+    /**
+     * What runs is an event the rules or a cost caused rather than any spell or ability — lifelink on
+     * combat damage, whose gain a replacement deferred — so [causeControllerId] is null.
+     */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val causedByRules: Boolean = false,
 ) {
     /**
      * Who cast the resolving spell: its first controller, unless another player took it on the stack.
      * Stable while a per-player iteration rebinds [controllerId]. Meaningless unless [castFromZone] is set.
      */
     val spellCastBy: EntityId get() = originalCasterId ?: effectControllerId ?: controllerId
+
+    /**
+     * The controller of the spell or ability whose doing this is, whoever [controllerId] is rebound to
+     * by a per-player iteration. Null when no spell or ability does it ([causedByRules]).
+     */
+    val causeControllerId: EntityId? get() = if (causedByRules) null else effectControllerId ?: controllerId
 
     /** This context with "you" meaning [playerId], one player of an iteration; [effectControllerId] keeps the real one. */
     fun forIteratedPlayer(playerId: EntityId): EffectContext =

@@ -59,6 +59,6 @@ class DealDamagePerEntityInZoneExecutor(private val zones: ZoneTransitionService
         val targets = if (effect.target is EffectTarget.PlayerRef) context.resolvePlayerTargets(effect.target, state)
             else listOfNotNull(context.resolveTarget(effect.target, state))
         return DamageReplacementChain.deal(zones, state,
-            targets.map { DamageReplacementChain.Instance(sourceId, it, totalDamage, sourceRef = damageSourceRef) }, effect, context)
+            targets.map { DamageReplacementChain.Instance(sourceId, it, totalDamage, sourceRef = damageSourceRef) }, context.causeControllerId, effect, context)
     }
 }

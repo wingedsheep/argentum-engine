@@ -51,7 +51,7 @@ internal fun PredicateContext.departedTargetingSource(
  */
 class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) {
 
-    /** Those of [candidates] this source may target; only permanents are judged. */
+    /** Those of [candidates] this source may target: permanents are judged, and a player must still be in the game. */
     fun targetable(
         state: GameState,
         candidates: List<EntityId>,
@@ -73,8 +73,9 @@ class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) 
             else -> source.get<CardComponent>()?.typeLine?.subtypes.orEmpty().mapTo(mutableSetOf()) { it.value }
         }
         val battlefield = state.getBattlefield().toSet()
+        val gone = state.turnOrder - state.activePlayers.toSet()
         return candidates.filter {
-            it !in battlefield || error(
+            if (it !in battlefield) it !in gone else error(
                 state, ChosenTarget.Permanent(it), requirement, controllerId, sourceId, targetingSourceType,
                 colors, subtypes, xValue, sourceSnapshot
             ) == null
@@ -97,6 +98,7 @@ class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) 
         // Check player-level protection, e.g. The One Ring's "protection from everything" (Rule 702.16),
         // and "hexproof from [quality]" (Veil of Summer, Rule 702.11d): both depend on the source.
         if (target is ChosenTarget.Player) {
+            if (target.playerId !in state.activePlayers) return "Target player has left the game"
             if (PlayerProtectionRules.isProtectedFromSource(state, target.playerId, sourceId, casterId, predicateEvaluator = predicateEvaluator)) {
                 return "Target player has protection from this source"
             }
