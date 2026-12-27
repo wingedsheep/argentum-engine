@@ -21086,6 +21086,144 @@
     ]
 }
 
+// The Matrix of Time
+{
+    "name": "The Matrix of Time",
+    "manaCost": "",
+    "typeLine": "Plane — Gallifrey",
+    "oracleText": "When you planeswalk to The Matrix of Time, each player exiles the top card of their library.\nDuring your turn, you may play lands and cast spells from among cards exiled with The Matrix of Time.\nWhenever you play a land or cast a spell from among cards exiled with The Matrix of Time, that card's owner loses 3 life and exiles the top card of their library.\nWhenever chaos ensues, create two Treasure tokens.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Matrix of Time:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "ARRIVE"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "TopOfLibrary",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeAs": "gathered1"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "gathered1",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Exile"
+                                        },
+                                        "linkToSource": true
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "The Matrix of Time:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "CreatePredefinedToken",
+                    "tokenType": "Treasure",
+                    "count": 2
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantMayCastFromLinkedExile",
+                "filter": {},
+                "duringYourTurnOnly": true,
+                "onPlayRider": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "LoseLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 3
+                            },
+                            "target": {
+                                "type": "PlayerRef",
+                                "player": {
+                                    "type": "OwnerOf",
+                                    "targetDescription": "that creature",
+                                    "entity": "TriggeringEntity"
+                                }
+                            }
+                        },
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "player": {
+                                    "type": "OwnerOf",
+                                    "targetDescription": "that creature",
+                                    "entity": "TriggeringEntity"
+                                }
+                            },
+                            "storeAs": "gathered1"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile",
+                                "player": {
+                                    "type": "OwnerOf",
+                                    "targetDescription": "that creature",
+                                    "entity": "TriggeringEntity"
+                                }
+                            },
+                            "linkToSource": true
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "589",
+        "artist": "Alexander Mokhov",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/3/c343b9dd-edce-46ee-bdd6-f240cf061d59.jpg?1783914466",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "You must pay all costs and follow all normal timing rules to play cards exiled with The Matrix of Time. For example, you may play a land this way only during your main phase while the stack is empty."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // The Moment
 {
     "name": "The Moment",
