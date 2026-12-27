@@ -69,6 +69,52 @@
     ]
 }
 
+// Akki Drillmaster
+{
+    "name": "Akki Drillmaster",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Goblin Shaman",
+    "oracleText": "{T}: Target creature gains haste until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Akki Drillmaster:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "HASTE",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "92",
+        "artist": "Alan Pollack",
+        "flavorText": "\"What part of 'hayaku ikee!' did you not understand?\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/f/7fb63254-5786-43fb-8ccd-132095a55e64.jpg?1783944151"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Araba Mothrider
 {
     "name": "Araba Mothrider",
