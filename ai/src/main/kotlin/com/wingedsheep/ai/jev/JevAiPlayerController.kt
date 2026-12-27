@@ -73,9 +73,11 @@ class JevAiPlayerController(
     }
 
     override fun decideMulligan(mulliganMessage: MulliganInfo): Boolean = guarded({ fallback.decideMulligan(mulliganMessage) }) {
+        if (mulliganMessage.freeMulligansRemaining != 0 && !mulliganMessage.canRedrawForFree) return@guarded true
         val q = session("Opening hand: ${hand(mulliganMessage.hand, mulliganMessage.cards)}. " +
             "Mulligans so far: ${mulliganMessage.mulliganCount}. On play: ${mulliganMessage.isOnThePlay}. " +
-            "Cards to bottom if kept: ${mulliganMessage.cardsToPutOnBottom}.")
+            "Cards to bottom if kept: ${mulliganMessage.cardsToPutOnBottom}. " +
+            "Next mulligan is free: ${mulliganMessage.canRedrawForFree}.")
         q.pick("Keep this hand or mulligan?", listOf(true, false)) { if (it) "Keep" else "Mulligan" }
     }
 

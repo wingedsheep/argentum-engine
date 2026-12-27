@@ -325,6 +325,9 @@ sealed interface ServerMessage {
         val hand: List<EntityId>,
         /** How many times this player has mulliganed (0 = first look at opening hand) */
         val mulliganCount: Int,
+        /** Remaining free redraws, or Format.UNLIMITED_MULLIGANS. */
+        val freeMulligansRemaining: Int = 0,
+        val canMulligan: Boolean = true,
         val canExileAndRedraw: Boolean = false,
         val extraHands: Int = 0,
         val pregameReveals: List<String> = emptyList(),
@@ -617,6 +620,7 @@ sealed interface ServerMessage {
         val limitedCopyLimit: Boolean = false,
         /** Commander Draft/Sealed only — "BRAWL" (25 life / 16 cmdr damage) or "COMMANDER" (30/21). */
         val commanderPreset: String = "BRAWL",
+        val freeMulligans: Int? = null,
         /** When true, each booster mixes cards from the union of all selected sets. */
         val chaosBoosters: Boolean = false,
         /** Optional non-booster product ids selected per set code. */
@@ -1393,6 +1397,7 @@ sealed interface ServerMessage {
         /** Whether the game is played for ante (CR 407). Never true together with [ranked]. */
         val playingForAnte: Boolean = false,
         val commanderVariant: CommanderVariant = CommanderVariant.NONE,
+        val freeMulligans: Int? = null,
     ) : ServerMessage
 
     /**

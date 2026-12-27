@@ -34,6 +34,10 @@ multi-paragraph entry down the same way when you touch it.
   A seat has one commander or — through a partner ability ([§11](#11-keywords), `KeywordAbility.Partner`)
   — two: `Deck.commander` + `Deck.secondCommander` (`Deck.commanders`), set up by
   `PlayerConfig.commanderCardNames`.
+- `Format.freeMulligans` sets each player's allowance in Commander, including Commander teams.
+  With `null`, a duel has no free mulligan and a game with three or more players has one (CR 103.5c).
+  Use a nonnegative count to override the allowance or `Format.UNLIMITED_MULLIGANS` for unlimited
+  redraws. Only mulligans beyond the allowance reduce the number of cards kept.
 - `CommanderPreset` — the life / commander-damage / deck-size tunings a limited Commander lobby
   converts to a `Format.Commander` at match start: `BRAWL` (60/25/16) and `COMMANDER` (60/30/21) pace
   a 1v1 match, `POD` (60/40/21) is paper multiplayer Commander and is what any multiplayer table

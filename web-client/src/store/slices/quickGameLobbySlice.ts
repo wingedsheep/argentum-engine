@@ -62,6 +62,7 @@ export interface QuickGameLobbySliceActions {
     momirBasic?: boolean,
     ranked?: boolean,
     playingForAnte?: boolean,
+    freeMulligans?: number,
   ) => void
   joinQuickGameLobby: (lobbyId: string) => void
   leaveQuickGameLobby: () => void
@@ -84,6 +85,7 @@ export interface QuickGameLobbySliceActions {
   setQuickGameLobbyRanked: (ranked: boolean) => void
   /** Host-only: add a planar or scheme deck to a casual Commander game. */
   setQuickGameCommanderVariant: (variant: import('@/types/messages').CommanderVariant) => void
+  setQuickGameFreeMulligans: (count: number) => void
   /** Host-only: toggle playing for ante (CR 407). The server ignores it while the lobby is ranked. */
   setQuickGameLobbyAnte: (playingForAnte: boolean) => void
   setQuickGameLobbyFormat: (format: DeckFormat | null, momirBasic?: boolean) => void
@@ -107,8 +109,8 @@ export const createQuickGameLobbySlice: SliceCreator<QuickGameLobbySlice> = (set
   matchOffer: null,
   matchmakingQueues: null,
 
-  createQuickGameLobby: (vsAi, setCode, isPublic, format, momirBasic, ranked, playingForAnte) => {
-    getWebSocket()?.send(createCreateQuickGameLobbyMessage(vsAi, setCode, isPublic, format, momirBasic, ranked, playingForAnte))
+  createQuickGameLobby: (vsAi, setCode, isPublic, format, momirBasic, ranked, playingForAnte, freeMulligans) => {
+    getWebSocket()?.send(createCreateQuickGameLobbyMessage(vsAi, setCode, isPublic, format, momirBasic, ranked, playingForAnte, freeMulligans))
   },
 
   joinQuickGameLobby: (lobbyId) => {
@@ -154,6 +156,10 @@ export const createQuickGameLobbySlice: SliceCreator<QuickGameLobbySlice> = (set
 
   setQuickGameCommanderVariant: (variant) => {
     getWebSocket()?.send({ type: 'setQuickGameCommanderVariant', variant })
+  },
+
+  setQuickGameFreeMulligans: (count) => {
+    getWebSocket()?.send({ type: 'setQuickGameFreeMulligans', count })
   },
 
   setQuickGameLobbyAnte: (playingForAnte) => {

@@ -4,6 +4,7 @@ import type { EntityId } from '@/types'
 import { useResponsive, calculateFittingCardWidth, type ResponsiveSizes } from '@/hooks/useResponsive.ts'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
 import { StandaloneConcedeButton } from '../game/overlay'
+import { freeMulliganLabel, UNLIMITED_MULLIGANS } from '../lobby/freeMulligans'
 import styles from './MulliganUI.module.css'
 
 /**
@@ -103,6 +104,7 @@ function MulliganDecision({ state, responsive }: { state: MulliganState; respons
 
   const [selection, selectHand] = useState(0)
   const extraHands = state.extraHands ?? 0
+  const free = state.freeMulligansRemaining ?? 0
   const firstSize = state.startingHandSize ?? 7
   const handIndex = Math.min(selection, extraHands)
   const start = handIndex === 0 ? 0 : firstSize + 7 * (handIndex - 1)
@@ -168,8 +170,9 @@ function MulliganDecision({ state, responsive }: { state: MulliganState; respons
       </div>
 
       <p className={styles.subtitle}>
+        {free !== 0 && `${freeMulliganLabel(free)}${free === UNLIMITED_MULLIGANS ? '' : ' left'}`}
         {state.cardsToPutOnBottom > 0 &&
-          `If you keep, you'll put ${state.cardsToPutOnBottom} card(s) on the bottom.`}
+          `If you keep, put ${state.cardsToPutOnBottom} card${state.cardsToPutOnBottom === 1 ? '' : 's'} on the bottom.`}
       </p>
 
       {state.pregameReveals?.map((line, i) => <p key={i} className={styles.subtitle}>{line}</p>)}
@@ -220,9 +223,11 @@ function MulliganDecision({ state, responsive }: { state: MulliganState; respons
             Exile hand and redraw
           </button>
         )}
-        <button onClick={() => mulligan()} className={styles.mulliganButton}>
-          Mulligan
-        </button>
+        {state.canMulligan !== false && (
+          <button onClick={() => mulligan()} className={styles.mulliganButton}>
+            {free === 0 ? 'Mulligan' : 'Mulligan for free'}
+          </button>
+        )}
       </div>
     </>
   )

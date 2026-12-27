@@ -166,6 +166,7 @@ class GameWebSocketHandler(
                 is ClientMessage.SetQuickGameLobbyRanked,
                 is ClientMessage.SetQuickGameLobbyAnte,
                 is ClientMessage.SetQuickGameCommanderVariant,
+                is ClientMessage.SetQuickGameFreeMulligans,
                 is ClientMessage.SetQuickGameAiDeck,
                 is ClientMessage.AddQuickGameAi,
                 is ClientMessage.RemoveQuickGameAi,

@@ -42,6 +42,7 @@ export interface LobbyCommands {
   setRanked: (ranked: boolean) => void
   /** Play for ante (CR 407). The server rejects it while the lobby is ranked. */
   setAnte: (playingForAnte: boolean) => void
+  setFreeMulligans: (count: number) => void
   /** Tear this lobby down and stand it back up on the other server implementation. */
   recreate: (spec: RecreateSpec) => void
   /** The one button beside Leave — ready / cancel ready / start, per {@link UnifiedLobbyView}. */
@@ -64,6 +65,7 @@ const NO_LOBBY: LobbyCommands = {
   setPublic: noop,
   setRanked: noop,
   setAnte: noop,
+  setFreeMulligans: noop,
   recreate: noop,
   runPrimary: noop,
   leave: noop,
@@ -191,6 +193,11 @@ export function useLobbyCommands(
       setRanked: (ranked) => {
         if (isQuick) s().setQuickGameLobbyRanked(ranked)
         else s().updateLobbySettings({ ranked })
+      },
+
+      setFreeMulligans: (count) => {
+        if (isQuick) s().setQuickGameFreeMulligans(count)
+        else s().updateLobbySettings({ freeMulligans: count })
       },
 
       setAnte: (playingForAnte) => {

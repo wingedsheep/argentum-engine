@@ -119,15 +119,16 @@ class GameStateFormatter(
      */
     fun formatMulligan(
         cards: List<MulliganCardDisplay>,
-        mulliganCount: Int,
-        isOnThePlay: Boolean
+        mulligan: MulliganInfo,
     ): String {
         val sb = StringBuilder()
         sb.appendLine("=== MULLIGAN DECISION ===")
-        sb.appendLine("You are on the ${if (isOnThePlay) "play" else "draw"}.")
-        sb.appendLine("Mulligan count: $mulliganCount (keeping ${7 - mulliganCount} cards)")
-        if (mulliganCount > 0) {
-            sb.appendLine("If you keep, you must put $mulliganCount card(s) on the bottom of your library.")
+        sb.appendLine("You are on the ${if (mulligan.isOnThePlay) "play" else "draw"}.")
+        val toBottom = mulligan.cardsToPutOnBottom
+        sb.appendLine("Mulligan count: ${mulligan.mulliganCount} (keeping ${cards.size - toBottom} cards)")
+        if (mulligan.canRedrawForFree) sb.appendLine("Your next mulligan is free: it costs no card.")
+        if (toBottom > 0) {
+            sb.appendLine("If you keep, you must put $toBottom card(s) on the bottom of your library.")
         }
         sb.appendLine()
 
@@ -153,7 +154,9 @@ class GameStateFormatter(
         sb.appendLine("- A good hand has 2-4 lands and a mix of early and late plays")
         sb.appendLine("- Hands with 0-1 lands or 6+ lands are almost always mulligans")
         sb.appendLine("- Consider whether you can cast your spells with the lands you have (color match)")
-        sb.appendLine("- Each mulligan costs a card — a mediocre 7 is often better than a risky 6")
+        if (!mulligan.canRedrawForFree) {
+            sb.appendLine("- Each mulligan costs a card — a mediocre 7 is often better than a risky 6")
+        }
         sb.appendLine()
         sb.appendLine("Choose: [A] Keep hand, [B] Mulligan")
         return sb.toString()

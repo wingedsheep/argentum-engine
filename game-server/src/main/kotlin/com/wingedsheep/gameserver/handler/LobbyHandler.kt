@@ -31,6 +31,7 @@ import com.wingedsheep.gameserver.cube.CubeCardEntry
 import com.wingedsheep.gameserver.cube.CubeList
 import com.wingedsheep.gameserver.cube.CubeResolution
 import com.wingedsheep.gameserver.cube.CubeResolver
+import com.wingedsheep.sdk.core.Format
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.model.Rarity
@@ -2457,6 +2458,11 @@ class LobbyHandler(
             return
         }
 
+        if (message.freeMulligans != null && message.freeMulligans < Format.UNLIMITED_MULLIGANS) {
+            sender.sendError(session, ErrorCode.INVALID_ACTION, "Choose a nonnegative count or unlimited")
+            return
+        }
+
         // What an AI seat's generated deck was built for. Compared at the end: these axes decide
         // both what may be in the deck and whether it needs a designated commander.
         val formatBefore = lobby.format
@@ -2648,6 +2654,11 @@ class LobbyHandler(
             else -> lobby.rules
         }
 
+        if (message.freeMulligans != null && (!nextRules.usesCommanders || (message.ranked ?: lobby.ranked))) {
+            sender.sendError(session, ErrorCode.INVALID_ACTION, "Free mulligans require a casual Commander lobby")
+            return
+        }
+
         // Rules × Table, against the table this message leaves the lobby at — the single statement in
         // `commanderRulesTableConflict`, checked once for every way in. Commander deck legality counts
         // as asking for Commander rules because it defaults them, and it means it: CR 903.4 anchors
@@ -2822,6 +2833,8 @@ class LobbyHandler(
         // Ranked only applies to a TOURNAMENT-mode bracket (1v1 matches); a mode switch in this same
         // update — or one that landed earlier — forces it back off.
         if (!lobby.rankedEligible) lobby.ranked = false
+        lobby.freeMulligans = if (lobby.ranked || !lobby.usesCommanderRules) null
+            else message.freeMulligans ?: lobby.freeMulligans
 
         // Ante (CR 407). Ranked games are never played for ante: turning ranked on clears it, and
         // asking for ante while ranked is refused. Turning it off un-submits any deck that holds an

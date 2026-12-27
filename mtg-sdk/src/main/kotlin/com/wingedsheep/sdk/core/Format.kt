@@ -28,6 +28,13 @@ sealed interface Format {
     val alwaysDivertToCommand: Boolean get() = false
     val usesCommanders: Boolean get() = commanderDamageThreshold != null
 
+    /** Casual Commander house rule. Null preserves the table-size default. */
+    val freeMulligans: Int? get() = null
+
+    companion object {
+        const val UNLIMITED_MULLIGANS = -1
+    }
+
     /**
      * CR 810.4 / 810.9 — the players on a team share **one life total** (and one pooled poison
      * total, CR 810.10). True only for [TwoHeadedGiant]. Every other format — including the
@@ -85,6 +92,7 @@ sealed interface Format {
         val startingLife: Int = 40,
         val startingHandSize: Int = 7,
         override val alwaysDivertToCommand: Boolean = false,
+        override val freeMulligans: Int? = null,
     ) : Format
 
     /**
@@ -173,6 +181,7 @@ sealed interface Format {
         override val commanderDamageThreshold: Int? = null,
         override val deckSize: Int? = null,
         override val alwaysDivertToCommand: Boolean = false,
+        override val freeMulligans: Int? = null,
     ) : Format
 }
 

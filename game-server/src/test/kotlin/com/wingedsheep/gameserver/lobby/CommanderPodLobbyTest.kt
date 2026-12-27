@@ -48,6 +48,19 @@ class CommanderPodLobbyTest : FunSpec({
         LobbyGameMode.TEAM_VS_TEAM,
     )
 
+    test("Commander matches carry a zero or unlimited override and ranked matches use the default") {
+        for (mode in podModes + LobbyGameMode.TOURNAMENT) {
+            val table = lobby(mode, CommanderPreset.COMMANDER)
+            table.commanderGameFormat().freeMulligans shouldBe null
+            table.freeMulligans = 0
+            table.commanderGameFormat().freeMulligans shouldBe 0
+            table.freeMulligans = Format.UNLIMITED_MULLIGANS
+            table.commanderGameFormat().freeMulligans shouldBe Format.UNLIMITED_MULLIGANS
+            table.ranked = true
+            table.commanderGameFormat().freeMulligans shouldBe null
+        }
+    }
+
     test("a bracket honours the host's 1v1 preset") {
         for (preset in hostChoices) {
             lobby(LobbyGameMode.TOURNAMENT, preset).effectiveCommanderPreset shouldBe preset

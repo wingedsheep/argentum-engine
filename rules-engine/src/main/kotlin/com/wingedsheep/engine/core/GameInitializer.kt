@@ -277,9 +277,9 @@ class GameInitializer(
                 MulliganStateComponent(
                     mulligansTaken = 0,
                     hasKept = config.skipMulligans,  // Auto-keep if skipping mulligans
-                    // CR 800.6: in a multiplayer game (began with >2 players) the first mulligan
-                    // is free. Two-player games keep the plain London Mulligan.
-                    freeMulligan = config.players.size > 2,
+                    // CR 103.5c sets the multiplayer default. A Commander host may override it.
+                    freeMulligans = config.format.freeMulligans.takeIf { config.format.usesCommanders }
+                        ?: if (config.players.size > 2) 1 else 0,
                     skipped = config.skipMulligans,
                     startingHandSize = playerConfig.conspiracies().mapNotNull { it.startingHand }.minOrNull()
                         ?: MulliganStateComponent.STARTING_HAND_SIZE,

@@ -82,7 +82,10 @@ class QuickGameLobby(
             commanderPackShape = false,
             deckFormat = newFormat,
         )
-        if (!usesCommanderRules) commanderVariant = CommanderVariant.NONE
+        if (!usesCommanderRules) {
+            commanderVariant = CommanderVariant.NONE
+            freeMulligans = null
+        }
     }
 
     /**
@@ -114,6 +117,7 @@ class QuickGameLobby(
     var playingForAnte: Boolean = false
 
     @Volatile var commanderVariant: CommanderVariant = CommanderVariant.NONE
+    @Volatile var freeMulligans: Int? = null
 
     /**
      * Set when matchmaking paired the two players. Format and [ranked] were the queue they agreed to,

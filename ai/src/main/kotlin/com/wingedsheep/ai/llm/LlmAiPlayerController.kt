@@ -197,10 +197,10 @@ class LlmAiPlayerController(
                 oracleText = info?.oracleText
             )
         }
-        val prompt = formatter.formatMulligan(cardDisplays, mulliganMessage.mulliganCount, mulliganMessage.isOnThePlay)
+        val prompt = formatter.formatMulligan(cardDisplays, mulliganMessage)
 
-        // Shortcut: always keep if mulliganCount >= 3 (5 or fewer cards)
-        if (mulliganMessage.mulliganCount >= 3) {
+        // Shortcut: always keep after three mulligans, unless the next one is free
+        if (mulliganMessage.mulliganCount >= 3 && !mulliganMessage.canRedrawForFree) {
             logger.info("AI keeping hand after ${mulliganMessage.mulliganCount} mulligans (auto-keep)")
             return true
         }

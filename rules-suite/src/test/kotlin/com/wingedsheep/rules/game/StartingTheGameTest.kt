@@ -71,6 +71,35 @@ class StartingTheGameTest : RulesTest({
             repeat(7) { mulligans(you) }
             illegal { mulligans(you) }
         }
+        rule("103.5", "a Commander pod can charge for the first mulligan",
+            players = 3, format = Format.Commander(freeMulligans = 0), openingHands = true) {
+            mulligans(you)
+            keeps(you)
+            submit(BottomCards(you.id, listOf(you.hand.first().id)))
+            you.hand.size shouldBe 6
+        }
+        rule("103.5", "each Commander player has their own allowance before paid mulligans",
+            format = Format.Commander(freeMulligans = 2), openingHands = true) {
+            repeat(3) { mulligans(you) }
+            repeat(2) { mulligans(opponent) }
+            keeps(you, opponent)
+            submit(BottomCards(you.id, listOf(you.hand.first().id)))
+            seats.map { it.hand.size } shouldBe listOf(6, 7)
+            state.step shouldBe Step.UPKEEP
+        }
+        rule("103.5", "the cap in Commander counts only paid mulligans",
+            format = Format.Commander(freeMulligans = 2), openingHands = true) {
+            repeat(9) { mulligans(you) }
+            illegal { mulligans(you) }
+        }
+        rule("103.5", "unlimited free mulligans allow repeated full redraws until the player keeps",
+            format = Format.Commander(freeMulligans = Format.UNLIMITED_MULLIGANS), openingHands = true) {
+            repeat(20) { mulligans(you) }
+            keeps(you, opponent)
+            you.hand.size shouldBe 7
+            state.step shouldBe Step.UPKEEP
+            illegal { mulligans(you) }
+        }
         rule("103.5c", "with more than two players the first one is free", players = 3, openingHands = true) {
             mulligans(you)
             keeps(*seats.toTypedArray())

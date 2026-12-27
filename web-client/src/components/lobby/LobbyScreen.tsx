@@ -53,6 +53,8 @@ import {
   eventCaption,
 } from './LobbyAxes'
 import { SettingsGroup } from './SettingsGroup'
+import { FreeMulligansRow } from './FreeMulligansRow'
+import { freeMulliganLabel } from './freeMulligans'
 import lobby from './Lobby.module.css'
 import { GROUP_IDS, groupLabel, groupTopicId } from './settingsGroups'
 import { LobbyAxisSummary } from './LobbyAxisSummary'
@@ -230,6 +232,8 @@ export function LobbyScreen() {
   }
 
   const showSettings = view.isWaiting && view.isHost
+  const freeMulligans = quickLobby ? quickLobby.freeMulligans : lobbyState?.settings.freeMulligans
+  const casualCommander = view.axes.rules === 'COMMANDER' && !view.ranked.on
   const isMomir = view.axes.cards.kind === 'MOMIR'
 
   return (
@@ -253,6 +257,9 @@ export function LobbyScreen() {
           </div>
           <p className={lobby.subtitle}>{view.subtitle}</p>
           <LobbyAxisSummary axes={view.axes} jumpstart={Boolean(lobbyState?.settings.jumpstartActive)} ante={view.ante.on} />
+          {casualCommander && freeMulligans != null && (
+            <p className={lobby.subtitle}>{freeMulliganLabel(freeMulligans)} per player</p>
+          )}
           {variant !== 'NONE' && (
             <p className={lobby.subtitle}>
               <strong>{commanderVariants[variant].name}</strong> · {commanderVariants[variant].detail}
@@ -468,6 +475,15 @@ export function LobbyScreen() {
               const rows: ReactNode[] = []
               if (id === 'CARDS') rows.push(<CardsAxisBody key="axis" view={view} commands={commands} jumpstart={Boolean(lobbyState?.settings.jumpstartActive)} />)
               if (id === 'RULES') rows.push(<RulesAxisBody key="axis" view={view} commands={commands} />)
+              if (id === 'RULES' && casualCommander && !quickLobby?.matchmade) {
+                rows.push(
+                  <FreeMulligansRow
+                    key="free-mulligans"
+                    count={freeMulligans}
+                    onChange={commands.setFreeMulligans}
+                  />,
+                )
+              }
               if (id === 'RULES' && quickLobby?.rules === 'COMMANDER' && !quickLobby.ranked && !quickLobby.matchmade) {
                 rows.push(
                   <div key="variants" className={styles.settingsRow}>

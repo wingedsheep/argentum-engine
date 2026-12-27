@@ -636,7 +636,8 @@ private fun ServerMessage.MulliganDecision.toMulliganInfo() = MulliganInfo(
     mulliganCount = mulliganCount,
     cardsToPutOnBottom = cardsToPutOnBottom,
     cards = cards.mapValues { (_, v) -> v.toCardSummary() },
-    isOnThePlay = isOnThePlay
+    isOnThePlay = isOnThePlay,
+    freeMulligansRemaining = freeMulligansRemaining,
 )
 
 private fun ServerMessage.ChooseBottomCards.toBottomCardsInfo() = BottomCardsInfo(

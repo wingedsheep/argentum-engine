@@ -1634,6 +1634,8 @@ export interface MulliganDecisionMessage {
   readonly pregameReveals?: readonly string[]
   readonly hand: readonly EntityId[]
   readonly mulliganCount: number
+  readonly freeMulligansRemaining?: number
+  readonly canMulligan?: boolean
   readonly canExileAndRedraw?: boolean
   readonly cardsToPutOnBottom: number
   readonly cards: Record<EntityId, MulliganCardInfo>
@@ -1945,6 +1947,7 @@ export interface LobbySettings {
    * 'COMMANDER' = 30/21). A multiplayer table overrides it with 'POD' (40/21) at game start.
    */
   readonly commanderPreset: CommanderPreset
+  readonly freeMulligans?: number
   /** When true, each booster mixes cards from the union of all selected sets. */
   readonly chaosBoosters: boolean
   /** Optional non-booster product ids selected per set code. */
@@ -2651,6 +2654,7 @@ export type ClientMessage =
   | SetQuickGameLobbyRankedMessage
   | SetQuickGameLobbyAnteMessage
   | SetQuickGameCommanderVariantMessage
+  | SetQuickGameFreeMulligansMessage
   | SetQuickGameAiDeckMessage
   | AddQuickGameAiMessage
   | RemoveQuickGameAiMessage
@@ -3141,6 +3145,7 @@ export interface UpdateLobbySettingsMessage {
   readonly limitedCopyLimit?: boolean
   /** Commander Draft/Sealed only — 'BRAWL' or 'COMMANDER'. */
   readonly commanderPreset?: CommanderPreset
+  readonly freeMulligans?: number
   /** Toggle Chaos boosters: each pack pulls from the union of selected sets. */
   readonly chaosBoosters?: boolean
   /** Optional non-booster product ids selected per set code. */
@@ -3470,6 +3475,7 @@ export function createUpdateLobbySettingsMessage(
     randomTeams?: boolean
     teamAssignments?: Readonly<Record<string, number>>
     ranked?: boolean
+    freeMulligans?: number
     playingForAnte?: boolean
   }
 ): UpdateLobbySettingsMessage {
@@ -3722,6 +3728,7 @@ export interface QuickGameLobbyStateMessage {
   /** True for a Momir Basic lobby: no deckbuilding, set scopes the creature pool. */
   readonly momirBasic?: boolean
   readonly commanderVariant?: CommanderVariant
+  readonly freeMulligans?: number
   /** Ranked toggle (host-controlled); only meaningful when [rankedEligible]. */
   readonly ranked?: boolean
   /** Whether ranked is offered for this lobby: a standard 1v1 human-vs-human lobby. */
@@ -3962,6 +3969,7 @@ export interface CreateQuickGameLobbyMessage {
   readonly ranked?: boolean
   /** Start the lobby playing for ante (CR 407). Ignored for a ranked lobby. */
   readonly playingForAnte?: boolean
+  readonly freeMulligans?: number
 }
 
 export interface JoinQuickGameLobbyMessage {
@@ -4043,6 +4051,11 @@ export interface SetQuickGameCommanderVariantMessage {
   readonly variant: CommanderVariant
 }
 
+export interface SetQuickGameFreeMulligansMessage {
+  readonly type: 'setQuickGameFreeMulligans'
+  readonly count: number
+}
+
 /** Host toggles playing for ante (CR 407). The server ignores it while the lobby is ranked. */
 export interface SetQuickGameLobbyAnteMessage {
   readonly type: 'setQuickGameLobbyAnte'
@@ -4074,6 +4087,7 @@ export function createCreateQuickGameLobbyMessage(
   momirBasic?: boolean,
   ranked?: boolean,
   playingForAnte?: boolean,
+  freeMulligans?: number,
 ): CreateQuickGameLobbyMessage {
   return {
     type: 'createQuickGameLobby',
@@ -4084,6 +4098,7 @@ export function createCreateQuickGameLobbyMessage(
     ...(momirBasic ? { momirBasic } : {}),
     ...(ranked ? { ranked } : {}),
     ...(playingForAnte ? { playingForAnte } : {}),
+    ...(freeMulligans != null ? { freeMulligans } : {}),
   }
 }
 export function createJoinQuickGameLobbyMessage(lobbyId: string): JoinQuickGameLobbyMessage {

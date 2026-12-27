@@ -33,6 +33,7 @@ data class RematchRecipe(
     /** Whether the game was played for ante (CR 407). */
     val playingForAnte: Boolean = false,
     val commanderVariant: CommanderVariant = CommanderVariant.NONE,
+    val freeMulligans: Int? = null,
     /** A vs-AI game: [seats] holds the one human seat, and the AI plays [aiDeck]. */
     val vsAi: Boolean = false,
     /** Each human seat's deck as dealt, by player id; empty means "resolve the submissions again". */
@@ -55,6 +56,7 @@ data class RematchRecipe(
                 seats = lobby.players.map { it.copy(ready = false) },
                 playingForAnte = lobby.playingForAnte,
                 commanderVariant = lobby.commanderVariant,
+                freeMulligans = lobby.freeMulligans,
             )
         }
 
@@ -80,6 +82,7 @@ data class RematchRecipe(
                 seats = humans.map { it.copy(ready = false) },
                 playingForAnte = lobby.playingForAnte,
                 commanderVariant = lobby.commanderVariant,
+                freeMulligans = lobby.freeMulligans,
                 vsAi = true,
                 decks = humanDecks,
                 aiDeck = aiDeck,

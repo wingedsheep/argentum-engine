@@ -78,6 +78,8 @@ export interface MulliganState {
   phase: 'deciding' | 'choosingBottomCards'
   hand: readonly EntityId[]
   mulliganCount: number
+  freeMulligansRemaining?: number
+  canMulligan?: boolean
   canExileAndRedraw?: boolean
   startingHandSize?: number
   extraHands?: number
@@ -1239,7 +1241,7 @@ export type GameStore = {
 
   // Quick Game Lobby slice
   quickGameLobbyState: QuickGameLobbyStateMessage | null
-  createQuickGameLobby: (vsAi?: boolean, setCode?: string, isPublic?: boolean, format?: DeckFormat, momirBasic?: boolean, ranked?: boolean, playingForAnte?: boolean) => void
+  createQuickGameLobby: (vsAi?: boolean, setCode?: string, isPublic?: boolean, format?: DeckFormat, momirBasic?: boolean, ranked?: boolean, playingForAnte?: boolean, freeMulligans?: number) => void
   addQuickGameAi: () => void
   removeQuickGameAi: () => void
   joinQuickGameLobby: (lobbyId: string) => void
@@ -1262,6 +1264,7 @@ export type GameStore = {
   setQuickGameLobbyPublic: (isPublic: boolean) => void
   setQuickGameLobbyRanked: (ranked: boolean) => void
   setQuickGameCommanderVariant: (variant: import('@/types/messages').CommanderVariant) => void
+  setQuickGameFreeMulligans: (count: number) => void
   setQuickGameLobbyAnte: (playingForAnte: boolean) => void
   setQuickGameLobbyFormat: (format: DeckFormat | null, momirBasic?: boolean) => void
   /** Host-only: choose what the AI opponent plays (auto / built from sets / an exact list). */
