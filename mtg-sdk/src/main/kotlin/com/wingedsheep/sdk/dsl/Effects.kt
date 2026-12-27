@@ -439,9 +439,9 @@ object Effects {
      *
      * - Insult // Injury (Insult): `DoubleDamageThisTurn(DamageEvent(source = GameObjectFilter.Any.youControl()))`.
      */
-    fun DoubleDamageThisTurn(appliesTo: EventPattern.DamageEvent): Effect =
+    fun DoubleDamageThisTurn(appliesTo: EventPattern.DamageEvent, onlyFromSource: EffectTarget? = null): Effect =
         com.wingedsheep.sdk.scripting.effects.AmplifyDamageThisTurnEffect(
-            DynamicAmount.Fixed(0), appliesTo, multiplier = 2
+            DynamicAmount.Fixed(0), appliesTo, multiplier = 2, onlyFromSource = onlyFromSource
         )
 
     fun MultiplyDamageThisTurn(multiplier: Int, appliesTo: EventPattern.DamageEvent): Effect =

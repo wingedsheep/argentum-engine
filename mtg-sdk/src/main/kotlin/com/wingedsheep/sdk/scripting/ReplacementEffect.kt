@@ -1586,13 +1586,18 @@ data class PreventDamageByRemovingCounter(
      * `DynamicAmounts.triggerCountersRemoved()`. It runs even when the damage can't be prevented,
      * because the counters are still removed (the Bloatfly ruling).
      */
-    val onRemoved: Effect? = null
+    val onRemoved: Effect? = null,
+    /** Run even if no counters could be removed. DynamicAmounts.wouldBeDamage() counts the entire
+     * incoming damage event before prevention, including damage that can't be prevented (Sekki). */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val onDamage: Effect? = null
 ) : ReplacementEffect {
     override val description: String = buildString {
         append("If ${appliesTo.description}")
         if (requiresCounter) append(" while it has a ${counterType.printed} counter on it")
         append(", prevent that damage")
-        append(if (onRemoved != null) ", remove " else " and remove ")
+        append(if (onRemoved != null || onDamage != null) ", remove " else " and remove ")
         append(
             when (removalAmount) {
                 CounterRemovalAmount.One -> "a ${counterType.printed} counter"
@@ -1601,13 +1606,15 @@ data class PreventDamageByRemovingCounter(
         )
         append(" from it")
         onRemoved?.let { append(", then ${it.description}") }
+        onDamage?.let { append(", and ${it.description}") }
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
         val newOnRemoved = onRemoved?.applyTextReplacement(replacer)
-        return if (newAppliesTo !== appliesTo || newOnRemoved !== onRemoved)
-            copy(appliesTo = newAppliesTo, onRemoved = newOnRemoved) else this
+        val newOnDamage = onDamage?.applyTextReplacement(replacer)
+        return if (newAppliesTo !== appliesTo || newOnRemoved !== onRemoved || newOnDamage !== onDamage)
+            copy(appliesTo = newAppliesTo, onRemoved = newOnRemoved, onDamage = newOnDamage) else this
     }
 }
 

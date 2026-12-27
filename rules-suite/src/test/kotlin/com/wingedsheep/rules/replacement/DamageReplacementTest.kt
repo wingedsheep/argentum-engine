@@ -201,6 +201,18 @@ class DamageReplacementTest : RulesTest({
             listOf(hydra, spike).map { it.damage } shouldBe listOf(0, 0)
             listOf(hydra.counters(), spike.counters(CounterType.CHARGE)) shouldBe listOf(2, 0)
         }
+        fact("a prevention rider counts incoming damage even when it exceeds the counters present") {
+            val spirit = you.controls(creature(0, 4) {
+                replacementEffect(PreventDamageByRemovingCounter(
+                    removalAmount = CounterRemovalAmount.EqualToDamage,
+                    onDamage = Effects.GainLife(DynamicAmounts.wouldBeDamage())
+                ))
+            }).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
+            opponent.resolves(damageSpell(3), spirit)
+            listOf(spirit.counters(), spirit.damage, you.life) shouldBe listOf(0, 0, 23)
+            opponent.does(spirit) { Effects.DealDamage(2, it, cantBePrevented = true) }
+            listOf(spirit.damage, you.life) shouldBe listOf(2, 25)
+        }
         fact("two blockers cost one counter, and a later unpreventable hit still costs another") {
             val attacker = you.controls(creature(0, 0) { replacementEffect(PreventDamageByRemovingCounter()) })
                 .withCounters(CounterType.PLUS_ONE_PLUS_ONE, 2)

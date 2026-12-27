@@ -609,9 +609,10 @@ object DamageReplacementChain {
                         val present = state.getEntity(d.targetId)?.get<CountersComponent>()?.getCount(effect.counterType) ?: 0
                         if (present > 0 || !effect.requiresCounter) out += Candidate(key, "$hostName — prevent damage and remove counters", host,
                             batch = Batch("$key:${d.targetId}") { incoming ->
+                                val damage = incoming.fold(0) { total, item -> GameLimits.addClamped(total, item.amount) }
                                 val count = when (effect.removalAmount) {
                                     CounterRemovalAmount.One -> minOf(present, 1)
-                                    CounterRemovalAmount.EqualToDamage -> minOf(present.toLong(), incoming.sumOf { it.amount.toLong() }).toInt()
+                                    CounterRemovalAmount.EqualToDamage -> minOf(present, damage)
                                 }
                                 var next = state
                                 val removedEvents = mutableListOf<GameEvent>()
@@ -619,6 +620,11 @@ object DamageReplacementChain {
                                     next = next.updateEntity(d.targetId) { c -> c.with(c.get<CountersComponent>()!!.withRemoved(effect.counterType, count)) }
                                     removedEvents += CountersRemovedEvent(d.targetId, effect.counterType, count, name(state, d.targetId), remainingCount = present - count, byDamagePrevention = true)
                                     if (effect.onRemoved != null) next = next.copy(pendingReplacementRiders = next.pendingReplacementRiders + PendingReplacementRider(effect.onRemoved!!, host, controller, d.targetId, countersRemoved = count))
+                                }
+                                effect.onDamage?.let { rider ->
+                                    next = next.copy(pendingReplacementRiders = next.pendingReplacementRiders +
+                                        PendingReplacementRider(rider, host, controller, d.targetId,
+                                            wouldBeAmount = damage, countersRemoved = count))
                                 }
                                 BatchStep(Step(next, emptyList(), removedEvents), incoming.map { item ->
                                     if (item.cantBePrevented || DamageUtils.isDamagePreventionDisabled(viewState, item.targetId, item.sourceId,
@@ -735,6 +741,8 @@ object DamageReplacementChain {
             }
             when (mod) {
                 is SerializableModification.AmplifyDamage -> if (matches(mod.appliesTo, floating.sourceId ?: floating.controllerId, floating.controllerId)) {
+                    if (mod.onlyFromSource != null &&
+                        mod.onlyFromSource != (d.sourceRef ?: d.sourceId?.let(state::objectRef))) continue
                     val next = mod.apply(d.amount)
                     if (mod.nextInstanceOf != null) {
                         if (mod.nextInstanceOf != (d.sourceRef ?: d.sourceId?.let(state::objectRef))) continue

@@ -1005,6 +1005,7 @@ sealed interface SerializableModification {
         val appliesTo: EventPattern.DamageEvent,
         val multiplier: Int = 1,
         val nextInstanceOf: com.wingedsheep.engine.state.ObjectRef? = null,
+        val onlyFromSource: com.wingedsheep.engine.state.ObjectRef? = null,
     ) : SerializableModification {
         fun apply(amount: Int): Int = GameLimits.scaleClamped(amount, multiplier, bonus)
     }
