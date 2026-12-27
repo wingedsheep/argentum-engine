@@ -327,7 +327,7 @@
                     "exceptions": {
                         "noManaCost": true
                     },
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -1723,7 +1723,7 @@
                     "exceptions": {
                         "noManaCost": true
                     },
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -3525,7 +3525,7 @@
                     "exceptions": {
                         "noManaCost": true
                     },
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -3952,7 +3952,7 @@
                     "exceptions": {
                         "noManaCost": true
                     },
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -9435,7 +9435,7 @@
                     "exceptions": {
                         "noManaCost": true
                     },
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -10286,7 +10286,7 @@
                     "exceptions": {
                         "noManaCost": true
                     },
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -11604,7 +11604,7 @@
                     "exceptions": {
                         "noManaCost": true
                     },
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -11842,7 +11842,7 @@
                     "exceptions": {
                         "noManaCost": true
                     },
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -12129,7 +12129,7 @@
                     "exceptions": {
                         "noManaCost": true
                     },
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",

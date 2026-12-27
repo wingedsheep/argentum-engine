@@ -1545,7 +1545,7 @@
                                 "Servo"
                             ],
                             "artifactToken": true,
-                            "templateSource": "NOT_PRINTED"
+                            "templateSource": "KEYWORD"
                         },
                         "descriptionOverride": "You may put 1 +1/+1 counter on this permanent. If you don't, create 1 1/1 colorless Servo artifact creature token."
                     },
@@ -2172,7 +2172,7 @@
                     ],
                     "name": "Tarmogoyf",
                     "imageUri": "https://cards.scryfall.io/normal/front/f/2/f26e1f55-284c-4540-bf5c-ebc7ab9687ab.jpg?1783911122",
-                    "templateSource": "NOT_PRINTED",
+                    "templateSource": "KEYWORD",
                     "manaCost": "{1}{G}",
                     "characteristicStats": {
                         "power": {
@@ -7323,7 +7323,7 @@
                         ],
                         "name": "Tarmogoyf",
                         "imageUri": "https://cards.scryfall.io/normal/front/f/2/f26e1f55-284c-4540-bf5c-ebc7ab9687ab.jpg?1783911122",
-                        "templateSource": "NOT_PRINTED",
+                        "templateSource": "KEYWORD",
                         "manaCost": "{1}{G}",
                         "characteristicStats": {
                             "power": {

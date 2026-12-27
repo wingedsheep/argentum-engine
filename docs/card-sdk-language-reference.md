@@ -3650,7 +3650,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   `Color.entries.toSet()` for “all colors”, which contains no individual color words to replace.
   Pass `templateSource = TokenTemplateSource.NOT_PRINTED` for a token or copy template the card has at most in
   reminder text: one a keyword defines, or a token named for a card ("create a Tarmogoyf token"). No text
-  change alters its colors, types and keywords.
+  change alters its colors, types and keywords. JSON spells it `"KEYWORD"`, the name saved games and replays hold.
   Ordinary card definitions use the default `RULES_TEXT`.
   `triggeredAbilitiesOf: List<CollectionSlot>` creates the token "with all triggered abilities of the exiled
   cards" (The Book of Vile Darkness: `listOf(gather(CardSource.Entity(Self)), gather(CardSource.ExiledAsCost))`).

@@ -27,10 +27,13 @@ import kotlinx.serialization.Serializable
 /**
  * Where a token's characteristics are written. [NOT_PRINTED] ones stand on the creating card at most as reminder
  * text, so a text change leaves them (CR 612.2): a keyword's rules fix them, or the card a token is named for
- * ("create a Tarmogoyf token").
+ * ("create a Tarmogoyf token"). Its stored name is KEYWORD, the one saved games and replays hold.
  */
 @Serializable
-enum class TokenTemplateSource { RULES_TEXT, NOT_PRINTED }
+enum class TokenTemplateSource {
+    RULES_TEXT,
+    @SerialName("KEYWORD") NOT_PRINTED,
+}
 
 /**
  * Create mixed token groups as one token-creation event, under one controller.

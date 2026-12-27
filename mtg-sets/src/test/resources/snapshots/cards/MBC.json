@@ -826,7 +826,7 @@
                                     "Phyrexian",
                                     "Germ"
                                 ],
-                                "templateSource": "NOT_PRINTED"
+                                "templateSource": "KEYWORD"
                             },
                             {
                                 "type": "AttachEquipment",
@@ -1303,7 +1303,7 @@
                             }
                         }
                     ],
-                    "templateSource": "NOT_PRINTED",
+                    "templateSource": "KEYWORD",
                     "manaCost": "{1}{G}{G}"
                 },
                 "timing": "SorcerySpeed",

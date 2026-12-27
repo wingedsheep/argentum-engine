@@ -242,7 +242,7 @@
                     ],
                     "noManaCost": true,
                     "embalmed": true,
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -413,7 +413,7 @@
                     ],
                     "noManaCost": true,
                     "embalmed": true,
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -696,7 +696,7 @@
                     ],
                     "noManaCost": true,
                     "embalmed": true,
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -758,7 +758,7 @@
                     ],
                     "noManaCost": true,
                     "embalmed": true,
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -6532,7 +6532,7 @@
                     ],
                     "noManaCost": true,
                     "embalmed": true,
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -7513,7 +7513,7 @@
                     ],
                     "noManaCost": true,
                     "embalmed": true,
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -7883,7 +7883,7 @@
                     ],
                     "noManaCost": true,
                     "embalmed": true,
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -8654,7 +8654,7 @@
                     ],
                     "noManaCost": true,
                     "embalmed": true,
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -10980,7 +10980,7 @@
                     ],
                     "noManaCost": true,
                     "embalmed": true,
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -12961,7 +12961,7 @@
                     ],
                     "noManaCost": true,
                     "embalmed": true,
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -14835,7 +14835,7 @@
                     ],
                     "noManaCost": true,
                     "embalmed": true,
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -14986,7 +14986,7 @@
                     ],
                     "noManaCost": true,
                     "embalmed": true,
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -15625,7 +15625,7 @@
                     ],
                     "noManaCost": true,
                     "embalmed": true,
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -15776,7 +15776,7 @@
                     ],
                     "noManaCost": true,
                     "embalmed": true,
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",
@@ -15978,7 +15978,7 @@
                     ],
                     "noManaCost": true,
                     "embalmed": true,
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "timing": "SorcerySpeed",
                 "activateFromZone": "Graveyard",

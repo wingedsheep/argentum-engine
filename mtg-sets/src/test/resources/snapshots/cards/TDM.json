@@ -991,7 +991,7 @@
                             "type": "Fixed",
                             "amount": 2
                         },
-                        "templateSource": "NOT_PRINTED"
+                        "templateSource": "KEYWORD"
                     },
                     "descriptionOverride": "Put 2 +1/+1 counter(s) on this creature. If you don't, create a 2/2 white Spirit creature token."
                 },
@@ -1274,7 +1274,7 @@
                     "tapped": true,
                     "attacking": true,
                     "sacrificeAtStep": "END",
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "descriptionOverride": "Whenever this creature attacks, create X, where X is the number of creature cards in your graveyard tapped and attacking 1/1 red Warrior creature tokens. Sacrifice those tokens at the beginning of the next end step."
             }
@@ -1961,7 +1961,7 @@
                     "tapped": true,
                     "attacking": true,
                     "sacrificeAtStep": "END",
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "descriptionOverride": "Whenever this creature attacks, create 2 tapped and attacking 1/1 red Warrior creature tokens. Sacrifice those tokens at the beginning of the next end step."
             }
@@ -3331,7 +3331,7 @@
                     "tapped": true,
                     "attacking": true,
                     "sacrificeAtStep": "END",
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "descriptionOverride": "Whenever this creature attacks, create 3 tapped and attacking 1/1 red Warrior creature tokens. Sacrifice those tokens at the beginning of the next end step."
             }
@@ -3581,7 +3581,7 @@
                                 "type": "Fixed",
                                 "amount": 1
                             },
-                            "templateSource": "NOT_PRINTED"
+                            "templateSource": "KEYWORD"
                         },
                         "descriptionOverride": "Put 1 +1/+1 counter(s) on this creature. If you don't, create a 1/1 white Spirit creature token."
                     }
@@ -4201,7 +4201,7 @@
                     "tapped": true,
                     "attacking": true,
                     "sacrificeAtStep": "END",
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "descriptionOverride": "Whenever this creature attacks, create a tapped and attacking 1/1 red Warrior creature token. Sacrifice it at the beginning of the next end step."
             }
@@ -4762,7 +4762,7 @@
                             "type": "Fixed",
                             "amount": 3
                         },
-                        "templateSource": "NOT_PRINTED"
+                        "templateSource": "KEYWORD"
                     },
                     "descriptionOverride": "Put 3 +1/+1 counter(s) on this creature. If you don't, create a 3/3 white Spirit creature token."
                 },
@@ -6076,7 +6076,7 @@
                             "type": "Fixed",
                             "amount": 1
                         },
-                        "templateSource": "NOT_PRINTED"
+                        "templateSource": "KEYWORD"
                     },
                     "descriptionOverride": "Put 1 +1/+1 counter(s) on this creature. If you don't, create a 1/1 white Spirit creature token."
                 },
@@ -7612,7 +7612,7 @@
                             "type": "Fixed",
                             "amount": 2
                         },
-                        "templateSource": "NOT_PRINTED"
+                        "templateSource": "KEYWORD"
                     },
                     "descriptionOverride": "Put 2 +1/+1 counter(s) on this creature. If you don't, create a 2/2 white Spirit creature token."
                 },
@@ -7664,7 +7664,7 @@
                             "type": "Fixed",
                             "amount": 2
                         },
-                        "templateSource": "NOT_PRINTED"
+                        "templateSource": "KEYWORD"
                     },
                     "descriptionOverride": "Put 2 +1/+1 counter(s) on this creature. If you don't, create a 2/2 white Spirit creature token."
                 },
@@ -8430,7 +8430,7 @@
                             "type": "Fixed",
                             "amount": 1
                         },
-                        "templateSource": "NOT_PRINTED"
+                        "templateSource": "KEYWORD"
                     },
                     "descriptionOverride": "Put 1 +1/+1 counter(s) on this creature. If you don't, create a 1/1 white Spirit creature token."
                 },
@@ -8988,7 +8988,7 @@
                             ],
                             "dynamicPower": "XValue",
                             "dynamicToughness": "XValue",
-                            "templateSource": "NOT_PRINTED"
+                            "templateSource": "KEYWORD"
                         },
                         "descriptionOverride": "Put X +1/+1 counter(s) on this creature. If you don't, create a X/X white Spirit creature token."
                     },
@@ -10992,7 +10992,7 @@
                     "tapped": true,
                     "attacking": true,
                     "sacrificeAtStep": "END",
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "descriptionOverride": "Whenever this creature attacks, create a tapped and attacking 1/1 red Warrior creature token. Sacrifice it at the beginning of the next end step."
             },
@@ -12175,7 +12175,7 @@
                     "tapped": true,
                     "attacking": true,
                     "sacrificeAtStep": "END",
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "descriptionOverride": "Whenever this creature attacks, create a tapped and attacking 1/1 red Warrior creature token. Sacrifice it at the beginning of the next end step."
             },
@@ -13846,7 +13846,7 @@
                             "type": "Fixed",
                             "amount": 2
                         },
-                        "templateSource": "NOT_PRINTED"
+                        "templateSource": "KEYWORD"
                     },
                     "descriptionOverride": "Put 2 +1/+1 counter(s) on this creature. If you don't, create a 2/2 white Spirit creature token."
                 },
@@ -14427,7 +14427,7 @@
                     "tapped": true,
                     "attacking": true,
                     "sacrificeAtStep": "END",
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "descriptionOverride": "Whenever this creature attacks, create a tapped and attacking 1/1 red Warrior creature token. Sacrifice it at the beginning of the next end step."
             }
@@ -14757,7 +14757,7 @@
                                     "type": "Fixed",
                                     "amount": 1
                                 },
-                                "templateSource": "NOT_PRINTED"
+                                "templateSource": "KEYWORD"
                             },
                             "descriptionOverride": "Put 1 +1/+1 counter(s) on this creature. If you don't, create a 1/1 white Spirit creature token."
                         }
@@ -15221,7 +15221,7 @@
                     "tapped": true,
                     "attacking": true,
                     "sacrificeAtStep": "END",
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "descriptionOverride": "Whenever this creature attacks, create a tapped and attacking 1/1 red Warrior creature token. Sacrifice it at the beginning of the next end step."
             }
@@ -18427,7 +18427,7 @@
                     "tapped": true,
                     "attacking": true,
                     "sacrificeAtStep": "END",
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "descriptionOverride": "Whenever this creature attacks, create a tapped and attacking 1/1 red Warrior creature token. Sacrifice it at the beginning of the next end step."
             },
@@ -18596,7 +18596,7 @@
                     "tapped": true,
                     "attacking": true,
                     "sacrificeAtStep": "END",
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "descriptionOverride": "Whenever this creature attacks, create 2 tapped and attacking 1/1 red Warrior creature tokens. Sacrifice those tokens at the beginning of the next end step."
             }
@@ -18878,7 +18878,7 @@
                                     "counterType": null
                                 }
                             },
-                            "templateSource": "NOT_PRINTED"
+                            "templateSource": "KEYWORD"
                         },
                         "descriptionOverride": "Put the number of counters on this permanent +1/+1 counter(s) on that creature. If you don't, create a the number of counters on this permanent/the number of counters on this permanent white Spirit creature token."
                     },
@@ -19720,7 +19720,7 @@
                     "tapped": true,
                     "attacking": true,
                     "sacrificeAtStep": "END",
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "descriptionOverride": "Whenever this creature attacks, create a tapped and attacking 1/1 red Warrior creature token. Sacrifice it at the beginning of the next end step."
             }
@@ -19780,7 +19780,7 @@
                     "tapped": true,
                     "attacking": true,
                     "sacrificeAtStep": "END",
-                    "templateSource": "NOT_PRINTED"
+                    "templateSource": "KEYWORD"
                 },
                 "descriptionOverride": "Whenever this creature attacks, create 2 tapped and attacking 1/1 red Warrior creature tokens. Sacrifice those tokens at the beginning of the next end step."
             }
