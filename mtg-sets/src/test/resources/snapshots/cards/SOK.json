@@ -236,6 +236,37 @@
     ]
 }
 
+// Ayumi, the Last Visitor
+{
+    "name": "Ayumi, the Last Visitor",
+    "manaCost": "{3}{G}{G}",
+    "typeLine": "Legendary Creature — Spirit",
+    "oracleText": "Legendary landwalk (This creature can't be blocked as long as defending player controls a legendary land.)",
+    "creatureStats": {
+        "power": 7,
+        "toughness": 3
+    },
+    "keywords": [
+        "LEGENDARY_LANDWALK"
+    ],
+    "metadata": {
+        "collectorNumber": "122",
+        "rarity": "RARE",
+        "artist": "rk post",
+        "flavorText": "Before Shinka's walls were built, before the torii at Okina stood, she was there, tall and proud against the sky, and she will be there long after they have fallen into dust.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/0/f037520e-2a44-4650-b7cb-c81d93d1418d.jpg?1783944140",
+        "rulings": [
+            {
+                "date": "2005-06-01",
+                "text": "Nonland legendary permanents don’t affect whether Ayumi can be blocked or not, only legendary lands."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Captive Flame
 {
     "name": "Captive Flame",
