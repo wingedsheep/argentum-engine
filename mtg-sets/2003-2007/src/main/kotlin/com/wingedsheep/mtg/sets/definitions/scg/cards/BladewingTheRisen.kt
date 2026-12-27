@@ -18,7 +18,7 @@ import com.wingedsheep.sdk.dsl.Patterns
  * Legendary Creature — Zombie Dragon
  * 4/4
  * Flying
- * When Bladewing the Risen enters the battlefield, you may return target Dragon
+ * When Bladewing enters, you may return target Dragon
  * permanent card from your graveyard to the battlefield.
  * {B}{R}: Dragon creatures get +1/+1 until end of turn.
  */
@@ -28,7 +28,7 @@ val BladewingTheRisen = card("Bladewing the Risen") {
     typeLine = "Legendary Creature — Zombie Dragon"
     power = 4
     toughness = 4
-    oracleText = "Flying\nWhen Bladewing the Risen enters the battlefield, you may return target Dragon permanent card from your graveyard to the battlefield.\n{B}{R}: Dragon creatures get +1/+1 until end of turn."
+    oracleText = "Flying\nWhen Bladewing enters, you may return target Dragon permanent card from your graveyard to the battlefield.\n{B}{R}: Dragon creatures get +1/+1 until end of turn."
 
     keywords(Keyword.FLYING)
 

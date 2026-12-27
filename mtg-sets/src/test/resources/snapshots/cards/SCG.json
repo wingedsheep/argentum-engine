@@ -566,7 +566,7 @@
     "name": "Bladewing the Risen",
     "manaCost": "{3}{B}{B}{R}{R}",
     "typeLine": "Legendary Creature — Zombie Dragon",
-    "oracleText": "Flying\nWhen Bladewing the Risen enters the battlefield, you may return target Dragon permanent card from your graveyard to the battlefield.\n{B}{R}: Dragon creatures get +1/+1 until end of turn.",
+    "oracleText": "Flying\nWhen Bladewing enters, you may return target Dragon permanent card from your graveyard to the battlefield.\n{B}{R}: Dragon creatures get +1/+1 until end of turn.",
     "creatureStats": {
         "power": 4,
         "toughness": 4

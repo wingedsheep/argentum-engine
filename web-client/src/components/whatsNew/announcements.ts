@@ -174,10 +174,10 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     date: '2026-12-27',
     kind: 'set',
     setCode: 'DRB',
-    title: 'From the Vault Dragons is complete',
+    title: 'From the Vault: Dragons is complete',
     body:
-      'Use Dragonstorm to search for multiple Dragons in one turn, or bring a fallen Dragon back with Bladewing the Risen.',
-    tryIf: 'Dragon decks and explosive turns',
+      'All fifteen cards from this Dragon collection are ready for your decks. Cast a few cheap spells before Dragonstorm to fetch a Dragon for each one, or pump the whole flight with Bladewing the Risen.',
+    tryIf: 'big fliers, firebreathing and Dragon decks',
   },
   {
     id: 'set-tle',
