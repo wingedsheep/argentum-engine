@@ -9665,6 +9665,30 @@
     ]
 }
 
+// Tundra Wall
+{
+    "name": "Tundra Wall",
+    "manaCost": "{1}{W}",
+    "typeLine": "Creature — Wall",
+    "oracleText": "Defender (This creature can't attack.)",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 4
+    },
+    "keywords": [
+        "DEFENDER"
+    ],
+    "metadata": {
+        "collectorNumber": "220",
+        "artist": "Slawek Fedorczuk",
+        "flavorText": "Wolf Cove's snow fort doubles as Sokka's watchtower and a playground for Water Tribe children.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/9/49ae7f36-4b37-415e-ab39-5fa1e3f2e3e9.jpg?1783904786"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Warship Scout
 {
     "name": "Warship Scout",
