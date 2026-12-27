@@ -3478,7 +3478,8 @@
                                     "IsNonartifact",
                                     {
                                         "type": "NotColor",
-                                        "color": "WHITE"
+                                        "color": "WHITE",
+                                        "fixedColor": true
                                     }
                                 ]
                             },
@@ -3494,7 +3495,8 @@
                                     "IsNonartifact",
                                     {
                                         "type": "NotColor",
-                                        "color": "BLUE"
+                                        "color": "BLUE",
+                                        "fixedColor": true
                                     }
                                 ]
                             },
@@ -3510,7 +3512,8 @@
                                     "IsNonartifact",
                                     {
                                         "type": "NotColor",
-                                        "color": "BLACK"
+                                        "color": "BLACK",
+                                        "fixedColor": true
                                     }
                                 ]
                             },
@@ -3526,7 +3529,8 @@
                                     "IsNonartifact",
                                     {
                                         "type": "NotColor",
-                                        "color": "RED"
+                                        "color": "RED",
+                                        "fixedColor": true
                                     }
                                 ]
                             },
@@ -3542,7 +3546,8 @@
                                     "IsNonartifact",
                                     {
                                         "type": "NotColor",
-                                        "color": "GREEN"
+                                        "color": "GREEN",
+                                        "fixedColor": true
                                     }
                                 ]
                             },

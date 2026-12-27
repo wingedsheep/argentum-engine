@@ -232,6 +232,42 @@ class UnspendableGrantTest : ScenarioTestBase() {
             verdict shouldNotBe TimingVerdict.NoWindow
         }
 
+        // ── Nightcreep: `Until end of turn, all creatures become black and all lands become Swamps.` ──
+
+        test("colors and land types rewritten for the turn need a fight or a land they still change") {
+            fun TestGame.nightcreep() = wasted.verdictFor(
+                state, player1Id, "Nightcreep", cast = CastSpell(player1Id, findCardsInHand(1, "Nightcreep").first()),
+            )
+            fun board(active: Int) = scenario().withPlayers()
+                .withActivePlayer(active)
+                .withCardInHand(1, "Nightcreep")
+                .withLandsOnBattlefield(1, "Swamp", 2)
+                .withCardOnBattlefield(1, "Grizzly Bears")
+                .withCardOnBattlefield(2, "Hill Giant")
+                .withLandsOnBattlefield(2, "Mountain", 3)
+                .build()
+
+            // Our Swamps stay Swamps, their Mountains pay for nothing until their own turn.
+            board(1).advanceToPriority(1, Step.POSTCOMBAT_MAIN).nightcreep() shouldBe TimingVerdict.NoWindow
+            // Before our attack the colors can still change the fight; on their turn the Mountains lose their red.
+            board(1).advanceToPriority(1, Step.PRECOMBAT_MAIN).nightcreep() shouldNotBe TimingVerdict.NoWindow
+            board(2).advanceToPriority(1, Step.POSTCOMBAT_MAIN).nightcreep() shouldNotBe TimingVerdict.NoWindow
+        }
+
+        // ── Terraformer: `{1}: Choose a basic land type. Each land you control becomes that type until EOT` ──
+
+        test("a land type chosen on resolution changes an untapped land that has no basic type") {
+            fun board(tapped: Boolean) = scenario().withPlayers()
+                .withCardOnBattlefield(1, "Terraformer")
+                .withCardOnBattlefield(1, "Dismal Backwater", tapped = tapped)
+                .withCardOnBattlefield(1, "Dismal Backwater", tapped = tapped)
+                .build().advanceToPriority(1, Step.POSTCOMBAT_MAIN)
+
+            board(tapped = false).verdict(wasted, "Terraformer") shouldNotBe TimingVerdict.NoWindow
+            // Tapped lands give no mana this turn, whatever their type.
+            board(tapped = true).verdict(wasted, "Terraformer") shouldBe TimingVerdict.NoWindow
+        }
+
         // ── Dream Thrush: `{T}: Target land becomes the basic land type of your choice until EOT` ──
 
         test("our own turn, an opponent's land: nothing walks through it and no mana is denied") {

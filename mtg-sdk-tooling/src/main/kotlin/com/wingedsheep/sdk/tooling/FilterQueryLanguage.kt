@@ -163,10 +163,12 @@ object FilterQueryLanguage {
             in TYPE_PREDICATE_NAMES -> TYPE_PREDICATE_NAMES[type]
 
             // Subtype
-            "HasSubtype" -> element["subtype"]?.jsonPrimitive?.content
+            // `fixedWord`, like `fixedColor` below, has no term: keep the structured form, or it is lost.
+            "HasSubtype" -> if ("fixedWord" in element) null else element["subtype"]?.jsonPrimitive?.content
 
             // Color
             "HasColor" -> {
+                if ("fixedColor" in element) return null
                 val color = element["color"]?.jsonPrimitive?.content
                 COLOR_NAMES[color]
             }
@@ -176,6 +178,7 @@ object FilterQueryLanguage {
 
             // Keyword
             "HasKeyword" -> {
+                if ("fixedWord" in element) return null
                 val kw = element["keyword"]?.jsonPrimitive?.content?.lowercase()
                 if (kw != null) "kw:$kw" else null
             }

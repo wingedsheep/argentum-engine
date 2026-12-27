@@ -2573,7 +2573,15 @@ data class CardsRevealedEvent(
      * "Returned from graveyard to hand — <source>" instead of the generic "Revealed".
      */
     val fromZone: com.wingedsheep.sdk.core.Zone? = null,
-    val toZone: com.wingedsheep.sdk.core.Zone? = null
+    val toZone: com.wingedsheep.sdk.core.Zone? = null,
+    /**
+     * The card stays revealed in its owner's hand for a stated duration ("plays with that card
+     * revealed", forecast's CR 702.57b), held by
+     * [com.wingedsheep.engine.mechanics.HandObjectRestrictions]. The table sees it for exactly that
+     * long, so this reveal adds no lasting hand knowledge of its own.
+     */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val heldRevealed: Boolean = false
 ) : GameEvent
 
 /**

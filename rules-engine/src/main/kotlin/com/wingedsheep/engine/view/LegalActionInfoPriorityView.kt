@@ -29,4 +29,5 @@ private class LegalActionInfoPriorityView(private val info: LegalActionInfo) : P
     override val hasUnfillableTargetRequirement: Boolean
         get() = info.targetRequirements?.any { it.minTargets > 0 && it.validTargets.isEmpty() } ?: false
     override val inertReason: String? get() = info.inertReason
+    override val onlyThisStep: Boolean get() = info.onlyThisStep
 }

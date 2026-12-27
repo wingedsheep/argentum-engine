@@ -897,7 +897,12 @@ data class MayCastFromGraveyard(
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
         val newCost = additionalCost?.applyTextReplacement(replacer)
-        return if (newFilter !== filter || newCost != additionalCost) copy(filter = newFilter, additionalCost = newCost) else this
+        val newAddedSubtypeOnEntry = addedSubtypeOnEntry?.let(replacer::replaceCreatureType)
+        val newGrantedAbilityOnEntry = grantedAbilityOnEntry?.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newCost != additionalCost ||
+            newAddedSubtypeOnEntry != addedSubtypeOnEntry || newGrantedAbilityOnEntry !== grantedAbilityOnEntry)
+            copy(filter = newFilter, additionalCost = newCost, addedSubtypeOnEntry = newAddedSubtypeOnEntry,
+                grantedAbilityOnEntry = newGrantedAbilityOnEntry) else this
     }
 }
 
@@ -1053,7 +1058,9 @@ data class GraveyardCardsHaveEscape(
     }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newAdditionalCost = additionalCost?.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newAdditionalCost !== additionalCost)
+            copy(filter = newFilter, additionalCost = newAdditionalCost) else this
     }
 }
 

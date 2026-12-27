@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.view
 
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
+import com.wingedsheep.engine.mechanics.HandObjectRestrictions
 import com.wingedsheep.engine.state.components.battlefield.liveStaticAbilities
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
@@ -196,8 +197,9 @@ class Visibility(
     /**
      * Whether [viewingPlayerId] may know the identity of [entityId] in [zoneKey].
      *
-     * A hidden zone is not all-or-nothing: [RevealedToComponent] and top-of-library effects can
-     * expose one card while the rest stays hidden. Conversely, a public zone does not make the
+     * A hidden zone is not all-or-nothing: [RevealedToComponent], a card played with revealed
+     * ([HandObjectRestrictions]) and top-of-library effects can expose one card while the rest stays
+     * hidden. Conversely, a public zone does not make the
      * identity under a face-down object public. This query combines those identity facts while
      * leaving ordered hidden-zone structure and consumer-specific presentation to the caller.
      */
@@ -281,6 +283,7 @@ class Visibility(
         val isTopCard = zoneKey.zoneType == Zone.LIBRARY &&
             state.getLibrary(zoneKey.ownerId).firstOrNull() == entityId
         if (isTopCard && revealsTopOfLibraryPublicly(state, zoneKey.ownerId)) return true
+        if (zoneKey.zoneType == Zone.HAND && HandObjectRestrictions.isPinnedRevealed(state, entityId)) return true
         if (isSpectator) return false
 
         if (isCardRevealedTo(state, entityId, viewingPlayerId)) return true

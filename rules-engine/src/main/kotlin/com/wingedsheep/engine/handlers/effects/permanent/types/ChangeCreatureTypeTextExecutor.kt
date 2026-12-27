@@ -44,7 +44,7 @@ class ChangeCreatureTypeTextExecutor(
 
         val allCreatureTypes = Subtype.ALL_CREATURE_TYPES
         val sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name }
-        val targetCard = state.getEntity(targetId)?.get<CardComponent>()
+        val targetCard = shownCard(state, targetId)
         val targetName = targetCard?.name
 
         // Creature types that appear in the target's text — the ones a replacement will visibly

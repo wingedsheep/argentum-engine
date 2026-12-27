@@ -21,7 +21,7 @@ import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
  */
 private val threeOfOneColorSpent = Conditions.Any(
     *Color.entries.map { color ->
-        Conditions.CompareAmounts(DynamicAmounts.manaOfColorSpent(color), ComparisonOperator.GTE, 3)
+        Conditions.CompareAmounts(DynamicAmounts.manaOfColorSpent(color, fixedColor = true), ComparisonOperator.GTE, 3)
     }.toTypedArray()
 )
 

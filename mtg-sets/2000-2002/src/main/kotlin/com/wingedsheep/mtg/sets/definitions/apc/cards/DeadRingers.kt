@@ -19,7 +19,7 @@ val DeadRingers = card("Dead Ringers") {
     spell {
         targets(TargetFilter.Creature.notColor(Color.BLACK), 2)
         val sameColors = Color.entries.map { color ->
-            val hasColor = GameObjectFilter.Any.withColor(color)
+            val hasColor = GameObjectFilter.Any.withColor(color, fixedColor = true)
             val first = Conditions.TargetMatchesFilter(hasColor, targetIndex = 0)
             val second = Conditions.TargetMatchesFilter(hasColor, targetIndex = 1)
             Conditions.Any(

@@ -49,15 +49,15 @@ interface ObjectFilterBuilder<out Self> {
     // Fluent Builder Methods - Card Predicates
     // =============================================================================
 
-    /** Add a color requirement */
-    fun withColor(color: Color) = withCardPredicate(CardPredicate.HasColor(color))
+    /** Add a color requirement. [fixedColor]: the card prints no word for it ([CardPredicate.HasColor.fixedColor]). */
+    fun withColor(color: Color, fixedColor: Boolean = false) = withCardPredicate(CardPredicate.HasColor(color, fixedColor))
 
     /** Match any of the specified colors (OR logic) */
-    fun withAnyColor(vararg colors: Color) =
-        withCardPredicate(CardPredicate.Or(colors.map { CardPredicate.HasColor(it) }))
+    fun withAnyColor(vararg colors: Color, fixedColor: Boolean = false) =
+        withCardPredicate(CardPredicate.Or(colors.map { CardPredicate.HasColor(it, fixedColor) }))
 
-    /** Exclude a color */
-    fun notColor(color: Color) = withCardPredicate(CardPredicate.NotColor(color))
+    /** Exclude a color. [fixedColor]: as for [withColor]. */
+    fun notColor(color: Color, fixedColor: Boolean = false) = withCardPredicate(CardPredicate.NotColor(color, fixedColor))
 
     /**
      * Match the color chosen during the current effect's resolution (e.g. via ChooseColorThen); in a
@@ -90,16 +90,20 @@ interface ObjectFilterBuilder<out Self> {
     /**
      * "With an activated ability" / "with activated abilities that aren't mana abilities" — counts
      * the object's current activated abilities, granted ones included (see
-     * [StatePredicate.HasActivatedAbilities]).
+     * [StatePredicate.HasActivatedAbilities]). "That has an activated ability with {T} in its cost" is
+     * `withActivatedAbilities(tapInCost = TapSymbolInCost.WITH)`.
      */
-    fun withActivatedAbilities(atLeast: Int = 1, excludeManaAbilities: Boolean = false) =
-        withStatePredicate(StatePredicate.HasActivatedAbilities(atLeast, excludeManaAbilities))
+    fun withActivatedAbilities(
+        atLeast: Int = 1,
+        excludeManaAbilities: Boolean = false,
+        tapInCost: TapSymbolInCost? = null,
+    ) = withStatePredicate(StatePredicate.HasActivatedAbilities(atLeast, excludeManaAbilities, tapInCost))
 
-    /** Add a subtype requirement */
-    fun withSubtype(subtype: Subtype) = withCardPredicate(CardPredicate.HasSubtype(subtype))
+    /** Add a subtype requirement. [fixedWord]: the card doesn't print it ([CardPredicate.HasSubtype.fixedWord]). */
+    fun withSubtype(subtype: Subtype, fixedWord: Boolean = false) = withCardPredicate(CardPredicate.HasSubtype(subtype, fixedWord))
 
     /** Add a subtype requirement by string */
-    fun withSubtype(subtype: String) = withSubtype(Subtype(subtype))
+    fun withSubtype(subtype: String, fixedWord: Boolean = false) = withSubtype(Subtype(subtype), fixedWord)
 
     /** Match any of the specified subtypes (OR logic). */
     fun withAnySubtype(vararg subtypes: String) =
@@ -159,8 +163,8 @@ interface ObjectFilterBuilder<out Self> {
 
     /**
      * Add an arbitrary [CardPredicate] requirement. General-purpose combinator for predicates that
-     * don't have a dedicated helper — e.g. `GameObjectFilter.Nonland.withCardPredicate(
-     * CardPredicate.HasActivatedAbility)` for The Enigma Jewel's craft materials.
+     * don't have a dedicated helper — e.g. `GameObjectFilter.Any.withCardPredicate(
+     * CardPredicate.HasActivatedAbility)` for Zirda's companion condition.
      */
     fun withCardPredicate(predicate: CardPredicate): Self =
         mapObjectFilter { it.copy(cardPredicates = it.cardPredicates + predicate) }
@@ -172,8 +176,8 @@ interface ObjectFilterBuilder<out Self> {
     /** Restrict to lands that could produce colorless mana ("a land you control could produce {C}"). */
     fun couldProduceColorlessMana() = withCardPredicate(CardPredicate.CouldProduceColorlessMana)
 
-    /** Add a keyword requirement */
-    fun withKeyword(keyword: Keyword) = withCardPredicate(CardPredicate.HasKeyword(keyword))
+    /** Add a keyword requirement. [fixedWord]: as for [withSubtype]. */
+    fun withKeyword(keyword: Keyword, fixedWord: Boolean = false) = withCardPredicate(CardPredicate.HasKeyword(keyword, fixedWord))
 
     /** Exclude a keyword */
     fun withoutKeyword(keyword: Keyword) = withCardPredicate(CardPredicate.NotKeyword(keyword))

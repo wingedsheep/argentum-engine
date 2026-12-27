@@ -185,6 +185,66 @@ class ProtectionKeywordsTest : RulesTest({
             sword.onBattlefield shouldBe true
             bear.stats shouldBe (2 to 2)
         }
+        val monocolored = mapOf<String, CardBuilder.() -> Unit>(
+            "printed" to { keywordAbility(KeywordAbility.Protection(ProtectionScope.Monocolored)) },
+            "granted" to { staticAbility { ability = GrantProtectionFromToGroup(ProtectionScope.Monocolored, GroupFilter.source()) } },
+        )
+        for ((how, protection) in monocolored) {
+            rule("702.16b", "protection from monocolored, $how, stops targeting by sources of exactly one color") {
+                val guardian = you.controls(creature(2, 9, text = protection))
+                for (cost in listOf("{R}", "{2}{U}{U}")) {
+                    illegal { opponent.casts(damageSpell(1, cost), guardian) }
+                    illegal { you.casts(aura(cost), guardian) }
+                }
+                for (cost in listOf("{0}", "{R}{G}")) opponent.resolves(damageSpell(1, cost), guardian)
+                guardian.damage shouldBe 2
+            }
+            rule("702.16e", "protection from monocolored, $how, prevents damage from sources of exactly one color") {
+                val guardian = you.controls(creature(2, 9, text = protection))
+                fun sweep(cost: String) = opponent.resolves(spell(Patterns.Group.dealDamageToAll(1, GroupFilter.AllCreatures), cost))
+                sweep("{B}")
+                guardian.damage shouldBe 0
+                sweep("{0}")
+                sweep("{B}{G}")
+                guardian.damage shouldBe 2
+            }
+            rule("702.16f", "protection from monocolored, $how, stops blocks by creatures of exactly one color") {
+                val guardian = you.controls(creature(2, 9, text = protection))
+                val black = opponent.controls(creature(1, 1, cost = "{B}"))
+                val colorless = opponent.controls(creature(1, 1))
+                val gold = opponent.controls(creature(1, 1, cost = "{B}{G}"))
+                attack(guardian)
+                illegal { block(black to guardian) }
+                block(colorless to guardian, gold to guardian)
+            }
+        }
+        rule("704.5m", "protection from monocolored drops Auras of exactly one color, and Equipment comes off") {
+            val bear = you.controls(creature(2, 2))
+            val costs = listOf("{0}", "{W}", "{W}{U}")
+            val auras = costs.map { you.resolves(aura(it), bear) }
+            val swords = costs.map { cost ->
+                you.controls(permanent("Artifact — Equipment", cost) {
+                    equipAbility("{0}")
+                    staticAbility { ability = ModifyStats(1, 0, GroupFilter.attachedCreature()) }
+                }).also { you.activates(it, bear); resolve() }
+            }
+            bear.stats shouldBe (5 to 2)
+            you.does(bear) { Effects.GrantStaticAbility(GrantProtectionFromToGroup(ProtectionScope.Monocolored, GroupFilter.source()), it) }
+            auras.map { it.onBattlefield } shouldBe listOf(true, false, true)
+            swords.map { it.onBattlefield } shouldBe listOf(true, true, true)
+            bear.stats shouldBe (4 to 2)
+            illegal { you.activates(swords[1], bear) }
+        }
+        rule("105.2a", "protection from monocolored reads the colors a source has now, not the ones it was printed with") {
+            val guardian = you.controls(creature(2, 2) { keywordAbility(KeywordAbility.Protection(ProtectionScope.Monocolored)) })
+            val turnedGold = opponent.controls(creature(1, 1, cost = "{R}"))
+            val turnedRed = opponent.controls(creature(1, 1))
+            you.does(turnedGold) { Effects.ChangeColor(it, setOf(Color.RED, Color.GREEN)) }
+            you.does(turnedRed) { Effects.ChangeColor(it, setOf(Color.RED)) }
+            attack(guardian)
+            illegal { block(turnedRed to guardian) }
+            block(turnedGold to guardian)
+        }
         rule("702.16m", "every instance of protection from the color is lost, printed or granted") {
             val knight = you.controls(knight())
             you.does(knight) { Effects.GrantProtectionFromColor(Color.RED, it) }

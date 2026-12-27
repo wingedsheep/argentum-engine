@@ -17,7 +17,7 @@
  * file only renders it.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router'
 import { useGameStore } from '@/store/gameStore'
 import { useUnifiedDecks } from '@/store/useUnifiedDecks'
 import {

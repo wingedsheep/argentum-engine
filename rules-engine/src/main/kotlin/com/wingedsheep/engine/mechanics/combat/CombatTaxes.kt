@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
@@ -127,7 +128,7 @@ object CombatTaxes {
         // A tax covering all defenders can also be held by someone who isn't being attacked.
         for (entityId in state.getBattlefield()) {
             val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
-            for (ability in cardDef.staticAbilities) {
+            for (ability in cardDef.staticAbilities.withTextChangesOf(state, entityId)) {
                 if (ability !is AttackTax) continue
                 val controller = projected.getController(entityId) ?: continue
                 totalTax += taxFrom(ability, entityId, controller)
@@ -228,7 +229,7 @@ object CombatTaxes {
         }
         for (entityId in projected.staticAbilityHolders(state, cardRegistry)) {
             val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
-            for (ability in cardDef.staticAbilities) {
+            for (ability in cardDef.staticAbilities.withTextChangesOf(state, entityId)) {
                 if (ability !is BlockTax || projected.hasLostAllAbilities(entityId)) continue
                 val controllerId = projected.getController(entityId) ?: continue
                 val context = EffectContext(sourceId = entityId, controllerId = controllerId)
@@ -299,6 +300,7 @@ object CombatTaxes {
             val sources = listOf(creatureId) + container.get<AttachmentsComponent>()?.attachedIds.orEmpty()
             for (sourceId in sources) {
                 val abilities = state.functioningCardDefinition(sourceId, cardRegistry)?.staticAbilities.orEmpty()
+                    .withTextChangesOf(state, sourceId)
                 for (ability in abilities) {
                     if (ability !is CantAttackOrBlockUnlessPay || ability.tapUndeclared != null) continue
                     // "Can't attack unless …" (Brainwash) charges nothing to block.

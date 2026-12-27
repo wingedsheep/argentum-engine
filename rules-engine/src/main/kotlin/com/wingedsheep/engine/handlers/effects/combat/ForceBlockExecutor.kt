@@ -33,7 +33,7 @@ class ForceBlockExecutor : EffectExecutor<ForceBlockEffect> {
     ): EffectResult {
         // The blocker is affected: an illegal (or gone) blocker target means the spell does nothing
         // to it (CR 608.2b) — a clean no-op, the rest of the spell still resolves.
-        val targetId = context.resolveTarget(effect.target)
+        val targetId = context.resolveTarget(effect.target, state)
             ?: return EffectResult.success(state)
 
         if (!state.projectedState.isCreature(targetId)) {

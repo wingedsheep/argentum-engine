@@ -57,6 +57,8 @@ class AIPlayer(
      * the unseen cards removal patience reads. Empty unless a caller teaches it ([learnOpponentDecklist]).
      */
     val opponentKnowledge: OpponentKnowledge? = null,
+    /** Lets the enumeration-free pass see which abilities are only usable in the current step. */
+    private val cardRegistry: CardRegistry? = null,
 ) {
     /**
      * Tell this AI [opponentId]'s registered decklist (card name → copies). Live games hand the AI
@@ -84,7 +86,7 @@ class AIPlayer(
      * ~20-30 windows it crosses.
      */
     fun chooseAction(state: GameState): GameAction {
-        if (useMeaningfulFilter && MeaningfulActionFilter.canAutoPassWithoutEnumerating(state, playerId) &&
+        if (useMeaningfulFilter && MeaningfulActionFilter.canAutoPassWithoutEnumerating(state, playerId, cardRegistry) &&
             !wantsWindowItWouldAutoPass(state)
         ) {
             return PassPriority(playerId)
@@ -107,7 +109,11 @@ class AIPlayer(
         val payable = legalActions.filterNot { offer ->
             (offer.action as? CastSpell)?.cardId?.let { beyondOwnMana[it] == state.turnNumber } == true
         }
-        strategist.chooseAction(state, payable, playerId)
+        strategist.chooseAction(
+            state,
+            if (useMeaningfulFilter) MeaningfulActionFilter.actionsForWindow(state, playerId, payable) else payable,
+            playerId
+        )
     }
 
     /** Spells that turned out to need another player's mana (assist), by the turn that was found out. */
@@ -404,6 +410,7 @@ class AIPlayer(
                 playerId = playerId,
                 simulator = simulator,
                 evaluator = evaluator,
+                cardRegistry = cardRegistry,
                 strategist = Strategist(
                     simulator, evaluator,
                     combatAdvisor = combatAdvisor,

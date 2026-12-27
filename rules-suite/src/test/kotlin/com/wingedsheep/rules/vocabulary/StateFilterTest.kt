@@ -25,6 +25,10 @@ import com.wingedsheep.sdk.scripting.predicates.StatePredicate as It
 /** What each word of a filter about an object's situation matches: "tapped", "attacking", "dealt damage this turn". */
 class StateFilterTest : RulesTest({
 
+    val tapAbility = It.HasActivatedAbilities(tapInCost = TapSymbolInCost.WITH)
+    fun tapForLife() = grantedActivatedAbility { cost = Costs.Tap; effect = gainLife() }
+    fun teaching() = aura { staticAbility { ability = GrantActivatedAbility(tapForLife(), GroupFilter.attachedCreature()) } }
+
     section("Status") {
         fact("tapped and untapped") {
             val tapped = you.controls(creature(1, 1), tapped = true)
@@ -109,6 +113,91 @@ class StateFilterTest : RulesTest({
             matching(It.HasActivatedAbilities(1, excludeManaAbilities = true)) shouldBe setOf(pinger)
             matching(It.HasActivatedAbilities(1)) shouldBe setOf(pinger, forest)
             matching(It.HasDisguiseAbility) shouldBe setOf(spy)
+        }
+        rule("107.5", "whether an activated ability of its has {T} in the cost") {
+            val pinger = you.controls(creature(1, 1) {
+                activatedAbility { cost = Costs.Composite(Costs.Mana("{1}"), Costs.Tap); effect = gainLife() }
+            })
+            val dork = you.controls(creature(1, 1) {
+                activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddMana(Color.GREEN) }
+            })
+            val forest = you.controls(land("Basic Land — Forest"))
+            val untapper = you.controls(creature(1, 1) { activatedAbility { cost = Costs.Untap; effect = gainLife() } })
+            val conductor = you.controls(creature(1, 1) {
+                activatedAbility { cost = Costs.TapPermanents(1, Filter.Creature); effect = gainLife() }
+            })
+            val cycler = you.controls(creature(1, 1) { keywordAbility(KeywordAbility.cycling("{2}")) })
+            val vehicle = you.controls(permanent("Artifact — Vehicle") { power = 2; toughness = 2; keywordAbility(KeywordAbility.crew(1)) })
+            you.controls(creature(1, 1))
+            matching(tapAbility) shouldBe setOf(pinger, dork, forest)
+            matching(It.HasActivatedAbilities(excludeManaAbilities = true, tapInCost = TapSymbolInCost.WITH)) shouldBe setOf(pinger)
+            matching(It.HasActivatedAbilities(tapInCost = TapSymbolInCost.WITHOUT)) shouldBe setOf(untapper, conductor, cycler, vehicle)
+        }
+        rule("113.10", "a {T} ability it was given counts, and one it lost doesn't") {
+            fun pinger(text: CardBuilder.() -> Unit = {}) = creature(1, 1) { activatedAbility { cost = Costs.Tap; effect = gainLife() }; text() }
+            val printed = you.controls(pinger())
+            val copier = you.controls(creature(2, 2))
+            val taught = you.controls(creature(2, 2))
+            val enchanted = you.controls(creature(2, 2))
+            val stripped = you.controls(pinger())
+            val hidden = you.casts(pinger { keywordAbility(KeywordAbility.morph("{1}")) }, paying = "{3}") { copy(castFaceDown = true) }
+            resolve()
+            matching(tapAbility) shouldBe setOf(printed, stripped)
+            you.does(printed) { Effects.EachPermanentBecomesCopyOfTarget(it, affected = EffectTarget.SpecificEntity(copier.id)) }
+            you.does(taught) { Effects.GrantActivatedAbility(tapForLife(), it) }
+            val lesson = you.resolves(teaching(), enchanted)
+            you.does(stripped) { Effects.RemoveAllAbilities(it) }
+            matching(tapAbility) shouldBe setOf(printed, copier, taught, enchanted)
+            you.resolves(destroySpell, lesson)
+            matching(tapAbility) shouldBe setOf(printed, copier, taught)
+            val lecture = you.controls(enchantment { staticAbility { ability = GrantActivatedAbility(tapForLife(), GroupFilter.AllCreaturesYouControl) } })
+            matching(tapAbility) shouldBe setOf(printed, copier, taught, enchanted, stripped, hidden)
+            you.resolves(destroySpell, lecture)
+            advanceToNextTurn()
+            matching(tapAbility) shouldBe setOf(printed, copier, stripped)
+        }
+        fact("a Licid that is an Aura has lost the {T} ability that made it one") {
+            val bear = you.controls(creature(2, 2))
+            val licid = you.controls(creature(1, 1) {
+                activatedAbility {
+                    cost = Costs.Tap
+                    val host = target(TargetFilter.Creature)
+                    effect = Effects.BecomeAura(Filter.Creature, host, endCost = ManaCost.parse("{1}"))
+                }
+            })
+            matching(tapAbility) shouldBe setOf(licid)
+            you.activates(licid, bear)
+            resolve()
+            matching(tapAbility) shouldBe emptySet()
+            you.takes("{1}") { IgnoreStaticEffect(it, licid.id, PaymentStrategy.FromPool) }
+            matching(tapAbility) shouldBe setOf(licid)
+        }
+        fact("an ability given to whatever has a {T} ability asks only about the others") {
+            val pinger = you.controls(creature(1, 1) { activatedAbility { cost = Costs.Tap; effect = gainLife() } })
+            val plain = you.controls(creature(1, 1))
+            you.controls(enchantment {
+                staticAbility {
+                    ability = GrantActivatedAbility(
+                        grantedActivatedAbility { cost = Costs.Free; effect = gainLife() },
+                        GroupFilter(Filter.Creature.withStatePredicate(tapAbility)),
+                    )
+                }
+            })
+            matching(tapAbility) shouldBe setOf(pinger)
+            (plain in matching(It.HasActivatedAbilities())) shouldBe false
+        }
+        rule("608.2b", "a target chosen for its {T} ability must still have one as the spell resolves") {
+            val bear = you.controls(creature(2, 2), tapped = true)
+            val rouse = targeting(TargetFilter.Creature.withActivatedAbilities(tapInCost = TapSymbolInCost.WITH)) { Effects.Untap(it) }
+            illegal { you.casts(rouse, bear) }
+            val lesson = you.resolves(teaching(), bear)
+            you.casts(rouse, bear)
+            opponent.resolves(destroySpell, lesson)
+            resolve()
+            bear.isTapped shouldBe true
+            you.resolves(teaching(), bear)
+            you.resolves(rouse, bear)
+            bear.isTapped shouldBe false
         }
         fact("its controller's situation") {
             val mine = you.controls(creature(1, 1))

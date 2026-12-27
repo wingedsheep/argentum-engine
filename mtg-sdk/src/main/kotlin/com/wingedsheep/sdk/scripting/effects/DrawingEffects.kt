@@ -290,7 +290,8 @@ data class RevealHandEffect(
  *
  * @param target The card in hand to keep revealed.
  * @param duration How long — [Duration.UntilAffectedOwnersNextTurn] ("until that player's next
- *   turn"), [Duration.UntilYourNextTurn], [Duration.EndOfTurn] or [Duration.Permanent].
+ *   turn"), [Duration.UntilYourNextTurn], [Duration.EndOfTurn], [Duration.UntilStepOtherThan] or
+ *   [Duration.Permanent].
  */
 @SerialName("RevealCardInHand")
 @Serializable

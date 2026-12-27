@@ -7,7 +7,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
-import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.*
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
@@ -45,9 +44,8 @@ class BlockStaticRules(
             if (!container.has<FaceDownComponent>()) {
                 val card = container.get<CardComponent>() ?: continue
                 val definition = registry.getCard(card.cardDefinitionId) ?: continue
-                val text = TextChanges.of(state, holder)
-                for (ability in RoomFaceStatics.activeStaticAbilities(container, definition)) {
-                    collect(holder, if (text == null) ability else ability.applyTextReplacement(text))
+                for (ability in RoomFaceStatics.activeStaticAbilities(state, holder, container, definition)) {
+                    collect(holder, ability)
                 }
             }
         }

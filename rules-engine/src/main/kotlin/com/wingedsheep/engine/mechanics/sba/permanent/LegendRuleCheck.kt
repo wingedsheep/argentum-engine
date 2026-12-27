@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.sba.permanent
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.core.DecisionPhase
 import com.wingedsheep.engine.core.ExecutionResult
@@ -62,7 +63,7 @@ class LegendRuleCheck(
             if (projected.hasLostAllAbilities(permId)) continue
             val cardDef = state.functioningCardDefinition(permId, cardRegistry) ?: continue
             val added = state.getEntity(permId)?.get<CardComponent>()?.copyStaticAbilities.orEmpty()
-            for (ability in cardDef.script.staticAbilities + added) {
+            for (ability in (cardDef.script.staticAbilities + added).withTextChangesOf(state, permId)) {
                 activeExemption(state, ability, permId, playerId)?.let { exemptions.add(it) }
             }
         }

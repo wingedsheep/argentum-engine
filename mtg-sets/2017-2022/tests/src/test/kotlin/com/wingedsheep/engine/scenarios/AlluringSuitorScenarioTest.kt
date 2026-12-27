@@ -49,7 +49,7 @@ class AlluringSuitorScenarioTest : ScenarioTestBase() {
             fun manaTotal(game: TestGame): Int {
                 val pool = game.state.getEntity(game.player1Id)?.get<ManaPoolComponent>()
                     ?: ManaPoolComponent()
-                return pool.white + pool.blue + pool.black + pool.red + pool.green + pool.colorless
+                return pool.white + pool.blue + pool.black + pool.red + pool.green + pool.colorless + pool.restrictedMana.size
             }
 
             fun faceOf(game: TestGame): String =

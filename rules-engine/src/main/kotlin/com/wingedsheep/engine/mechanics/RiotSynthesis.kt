@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.EntryCharacteristics
@@ -99,7 +100,7 @@ object RiotSynthesis {
         for (sourceId in state.getBattlefield()) {
             val def = state.functioningCardDefinition(sourceId, cardRegistry) ?: continue
             val srcController = state.projectedState.getController(sourceId) ?: continue
-            for (ability in def.staticAbilities) {
+            for (ability in def.staticAbilities.withTextChangesOf(state, sourceId)) {
                 if (ability !is GrantKeyword || ability.reach != KeywordGrantReach.PERMANENTS || ability.keyword != keyword.name) continue
                 if (predicateEvaluator.matchesStaticGroup(state, projected, sourceId, entityId, ability.filter, srcController)) {
                     count++

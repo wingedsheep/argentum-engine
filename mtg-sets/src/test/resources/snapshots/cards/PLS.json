@@ -3462,11 +3462,20 @@
                                     {
                                         "type": "EntityMatches",
                                         "entity": "EnchantedPermanent",
-                                        "filter": "white"
+                                        "filter": {
+                                            "cardPredicates": [
+                                                {
+                                                    "type": "HasColor",
+                                                    "color": "WHITE",
+                                                    "fixedColor": true
+                                                }
+                                            ]
+                                        }
                                     },
                                     {
                                         "type": "ColorIsMostCommon",
-                                        "color": "WHITE"
+                                        "color": "WHITE",
+                                        "fixedColor": true
                                     }
                                 ]
                             },
@@ -3476,11 +3485,20 @@
                                     {
                                         "type": "EntityMatches",
                                         "entity": "EnchantedPermanent",
-                                        "filter": "blue"
+                                        "filter": {
+                                            "cardPredicates": [
+                                                {
+                                                    "type": "HasColor",
+                                                    "color": "BLUE",
+                                                    "fixedColor": true
+                                                }
+                                            ]
+                                        }
                                     },
                                     {
                                         "type": "ColorIsMostCommon",
-                                        "color": "BLUE"
+                                        "color": "BLUE",
+                                        "fixedColor": true
                                     }
                                 ]
                             },
@@ -3490,11 +3508,20 @@
                                     {
                                         "type": "EntityMatches",
                                         "entity": "EnchantedPermanent",
-                                        "filter": "black"
+                                        "filter": {
+                                            "cardPredicates": [
+                                                {
+                                                    "type": "HasColor",
+                                                    "color": "BLACK",
+                                                    "fixedColor": true
+                                                }
+                                            ]
+                                        }
                                     },
                                     {
                                         "type": "ColorIsMostCommon",
-                                        "color": "BLACK"
+                                        "color": "BLACK",
+                                        "fixedColor": true
                                     }
                                 ]
                             },
@@ -3504,11 +3531,20 @@
                                     {
                                         "type": "EntityMatches",
                                         "entity": "EnchantedPermanent",
-                                        "filter": "red"
+                                        "filter": {
+                                            "cardPredicates": [
+                                                {
+                                                    "type": "HasColor",
+                                                    "color": "RED",
+                                                    "fixedColor": true
+                                                }
+                                            ]
+                                        }
                                     },
                                     {
                                         "type": "ColorIsMostCommon",
-                                        "color": "RED"
+                                        "color": "RED",
+                                        "fixedColor": true
                                     }
                                 ]
                             },
@@ -3518,11 +3554,20 @@
                                     {
                                         "type": "EntityMatches",
                                         "entity": "EnchantedPermanent",
-                                        "filter": "green"
+                                        "filter": {
+                                            "cardPredicates": [
+                                                {
+                                                    "type": "HasColor",
+                                                    "color": "GREEN",
+                                                    "fixedColor": true
+                                                }
+                                            ]
+                                        }
                                     },
                                     {
                                         "type": "ColorIsMostCommon",
-                                        "color": "GREEN"
+                                        "color": "GREEN",
+                                        "fixedColor": true
                                     }
                                 ]
                             }
@@ -4593,13 +4638,23 @@
                     "filter": {
                         "baseFilter": "permanent",
                         "scope": "Self"
-                    }
+                    },
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "Exists",
                     "player": "You",
                     "zone": "Battlefield",
-                    "filter": "land Plains"
+                    "filter": {
+                        "cardPredicates": [
+                            "IsLand",
+                            {
+                                "type": "HasSubtype",
+                                "subtype": "Plains",
+                                "fixedWord": true
+                            }
+                        ]
+                    }
                 }
             },
             {
@@ -4610,13 +4665,23 @@
                     "filter": {
                         "baseFilter": "permanent",
                         "scope": "Self"
-                    }
+                    },
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "Exists",
                     "player": "You",
                     "zone": "Battlefield",
-                    "filter": "land Island"
+                    "filter": {
+                        "cardPredicates": [
+                            "IsLand",
+                            {
+                                "type": "HasSubtype",
+                                "subtype": "Island",
+                                "fixedWord": true
+                            }
+                        ]
+                    }
                 }
             },
             {
@@ -4627,13 +4692,23 @@
                     "filter": {
                         "baseFilter": "permanent",
                         "scope": "Self"
-                    }
+                    },
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "Exists",
                     "player": "You",
                     "zone": "Battlefield",
-                    "filter": "land Swamp"
+                    "filter": {
+                        "cardPredicates": [
+                            "IsLand",
+                            {
+                                "type": "HasSubtype",
+                                "subtype": "Swamp",
+                                "fixedWord": true
+                            }
+                        ]
+                    }
                 }
             },
             {
@@ -4644,13 +4719,23 @@
                     "filter": {
                         "baseFilter": "permanent",
                         "scope": "Self"
-                    }
+                    },
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "Exists",
                     "player": "You",
                     "zone": "Battlefield",
-                    "filter": "land Mountain"
+                    "filter": {
+                        "cardPredicates": [
+                            "IsLand",
+                            {
+                                "type": "HasSubtype",
+                                "subtype": "Mountain",
+                                "fixedWord": true
+                            }
+                        ]
+                    }
                 }
             },
             {
@@ -4661,13 +4746,23 @@
                     "filter": {
                         "baseFilter": "permanent",
                         "scope": "Self"
-                    }
+                    },
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "Exists",
                     "player": "You",
                     "zone": "Battlefield",
-                    "filter": "land Forest"
+                    "filter": {
+                        "cardPredicates": [
+                            "IsLand",
+                            {
+                                "type": "HasSubtype",
+                                "subtype": "Forest",
+                                "fixedWord": true
+                            }
+                        ]
+                    }
                 }
             }
         ]
@@ -5791,7 +5886,15 @@
                                         "amount": 1
                                     }
                                 },
-                                "filter": "white",
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "HasColor",
+                                            "color": "WHITE",
+                                            "fixedColor": true
+                                        }
+                                    ]
+                                },
                                 "storeSelected": "selected4",
                                 "prompt": "Keep a white card"
                             },
@@ -5814,7 +5917,15 @@
                                         "amount": 1
                                     }
                                 },
-                                "filter": "blue",
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "HasColor",
+                                            "color": "BLUE",
+                                            "fixedColor": true
+                                        }
+                                    ]
+                                },
                                 "storeSelected": "selected6",
                                 "prompt": "Keep a blue card"
                             },
@@ -5837,7 +5948,15 @@
                                         "amount": 1
                                     }
                                 },
-                                "filter": "black",
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "HasColor",
+                                            "color": "BLACK",
+                                            "fixedColor": true
+                                        }
+                                    ]
+                                },
                                 "storeSelected": "selected8",
                                 "prompt": "Keep a black card"
                             },
@@ -5860,7 +5979,15 @@
                                         "amount": 1
                                     }
                                 },
-                                "filter": "red",
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "HasColor",
+                                            "color": "RED",
+                                            "fixedColor": true
+                                        }
+                                    ]
+                                },
                                 "storeSelected": "selected10",
                                 "prompt": "Keep a red card"
                             },
@@ -5883,7 +6010,15 @@
                                         "amount": 1
                                     }
                                 },
-                                "filter": "green",
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "HasColor",
+                                            "color": "GREEN",
+                                            "fixedColor": true
+                                        }
+                                    ]
+                                },
                                 "storeSelected": "selected12",
                                 "prompt": "Keep a green card"
                             },
@@ -6236,7 +6371,16 @@
                                         "amount": 1
                                     }
                                 },
-                                "filter": "land Plains",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsLand",
+                                        {
+                                            "type": "HasSubtype",
+                                            "subtype": "Plains",
+                                            "fixedWord": true
+                                        }
+                                    ]
+                                },
                                 "storeSelected": "selected2",
                                 "prompt": "Choose a Plains",
                                 "useTargetingUI": true
@@ -6260,7 +6404,16 @@
                                         "amount": 1
                                     }
                                 },
-                                "filter": "land Island",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsLand",
+                                        {
+                                            "type": "HasSubtype",
+                                            "subtype": "Island",
+                                            "fixedWord": true
+                                        }
+                                    ]
+                                },
                                 "storeSelected": "selected4",
                                 "prompt": "Choose a Island",
                                 "useTargetingUI": true
@@ -6284,7 +6437,16 @@
                                         "amount": 1
                                     }
                                 },
-                                "filter": "land Swamp",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsLand",
+                                        {
+                                            "type": "HasSubtype",
+                                            "subtype": "Swamp",
+                                            "fixedWord": true
+                                        }
+                                    ]
+                                },
                                 "storeSelected": "selected6",
                                 "prompt": "Choose a Swamp",
                                 "useTargetingUI": true
@@ -6308,7 +6470,16 @@
                                         "amount": 1
                                     }
                                 },
-                                "filter": "land Mountain",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsLand",
+                                        {
+                                            "type": "HasSubtype",
+                                            "subtype": "Mountain",
+                                            "fixedWord": true
+                                        }
+                                    ]
+                                },
                                 "storeSelected": "selected8",
                                 "prompt": "Choose a Mountain",
                                 "useTargetingUI": true
@@ -6332,7 +6503,16 @@
                                         "amount": 1
                                     }
                                 },
-                                "filter": "land Forest",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsLand",
+                                        {
+                                            "type": "HasSubtype",
+                                            "subtype": "Forest",
+                                            "fixedWord": true
+                                        }
+                                    ]
+                                },
                                 "storeSelected": "selected10",
                                 "prompt": "Choose a Forest",
                                 "useTargetingUI": true
@@ -8378,7 +8558,8 @@
                     ],
                     "filter": {
                         "baseFilter": "nonland permanent"
-                    }
+                    },
+                    "fixedColor": true
                 },
                 "condition": {
                     "type": "CastChoiceIs",
@@ -8395,7 +8576,8 @@
                     ],
                     "filter": {
                         "baseFilter": "nonland permanent"
-                    }
+                    },
+                    "fixedColor": true
                 },
                 "condition": {
                     "type": "CastChoiceIs",
@@ -8412,7 +8594,8 @@
                     ],
                     "filter": {
                         "baseFilter": "nonland permanent"
-                    }
+                    },
+                    "fixedColor": true
                 },
                 "condition": {
                     "type": "CastChoiceIs",
@@ -8429,7 +8612,8 @@
                     ],
                     "filter": {
                         "baseFilter": "nonland permanent"
-                    }
+                    },
+                    "fixedColor": true
                 },
                 "condition": {
                     "type": "CastChoiceIs",
@@ -8446,7 +8630,8 @@
                     ],
                     "filter": {
                         "baseFilter": "nonland permanent"
-                    }
+                    },
+                    "fixedColor": true
                 },
                 "condition": {
                     "type": "CastChoiceIs",

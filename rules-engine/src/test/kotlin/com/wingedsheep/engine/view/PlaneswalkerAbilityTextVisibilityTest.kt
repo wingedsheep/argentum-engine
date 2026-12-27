@@ -1,6 +1,9 @@
 package com.wingedsheep.engine.view
 
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.state.components.identity.TextReplacement
+import com.wingedsheep.engine.state.components.identity.TextReplacementCategory
+import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.sdk.core.Step
@@ -51,6 +54,19 @@ class PlaneswalkerAbilityTextVisibilityTest : FunSpec({
             "Create a 2/2 green Wolf creature token",
         )
         pwAbilities.map { it.abilityId }.toSet().size shouldBe 2
+    }
+
+    test("a changed word shows in its own abilities, not in its name (CR 612.2)") {
+        val d = driver()
+        val player = d.activePlayer!!
+        val garruk = d.putPermanentOnBattlefield(player, "Garruk Relentless")
+        fun changed(from: String, to: String, category: TextReplacementCategory) = TextReplacement(from, to, category)
+        d.replaceState(d.state.updateEntity(garruk) {
+            it.with(TextReplacementComponent(listOf(
+                changed("Green", "Red", TextReplacementCategory.COLOR_WORD), changed("Wolf", "Elf", TextReplacementCategory.CREATURE_TYPE),
+            )))
+        })
+        abilities(d, garruk, player)[1].description shouldBe "Create a 2/2 red Elf creature token"
     }
 
     test("Jaya Ballard's two +1 abilities are not collapsed onto the first one's text") {

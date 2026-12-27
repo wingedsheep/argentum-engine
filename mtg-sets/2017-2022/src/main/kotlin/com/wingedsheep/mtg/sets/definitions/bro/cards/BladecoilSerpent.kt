@@ -22,9 +22,9 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * When this creature enters, for each {R}{R} spent to cast it, it gets +1/+0 and gains trample
  * and haste until end of turn.
  */
-private val bluePairs = DynamicAmounts.manaOfColorSpent(Color.BLUE) / 2
-private val blackPairs = DynamicAmounts.manaOfColorSpent(Color.BLACK) / 2
-private val redPairs = DynamicAmounts.manaOfColorSpent(Color.RED) / 2
+private val bluePairs = DynamicAmounts.manaOfColorSpent(Color.BLUE, fixedColor = true) / 2
+private val blackPairs = DynamicAmounts.manaOfColorSpent(Color.BLACK, fixedColor = true) / 2
+private val redPairs = DynamicAmounts.manaOfColorSpent(Color.RED, fixedColor = true) / 2
 
 val BladecoilSerpent = card("Bladecoil Serpent") {
     manaCost = "{X}{6}"

@@ -144,7 +144,7 @@ class AutoPassParityTest : FunSpec({
 
     test("the enumeration-free fast path never contradicts the full verdict") {
         val violations = corpus.filter { window ->
-            MeaningfulActionFilter.canAutoPassWithoutEnumerating(window.state, window.playerId) &&
+            MeaningfulActionFilter.canAutoPassWithoutEnumerating(window.state, window.playerId, registry) &&
                 !MeaningfulActionFilter.shouldAutoPass(
                     window.state, window.playerId, window.actions, cardRegistry = registry
                 )
@@ -154,7 +154,7 @@ class AutoPassParityTest : FunSpec({
 
     test("the fast path fires on a real share of windows — otherwise it is not worth having") {
         val skippable = corpus.count {
-            MeaningfulActionFilter.canAutoPassWithoutEnumerating(it.state, it.playerId)
+            MeaningfulActionFilter.canAutoPassWithoutEnumerating(it.state, it.playerId, registry)
         }
         println(
             "enumeration-free windows: $skippable / ${corpus.size} " +

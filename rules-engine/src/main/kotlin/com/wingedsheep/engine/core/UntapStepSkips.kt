@@ -8,7 +8,6 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.EmblemStaticAbilityComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
-import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CompositeStaticAbility
@@ -102,9 +101,8 @@ internal fun <T : StaticAbility, R : Any> standingStaticResults(
         if (entity.has<FaceDownComponent>() || projected.hasLostAllAbilities(source)) continue
         val controller = projected.getController(source) ?: continue
         val definition = entity.get<CardComponent>()?.let { registry.getCard(it.cardDefinitionId) } ?: continue
-        val text = TextChanges.of(state, source)
-        for (ability in RoomFaceStatics.activeStaticAbilities(entity, definition)) {
-            collect(if (text == null) ability else ability.applyTextReplacement(text), source, controller, found)
+        for (ability in RoomFaceStatics.activeStaticAbilities(state, source, entity, definition)) {
+            collect(ability, source, controller, found)
         }
     }
     for (grant in projected.liveStaticGrants) {

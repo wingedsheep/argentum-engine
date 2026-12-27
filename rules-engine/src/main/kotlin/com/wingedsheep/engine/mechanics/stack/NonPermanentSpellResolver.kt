@@ -66,6 +66,7 @@ internal class NonPermanentSpellResolver(
         spellComponent: SpellOnStackComponent,
         boundRequirements: List<TargetRequirement>,
         splicedAlignedTargets: List<ChosenTarget?>,
+        text: TextReplacementComponent?,
     ): List<PreTargetedEffectEntry> {
         // Each spliced card's requirements as the cast bound them — the tail of the recorded list,
         // in splice order — so a partly filled "up to N" spliced group names the targets it holds.
@@ -87,7 +88,8 @@ internal class NonPermanentSpellResolver(
             val effect = splicedDef.script.spellEffect ?: return@mapIndexedNotNull null
             val aligned = alignedSlices[index]
             PreTargetedEffectEntry(
-                effect = effect,
+                // The spliced text is the spell's own, so a change to that spell's text changes it (CR 702.47c).
+                effect = text?.let(effect::applyTextReplacement) ?: effect,
                 targets = aligned.filterNotNull(),
                 targetRequirements = bound[index],
                 alignedTargets = aligned
@@ -145,7 +147,8 @@ internal class NonPermanentSpellResolver(
         val allTargetRequirements = recordedTargets?.targetRequirements ?: emptyList()
         val splicedSlotCount = SpliceCasts
             .splicedTargetSlotCounts(spellComponent.splicedCardNames, cardRegistry, allTargetRequirements).sum()
-        val spliceEntries = buildSpliceEntries(spellComponent, allTargetRequirements, alignedTargets.takeLast(splicedSlotCount))
+        val spliceEntries = buildSpliceEntries(spellComponent, allTargetRequirements, alignedTargets.takeLast(splicedSlotCount),
+            TextChanges.forSpell(state, spellId))
 
         val fusedDefinition = resolvedCardDef?.takeIf { spellComponent.castFused }
         if (spellEffect != null || fusedDefinition != null) {
@@ -1079,8 +1082,17 @@ internal fun resolvingSpellEffect(
     cardComponent: CardComponent?,
     resolvedCardDef: com.wingedsheep.sdk.model.CardDefinition?
 ): Effect? {
-    // Execute the spell effect if present, applying text replacement if the spell
-    // was modified by a text-changing effect (e.g., Artificial Evolution)
+    val effect = printedSpellEffect(spellComponent, cardComponent, resolvedCardDef) ?: return null
+    val replacement = TextChanges.forSpell(state, spellId) ?: return effect
+    return effect.applyTextReplacement(replacement)
+}
+
+/** [resolvingSpellEffect] in its printed words, before any text-changing effect. */
+internal fun printedSpellEffect(
+    spellComponent: SpellOnStackComponent,
+    cardComponent: CardComponent?,
+    resolvedCardDef: com.wingedsheep.sdk.model.CardDefinition?
+): Effect? {
     // Use kickerSpellEffect when the spell was kicked and an alternate effect is defined.
     // Adventure / split face cast (CR 715 / 709) — when the spell was cast as a face, read
     // the face's spell effect from `cardDef.cardFaces[faceIndex].script.spellEffect`.
@@ -1101,7 +1113,5 @@ internal fun resolvingSpellEffect(
             resolvedCardDef?.script?.overloadSpellEffect ?: cardComponent.spellEffect
         else -> cardComponent?.spellEffect
     }
-    val effect = withAwakenAbility(spellComponent, resolvedCardDef, baseSpellEffect) ?: return null
-    val replacement = TextChanges.forSpell(state, spellId) ?: return effect
-    return effect.applyTextReplacement(replacement)
+    return withAwakenAbility(spellComponent, resolvedCardDef, baseSpellEffect)
 }

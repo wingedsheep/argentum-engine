@@ -417,7 +417,7 @@ class CreateTokenCopyOfTargetExecutor(
         // "you may have it enter as a copy of …" among its copiable values, so each token gets that
         // choice as it enters (CR 707.9 / 614.1c) — asked before any token exists, one per token.
         val selfCopy = if (auraHostId == null && effect.attachedTo == null) {
-            EffectCopyEntry.mintedReplacement(tokenCard, cardRegistry)
+            EffectCopyEntry.mintedReplacement(state, tokenCard, cardRegistry)
         } else null
         if (selfCopy != null) {
             EffectCopyEntry.prepareMinted(

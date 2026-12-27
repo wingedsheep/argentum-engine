@@ -7,7 +7,7 @@
  */
 import { useEffect, useState } from 'react'
 import type React from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import {
   type AccountStats,
   type DeckSummary,

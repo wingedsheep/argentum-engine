@@ -560,6 +560,24 @@ class CastFromAnywhereTest : RulesTest({
             resolve()
             opponent.life shouldBe 20
         }
+        for ((way, cast) in ways) rule("107.3b", "$way: an {X} it doesn't pay takes no life either") {
+            you.hasOnTopOfLibrary(draining(Costs.additional.PayXLife(), mana = "{X}{1}"))
+            cast()
+            asksX() shouldBe 0..0
+            chooseNumber(0)
+            resolve()
+            (you.life to opponent.life) shouldBe (20 to 20)
+        }
+        rule("119.4", "an {X} it does pay is no more than the life there is to pay it with") {
+            you.life = 3
+            you.hasOnTopOfLibrary(draining(Costs.additional.PayXLife(), mana = "{X}{1}"))
+            you.addMana("{9}")
+            you.does(Effects.Pipeline { run(Effects.CastFromCollection(gather(CardSource.TopOfLibrary(Amount.Fixed(1))))) })
+            asksX() shouldBe 0..3
+            chooseNumber(2)
+            resolve()
+            (you.life to opponent.life) shouldBe (1 to 18)
+        }
         for ((way, cast) in ways) rule("601.2b", "$way: not at all when X can't be as much as the cost asks") {
             val bear = opponent.controls(creature(1, 1))
             you.does(Effects.SetLifeTotal(2))

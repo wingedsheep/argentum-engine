@@ -214,6 +214,27 @@ class StackTest : RulesTest({
             resolve()
             cat.onBattlefield shouldBe true
         }
+        rule("608.2b", "nothing, if its power is no longer less than the source's, which is asked for its last if it has left") {
+            fun assassin() = you.controls(creature(1, 1) {
+                activatedAbility {
+                    cost = Costs.Tap
+                    val victim = target(TargetFilter(Filter.Creature.powerLessThanEntity(EffectTarget.Self)))
+                    effect = Effects.Destroy(victim)
+                }
+            }).also { you.does(it) { assassin -> Effects.ModifyStats(2, 2, assassin) } }
+            val (bear, equal) = opponent.controls(creature(2, 2)) to opponent.controls(creature(3, 3))
+            val shrunk = assassin()
+            illegal { you.activates(shrunk, equal) }
+            you.activates(shrunk, bear)
+            opponent.does(shrunk) { Effects.ModifyStats(-1, 0, it) }
+            resolve()
+            bear.onBattlefield shouldBe true
+            val dead = assassin()
+            you.activates(dead, bear)
+            opponent.does(dead) { Effects.Destroy(it) }
+            resolve()
+            (dead.zone to bear.zone) shouldBe (Zone.GRAVEYARD to Zone.GRAVEYARD)
+        }
         rule("115.1", "on the battlefield or in a graveyard, both from the same words") {
             val either = TargetFilter.Creature.or(TargetFilter.CreatureInGraveyard)
             val (bear, corpse, rock) = Triple(opponent.controls(creature(2, 2)), opponent.hasInGraveyard(creature(1, 1)), opponent.controls(artifact()))
@@ -230,6 +251,18 @@ class StackTest : RulesTest({
             resolve()
             you.life shouldBe 21
         }
+        rule("608.2h", "use the counters their source had as it left") {
+            val archive = you.controls(artifact {
+                triggeredAbility {
+                    trigger = Triggers.anyPlayer.beginningOf(Step.UPKEEP)
+                    effect = Effects.DrawCards(DynamicAmounts.countersOnSelf(CounterType.CHARGE), EffectTarget.PlayerRef(Player.TriggeringPlayer))
+                }
+            }).withCounters(CounterType.CHARGE, 1)
+            advanceTo(Step.UPKEEP, opponent)
+            you.does(archive) { Effects.AddCounters(CounterType.CHARGE, 1, it) then Effects.Destroy(it) }
+            resolve()
+            (archive.zone to opponent.hand.size) shouldBe (Zone.GRAVEYARD to 2)
+        }
         rule("603.4", "an intervening \"if\" is asked when it triggers and again as it resolves") {
             fun trigger() = enchantment {
                 triggeredAbility { trigger = Triggers.a(Filter.Artifact).enters(); interveningIf = Conditions.YouControl(Filter.Creature); effect = gainLife() }
@@ -244,6 +277,25 @@ class StackTest : RulesTest({
             opponent.resolves(destroySpell, bear)
             resolve()
             you.life shouldBe 20
+        }
+        rule("603.4", "an intervening \"if\" of a creature that dies is asked as it dies and again as its ability resolves") {
+            fun emptyHanded(yes: Boolean) {
+                you.hand.forEach { it.putInto(Zone.LIBRARY) }
+                if (!yes) you.holds(land())
+            }
+            for ((asItDies, asItResolves) in listOf(false to true, true to false, true to true)) {
+                val before = you.life
+                val bear = you.controls(creature(2, 2) {
+                    triggeredAbility { trigger = Triggers.self.dies(); interveningIf = Conditions.EmptyHand; effect = gainLife() }
+                })
+                emptyHanded(asItDies)
+                you.casts(destroySpell, bear)
+                resolveTop()
+                stackSize shouldBe if (asItDies) 1 else 0
+                emptyHanded(asItResolves)
+                resolve()
+                you.life - before shouldBe if (asItDies && asItResolves) 1 else 0
+            }
         }
         rule("603.6a", "a permanent sees itself and what enters with it") {
             you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf"), count = 1))

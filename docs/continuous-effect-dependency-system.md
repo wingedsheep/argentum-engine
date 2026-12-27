@@ -267,8 +267,8 @@ projection built so far:
   (its filter is re-resolved, its condition re-evaluated), or takes away the ability A comes from. "All Forests
   are creatures" waits for Yavimaya, Cradle of Growth; "Vehicle creatures you control are the chosen type" for a
   crew animation; Urborg, Tomb of Yawgmoth for the Blood Moon that sets its land type (CR 305.7).
-* The parts of one CR 613.6 group are tried, ordered and applied as one effect. A group that started in Layer 3
-  keeps its set, so it depends on nothing.
+* The parts of one CR 613.6 group are tried, ordered and applied as one effect, each to the objects its own filter
+  names. A group that started in Layer 3 and names no new objects keeps its set, so it depends on nothing.
 * The next effect to apply is the earliest by timestamp whose dependencies are all inside a loop it is part of
   (CR 613.8b). The answer is recomputed after every effect (CR 613.8c).
 * A trial runs only when A reads a kind of type (card type or subtype) that B writes, or B sets A's source to a
@@ -286,8 +286,8 @@ resolved before Jump applied. `EffectSorter.dependsOn` therefore makes such an e
 `HasKeyword`/`NotKeyword` predicates, read through `And`/`Or`/`Not` by `keywordsReadBy`) depend on every
 same-layer `GrantKeyword`/`RemoveKeyword` of one of those keywords, and on `RemoveAllAbilities`,
 `GrantLandwalkFromChosen` and `GrantKeywordsOfCards`; `StateProjector` re-resolves the keyword-reading set
-where it applies. A CR 613.6 group begun before Layer 6 keeps its frozen set, so what that set reads makes it depend
-on nothing.
+where it applies. A set that a CR 613.6 group already used before Layer 6 is frozen, so what it reads makes the group
+depend on nothing (`EffectStarts.choseObjectsBeforeAbility`); a set first named in Layer 6 still waits.
 
 A static whose **condition** reads a keyword depends the same way: Manor Gargoyle's "has indestructible as long
 as it has defender" must apply after its own activation's newer "loses defender until end of turn", or the older
@@ -336,10 +336,13 @@ spanning multiple layers. `StaticAbilityHandler.toGroupedEffectData` stamps ever
 `ContinuousEffectData.groupId` (unique per source permanent; single-layer abilities keep `groupId = null`). The
 `StateProjector` then enforces 613.6 for each group, keyed by `(sourceId, groupId)`:
 
-* **Same set of objects** — `lockAffected` records the affected-object set the *first* time a group is resolved. Because
-  the projector processes effects in ascending layer order, that's the group's earliest applicable layer. Every later
-  layer reuses the frozen set instead of re-resolving its filter (which could otherwise drift — a "noncreature artifact"
-  filter matches nothing once Layer 4 has made the artifacts creatures).
+* **Same set of objects** — `AffectedSets.lock` records the affected-object set the *first* time a part of the group is
+  resolved, keyed by the group and the part's filter. Because the projector processes effects in ascending layer order,
+  that's the earliest layer that names those objects. Every later part with the same filter
+  reuses the frozen set instead of re-resolving its filter (which could otherwise drift — a "noncreature artifact"
+  filter matches nothing once Layer 4 has made the artifacts creatures). A part with another filter keeps a set of its
+  own: Angelic Field Marshal's "this creature gets +2/+2 and creatures you control have vigilance" is one effect that
+  gives the vigilance to all of them and the +2/+2 only to itself.
 * **Survives ability removal** — the Layer-7 "source lost all abilities" suppression (which correctly kills a standalone
   lord anthem removed by Humility) is *skipped* for a group whose earliest layer is before Layer 6 (ABILITY). Such a
   group "started to apply" before the removal, so per 613.6 its later-layer parts keep applying. Its Layer-6 part

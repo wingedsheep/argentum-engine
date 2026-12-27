@@ -214,6 +214,71 @@ class CreatureKeywordsTest : RulesTest({
         }
     }
 
+    keyword(Keyword.GRAFT) {
+        fun Game.initiate(n: Int = 2) = you.resolves(creature(0, 0) { graft(n) })
+
+        rule("702.58a", "enters with N counters, and may move one onto each other creature that enters") {
+            val initiate = initiate()
+            (initiate.stats to decision) shouldBe ((2 to 2) to null)
+            val helped = you.resolves(creature(1, 1))
+            yes()
+            (initiate.stats to helped.stats) shouldBe ((1 to 1) to (2 to 2))
+            val declined = you.resolves(creature(1, 1))
+            no()
+            (initiate.stats to declined.stats) shouldBe ((1 to 1) to (1 to 1))
+        }
+        rule("702.58a", "sees a creature entering under any player's control, and no other permanent") {
+            val initiate = initiate()
+            you.resolves(artifact())
+            decision shouldBe null
+            val theirs = opponent.advanceAndCast(creature(1, 1))
+            pending<YesNoDecision>().playerId shouldBe you.id
+            yes()
+            (initiate.stats to theirs.stats) shouldBe ((1 to 1) to (2 to 2))
+        }
+        rule("702.58a", "works on a noncreature, and moves any +1/+1 counter until none is left") {
+            val reborn = you.holds(land { graft(1) })
+            you.plays(reborn)
+            reborn.counters() shouldBe 1
+            reborn.withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
+            repeat(2) {
+                you.resolves(creature(1, 1))
+                yes()
+            }
+            reborn.counters() shouldBe 0
+            you.resolves(creature(1, 1)).stats shouldBe (1 to 1)
+            decision shouldBe null
+        }
+        rule("603.4", "does nothing if the last counter is gone as it resolves") {
+            val reborn = you.controls(land { graft(1) }).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
+            val bear = you.casts(creature(1, 1))
+            resolveTop()
+            stackSize shouldBe 1
+            you.casts(targeting(TargetFilter.Permanent) { Effects.RemoveCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, it) }, reborn)
+            resolve()
+            (decision to bear.counters()) shouldBe (null to 0)
+        }
+        rule("122.5", "keeps its counter if the creature that entered is gone") {
+            val initiate = initiate()
+            val bear = you.casts(creature(1, 1))
+            resolveTop()
+            you.casts(destroySpell, bear)
+            resolve()
+            if (decision is YesNoDecision) yes()
+            (bear.inGraveyard to initiate.counters()) shouldBe (true to 2)
+        }
+        rule("702.58b", "each instance works separately") {
+            val twice = you.resolves(creature(0, 0) { graft(1); graft(2) })
+            twice.stats shouldBe (3 to 3)
+            val bear = you.resolves(creature(1, 1))
+            yes()
+            resolve()
+            yes()
+            resolve()
+            (twice.stats to bear.stats) shouldBe ((1 to 1) to (3 to 3))
+        }
+    }
+
     keyword(Keyword.PERSIST) {
         rule("702.79a", "returns with a -1/-1 counter, unless it had one") {
             val troll = you.controls(creature(3, 3, Keyword.PERSIST))
@@ -381,7 +446,7 @@ class CreatureKeywordsTest : RulesTest({
     }
 })
 
-private fun Seat.advanceAndCast(card: CardDefinition) {
+private fun Seat.advanceAndCast(card: CardDefinition): Obj {
     game.advanceTo(Step.PRECOMBAT_MAIN, this)
-    resolves(card)
+    return resolves(card)
 }

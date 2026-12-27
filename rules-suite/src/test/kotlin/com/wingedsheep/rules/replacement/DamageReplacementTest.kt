@@ -83,6 +83,32 @@ class DamageReplacementTest : RulesTest({
             combatDamage()
             opponent.life shouldBe 18
         }
+        val whileEmptyHanded = DoubleDamage(restrictions = listOf(Conditions.EmptyHand), appliesTo = DamageEvent(source = Filter.Any.youControl()))
+        rule("611.3a", "doubled for as long as you have no cards in hand, asked as the damage is dealt") {
+            you.controls(replacing(whileEmptyHanded))
+            you.resolves(damageSpell(1), opponent)
+            opponent.life shouldBe 18
+            opponent.resolves(damageSpell(1), you)
+            you.life shouldBe 19
+            you.casts(damageSpell(1), opponent)
+            you.holds(land())
+            resolve()
+            opponent.life shouldBe 17
+        }
+        rule("611.3a", "its own damage doubled too, by the hand as its ability resolves and not as it triggered") {
+            you.controls(enchantment {
+                triggeredAbility { trigger = Triggers.a(creatures.youControl()).attacks(); effect = Effects.DealDamage(1, EffectTarget.Controller) }
+                replacementEffect(whileEmptyHanded)
+            })
+            val card = you.holds(land())
+            attack(you.controls(creature(2, 2)))
+            card.putInto(Zone.LIBRARY)
+            resolve()
+            you.life shouldBe 18
+            you.holds(land())
+            combatDamage()
+            opponent.life shouldBe 18
+        }
         rule("614.1a", "doubled only between two chosen players", players = 3) {
             you.casts(enchantment {
                 replacementEffect(EntersWithChoice(ChoiceType.PLAYER, playerPair = true))

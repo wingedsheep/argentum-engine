@@ -1,5 +1,6 @@
 package com.wingedsheep.sdk.scripting.effects
 
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.ProtectionScope
@@ -202,9 +203,9 @@ data class GrantPlayerProtectionEffect(
         require(fromPlayer == null || scope == ProtectionScope.Everything)
         // A one-shot grant has no permanent whose entry choice it could read.
         require(scope !is ProtectionScope.ChosenCardType) { "GrantPlayerProtection can't take a chosen card type" }
-        require(scope !is ProtectionScope.CardType || !scope.spellsOnly) { "GrantPlayerProtection can't take spells of a card type" }
         require(scope !is ProtectionScope.ChosenSubtype) { "GrantPlayerProtection can't take a chosen subtype" }
         require(scope !is ProtectionScope.ChosenCardName) { "GrantPlayerProtection can't take a chosen card name" }
+        require(scope.protectsPlayers()) { "A player can't have protection from $scope" }
     }
 
     override val description: String = buildString {
@@ -213,12 +214,35 @@ data class GrantPlayerProtectionEffect(
         append(fromPlayer?.description ?: scope.protectionDescription())
         if (duration.description.isNotEmpty()) append(" ${duration.description}")
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newScope = scope.applyTextReplacement(replacer)
+        return if (newScope !== scope) copy(scope = newScope) else this
+    }
+}
+
+/**
+ * Whether player protection can be from this quality. Protection asks about the *source* object, and
+ * an ability kind isn't a quality of one, so the engine has no reading of it for a player. Nor does
+ * it read "spells of a card type" there: only a permanent's one-shot grant carries that.
+ */
+fun ProtectionScope.protectsPlayers(): Boolean = when (this) {
+    ProtectionScope.ActivatedAbilities, ProtectionScope.TriggeredAbilities -> false
+    is ProtectionScope.CardType -> !spellsOnly
+    is ProtectionScope.Color, is ProtectionScope.Colors, is ProtectionScope.NonColor,
+    ProtectionScope.Multicolored, ProtectionScope.Monocolored,
+    is ProtectionScope.ChosenCardType, is ProtectionScope.ChosenSubtype, is ProtectionScope.ChosenCardName,
+    is ProtectionScope.Subtype, is ProtectionScope.Supertype,
+    ProtectionScope.Everything, ProtectionScope.EachOpponent,
+    ProtectionScope.Spells, ProtectionScope.ColoredSpells,
+    ProtectionScope.PermanentsCastThisTurn, ProtectionScope.RingBearers,
+    is ProtectionScope.ManaValueParity, is ProtectionScope.ManaValue -> true
 }
 
 /** Human-readable "from X" phrase for a [ProtectionScope], reused in effect descriptions. */
 fun ProtectionScope.protectionDescription(): String = when (this) {
     is ProtectionScope.Color -> color.name.lowercase()
-    is ProtectionScope.Colors -> colors.joinToString(" and ") { it.name.lowercase() }
+    is ProtectionScope.Colors -> if (colors.size == Color.entries.size) "each color" else colors.joinToString(" and ") { it.name.lowercase() }
     is ProtectionScope.NonColor -> "non" + color.name.lowercase()
     ProtectionScope.Multicolored -> "multicolored"
     ProtectionScope.Monocolored -> "monocolored"

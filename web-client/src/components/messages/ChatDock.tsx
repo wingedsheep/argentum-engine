@@ -17,7 +17,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type React from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router'
 import type { ThreadSummary } from '@/api/messages'
 import { Avatar, accountStyles as a } from '@/components/profile/accountUi'
 import { useAuthStore } from '@/store/authStore'

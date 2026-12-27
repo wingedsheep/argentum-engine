@@ -11,7 +11,7 @@
  *   server just sent: the game itself, the Jump In pack choice, or the Constructed lobby.
  */
 import { useEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router'
 import { isAppRoute, useHomeVisible } from '@/hooks/useHomeVisible'
 import { useGameStore } from '@/store/gameStore.ts'
 import { MatchFoundDialog } from './MatchFoundDialog'

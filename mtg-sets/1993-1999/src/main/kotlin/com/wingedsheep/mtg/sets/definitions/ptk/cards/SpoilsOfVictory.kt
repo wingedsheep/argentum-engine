@@ -20,7 +20,7 @@ val SpoilsOfVictory = card("Spoils of Victory") {
 
     spell {
         effect = Patterns.Library.searchLibrary(
-            filter = GameObjectFilter.LandWithBasicLandType,
+            filter = GameObjectFilter.Land.withAnySubtype("Plains", "Island", "Swamp", "Mountain", "Forest"),
             destination = SearchDestination.BATTLEFIELD
         )
     }
