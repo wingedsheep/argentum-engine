@@ -9262,6 +9262,31 @@
     ]
 }
 
+// The Terror of Serpent's Pass
+{
+    "name": "The Terror of Serpent's Pass",
+    "manaCost": "{5}{U}{U}",
+    "typeLine": "Legendary Creature — Serpent",
+    "oracleText": "Hexproof (This creature can't be the target of spells or abilities your opponents control.)",
+    "creatureStats": {
+        "power": 8,
+        "toughness": 8
+    },
+    "keywords": [
+        "HEXPROOF"
+    ],
+    "metadata": {
+        "collectorNumber": "225",
+        "rarity": "RARE",
+        "artist": "Douzen",
+        "flavorText": "\"I think I just figured out why they call it the Serpent's Pass!\"\n—Sokka",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/7/f7569861-5b68-4265-bb45-3d54992bfe66.jpg?1783904783"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Toph, Earthbending Master
 {
     "name": "Toph, Earthbending Master",
