@@ -2085,7 +2085,8 @@ data class ChooseOpponentForSourceEffect(
  * @property allowedCardTypes Restrict the offered set to these card types (values from CR 205.2a:
  *   "Artifact", "Battle", "Creature", "Enchantment", "Instant", "Land", "Planeswalker", "Sorcery").
  *   `null` offers all of them. Arachne passes the seven non-creature types ("other than creature").
- * @property lookAtOpponentHand Reveal an opponent's hand to the controller before the choice.
+ * @property lookAtOpponentHand Reveal an opponent's hand to the controller before the choice: the
+ *   opponent an earlier [ChooseOpponentForSourceEffect] picked.
  * @property slot Durable cast-choices slot to write (default
  *   [com.wingedsheep.sdk.scripting.ChoiceSlot.CARD_TYPE]).
  * @property prompt Player-facing prompt text.

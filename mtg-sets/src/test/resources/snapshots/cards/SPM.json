@@ -357,18 +357,27 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ChooseCardTypeForSource",
-                    "allowedCardTypes": [
-                        "Artifact",
-                        "Battle",
-                        "Enchantment",
-                        "Instant",
-                        "Land",
-                        "Planeswalker",
-                        "Sorcery"
-                    ],
-                    "lookAtOpponentHand": true,
-                    "prompt": "Choose a card type other than creature"
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ChooseOpponentForSource",
+                            "prompt": "Choose an opponent whose hand to look at"
+                        },
+                        {
+                            "type": "ChooseCardTypeForSource",
+                            "allowedCardTypes": [
+                                "Artifact",
+                                "Battle",
+                                "Enchantment",
+                                "Instant",
+                                "Land",
+                                "Planeswalker",
+                                "Sorcery"
+                            ],
+                            "lookAtOpponentHand": true,
+                            "prompt": "Choose a card type other than creature"
+                        }
+                    ]
                 },
                 "descriptionOverride": "As Arachne enters, look at an opponent's hand, then choose a card type other than creature."
             }

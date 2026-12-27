@@ -6348,7 +6348,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   time by `CardPredicate.CardTypeEqualsChosenComponent` (build the filter with
   `GameObjectFilter.…ofChosenCardTypeComponent()`). `allowedCardTypes` restricts the offered set (pass
   the non-creature list for "a card type other than creature"); `lookAtOpponentHand` reveals an
-  opponent's hand to the controller first. The on-resolution, durable-slot analogue of an as-enters
+  opponent's hand to the controller first (the one `Effects.ChooseOpponent()` picked just before). The on-resolution, durable-slot analogue of an as-enters
   card-type choice — the same relationship `ChooseNumberForSource` has to `EntersWithChoice(NUMBER)`;
   use it in a "when ~ enters" trigger when the chosen type only feeds a continuous tax (Arachne,
   Psionic Weaver — "choose a card type … Spells of the chosen type cost {1} more").
@@ -23101,7 +23101,8 @@ card and never "A // B" (CR 201.4b), plus the alternative name of an adventurer,
 `lookAtOpponentHand = true` to first reveal an opponent's hand to the controller as the permanent
 enters, immediately before the choice (durable reveal via `RevealedToComponent`, correctly masked to
 show only to the controller; purely informational — it never restricts the name chosen, so an empty
-opposing hand still lets you name any card). `cardNameSource` says which cards the names come from:
+opposing hand still lets you name any card). With several opponents the controller first picks whose
+hand to see. `cardNameSource` says which cards the names come from:
 `CardNameSource.ANY_CARD` (the default — every registered name in the pool) or
 `CardNameSource.OPPONENTS_REVEALED_HANDS` — "each opponent reveals their hand. You choose the name of a
 nonland card revealed this way" (Alhammarret, High Arbiter: `cardNamePool = CardNamePool.NONLAND,

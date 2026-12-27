@@ -29,7 +29,8 @@ import kotlin.reflect.KClass
  * Weaver's "spells of the chosen type cost {1} more").
  *
  * When [ChooseCardTypeForSourceEffect.lookAtOpponentHand] is set, the controller first sees an
- * opponent's hand (a durable reveal) before choosing. With a single allowed type the choice is
+ * opponent's hand (a durable reveal) before choosing: the one an earlier "choose an opponent"
+ * picked. With a single allowed type the choice is
  * forced and recorded without a prompt; otherwise it pauses for a [ChooseOptionDecision] and the
  * [ChooseCardTypeForSourceContinuation] resumer writes the pick. No source entity → no-op.
  */
@@ -59,7 +60,9 @@ class ChooseCardTypeForSourceExecutor : EffectExecutor<ChooseCardTypeForSourceEf
 
         // "look at an opponent's hand, then choose …" — a durable reveal to the controller first.
         val (baseState, lookEvents) = if (effect.lookAtOpponentHand) {
-            PermanentEntryReplacements.revealOpponentHandForEntersChoice(state, context.controllerId)
+            PermanentEntryReplacements.revealOpponentHandForEntersChoice(
+                state, context.controllerId, context.chosenOpponent(state)
+            )
         } else state to emptyList()
 
         // Sole allowed type → forced choice, no prompt.
