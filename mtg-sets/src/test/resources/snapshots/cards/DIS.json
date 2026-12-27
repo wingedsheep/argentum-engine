@@ -1306,24 +1306,89 @@
                                             "type": "VariableReference",
                                             "variableName": "number0"
                                         },
-                                        "operator": "GTE",
+                                        "operator": "EQ",
                                         "right": {
                                             "type": "Fixed",
-                                            "amount": 1
+                                            "amount": 0
                                         }
                                     },
                                     "ifTrue": {
                                         "type": "EntityProperty",
-                                        "entity": {
-                                            "type": "SacrificedAsCost",
-                                            "index": 1
-                                        },
+                                        "entity": "SacrificedAsCost",
                                         "numericProperty": "ColorCount"
                                     },
                                     "ifFalse": {
-                                        "type": "EntityProperty",
-                                        "entity": "SacrificedAsCost",
-                                        "numericProperty": "ColorCount"
+                                        "type": "Conditional",
+                                        "condition": {
+                                            "type": "Compare",
+                                            "left": {
+                                                "type": "VariableReference",
+                                                "variableName": "number0"
+                                            },
+                                            "operator": "EQ",
+                                            "right": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "ifTrue": {
+                                            "type": "EntityProperty",
+                                            "entity": {
+                                                "type": "SacrificedAsCost",
+                                                "index": 1
+                                            },
+                                            "numericProperty": "ColorCount"
+                                        },
+                                        "ifFalse": {
+                                            "type": "Conditional",
+                                            "condition": {
+                                                "type": "Compare",
+                                                "left": {
+                                                    "type": "VariableReference",
+                                                    "variableName": "number0"
+                                                },
+                                                "operator": "EQ",
+                                                "right": {
+                                                    "type": "Fixed",
+                                                    "amount": 2
+                                                }
+                                            },
+                                            "ifTrue": {
+                                                "type": "EntityProperty",
+                                                "entity": {
+                                                    "type": "SacrificedAsCost",
+                                                    "index": 2
+                                                },
+                                                "numericProperty": "ColorCount"
+                                            },
+                                            "ifFalse": {
+                                                "type": "Conditional",
+                                                "condition": {
+                                                    "type": "Compare",
+                                                    "left": {
+                                                        "type": "VariableReference",
+                                                        "variableName": "number0"
+                                                    },
+                                                    "operator": "EQ",
+                                                    "right": {
+                                                        "type": "Fixed",
+                                                        "amount": 3
+                                                    }
+                                                },
+                                                "ifTrue": {
+                                                    "type": "EntityProperty",
+                                                    "entity": {
+                                                        "type": "SacrificedAsCost",
+                                                        "index": 3
+                                                    },
+                                                    "numericProperty": "ColorCount"
+                                                },
+                                                "ifFalse": {
+                                                    "type": "Fixed",
+                                                    "amount": 0
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             },
@@ -4977,24 +5042,89 @@
                                         "type": "VariableReference",
                                         "variableName": "number0"
                                     },
-                                    "operator": "GTE",
+                                    "operator": "EQ",
                                     "right": {
                                         "type": "Fixed",
-                                        "amount": 1
+                                        "amount": 0
                                     }
                                 },
                                 "ifTrue": {
                                     "type": "EntityProperty",
-                                    "entity": {
-                                        "type": "SacrificedAsCost",
-                                        "index": 1
-                                    },
+                                    "entity": "SacrificedAsCost",
                                     "numericProperty": "ManaValue"
                                 },
                                 "ifFalse": {
-                                    "type": "EntityProperty",
-                                    "entity": "SacrificedAsCost",
-                                    "numericProperty": "ManaValue"
+                                    "type": "Conditional",
+                                    "condition": {
+                                        "type": "Compare",
+                                        "left": {
+                                            "type": "VariableReference",
+                                            "variableName": "number0"
+                                        },
+                                        "operator": "EQ",
+                                        "right": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        }
+                                    },
+                                    "ifTrue": {
+                                        "type": "EntityProperty",
+                                        "entity": {
+                                            "type": "SacrificedAsCost",
+                                            "index": 1
+                                        },
+                                        "numericProperty": "ManaValue"
+                                    },
+                                    "ifFalse": {
+                                        "type": "Conditional",
+                                        "condition": {
+                                            "type": "Compare",
+                                            "left": {
+                                                "type": "VariableReference",
+                                                "variableName": "number0"
+                                            },
+                                            "operator": "EQ",
+                                            "right": {
+                                                "type": "Fixed",
+                                                "amount": 2
+                                            }
+                                        },
+                                        "ifTrue": {
+                                            "type": "EntityProperty",
+                                            "entity": {
+                                                "type": "SacrificedAsCost",
+                                                "index": 2
+                                            },
+                                            "numericProperty": "ManaValue"
+                                        },
+                                        "ifFalse": {
+                                            "type": "Conditional",
+                                            "condition": {
+                                                "type": "Compare",
+                                                "left": {
+                                                    "type": "VariableReference",
+                                                    "variableName": "number0"
+                                                },
+                                                "operator": "EQ",
+                                                "right": {
+                                                    "type": "Fixed",
+                                                    "amount": 3
+                                                }
+                                            },
+                                            "ifTrue": {
+                                                "type": "EntityProperty",
+                                                "entity": {
+                                                    "type": "SacrificedAsCost",
+                                                    "index": 3
+                                                },
+                                                "numericProperty": "ManaValue"
+                                            },
+                                            "ifFalse": {
+                                                "type": "Fixed",
+                                                "amount": 0
+                                            }
+                                        }
+                                    }
                                 }
                             },
                             "target": {

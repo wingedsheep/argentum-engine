@@ -11079,7 +11079,29 @@
                                                 "type": "VariableReference",
                                                 "variableName": "number0"
                                             },
-                                            "operator": "GTE",
+                                            "operator": "EQ",
+                                            "right": {
+                                                "type": "Fixed",
+                                                "amount": 0
+                                            }
+                                        },
+                                        {
+                                            "type": "EntityMatches",
+                                            "entity": "SacrificedAsCost",
+                                            "filter": "Goblin"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "All",
+                                    "conditions": [
+                                        {
+                                            "type": "Compare",
+                                            "left": {
+                                                "type": "VariableReference",
+                                                "variableName": "number0"
+                                            },
+                                            "operator": "EQ",
                                             "right": {
                                                 "type": "Fixed",
                                                 "amount": 1
@@ -11099,23 +11121,48 @@
                                     "type": "All",
                                     "conditions": [
                                         {
-                                            "type": "Not",
-                                            "condition": {
-                                                "type": "Compare",
-                                                "left": {
-                                                    "type": "VariableReference",
-                                                    "variableName": "number0"
-                                                },
-                                                "operator": "GTE",
-                                                "right": {
-                                                    "type": "Fixed",
-                                                    "amount": 1
-                                                }
+                                            "type": "Compare",
+                                            "left": {
+                                                "type": "VariableReference",
+                                                "variableName": "number0"
+                                            },
+                                            "operator": "EQ",
+                                            "right": {
+                                                "type": "Fixed",
+                                                "amount": 2
                                             }
                                         },
                                         {
                                             "type": "EntityMatches",
-                                            "entity": "SacrificedAsCost",
+                                            "entity": {
+                                                "type": "SacrificedAsCost",
+                                                "index": 2
+                                            },
+                                            "filter": "Goblin"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "All",
+                                    "conditions": [
+                                        {
+                                            "type": "Compare",
+                                            "left": {
+                                                "type": "VariableReference",
+                                                "variableName": "number0"
+                                            },
+                                            "operator": "EQ",
+                                            "right": {
+                                                "type": "Fixed",
+                                                "amount": 3
+                                            }
+                                        },
+                                        {
+                                            "type": "EntityMatches",
+                                            "entity": {
+                                                "type": "SacrificedAsCost",
+                                                "index": 3
+                                            },
                                             "filter": "Goblin"
                                         }
                                     ]
