@@ -27,7 +27,10 @@ val KataraWaterbendingMaster = card("Katara, Waterbending Master") {
 
     triggeredAbility {
         trigger = Triggers.self.attacks()
-        effect = Effects.May(Effects.IfYouDo(Effects.DrawCards(DynamicAmounts.playerCounterCount(CounterType.EXPERIENCE)), Effects.Discard(1)))
+        effect = Effects.May(
+            Effects.DrawCards(DynamicAmounts.playerCounterCount(CounterType.EXPERIENCE)) then
+                Effects.Discard(1)
+        )
     }
 
     metadata {

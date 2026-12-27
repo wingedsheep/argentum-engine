@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.ManaExpiry
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.references.Player
 
 val FireLordOzai = card("Fire Lord Ozai") {
@@ -30,7 +31,8 @@ val FireLordOzai = card("Fire Lord Ozai") {
         trigger = Triggers.self.attacks()
         effect = Effects.May(Effects.IfYouDo(
             Effects.SacrificeOwn(GameObjectFilter.Creature, excludeSource = true),
-            Effects.AddMana(Color.RED, DynamicAmounts.totalPowerSacrificedThisWay(), expiry = ManaExpiry.END_OF_COMBAT)
+            Effects.AddMana(Color.RED, DynamicAmounts.totalPowerSacrificedThisWay(), expiry = ManaExpiry.END_OF_COMBAT),
+            successCriterion = SuccessCriterion.PermanentsSacrificed
         ))
     }
 

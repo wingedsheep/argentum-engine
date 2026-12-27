@@ -11,6 +11,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val SmellerbeeRebelFighter = card("Smellerbee, Rebel Fighter") {
@@ -32,7 +33,12 @@ val SmellerbeeRebelFighter = card("Smellerbee, Rebel Fighter") {
 
     triggeredAbility {
         trigger = Triggers.self.attacks()
-        effect = Effects.May(Effects.IfYouDo(Patterns.Hand.discardHand(EffectTarget.Controller), Effects.DrawCards(DynamicAmounts.battlefield(Player.Each, GameObjectFilter.Creature.attacking()).count())))
+        effect = Effects.May(Effects.IfYouDo(
+            Patterns.Hand.discardHand(EffectTarget.Controller),
+            Effects.DrawCards(DynamicAmounts.battlefield(Player.Each, GameObjectFilter.Creature.attacking()).count()),
+            // Discarding an empty hand still satisfies the cost.
+            successCriterion = SuccessCriterion.Always
+        ))
     }
 
     metadata {
