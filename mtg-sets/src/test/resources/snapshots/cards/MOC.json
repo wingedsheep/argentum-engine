@@ -4836,6 +4836,127 @@
     "hasNoManaCost": true
 }
 
+// Kharasha Foothills
+{
+    "name": "Kharasha Foothills",
+    "manaCost": "",
+    "typeLine": "Plane — Mongseng",
+    "oracleText": "Whenever a creature you control attacks a player, for each other opponent, you may create a token that's a copy of that creature, tapped and attacking that opponent. Exile those tokens at the beginning of the next end step.\nWhenever chaos ensues, you may sacrifice any number of creatures. If you do, Kharasha Foothills deals that much damage to target creature.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kharasha Foothills:1",
+                "trigger": {
+                    "type": "AttackEvent",
+                    "filter": "creature ctrl:you",
+                    "requires": [
+                        "AttacksDefenderIsPlayer"
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "EachOpponent"
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.WhenCondition",
+                            "condition": {
+                                "type": "Not",
+                                "condition": {
+                                    "type": "PlayerIs",
+                                    "subject": "You",
+                                    "player": "DefendingPlayer"
+                                }
+                            }
+                        },
+                        "then": {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayDecide",
+                                "prompt": "Create a token copy attacking this opponent?"
+                            },
+                            "then": {
+                                "type": "CreateTokenCopyOfTarget",
+                                "target": "TriggeringEntity",
+                                "tapped": true,
+                                "attacking": true,
+                                "exileAtStep": "END",
+                                "controller": "ControllerOfTriggeringEntity",
+                                "attackedPlayer": {
+                                    "type": "PlayerRef",
+                                    "player": "You"
+                                }
+                            },
+                            "decisionMaker": "ControllerOfTriggeringEntity"
+                        }
+                    }
+                }
+            },
+            {
+                "id": "Kharasha Foothills:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "Sacrifice",
+                            "filter": "creature",
+                            "any": true
+                        },
+                        {
+                            "type": "DealDamage",
+                            "amount": "PermanentsSacrificedThisWay",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "149",
+        "artist": "Trevor Claxton",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/9/f9724517-9e6b-4cb3-a3f7-ea8706f49fe9.jpg?1783917216",
+        "rulings": [
+            {
+                "date": "2012-06-01",
+                "text": "You choose the target of the chaos ability as you put that ability on the stack. You don't sacrifice any creatures until that ability resolves."
+            },
+            {
+                "date": "2012-06-01",
+                "text": "As each token is created, it checks the printed values of the creature it's copying, as well as any copy effects that have been applied to it."
+            },
+            {
+                "date": "2012-06-01",
+                "text": "The copiable values of each token's characteristics are the same as the copiable values of the characteristics of the creature it's copying."
+            },
+            {
+                "date": "2012-06-01",
+                "text": "The first ability doesn't trigger when a creature attacks a planeswalker, and the token copies can't be put onto the battlefield attacking a planeswalker."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Liliana's Talent
 {
     "name": "Liliana's Talent",
