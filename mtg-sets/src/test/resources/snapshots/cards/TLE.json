@@ -7987,6 +7987,68 @@
     ]
 }
 
+// Sokka's Sword Training
+{
+    "name": "Sokka's Sword Training",
+    "manaCost": "{1}{W}",
+    "typeLine": "Instant — Lesson",
+    "oracleText": "Target creature gets +2/+2 until end of turn.\nCreate a Clue token. (It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "CreatePredefinedToken",
+                    "tokenType": "Clue"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "84",
+        "artist": "Eduardo Francisco",
+        "flavorText": "\"The first thing you must learn is that your weapon is an extension of yourself. You must think of it as another part of your own body.\"\n—Master Piandao",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/4/3489930a-208d-4bb2-b200-58a0dd4f6e81.jpg?1783904833",
+        "rulings": [
+            {
+                "date": "2025-10-02",
+                "text": "Clue tokens are artifact tokens with \"{2}, Sacrifice this token: Draw a card.\""
+            },
+            {
+                "date": "2025-10-02",
+                "text": "Creating a Clue token this way isn't the same thing as investigating. Notably, an ability that triggers whenever you investigate won't trigger because of creating a Clue token this way."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // The Cabbage Merchant
 {
     "name": "The Cabbage Merchant",
