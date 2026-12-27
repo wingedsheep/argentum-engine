@@ -4164,6 +4164,92 @@
     "hasNoManaCost": true
 }
 
+// My Wings Enfold All
+{
+    "name": "My Wings Enfold All",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, choose one —\n• Draw two cards.\n• Until end of turn, whenever you cast an instant or sorcery spell, copy it. You may choose new targets for the copy.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "My Wings Enfold All:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Modal",
+                    "modes": [
+                        {
+                            "effect": {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                }
+                            },
+                            "description": "Draw two cards"
+                        },
+                        {
+                            "effect": {
+                                "type": "CreateDelayedTrigger",
+                                "effect": {
+                                    "type": "CopyTargetSpell",
+                                    "target": "TriggeringEntity"
+                                },
+                                "trigger": {
+                                    "event": {
+                                        "type": "SpellCastEvent",
+                                        "spellFilter": {
+                                            "cardPredicates": [
+                                                {
+                                                    "type": "Or",
+                                                    "predicates": [
+                                                        "IsInstant",
+                                                        "IsSorcery"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "binding": "ANY"
+                                }
+                            },
+                            "description": "Copy each instant or sorcery spell you cast this turn"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "348",
+        "artist": "A. M. Sartor",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/4/64c9bdfc-b6d7-4c97-8837-3d3e5b89a51b.jpg?1783909546",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "If the spell that's copied is modal (that is, it says \"Choose one —\" or the like), the copy will have the same mode or modes. You can't choose different ones."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "If the spell that's copied has an X whose value was determined as it was cast, the copy will have the same value of X."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "The copy created by the second mode will have the same targets as the spell it's copying unless you choose new ones. You may change any number of the targets, including all of them or none of them. The new targets must be legal."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "You can't choose to pay any additional costs for the copy. However, effects based on any additional costs that were paid for the original spell are copied as though those same costs were paid for the copy too."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Persistent Constrictor
 {
     "name": "Persistent Constrictor",
