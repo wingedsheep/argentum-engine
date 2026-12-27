@@ -14,7 +14,8 @@ For each set folder under `mtg-sets/.../definitions/<code>/`:
     Tokens and emblems are dropped — a handful of sets number them inside
     the main set rather than a separate `t<code>` set, and a token has no
     `CardDefinition` and no `Printing` row to implement (see
-    `NON_CARD_LAYOUTS`)
+    `NON_CARD_LAYOUTS`). Unfinity counts only digitally representable
+    cards legal in at least one format.
   - diffs the two to compute what's missing, reported per partition
 
 Cards listed in `coverage/card-exclusions.json` (ante, physical
@@ -51,7 +52,7 @@ from pathlib import Path
 
 from card_exclusions import load_exclusions
 from set_dirs import iter_set_dirs
-from scryfall_cache import set_cache_path
+from scryfall_cache import cache_schema_version, read_coverage_cache, set_cache_path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CACHE_ROOT = Path.home() / ".cache" / "scryfall"
@@ -62,7 +63,6 @@ REQUEST_DELAY_SEC = 0.15  # Scryfall asks for 50–100ms between requests; pad f
 # the script for 1h44m on one set, so every request is bounded and a timeout is retried like a 429.
 REQUEST_TIMEOUT_SEC = 30
 REFRESH_WINDOW_DAYS = 30
-CACHE_SCHEMA_VERSION = 9  # v9: token/emblem printings dropped from the canonical lists
 
 # A set is in current Standard if both:
 #   (a) its set_type is one of these (excludes commander, masters, alchemy, etc.), AND
@@ -203,8 +203,8 @@ def cache_path(code: str) -> Path:
     return set_cache_path(code, CACHE_ROOT)
 
 
-def is_cache_fresh(payload: dict) -> bool:
-    if payload.get("_v") != CACHE_SCHEMA_VERSION:
+def is_cache_fresh(code: str, payload: dict) -> bool:
+    if payload.get("_v") != cache_schema_version(code):
         return False  # schema mismatch — refetch to repopulate added fields
     released = payload.get("released_at")
     if not released:
@@ -268,6 +268,20 @@ def printing_rank(card: dict) -> tuple[int, int, str]:
     )
 
 
+def eligible_for_coverage(code: str, card: dict) -> bool:
+    if card.get("layout") in NON_CARD_LAYOUTS:
+        return False
+    if code.upper() != "UNF":
+        return True
+    # Unfinity's real-world tasks (e.g. Dart Throw) are acorn cards. The other
+    # mechanics, including sticker sheets and Attraction decks, can be modeled
+    # as game state. Commander legality alone counts even after bans elsewhere.
+    return card.get("security_stamp") != "acorn" and any(
+        fmt != "future" and status in ("legal", "restricted")
+        for fmt, status in card["legalities"].items()
+    )
+
+
 def fetch_from_scryfall(code: str) -> dict:
     """Metadata + paginated card search for one set, returned as a cache payload.
 
@@ -291,7 +305,7 @@ def fetch_from_scryfall(code: str) -> dict:
     while url:
         data = scryfall_get(url)
         for card in data.get("data", []):
-            if card.get("layout") in NON_CARD_LAYOUTS:
+            if not eligible_for_coverage(code, card):
                 continue
             printings.setdefault(card["name"], []).append(card)
         url = data.get("next_page") if data.get("has_more") else None
@@ -314,7 +328,7 @@ def fetch_from_scryfall(code: str) -> dict:
             standard_legal_count += 1
         cards.setdefault(front_face(name), card_metadata(representative))
     return {
-        "_v": CACHE_SCHEMA_VERSION,
+        "_v": cache_schema_version(code),
         "released_at": released_at,
         "set_type": set_type,
         "draft_names": draft_names,
@@ -356,24 +370,17 @@ def card_metadata(card: dict) -> dict:
 
 def load_canonical(code: str, *, force_refresh: bool) -> dict | None:
     path = cache_path(code)
-    if not force_refresh and path.is_file():
-        try:
-            cached = json.loads(path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
-            cached = None
-        if cached and is_cache_fresh(cached):
-            return cached
+    cached = read_coverage_cache(code, path)
+    if not force_refresh and cached and is_cache_fresh(code, cached):
+        return cached
     try:
         payload = fetch_from_scryfall(code)
     except (urllib.error.URLError, TimeoutError) as e:
         # URLError covers HTTPError; a timeout or DNS blip that outlived the retries must degrade to
         # the stale cache for this one set, not abort the whole sweep.
-        if path.is_file():
-            print(
-                f"warning: refresh for {code} failed ({e}); using stale cache",
-                file=sys.stderr,
-            )
-            return json.loads(path.read_text(encoding="utf-8"))
+        if cached:
+            print(f"warning: refresh for {code} failed ({e}); using stale cache", file=sys.stderr)
+            return cached
         print(f"warning: failed to fetch {code}: {e}", file=sys.stderr)
         return None
     CACHE_ROOT.mkdir(parents=True, exist_ok=True)
