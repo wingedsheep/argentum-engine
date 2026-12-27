@@ -1461,6 +1461,54 @@
     ]
 }
 
+// Nezumi Shadow-Watcher
+{
+    "name": "Nezumi Shadow-Watcher",
+    "manaCost": "{B}",
+    "typeLine": "Creature — Rat Warrior",
+    "oracleText": "Sacrifice this creature: Destroy target Ninja.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Nezumi Shadow-Watcher:1",
+                "cost": "CostSacrificeSelf",
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "permanent Ninja"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "74",
+        "rarity": "UNCOMMON",
+        "artist": "Pete Venters",
+        "flavorText": "\"The Okiba Gang! Night-cursed thieves and assassins! I've had enough of their meddling! Triple the guard!\"\n—Marrow-Gnawer",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/4/04bdcdce-68fb-460b-874d-40df7afd99ca.jpg?1783944197"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Ninja of the Deep Hours
 {
     "name": "Ninja of the Deep Hours",
