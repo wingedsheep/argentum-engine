@@ -7379,6 +7379,72 @@
     ]
 }
 
+// Reckless Blaze
+{
+    "name": "Reckless Blaze",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Sorcery — Lesson",
+    "oracleText": "Reckless Blaze deals 5 damage to each creature. Whenever a creature you control dealt damage this way dies this turn, add {R}.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "CreateDelayedTrigger",
+                    "effect": {
+                        "type": "AddMana",
+                        "color": "RED"
+                    },
+                    "trigger": {
+                        "event": {
+                            "type": "ZoneChangeEvent",
+                            "filter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    "WasDealtDamageBySourceThisTurn"
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            },
+                            "from": "Battlefield",
+                            "to": "Graveyard"
+                        },
+                        "binding": "ANY"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature"
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 5
+                        },
+                        "target": "IterationEntity"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "124",
+        "rarity": "RARE",
+        "artist": "NIJIMAARC",
+        "flavorText": "Aang learned the hard way not to play with fire.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/2/82c686f9-b403-4ab2-af5d-cf586e18ecf5.jpg?1783904817"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // The Cabbage Merchant
 {
     "name": "The Cabbage Merchant",
