@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlinx.serialization.SerialName
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.Serializable
 
 /**
@@ -28,9 +29,11 @@ data class RedirectDamageFromChosenSourceEffect(
     val amount: Int? = null,
     val protectedFilter: GameObjectFilter? = null,
     val scope: RedirectScope = RedirectScope.NEXT_INSTANCE,
+    val dynamicAmount: DynamicAmount? = null,
 ) : Effect {
     init {
-        require(amount == null || scope == RedirectScope.NEXT_INSTANCE) {
+        require(amount == null || dynamicAmount == null)
+        require((amount == null && dynamicAmount == null) || scope == RedirectScope.NEXT_INSTANCE) {
             "A capped redirection shield is used up by its amount, not its scope"
         }
         require(amount == null || amount > 0) { "A capped redirection shield needs a positive amount" }
@@ -44,11 +47,11 @@ data class RedirectDamageFromChosenSourceEffect(
         if (scope == RedirectScope.CONTINUOUS) {
             append("All damage that would be dealt $window to $recipients by a source of your choice ")
             append("is dealt to $recipient instead")
-        } else if (amount == null) {
+        } else if (amount == null && dynamicAmount == null) {
             append("The next time a source of your choice would deal damage to $recipients ${duration.description}, ")
             append("that source deals that damage to $recipient instead")
         } else {
-            append("The next $amount damage that a source of your choice would deal to $recipients ")
+            append("The next ${dynamicAmount?.description ?: amount} damage that a source of your choice would deal to $recipients ")
             append(window)
             append(" is dealt to $recipient instead")
         }

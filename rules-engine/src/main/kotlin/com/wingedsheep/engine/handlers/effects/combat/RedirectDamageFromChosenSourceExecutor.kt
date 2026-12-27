@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.handlers.effects.combat
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
@@ -8,7 +9,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.scripting.effects.RedirectDamageFromChosenSourceEffect
 import kotlin.reflect.KClass
 
-class RedirectDamageFromChosenSourceExecutor : EffectExecutor<RedirectDamageFromChosenSourceEffect> {
+class RedirectDamageFromChosenSourceExecutor(private val amounts: DynamicAmountEvaluator) : EffectExecutor<RedirectDamageFromChosenSourceEffect> {
     override val effectType: KClass<RedirectDamageFromChosenSourceEffect> = RedirectDamageFromChosenSourceEffect::class
 
     override fun execute(state: GameState, effect: RedirectDamageFromChosenSourceEffect, context: EffectContext): EffectResult {
@@ -18,12 +19,14 @@ class RedirectDamageFromChosenSourceExecutor : EffectExecutor<RedirectDamageFrom
         val recipient = effect.redirectTo?.let {
             context.resolveTarget(it, state) ?: return EffectResult.success(state)
         }
+        val amount = effect.dynamicAmount?.let { amounts.evaluate(state, it, context) } ?: effect.amount
+        if (amount != null && amount <= 0) return EffectResult.success(state)
         val choices = damageSourceChoices(state, context)
         if (choices.isEmpty()) return EffectResult.success(state)
         val continuation = RedirectDamageSourceContinuation(
             context.controllerId, context.sourceId, protected, protected?.let(state::objectRef),
             recipient, recipient?.let(state::objectRef), effect.duration, choices, context.objectReferences,
-            amount = effect.amount, protectedFilter = effect.protectedFilter,
+            amount = amount, protectedFilter = effect.protectedFilter,
             scope = effect.scope
         )
         return chooseDamageSource(state, context, choices, continuation)

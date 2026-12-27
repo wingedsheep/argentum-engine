@@ -1,6 +1,8 @@
 package com.wingedsheep.sdk.dsl
 
+import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.scripting.AdditionalCost
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.KeywordAbility
 
@@ -19,6 +21,11 @@ import com.wingedsheep.sdk.scripting.KeywordAbility
  */
 fun CardBuilder.splice(cost: String, onto: Subtype = Subtype.ARCANE) {
     keywordAbilityList.add(KeywordAbility.splice(cost, onto))
+}
+
+/** Splice paid by an action such as sacrificing two Mountains, rather than mana. */
+fun CardBuilder.splice(cost: AdditionalCost, onto: Subtype = Subtype.ARCANE) {
+    keywordAbilityList.add(KeywordAbility.Splice(ManaCost.ZERO, onto, additionalCost = cost))
 }
 
 /**

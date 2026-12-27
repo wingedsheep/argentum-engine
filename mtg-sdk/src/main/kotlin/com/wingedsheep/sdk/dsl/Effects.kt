@@ -7943,8 +7943,9 @@ object Effects {
         protectedFilter: GameObjectFilter? = null,
         scope: com.wingedsheep.sdk.scripting.effects.RedirectScope =
             com.wingedsheep.sdk.scripting.effects.RedirectScope.NEXT_INSTANCE,
+        dynamicAmount: DynamicAmount? = null,
     ): Effect = com.wingedsheep.sdk.scripting.effects.RedirectDamageFromChosenSourceEffect(
-        protectedTarget, redirectTo, duration, amount, protectedFilter, scope
+        protectedTarget, redirectTo, duration, amount, protectedFilter, scope, dynamicAmount
     )
 
     /**

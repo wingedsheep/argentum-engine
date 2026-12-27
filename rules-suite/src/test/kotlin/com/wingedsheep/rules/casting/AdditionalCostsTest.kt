@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.dsl.mechanics.squad
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.sdk.scripting.targets.TargetOther
@@ -290,6 +291,27 @@ class AdditionalCostsTest : RulesTest({
     }
 
     keyword(Keyword.SPLICE) {
+        rule("608.2h", "a countered spell still supplies every spliced card name") {
+            fun arcane() = instant("{1}", "Instant — Arcane", { splice("{1}") }) { effect = gainLife() }
+            val rider = arcane()
+            val first = you.holds(rider)
+            val duplicate = you.holds(rider)
+            val second = you.holds(arcane())
+            val other = you.holds(arcane())
+            val original = you.casts(arcane(), paying = "{3}") {
+                copy(splicedCardIds = listOf(first.id, second.id))
+            }
+            opponent.resolves(instant {
+                val spell = target(TargetFilter.SpellOnStack)
+                val controller = Player.ControllerOf("target spell", spell)
+                effect = Effects.CounterSpell() then Effects.RevealHand(EffectTarget.PlayerRef(controller)) then Effects.Pipeline {
+                    discard(gather(Zone.HAND, controller, GameObjectFilter.Any.sharingNameWithCardSplicedOnto(spell)), controller)
+                }
+            }, original)
+            you.hand shouldBe listOf(other)
+            you.graveyard.toSet() shouldBe setOf(original, first, duplicate, second)
+            you.life shouldBe 20
+        }
         rule("702.47a", "adds the spliced card's text to an Arcane spell and keeps the card in hand") {
             val rider = you.holds(instant("{5}", "Instant — Arcane", { splice("{1}") }) { effect = gainLife(3) })
             you.resolves(
@@ -299,6 +321,23 @@ class AdditionalCostsTest : RulesTest({
             you.life shouldBe 24
             rider.zone shouldBe Zone.HAND
         }
+        rule("702.47a", "the spliced card charges its nonmana cost only when spliced") {
+            fun rider() = instant("{1}", "Instant — Arcane", {
+                splice(Costs.additional.SacrificePermanent(GameObjectFilter.Creature))
+            }) { effect = gainLife(3) }
+            you.resolves(rider())
+            val card = you.holds(rider())
+            val host = you.holds(instant("{1}", "Instant — Arcane") { effect = gainLife(1) })
+            illegal { you.casts(host) { copy(splicedCardIds = listOf(card.id)) } }
+            val fodder = you.controls(creature(1, 1))
+            you.resolves(host) {
+                copy(splicedCardIds = listOf(card.id), additionalCostPayment = costs(sacrificing = listOf(fodder)))
+            }
+            fodder.inGraveyard shouldBe true
+            card.zone shouldBe Zone.HAND
+            you.life shouldBe 27
+        }
+
         rule("702.47a", "only onto a spell with the quality it names") {
             val arcane = you.holds(instant("{5}", "Instant — Arcane", { splice("{1}") }) { effect = gainLife(3) })
             val any = you.holds(instant("{5}", text = { keywordAbility(KeywordAbility.Splice(ManaCost.parse("{1}"), onto = null)) }) { effect = gainLife(5) })

@@ -426,7 +426,10 @@ internal object ExileFromCostKind : SpellCostKind<CostAtom.ExileFrom> {
 
     override fun selection(announcement: SpellCostAnnouncement, cost: CostAtom.ExileFrom) = SpellCostSelection(
         AdditionalCostSelectionKind.EXILE, cost.count,
-        announcement.unspent(candidates(announcement.env, cost)),
+        announcement.unspent(candidates(announcement.env, cost)).filter { id ->
+            !TargetEnumerationUtils.filterUsesManaValueEqualsX(cost.filter) ||
+                announcement.env.state.getEntity(id)?.get<CardComponent>()?.manaValue == (announcement.action.xValue ?: 0)
+        },
         SpellCostSelection.prompt(cost.count, if (cost.exiles) "exile" else "put into its owner's graveyard"),
         hiddenPoolSize = if (!cost.zone.isHidden) null
             else announcement.unspent(announcement.env.state.getZone(ZoneKey(announcement.env.playerId, cost.zone))).size,
@@ -470,7 +473,7 @@ internal object ExileFromCostKind : SpellCostKind<CostAtom.ExileFrom> {
         if (cost.singleZone && zonesByOwner.none { cards -> exiled.all { it in cards } }) {
             return "All ${cost.count} cards must come from a single $zoneDesc"
         }
-        val context = PredicateContext(controllerId = check.playerId)
+        val context = PredicateContext(controllerId = check.playerId, xValue = check.action.xValue ?: 0)
         if (cost.topOnly) {
             // Each graveyard is oldest first. Filter first, then take the top matching cards.
             val required = zonesByOwner.single().asReversed().asSequence()

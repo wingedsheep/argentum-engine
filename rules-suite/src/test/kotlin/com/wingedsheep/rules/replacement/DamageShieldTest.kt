@@ -100,6 +100,9 @@ class DamageShieldTest : RulesTest({
         against3("to a creature", life = 20, wall = 3) { Effects.RedirectNextDamage(listOf(you1), redirectTo = it) }
         against3("2 of it", life = 19, wall = 2) { Effects.RedirectNextDamage(listOf(you1), redirectTo = it, amount = Amount.Fixed(2)) }
         against3("from a source you choose", life = 20, wall = 3) { Effects.RedirectDamageFromChosenSource(you1, it) }
+        against3("a calculated amount from the chosen source", life = 19, wall = 2) {
+            Effects.RedirectDamageFromChosenSource(you1, it, dynamicAmount = Amount.Fixed(2))
+        }
         fact("redirect to the controller of the next matching spell, even one cast later", players = 3) {
             val source = opponent.controls(creature(1, 1))
             you.does(Effects.RedirectNextDamage(
