@@ -39,7 +39,6 @@ class ConspiracyGameTest : FunSpec({
             hidden.chosenCardName shouldBe null
             hidden.isFaceDown shouldBe true
             hidden.imageUri shouldBe null
-            hidden.typeLine shouldBe "Conspiracy"
             hidden.power shouldBe null
             hidden.basePower shouldBe null
             view.transform(state, player1, isSpectator = true).cards.getValue(id).chosenCardName shouldBe null

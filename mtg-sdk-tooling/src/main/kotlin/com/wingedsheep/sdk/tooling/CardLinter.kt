@@ -1272,6 +1272,8 @@ object CardLinter {
             is JsonObject -> {
                 val type = element.typeName()
                 slotDeclarers[type]?.let { slots.declared.addAll(it) }
+                // A conspiracy's number is chosen before the game (Emissary's Ploy).
+                if (!(element["numberChoices"] as? JsonArray).isNullOrEmpty()) slots.declared.add("CHOSEN_NUMBER")
                 if (type == "ChooseOption") {
                     val explicit = (element["sourceSlot"] as? JsonPrimitive)?.contentOrNull
                     val record = (element["recordOnSource"] as? JsonPrimitive)?.booleanOrNull == true

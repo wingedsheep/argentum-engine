@@ -98,7 +98,10 @@ export function CommandZone({
       style={{
         display: 'flex',
         flexDirection: 'row',
-        alignItems: 'flex-start',
+        // A row shortened by a fuller board opposite clips what overflows it, so your own zone hangs
+        // from the bottom and its conspiracies scroll in what is left.
+        alignItems: isOpponent ? 'flex-start' : 'flex-end',
+        maxHeight: isOpponent ? '100%' : `calc(100% - ${responsive.sectionGap * 2}px)`,
         gap: compact ? 4 : 8,
         padding: compact ? '0 4px' : '0 8px',
         minWidth: cardWidth + (compact ? 8 : 16),
@@ -137,9 +140,9 @@ export function CommandZone({
         </div>
       )}
       {conspiracies.length > 0 && (
-        <div style={columnStyle}>
+        <div style={{ ...columnStyle, maxHeight: '100%' }}>
           {/* The padding leaves the cards' glow room inside the scroller, which clips it. */}
-          <div style={{ ...columnStyle, maxHeight: responsive.pileWidth * 3.2, overflowY: 'auto', padding: compact ? 4 : 8 }}>
+          <div style={{ ...columnStyle, maxHeight: responsive.pileWidth * 3.2, minHeight: 0, overflowY: 'auto', padding: compact ? 4 : 8 }}>
             {conspiracies.map((card) => {
               const reveal = !isOpponent && card.isFaceDown && actions.find(
                 ({ action }) => action.type === 'TurnFaceUp' && action.sourceId === card.id
@@ -168,7 +171,7 @@ export function CommandZone({
               )
             })}
           </div>
-          <span style={labelStyle}>
+          <span style={{ ...labelStyle, flexShrink: 0 }}>
             {conspiracies.length === 1 ? 'Conspiracy' : `Conspiracies (${conspiracies.length})`}
           </span>
         </div>

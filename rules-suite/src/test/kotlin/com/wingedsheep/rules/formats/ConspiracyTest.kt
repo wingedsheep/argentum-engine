@@ -265,8 +265,7 @@ class ConspiracyTest : RulesTest({
 
         // A starting hand of five, then one of seven.
         val hands = conspiracyCard(Conspiracy(additionalHands = 1, startingHand = 5))
-        /** The events of [move] alone. */
-        fun Game.eventsOf(move: () -> Unit): List<GameEvent> { val before = driver.events.size; move(); return driver.events.drop(before) }
+        fun Game.eventsOf(action: GameAction): List<GameEvent> = driver.submit(action).also { it.error shouldBe null }.events
         fun List<GameEvent>.returned() = filterIsInstance<ZoneChangeEvent>().filter { it.fromZone == Zone.HAND && it.toZone == Zone.LIBRARY }.map { it.entityId }.toSet()
         fun List<GameEvent>.shuffles() = filterIsInstance<LibraryShuffledEvent>().map { it.cause }.toSet()
 
@@ -274,7 +273,7 @@ class ConspiracyTest : RulesTest({
             val drawn = you.hand
             drawn.size shouldBe 12
             illegal { submit(KeepHand(you.id, handIndex = 2)) }
-            val events = eventsOf { submit(KeepHand(you.id, handIndex = 1)) }
+            val events = eventsOf(KeepHand(you.id, handIndex = 1))
             you.hand shouldBe drawn.drop(5)
             you.library.size shouldBe 33
             events.returned() shouldBe drawn.take(5).map { it.id }.toSet()
@@ -282,7 +281,7 @@ class ConspiracyTest : RulesTest({
         }
         startingWith(hands.faceUp, cr = "103.5", behaviour = "a mulligan starts from the chosen one and draws a single starting hand", openingHands = true) {
             val drawn = you.hand
-            val events = eventsOf { submit(TakeMulligan(you.id, handIndex = 1)) }
+            val events = eventsOf(TakeMulligan(you.id, handIndex = 1))
             you.hand.size shouldBe 5
             events.returned() shouldBe drawn.map { it.id }.toSet()
             events.shuffles() shouldBe setOf(ShuffleCause.GAME_SETUP, ShuffleCause.MULLIGAN)

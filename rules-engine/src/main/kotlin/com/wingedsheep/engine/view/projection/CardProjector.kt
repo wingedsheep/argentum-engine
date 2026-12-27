@@ -503,8 +503,7 @@ internal class CardProjector(
                 cardTypes = projected.types.mapNotNullTo(linkedSetOf()) { t -> CardType.entries.firstOrNull { it.name == t } },
                 subtypes = subtypes,
             )
-        } else if (container.has<ConspiracyComponent>()) TypeLine(cardTypes = setOf(CardType.CONSPIRACY))
-        else faceDownCard?.typeLine ?: TypeLine.creature()
+        } else faceDownCard?.typeLine ?: TypeLine.creature()
         val faceDownColors = projected?.colors?.mapNotNullTo(linkedSetOf()) { c -> Color.entries.firstOrNull { it.name == c } }
             ?: faceDownCard?.colors.orEmpty()
         return ClientCard(
