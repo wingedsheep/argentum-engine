@@ -11,6 +11,7 @@ import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
+import com.wingedsheep.sdk.scripting.util.pluralNounPhrase
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
@@ -106,6 +107,37 @@ data class TextReplacementComponent(
 
     fun withReplacement(replacement: TextReplacement): TextReplacementComponent =
         copy(replacements = replacements + replacement)
+
+    /**
+     * [text] as it now reads: every changed word, also as a plural ("Elves") or after "non", replaced once.
+     * [text] must be the printed wording, not one built from an already rewritten effect. [cardName]
+     * stays, since a word inside a name isn't changed (CR 612.2).
+     */
+    fun applyToText(text: String, cardName: String): String {
+        val changed = buildMap {
+            for (rule in replacements) {
+                val from = rule.fromWord
+                if (rule.category == TextReplacementCategory.COLOR_WORD) {
+                    val to = Color.entries.firstOrNull { it.displayName.equals(from, ignoreCase = true) }?.let(::replaceColor)
+                    if (to != null) put(from.lowercase(), to.displayName.lowercase())
+                    if (to != null) put(from.lowercase().replaceFirstChar(Char::uppercase), to.displayName)
+                } else {
+                    val to = applyToCreatureType(from)
+                    put(pluralNounPhrase(from), pluralNounPhrase(to))
+                    put(from, to)
+                }
+            }
+        }.filter { (from, to) -> from != to }
+        if (changed.isEmpty()) return text
+        val words = changed.keys.sortedByDescending { it.length }.joinToString("|", transform = Regex::escape)
+        val name = if (cardName.isBlank()) "(?!)" else Regex.escape(cardName)
+        return Regex("$name|\\b(?:([Aa])n? )?(?!$name)(non-?)?($words)\\b").replace(text) { match ->
+            val (article, non, word) = match.destructured
+            val to = changed[word] ?: return@replace match.value
+            val an = article.isNotEmpty() && non.isEmpty() && to.first().lowercaseChar() in "aeiou"
+            (if (article.isEmpty()) "" else if (an) "${article}n " else "$article ") + non + to
+        }
+    }
 }
 
 /**

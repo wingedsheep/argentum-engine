@@ -1049,8 +1049,17 @@ internal fun resolvingSpellEffect(
     cardComponent: CardComponent?,
     resolvedCardDef: com.wingedsheep.sdk.model.CardDefinition?
 ): Effect? {
-    // Execute the spell effect if present, applying text replacement if the spell
-    // was modified by a text-changing effect (e.g., Artificial Evolution)
+    val effect = printedSpellEffect(spellComponent, cardComponent, resolvedCardDef) ?: return null
+    val replacement = TextChanges.forSpell(state, spellId) ?: return effect
+    return effect.applyTextReplacement(replacement)
+}
+
+/** [resolvingSpellEffect] in its printed words, before any text-changing effect. */
+internal fun printedSpellEffect(
+    spellComponent: SpellOnStackComponent,
+    cardComponent: CardComponent?,
+    resolvedCardDef: com.wingedsheep.sdk.model.CardDefinition?
+): Effect? {
     // Use kickerSpellEffect when the spell was kicked and an alternate effect is defined.
     // Adventure / split face cast (CR 715 / 709) — when the spell was cast as a face, read
     // the face's spell effect from `cardDef.cardFaces[faceIndex].script.spellEffect`.
@@ -1071,7 +1080,5 @@ internal fun resolvingSpellEffect(
             resolvedCardDef?.script?.overloadSpellEffect ?: cardComponent.spellEffect
         else -> cardComponent?.spellEffect
     }
-    val effect = withAwakenAbility(spellComponent, resolvedCardDef, baseSpellEffect) ?: return null
-    val replacement = TextChanges.forSpell(state, spellId) ?: return effect
-    return effect.applyTextReplacement(replacement)
+    return withAwakenAbility(spellComponent, resolvedCardDef, baseSpellEffect)
 }
