@@ -9034,6 +9034,48 @@
     "hasNoManaCost": true
 }
 
+// The Fertile Lands of Saulvinia
+{
+    "name": "The Fertile Lands of Saulvinia",
+    "manaCost": "",
+    "typeLine": "Plane — Antausia",
+    "oracleText": "Whenever a player taps a land for mana, that player adds one mana of any type that land produced.\nWhenever chaos ensues, reveal cards from the top of your planar deck until you reveal a plane card. Chaos ensues on that plane. Then put all cards revealed this way on the bottom of your planar deck in any order.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Fertile Lands of Saulvinia:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "VariantDeckEffect",
+                    "operation": "NEXT_CHAOS"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "AdditionalManaOnSourceTap",
+                "sourceFilter": "land"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "50",
+        "artist": "Lorenzo Lanfranconi",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/e/fe2e52fb-4633-46c1-a48a-cde89d709e07.jpg?1783917279",
+        "rulings": [
+            {
+                "date": "2023-04-14",
+                "text": "“Chaos ensues on that plane” means that plane card’s chaos ability will trigger. The chaos ability of the current plane (namely, The Fertile Lands of Saulvinia) won’t trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Uncivil Unrest
 {
     "name": "Uncivil Unrest",
