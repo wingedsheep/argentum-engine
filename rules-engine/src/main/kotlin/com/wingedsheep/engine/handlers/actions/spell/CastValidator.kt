@@ -985,6 +985,13 @@ internal class CastValidator(
             state, action, cardDef, cardComponent, playForFree,
             castingFromCommandZone = source.route == CastSourceRoute.COMMANDER,
         ) ?: return "No alternative casting cost available"
+        if (alternativePayment != null) {
+            // The card has left the graveyard for the stack before costs are paid.
+            if (action.cardId in alternativePayment.delvedCards) return "A spell can't delve itself"
+            alternativePaymentHandler.validateConvokeAndDelve(
+                alternativePayment, computedCost.totalCost.withXAs(action.xValue ?: 0)
+            )?.let { return it }
+        }
         val full = castCostPayer.validateManaPayment(state, action, computedCost.cost, computedCost.paymentXValue)
         if (full == null || computedCost.cost.genericAmount == 0 || Assist.grants(state, action.playerId, cardRegistry).isEmpty()) return full
         // The helper chooses how much to contribute during payment. Colored pips remain the caster's.

@@ -74,7 +74,6 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Format
 import com.wingedsheep.sdk.core.ManaCost
-import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
@@ -3185,45 +3184,29 @@ class Strategist(
         val offered = action.convokeCreatures.orEmpty()
         val costString = action.manaCostString
         if (!action.hasConvoke || offered.isEmpty() || costString == null) return cast
-        // Under [convokeLandsFirst] the cheapest bodies are first in line, so the greedy pass below
-        // spends them before the creatures we would rather keep untapped.
-        val creatures = if (convokeLandsFirst) {
+        // If the spell cannot spend mana, lands cannot replace creature taps. Use delve
+        // for generic mana first to keep potential attackers and blockers untapped.
+        val card = state.getEntity(cast.cardId)?.get<CardComponent>()
+        val noMana = card?.let { simulator.cardRegistry.getCard(it.cardDefinitionId) }
+            ?.script?.castManaSources == GameObjectFilter.None
+        val creatures = if (convokeLandsFirst || noMana) {
             offered.sortedBy { CombatMath.creatureValue(state, state.projectedState, it.entityId) }
-        } else {
-            offered
-        }
-
+        } else offered
         val cost = ManaCost.parse(costString)
-        val coloredNeeded = cost.symbols
-            .filterIsInstance<ManaSymbol.Colored>()
-            .groupingBy { it.color }
-            .eachCount()
-            .toMutableMap()
-        var genericNeeded = cost.genericAmount
+        val delve = if (noMana && action.hasDelve) {
+            action.delveCards.orEmpty().take(cost.genericAmount).map { it.entityId }
+        } else emptyList()
+        val plan = cost.reduceGeneric(delve.size).convokePlan(creatures.map { it.colors })
         val payments = linkedMapOf<EntityId, ConvokePayment>()
-        val unused = creatures.toMutableList()
-
-        for ((color, count) in coloredNeeded) {
-            repeat(count) {
-                val index = unused.indexOfFirst { color in it.colors }
-                if (index >= 0) {
-                    val creature = unused.removeAt(index)
-                    payments[creature.entityId] = ConvokePayment(color)
-                }
-            }
-        }
-        while (genericNeeded > 0 && unused.isNotEmpty()) {
-            val creature = unused.removeAt(0)
-            payments[creature.entityId] = ConvokePayment()
-            genericNeeded--
-        }
-        if (convokeLandsFirst) releaseConvokeForMana(state, cast.playerId, cost, payments)
-        if (payments.isEmpty()) return cast
+        for ((index, color) in plan) payments[creatures[index].entityId] = ConvokePayment(color)
+        if (convokeLandsFirst && !noMana) releaseConvokeForMana(state, cast.playerId, cost, payments)
+        if (payments.isEmpty() && delve.isEmpty()) return cast
 
         val existing = cast.alternativePayment ?: AlternativePaymentChoice.NONE
         return cast.copy(
             alternativePayment = existing.copy(
-                convokedCreatures = existing.convokedCreatures + payments
+                convokedCreatures = existing.convokedCreatures + payments,
+                delvedCards = existing.delvedCards + delve,
             )
         )
     }
@@ -3255,15 +3238,8 @@ class Strategist(
     }
 
     /** [cost] with each convoke payment's pip taken off: its color, or one generic. */
-    private fun costAfterConvoke(cost: ManaCost, payments: Collection<ConvokePayment>): ManaCost {
-        val symbols = cost.symbols.toMutableList()
-        var generic = 0
-        for (payment in payments) {
-            val color = payment.color
-            if (color == null) generic++ else symbols.remove(ManaSymbol.Colored(color))
-        }
-        return ManaCost(symbols).reduceGeneric(generic)
-    }
+    private fun costAfterConvoke(cost: ManaCost, payments: Collection<ConvokePayment>): ManaCost =
+        cost.reduceByConvoke(payments.map { setOfNotNull(it.color) })
 
     /**
      * Fill in a tap-for-generic payment (improvise CR 702.126, waterbend) the enumerator offered.

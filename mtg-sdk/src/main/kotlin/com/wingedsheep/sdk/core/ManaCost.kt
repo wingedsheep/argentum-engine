@@ -301,30 +301,65 @@ data class ManaCost(val symbols: List<ManaSymbol>) {
     /**
      * Reduce this cost by the maximum convoke contribution from the given creatures.
      * Each creature pays for one colored symbol matching its color, or one generic mana.
-     * Colored symbols are matched greedily first, then remaining creatures pay generic.
      */
     fun reduceByConvoke(creatureColors: List<Set<Color>>): ManaCost {
         if (creatureColors.isEmpty()) return this
-        val remainingColored = symbols.filter { it is ManaSymbol.Colored }.toMutableList()
-        var genericReduction = 0
+        val assigned = matchConvokePips(creatureColors)
+        val unpaid = symbols.filterIndexed { index, _ -> index !in assigned }
+        return ManaCost(unpaid).reduceGeneric(assigned.count { it == -1 })
+    }
 
-        for (colors in creatureColors) {
-            // Try to match a colored symbol first
-            val matchIndex = remainingColored.indexOfFirst { symbol ->
-                symbol is ManaSymbol.Colored && symbol.color in colors
-            }
-            if (matchIndex >= 0) {
-                remainingColored.removeAt(matchIndex)
-            } else {
-                // Pay generic
-                genericReduction++
+    /**
+     * Match the colored part of an announced convoke payment. Each tap has one declared
+     * color and cannot spill over to generic mana, even when its color fits no symbol.
+     */
+    fun reduceByConvokeColors(colors: List<Color>): ManaCost {
+        if (colors.isEmpty()) return this
+        val assigned = matchConvokePips(colors.map { setOf(it) })
+        return ManaCost(symbols.filterIndexed { index, _ -> index !in assigned })
+    }
+
+    /** A maximum convoke payment by creature index. A null color pays for one generic mana. */
+    fun convokePlan(creatureColors: List<Set<Color>>): Map<Int, Color?> = buildMap {
+        var generic = genericAmount
+        matchConvokePips(creatureColors).forEachIndexed { index, pip ->
+            if (pip >= 0) {
+                put(index, symbols[pip].colors.first { it in creatureColors[index] })
+            } else if (generic > 0) {
+                put(index, null)
+                generic--
             }
         }
+    }
 
-        val otherSymbols = symbols.filter { it !is ManaSymbol.Generic && it !is ManaSymbol.Colored }
-        val newGenericAmount = (genericAmount - genericReduction).coerceAtLeast(0)
-        val genericSymbols = if (newGenericAmount > 0) listOf(ManaSymbol.Generic(newGenericAmount)) else emptyList()
-        return ManaCost(genericSymbols + remainingColored + otherSymbols)
+    /**
+     * Match the colored and hybrid pips first. Reassign a multicolored creature when a later
+     * pip has fewer options (e.g. a green-black creature and a green one can cover {G}{B}).
+     */
+    private fun matchConvokePips(creatureColors: List<Set<Color>>): IntArray {
+        val assigned = IntArray(creatureColors.size) { -1 }
+        fun match(pip: Int, seen: BooleanArray): Boolean {
+            val colors = symbols[pip].colors
+            for (index in creatureColors.indices) {
+                if (seen[index] || colors.none { it in creatureColors[index] }) continue
+                seen[index] = true
+                if (assigned[index] == -1 || match(assigned[index], seen)) {
+                    assigned[index] = pip
+                    return true
+                }
+            }
+            return false
+        }
+        // With only some pips paid by convoke, keep the more flexible hybrid pips for mana.
+        symbols.forEachIndexed { index, symbol ->
+            if (symbol is ManaSymbol.Colored) match(index, BooleanArray(creatureColors.size))
+        }
+        symbols.forEachIndexed { index, symbol ->
+            if (symbol is ManaSymbol.HybridPair || symbol is ManaSymbol.MonocolorHybrid) {
+                match(index, BooleanArray(creatureColors.size))
+            }
+        }
+        return assigned
     }
 
     /**
