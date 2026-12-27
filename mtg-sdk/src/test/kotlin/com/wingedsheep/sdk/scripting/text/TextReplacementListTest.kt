@@ -17,7 +17,8 @@ import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GiftKind
-import com.wingedsheep.sdk.scripting.GrantProtection
+import com.wingedsheep.sdk.scripting.GrantProtectionFromToGroup
+import com.wingedsheep.sdk.scripting.ProtectionScope
 import com.wingedsheep.sdk.scripting.ModifyDrawAmount
 import com.wingedsheep.sdk.scripting.ReplaceDrawWith
 import com.wingedsheep.sdk.scripting.conditions.Exists
@@ -233,7 +234,8 @@ class TextReplacementListTest : FunSpec({
     test("a color the text prints no word for stays") {
         val fixed = GameObjectFilter.Any.withColor(Color.RED, fixedColor = true).notColor(Color.RED, fixedColor = true)
         fixed.applyTextReplacement(redToBlue) shouldBeSameInstanceAs fixed
-        GrantProtection.fromEachColor().forEach { it.applyTextReplacement(redToBlue) shouldBeSameInstanceAs it }
+        val static = GrantProtectionFromToGroup(ProtectionScope.Colors(Color.entries.toSet()))
+        static.applyTextReplacement(redToBlue) shouldBeSameInstanceAs static
         val each = Effects.GrantProtectionFromEachColor(EffectTarget.Self)
         each.applyTextReplacement(redToBlue) shouldBeSameInstanceAs each
         Effects.GrantProtectionFromColor(Color.RED, EffectTarget.Self).applyTextReplacement(redToBlue) shouldBe

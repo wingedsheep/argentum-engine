@@ -32,6 +32,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.GrantsDredgeToGraveyardCardsComponent
 import com.wingedsheep.engine.state.components.identity.GrantsMadnessToOwnedCardsComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.DoubleDamage
 import com.wingedsheep.sdk.scripting.ModifyDamageAmount
@@ -721,9 +722,11 @@ class StaticAbilityHandler(
             ))
         }
 
+        // All five together are "every basic land type", which prints none of them.
+        val unprinted = Subtype.ALL_BASIC_LAND_TYPES.takeIf(ability.addSubtypes::containsAll).orEmpty()
         for (subtype in ability.addSubtypes) {
             effects.add(ContinuousEffectData(
-                modification = Modification.AddSubtype(subtype),
+                modification = Modification.AddSubtype(subtype, fixedWord = subtype in unprinted),
                 affectsFilter = filter
             ))
         }
@@ -757,7 +760,7 @@ class StaticAbilityHandler(
         val filter = convertGroupFilter(ability.filter)
         return listOf(
             ContinuousEffectData(
-                modification = Modification.SetBasicLandTypes(ability.landTypes),
+                modification = Modification.SetBasicLandTypes(ability.landTypes, ability.fixedWord),
                 affectsFilter = filter
             ),
             // Setting basic land types strips only rules-text abilities (CR 305.7); the empty set
@@ -976,10 +979,11 @@ class StaticAbilityHandler(
                 ContinuousEffectData(
                     // A chosen card type or subtype is bound to this permanent's entry choice, read at apply time.
                     modification = if (com.wingedsheep.engine.mechanics.targeting.ProtectionKeywords.isSourceBound(scope)) {
-                        Modification.GrantProtectionFromChosen(scope)
+                        Modification.GrantProtectionFromChosen(scope, ability.spares)
                     } else {
                         Modification.GrantProtectionFrom(
-                            com.wingedsheep.engine.mechanics.targeting.ProtectionKeywords.keywordsFor(scope)
+                            com.wingedsheep.engine.mechanics.targeting.ProtectionKeywords.keywordsFor(scope),
+                            ability.spares
                         )
                     },
                     affectsFilter = convertGroupFilter(ability.filter)
@@ -1206,7 +1210,7 @@ class StaticAbilityHandler(
             }
             is GrantProtection -> {
                 ContinuousEffectData(
-                    modification = Modification.GrantProtectionFromColor(ability.color.name, ability.spares, ability.fixedColor),
+                    modification = Modification.GrantProtectionFromColor(ability.color.name, ability.spares),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
             }

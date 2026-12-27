@@ -370,6 +370,7 @@
                             }
                         }
                     ],
+                    "templateSource": "NOT_PRINTED",
                     "manaCost": "{1}"
                 },
                 "interveningIf": {

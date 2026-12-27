@@ -202,31 +202,31 @@
                                             "type": "GrantKeyword",
                                             "keyword": "PROTECTION_FROM_WHITE",
                                             "target": "IterationEntity",
-                                            "fixedColor": true
+                                            "fixedWord": true
                                         },
                                         {
                                             "type": "GrantKeyword",
                                             "keyword": "PROTECTION_FROM_BLUE",
                                             "target": "IterationEntity",
-                                            "fixedColor": true
+                                            "fixedWord": true
                                         },
                                         {
                                             "type": "GrantKeyword",
                                             "keyword": "PROTECTION_FROM_BLACK",
                                             "target": "IterationEntity",
-                                            "fixedColor": true
+                                            "fixedWord": true
                                         },
                                         {
                                             "type": "GrantKeyword",
                                             "keyword": "PROTECTION_FROM_RED",
                                             "target": "IterationEntity",
-                                            "fixedColor": true
+                                            "fixedWord": true
                                         },
                                         {
                                             "type": "GrantKeyword",
                                             "keyword": "PROTECTION_FROM_GREEN",
                                             "target": "IterationEntity",
-                                            "fixedColor": true
+                                            "fixedWord": true
                                         }
                                     ]
                                 }

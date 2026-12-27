@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.text.replaceColorWords
+import com.wingedsheep.sdk.scripting.text.replaceTypeWords
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -186,7 +187,7 @@ data class HasCreatureTypesOf(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        val newRetained = retainedTypes.map { replacer.replaceCreatureType(it) }.toSet()
+        val newRetained = retainedTypes.replaceTypeWords(replacer)
         return if (newFilter !== filter || newRetained != retainedTypes)
             copy(filter = newFilter, retainedTypes = newRetained) else this
     }
@@ -599,7 +600,8 @@ data object SetEnchantedLandTypeFromChosen : StaticAbility {
  *
  * @property filter Which permanents are affected (e.g., other creatures)
  * @property addCardTypes Card types to add (e.g., ["ARTIFACT"])
- * @property addSubtypes Subtypes to add (e.g., ["Food"])
+ * @property addSubtypes Subtypes to add (e.g., ["Food"]). Pass all of `Subtype.ALL_BASIC_LAND_TYPES` for "every basic
+ *   land type" (Prismatic Omen): it prints none of the five, so a text change leaves them (CR 612.2).
  */
 @SerialName("GrantAdditionalTypesToGroup")
 @Serializable
@@ -618,7 +620,7 @@ data class GrantAdditionalTypesToGroup(
     }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        val newAddSubtypes = addSubtypes.map(replacer::replaceCreatureType)
+        val newAddSubtypes = addSubtypes.replaceTypeWords(replacer)
         return if (newFilter !== filter || newAddSubtypes != addSubtypes)
             copy(filter = newFilter, addSubtypes = newAddSubtypes) else this
     }
@@ -653,12 +655,15 @@ data class GrantAdditionalTypesToGroup(
  *
  * @property landTypes The basic land type(s) to set (e.g. {"Mountain"}), replacing every land type
  *   the lands had (basic or not, CR 205.3i); empty to remove them all.
+ * @property fixedWord The text prints no word for [landTypes], as "the second chosen type" asked about type by
+ *   type (Illusionary Terrain), so a text change leaves them (CR 612.2).
  */
 @SerialName("SetLandTypesForGroup")
 @Serializable
 data class SetLandTypesForGroup(
     val filter: GroupFilter,
-    val landTypes: Set<String>
+    val landTypes: Set<String>,
+    val fixedWord: Boolean = false
 ) : StaticAbility {
     override val description: String = buildString {
         append(filter.description)
@@ -673,7 +678,7 @@ data class SetLandTypesForGroup(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        val newLandTypes = landTypes.mapTo(linkedSetOf(), replacer::replaceCreatureType)
+        val newLandTypes = if (fixedWord) landTypes else landTypes.replaceTypeWords(replacer)
         return if (newFilter !== filter || newLandTypes != landTypes)
             copy(filter = newFilter, landTypes = newLandTypes) else this
     }

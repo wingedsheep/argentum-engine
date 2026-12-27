@@ -520,10 +520,10 @@ object Conditions {
         )
 
     /**
-     * If you control a creature with a specific keyword.
+     * If you control a creature with a specific keyword. [fixedWord]: the card doesn't print the word in it.
      */
-    fun ControlCreatureWithKeyword(keyword: Keyword): ConditionInterface =
-        Exists(Player.You, Zone.BATTLEFIELD, GameObjectFilter.Creature.withKeyword(keyword))
+    fun ControlCreatureWithKeyword(keyword: Keyword, fixedWord: Boolean = false): ConditionInterface =
+        Exists(Player.You, Zone.BATTLEFIELD, GameObjectFilter.Creature.withKeyword(keyword, fixedWord))
 
     /**
      * If you control a creature of a specific type.
@@ -1794,9 +1794,10 @@ object Conditions {
     /**
      * If a permanent with the given subtype was sacrificed as part of the cost.
      * Used for cards like Thallid Omnivore: "If a Saproling was sacrificed this way, you gain 2 life."
+     * [fixedWord]: the card doesn't print [subtype].
      */
-    fun SacrificedHadSubtype(subtype: String): ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.SacrificedPermanentHadSubtype(subtype)
+    fun SacrificedHadSubtype(subtype: String, fixedWord: Boolean = false): ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.SacrificedPermanentHadSubtype(subtype, fixedWord)
 
     /**
      * A permanent exiled to pay this spell or ability's cost had [subtype] — the exile counterpart

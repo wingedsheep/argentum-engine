@@ -95,11 +95,11 @@ interface ObjectFilterBuilder<out Self> {
     fun withActivatedAbilities(atLeast: Int = 1, excludeManaAbilities: Boolean = false) =
         withStatePredicate(StatePredicate.HasActivatedAbilities(atLeast, excludeManaAbilities))
 
-    /** Add a subtype requirement */
-    fun withSubtype(subtype: Subtype) = withCardPredicate(CardPredicate.HasSubtype(subtype))
+    /** Add a subtype requirement. [fixedWord]: the card doesn't print it ([CardPredicate.HasSubtype.fixedWord]). */
+    fun withSubtype(subtype: Subtype, fixedWord: Boolean = false) = withCardPredicate(CardPredicate.HasSubtype(subtype, fixedWord))
 
     /** Add a subtype requirement by string */
-    fun withSubtype(subtype: String) = withSubtype(Subtype(subtype))
+    fun withSubtype(subtype: String, fixedWord: Boolean = false) = withSubtype(Subtype(subtype), fixedWord)
 
     /** Match any of the specified subtypes (OR logic). */
     fun withAnySubtype(vararg subtypes: String) =
@@ -172,8 +172,8 @@ interface ObjectFilterBuilder<out Self> {
     /** Restrict to lands that could produce colorless mana ("a land you control could produce {C}"). */
     fun couldProduceColorlessMana() = withCardPredicate(CardPredicate.CouldProduceColorlessMana)
 
-    /** Add a keyword requirement */
-    fun withKeyword(keyword: Keyword) = withCardPredicate(CardPredicate.HasKeyword(keyword))
+    /** Add a keyword requirement. [fixedWord]: as for [withSubtype]. */
+    fun withKeyword(keyword: Keyword, fixedWord: Boolean = false) = withCardPredicate(CardPredicate.HasKeyword(keyword, fixedWord))
 
     /** Exclude a keyword */
     fun withoutKeyword(keyword: Keyword) = withCardPredicate(CardPredicate.NotKeyword(keyword))

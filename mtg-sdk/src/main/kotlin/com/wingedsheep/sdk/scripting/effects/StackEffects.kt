@@ -15,6 +15,7 @@ import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.sdk.scripting.text.replaceKeywordText
+import com.wingedsheep.sdk.scripting.text.replaceWords
 import com.wingedsheep.sdk.scripting.util.numberToWord
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
@@ -1192,11 +1193,12 @@ data class CopyTargetSpellEffect(
         val rewritten = exceptions.applyTextReplacement(replacer)
         val newCopies = copies.applyTextReplacement(replacer)
         val newKeywordsForCopy = keywordsForCopy.map { replaceKeywordText(it, replacer) }
+        val newTokenKeywords = addedTokenKeywords.replaceWords(replacer)
         val newTokenStartingLoyalty = tokenStartingLoyalty?.applyTextReplacement(replacer)
         return if (rewritten === exceptions && newCopies === copies && newKeywordsForCopy == keywordsForCopy &&
-            newTokenStartingLoyalty === tokenStartingLoyalty) this
+            newTokenStartingLoyalty === tokenStartingLoyalty && newTokenKeywords === addedTokenKeywords) this
         else copy(exceptions = rewritten, copies = newCopies, keywordsForCopy = newKeywordsForCopy,
-            tokenStartingLoyalty = newTokenStartingLoyalty)
+            tokenStartingLoyalty = newTokenStartingLoyalty, addedTokenKeywords = newTokenKeywords)
     }
 
 }

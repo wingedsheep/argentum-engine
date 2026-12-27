@@ -247,6 +247,28 @@ class ChangedTextTest : RulesTest({
         }
     }
 
+    section("But not in what allows it to be cast") {
+        rule("601.3", "only if you control a red creature, asked before it is a spell") {
+            val spell = you.holds(instant { castOnlyIf(control(red)); effect = Effects.Nothing })
+            everyWordBecomes(blue)
+            colors { you.controls(bear(it)); !refuses { you.casts(spell) } } shouldBe listOf(red)
+        }
+    }
+
+    section("As it gains a level") {
+        rule("612.2", "what happens as this Class becomes that level") {
+            val school = you.resolves(permanent("Enchantment — Class") {
+                classLevel(2, "{0}") { triggeredAbility { trigger = Triggers.self.enters(); effect = lifePer(green) } }
+            })
+            reword(school)
+            colors { color ->
+                you.controls(bear(color))
+                val up = driver.legalActions(you.id).map { it.action }.filterIsInstance<ActivateAbility>().single { it.sourceId == school.id }
+                gained { you.takes { up } } == 1
+            } shouldBe listOf(red)
+        }
+    }
+
     section("As it is turned face up") {
         rule("702.37e", "what its morph cost would be if it were face up, changed or changed back") {
             val spy = you.casts(creature(2, 2, cost = "{5}") { morphCost = Costs.pay.RevealCard(spells(red)) }, paying = "{3}") { copy(castFaceDown = true) }
@@ -413,13 +435,108 @@ class ChangedTextTest : RulesTest({
         meddled("by whoever may") { Effects.ChangeTriggeringObjectTargets() }
     }
 
+    section("In landwalk and creature types") {
+        fun Section.says(words: String, body: Game.() -> Unit) = rule("612.2", words, body = body)
+        fun Game.islandsBecomeSwamps(it: Obj) {
+            you.does(it) { Effects.ChangeWordInText(setOf(TextWordCategory.BASIC_LAND_TYPE), it) }
+            changeWord("Island", "Swamp")
+        }
+        fun walker(keyword: Keyword) = creature(2, 2, keyword)
+        fun acting(effect: Effect) = creature(1, 1) { activatedAbility { cost = Costs.Free; this.effect = effect } }
+
+        says("which landwalkers it reads, those with and those without") {
+            val lord = you.controls(creature(1, 1) {
+                staticAbility { ability = ModifyStats(2, 0, Group(creatures.withKeyword(Keyword.ISLANDWALK))) }
+                staticAbility { ability = ModifyStats(0, 5, Group(creatures.withoutKeyword(Keyword.ISLANDWALK))) }
+            })
+            val (island, swamp) = you.controls(walker(Keyword.ISLANDWALK)) to you.controls(walker(Keyword.SWAMPWALK))
+            islandsBecomeSwamps(lord)
+            island.stats shouldBe (2 to 7)
+            swamp.stats shouldBe (4 to 2)
+        }
+        says("the landwalk of the token it makes, or of what it becomes") {
+            val maker = you.controls(acting(Effects.CreateToken(1, 1, creatureTypes = setOf("Goblin"), keywords = setOf(Keyword.ISLANDWALK))))
+            islandsBecomeSwamps(maker)
+            you.activates(maker)
+            resolve()
+            val token = you.tokens.single()
+            (token has Keyword.SWAMPWALK) shouldBe true
+            (token has Keyword.ISLANDWALK) shouldBe false
+            val mage = you.controls(acting(Effects.BecomeCreature(EffectTarget.Self, 3, 3, keywords = setOf(Keyword.ISLANDWALK))))
+            islandsBecomeSwamps(mage)
+            you.activates(mage)
+            resolve()
+            listOf(Keyword.ISLANDWALK, Keyword.SWAMPWALK).filter { mage has it } shouldBe listOf(Keyword.SWAMPWALK)
+        }
+        says("the creature type that can't be chosen") {
+            val crafter = you.controls(acting(Effects.BecomeCreatureType(EffectTarget.Self, excludedTypes = listOf("Wall"))))
+            you.does(crafter) { Effects.ChangeCreatureTypeText(it) }
+            changeWord("Wall", "Elf")
+            you.activates(crafter)
+            resolve()
+            val offered = pending<ChooseOptionDecision>().options
+            listOf("Wall", "Elf").filter { it in offered } shouldBe listOf("Wall")
+        }
+    }
+
+    section("But not in text that prints no word for a land type") {
+        fun Section.unchanged(words: String, body: Game.() -> Unit) = rule("612.2", words, body = body)
+        fun Game.islandsBecomeSwamps(it: Obj) {
+            you.does(it) { Effects.ChangeWordInText(setOf(TextWordCategory.BASIC_LAND_TYPE), it) }
+            changeWord("Island", "Swamp")
+        }
+        fun acting(effect: Effect) = creature(1, 1) { activatedAbility { cost = Costs.Free; this.effect = effect } }
+
+        unchanged("every basic land type") {
+            val omen = you.controls(static(GrantAdditionalTypesToGroup(Group(Filter.Land.youControl()), addSubtypes = Subtype.ALL_BASIC_LAND_TYPES.toList())))
+            val wastes = you.controls(land())
+            islandsBecomeSwamps(omen)
+            wastes.subtypes shouldBe Subtype.ALL_BASIC_LAND_TYPES
+        }
+        unchanged("or those types given one at a time") {
+            val wastes = you.controls(land())
+            val bender = you.controls(acting(Effects.ForEachInGroup(Group(Filter.Land.youControl()), Effects.Composite(
+                Subtype.ALL_BASIC_LAND_TYPES.map { Effects.AddSubtype(it, EffectTarget.IterationEntity, fixedWord = true) }))))
+            islandsBecomeSwamps(bender)
+            you.activates(bender)
+            resolve()
+            wastes.subtypes shouldBe Subtype.ALL_BASIC_LAND_TYPES
+        }
+        unchanged("the type lands of a chosen type become") {
+            val terrain = you.controls(static(SetLandTypesForGroup(Group(Filter.Land.withSubtype("Forest", fixedWord = true)), setOf("Island"), fixedWord = true)))
+            val forest = you.controls(land("Basic Land — Forest"))
+            you.does(terrain) { Effects.ChangeWordInText(TextWordCategory.entries.toSet(), it) }
+            changeWord("Forest", "Plains")
+            islandsBecomeSwamps(terrain)
+            forest.subtypes shouldBe setOf("Island")
+        }
+        unchanged("losing all landwalk abilities") {
+            val walker = you.controls(creature(2, 2, Keyword.ISLANDWALK, Keyword.SNOW_SWAMPWALK, Keyword.LEGENDARY_LANDWALK))
+            val heim = you.controls(acting(Effects.ForEachInGroup(Group(creatures), Effects.RemoveAllLandwalk(EffectTarget.IterationEntity))))
+            islandsBecomeSwamps(heim)
+            you.activates(heim)
+            resolve()
+            Keyword.LANDWALK.filter { walker has it } shouldBe emptyList()
+        }
+        unchanged("sharing a landwalk ability") {
+            you.controls(creature(2, 2, Keyword.ISLANDWALK))
+            val effort = you.controls(acting(Effects.Composite(Keyword.LANDWALK.map {
+                Effects.If(Conditions.ControlCreatureWithKeyword(it, fixedWord = true), Effects.GrantKeyword(it, EffectTarget.Self, fixedWord = true))
+            })))
+            islandsBecomeSwamps(effort)
+            you.activates(effort)
+            resolve()
+            Keyword.LANDWALK.filter { effort has it } shouldBe listOf(Keyword.ISLANDWALK)
+        }
+    }
+
     section("But not in text that prints no color word") {
         fun Section.unchanged(words: String, body: Game.() -> Unit) = rule("612.2", words, body = body)
         fun Game.guarded(it: Obj) = Color.entries.count { color -> refuses { you.casts(damageSpell(0, "{${color.symbol}}"), it) } }
 
         unchanged("protection from each color") {
             val champion = you.controls(creature(2, 2) {
-                GrantProtection.fromEachColor(Group.source()).forEach { staticAbility { ability = it } }
+                staticAbility { ability = GrantProtectionFromToGroup(ProtectionScope.Colors(Color.entries.toSet()), Group.source()) }
             })
             everyWordBecomes(blue)
             guarded(champion) shouldBe 5

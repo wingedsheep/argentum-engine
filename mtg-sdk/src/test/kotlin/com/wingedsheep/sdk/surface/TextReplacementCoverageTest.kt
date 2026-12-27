@@ -1,9 +1,11 @@
 package com.wingedsheep.sdk.surface
 
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import io.kotest.assertions.withClue
@@ -34,7 +36,7 @@ class TextReplacementCoverageTest : FunSpec({
                 val read = fieldsReadByRewrite(type)
                 type.instanceFields().filter { holdsWord(it) && it.name !in read }.map { "${nameOf(type)}.${it.name}" }
             }
-            .filterNot { it in notWords }
+            .filterNot { it in notWords || it in namesAMechanic }
             .sorted()
         withClue("Rewrite in applyTextReplacement, or name the reason in notWords:\n${forgotten.joinToString("\n")}") {
             forgotten.shouldBeEmpty()
@@ -52,6 +54,7 @@ class TextReplacementCoverageTest : FunSpec({
         val fields = wordTypes.flatMap { type -> type.instanceFields().map { "${nameOf(type)}.${it.name}" } }
         (notWords.keys - fields.toSet()).shouldBeEmpty()
         (namedByFilter - fields.toSet()).shouldBeEmpty()
+        (namesAMechanic - fields.toSet()).shouldBeEmpty()
         (notWhole.keys - wordTypes.map(::nameOf).toSet()).shouldBeEmpty()
     }
 })
@@ -68,14 +71,47 @@ private val notWords: Map<String, String> = mapOf(
     "DynamicAmount.ManaSpentOnX.color" to "\"the amount of {B} spent on X\"",
     "OverrideEnchantedLandManaColor.color" to "the color chosen as the Aura entered",
     "EntersWithCharacteristics.creatureSubtypes" to "the assimilate keyword supplies Borg",
+    "CardPredicate.HasBasicLandType.landType" to "one of the five answers to \"a basic land type\"",
     "GroupFilter.chosenSubtypeKey" to "names a stored choice",
     "KeywordAbility.CompanionAbility.condition" to "read of the deck, before the game",
 )
+
+/** Keyword fields that name a mechanic (ninjutsu, wither, convoke), never a landwalk: the only keywords with a word inside. */
+private val namesAMechanic: Set<String> = setOf(
+    "ActivatedAbility.keyword",
+    "CanBlockAsThough.assumption",
+    "CastFromCollectionWithoutPayingCostEffect.castUsing",
+    "DamageAsThoughSourceHad.keyword",
+    "EmitKeywordCostPaidEventEffect.keyword",
+    "EmitKeywordCounterEventEffect.keyword",
+    "EntityNumericProperty.KeywordValue.keyword",
+    "EventPattern.AbilityActivatedEvent.keywords",
+    "EventPattern.KeywordCostPaidEvent.keyword",
+    "FreeKeywordCosts.keyword",
+    "GrantEvasionKeywordEffect.keyword",
+    "GrantKeywordToOwnSpells.keyword",
+    "GrantKeywordVariantsSharedByGroupEffect.keyword",
+    "GrantNextSpellKeywordEffect.keyword",
+    "GrantSpellKeywordEffect.keyword",
+    "IterationSpace.KeywordCounterKinds.keywords",
+    "ManaRestriction.SpellsWithKeywordOnly.keyword",
+    "MayCastSelfFromZones.castUsing",
+    "ModifySpellCost.castUsing",
+    "PayOrSufferEffect.keyword",
+    "ReduceActivatedAbilityCost.keyword",
+    "SuppressTargetingKeywordForGroup.keyword",
+    "TriggeringEntityWasCast.castUsing",
+) + SdkSurface.classes
+    // Each parameterized ability's own keyword.
+    .filter { type -> type != KeywordAbility.Simple::class.java && type.instanceFields().any { it.name == "keyword" } }
+    .map { "${nameOf(it)}.keyword" }.filter { it.startsWith("KeywordAbility.") }
 
 /** Types nothing rewrites as a whole, with the reason. */
 private val notWhole: Map<String, String> = mapOf(
     "ClassLevelAbility" to "each ability is read on its own",
     "SagaChapterAbility" to "read as the chapter's triggered ability",
+    "BlockingAssumption.AttackerLacks" to "shadow only",
+    "BlockingAssumption.BlockerHas" to "reach or shadow only",
     "AlternativePaymentChoice" to "the player's choice, not text",
     "ConvokePayment" to "the player's choice, not text",
     "BeginOnBattlefield" to "read of the opening hand",
@@ -90,7 +126,9 @@ private val namedByFilter = setOf(
 )
 
 /** Text spelled as a string: a projected keyword, a color, a creature type or a basic land type. */
-private val spelled = Regex("keyword|color|subtype|creatureType|landType", RegexOption.IGNORE_CASE)
+private val spelled = Regex(
+    "keyword|color|subtype|creatureType|landType|excludedTypes|replacementType|retainedTypes|quality", RegexOption.IGNORE_CASE
+)
 
 /** Symbols are never words (CR 612.2), so a cost holds none. */
 private val symbols = listOf(ManaCost::class.java, ManaSymbol::class.java)
@@ -117,7 +155,7 @@ private fun holdsWord(field: Field, found: Set<Class<*>> = wordTypes): Boolean =
 private fun holdsWord(type: Type, found: Set<Class<*>>): Boolean = when (type) {
     is ParameterizedType -> type.actualTypeArguments.any { holdsWord(it, found) }
     is WildcardType -> type.upperBounds.any { holdsWord(it, found) }
-    Color::class.java, Subtype::class.java -> true
+    Color::class.java, Subtype::class.java, Keyword::class.java -> true
     // Every other effect names its object without words: namedByFilter.
     EffectTarget::class.java -> false
     is Class<*> -> type.name.startsWith("com.wingedsheep.sdk") && found.any { type.isAssignableFrom(it) }

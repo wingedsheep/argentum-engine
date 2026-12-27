@@ -1,11 +1,12 @@
 package com.wingedsheep.mtg.sets.definitions.mkm.cards
 
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.mayBeginGameOnBattlefield
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.GrantSubtype
+import com.wingedsheep.sdk.scripting.GrantAdditionalTypesToGroup
 import com.wingedsheep.sdk.scripting.SetColors
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
@@ -13,8 +14,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
  * Leyline of the Guildpact — Murders at Karlov Manor #217
  * {G/W}{G/U}{B/G}{R/G} · Enchantment
  *
- * [SetColors] with all five colors makes every affected permanent all colors in layer 5. The five
- * [GrantSubtype] abilities add every basic land type in layer 4 without replacing a land's printed types or abilities; the
+ * [SetColors] with all five colors makes every affected permanent all colors in layer 5. One
+ * [GrantAdditionalTypesToGroup] adds every basic land type in layer 4 without replacing a land's printed types or abilities; the
  * engine derives the corresponding intrinsic mana abilities from those projected basic land types.
  */
 val LeylineOfTheGuildpact = card("Leyline of the Guildpact") {
@@ -33,10 +34,8 @@ val LeylineOfTheGuildpact = card("Leyline of the Guildpact") {
     }
 
     val landsYouControl = GroupFilter(GameObjectFilter.Land.youControl())
-    listOf("Plains", "Island", "Swamp", "Mountain", "Forest").forEach { subtype ->
-        staticAbility {
-            ability = GrantSubtype(subtype, landsYouControl)
-        }
+    staticAbility {
+        ability = GrantAdditionalTypesToGroup(landsYouControl, addSubtypes = Subtype.ALL_BASIC_LAND_TYPES.toList())
     }
 
     metadata {

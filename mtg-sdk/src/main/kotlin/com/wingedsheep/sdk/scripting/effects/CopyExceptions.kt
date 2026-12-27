@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.sdk.scripting.text.replaceColorWords
+import com.wingedsheep.sdk.scripting.text.replaceWords
 import kotlinx.serialization.Serializable
 
 /**
@@ -231,12 +232,14 @@ data class CopyExceptions(
         val typeOverrides = overrideSubtypes?.mapTo(linkedSetOf(), replacer::replaceSubtype)
         val numeric = addedNumericKeywords.map { it.applyTextReplacement(replacer) }
         val numericIfAbsent = numericKeywordsIfAbsent.map { it.applyTextReplacement(replacer) }
+        val keywords = addedKeywords.replaceWords(replacer)
+        val lostKeywords = removedKeywords.replaceWords(replacer)
         return if (colors == addedColors && overrides == overrideColors &&
             types == addedSubtypes && typeOverrides == overrideSubtypes &&
             numeric == addedNumericKeywords && numericIfAbsent == numericKeywordsIfAbsent &&
             triggered === addedTriggeredAbilities && statics === addedStaticAbilities && activated === addedActivatedAbilities &&
-            conditions === conditional) this
-        else copy(addedColors = colors, overrideColors = overrides, addedSubtypes = types, overrideSubtypes = typeOverrides,
+            conditions === conditional && keywords === addedKeywords && lostKeywords === removedKeywords) this
+        else copy(addedKeywords = keywords, removedKeywords = lostKeywords, addedColors = colors, overrideColors = overrides, addedSubtypes = types, overrideSubtypes = typeOverrides,
             addedNumericKeywords = numeric, numericKeywordsIfAbsent = numericIfAbsent,
             addedStaticAbilities = statics, addedTriggeredAbilities = triggered, addedActivatedAbilities = activated, conditional = conditions)
     }

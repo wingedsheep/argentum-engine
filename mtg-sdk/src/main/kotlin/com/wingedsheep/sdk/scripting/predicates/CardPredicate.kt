@@ -13,6 +13,7 @@ import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.text.replaceColorWords
+import com.wingedsheep.sdk.scripting.text.replaceWords
 import com.wingedsheep.sdk.scripting.util.numberToWord
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -306,13 +307,18 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
     // Subtype Predicates
     // =============================================================================
 
+    /**
+     * @property fixedWord The text doesn't print [subtype], as "the first chosen type" asked about type by type,
+     *   so a text change leaves it (CR 612.2). [HasColor.fixedColor] is the same for a color.
+     */
     @SerialName("HasSubtype")
     @Serializable
-    data class HasSubtype(val subtype: Subtype) : CardPredicate {
+    data class HasSubtype(val subtype: Subtype, val fixedWord: Boolean = false) : CardPredicate {
         override val description: String = subtype.value
         override fun applyTextReplacement(replacer: TextReplacer): CardPredicate {
+            if (fixedWord) return this
             val new = replacer.replaceSubtype(subtype)
-            return if (new == subtype) this else HasSubtype(new)
+            return if (new == subtype) this else copy(subtype = new)
         }
     }
 
@@ -344,16 +350,15 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
         }
     }
 
-    /** Matches basic land types: Plains, Island, Swamp, Mountain, Forest */
+    /**
+     * One of the five answers to "a basic land type" (Boseiju's "a land card with a basic land type", Global
+     * Ruin's "a land of each basic land type"). The text prints no such word, so a text change leaves
+     * [landType] (CR 612.2); a card that prints "Forest" asks for [HasSubtype].
+     */
     @SerialName("HasBasicLandType")
     @Serializable
     data class HasBasicLandType(val landType: String) : CardPredicate {
         override val description: String = landType
-
-        override fun applyTextReplacement(replacer: TextReplacer): CardPredicate {
-            val newLandType = replacer.replaceCreatureType(landType)
-            return if (newLandType != landType) copy(landType = newLandType) else this
-        }
     }
 
     // =============================================================================
@@ -476,16 +481,28 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
     // Keyword Predicates
     // =============================================================================
 
+    /**
+     * @property fixedWord The text doesn't print the word in [keyword], as one of the family that "landwalk"
+     *   asks about (Concerted Effort), so a text change leaves it (CR 612.2).
+     */
     @SerialName("HasKeyword")
     @Serializable
-    data class HasKeyword(val keyword: Keyword) : CardPredicate {
+    data class HasKeyword(val keyword: Keyword, val fixedWord: Boolean = false) : CardPredicate {
         override val description: String = "with ${keyword.displayName.lowercase()}"
+        override fun applyTextReplacement(replacer: TextReplacer): CardPredicate {
+            val new = if (fixedWord) keyword else keyword.replaceWords(replacer)
+            return if (new == keyword) this else copy(keyword = new)
+        }
     }
 
     @SerialName("NotKeyword")
     @Serializable
     data class NotKeyword(val keyword: Keyword) : CardPredicate {
         override val description: String = "without ${keyword.displayName.lowercase()}"
+        override fun applyTextReplacement(replacer: TextReplacer): CardPredicate {
+            val new = keyword.replaceWords(replacer)
+            return if (new == keyword) this else copy(keyword = new)
+        }
     }
 
     // =============================================================================

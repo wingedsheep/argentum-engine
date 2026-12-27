@@ -383,7 +383,7 @@
                             "creatureTypes": [
                                 "Rebel"
                             ],
-                            "templateSource": "KEYWORD"
+                            "templateSource": "NOT_PRINTED"
                         },
                         {
                             "type": "AttachEquipment",
@@ -845,7 +845,7 @@
                             "creatureTypes": [
                                 "Rebel"
                             ],
-                            "templateSource": "KEYWORD"
+                            "templateSource": "NOT_PRINTED"
                         },
                         {
                             "type": "AttachEquipment",
@@ -1118,7 +1118,7 @@
                             "creatureTypes": [
                                 "Rebel"
                             ],
-                            "templateSource": "KEYWORD"
+                            "templateSource": "NOT_PRINTED"
                         },
                         {
                             "type": "AttachEquipment",
@@ -2402,7 +2402,7 @@
                                 "Phyrexian",
                                 "Germ"
                             ],
-                            "templateSource": "KEYWORD"
+                            "templateSource": "NOT_PRINTED"
                         },
                         {
                             "type": "AttachEquipment",

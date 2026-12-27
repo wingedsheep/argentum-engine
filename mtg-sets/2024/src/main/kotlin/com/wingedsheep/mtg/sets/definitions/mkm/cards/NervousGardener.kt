@@ -1,11 +1,10 @@
 package com.wingedsheep.mtg.sets.definitions.mkm.cards
 
-import com.wingedsheep.sdk.core.Subtype
-import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.SearchDestination
 
 /**
@@ -24,8 +23,7 @@ import com.wingedsheep.sdk.scripting.effects.SearchDestination
  * "A land card **with a basic land type**" is broader than a basic land card: it's any land whose
  * subtypes include one of the five basic land types (CR 305.6), so shocklands, triomes, and Karlov
  * Manor's own surveil duals all qualify — this is a subtype test, not a supertype test, and using
- * [Filters.BasicLand] here would silently narrow it to actual basics. Composed off
- * [Subtype.ALL_BASIC_LAND_TYPES] so it tracks the canonical list rather than a second hand-written one.
+ * [GameObjectFilter.BasicLand] here would silently narrow it to actual basics.
  *
  * The search is `ChooseUpTo(1)`, which is how the rules read it anyway: you're never forced to find
  * (CR 701.19c), and choosing nothing is the legal "fail to find".
@@ -46,7 +44,7 @@ val NervousGardener = card("Nervous Gardener") {
     triggeredAbility {
         trigger = Triggers.self.turnedFaceUp()
         effect = Patterns.Library.searchLibrary(
-            filter = Filters.Land.withAnyOfSubtypes(Subtype.ALL_BASIC_LAND_TYPES.map { Subtype(it) }),
+            filter = GameObjectFilter.LandWithBasicLandType,
             destination = SearchDestination.HAND,
             reveal = true
         )

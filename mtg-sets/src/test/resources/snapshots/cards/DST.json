@@ -1696,81 +1696,21 @@
             {
                 "type": "ConditionalStaticAbility",
                 "ability": {
-                    "type": "GrantProtection",
-                    "color": "WHITE",
+                    "type": "GrantProtectionFromToGroup",
+                    "scope": {
+                        "type": "ProtectionScope.Colors",
+                        "colors": [
+                            "WHITE",
+                            "BLUE",
+                            "BLACK",
+                            "RED",
+                            "GREEN"
+                        ]
+                    },
                     "filter": {
                         "baseFilter": "permanent",
                         "scope": "Self"
-                    },
-                    "fixedColor": true
-                },
-                "condition": {
-                    "type": "EntityMatches",
-                    "entity": "Self",
-                    "filter": "untapped"
-                }
-            },
-            {
-                "type": "ConditionalStaticAbility",
-                "ability": {
-                    "type": "GrantProtection",
-                    "color": "BLUE",
-                    "filter": {
-                        "baseFilter": "permanent",
-                        "scope": "Self"
-                    },
-                    "fixedColor": true
-                },
-                "condition": {
-                    "type": "EntityMatches",
-                    "entity": "Self",
-                    "filter": "untapped"
-                }
-            },
-            {
-                "type": "ConditionalStaticAbility",
-                "ability": {
-                    "type": "GrantProtection",
-                    "color": "BLACK",
-                    "filter": {
-                        "baseFilter": "permanent",
-                        "scope": "Self"
-                    },
-                    "fixedColor": true
-                },
-                "condition": {
-                    "type": "EntityMatches",
-                    "entity": "Self",
-                    "filter": "untapped"
-                }
-            },
-            {
-                "type": "ConditionalStaticAbility",
-                "ability": {
-                    "type": "GrantProtection",
-                    "color": "RED",
-                    "filter": {
-                        "baseFilter": "permanent",
-                        "scope": "Self"
-                    },
-                    "fixedColor": true
-                },
-                "condition": {
-                    "type": "EntityMatches",
-                    "entity": "Self",
-                    "filter": "untapped"
-                }
-            },
-            {
-                "type": "ConditionalStaticAbility",
-                "ability": {
-                    "type": "GrantProtection",
-                    "color": "GREEN",
-                    "filter": {
-                        "baseFilter": "permanent",
-                        "scope": "Self"
-                    },
-                    "fixedColor": true
+                    }
                 },
                 "condition": {
                     "type": "EntityMatches",

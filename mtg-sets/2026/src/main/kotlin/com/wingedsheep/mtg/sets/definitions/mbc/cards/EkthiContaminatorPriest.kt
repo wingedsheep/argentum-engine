@@ -35,7 +35,8 @@ val EkthiContaminatorPriest = card("Ekthi, Contaminator Priest") {
                     power = 0, toughness = 0, count = 1,
                     creatureTypes = setOf("Phyrexian", "Germ"),
                     colors = setOf(Color.BLACK),
-                ).copy(templateSource = TokenTemplateSource.KEYWORD) then
+                    templateSource = TokenTemplateSource.NOT_PRINTED,
+                ) then
                     Effects.AttachEquipment(CollectionSlot.CreatedTokens.asTarget)
             ),
             filter = GroupFilter(GameObjectFilter.Artifact.withSubtype("Equipment").youControl())

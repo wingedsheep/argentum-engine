@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.sdk.scripting.text.replaceColorNames
 import com.wingedsheep.sdk.scripting.text.replaceColorWords
+import com.wingedsheep.sdk.scripting.text.replaceWords
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -135,12 +136,13 @@ data class BecomeCreatureEffect(
         val newColors = colors?.replaceColorNames(replacer)
         val newCreatureTypes = creatureTypes.mapTo(linkedSetOf(), replacer::replaceCreatureType)
         val newRemoveSubtypes = removeSubtypes.mapTo(linkedSetOf(), replacer::replaceCreatureType)
+        val newKeywords = keywords.replaceWords(replacer)
         return if (newPower === power && newToughness === toughness && newDynamicPower === dynamicPower &&
             newDynamicToughness === dynamicToughness && newColors == colors && newCreatureTypes == creatureTypes &&
-            newRemoveSubtypes == removeSubtypes) this
+            newRemoveSubtypes == removeSubtypes && newKeywords === keywords) this
         else copy(power = newPower, toughness = newToughness, dynamicPower = newDynamicPower,
             dynamicToughness = newDynamicToughness, colors = newColors, creatureTypes = newCreatureTypes,
-            removeSubtypes = newRemoveSubtypes)
+            removeSubtypes = newRemoveSubtypes, keywords = newKeywords)
     }
 }
 

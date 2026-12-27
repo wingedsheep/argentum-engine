@@ -1,10 +1,11 @@
 package com.wingedsheep.mtg.sets.definitions.thb.cards
 
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantAdditionalLandDrop
-import com.wingedsheep.sdk.scripting.GrantSubtype
+import com.wingedsheep.sdk.scripting.GrantAdditionalTypesToGroup
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 /**
@@ -15,7 +16,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
  * Lands you control are every basic land type in addition to their other types.
  *
  * The extra land drop is [GrantAdditionalLandDrop] (cumulative across sources, per the ruling).
- * The land types are Leyline of the Guildpact's five layer-4 [GrantSubtype]s over lands you
+ * The land types are Prismatic Omen's layer-4 [GrantAdditionalTypesToGroup] over lands you
  * control; the engine derives each basic land type's intrinsic mana ability from the projected
  * subtypes, and names, supertypes and other subtypes are untouched.
  */
@@ -33,10 +34,8 @@ val DryadOfTheIlysianGrove = card("Dryad of the Ilysian Grove") {
     }
 
     val landsYouControl = GroupFilter(GameObjectFilter.Land.youControl())
-    listOf("Plains", "Island", "Swamp", "Mountain", "Forest").forEach { subtype ->
-        staticAbility {
-            ability = GrantSubtype(subtype, landsYouControl)
-        }
+    staticAbility {
+        ability = GrantAdditionalTypesToGroup(landsYouControl, addSubtypes = Subtype.ALL_BASIC_LAND_TYPES.toList())
     }
 
     metadata {

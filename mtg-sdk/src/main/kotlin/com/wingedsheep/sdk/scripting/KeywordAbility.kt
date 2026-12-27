@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.costs.PayCost
 import com.wingedsheep.sdk.scripting.effects.WardCost
+import com.wingedsheep.sdk.scripting.text.replaceWords
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.dsl.Effects
@@ -64,6 +65,10 @@ sealed interface KeywordAbility : TextReplaceable<KeywordAbility> {
     @Serializable
     data class Simple(override val keyword: Keyword) : KeywordAbility {
         override val description: String = keyword.displayName
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val new = keyword.replaceWords(replacer)
+            return if (new == keyword) this else Simple(new)
+        }
     }
 
     // =========================================================================
@@ -1534,6 +1539,11 @@ sealed interface KeywordAbility : TextReplaceable<KeywordAbility> {
         val sacrificeFilter: GameObjectFilter get() =
             if (quality.equals(CardType.ARTIFACT.displayName, ignoreCase = true)) GameObjectFilter.Artifact
             else GameObjectFilter.Permanent.withSubtype(quality)
+
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val newQuality = replacer.replaceCreatureType(quality)
+            return if (newQuality == quality) this else copy(quality = newQuality)
+        }
     }
 
     // =========================================================================

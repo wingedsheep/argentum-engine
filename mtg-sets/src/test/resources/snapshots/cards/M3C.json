@@ -1545,7 +1545,7 @@
                                 "Servo"
                             ],
                             "artifactToken": true,
-                            "templateSource": "KEYWORD"
+                            "templateSource": "NOT_PRINTED"
                         },
                         "descriptionOverride": "You may put 1 +1/+1 counter on this permanent. If you don't, create 1 1/1 colorless Servo artifact creature token."
                     },
@@ -2172,7 +2172,7 @@
                     ],
                     "name": "Tarmogoyf",
                     "imageUri": "https://cards.scryfall.io/normal/front/f/2/f26e1f55-284c-4540-bf5c-ebc7ab9687ab.jpg?1783911122",
-                    "templateSource": "KEYWORD",
+                    "templateSource": "NOT_PRINTED",
                     "manaCost": "{1}{G}",
                     "characteristicStats": {
                         "power": {
@@ -2389,7 +2389,7 @@
                         "type": "BoundVariable",
                         "name": "t0"
                     },
-                    "fixedColor": true
+                    "fixedWord": true
                 },
                 {
                     "type": "GrantKeyword",
@@ -2398,7 +2398,7 @@
                         "type": "BoundVariable",
                         "name": "t0"
                     },
-                    "fixedColor": true
+                    "fixedWord": true
                 },
                 {
                     "type": "GrantKeyword",
@@ -2407,7 +2407,7 @@
                         "type": "BoundVariable",
                         "name": "t0"
                     },
-                    "fixedColor": true
+                    "fixedWord": true
                 },
                 {
                     "type": "GrantKeyword",
@@ -2416,7 +2416,7 @@
                         "type": "BoundVariable",
                         "name": "t0"
                     },
-                    "fixedColor": true
+                    "fixedWord": true
                 },
                 {
                     "type": "GrantKeyword",
@@ -2425,7 +2425,7 @@
                         "type": "BoundVariable",
                         "name": "t0"
                     },
-                    "fixedColor": true
+                    "fixedWord": true
                 }
             ]
         },
@@ -2453,31 +2453,31 @@
                         "type": "GrantKeyword",
                         "keyword": "PROTECTION_FROM_WHITE",
                         "target": "IterationEntity",
-                        "fixedColor": true
+                        "fixedWord": true
                     },
                     {
                         "type": "GrantKeyword",
                         "keyword": "PROTECTION_FROM_BLUE",
                         "target": "IterationEntity",
-                        "fixedColor": true
+                        "fixedWord": true
                     },
                     {
                         "type": "GrantKeyword",
                         "keyword": "PROTECTION_FROM_BLACK",
                         "target": "IterationEntity",
-                        "fixedColor": true
+                        "fixedWord": true
                     },
                     {
                         "type": "GrantKeyword",
                         "keyword": "PROTECTION_FROM_RED",
                         "target": "IterationEntity",
-                        "fixedColor": true
+                        "fixedWord": true
                     },
                     {
                         "type": "GrantKeyword",
                         "keyword": "PROTECTION_FROM_GREEN",
                         "target": "IterationEntity",
-                        "fixedColor": true
+                        "fixedWord": true
                     }
                 ]
             }
@@ -7323,7 +7323,7 @@
                         ],
                         "name": "Tarmogoyf",
                         "imageUri": "https://cards.scryfall.io/normal/front/f/2/f26e1f55-284c-4540-bf5c-ebc7ab9687ab.jpg?1783911122",
-                        "templateSource": "KEYWORD",
+                        "templateSource": "NOT_PRINTED",
                         "manaCost": "{1}{G}",
                         "characteristicStats": {
                             "power": {

@@ -119,6 +119,12 @@ internal class EffectApplicator(
         keywords.forEach(values.protectionSpares::remove)
     }
 
+    /** The protections of one grant: [addOrdinaryProtections], or [addProtection] for each when it [spares] any. */
+    private fun addProtections(values: MutableProjectedValues, keywords: Collection<String>, spares: ProtectionSpares, sourceId: EntityId) {
+        if (spares == ProtectionSpares.NONE) addOrdinaryProtections(values, keywords)
+        else keywords.forEach { addProtection(values, it, spares, sourceId) }
+    }
+
     /**
      * Whether [effect]'s own condition holds and the permanent that granted its ability, if any,
      * still does so, judged over the projection built so far.
@@ -556,12 +562,15 @@ internal class EffectApplicator(
                     mod.keywords.forEach { addKeyword(values, it) }
                 }
                 is Modification.GrantProtectionFrom -> {
-                    addOrdinaryProtections(values, mod.keywords)
+                    addProtections(values, mod.keywords, mod.spares, effect.sourceId)
                 }
                 is Modification.GrantProtectionFromChosen -> {
                     com.wingedsheep.engine.mechanics.targeting.ProtectionKeywords
                         .resolveChosen(mod.scope, state.getEntity(effect.sourceId))
-                        ?.let { addOrdinaryProtections(values, com.wingedsheep.engine.mechanics.targeting.ProtectionKeywords.keywordsFor(it)) }
+                        ?.let {
+                            val keywords = com.wingedsheep.engine.mechanics.targeting.ProtectionKeywords.keywordsFor(it)
+                            addProtections(values, keywords, mod.spares, effect.sourceId)
+                        }
                 }
                 is Modification.GrantProtectionFromControlledColors ->
                     grantProtectionFromControlledColors(mod, effect, state, projectedValues, values)

@@ -55,8 +55,9 @@ val InfantryShield = card("Infantry Shield") {
                     imageUri = "https://cards.scryfall.io/normal/front/7/e/7edc0515-a130-45a7-aa09-0e23bba41587.jpg?1742506712",
                     tapped = true,
                     attacking = true,
-                    sacrificeAtStep = Step.END
-                ).copy(templateSource = TokenTemplateSource.KEYWORD),
+                    sacrificeAtStep = Step.END,
+                    templateSource = TokenTemplateSource.NOT_PRINTED,
+                ),
                 descriptionOverride = "Mobilize X, where X is this creature's power (Whenever this " +
                     "creature attacks, create X tapped and attacking 1/1 red Warrior creature tokens. " +
                     "Sacrifice them at the beginning of the next end step.)"

@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.text.replaceColorNames
+import com.wingedsheep.sdk.scripting.text.replaceTypeWords
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -47,6 +48,11 @@ data class BecomeCreatureTypeEffect(
         append("${target.description} becomes the creature type of your choice")
         if (excludedTypes.isNotEmpty()) append(" other than ${excludedTypes.joinToString(", ")}")
         if (duration.description.isNotEmpty()) append(" ${duration.description}")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newExcluded = excludedTypes.replaceTypeWords(replacer)
+        return if (newExcluded === excludedTypes) this else copy(excludedTypes = newExcluded)
     }
 }
 
@@ -162,6 +168,8 @@ data class AddCreatureTypeEffect(
  * @property target Which permanent to modify
  * @property duration How long the effect lasts
  * @property fromChosenValueKey If set, reads the subtype from EffectContext.chosenValues instead of [subtype]
+ * @property fixedWord The text doesn't print [subtype], as one of the five of "all basic land types", so a text
+ *   change leaves it (CR 612.2)
  */
 @SerialName("AddSubtype")
 @Serializable
@@ -169,7 +177,8 @@ data class AddSubtypeEffect(
     val subtype: String = "",
     val target: EffectTarget = EffectTarget.ContextTarget(0),
     val duration: Duration = Duration.EndOfTurn,
-    val fromChosenValueKey: String? = null
+    val fromChosenValueKey: String? = null,
+    val fixedWord: Boolean = false
 ) : Effect {
     override val description: String = buildString {
         if (fromChosenValueKey != null) {
@@ -181,7 +190,7 @@ data class AddSubtypeEffect(
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
-        val newSubtype = replacer.replaceCreatureType(subtype)
+        val newSubtype = if (fixedWord) subtype else replacer.replaceCreatureType(subtype)
         return if (newSubtype != subtype) copy(subtype = newSubtype) else this
     }
 }
@@ -452,6 +461,13 @@ data class ChangeCreatureTypeTextEffect(
         if (excludedTypes.isNotEmpty()) {
             append(" The new creature type can't be ${excludedTypes.joinToString(" or ")}.")
         }
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newExcluded = excludedTypes.replaceTypeWords(replacer)
+        val newReplacement = replacementType?.let(replacer::replaceCreatureType)
+        return if (newExcluded === excludedTypes && newReplacement == replacementType) this
+        else copy(excludedTypes = newExcluded, replacementType = newReplacement)
     }
 }
 

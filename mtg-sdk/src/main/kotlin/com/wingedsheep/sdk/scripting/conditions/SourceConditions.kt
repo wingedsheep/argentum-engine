@@ -617,14 +617,18 @@ data class CastChoiceIs(
  * (using projected subtypes snapshotted at time of sacrifice).
  *
  * Used for cards like Thallid Omnivore: "If a Saproling was sacrificed this way, you gain 2 life."
+ *
+ * @property fixedWord The text doesn't print [subtype], as "each of the land types of the sacrificed land" asked
+ *   about type by type (Excavator), so a text change leaves it (CR 612.2).
  */
 @SerialName("SacrificedPermanentHadSubtype")
 @Serializable
-data class SacrificedPermanentHadSubtype(val subtype: String) : Condition {
+data class SacrificedPermanentHadSubtype(val subtype: String, val fixedWord: Boolean = false) : Condition {
     override val description: String = "if a $subtype was sacrificed this way"
     override fun applyTextReplacement(replacer: TextReplacer): Condition {
-        val newSubtype = replacer.replaceSubtype(Subtype(subtype))
-        return if (newSubtype.value == subtype) this else SacrificedPermanentHadSubtype(newSubtype.value)
+        if (fixedWord) return this
+        val newSubtype = replacer.replaceCreatureType(subtype)
+        return if (newSubtype == subtype) this else copy(subtype = newSubtype)
     }
 }
 

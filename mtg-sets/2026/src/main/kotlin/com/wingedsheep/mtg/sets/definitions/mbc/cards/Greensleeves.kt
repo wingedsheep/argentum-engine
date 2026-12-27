@@ -38,7 +38,8 @@ val Greensleeves = card("Greensleeves") {
                 trigger = Triggers.self.blocks(),
                 effect = Effects.ModifyStats(2, 2, EffectTarget.Self)
             )),
-        ).copy(templateSource = TokenTemplateSource.KEYWORD)
+            templateSource = TokenTemplateSource.NOT_PRINTED,
+        )
     }
 
     loyaltyAbility(-3) {

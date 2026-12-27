@@ -19,6 +19,7 @@ import com.wingedsheep.sdk.scripting.GrantFlashToSpellType
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.GrantKeywordToOwnSpells
 import com.wingedsheep.sdk.scripting.GrantProtection
+import com.wingedsheep.sdk.scripting.GrantProtectionFromToGroup
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.GrantWard
 import com.wingedsheep.sdk.scripting.ModifySpellCost
@@ -147,6 +148,7 @@ internal object SynergyStrength {
             is GrantActivatedAbility -> static.filter
             is GrantWard -> static.filter
             is GrantProtection -> static.filter
+            is GrantProtectionFromToGroup -> static.filter
             is CantBeBlocked -> static.filter
             else -> null
         }

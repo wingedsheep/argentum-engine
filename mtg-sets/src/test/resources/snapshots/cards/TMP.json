@@ -4767,7 +4767,8 @@
                                 "type": "Gate.WhenCondition",
                                 "condition": {
                                     "type": "SacrificedPermanentHadSubtype",
-                                    "subtype": "Plains"
+                                    "subtype": "Plains",
+                                    "fixedWord": true
                                 }
                             },
                             "then": {
@@ -4776,7 +4777,8 @@
                                 "target": {
                                     "type": "BoundVariable",
                                     "name": "t0"
-                                }
+                                },
+                                "fixedWord": true
                             }
                         },
                         {
@@ -4785,7 +4787,8 @@
                                 "type": "Gate.WhenCondition",
                                 "condition": {
                                     "type": "SacrificedPermanentHadSubtype",
-                                    "subtype": "Island"
+                                    "subtype": "Island",
+                                    "fixedWord": true
                                 }
                             },
                             "then": {
@@ -4794,7 +4797,8 @@
                                 "target": {
                                     "type": "BoundVariable",
                                     "name": "t0"
-                                }
+                                },
+                                "fixedWord": true
                             }
                         },
                         {
@@ -4803,7 +4807,8 @@
                                 "type": "Gate.WhenCondition",
                                 "condition": {
                                     "type": "SacrificedPermanentHadSubtype",
-                                    "subtype": "Swamp"
+                                    "subtype": "Swamp",
+                                    "fixedWord": true
                                 }
                             },
                             "then": {
@@ -4812,7 +4817,8 @@
                                 "target": {
                                     "type": "BoundVariable",
                                     "name": "t0"
-                                }
+                                },
+                                "fixedWord": true
                             }
                         },
                         {
@@ -4821,7 +4827,8 @@
                                 "type": "Gate.WhenCondition",
                                 "condition": {
                                     "type": "SacrificedPermanentHadSubtype",
-                                    "subtype": "Mountain"
+                                    "subtype": "Mountain",
+                                    "fixedWord": true
                                 }
                             },
                             "then": {
@@ -4830,7 +4837,8 @@
                                 "target": {
                                     "type": "BoundVariable",
                                     "name": "t0"
-                                }
+                                },
+                                "fixedWord": true
                             }
                         },
                         {
@@ -4839,7 +4847,8 @@
                                 "type": "Gate.WhenCondition",
                                 "condition": {
                                     "type": "SacrificedPermanentHadSubtype",
-                                    "subtype": "Forest"
+                                    "subtype": "Forest",
+                                    "fixedWord": true
                                 }
                             },
                             "then": {
@@ -4848,7 +4857,8 @@
                                 "target": {
                                     "type": "BoundVariable",
                                     "name": "t0"
-                                }
+                                },
+                                "fixedWord": true
                             }
                         },
                         {
@@ -4857,7 +4867,8 @@
                                 "type": "Gate.WhenCondition",
                                 "condition": {
                                     "type": "SacrificedPermanentHadSubtype",
-                                    "subtype": "Desert"
+                                    "subtype": "Desert",
+                                    "fixedWord": true
                                 }
                             },
                             "then": {
@@ -4866,7 +4877,8 @@
                                 "target": {
                                     "type": "BoundVariable",
                                     "name": "t0"
-                                }
+                                },
+                                "fixedWord": true
                             }
                         }
                     ]

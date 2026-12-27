@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.scripting.effects.WardCost
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.text.replaceKeywordText
+import com.wingedsheep.sdk.scripting.text.replaceWords
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -141,7 +142,8 @@ data class GainKeywordsOfCards(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newKeywords = keywords.replaceWords(replacer)
+        return if (newFilter !== filter || newKeywords != keywords) copy(keywords = newKeywords, filter = newFilter) else this
     }
 }
 

@@ -18,6 +18,7 @@ import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.sdk.scripting.text.replaceColorNames
 import com.wingedsheep.sdk.scripting.text.replaceKeywordText
 import com.wingedsheep.sdk.scripting.text.replaceKeywordTexts
+import com.wingedsheep.sdk.scripting.text.replaceTypeWords
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.Serializable
 
@@ -441,14 +442,20 @@ sealed interface Modification : TextReplaceable<Modification> {
      *
      * As with [AddType], [StateProjector] reads [crossZone] to register the off-battlefield half
      * (Dune Chanter) in [ProjectedState.crossZoneSubtypeGrants].
+     *
+     * [fixedWord]: the ability's text doesn't print [subtype], as one of the five of "every basic land type".
      */
     @Serializable
-    data class AddSubtype(val subtype: String, val crossZone: CrossZoneReach? = null) : Modification {
+    data class AddSubtype(
+        val subtype: String,
+        val crossZone: CrossZoneReach? = null,
+        val fixedWord: Boolean = false
+    ) : Modification {
         override val layer get() = Layer.TYPE
         override fun applyTextReplacement(replacer: TextReplacer): Modification {
-            val newSubtype = replacer.replaceCreatureType(subtype)
+            val newSubtype = if (fixedWord) subtype else replacer.replaceCreatureType(subtype)
             val newReach = crossZone?.applyTextReplacement(replacer)
-            return if (newSubtype == subtype && newReach === crossZone) this else AddSubtype(newSubtype, newReach)
+            return if (newSubtype == subtype && newReach === crossZone) this else copy(subtype = newSubtype, crossZone = newReach)
         }
     }
 
@@ -537,12 +544,15 @@ sealed interface Modification : TextReplaceable<Modification> {
      * Removes every existing land type (basic ones and Desert, Gate, Urza's… — see
      * `Subtype.ALL_LAND_TYPES`), keeps non-land subtypes, and adds the specified types.
      * An empty set is "loses all land types" (Lithoform Blight).
+     * [fixedWord]: the ability's text prints no word for [subtypes]
+     * ([com.wingedsheep.sdk.scripting.SetLandTypesForGroup.fixedWord]).
      */
     @Serializable
-    data class SetBasicLandTypes(val subtypes: Set<String>) : Modification {
+    data class SetBasicLandTypes(val subtypes: Set<String>, val fixedWord: Boolean = false) : Modification {
         override val layer get() = Layer.TYPE
         override fun applyTextReplacement(replacer: TextReplacer): Modification {
-            val changed = subtypes.replaceEach(replacer::replaceCreatureType)
+            if (fixedWord) return this
+            val changed = subtypes.replaceTypeWords(replacer)
             return if (changed === subtypes) this else copy(subtypes = changed)
         }
     }
@@ -798,17 +808,14 @@ sealed interface Modification : TextReplaceable<Modification> {
 
     /**
      * [spares]: which attachments this protection doesn't remove — see [ProjectedState.protectionRemovesAttachment].
-     * [fixedColor]: the ability's text prints no word for the color ([com.wingedsheep.sdk.scripting.GrantProtection.fixedColor]).
      */
     @Serializable
     data class GrantProtectionFromColor(
         val color: String,
-        val spares: ProtectionSpares = ProtectionSpares.NONE,
-        val fixedColor: Boolean = false
+        val spares: ProtectionSpares = ProtectionSpares.NONE
     ) : Modification {
         override val layer get() = Layer.ABILITY
         override fun applyTextReplacement(replacer: TextReplacer): Modification {
-            if (fixedColor) return this
             val changed = setOf(color).replaceColorNames(replacer).single()
             return if (changed == color) this else copy(color = changed)
         }
@@ -875,10 +882,13 @@ sealed interface Modification : TextReplaceable<Modification> {
      * Grants "protection from <quality>" to each affected entity — adds the projected
      * `PROTECTION_FROM_*` [keywords] a printed protection with that scope projects
      * ([com.wingedsheep.engine.mechanics.targeting.ProtectionKeywords.keywordsFor]). Used for
-     * Lord of the Nazgûl (Ring-bearers).
+     * Lord of the Nazgûl (Ring-bearers). [spares]: as for [GrantProtectionFromColor].
      */
     @Serializable
-    data class GrantProtectionFrom(val keywords: Set<String>) : Modification {
+    data class GrantProtectionFrom(
+        val keywords: Set<String>,
+        val spares: ProtectionSpares = ProtectionSpares.NONE
+    ) : Modification {
         override val layer get() = Layer.ABILITY
         override fun applyTextReplacement(replacer: TextReplacer): Modification {
             val changed = keywords.replaceKeywordTexts { replaceKeywordWords(it, replacer) }
@@ -896,7 +906,8 @@ sealed interface Modification : TextReplaceable<Modification> {
      */
     @Serializable
     data class GrantProtectionFromChosen(
-        val scope: com.wingedsheep.sdk.scripting.ProtectionScope
+        val scope: com.wingedsheep.sdk.scripting.ProtectionScope,
+        val spares: ProtectionSpares = ProtectionSpares.NONE
     ) : Modification {
         override val layer get() = Layer.ABILITY
         override fun applyTextReplacement(replacer: TextReplacer): Modification {

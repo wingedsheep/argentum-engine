@@ -9159,7 +9159,7 @@
                                     "player": "ChosenOpponent"
                                 },
                                 "tapped": true,
-                                "templateSource": "KEYWORD"
+                                "templateSource": "NOT_PRINTED"
                             },
                             {
                                 "type": "MoveToZone",
@@ -10735,7 +10735,7 @@
                                     "player": "ChosenOpponent"
                                 },
                                 "tapped": true,
-                                "templateSource": "KEYWORD"
+                                "templateSource": "NOT_PRINTED"
                             },
                             {
                                 "type": "AddCounters",
@@ -11633,7 +11633,7 @@
                                     "player": "ChosenOpponent"
                                 },
                                 "tapped": true,
-                                "templateSource": "KEYWORD"
+                                "templateSource": "NOT_PRINTED"
                             },
                             {
                                 "type": "DrawCards",
@@ -12927,7 +12927,7 @@
                                     "player": "ChosenOpponent"
                                 },
                                 "tapped": true,
-                                "templateSource": "KEYWORD"
+                                "templateSource": "NOT_PRINTED"
                             },
                             {
                                 "type": "MoveToZone",
@@ -15374,7 +15374,7 @@
                                     "player": "ChosenOpponent"
                                 },
                                 "tapped": true,
-                                "templateSource": "KEYWORD"
+                                "templateSource": "NOT_PRINTED"
                             },
                             {
                                 "type": "DrawCards",
@@ -17453,7 +17453,7 @@
                                 "player": "ChosenOpponent"
                             },
                             "tapped": true,
-                            "templateSource": "KEYWORD"
+                            "templateSource": "NOT_PRINTED"
                         },
                         "GiftGiven"
                     ]

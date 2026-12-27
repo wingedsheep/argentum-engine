@@ -5601,8 +5601,17 @@
     "script": {
         "staticAbilities": [
             {
-                "type": "GrantProtection",
-                "color": "WHITE",
+                "type": "GrantProtectionFromToGroup",
+                "scope": {
+                    "type": "ProtectionScope.Colors",
+                    "colors": [
+                        "WHITE",
+                        "BLUE",
+                        "BLACK",
+                        "RED",
+                        "GREEN"
+                    ]
+                },
                 "filter": {
                     "baseFilter": {
                         "cardPredicates": [
@@ -5612,68 +5621,7 @@
                             "HasGreatestManaValueAmongAllCreatures"
                         ]
                     }
-                },
-                "fixedColor": true
-            },
-            {
-                "type": "GrantProtection",
-                "color": "BLUE",
-                "filter": {
-                    "baseFilter": {
-                        "cardPredicates": [
-                            "IsCreature"
-                        ],
-                        "statePredicates": [
-                            "HasGreatestManaValueAmongAllCreatures"
-                        ]
-                    }
-                },
-                "fixedColor": true
-            },
-            {
-                "type": "GrantProtection",
-                "color": "BLACK",
-                "filter": {
-                    "baseFilter": {
-                        "cardPredicates": [
-                            "IsCreature"
-                        ],
-                        "statePredicates": [
-                            "HasGreatestManaValueAmongAllCreatures"
-                        ]
-                    }
-                },
-                "fixedColor": true
-            },
-            {
-                "type": "GrantProtection",
-                "color": "RED",
-                "filter": {
-                    "baseFilter": {
-                        "cardPredicates": [
-                            "IsCreature"
-                        ],
-                        "statePredicates": [
-                            "HasGreatestManaValueAmongAllCreatures"
-                        ]
-                    }
-                },
-                "fixedColor": true
-            },
-            {
-                "type": "GrantProtection",
-                "color": "GREEN",
-                "filter": {
-                    "baseFilter": {
-                        "cardPredicates": [
-                            "IsCreature"
-                        ],
-                        "statePredicates": [
-                            "HasGreatestManaValueAmongAllCreatures"
-                        ]
-                    }
-                },
-                "fixedColor": true
+                }
             }
         ]
     },

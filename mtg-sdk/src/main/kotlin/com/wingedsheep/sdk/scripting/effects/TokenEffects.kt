@@ -15,6 +15,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.sdk.scripting.text.replaceColorWords
+import com.wingedsheep.sdk.scripting.text.replaceWords
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -24,12 +25,12 @@ import kotlinx.serialization.Serializable
 // =============================================================================
 
 /**
- * Where a token's characteristics are written. [KEYWORD] ones are fixed outside the card's editable rules
- * text: by a keyword's rules, or by the card a token is named for ("create a Tarmogoyf token"), which stand on
- * the creating card at most as reminder text.
+ * Where a token's characteristics are written. [NOT_PRINTED] ones stand on the creating card at most as reminder
+ * text, so a text change leaves them (CR 612.2): a keyword's rules fix them, or the card a token is named for
+ * ("create a Tarmogoyf token").
  */
 @Serializable
-enum class TokenTemplateSource { RULES_TEXT, KEYWORD }
+enum class TokenTemplateSource { RULES_TEXT, NOT_PRINTED }
 
 /**
  * Create mixed token groups as one token-creation event, under one controller.
@@ -322,16 +323,17 @@ data class CreateTokenEffect(
         val newStatics = staticAbilities.applyTextReplacement(replacer)
         val newTriggered = triggeredAbilities.applyTextReplacement(replacer)
         val newActivated = activatedAbilities.applyTextReplacement(replacer)
+        val newKeywords = keywords.replaceWords(replacer)
         val newNumeric = numericKeywords.map { it.applyTextReplacement(replacer) }
         val newDevour = devour?.applyTextReplacement(replacer) as com.wingedsheep.sdk.scripting.EntersWithDevour?
         return if (newCount === count && newCounters == dynamicInitialCounters && newTypes == creatureTypes &&
             newColors == colors && newPower === dynamicPower && newToughness === dynamicToughness &&
             newStats === characteristicStats && newStatics === staticAbilities && newTriggered === triggeredAbilities &&
-            newActivated === activatedAbilities && newNumeric == numericKeywords && newDevour === devour) this
+            newActivated === activatedAbilities && newKeywords === keywords && newNumeric == numericKeywords && newDevour === devour) this
         else copy(count = newCount, dynamicInitialCounters = newCounters, creatureTypes = newTypes, colors = newColors,
             dynamicPower = newPower, dynamicToughness = newToughness, characteristicStats = newStats,
             staticAbilities = newStatics, triggeredAbilities = newTriggered, activatedAbilities = newActivated,
-            numericKeywords = newNumeric, devour = newDevour)
+            keywords = newKeywords, numericKeywords = newNumeric, devour = newDevour)
     }
 }
 
@@ -956,7 +958,7 @@ data class CreateTokenCopyOfTargetEffect(
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
-        if (templateSource == TokenTemplateSource.KEYWORD) return this
+        if (templateSource == TokenTemplateSource.NOT_PRINTED) return this
         val newExceptions = exceptions.applyTextReplacement(replacer)
         val added = addedColors.replaceColorWords(replacer)
         val overrides = overrideColors?.replaceColorWords(replacer)
@@ -966,18 +968,19 @@ data class CreateTokenCopyOfTargetEffect(
         val newAddedSubtypes = addedSubtypes.mapTo(linkedSetOf(), replacer::replaceSubtype)
         val newTriggeredAbilities = triggeredAbilities.applyTextReplacement(replacer)
         val newActivatedAbilities = activatedAbilities.applyTextReplacement(replacer)
+        val newKeywords = addedKeywords.replaceWords(replacer)
         val newBasePower = basePower?.applyTextReplacement(replacer)
         val newBaseToughness = baseToughness?.applyTextReplacement(replacer)
         val newInitialCounters = initialCounters.mapValues { (_, amount) -> amount.applyTextReplacement(replacer) }
         return if (newCount === count && newStatics === addedStaticAbilities && newExceptions === exceptions &&
             added == addedColors && overrides == overrideColors && newOverrideSubtypes == overrideSubtypes &&
             newAddedSubtypes == addedSubtypes && newTriggeredAbilities === triggeredAbilities &&
-            newActivatedAbilities === activatedAbilities && newBasePower === basePower &&
+            newActivatedAbilities === activatedAbilities && newKeywords === addedKeywords && newBasePower === basePower &&
             newBaseToughness === baseToughness && newInitialCounters == initialCounters) this
         else copy(exceptions = newExceptions, addedColors = added, overrideColors = overrides, count = newCount,
             addedStaticAbilities = newStatics, overrideSubtypes = newOverrideSubtypes,
             addedSubtypes = newAddedSubtypes, triggeredAbilities = newTriggeredAbilities,
-            activatedAbilities = newActivatedAbilities, basePower = newBasePower, baseToughness = newBaseToughness,
+            activatedAbilities = newActivatedAbilities, addedKeywords = newKeywords, basePower = newBasePower, baseToughness = newBaseToughness,
             initialCounters = newInitialCounters)
     }
 

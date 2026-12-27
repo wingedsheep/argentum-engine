@@ -3031,6 +3031,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 - `GrantFlashback(target, cost?, duration)` — grant **Flashback** (CR 702.34) to a target instant/sorcery card in a graveyard. The runtime sibling of printed `KeywordAbility.Flashback`, modelled exactly like `GrantHarmonize`. `cost` defaults to `null` = "equal to the card's mana cost" (Archmage's Newt); pass a `ManaCost` for a fixed flashback cost (e.g. `{0}` on a saddled-Mount branch). Records a runtime `GrantedKeywordAbility` keyed to the card entity; the cast-from-graveyard enumerator, and the cast handler / `CastZoneResolver` read printed-**or**-granted flashback through the shared `FlashbackGrants.effectiveFlashback` resolver, and the stack records whether the flashback cost was paid. The grant survives the graveyard → stack move and expires in the cleanup step (EndOfTurn). Pair with `Effects.If(Conditions.SourceIsSaddled, GrantFlashback(t, {0}), otherwise = GrantFlashback(t))` for the saddled-or-not cost swap.
 - `GrantEscape(target, cost?, additionalCost?, duration)` — grant **Escape** (CR 702.138) to a target card in a graveyard. The single-card runtime sibling of printed `KeywordAbility.Escape` and of the whole-graveyard static `GraveyardCardsHaveEscape`. `cost` defaults to `null` = "equal to its mana cost" (a card with no mana cost has an unpayable escape cost; a printed {0} remains payable); `additionalCost` is the non-mana half, e.g. `Costs.additional.ExileOtherCards(2)` for Desdemona, Freedom's Edge: `Effects.GrantEscape(card, additionalCost = Costs.additional.ExileOtherCards(2))`. Records a runtime `GrantedKeywordAbility` keyed to the card entity; the enumerator, `CastZoneResolver`, cost totaller and additional-cost collector read printed-**or**-granted escape through `EscapeCasts.effectiveEscape` (each distinct escape cost is offered separately). Escape itself does not change the resolution destination, and a permanent cast this way escaped (`Conditions.Escaped`). The grant expires in the cleanup step (EndOfTurn) and is dropped when the card changes zones (CR 400.7), so it cannot escape again from a later graveyard life. The target filter carries any type restriction ("creature card … that's an artifact or that has mana value 3 or less").
 - `GrantEmbalm(target, cost?, duration)` — grant **Embalm** (CR 702.128) to a target creature card in a graveyard. The runtime sibling of the printed `embalm(cost)` builder helper. `cost` defaults to `null` = "equal to the card's mana cost" (Cursecloth Wrappings: "{T}: Target creature card in your graveyard gains embalm until end of turn. The embalm cost is equal to its mana cost."); pass a `ManaCost` for a fixed embalm cost. Unlike `GrantHarmonize`/`GrantFlashback` — which grant *cast* keywords and so have to reach the cast pipeline through a `GrantedKeywordAbility` record — embalm is an ordinary graveyard-**activated** ability, so this records a plain `GrantedActivatedAbility` (the object `embalmAbility(cost)` builds) keyed to the card entity, and `ZoneActivatedAbilityEnumerator` surfaces it on the card in the graveyard. Rejects a noncreature target or a card not in a graveyard. The grant expires in the cleanup step (EndOfTurn).
+- `RemoveAllLandwalk(target, duration)` — "loses all landwalk abilities" (Hammerheim): every variant, whose words no text change reaches.
 - `RemoveKeyword(keyword, target, duration)` — strip a keyword. Target-general, mirroring `GrantKeyword`: **any battlefield permanent, not just creatures**. That matters for the "creatures *and Vehicles*" wording — an uncrewed Vehicle is an artifact and not a creature, so a creature-only guard would silently exempt exactly the permanents such a card names (Spectacular Pileup: "All creatures and Vehicles lose indestructible until end of turn, then destroy all creatures and Vehicles" = `Patterns.Group.removeKeywordFromAll(Keyword.INDESTRUCTIBLE, GroupFilter(GameObjectFilter.CreatureOrVehicle))` then `Effects.DestroyAll(GameObjectFilter.CreatureOrVehicle)`). Removing a keyword the permanent doesn't have is a harmless no-op in projection. Note this is a real characteristic change in layer 6, *not* "destroy, ignoring indestructible" — a permanent that gains indestructible after the removal resolves keeps it.
 - `RemoveAllBandsWithOther(target, duration)` — "loses all 'bands with other' abilities" (CR 702.22b — Shelkin Brownie): a `RemoveKeywordEffect` over `KeywordAbility.BandsWithOther.FAMILY_KEYWORD`, stripping every quality. "Loses banding and all 'bands with other' abilities" (Tolaria) is just `RemoveKeyword(Keyword.BANDING, …)` — losing banding loses them too.
 - `RemoveAllAbilities(target, duration)` — wipe all abilities (including granted keywords). On a face-down permanent it also closes the morph and disguise turn-up special actions (the permanent "wouldn't have a morph cost if it were face up", CR 702.37e / 702.168d), while a manifest or cloak route stays open; effects that turn it face up still work (Dance of the Skywise, Turn to Frog).
@@ -3451,7 +3452,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 ### Color & type
 
 - `AddCardType(type, target, duration)` — add a card type (e.g. become an artifact). Also takes a **supertype** — `AddCardType("LEGENDARY", …)` for "it becomes a legendary Spider Hero" (Origin of Spider-Man) — because the layer projection stores supertypes in the same type set; there is no separate `AddSupertype`.
-- `AddSubtype(subtype, target, duration)` — add a subtype temporarily.
+- `AddSubtype(subtype, target, duration, fixedWord = false)` — add a subtype temporarily. `fixedWord`: see `.withSubtype` under Filters.
 - `chooseOption(OptionType.LAND_TYPE)` includes every land subtype, such as Gate and Urza's.
   Use `OptionType.BASIC_LAND_TYPE` for the restricted choice. Vision Charm uses both, applying
   `withSubtypeFromVariable` to the first choice and `SetLandType` to the second.
@@ -3643,9 +3644,9 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   Text changes rewrite explicit color words in token creation and token copy effects. They leave
   colors supplied by a choice and the colors of previously created tokens alone. Use
   `Color.entries.toSet()` for “all colors”, which contains no individual color words to replace.
-  Keyword implementations set `templateSource = TokenTemplateSource.KEYWORD` for token and copy
-  templates defined by the keyword itself. A token named for a card ("create a Tarmogoyf token") does the
-  same. Color and type words in reminder text stay fixed.
+  Pass `templateSource = TokenTemplateSource.NOT_PRINTED` for a token or copy template the card has at most in
+  reminder text: one a keyword defines, or a token named for a card ("create a Tarmogoyf token"). No text
+  change alters its colors, types and keywords.
   Ordinary card definitions use the default `RULES_TEXT`.
   `triggeredAbilitiesOf: List<CollectionSlot>` creates the token "with all triggered abilities of the exiled
   cards" (The Book of Vile Darkness: `listOf(gather(CardSource.Entity(Self)), gather(CardSource.ExiledAsCost))`).
@@ -8457,7 +8458,14 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   combinator recursion via the `evaluateWith` fold next to `ControllerPredicate`. Note that
   `GameObjectFilter.and` **rejects** two sides carrying *different* controller predicates (it used
   to silently keep only one) — state the intent with a composed predicate instead.
-- `.withSubtype(s)` / `.withKeyword(k)` — type/ability predicate. For a numeric keyword, `withKeyword(k)` asks
+- `.withSubtype(s)` / `.withKeyword(k)` — type/ability predicate. The type, or the land type in a landwalk, is a
+  word of the card, which a text change rewrites. Pass `fixedWord = true` when the card doesn't print it, as in
+  "landwalk of the chosen type" or "all basic land types" spelled one type at a time. `Effects.GrantKeyword`,
+  `AddSubtype`, `SetLandTypesForGroup`, `Conditions.ControlCreatureWithKeyword` and
+  `SacrificedHadSubtype` take the same flag (Giant Slug, Energybending, Illusionary Terrain, Concerted Effort,
+  Excavator). A set holding all five basic land types (`GrantAdditionalTypesToGroup`, `Subtype.ALL_BASIC_LAND_TYPES`)
+  or the whole `Keyword.LANDWALK` family needs no flag: it reads as "every basic land type" or "landwalk".
+  For a numeric keyword, `withKeyword(k)` asks
   whether the object has *any* instance of it: toxic projects only as `TOXIC_<n>` (printed toxic 2 is `TOXIC_2`,
   each "gains toxic 1" adds a `TOXIC_1`), and "a creature with toxic" (Compleat Devotion, Slaughter Singer)
   matches all of them. `.withoutKeyword(k)` is the exact negation.
@@ -8484,7 +8492,8 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
 - `.withColor(c)` / `.withAnyColor(c…)` / `.notColor(c)` — fixed-color predicates (`CardPredicate.HasColor`/`NotColor`).
   The color is a word of the card, which a text change rewrites. Pass `fixedColor = true` when the card
   prints no such word: "shares a color with" or "for each color" spelled one color at a time (Common Cause,
-  Grindstone). `UnprintedColorWordTest` fails for a card definition holding a color word its text doesn't print.
+  Grindstone). `UnprintedWordTest` fails for a card definition holding a color word or basic land type its text
+  doesn't print.
 - `.nonartifact()` — appends `CardPredicate.IsNonartifact` ("nonartifact creature", the Terror template);
   the type-negation analogue of `.notColor(c)` / `.notSubtype(s)`.
 - `.notCreature()` — appends `CardPredicate.Not(CardPredicate.IsCreature)` ("noncreature artifact",
@@ -8504,7 +8513,8 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
 - `GameObjectFilter.LandWithBasicLandType` — a land with one of the five basic land types
   (CR 205.3i): "a land card with a basic land type" (Boseiju, Who Endures). Deliberately *not*
   `GameObjectFilter.BasicLand` — a shockland (`Land — Forest Island`) or Dryad Arbor qualifies, and a
-  basic is only the common case.
+  basic is only the common case. A card that names the types ("a Plains, Island, Swamp, Mountain, or Forest
+  card") uses `Land.withAnySubtype(…)`, whose words a text change rewrites.
 - `.withChosenColor()` — `CardPredicate.HasChosenColor`: matches the color chosen during the current
   effect's resolution (read from `EffectContext.chosenColor`, set by `Effects.ChooseColorThen`). Use with
   `AggregateBattlefield(Player.Each, …)` for "for each permanent of that color" (Coalition Dragon cycle).
@@ -12747,8 +12757,8 @@ staticAbility {
 - `GrantKeyword(keyword)` — grant a keyword.
 - `RemoveKeyword(keyword)` — remove a keyword.
 - `GrantProtection(color, spares = NONE)` — grant protection from a color; `spares` is the "doesn't remove this Aura" clause (see `ProtectionSpares` below).
-  `GrantProtection.fromEachColor(filter, spares)` is "protection from each color" (Pristine Angel): five
-  grants no text change alters, since the card prints no color word.
+  "Protection from each color" is `GrantProtectionFromToGroup(ProtectionScope.Colors(Color.entries.toSet()), filter, spares)`
+  (Pristine Angel): one grant, which no text change alters since the card prints no color word.
 - `Custom(...)` — escape hatch for one-off modifications.
 
 **Composite static abilities**
@@ -12789,7 +12799,7 @@ staticAbility {
   land's land types (every one, basic or not — `Subtype.ALL_LAND_TYPES`, CR 205.3i) with a fixed
   type and strips the abilities the land's rules text generates (Rule 305.7) — abilities other
   effects grant it stay, whatever their timestamps. (Sea's Claim, Spreading Seas)
-- `SetLandTypesForGroup(filter, landTypes)` — the **group** counterpart of `SetEnchantedLandType`
+- `SetLandTypesForGroup(filter, landTypes, fixedWord = false)` — the **group** counterpart of `SetEnchantedLandType`
   (and the "set/replace" counterpart of `GrantAdditionalTypesToGroup`, which *adds* and keeps
   abilities): "[filter] are [types]. (They lose all other land types and abilities and have the new
   type's mana ability.)" Realizes CR 305.7 over a whole group of lands as two continuous effects —
@@ -12997,11 +13007,11 @@ staticAbility {
   among the permanents the source's controller controls, recomputed at projection (Layer 6, after
   Layer 5 colors) so it tracks the board in real time. Colorless permanents add no color. (Pledge of
   Loyalty, `spares = SELF`)
-- **`spares: ProtectionSpares`** — the "This effect doesn't remove …" clause, on `GrantProtection`,
+- **`spares: ProtectionSpares`** — the "This effect doesn't remove …" clause, on `GrantProtection`, `GrantProtectionFromToGroup`,
   `GrantProtectionFromChosenColorToGroup` and `GrantProtectionFromControlledColors`. `NONE` (default):
   ordinary protection, every attachment with the quality falls off (CR 704.5m/n). `SELF` — "This effect
   doesn't remove this Aura" (White Ward, Flickering Ward, Pledge of Loyalty). `AURAS` — "This effect
-  doesn't remove Auras" (Spectra Ward: `GrantProtection.fromEachColor(spares = AURAS)`). Only the
+  doesn't remove Auras" (Spectra Ward, on its `GrantProtectionFromToGroup`). Only the
   removal leg is spared, and only for attachments already on the host: targeting, blocking and damage
   are still protected against, and an Aura can't newly attach. The sparing is **per effect**: the same
   protection from any source that doesn't spare the attachment (printed, a later grant, or another
@@ -13074,7 +13084,7 @@ staticAbility {
   colors (CR 105.2b): Niv-Mizzet, Guildpact, printed on itself
   (`GrantHexproofFromToGroup(ProtectionScope.Multicolored, GroupFilter.source())`). "Hexproof from each of
   its colors" varies per creature and is `GrantHexproofFromOwnColorsToGroup`.
-- `GrantProtectionFromToGroup(scope, filter = attachedCreature())` — "[filter] have protection from [scope]"
+- `GrantProtectionFromToGroup(scope, filter = attachedCreature(), spares = NONE)` — "[filter] have protection from [scope]"
   (CR 702.16): the protection twin of `GrantHexproofFromToGroup`. Adds the same projected `PROTECTION_FROM_*`
   keyword a printed `KeywordAbility.Protection(scope)` uses (`ProtectionKeywords.keywordsFor`), so every
   protection leg — targeting, damage, enchanting/equipping, blocking — honours it with no extra wiring.
@@ -20313,7 +20323,7 @@ default to "you" so card authors don't need to pass it explicitly.
   than `ControlledCreatureDiedThisTurn`. Backed by `PermanentLeftBattlefieldThisTurnComponent`,
   incremented by `ZoneTransitionService` whenever a permanent leaves the battlefield, credited to
   its last-known controller. Used by Shortcut to Mushrooms (LTR). Dual-mode.
-- `SacrificedHadSubtype(subtype)` — intervening-if "if an X was sacrificed this way". Reads
+- `SacrificedHadSubtype(subtype, fixedWord = false)` — intervening-if "if an X was sacrificed this way". Reads
   `EffectContext.sacrificedPermanents` snapshots captured at cost/effect-time (cost-payment or
   edict-sacrifice both populate the same list). Used by Thallid Omnivore (DOM).
 - `ExiledAsCostHadSubtype(subtype)` — intervening-if "if the exiled creature was a X"; the exile

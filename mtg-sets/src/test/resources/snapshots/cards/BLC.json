@@ -2892,7 +2892,7 @@
                                 "type": "PlayerRef",
                                 "player": "ChosenOpponent"
                             },
-                            "templateSource": "KEYWORD"
+                            "templateSource": "NOT_PRINTED"
                         },
                         "GiftGiven"
                     ]

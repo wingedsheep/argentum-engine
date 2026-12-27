@@ -588,7 +588,7 @@
                                     "Human",
                                     "Soldier"
                                 ],
-                                "templateSource": "KEYWORD"
+                                "templateSource": "NOT_PRINTED"
                             },
                             "filter": "nonland"
                         }
@@ -653,7 +653,7 @@
                                     "Human",
                                     "Soldier"
                                 ],
-                                "templateSource": "KEYWORD"
+                                "templateSource": "NOT_PRINTED"
                             },
                             "filter": "nonland"
                         }
@@ -2360,7 +2360,7 @@
                                     "Human",
                                     "Soldier"
                                 ],
-                                "templateSource": "KEYWORD"
+                                "templateSource": "NOT_PRINTED"
                             },
                             "filter": "nonland"
                         }
@@ -4589,7 +4589,7 @@
                                     "Human",
                                     "Soldier"
                                 ],
-                                "templateSource": "KEYWORD"
+                                "templateSource": "NOT_PRINTED"
                             },
                             "filter": "nonland"
                         }
@@ -6405,7 +6405,7 @@
                                     "Human",
                                     "Soldier"
                                 ],
-                                "templateSource": "KEYWORD"
+                                "templateSource": "NOT_PRINTED"
                             },
                             "filter": "nonland"
                         }
@@ -7306,7 +7306,7 @@
                                     "Human",
                                     "Soldier"
                                 ],
-                                "templateSource": "KEYWORD"
+                                "templateSource": "NOT_PRINTED"
                             },
                             "filter": "nonland"
                         }
@@ -7844,7 +7844,7 @@
                                     "Human",
                                     "Soldier"
                                 ],
-                                "templateSource": "KEYWORD"
+                                "templateSource": "NOT_PRINTED"
                             },
                             "filter": "nonland"
                         }
@@ -9379,7 +9379,7 @@
                                     "Human",
                                     "Soldier"
                                 ],
-                                "templateSource": "KEYWORD"
+                                "templateSource": "NOT_PRINTED"
                             },
                             "filter": "nonland"
                         }
@@ -11095,7 +11095,7 @@
                                         "Human",
                                         "Soldier"
                                     ],
-                                    "templateSource": "KEYWORD"
+                                    "templateSource": "NOT_PRINTED"
                                 },
                                 "filter": "nonland"
                             }
@@ -12632,7 +12632,7 @@
                                     "Human",
                                     "Soldier"
                                 ],
-                                "templateSource": "KEYWORD"
+                                "templateSource": "NOT_PRINTED"
                             },
                             "filter": "nonland"
                         }
@@ -12832,7 +12832,7 @@
                                     "Human",
                                     "Soldier"
                                 ],
-                                "templateSource": "KEYWORD"
+                                "templateSource": "NOT_PRINTED"
                             },
                             "filter": "nonland"
                         }

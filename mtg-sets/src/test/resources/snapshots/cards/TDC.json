@@ -1734,7 +1734,7 @@
                         "tapped": true,
                         "attacking": true,
                         "sacrificeAtStep": "END",
-                        "templateSource": "KEYWORD"
+                        "templateSource": "NOT_PRINTED"
                     },
                     "descriptionOverride": "Mobilize X, where X is this creature's power (Whenever this creature attacks, create X tapped and attacking 1/1 red Warrior creature tokens. Sacrifice them at the beginning of the next end step.)"
                 }
@@ -4727,7 +4727,7 @@
                     "tapped": true,
                     "attacking": true,
                     "sacrificeAtStep": "END",
-                    "templateSource": "KEYWORD"
+                    "templateSource": "NOT_PRINTED"
                 },
                 "descriptionOverride": "Whenever this creature attacks, create a tapped and attacking 1/1 red Warrior creature token. Sacrifice it at the beginning of the next end step."
             },

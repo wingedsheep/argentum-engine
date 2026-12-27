@@ -89,7 +89,7 @@
                                 "Germ"
                             ],
                             "imageUri": "https://cards.scryfall.io/normal/front/5/e/5ec719dc-6b07-4b1d-a79c-84ebced33422.jpg?1783911115",
-                            "templateSource": "KEYWORD"
+                            "templateSource": "NOT_PRINTED"
                         },
                         {
                             "type": "AttachEquipment",

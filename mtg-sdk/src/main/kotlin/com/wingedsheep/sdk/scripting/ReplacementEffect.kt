@@ -17,6 +17,7 @@ import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.sdk.scripting.text.replaceColorWords
+import com.wingedsheep.sdk.scripting.text.replaceWords
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -1321,8 +1322,9 @@ data class EntersWithKeywords(
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
         val newCondition = condition?.applyTextReplacement(replacer)
-        return if (newAppliesTo !== appliesTo || newCondition !== condition)
-            copy(appliesTo = newAppliesTo, condition = newCondition)
+        val newKeywords = keywords.replaceWords(replacer)
+        return if (newAppliesTo !== appliesTo || newCondition !== condition || newKeywords != keywords)
+            copy(keywords = newKeywords, appliesTo = newAppliesTo, condition = newCondition)
         else this
     }
 }
@@ -3002,17 +3004,19 @@ data class EntersAsCopy(
         val newWhenCopied = whenCopied?.applyTextReplacement(replacer)
         val newConditional = conditionalExceptions.applyTextReplacement(replacer)
         val newAdditionalSubtypes = additionalSubtypes.map(replacer::replaceCreatureType)
+        val newAdditionalKeywords = additionalKeywords.replaceWords(replacer)
         val newAdditionalColors = additionalColors.replaceColorWords(replacer)
         val newEntersWithCounters = entersWithCounters.applyTextReplacement(replacer)
         val newAdditionalExileCounters = additionalExileCounters?.applyTextReplacement(replacer)
         return if (newAppliesTo !== appliesTo || newExceptions !== exceptions || newCondition !== condition ||
             newConditional !== conditionalExceptions || newCopyFilter !== copyFilter ||
             newWhenCopied !== whenCopied || newAdditionalSubtypes != additionalSubtypes ||
-            newAdditionalColors != additionalColors || newEntersWithCounters !== entersWithCounters ||
+            newAdditionalKeywords != additionalKeywords || newAdditionalColors != additionalColors || newEntersWithCounters !== entersWithCounters ||
             newAdditionalExileCounters !== additionalExileCounters)
             copy(appliesTo = newAppliesTo, exceptions = newExceptions, condition = newCondition,
                 conditionalExceptions = newConditional, copyFilter = newCopyFilter, whenCopied = newWhenCopied,
-                additionalSubtypes = newAdditionalSubtypes, additionalColors = newAdditionalColors,
+                additionalSubtypes = newAdditionalSubtypes, additionalKeywords = newAdditionalKeywords,
+                additionalColors = newAdditionalColors,
                 entersWithCounters = newEntersWithCounters,
                 additionalExileCounters = newAdditionalExileCounters) else this
     }
@@ -3354,7 +3358,9 @@ data class EntryCharacteristics(
 ) : TextReplaceable<EntryCharacteristics> {
     override fun applyTextReplacement(replacer: TextReplacer): EntryCharacteristics {
         val newSubtypes = subtypes.map(replacer::replaceCreatureType)
-        return if (newSubtypes != subtypes) copy(subtypes = newSubtypes) else this
+        val newKeywords = keywords.replaceWords(replacer)
+        return if (newSubtypes != subtypes || newKeywords !== keywords)
+            copy(subtypes = newSubtypes, keywords = newKeywords) else this
     }
 }
 

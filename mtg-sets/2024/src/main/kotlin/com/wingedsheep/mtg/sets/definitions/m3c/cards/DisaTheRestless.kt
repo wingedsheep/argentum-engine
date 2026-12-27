@@ -44,7 +44,8 @@ val DisaTheRestless = card("Disa the Restless") {
                 CharacteristicValue.dynamic(DynamicAmounts.zone(Player.Each, Zone.GRAVEYARD).distinctTypes()),
                 CharacteristicValue.dynamic(DynamicAmounts.zone(Player.Each, Zone.GRAVEYARD).distinctTypes(), 1),
             ),
-        ).copy(templateSource = TokenTemplateSource.KEYWORD)
+            templateSource = TokenTemplateSource.NOT_PRINTED,
+        )
     }
 
     metadata {

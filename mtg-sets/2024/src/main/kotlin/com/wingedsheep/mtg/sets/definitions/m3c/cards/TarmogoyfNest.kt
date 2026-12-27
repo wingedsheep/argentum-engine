@@ -44,7 +44,8 @@ val TarmogoyfNest = card("Tarmogoyf Nest") {
                         CharacteristicValue.dynamic(DynamicAmounts.zone(Player.Each, Zone.GRAVEYARD).distinctTypes()),
                         CharacteristicValue.dynamic(DynamicAmounts.zone(Player.Each, Zone.GRAVEYARD).distinctTypes(), 1),
                     ),
-                ).copy(templateSource = TokenTemplateSource.KEYWORD),
+                    templateSource = TokenTemplateSource.NOT_PRINTED,
+                ),
             ),
             filter = GroupFilter.attachedCreature()
         )
