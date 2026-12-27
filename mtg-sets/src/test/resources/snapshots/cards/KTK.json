@@ -10131,66 +10131,6 @@
     ]
 }
 
-// Seek the Horizon
-{
-    "name": "Seek the Horizon",
-    "manaCost": "{3}{G}",
-    "typeLine": "Sorcery",
-    "oracleText": "Search your library for up to three basic land cards, reveal them, put them into your hand, then shuffle.",
-    "script": {
-        "spellEffect": {
-            "type": "Composite",
-            "effects": [
-                {
-                    "type": "GatherCards",
-                    "source": {
-                        "type": "FromZone",
-                        "zone": "Library",
-                        "filter": "basicland"
-                    },
-                    "storeAs": "searchable",
-                    "search": true
-                },
-                {
-                    "type": "SelectFromCollection",
-                    "from": "searchable",
-                    "selection": {
-                        "type": "ChooseUpTo",
-                        "count": {
-                            "type": "Fixed",
-                            "amount": 3
-                        }
-                    },
-                    "storeSelected": "found",
-                    "prompt": "Search your library for up to three basic land cards to put into your hand",
-                    "selectedLabel": "Put into your hand"
-                },
-                {
-                    "type": "MoveCollection",
-                    "from": "found",
-                    "destination": {
-                        "type": "ToZone",
-                        "zone": "Hand"
-                    },
-                    "revealed": true
-                },
-                "ShuffleLibrary",
-                "EmitLibrarySearchedEvent"
-            ]
-        }
-    },
-    "metadata": {
-        "collectorNumber": "150",
-        "rarity": "UNCOMMON",
-        "artist": "Min Yum",
-        "flavorText": "The Temur call the flickering lights the Path of Whispers, believing that they lead the way to ancestral knowledge.",
-        "imageUri": "https://cards.scryfall.io/normal/front/d/5/d5269292-11be-4647-9074-7ce8115bf36f.jpg?1562794101"
-    },
-    "colorIdentityOverride": [
-        "GREEN"
-    ]
-}
-
 // Seeker of the Way
 {
     "name": "Seeker of the Way",
