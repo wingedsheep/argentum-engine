@@ -389,8 +389,10 @@ across copies. The controller's record applies even when the controller did not 
 
 - `DynamicAmounts.draftCount(ability)` returns the highest recorded pick count, the number of removed
   cards for **Cogwork Grinder**, or 1 for a correct **Spire Phantasm** guess. Missing values read as 0.
-  Pass `removedKeyword = Keyword.FLYING` to check whether any creature removed for **Animus of Predation**
-  has flying. Keywords and types are noted per ability, like names and colors. Use `Conditions.CompareAmounts` with a threshold of 1 to gate a grant.
+  Use `Conditions.CompareAmounts` with a threshold of 1 to gate a grant. The keywords of the creatures
+  removed for **Animus of Predation** are shared by `GainKeywordsOfCards(cards =
+  KeywordCardPool.CREATURE_CARDS_REMOVED_FROM_DRAFT, families = setOf(KeywordFamily.HEXPROOF), …)`,
+  which gives "hexproof from white" as printed.
 - `inDraftRecord(ability, field)` adds `CardPredicate.InDraftRecord` to an object or target filter.
   Use `DraftField.NAME` for a noted name, `COLOR` for any overlap with the chosen colors, `SUBTYPE` for
   creature types and `EXILED` for the actual objects set aside in exile for that ability.
@@ -1986,7 +1988,7 @@ supplementary sources, and `state.getBattlefield()` for permanents.
   instances, printed or granted, gets one cast for each different cost (CR 702.152b).
   Restrict reductions to blitz with `ModifySpellCost(castUsing = Keyword.BLITZ, …)`.
 - `firstEachTurn = true` on a spell keyword grant covers only the first spell each turn that matches the
-  grant's own `spellFilter` and `fromZone` (Anhelo, the Painter; Ashad, the Lone Cyberman). Declining an optional cost still uses that first spell.
+  grant's own `spellFilter` and `fromZone` / `fromZoneOtherThan` (Anhelo, the Painter; Ashad, the Lone Cyberman). Declining an optional cost still uses that first spell.
 - A replicate grant with `keywordParameter = 3` costs {3} per copy and applies to permanent spells too.
 - `GrantKeywordToOwnSpells(Keyword.REPLICATE, GameObjectFilter.InstantOrSorcery)` grants replicate at each
   spell's own mana cost, including the announced X. A printed {0} can be paid while an absent mana
@@ -2564,22 +2566,23 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   sequence via `TurnManager.performEndTheTurn` once the current resolution finishes (so it can exile the *rest* of
   the stack and drop the pending triggers). Compose after a board wipe with
   `Effects.DestroyAll(...) then Effects.EndTheTurn`.
-- `RestartGame(exempt?, afterRestart?)` — restart the game (CR 727; `RestartGameEffect`): the game ends with no
+- `RestartGame(exempt?, afterRestart?)` — restart the game (CR 728; `RestartGameEffect`): the game ends with no
   winner, loser or draw and every player still in it begins a new one by the CR 103 procedure — every card they own
   that is in the game (any zone, including the stack) becomes a card of its owner's deck as printed (ownership never
-  changes, CR 727.2); tokens, copies of cards and emblems are gone; starting life, shuffled libraries, seven-card
+  changes, CR 728.2); tokens, copies of cards and emblems are gone; starting life, shuffled libraries, seven-card
   hands, mulligans and opening-hand actions (Leylines) follow (a game set up with `skipMulligans` skips them again);
-  the sideboard stays outside the game; a commander goes back to the command zone with no commander tax. The effect's **controller is the starting player** (CR 727.1a). `exempt` is a pipeline
-  collection whose cards are **left in exile** instead (CR 727.5). `afterRestart` is the rest of the ability's text:
-  it runs once the pre-game procedure is over, just before the new game's first untap step (CR 727.4), with the
+  the sideboard stays outside the game; a commander goes back to the command zone with no commander tax. The effect's **controller is the starting player** (CR 728.1a). `exempt` is a pipeline
+  collection whose cards are **left in exile** instead (CR 728.5). `afterRestart` is the rest of the ability's text:
+  it runs once the pre-game procedure is over, just before the new game's first untap step (CR 728.4), with the
   controller as its controller and `exempt` readable under the same slot; the first untap step is then performed,
   so permanents it put onto the battlefield untap and aren't summoning sick, and their triggers go on the stack in
-  the first upkeep. A player whose deck can't supply seven cards loses at that first upkeep (CR 727.3). Like
+  the first upkeep. A player whose deck can't supply seven cards loses at that first upkeep (CR 728.3). Like
   `EndTheTurn`, the executor only records a request (`GameState.pendingRestart`) that the settle boundary carries
   out through `GameRestarter` once the resolution finishes — so it must be the ability's **last** instruction;
   anything after it belongs in `afterRestart`. Every card gets a fresh entity id, minted in a shuffled order, so
   ids public in the old game don't name cards in new hands. The server re-sends each seat its mulligan decision on
-  the `GameRestartedEvent`. **Karn Liberated** −14:
+  the `GameRestartedEvent`. A player with conspiracies first chooses new names (hidden and double agenda) and numbers
+  for them (CR 728.1, 702.106a), privately and before the new game is built. **Karn Liberated** −14:
   `Pipeline { val exiled = gather(CardSource.FromLinkedExile()); val kept = filter(exiled, Permanent.notSubtype(AURA)); run(Effects.RestartGame(kept, afterRestart = Pipeline { move(kept, ToZone(BATTLEFIELD, Player.You)) })) }`.
 - `PlaySubgame { nonWinners -> afterSubgame }` — players play a Magic subgame using their libraries as their decks
   (CR 729; `PlaySubgameEffect`). Every player still in the game takes part; each one's main-game library becomes
@@ -2595,7 +2598,7 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   only then does the spell finish resolving and go to the graveyard (it waits on the stack throughout). Like
   `RestartGame`, the executor only records a request (`GameState.pendingSubgame`) that the settle boundary carries
   out through `Subgames`, so it must be the **last** instruction. A subgame can be created within a subgame (CR
-  729.6), and restarting a subgame leaves its main game alone (CR 727.6). `Concede(player, includingMainGames)`
+  729.6), and restarting a subgame leaves its main game alone (CR 728.6). `Concede(player, includingMainGames)`
   concedes just the subgame or the whole table. **Shahrazad**:
   `Effects.PlaySubgame { nonWinners -> Effects.ForEachPlayer(nonWinners.asPlayers, Effects.LoseHalfLife(roundUp = true)) }`.
 - `ForceExileMultiZone(count, target)` — exile from hand/battlefield/graveyard combined (Lich's Mastery shape).
@@ -8935,7 +8938,9 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
 - `.namedInGraveyard(name, alsoCounts)` counts a companion card as the named card while
   its printed graveyard ability is active. Use it in a graveyard gather for the specific
   spell (Flame Burst with Pardic Firecat). Other name checks remain unchanged.
-- `.named(name)` — `CardPredicate.NameEquals`: matches a fixed card name.
+- `.named(name)` — `CardPredicate.NameEquals`: matches a fixed card name. An object with "all names of nonlegendary
+  creature cards" (Spy Kit) matches every such name, in a static ability too: the engine marks those names
+  (`nonlegendaryCreatureName`) when it reads the ability, so cards never set that field.
 - `.notNamed(name)` — `CardPredicate.Not(NameEquals)`: matches cards whose name is **not** `name`. Use for
   "… that don't have the same name as this creature" wording (Marvin, Murderous Mimic — creatures you control
   not named "Marvin, Murderous Mimic").
@@ -13349,6 +13354,8 @@ staticAbility {
   without delving, or re-entered the battlefield since (CR 400.7) has an empty pool.
   `OPPOSING_CREATURES_WITH_DIFFERENT_NAME` is the creatures opponents control not named like the source, read by
   the keywords they have rather than the printed ones (**Escaped Shapeshifter**).
+  `CREATURE_CARDS_REMOVED_FROM_DRAFT` is the creature cards the source's controller removed from the draft for it
+  (CR 905.2c), as their `DraftNotes` recorded them — hexproof-from qualities included (**Animus of Predation**).
   `families` (`KeywordFamily.LANDWALK` / `PROTECTION` / `COLOR_PROTECTION` (only "from [a color]") / `HEXPROOF`) are printed words naming every
   keyword of a family: each landwalk found (`*WALK`), each printed protection *with its quality*
   (`PROTECTION_FROM_<X>`), plain hexproof plus each hexproof-from quality (`HEXPROOF_FROM_<X>`) — per
@@ -16523,10 +16530,13 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   battlefield by an effect.
 - `GrantKeywordToOwnSpells(firstEachTurn = true, fromZone = Zone.EXILE, …)` checks
   this turn's cast history, including spells cast before the granting permanent entered.
-- `GrantKeywordToOwnSpells(keyword, spellFilter = Creature, keywordParameter = null, fromZone = null)` — while this
+- `GrantKeywordToOwnSpells(keyword, spellFilter = Creature, keywordParameter = null, fromZone = null, fromZoneOtherThan = null)` — while this
   permanent is on the battlefield, spells its controller casts matching `spellFilter` effectively have `keyword`
   ("you cast" semantics). `fromZone` narrows it to spells cast **from** that zone — "Spells you cast from exile have
   convoke" (**Hoarding Broodlord**: `GrantKeywordToOwnSpells(CONVOKE, GameObjectFilter.Any, fromZone = Zone.EXILE)`).
+  `fromZoneOtherThan` is its opposite — "the first spell you cast from anywhere other than your hand each turn has
+  demonstrate" (**The Twelfth Doctor**: `GrantKeywordToOwnSpells(DEMONSTRATE, GameObjectFilter.Any,
+  firstEachTurn = true, fromZoneOtherThan = Zone.HAND)`). Set at most one of the two.
   The zone is where the spell was cast from (CR 601.2a): the zone the card still sits in while the cast is proposed
   and paid for, and `SpellOnStackComponent.castFromZone` once it is on the stack. A zone-scoped grant needs the spell's
   id, so every `GrantedKeywordResolver` read takes an optional `spellId` and a caller without one sees the grant fail

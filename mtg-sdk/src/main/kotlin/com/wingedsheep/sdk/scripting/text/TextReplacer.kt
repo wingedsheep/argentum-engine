@@ -3,6 +3,7 @@ package com.wingedsheep.sdk.scripting.text
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.ProtectionScope
 
@@ -26,6 +27,9 @@ interface TextReplacer {
 
     /** Replace a color word (e.g., RED → BLUE for "nonred" → "nonblue"). Returns the color unchanged if no rule applies. */
     fun replaceColor(color: Color): Color
+
+    /** Rewrite a printed card name. No text-changing effect does (CR 612.2), so the default keeps it. */
+    fun replaceName(predicate: CardPredicate.NameEquals): CardPredicate.NameEquals = predicate
 }
 
 /**

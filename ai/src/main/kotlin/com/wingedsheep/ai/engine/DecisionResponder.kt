@@ -39,6 +39,7 @@ import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
+import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.state.components.player.LandDropsComponent
 import com.wingedsheep.engine.state.components.player.PlayerLostComponent
 import com.wingedsheep.engine.state.components.player.SkipDrawStepComponent
@@ -2051,6 +2052,9 @@ class DecisionResponder(
         (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }?.answer
             ?.let { DamageSourceChoice.chooseOption(state, it, playerId) }
             ?.let { return OptionChosenResponse(decision.id, it) }
+        if ((state.peekContinuation() as? Suspension)?.answer is RestartAgendaContinuation) {
+            return OptionChosenResponse(decision.id, restartAgendaChoice(state, decision, playerId))
+        }
         if (topOrBottomWeighsTheDraw && castabilityAwareCardSelection) {
             topOrBottomByDraw(state, decision)?.let { return it }
         }
@@ -2065,6 +2069,25 @@ class DecisionResponder(
             )
         }!!
         return OptionChosenResponse(decision.id, best)
+    }
+
+    /**
+     * A name or a mana value for a conspiracy of a restarted game: the one most of our creatures
+     * share, then most of our other spells. Every card of the deck is somewhere in the game being
+     * restarted, and no simulation can tell the options apart before the new game exists.
+     */
+    private fun restartAgendaChoice(state: GameState, decision: ChooseOptionDecision, playerId: EntityId): Int {
+        val weights = mutableMapOf<String, Int>()
+        for ((_, container) in state.entities) {
+            val card = container.get<CardComponent>() ?: continue
+            if (container.has<TokenComponent>() || container.has<ConspiracyComponent>()) continue
+            val owner = container.get<OwnerComponent>()?.playerId ?: card.ownerId
+            if (owner != playerId || card.typeLine.isLand) continue
+            val weight = if (card.typeLine.isCreature) 10 else 1
+            weights.merge(card.name, weight, Int::plus)
+            weights.merge(card.manaValue.toString(), weight, Int::plus)
+        }
+        return decision.options.indices.maxBy { weights[decision.options[it]] ?: 0 }
     }
 
     /**

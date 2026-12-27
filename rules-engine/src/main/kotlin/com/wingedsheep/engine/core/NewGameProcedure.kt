@@ -32,7 +32,7 @@ import com.wingedsheep.sdk.model.EntityId
 
 /**
  * The steps shared by every game that begins from cards already in play rather than from deck
- * lists: a restarted game (CR 727, [GameRestarter]) and a subgame (CR 729, [Subgames]). The cards
+ * lists: a restarted game (CR 728, [GameRestarter]) and a subgame (CR 729, [Subgames]). The cards
  * become their printed selves under fresh ids, the players start over, and opening hands are dealt
  * by the CR 103 procedure.
  */
@@ -222,7 +222,7 @@ internal class NewGameProcedure(private val cardRegistry: CardRegistry) {
     /**
      * Shuffle each of [players]' libraries and draw their opening hands. A player whose deck can't
      * supply seven cards loses when state-based actions are first checked, in the first upkeep,
-     * whatever mulligans they take (CR 727.3, 729.3).
+     * whatever mulligans they take (CR 728.3, 729.3).
      */
     fun dealOpeningHands(state: GameState, players: List<EntityId>): Pair<GameState, List<GameEvent>> {
         var current = state

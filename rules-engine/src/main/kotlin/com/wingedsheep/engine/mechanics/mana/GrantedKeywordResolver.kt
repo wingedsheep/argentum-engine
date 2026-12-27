@@ -258,6 +258,11 @@ class GrantedKeywordResolver(
         else -> casterId == controllerId
     }
 
+    /** Whether [grant] covers a spell cast from [zone]. A grant that names a zone doesn't cover an unknown one. */
+    private fun coversZone(grant: GrantKeywordToOwnSpells, zone: Zone?): Boolean =
+        (grant.fromZone == null || zone == grant.fromZone) &&
+            (grant.fromZoneOtherThan == null || (zone != null && zone != grant.fromZoneOtherThan))
+
     private inline fun grantApplies(
         grant: GrantKeywordToOwnSpells,
         state: GameState,
@@ -267,7 +272,7 @@ class GrantedKeywordResolver(
         colors: Set<Color>,
         castZone: () -> Zone?,
     ): Boolean {
-        if (grant.fromZone != null && grant.fromZone != castZone()) return false
+        if ((grant.fromZone != null || grant.fromZoneOtherThan != null) && !coversZone(grant, castZone())) return false
         if (!grant.firstEachTurn) return matchesSpellFilter(grant.spellFilter, cardDef, colors)
 
         // Cast-trigger detection runs after the new record is appended. Judge the current
@@ -281,7 +286,7 @@ class GrantedKeywordResolver(
             if (!predicateEvaluator.matchesFilter(current, grant.spellFilter, state = state)) return false
         } else if (!matchesSpellFilter(grant.spellFilter, cardDef, colors)) return false
         return casts.none { cast ->
-            cast !== current && (grant.fromZone == null || cast.castFromZone == grant.fromZone) &&
+            cast !== current && coversZone(grant, cast.castFromZone) &&
                 predicateEvaluator.matchesFilter(cast, grant.spellFilter, state = state)
         }
     }
@@ -343,7 +348,7 @@ class GrantedKeywordResolver(
     companion object {
         /**
          * The zone [spellId] is cast from (CR 601.2a): the recorded origin once it is a spell on
-         * the stack, else the hand / graveyard / exile / library zone it is still sitting in while
+         * the stack, else the hand / graveyard / exile / library / command zone it is still sitting in while
          * the cast is proposed and paid for. Null when unknown — a zone-scoped grant then fails closed.
          */
         fun castZone(state: GameState, spellId: EntityId?): Zone? {
@@ -357,6 +362,6 @@ class GrantedKeywordResolver(
             return null
         }
 
-        private val CASTABLE_FROM = listOf(Zone.HAND, Zone.GRAVEYARD, Zone.EXILE, Zone.LIBRARY)
+        private val CASTABLE_FROM = listOf(Zone.HAND, Zone.GRAVEYARD, Zone.EXILE, Zone.LIBRARY, Zone.COMMAND)
     }
 }

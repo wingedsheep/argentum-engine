@@ -845,7 +845,7 @@ class GameInitializer(
     companion object {
         /**
          * Draw an opening hand of [count] cards for [playerId] — game setup and a restarted game
-         * (CR 727) alike.
+         * (CR 728) alike.
          */
         internal fun drawCards(
             state: GameState,

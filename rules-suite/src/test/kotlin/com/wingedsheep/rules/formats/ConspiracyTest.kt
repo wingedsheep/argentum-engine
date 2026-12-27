@@ -198,9 +198,38 @@ class ConspiracyTest : RulesTest({
             val revealed = conspiracies.single()
             reveal()
             you.does(Effects.RestartGame())
+            chooseOption(bear.name)
             val fresh = conspiracies.single()
             (fresh != revealed) shouldBe true
             fresh.isFaceDown() shouldBe true
+        }
+        startingWith(agenda { fromCommandZone(GrantKeyword(Keyword.HASTE, Group(namedCreatures))) } naming zap,
+            cr = "728.1", behaviour = "names a card anew when the game restarts", knowing = listOf(bear, zap)) {
+            val hand = you.hand.toSet()
+            you.does(Effects.RestartGame())
+            // Nothing of the new game exists before the choice, which only its owner knows about.
+            pending<ChooseOptionDecision>().playerId shouldBe you.id
+            state.pendingQuestionIsPrivate shouldBe true
+            (you.hand.toSet() == hand) shouldBe true
+            chooseOption(bear.name)
+            decision shouldBe null
+            val mine = you.controls(bear)
+            reveal()
+            (mine has Keyword.HASTE) shouldBe true
+        }
+        startingWith(
+            conspiracyCard(Conspiracy(hiddenNames = 2)).let { it to ConspiracyChoice(it.name, listOf(bear.name, zap.name)) },
+            conspiracyCard(Conspiracy(numberChoices = listOf(1, 2, 3))) choosing 1,
+            cr = "702.106f", behaviour = "asks for two different names, and a number for a conspiracy that wants one", knowing = listOf(bear, zap)
+        ) {
+            you.does(Effects.RestartGame())
+            chooseOption(zap.name)
+            (zap.name in pending<ChooseOptionDecision>().options) shouldBe false
+            chooseOption(bear.name)
+            chooseOption("3")
+            decision shouldBe null
+            conspiracies.map { state.getEntity(it.id)?.get<ConspiracyComponent>()?.choice }
+                .map { it?.names to it?.number } shouldBe listOf(listOf(zap.name, bear.name) to null, emptyList<String>() to 3)
         }
     }
 

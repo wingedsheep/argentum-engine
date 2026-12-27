@@ -161,13 +161,14 @@ class EngineServices(
     val legalActionEnumerator: LegalActionEnumerator = LegalActionEnumerator(
         cardRegistry, manaSolver, costCalculator, predicateEvaluator, conditionEvaluator, turnManager
     )
+    val gameRestarter = GameRestarter(cardRegistry) { state, events ->
+        mulliganHandler.beginFirstTurn(state, events, turnManager)
+    }
     val continuationHandler = ContinuationHandler(this)
     val settler = Settler(
         triggerDetector, triggerProcessor, sbaChecker, stateTriggerPoller, turnManager,
         effectExecutor = effectExecutorRegistry::execute,
-        gameRestarter = GameRestarter(cardRegistry) { state, events ->
-            mulliganHandler.beginFirstTurn(state, events, turnManager)
-        },
+        gameRestarter = gameRestarter,
         subgames = Subgames(
             cardRegistry,
             beginFirstTurn = { state, events -> mulliganHandler.beginFirstTurn(state, events, turnManager) },

@@ -13,6 +13,8 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.DraftAbility
 import com.wingedsheep.sdk.model.DraftAbility.*
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.ProtectionScope
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -109,6 +111,22 @@ class ConspiracyDraftTest : FunSpec({
         p.draftNotes.names[PALIANO_VANGUARD] shouldBe null
         p.draftNotes.creatureKeywords[ANIMUS_OF_PREDATION] shouldBe setOf(Keyword.FLYING)
         p.draftNotes.removed[ANIMUS_OF_PREDATION] shouldBe listOf("Bird")
+    }
+
+    test("Animus notes which quality a removed creature has hexproof from") {
+        val knight = card("Knight") {
+            typeLine = "Creature — Knight"
+            power = 2
+            toughness = 2
+            keywordAbility(KeywordAbility.Hexproof(ProtectionScope.Color(Color.WHITE)))
+        }
+        val lobby = draft(listOf(knight), listOf(owl))
+        lobby.draftTable!!.seat(a).active.add(ANIMUS_OF_PREDATION)
+        lobby.pick(a, "Knight")
+        lobby.choose(a, 1)
+        val notes = lobby.players.getValue(a).draftNotes
+        notes.creatureKeywords[ANIMUS_OF_PREDATION].orEmpty().contains(Keyword.HEXPROOF) shouldBe false
+        notes.creatureHexproofFrom[ANIMUS_OF_PREDATION] shouldBe setOf(ProtectionScope.Color(Color.WHITE))
     }
 
     test("Agent takes a pack in order and counts removed cards toward Lurking Automaton") {

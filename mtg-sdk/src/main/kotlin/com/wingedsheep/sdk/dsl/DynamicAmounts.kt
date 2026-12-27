@@ -35,11 +35,8 @@ import com.wingedsheep.sdk.scripting.values.TurnTracker
  * ```
  */
 object DynamicAmounts {
-    /** A number noted while drafting, or the presence of a keyword on a removed creature. */
-    fun draftCount(
-        ability: com.wingedsheep.sdk.model.DraftAbility,
-        removedKeyword: com.wingedsheep.sdk.core.Keyword? = null,
-    ): DynamicAmount = DynamicAmount.DraftCount(ability, removedKeyword)
+    /** A number noted while drafting. */
+    fun draftCount(ability: com.wingedsheep.sdk.model.DraftAbility): DynamicAmount = DynamicAmount.DraftCount(ability)
 
     /** Graveyard order is oldest first; newly arrived cards are above older cards. */
     fun cardsAboveInGraveyard(entity: EffectTarget.SingleEntity = EffectTarget.Self,
