@@ -493,7 +493,7 @@ Families:
 - `ControllerPredicate.ControlledByDefendingPlayer` — Any defending player during combat, relative to the active player and attack mode.
 - `ControllerPredicate.ControlledByDesignationHolder(designation: PlayerDesignation)` — Unlike ControlledByActivePlayer or ControlledByDefendingPlayer, the title can change mid-step and can have no holder.
 - `ControllerPredicate.ControlledByOpponent` — Controlled by an opponent of the ability's controller
-- `ControllerPredicate.ControlledByReferencedPlayer(target: EffectTarget)` — Controlled by the player referenced by an explicit EffectTarget.
+- `ControllerPredicate.ControlledByReferencedPlayer(target: EffectTarget, opponentOf: Boolean)` — Controlled by the player referenced by an explicit EffectTarget.
 - `ControllerPredicate.ControlledByTargetOpponent` — Controlled by the targeted opponent
 - `ControllerPredicate.ControlledByTargetPlayer` — Controlled by the targeted player
 - `ControllerPredicate.ControlledByTriggeringPlayer` — Controlled by the player associated with the current trigger — the damaged player for a combat/damage trigger, the event's player otherwise (resolved from the effect context's `triggeringPlayerId`,…
@@ -1105,7 +1105,7 @@ Families:
 - `RepeatDynamicTimesEffect(amount: DynamicAmount, body: Effect)` — Repeat a body effect N times, where N is determined by a DynamicAmount.
 - `RepeatWhileEffect(body: Effect, repeatCondition: RepeatCondition, collectCollections: Map<String, String>)` — Repeat a body effect in a do-while loop controlled by a RepeatCondition.
 - `ReplaceNextDrawWithEffect(replacementEffect: Effect, player: EffectTarget, span: DrawReplacementSpan)` — Generic draw-replacement effect for the "Words of" cycle.
-- `ReselectAttackDefenderEffect(target: EffectTarget, assignment: AttackAssignment)` — The effect controller reselects what target is attacking.
+- `ReselectAttackDefenderEffect(target: EffectTarget, assignment: AttackAssignment, defender: EffectTarget?)` — The effect controller reselects what target is attacking.
 - `ReselectTargetRandomlyEffect(spell: EffectTarget, everyTarget: Boolean, excluding: Player?)` — Reselect the target of spell at random.
 - `RestartGameEffect(exempt: String?, afterRestart: Effect?)` — Restart the game (CR 728).
 - `ResumeDelayedSpellEffect` — One upkeep of a spell exiled with delay counters.
@@ -1326,6 +1326,7 @@ Families:
 - `EventPattern.LifePaymentEvent(player: Player)` — When a player would **pay** life — life spent to satisfy a cost (CR 118.8), as opposed to life lost to damage or to a "loses N life" effect.
 - `EventPattern.ManaAbilityResolved` — When a mana ability of this permanent resolves — "Whenever a mana ability of this creature resolves" (the ability Tyvar the Bellicose grants).
 - `EventPattern.ManifestedDreadEvent(player: Player)` — Whenever a player manifests dread (CR 701.60).
+- `EventPattern.Mentored` — A mentor ability resolved with a legal target, even if its counter was prevented.
 - `EventPattern.MillEvent(player: Player, cardFilter: GameObjectFilter?, batch: Boolean)` — A player mills (CR 701.17) — both a replacement pattern and a trigger, like DiscardEvent.
 - `EventPattern.MutateEvent(filter: GameObjectFilter)` — When a mutating creature spell merges with a permanent (CR 702.140d).
 - `EventPattern.NthCardDrawnEvent(nthCard: Int, player: Player)` — Fires on a `CardsDrawnEvent` when the drawing player's per-turn draw count crosses the specified threshold (CR 121.2 — each card drawn is an individual draw, so a single multi-card draw fires at mo…

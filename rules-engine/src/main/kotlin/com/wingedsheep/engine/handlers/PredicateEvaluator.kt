@@ -790,7 +790,7 @@ class PredicateEvaluator(
                 }
                 val referenced = context.resolvePlayerTarget(predicate.target)
                     ?: resolveReferencedPlayerFromState(state, state.projectedState, predicate.target, context)
-                referenced?.let { controllerId == it } ?: false
+                referenced?.let { if (predicate.opponentOf) state.areOpponents(controllerId, it) else controllerId == it } ?: false
             }
             // Ownership never changes (CR 108.3), so a snapshot that captured its owner answers it
             // the way the live path does; one without an owner can't.
@@ -2143,7 +2143,7 @@ class PredicateEvaluator(
                 else -> {
                     val referenced = context.resolvePlayerTarget(predicate.target)
                         ?: resolveReferencedPlayerFromState(state, projected, predicate.target, context)
-                    referenced?.let { playerId == it } ?: false
+                    referenced?.let { if (predicate.opponentOf) state.areOpponents(playerId, it) else playerId == it } ?: false
                 }
             }
         }

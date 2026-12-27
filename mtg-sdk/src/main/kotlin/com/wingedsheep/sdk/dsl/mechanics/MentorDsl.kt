@@ -37,7 +37,7 @@ fun mentorTriggeredAbility(): TriggeredAbility =
             filter = TargetFilter(GameObjectFilter.Creature.attacking().powerLessThanEntity(EffectTarget.Self))
         ),
         descriptionOverride = MENTOR_REMINDER,
-    )
+    ).copy(keyword = Keyword.MENTOR)
 
 /**
  * Add Mentor (CR 702.134, Ravnica Allegiance) — keyword + the triggered ability.

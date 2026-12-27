@@ -174,6 +174,71 @@
     ]
 }
 
+// Assassin Initiate
+{
+    "name": "Assassin Initiate",
+    "manaCost": "{B}",
+    "typeLine": "Creature — Human Assassin",
+    "oracleText": "{1}: This creature gains your choice of flying, deathtouch, or lifelink until end of turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Assassin Initiate:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}"
+                    }
+                },
+                "effect": {
+                    "type": "ChooseAction",
+                    "choices": [
+                        {
+                            "label": "Flying",
+                            "effect": {
+                                "type": "GrantKeyword",
+                                "keyword": "FLYING",
+                                "target": "Self"
+                            }
+                        },
+                        {
+                            "label": "Deathtouch",
+                            "effect": {
+                                "type": "GrantKeyword",
+                                "keyword": "DEATHTOUCH",
+                                "target": "Self"
+                            }
+                        },
+                        {
+                            "label": "Lifelink",
+                            "effect": {
+                                "type": "GrantKeyword",
+                                "keyword": "LIFELINK",
+                                "target": "Self"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "22",
+        "rarity": "UNCOMMON",
+        "artist": "Mandy Jurgens",
+        "flavorText": "\"For a secret brotherhood, you certainly do get a lot of new recruits.\"\n—Leonardo, to Ezio",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/c/3ce4e330-d878-48f3-b9fe-3158d69f2da2.jpg?1783910982"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Basim Ibn Ishaq
 {
     "name": "Basim Ibn Ishaq",
@@ -276,6 +341,146 @@
     ]
 }
 
+// Bayek of Siwa
+{
+    "name": "Bayek of Siwa",
+    "manaCost": "{3}{R}{W}",
+    "typeLine": "Legendary Creature — Human Assassin",
+    "oracleText": "Double strike\nDuring your turn, other historic creatures you control have double strike.\nDisguise {1}{R}{W} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "keywords": [
+        "DOUBLE_STRIKE"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Disguise",
+            "disguiseCost": {
+                "type": "PayAtom",
+                "atom": {
+                    "type": "AtomMana",
+                    "cost": "{1}{R}{W}"
+                }
+            }
+        }
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "DOUBLE_STRIKE",
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature",
+                                {
+                                    "type": "Or",
+                                    "predicates": [
+                                        "IsArtifact",
+                                        "IsLegendary",
+                                        {
+                                            "type": "HasSubtype",
+                                            "subtype": "Saga"
+                                        }
+                                    ]
+                                }
+                            ],
+                            "controllerPredicate": "ControlledByYou"
+                        },
+                        "excludeSelf": true
+                    }
+                },
+                "condition": "IsYourTurn"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "50",
+        "rarity": "RARE",
+        "artist": "JB Casacop",
+        "flavorText": "\"Our will never rests . . .\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/e/5e4510e9-dc3f-4403-ae52-348d2a3eef84.jpg?1783910974",
+        "rulings": [
+            {
+                "date": "2024-07-05",
+                "text": "Any time you have priority, you may turn the face-down creature face up by revealing what its disguise cost is and paying that cost. This is a special action. It doesn’t use the stack and can’t be responded to. Only a face-down permanent can be turned face up this way; a face-down spell cannot."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "Because face-down creatures don’t have a name, they can’t have the same name as any other creature, even another face-down creature."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "Because the permanent is on the battlefield both before and after it’s turned face up, turning a permanent face up doesn’t cause any enters-the-battlefield abilities to trigger."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "The creature spell is a 2/2 creature spell with ward {2} that has no name, mana cost, or creature types. The resulting creature is a 2/2 creature with ward {2} that has no name, mana cost, or creature types. Both the spell and the resulting creature are colorless and have a mana value of 0. Other effects that apply to the spell or creature can still grant it any characteristics it doesn’t have or change the characteristics it does have."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "A permanent that turns face up or face down changes characteristics but is otherwise the same permanent. Spells and abilities that were targeting that permanent and Auras and Equipment that were attached to that permanent aren’t affected unless the new characteristics of the object change the legality of those targets or attachments."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "An ability that triggers “whenever you cast a historic spell” doesn’t trigger if a historic card is put onto the battlefield without being cast."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "Some abilities trigger “whenever you cast a historic spell.” Such an ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "At any time, you can look at a face-down spell or permanent you control. You can’t look at face-down permanents or spells you don’t control unless an effect instructs or allows you to do so."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "A card, spell, or permanent is historic if it has the legendary supertype, the artifact card type, or the Saga subtype. Having two of those qualities doesn’t make an object more historic than another or provide an additional bonus—an object either is historic or it isn’t."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "Lands are never cast, so abilities that trigger “whenever you cast a historic spell” won’t trigger if you play a legendary land. They also won’t trigger if a card on the battlefield transforms into a card with the legendary supertype, the artifact card type, or the Saga subtype."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "The face-down spell has no mana cost and a mana value of 0. When you cast a face-down spell, put it on the stack face down so no other player knows what it is, and pay {3} to cast it. This is an alternative cost."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "A disguise ability lets you cast a card face down by paying {3} and announcing that you are using a disguise ability. Any time you have priority, you can turn a face-down permanent you control face up by paying its disguise cost."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "If a face-down spell leaves the stack and goes to any zone other than the battlefield (if it was countered, for example), you must reveal it. Similarly, if a face-down permanent leaves the battlefield, you must reveal it. You must also reveal all face-down spells and permanents you control if you leave the game or the game ends."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "If a face-down creature loses its abilities, it can’t be turned face up with a disguise ability because it will no longer have a disguise ability (or a disguise cost) once face up."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "You must ensure that your face-down spells and permanents can be easily differentiated from each other. You’re not allowed to mix up the cards that represent them on the battlefield to confuse other players. The order in which they entered the battlefield should remain clear, as well as what ability caused them to be face down. (This includes disguise, cloak, and in games involving older cards, morph and manifest, as well as a few other effects that turn cards face down.) Common methods for doing this include using markers or dice, or simply placing them in order on the battlefield."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "If something tries to turn a face-down instant or sorcery card on the battlefield face up, reveal that card to show all players it’s an instant or sorcery card. The permanent remains on the battlefield face down. Abilities that trigger when a permanent turns face up won’t trigger, because even though you revealed the card, it never turned face up."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "Turning a permanent face up or face down doesn’t change whether that permanent is tapped or untapped."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "WHITE"
+    ]
+}
+
 // Brotherhood Patriarch
 {
     "name": "Brotherhood Patriarch",
@@ -332,6 +537,130 @@
     ]
 }
 
+// Bureau Headmaster
+{
+    "name": "Bureau Headmaster",
+    "manaCost": "{R}{W}",
+    "typeLine": "Creature — Human Assassin",
+    "oracleText": "Equipment spells you cast cost {1} less to cast.\nEquip abilities you activate cost {1} less to activate.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifySpellCost",
+                "target": {
+                    "type": "YouCast",
+                    "filter": "Equipment"
+                },
+                "modification": {
+                    "type": "ReduceGeneric",
+                    "amount": 1
+                }
+            },
+            {
+                "type": "ReduceEquipCost",
+                "amount": 1
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "296",
+        "rarity": "UNCOMMON",
+        "artist": "Thanh Tuấn",
+        "flavorText": "\"Don't let our creed fade.\"\n—Tahira, the First Oath-Taker",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/8/58766566-6e19-4f74-bfce-5a61429ffaa9.jpg?1783910891",
+        "rulings": [
+            {
+                "date": "2024-07-05",
+                "text": "Some Equipment creature cards in other sets have reconfigure, a different ability that attaches them to a creature. Reconfigure is not an equip ability, and reconfigure costs are not reduced by Bureau Headmaster’s last ability. Equip variants or equip abilities with restrictions, like the “equip legendary creature” ability of Brotherhood Regalia, are still equip abilities, and their costs will be reduced by Bureau Headmaster’s last ability."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "Bureau Headmaster’s last ability reduces only the amount of generic mana in equip abilities. For example, it will reduce an equip cost of {1} to {0}, but it will have no effect on an equip cost of {G}."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "WHITE"
+    ]
+}
+
+// Desynchronization
+{
+    "name": "Desynchronization",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Return each nonland permanent that's not historic to its owner's hand. (Artifacts, legendaries, and Sagas are historic.)",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "BattlefieldMatching",
+                        "group": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsNonland",
+                                    "IsPermanent",
+                                    "IsNonartifact",
+                                    "IsNonlegendary",
+                                    {
+                                        "type": "NotSubtype",
+                                        "subtype": "Saga"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "storeAs": "returnAllToHand_gathered"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "returnAllToHand_gathered",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Hand"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "16",
+        "rarity": "RARE",
+        "artist": "Lie Setiawan",
+        "flavorText": "History cannot be changed, and the Animus is not kind to those who try.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/d/3ddd3561-0143-40b7-81bc-640a978b8b15.jpg?1783910985",
+        "rulings": [
+            {
+                "date": "2024-07-05",
+                "text": "Lands are never cast, so abilities that trigger “whenever you cast a historic spell” won’t trigger if you play a legendary land. They also won’t trigger if a card on the battlefield transforms into a card with the legendary supertype, the artifact card type, or the Saga subtype."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "An ability that triggers “whenever you cast a historic spell” doesn’t trigger if a historic card is put onto the battlefield without being cast."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "A card, spell, or permanent is historic if it has the legendary supertype, the artifact card type, or the Saga subtype. Having two of those qualities doesn’t make an object more historic than another or provide an additional bonus—an object either is historic or it isn’t."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "Some abilities trigger “whenever you cast a historic spell.” Such an ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Detained by Legionnaires
 {
     "name": "Detained by Legionnaires",
@@ -367,6 +696,107 @@
         "artist": "Néstor Ossandón Leal",
         "flavorText": "\"Sleep? I never sleep. I just wait. In the shadows. And I will kill you all. Everyone who sniffed the air that day in Siwa.\"\n—Bayek of Siwa",
         "imageUri": "https://cards.scryfall.io/normal/front/f/e/fe06e87f-8915-4fc2-81fd-168a371dc407.jpg?1783910898"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Eivor, Battle-Ready
+{
+    "name": "Eivor, Battle-Ready",
+    "manaCost": "{3}{R}{W}",
+    "typeLine": "Legendary Creature — Human Assassin Warrior",
+    "oracleText": "Vigilance (Attacking doesn't cause this creature to tap.)\nHaste (This creature can attack as soon as it comes under your control.)\nWhenever Eivor attacks, it deals damage equal to the number of Equipment you control to each opponent.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "VIGILANCE",
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Eivor, Battle-Ready:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "permanent Equipment"
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "EachOpponent"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "274",
+        "rarity": "MYTHIC",
+        "artist": "Fajareka Setiawan",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/2/4242961d-87e8-4dd2-bdea-5d765a5cf136.jpg?1783910900"
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "WHITE"
+    ]
+}
+
+// Escarpment Fortress
+{
+    "name": "Escarpment Fortress",
+    "manaCost": "{4}{W}",
+    "typeLine": "Creature — Wall",
+    "oracleText": "Defender (This creature can't attack.)\nReach (This creature can block creatures with flying.)\nOther creatures you control get +1/+0.\nWhenever you attack with two or more creatures, draw a card.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 5
+    },
+    "keywords": [
+        "DEFENDER",
+        "REACH"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Escarpment Fortress:1",
+                "trigger": {
+                    "type": "YouAttackEvent",
+                    "minAttackers": 2
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 1,
+                "toughnessBonus": 0,
+                "filter": {
+                    "baseFilter": "creature ctrl:you",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "278",
+        "rarity": "RARE",
+        "artist": "Vaigintas Pakenis",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/1/c11c9e60-fc14-48fe-bca9-b74f82301835.jpg?1783910897"
     },
     "colorIdentityOverride": [
         "WHITE"
@@ -420,6 +850,60 @@
     "colorIdentityOverride": [
         "BLACK",
         "BLUE"
+    ]
+}
+
+// Haystack
+{
+    "name": "Haystack",
+    "manaCost": "{1}{W}",
+    "typeLine": "Artifact",
+    "oracleText": "{2}, {T}: Target creature you control phases out. (Treat it and anything attached to it as though they don't exist until your next turn.)",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Haystack:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "PhaseOut",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "5",
+        "rarity": "UNCOMMON",
+        "artist": "Xabi Gaztelua",
+        "flavorText": "\"Search the area! He can't have gone far!\"\n—Palazzo guard",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/6/46e791f0-297b-46bf-acd5-f62458009d76.jpg?1783910987"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -520,6 +1004,43 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Hookblade Veteran
+{
+    "name": "Hookblade Veteran",
+    "manaCost": "{U}",
+    "typeLine": "Creature — Human Assassin",
+    "oracleText": "During your turn, this creature has flying. (It can't be blocked except by creatures with flying or reach.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "FLYING",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": "IsYourTurn"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "283",
+        "artist": "Borja Pindado",
+        "flavorText": "\"The standard Ottoman hookblade has two parts, you see—the hook, and the blade.\"\n—Yusuf Tazim",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/5/551d1f1e-8bc0-4196-8998-0aa7db23b388.jpg?1783910896"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -974,6 +1495,52 @@
     ]
 }
 
+// Settlement Blacksmith
+{
+    "name": "Settlement Blacksmith",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Human Artificer",
+    "oracleText": "When this creature enters, if you control an Equipment, draw a card.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Settlement Blacksmith:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "interveningIf": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": "permanent Equipment"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "280",
+        "rarity": "UNCOMMON",
+        "artist": "Daniel Correia",
+        "flavorText": "\"Weapons, armor, shields, or tools—whatever the Raven Clan needs, my forge will provide.\"\n—Gunnar of Ravensthorpe",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/0/301310b3-c031-4fd3-a47e-9645b6177329.jpg?1783910897"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Sigurd, Jarl of Ravensthorpe
 {
     "name": "Sigurd, Jarl of Ravensthorpe",
@@ -1303,6 +1870,67 @@
     "colorIdentityOverride": [
         "RED"
     ]
+}
+
+// Towering Viewpoint
+{
+    "name": "Towering Viewpoint",
+    "manaCost": "{2}",
+    "typeLine": "Artifact Creature — Wall",
+    "oracleText": "Defender, reach\nLeap of Faith — {3}: Target creature gains flying until end of turn.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 4
+    },
+    "keywords": [
+        "DEFENDER",
+        "REACH"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Towering Viewpoint:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{3}"
+                    }
+                },
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "FLYING",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "77",
+        "rarity": "UNCOMMON",
+        "artist": "Lixin Yin",
+        "flavorText": "The leap of faith is a sacred rite of the Assassins—it strengthens their resolve and purges fear from their hearts.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/1/d19115bf-562c-4bef-967d-52ec1e54c82e.jpg?1783910964",
+        "rulings": [
+            {
+                "date": "2024-07-05",
+                "text": " "
+            }
+        ]
+    },
+    "colorIdentityOverride": []
 }
 
 // Tranquilize

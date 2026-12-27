@@ -384,7 +384,9 @@ internal class AffectsFilterResolver(
                         // Answered by the evaluator's shared player leaf; it must never fail open, or
                         // a one-player restriction would bind every controller's creatures.
                         is ControllerPredicate.ControlledByReferencedPlayer -> when (val ref = leaf.target) {
-                            is EffectTarget.SpecificEntity -> entityController == ref.entityId
+                            is EffectTarget.SpecificEntity -> if (leaf.opponentOf)
+                                entityController != null && state.areOpponents(entityController, ref.entityId)
+                            else entityController == ref.entityId
                             else -> if (entityController == null) false else relationalContext?.let { ctx ->
                                 relationalEvaluator.playerMatchesControlLeaf(
                                     state, relationalProjection, entityController, leaf, ctx

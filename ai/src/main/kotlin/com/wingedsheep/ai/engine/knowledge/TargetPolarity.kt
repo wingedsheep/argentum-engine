@@ -948,6 +948,13 @@ object TargetPolarityAnalyzer {
                     continue
                 }
                 for (inner in EffectWalker.payoffLeaves(leaf.body)) {
+                    // The chosen defender receives the attacks. The attacker slot can
+                    // redirect either our own attackers or an opposing army.
+                    if (inner is ReselectAttackDefenderEffect) {
+                        inner.defender?.let { defender ->
+                            slotOf(defender, requirements)?.let { perSlot[it] += TargetPolarity.HARMFUL }
+                        }
+                    }
                     // A group of our team's creatures can lend their power to one bite (Combo
                     // Attack). The victim is still the separate slot named by the damage effect.
                     if (iterated >= 0 && inner is DealDamageEffect && inner.damageSource == EffectTarget.IterationEntity) {
@@ -2324,6 +2331,13 @@ object TargetPolarityAnalyzer {
         // Huddle Up stores the targeted players, then visits that same collection in turn order.
         // The payoff is for each player in the original declaration, regardless of pick order.
         if (players == Player.EachTargetedPlayer) {
+            // The loop rebinds "you" to each selected player. A separate creature
+            // requirement (for example, creatures to tap) is unaffected by the draw.
+            val draw = each.body as? DrawCardsEffect
+            if (draw?.target == EffectTarget.Controller || draw?.target == EffectTarget.PlayerRef(Player.You)) {
+                return requirements.indices.filter { requirements[it] is TargetPlayer || requirements[it] is TargetOpponent }
+                    .map { it to TargetPolarity.BENEFICIAL }
+            }
             val stored = each.body as? StorePlayerEffect
             if (stored?.player == Player.You) {
                 val collection = each.collectCollections[stored.storeAs] ?: return emptyList()

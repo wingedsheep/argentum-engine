@@ -145,6 +145,7 @@ class TriggerMatcher(
             !(trigger is EventPattern.BlockEvent && trigger.attackerFilter != null) &&
             trigger !is EventPattern.BecomesBlockedEvent &&
             trigger !is EventPattern.BlocksOrBecomesBlockedByEvent &&
+            trigger !is EventPattern.Mentored &&
             trigger !is EventPattern.BecomesUnblockedEvent
         ) return false
         val subject = onlySubjectOf(event)
@@ -816,6 +817,11 @@ class TriggerMatcher(
                 matchesCountersPlacedAxes(trigger, event, binding, sourceId, controllerId, state)
             }
             is EventPattern.CountersRemovedEvent -> matchesCountersRemovedEvent(trigger, binding, event, sourceId, controllerId, state)
+            EventPattern.Mentored ->
+                event is com.wingedsheep.engine.core.AbilityResolvedEvent &&
+                    event.mentoredCreatureId != null && state.getEntity(sourceId)
+                        ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
+                        ?.targetId == event.sourceId
             is EventPattern.SagaChapterResolvedEvent -> {
                 if (event !is SagaChapterResolvedEvent) return false
                 // "of a Saga you control" — the resolving Saga's controller must match the

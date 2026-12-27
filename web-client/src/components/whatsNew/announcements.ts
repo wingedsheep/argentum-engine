@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-clu',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'CLU',
+    title: 'Ravnica: Clue Edition is complete',
+    body:
+      'Build around Ravnica’s guilds and their detectives. Send attackers toward a different opponent with Portal Manipulator, or equip a mentor with Aegis of the Legion to shield its students.',
+    tryIf: 'multiplayer politics and surprise moves during combat',
+  },
+  {
     id: 'set-spe',
     date: '2026-12-27',
     kind: 'set',

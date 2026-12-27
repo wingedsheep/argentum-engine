@@ -1,3 +1,131 @@
+// Aegis of the Legion
+{
+    "name": "Aegis of the Legion",
+    "manaCost": "{R}{W}",
+    "typeLine": "Artifact — Equipment",
+    "oracleText": "Equipped creature gets +1/+1 and has mentor. (Whenever it attacks, put a +1/+1 counter on target attacking creature with lesser power.)\nWhenever equipped creature mentors a creature, put a shield counter on that creature. (If that creature would be dealt damage or destroyed, remove a shield counter from it instead.)\nEquip {3}",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Aegis of the Legion:2",
+                "trigger": "Mentored",
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "SHIELD",
+                    "count": 1,
+                    "target": "TriggeringEntity"
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Aegis of the Legion:3",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{3}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "creature you control"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "creature you control"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isEquipAbility": true
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 1,
+                "toughnessBonus": 1
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "MENTOR"
+            },
+            {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Aegis of the Legion:1",
+                    "trigger": "AttackEvent",
+                    "effect": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": {
+                            "type": "ContextTarget",
+                            "index": 0
+                        }
+                    },
+                    "targetRequirement": {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    {
+                                        "type": "PowerLessThanEntity",
+                                        "reference": "Self"
+                                    }
+                                ],
+                                "statePredicates": [
+                                    "IsAttacking"
+                                ]
+                            }
+                        }
+                    },
+                    "descriptionOverride": "Mentor (Whenever this creature attacks, put a +1/+1 counter on target attacking creature with lesser power.)",
+                    "keyword": "MENTOR"
+                }
+            }
+        ]
+    },
+    "equipCost": "{3}",
+    "metadata": {
+        "collectorNumber": "22",
+        "rarity": "RARE",
+        "artist": "Alexandre Honoré",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/6/76cd4e45-30a0-4a24-9612-adeb8fddff23.jpg?1783912578",
+        "rulings": [
+            {
+                "date": "2024-02-02",
+                "text": "If the creature with mentor leaves the battlefield with the mentor ability on the stack, use its power as that creature last existed on the battlefield to determine whether the target creature has lesser power."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "Mentor compares the power of the creature with mentor with that of the target creature at two different times: once as the triggered ability is put onto the stack, and once as the triggered ability resolves. If you wish to raise a creature's power so its mentor ability can target a bigger creature, the last chance you have to do so is during the beginning of combat step."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "Aegis of the Legion's last ability triggers when a mentor ability of the equipped creature resolves. If it became unattached from a creature before a mentor ability of that creature resolves, Aegis of the Legion's last ability won't trigger when that ability resolves. Similarly, if Aegis of the Legion becomes attached to a creature that is the source of a mentor ability on the stack, Aegis of the Legion's last ability will trigger when that mentor ability resolves."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "If the target creature's power is no longer less than the attacking creature's power as the ability resolves, mentor doesn't add a +1/+1 counter. For example, if two 3/3 creatures with mentor attack and both mentor triggers target the same 2/2 creature, the first to resolve puts a +1/+1 counter on it and the second does nothing."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "WHITE"
+    ]
+}
+
 // Afterlife Insurance
 {
     "name": "Afterlife Insurance",
@@ -2867,7 +2995,8 @@
                         }
                     }
                 },
-                "descriptionOverride": "Mentor (Whenever this creature attacks, put a +1/+1 counter on target attacking creature with lesser power.)"
+                "descriptionOverride": "Mentor (Whenever this creature attacks, put a +1/+1 counter on target attacking creature with lesser power.)",
+                "keyword": "MENTOR"
             },
             {
                 "id": "Ordruun Mentor:2",
@@ -2930,6 +3059,117 @@
     },
     "colorIdentityOverride": [
         "RED",
+        "WHITE"
+    ]
+}
+
+// Portal Manipulator
+{
+    "name": "Portal Manipulator",
+    "manaCost": "{2}{W/U}{W/U}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "Flash\nWhen this creature enters during the declare attackers step, choose target player and any number of target attacking creatures their opponents control. Those creatures are now attacking that player.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLASH"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Portal Manipulator:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.TargetsOf",
+                        "group": "t1"
+                    },
+                    "body": {
+                        "type": "ReselectAttackDefender",
+                        "target": "IterationEntity",
+                        "defender": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "id": "t0"
+                },
+                "additionalTargetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "unlimited": true,
+                        "optional": true,
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    "IsAttacking"
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControlledByReferencedPlayer",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    },
+                                    "opponentOf": true
+                                }
+                            }
+                        },
+                        "id": "t1"
+                    }
+                ],
+                "triggerRestriction": {
+                    "type": "IsInStep",
+                    "steps": [
+                        "DECLARE_ATTACKERS"
+                    ],
+                    "yoursOnly": false
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "40",
+        "rarity": "UNCOMMON",
+        "artist": "Miranda Meeks",
+        "flavorText": "\"The next punch you throw hits the back of your own head.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/1/a17c0eb0-86b0-471f-bd54-7b3c36e5833f.jpg?1783912571",
+        "rulings": [
+            {
+                "date": "2024-02-02",
+                "text": "Portal Manipulator's triggered ability doesn't cause \"whenever this creature attacks\" abilities to trigger."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "If an ability targets something controlled by the \"defending player\" of an attacking creature and the defending player for that creature changes before that ability resolves, the ability won't resolve because its target has become illegal."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "Once Portal Manipulator's triggered ability resolves, the target attacking creatures are still considered to have attacked the player, planeswalker, or battle they were initially declared as attacking, but they are now attacking the target player."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "Portal Manipulator's triggered ability ignores all requirements, restrictions, and costs associated with attacking."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "You may cast Portal Manipulator outside of a declare attackers step. If Portal Manipulator enters the battlefield outside of a declare attackers step, its ability simply doesn't trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
         "WHITE"
     ]
 }
@@ -3753,6 +3993,102 @@
     },
     "colorIdentityOverride": [
         "GREEN",
+        "WHITE"
+    ]
+}
+
+// Suppressor Skyguard
+{
+    "name": "Suppressor Skyguard",
+    "manaCost": "{2}{W}{U}",
+    "typeLine": "Creature — Human Knight",
+    "oracleText": "Flying\nWhenever a player attacks you, if that player has another opponent who isn't being attacked, prevent all combat damage that would be dealt to you this combat.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Suppressor Skyguard:1",
+                "trigger": "CreaturesAttackYouEvent",
+                "binding": "ANY",
+                "effect": {
+                    "type": "PreventDamageShield",
+                    "scope": "CombatOnly",
+                    "duration": "EndOfCombat"
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "CountPlayersWith",
+                        "scope": "EachOtherPlayer",
+                        "condition": {
+                            "type": "All",
+                            "conditions": [
+                                {
+                                    "type": "PlayerIs",
+                                    "subject": "You",
+                                    "player": "ActivePlayer",
+                                    "opponentOf": true
+                                },
+                                {
+                                    "type": "Compare",
+                                    "left": {
+                                        "type": "AggregateBattlefield",
+                                        "player": "Each",
+                                        "filter": {
+                                            "cardPredicates": [
+                                                "IsCreature"
+                                            ],
+                                            "statePredicates": [
+                                                {
+                                                    "type": "IsAttackingPlayer",
+                                                    "player": "Controller"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "operator": "EQ",
+                                    "right": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "operator": "GT",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 0
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "46",
+        "rarity": "RARE",
+        "artist": "Valera Lutfullina",
+        "flavorText": "\"Attention, brawlers! You are in violation of Senate statute 2309.76-22. Halt your melee before you incur further charges.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/b/fbdaca43-a5be-43e3-8dd9-3a5f2cd8f0d0.jpg?1783912571",
+        "rulings": [
+            {
+                "date": "2024-02-02",
+                "text": "If the \"intervening if\" clause of Suppressor Skyguard's last ability is no longer met when the ability tries to resolve, it won't resolve and none of its effects will happen. For example, if all of the attacking player's other opponents leave the game before Suppressor Skyguard's last ability resolves, the condition will no longer be true when the ability tries to resolve, the ability won't resolve, and damage won't be prevented."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "Suppressor Skyguard's ability will trigger if any of the attacking player's opponents besides you aren't being attacked. It doesn't matter if that player is also attacking any planeswalkers those opponents control or battles they protect."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
         "WHITE"
     ]
 }

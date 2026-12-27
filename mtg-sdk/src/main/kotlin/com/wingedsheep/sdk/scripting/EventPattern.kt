@@ -2995,6 +2995,13 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         override val description: String = "a mana ability of this permanent resolves"
     }
 
+    /** A mentor ability resolved with a legal target, even if its counter was prevented. */
+    @Serializable
+    @SerialName("Mentored")
+    data object Mentored : EventPattern {
+        override val description: String = "equipped creature mentors a creature"
+    }
+
     /**
      * When a permanent becomes untapped.
      * Binding SELF = "whenever this becomes untapped".

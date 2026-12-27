@@ -474,6 +474,13 @@ class ObjectTriggerSubject internal constructor(
         return spec(EventPattern.ManaAbilityResolved)
     }
 
+    /** The triggering entity is the creature mentored by the current attachment's host. */
+    fun mentors(): TriggerSpec {
+        only("mentors", TriggerBinding.ATTACHED)
+        unfiltered("mentors")
+        return spec(EventPattern.Mentored)
+    }
+
     /**
      * "is turned face up" — this, the attached, or (under an unfiltered [Triggers.a]) any permanent
      * (Aphetto Runecaster). "Whenever a [filter] you control is turned face up", matched on its

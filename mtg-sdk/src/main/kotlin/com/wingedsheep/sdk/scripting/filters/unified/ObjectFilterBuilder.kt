@@ -1506,6 +1506,10 @@ interface ObjectFilterBuilder<out Self> {
     fun targetPlayerControls(target: EffectTarget) =
         withControllerPredicate(ControllerPredicate.ControlledByReferencedPlayer(target))
 
+    /** Controlled by an opponent of the referenced player, including in team games. */
+    fun opponentOfTargetPlayerControls(target: EffectTarget) =
+        withControllerPredicate(ControllerPredicate.ControlledByReferencedPlayer(target, opponentOf = true))
+
     /** Must be owned by you (for cards in graveyards/exile that don't have controllers) */
     fun ownedByYou() = withControllerPredicate(ControllerPredicate.OwnedByYou)
 

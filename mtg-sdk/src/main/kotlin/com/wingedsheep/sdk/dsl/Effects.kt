@@ -8150,7 +8150,8 @@ object Effects {
         target: EffectTarget,
         assignment: com.wingedsheep.sdk.scripting.effects.AttackAssignment =
             com.wingedsheep.sdk.scripting.effects.AttackAssignment.RESELECT,
-    ): Effect = com.wingedsheep.sdk.scripting.effects.ReselectAttackDefenderEffect(target, assignment)
+        defender: EffectTarget? = null,
+    ): Effect = com.wingedsheep.sdk.scripting.effects.ReselectAttackDefenderEffect(target, assignment, defender)
 
     /**
      * "Choose land or nonland. An opponent guesses whether the top card of your library is the

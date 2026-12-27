@@ -27,7 +27,10 @@ class ReselectAttackDefenderExecutor : EffectExecutor<ReselectAttackDefenderEffe
         if (join && !state.projectedState.isCreature(attacker)) return EffectResult.success(state)
         val controller = state.projectedState.getController(attacker) ?: return EffectResult.success(state)
         val playersOnly = effect.assignment == com.wingedsheep.sdk.scripting.effects.AttackAssignment.RESELECT_PLAYER
-        val defender = if (fixedDefender) {
+        val chosenPlayer = effect.defender
+        val defender = if (chosenPlayer != null) {
+            listOfNotNull(context.resolvePlayerTarget(chosenPlayer, state)?.takeIf { state.areOpponents(controller, it) })
+        } else if (fixedDefender) {
             listOfNotNull(context.resolvePlayerTarget(
                 com.wingedsheep.sdk.scripting.targets.EffectTarget.PlayerRef(
                     com.wingedsheep.sdk.scripting.references.Player.DefendingPlayer

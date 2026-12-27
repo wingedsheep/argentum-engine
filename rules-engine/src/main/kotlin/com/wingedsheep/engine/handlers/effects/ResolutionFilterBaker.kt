@@ -239,7 +239,7 @@ object ResolutionFilterBaker {
             if (owner == predicate.target) predicate else predicate.copy(target = owner)
         }
         is ControllerPredicate.ControlledByReferencedPlayer ->
-            if (isContextBound(predicate.target)) pinned(predicate.target, context, state) ?: predicate
+            if (isContextBound(predicate.target)) pinned(predicate.target, context, state)?.copy(opponentOf = predicate.opponentOf) ?: predicate
             else predicate
         ControllerPredicate.ControlledByTargetPlayer ->
             pinned(EffectTarget.PlayerRef(Player.TargetPlayer), context, state) ?: predicate
@@ -253,7 +253,7 @@ object ResolutionFilterBaker {
         else -> predicate
     }
 
-    private fun pinned(target: EffectTarget, context: EffectContext, state: GameState): ControllerPredicate? =
+    private fun pinned(target: EffectTarget, context: EffectContext, state: GameState): ControllerPredicate.ControlledByReferencedPlayer? =
         context.resolvePlayerTarget(target, state)
             ?.takeIf { it in state.turnOrder }
             ?.let { ControllerPredicate.ControlledByReferencedPlayer(EffectTarget.SpecificEntity(it)) }

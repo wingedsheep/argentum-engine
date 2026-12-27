@@ -1238,7 +1238,8 @@ data class AbilityResolvedEvent(
     val sourceName: String,
     val controllerId: EntityId,
     val description: String,
-    val abilityEntityId: EntityId? = null
+    val abilityEntityId: EntityId? = null,
+    val mentoredCreatureId: EntityId? = null
 ) : GameEvent
 
 /**

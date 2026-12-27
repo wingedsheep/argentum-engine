@@ -116,8 +116,14 @@ sealed interface ControllerPredicate {
      */
     @SerialName("ControlledByReferencedPlayer")
     @Serializable
-    data class ControlledByReferencedPlayer(val target: EffectTarget) : ControllerPredicate {
-        override val description: String = "${target.description} controls"
+    data class ControlledByReferencedPlayer(
+        val target: EffectTarget,
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val opponentOf: Boolean = false,
+    ) : ControllerPredicate {
+        override val description: String = if (opponentOf) "an opponent of ${target.description} controls"
+            else "${target.description} controls"
     }
 
     // =============================================================================
