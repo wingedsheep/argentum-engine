@@ -13291,6 +13291,7 @@
                             "effect": {
                                 "type": "Composite",
                                 "effects": [
+                                    "ChooseOpponentForSource",
                                     {
                                         "type": "MoveToZone",
                                         "target": "Self",
@@ -13302,7 +13303,7 @@
                                         "destination": "Battlefield",
                                         "controllerOverride": {
                                             "type": "PlayerRef",
-                                            "player": "AnOpponent"
+                                            "player": "ChosenOpponent"
                                         }
                                     }
                                 ]

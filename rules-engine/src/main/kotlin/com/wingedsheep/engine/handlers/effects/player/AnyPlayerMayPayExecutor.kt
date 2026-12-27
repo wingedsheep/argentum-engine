@@ -101,7 +101,7 @@ class AnyPlayerMayPayExecutor(
                     cost = cost,
                     suffer = next,
                     player = EffectTarget.SpecificEntity(player),
-                    consequenceDescription = effect.consequenceIfNonePaid?.description,
+                    consequenceDescription = effect.consequenceDescription ?: effect.consequenceIfNonePaid?.description,
                     onPaid = effect.consequence
                 )
             }

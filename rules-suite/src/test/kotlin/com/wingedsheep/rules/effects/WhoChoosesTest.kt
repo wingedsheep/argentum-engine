@@ -44,6 +44,23 @@ class WhoChoosesTest : RulesTest({
             chooseOption("Player 2")
             opponentPicks()
         }
+        fact("an opponent chosen to get the creature that exiles itself first", players = 3) {
+            val demon = you.controls(creature(5, 5) {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.ChooseOpponent() then
+                        Effects.Move(EffectTarget.Self, Zone.EXILE) then
+                        Effects.Move(
+                            EffectTarget.Self, Zone.BATTLEFIELD,
+                            controllerOverride = EffectTarget.PlayerRef(Player.ChosenOpponent)
+                        )
+                }
+            })
+            you.activates(demon)
+            resolve()
+            chooseOption("$thirdPlayer")
+            demon.controller shouldBe thirdPlayer
+        }
         fact("the controller of the target") {
             you.does(opponent.controls(bear)) { choosingOne(Chooser.ControllerOfTarget) }
             opponentPicks()

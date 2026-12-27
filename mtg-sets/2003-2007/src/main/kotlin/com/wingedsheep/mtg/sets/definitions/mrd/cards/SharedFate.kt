@@ -40,10 +40,6 @@ import com.wingedsheep.sdk.scripting.references.Player
  *   that replacing your draws isn't optional — including the corollary that an empty opponents'
  *   library means you simply exile nothing and draw nothing, which falls out of the gather coming
  *   back empty.
- * - Scope: `Player.AnOpponent` resolves to *the* opponent, which is the whole choice in a
- *   two-player game. With three or more players the printed line lets the drawing player pick which
- *   opponent's library to take from; expressing that needs a per-resolution "choose a player" step
- *   the pipeline vocabulary doesn't have yet, so this deterministically takes the first opponent.
  */
 val SharedFate = card("Shared Fate") {
     manaCost = "{4}{U}"
@@ -58,10 +54,11 @@ val SharedFate = card("Shared Fate") {
         ReplaceDrawWith(
             appliesTo = EventPattern.DrawEvent(player = Player.Each),
             replacementEffect = Effects.Pipeline {
+                run(Effects.ChooseOpponent())
                 val sharedFateExiled = gather(
                     CardSource.TopOfLibrary(
                         count = 1,
-                        player = Player.AnOpponent
+                        player = Player.ChosenOpponent
                     )
                 )
                 exile(sharedFateExiled, faceDown = FaceDownMode.HIDDEN, linkToSource = true)
