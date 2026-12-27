@@ -48,13 +48,14 @@ export function JumpstartPackExplorer({ packs, index, onIndex, base, onChoose, c
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (tapped) return // The preview dialog owns Escape until dismissed.
       if (e.key === 'Escape') { e.preventDefault(); onClose() }
       if (packs.length > 1 && e.key === 'ArrowRight') onIndex((index + 1) % packs.length)
       if (packs.length > 1 && e.key === 'ArrowLeft') onIndex((index + packs.length - 1) % packs.length)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [index, packs.length, onIndex, onClose])
+  }, [index, packs.length, onIndex, onClose, tapped])
 
   useEffect(() => { dialogRef.current?.focus() }, [])
   useEffect(() => { dialogRef.current?.querySelector(`.${styles.explorerBody}`)?.scrollTo({ top: 0 }) }, [index, showCombined])

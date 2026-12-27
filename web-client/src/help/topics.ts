@@ -451,7 +451,11 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     section: 'modes',
     title: 'Jump In',
     summary: 'Choose two themed 20-card Jumpstart packs and play their combined deck. Lands are included, so there is nothing to build.',
-    body: [{ kind: 'p', text: 'Choose which Jumpstart packs to play under Packs from: Foundations Jumpstart (the default), Jumpstart 2022 or the original Jumpstart. The lobby can switch between them until you start. Each pick offers three different themes, with a published pack variant behind each. Explore any pack card by card before choosing. On your second pick your first pack stays on screen, and hovering an offer shows the colors and curve of the deck the two would make — you can still swap your first pack until you choose the second. After two picks, your exact 40-card deck is submitted automatically. Play a bracket with friends or AI opponents, or sit everyone down at one Free-for-All table; only complete, implemented packs without banned cards are offered.' }],
+    body: [
+      { kind: 'p', text: 'Under Packs from, choose Foundations Jumpstart (the default), Jumpstart 2022 or the original Jumpstart. The lobby can switch between them until you start.' },
+      { kind: 'p', text: 'Choose one theme from each of two groups. Open “Explore this pack” to inspect its cards. On a touch screen, tap a card to enlarge it. The deck summary shows the combined colors and mana curve. Change either choice until you tap Play to submit both packs together.' },
+      { kind: 'p', text: 'Play a bracket with friends or AI opponents, or sit everyone down at one Free-for-All table. Only complete, implemented packs without banned cards are offered.' },
+    ],
     related: ['roster-solo', 'roster-friend', 'event-round-robin', 'table-free-for-all'],
   },
   {
@@ -955,18 +959,18 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     section: 'limited',
     title: 'The draft screen',
     summary:
-      'Each pick shows the pack in front of you, the pick timer, the pass direction and your pool so far. Click a card, then press “Pick <card>”. When the timer runs out a card is picked for you.',
+      'Each pick shows the pack in front of you, the pick timer, the pass direction and your pool so far. Click a card, then press “Pick <card>”. Confirm before the timer runs out. At zero the server takes the first cards in the pack for you.',
     body: [
       { kind: 'ul', items: [
         'The header shows the pack and pick number, an arrow for which way packs pass, the timer, and how many cards you have.',
         'The timer turns red in its last ten seconds; ∞ means the lobby has no time limit.',
-        'With two cards per pick, choose both and press “Select 2 cards”.',
+        'With two cards per pick, choose both and press the Pick button showing their names.',
         'The Card Pool sidebar counts creatures and spells, shows your colours and your top creature types. On a phone the pack and the pool are two tabs.',
         'Between packs you see “Waiting for next pack…” while slower drafters finish.',
       ] },
       { kind: 'p', text: 'In a Conspiracy booster draft, actions above the pack let you use face-up cards before picking. Follow any prompts after picking, including choices for your neighbours. Expand Draft table to review reveals, face-up cards and your private peeks.' },
       { kind: 'p', text: 'When another player has to answer a draft ability, a banner names them. Your pack stays on screen, but nobody can pick until they have chosen.' },
-      { kind: 'p', text: 'Hover any card for the full-size preview. The host can stop the draft; anyone else can Leave.' },
+      { kind: 'p', text: 'Hover to read a card. On a touch screen, hold a pack card or tap its magnifier to inspect it without selecting it. Tap anywhere to close the preview. A quick tap on the card toggles your selection. Tap a pool card to read it. The pick timer keeps running.' },
     ],
     related: ['cards-draft', 'draft-formats', 'draft-assist', 'draft-archetypes'],
   },
@@ -1580,7 +1584,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         'In a game, an opponent who drops gets a two-minute countdown before they auto-concede.',
         'In a lobby or between bracket rounds, the grace period is five minutes; other players can add a minute, or kick them after two.',
         'Opening the same game in a second tab moves your session there; the first tab offers “Use here” to take it back.',
-        'Jump In remembers your pack choices if you reconnect mid-pick.',
+        'Jump In restores your submitted deck. If you reload before tapping Play, choose your themes again.',
         'When the server is updated, a notice says so and your game waits on the table; it reconnects on its own within a minute or two and carries on where it stopped. No one is conceded for the update.',
       ] },
       { kind: 'tip', text: 'Your seat is tied to this browser, so reconnect from the same browser you joined with.' },

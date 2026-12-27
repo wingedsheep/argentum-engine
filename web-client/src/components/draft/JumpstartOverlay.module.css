@@ -182,3 +182,36 @@
 .slotActions { flex-direction: column; gap: 4px; }
 .slotActions .slotView { padding: 3px 9px; font-size: 11px; }
 .slots { flex: 2; }
+
+/* Touch keeps the last :hover after a tap. Keep the selected label legible. */
+.choose.chosen:hover:not(:disabled) { background: transparent; }
+
+@media (pointer: coarse) {
+  .choose, .confirm, .explore, .slotActions .slotView { min-height: 44px; }
+  .confirm, .choose { white-space: normal; overflow-wrap: anywhere; }
+  .packActions { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+  .packActions button { padding-inline: 6px; }
+  .deckBar { padding: 8px; gap: 8px; }
+  .deckSummary { gap: 8px; padding-top: 6px; }
+  .slots { gap: 6px; }
+  .slot { height: 58px; }
+  .slotArt { width: 52px; }
+}
+
+@media (max-height: 520px) and (min-width: 520px) {
+  /* A tall sticky summary can cover every choice when the phone rotates. */
+  .deckBar { flex-direction: row; align-items: center; padding: 6px; gap: 8px; }
+  .deckSummary { padding: 0; border: 0; }
+  .slots { flex-direction: row; flex: 1.5; }
+  .slot { flex: 1; gap: 4px; padding: 0 6px; }
+  .slotArt, .plus { display: none; }
+  .slotText strong { font-size: 12px; }
+  .slotLabel { font-size: 9px; letter-spacing: 0; }
+  .slot .slotActions .slotView { padding-inline: 6px; }
+  .deckStats { gap: 2px; }
+  .deckColors, .confirm { font-size: 13px; }
+  .confirm { margin-top: 2px; padding: 4px 8px; }
+  .deckSummary .curve { display: none; }
+  .explorerHeader, .explorerFooter { padding-block: 6px; }
+  .explorerHeader .curveLarge { display: none; }
+}

@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useEffect, useRef } from 'react'
 import type { SealedCardInfo } from '@/types'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
 import { groupPool, getCmc, type PoolGrouping } from './draftPool'
@@ -230,33 +230,60 @@ function PoolCardBadge({ background, children }: { background: string; children:
   )
 }
 
-/** Full-screen card view for a tapped pool card. Tapping anywhere closes it. */
-export function MobileCardPreview({ card, onClose }: { card: SealedCardInfo; onClose: () => void }) {
+/** Full-screen inspection for draft and Jump In cards. Tapping anywhere closes it. */
+export function MobileCardPreview({ card, onClose, timer }: {
+  card: SealedCardInfo
+  onClose: () => void
+  timer?: React.ReactNode
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  // A hold opens the dialog before touchend. Some browsers dispatch that tap's
+  // compatibility click here even though the press started on the pack card.
+  const pressedHere = useRef(false)
+  useEffect(() => {
+    const el = dialog.current
+    el?.showModal()
+    return () => el?.close()
+  }, [])
   return (
-    <div
-      onClick={onClose}
+    <dialog
+      ref={dialog}
+      onCancel={onClose}
+      onPointerDown={() => { pressedHere.current = true }}
+      onPointerCancel={() => { pressedHere.current = false }}
+      onClick={(e) => { if (e.detail === 0 || pressedHere.current) onClose() }}
       role="dialog"
       aria-label={card.name}
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 1100,
+        margin: 0,
+        border: 'none',
+        width: '100%',
+        height: '100%',
+        maxWidth: 'none',
+        maxHeight: 'none',
         backgroundColor: 'rgba(0, 0, 0, 0.85)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
         gap: 14,
-        padding: 24,
+        padding: 16,
       }}
     >
       <img
         src={getCardImageUrl(card.name, card.imageUri, 'large')}
         alt={card.name}
-        style={{ width: 'min(86vw, 380px)', aspectRatio: '488 / 680', borderRadius: 14, objectFit: 'cover' }}
+        style={{ width: 'min(86vw, 380px, (100dvh - 90px) * 0.717)', aspectRatio: '488 / 680', borderRadius: 14, objectFit: 'cover' }}
       />
-      <span style={{ color: '#888', fontSize: 13 }}>Tap anywhere to close</span>
-    </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        {timer}
+        <button type="button" style={{ color: '#eee', fontSize: 13, background: 'transparent', border: 0, minHeight: 44 }}>
+          Tap anywhere to close
+        </button>
+      </div>
+    </dialog>
   )
 }
 

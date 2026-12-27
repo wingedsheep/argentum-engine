@@ -1495,7 +1495,7 @@
   display: grid;
   /* Columns: minus, plus, count, name (flex), printing-chip, mana cost. The chip column is
      auto-sized so it collapses to 0 when the chip is omitted (count=0 placeholder rows). */
-  grid-template-columns: 18px 18px 22px 1fr auto auto;
+  grid-template-columns: repeat(2, var(--step-size, 18px)) 22px 1fr auto auto;
   align-items: center;
   gap: 4px;
   padding: 2px 4px;
@@ -1508,7 +1508,7 @@
    printing chip, so we insert a seventh auto column. Without this, the 7th child (mana
    cost) wraps to a new grid row and the row doubles in height. */
 .deckRowWithCrown {
-  grid-template-columns: 18px 18px 22px 1fr auto auto auto;
+  grid-template-columns: repeat(2, var(--step-size, 18px)) 22px 1fr auto auto auto;
 }
 
 .deckRow:hover {
@@ -1739,10 +1739,21 @@
   font-size: 0.85rem;
   padding: 0;
   line-height: 1;
-  height: 18px;
+  height: var(--step-size, 18px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+@media (pointer: coarse) {
+  .deckRow {
+    --step-size: 44px;
+  }
+
+  .deckRowName {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 
 .deckRowStep:hover {
@@ -2739,10 +2750,12 @@
 }
 
 @media (max-width: 560px) {
-  .toolbar { gap: 6px; }
+  .toolbar { gap: 6px; flex-wrap: wrap; }
+  .paneTabs { min-width: max-content; }
+  .newDeckButton { flex-grow: 1; }
   .paneTab { gap: 4px; padding: 0 4px; font-size: 13px; }
   .moreButton,
-  .newDeckButton { padding: 0 12px; }
+  .newDeckButton { padding: 0 8px; }
   .left::before,
   .center::before,
   .right::before,
