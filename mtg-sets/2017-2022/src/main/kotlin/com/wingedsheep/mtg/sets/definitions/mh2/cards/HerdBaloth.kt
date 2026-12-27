@@ -42,7 +42,8 @@ val HerdBaloth = card("Herd Baloth") {
             power = 4,
             toughness = 4,
             colors = setOf(Color.GREEN),
-            creatureTypes = setOf("Beast")
+            creatureTypes = setOf("Beast"),
+            imageUri = "https://cards.scryfall.io/normal/front/a/1/a1eff7f8-b645-41cb-bcd9-3dc1ab10200e.jpg?1783926590"
         )
     }
 
