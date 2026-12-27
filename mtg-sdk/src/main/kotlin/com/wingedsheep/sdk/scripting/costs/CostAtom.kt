@@ -14,6 +14,7 @@ import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.values.Aggregation
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.text.replaceColorWords
 import com.wingedsheep.sdk.scripting.values.EntityNumericProperty
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -808,9 +809,9 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
         override fun applyTextReplacement(replacer: TextReplacer): CostAtom {
             val newFilter = filter.applyTextReplacement(replacer)
             val newExileFilter = exileFilter?.applyTextReplacement(replacer)
-            return if (newFilter !== filter || newExileFilter !== exileFilter) {
-                copy(filter = newFilter, exileFilter = newExileFilter)
-            } else this
+            val newCount = count.applyTextReplacement(replacer)
+            return if (newFilter !== filter || newExileFilter !== exileFilter || newCount !== count)
+                copy(filter = newFilter, exileFilter = newExileFilter, count = newCount) else this
         }
     }
 
@@ -1043,7 +1044,9 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
 
         override fun applyTextReplacement(replacer: TextReplacer): CostAtom {
             val newFilter = filter.applyTextReplacement(replacer)
-            return if (newFilter !== filter) copy(filter = newFilter) else this
+            val newMeasure = measure.applyTextReplacement(replacer)
+            return if (newFilter !== filter || newMeasure !== measure)
+                copy(filter = newFilter, measure = newMeasure) else this
         }
     }
 
@@ -1260,7 +1263,7 @@ enum class VariableCostMeasure {
  * [CostAtom.CollectEvidence].
  */
 @Serializable
-sealed interface CardMeasure {
+sealed interface CardMeasure : TextReplaceable<CardMeasure> {
     /**
      * How the "N or more" threshold reads in this measure's own words, appended after
      * "… from your graveyard with ".
@@ -1329,6 +1332,11 @@ sealed interface CardMeasure {
 
         override val unitLabel: String
             get() = "${colors.joinToString(" or ") { it.displayName.lowercase() }} mana symbols"
+
+        override fun applyTextReplacement(replacer: TextReplacer): CardMeasure {
+            val newColors = colors.replaceColorWords(replacer)
+            return if (newColors != colors) copy(colors = newColors) else this
+        }
     }
 
     /**

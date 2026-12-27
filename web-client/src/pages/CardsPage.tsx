@@ -11,7 +11,7 @@
  * link worth sending. Opening a card pushes a history entry, so Back closes it.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { CardDetailDialog } from '@/components/cards/CardDetailDialog'
 import { clearWorkingCopy } from '@/components/deckbuilder/BuilderModeSwitch'
 import {

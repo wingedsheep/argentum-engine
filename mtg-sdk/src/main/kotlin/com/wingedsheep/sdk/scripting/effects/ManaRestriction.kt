@@ -1,6 +1,9 @@
 package com.wingedsheep.sdk.scripting.effects
 
 import com.wingedsheep.sdk.core.CardType
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
+import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -10,7 +13,7 @@ import kotlinx.serialization.Serializable
  * Restricted mana is spent preferentially when the spell is eligible.
  */
 @Serializable
-sealed interface ManaRestriction {
+sealed interface ManaRestriction : TextReplaceable<ManaRestriction> {
     val description: String
 
     /**
@@ -209,6 +212,11 @@ sealed interface ManaRestriction {
                 "Spend this mana only to cast ${includingColor.displayName.lowercase()} spells with exactly $number $colors"
             }
         }
+
+        override fun applyTextReplacement(replacer: TextReplacer): ManaRestriction {
+            val newIncludingColor = includingColor?.let(replacer::replaceColor)
+            return if (newIncludingColor != includingColor) copy(includingColor = newIncludingColor) else this
+        }
     }
 
     /**
@@ -281,6 +289,11 @@ sealed interface ManaRestriction {
             "Spend this mana only to cast a creature spell of the chosen type"
         } else {
             "Spend this mana only to cast a spell of the chosen type or activate an ability of a source of the chosen type"
+        }
+
+        override fun applyTextReplacement(replacer: TextReplacer): ManaRestriction {
+            val newSubtype = replacer.replaceCreatureType(subtype)
+            return if (newSubtype != subtype) copy(subtype = newSubtype) else this
         }
     }
 
@@ -462,6 +475,11 @@ sealed interface ManaRestriction {
             restrictions.joinToString(", or ") {
                 it.description.removePrefix("Spend this mana only to ")
             }
+
+        override fun applyTextReplacement(replacer: TextReplacer): ManaRestriction {
+            val newRestrictions = restrictions.applyTextReplacement(replacer)
+            return if (newRestrictions !== restrictions) copy(restrictions = newRestrictions) else this
+        }
     }
 
     /**
@@ -481,6 +499,11 @@ sealed interface ManaRestriction {
         }
 
         override val description: String = restrictions.joinToString(". ") { it.description }
+
+        override fun applyTextReplacement(replacer: TextReplacer): ManaRestriction {
+            val newRestrictions = restrictions.applyTextReplacement(replacer)
+            return if (newRestrictions !== restrictions) copy(restrictions = newRestrictions) else this
+        }
     }
 
     @SerialName("SpellsNotOwnedByCaster")
@@ -682,6 +705,11 @@ sealed interface ManaRestriction {
                     "$article $subtype spell"
                 }
             )
+        }
+
+        override fun applyTextReplacement(replacer: TextReplacer): ManaRestriction {
+            val newSubtypes = subtypes.mapTo(linkedSetOf(), replacer::replaceCreatureType)
+            return if (newSubtypes != subtypes) copy(subtypes = newSubtypes) else this
         }
     }
 

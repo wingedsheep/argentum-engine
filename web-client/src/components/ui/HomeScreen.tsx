@@ -14,7 +14,7 @@
  * lays the screen out and turns a recipe into lobby-creation messages via `useApplyRecipe`.
  */
 import { useState, useEffect, useCallback, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router'
 import { useGameStore } from '@/store/gameStore.ts'
 import { randomBackground } from '@/utils/background.ts'
 import { PreferencesButton } from '@/components/preferences/PreferencesButton'

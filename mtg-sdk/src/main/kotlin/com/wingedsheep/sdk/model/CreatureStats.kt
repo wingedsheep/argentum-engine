@@ -1,5 +1,7 @@
 package com.wingedsheep.sdk.model
 
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
+import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.Serializable
 
@@ -25,7 +27,7 @@ import kotlinx.serialization.Serializable
 data class CreatureStats(
     val power: CharacteristicValue,
     val toughness: CharacteristicValue
-) {
+) : TextReplaceable<CreatureStats> {
     /**
      * Backwards-compatible constructor for fixed power/toughness.
      */
@@ -63,6 +65,13 @@ data class CreatureStats(
         get() = power !is CharacteristicValue.Fixed || toughness !is CharacteristicValue.Fixed
 
     override fun toString(): String = "${power.description}/${toughness.description}"
+
+    override fun applyTextReplacement(replacer: TextReplacer): CreatureStats {
+        val newPower = power.applyTextReplacement(replacer)
+        val newToughness = toughness.applyTextReplacement(replacer)
+        return if (newPower !== power || newToughness !== toughness)
+            copy(power = newPower, toughness = newToughness) else this
+    }
 
     companion object {
         /**

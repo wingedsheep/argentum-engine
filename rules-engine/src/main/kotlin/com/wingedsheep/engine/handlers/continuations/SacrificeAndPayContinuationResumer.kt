@@ -95,12 +95,9 @@ class SacrificeAndPayContinuationResumer(
         // Capture characteristics BEFORE the zone change so sibling effects can read the
         // sacrificed permanents' supertypes / subtypes / controllers / token-ness (Rise of the
         // Witch-king "if you sacrificed a creature this way…" rider; Exploit's `EmitExploitedEventEffect`
-        // reading `wasToken` for Skull Skaab's "exploits a nontoken creature"). The GameState overload
-        // records token-ness ([TokenComponent], not a projected value) too.
+        // reading `wasToken` for Skull Skaab's "exploits a nontoken creature").
         val snapshots = if (selectedPermanents.isNotEmpty()) {
-            com.wingedsheep.engine.state.components.stack.captureEntitySnapshots(
-                selectedPermanents, newState
-            )
+            services.predicateEvaluator.lastKnownInformation(newState, selectedPermanents)
         } else {
             emptyList()
         }

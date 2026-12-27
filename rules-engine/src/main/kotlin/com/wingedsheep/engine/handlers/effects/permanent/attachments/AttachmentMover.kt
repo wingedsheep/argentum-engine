@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.permanent.attachments
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.PermanentAttachedEvent
 import com.wingedsheep.engine.handlers.EffectContext
@@ -149,6 +150,7 @@ object AttachmentMover {
         if (projected.hasLostAllAbilities(equipmentId)) return true
         val card = container.get<CardComponent>() ?: return true
         val restrictions = cardRegistry.getCard(card.cardDefinitionId)?.staticAbilities
+            ?.withTextChangesOf(state, equipmentId)
             ?.filterIsInstance<EquipmentAttachRestriction>()
             .orEmpty()
         if (restrictions.isEmpty()) return true

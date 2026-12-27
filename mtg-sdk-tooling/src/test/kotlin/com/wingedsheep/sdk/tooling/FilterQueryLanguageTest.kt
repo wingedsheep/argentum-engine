@@ -291,6 +291,18 @@ class FilterQueryLanguageTest : DescribeSpec({
             }
             FilterQueryLanguage.formatFilter(color) shouldBe "blue"
 
+            // Which would be read back as words of the card.
+            for ((word, fixed) in listOf(
+                Triple("HasColor", "color", "BLUE") to "fixedColor",
+                Triple("HasSubtype", "subtype", "Forest") to "fixedWord",
+                Triple("HasKeyword", "keyword", "FORESTWALK") to "fixedWord",
+            )) {
+                val (type, field, value) = word
+                FilterQueryLanguage.formatFilter(buildJsonObject {
+                    put("cardPredicates", buildJsonArray { addJsonObject { put("type", type); put(field, value); put(fixed, true) } })
+                }) shouldBe null
+            }
+
             val keyword = buildJsonObject {
                 put("cardPredicates", buildJsonArray {
                     addJsonObject { put("type", "HasKeyword"); put("keyword", "TRAMPLE") }

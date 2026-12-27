@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.mana
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -90,7 +91,7 @@ class GrantedKeywordResolver(
         val spellZone by lazy(LazyThreadSafetyMode.NONE) { castZone(state, spellId) }
         val sourceDef = state.getEntity(grantSource)?.get<CardComponent>()
             ?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: return null
-        return sourceDef.script.staticAbilities
+        return sourceDef.script.staticAbilities.withTextChangesOf(state, grantSource)
             .filterIsInstance<GrantKeywordToOwnSpells>()
             .firstOrNull { it.keyword == Keyword.CASUALTY && grantApplies(it, cardDef, state.projectedState.spellColors(playerId, cardDef.colors, spellId)) { spellZone } }
             ?.keywordParameter
@@ -126,7 +127,7 @@ class GrantedKeywordResolver(
             val controllerId = container.get<ControllerComponent>()?.playerId ?: continue
             if (controllerId != playerId) continue
             val sourceDef = state.functioningCardDefinition(permanentId, cardRegistry) ?: continue
-            for (ability in sourceDef.script.staticAbilities) {
+            for (ability in sourceDef.script.staticAbilities.withTextChangesOf(state, permanentId)) {
                 if (ability is GrantKeywordToOwnSpells &&
                     (keyword == null || ability.keyword == keyword) &&
                     grantApplies(ability, cardDef, colors) { spellZone } &&
@@ -181,7 +182,7 @@ class GrantedKeywordResolver(
             val controllerId = container.get<ControllerComponent>()?.playerId ?: continue
             if (controllerId != playerId) continue
             val sourceDef = state.functioningCardDefinition(permanentId, cardRegistry) ?: continue
-            for (ability in sourceDef.script.staticAbilities) {
+            for (ability in sourceDef.script.staticAbilities.withTextChangesOf(state, permanentId)) {
                 if (ability is GrantKeywordToOwnSpells &&
                     ability.keyword == keyword &&
                     grantApplies(ability, cardDef, colors) { spellZone } &&

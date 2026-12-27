@@ -3,7 +3,6 @@ package com.wingedsheep.mtg.sets.definitions.mor.cards
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
-import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.card
@@ -22,7 +21,8 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *
  * The edict records a last-known snapshot of what it sacrificed (CR 608.2h), so "if a Goblin is
  * sacrificed this way" reads the creature's subtypes as it last existed on the battlefield —
- * changelings and type-granting effects included. The tokens go to the targeted player
+ * changelings and type-granting effects included, and never those of a creature sacrificed to cast
+ * the spell (casualty). The tokens go to the targeted player
  * (`controller = player`), and the haste grant iterates exactly the tokens just created.
  *
  * Originally printed as "Tribal Sorcery"; the type was renamed to Kindred (2024).
@@ -37,9 +37,14 @@ val WarrenWeirding = card("Warren Weirding") {
 
     spell {
         val player = target(Targets.Player)
-        effect = Effects.Sacrifice(GameObjectFilter.Creature, 1, player) then
-            Effects.If(
-                Conditions.SacrificedHadSubtype(Subtype.GOBLIN.value),
+        effect = Effects.Pipeline(
+            descriptionOverride = "Target player sacrifices a creature of their choice. If a Goblin is sacrificed " +
+                "this way, that player creates two 1/1 black Goblin Rogue creature tokens, and those tokens gain " +
+                "haste until end of turn"
+        ) {
+            val sacrificed = sacrificing(Effects.Sacrifice(GameObjectFilter.Creature, 1, player))
+            run(Effects.If(
+                sacrificed.matches(GameObjectFilter.Any.withSubtype(Subtype.GOBLIN)),
                 Effects.CreateToken(
                     count = 2,
                     power = 1,
@@ -52,7 +57,8 @@ val WarrenWeirding = card("Warren Weirding") {
                     CollectionSlot.CreatedTokens,
                     Effects.GrantKeyword(Keyword.HASTE, EffectTarget.IterationEntity)
                 )
-            )
+            ))
+        }
     }
 
     metadata {

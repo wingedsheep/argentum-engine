@@ -7,6 +7,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.view.ClientCardEffect
 import com.wingedsheep.engine.view.ClientDeliriumInfo
 import com.wingedsheep.engine.view.ClientThresholdInfo
@@ -87,7 +88,7 @@ internal class ConditionBadgeProjector(
 
         val badges = mutableListOf<ClientCardEffect>()
 
-        for (ability in cardDef.triggeredAbilities) {
+        for (ability in cardDef.triggeredAbilities.withTextChangesOf(state, entityId)) {
             val condition = ability.triggerCondition ?: continue
             badges.addAll(evaluateConditionBadges(state, condition, controllerId, entityId))
         }

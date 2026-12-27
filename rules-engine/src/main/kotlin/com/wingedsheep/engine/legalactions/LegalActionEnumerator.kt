@@ -1,5 +1,10 @@
 package com.wingedsheep.engine.legalactions
 
+import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.engine.mechanics.cost.spell.SpellCosts
+import com.wingedsheep.engine.mechanics.cost.spell.SpellCostOffer
+import com.wingedsheep.engine.mechanics.cost.spell.SpellCostEnumeration
+import com.wingedsheep.engine.mechanics.CastCharacteristics
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
 import com.wingedsheep.engine.core.EngineServices
@@ -270,6 +275,8 @@ class LegalActionEnumerator(
      *   [LegalAction.minX]; an offer whose affordable X is below the floor can't be cast, and a
      *   cast paying no X at all (without paying its mana cost, CR 107.3b: X must be 0) can't be
      *   cast either.
+     * - "pay X life" beside an `{X}` mana cost ([CastCharacteristics.xAlsoPaidInLife], Bond of
+     *   Agony) caps it at the life that is left for it.
      */
     private fun boundXAtSpellLimits(context: EnumerationContext, action: LegalAction): List<LegalAction> {
         val cast = action.action as? com.wingedsheep.engine.core.CastSpell ?: return listOf(action)
@@ -283,6 +290,7 @@ class LegalActionEnumerator(
             val cap = context.legality.spellXMaximum(context.state, cast.playerId, cast.cardId, script)
             if (cap != null && cap < maxX) bounded = bounded.copy(maxAffordableX = cap)
         }
+        if (bounded.hasXCost) bounded = capXAtLife(context, bounded, cast, card)
         if (!bounded.hasXCost && cast.xValue == null) {
             context.legality.nonManaSpellX(context.state, cast, card)?.let { range ->
                 bounded = bounded.copy(hasXCost = true, maxAffordableX = range.last)
@@ -329,6 +337,23 @@ class LegalActionEnumerator(
             bounded = bounded.copy(minX = minX, affordable = bounded.affordable && reachable)
         }
         return listOf(bounded)
+    }
+
+    /** [offer] with its X capped at what the caster can pay in both mana and life, when the X is owed in both. */
+    private fun capXAtLife(
+        context: EnumerationContext, offer: LegalAction, cast: com.wingedsheep.engine.core.CastSpell, card: com.wingedsheep.sdk.model.CardDefinition,
+    ): LegalAction {
+        val cost = CastCharacteristics.xAlsoPaidInLife(card, cast) ?: return offer
+        val others = SpellCostOffer()
+        SpellCosts.enumerateAll(
+            SpellCostEnumeration(context, cast.cardId), context.additionalCosts.owedAdditionalCosts(context.state, cast, card), others,
+        )
+        val maxX = context.manaSolver.maxXAlsoPaidInLife(
+            context.state, cast.playerId, offer.maxAffordableX ?: 0, ManaCost.parse(offer.manaCostString.orEmpty()),
+            lifeOwed = others.lifeRequired, spellContext = context.paymentFor(cast.cardId),
+        )
+        val minX = maxOf(offer.minX, cost.minCount)
+        return offer.copy(maxAffordableX = maxX, minX = minX, affordable = offer.affordable && maxX >= minX, xAlsoPaidInLife = true)
     }
 
     /**

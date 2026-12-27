@@ -4,7 +4,8 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.GrantProtection
+import com.wingedsheep.sdk.scripting.GrantProtectionFromToGroup
+import com.wingedsheep.sdk.scripting.ProtectionScope
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 /**
@@ -30,12 +31,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
  *    creature sharing the maximum in the set, and X in a mana cost counts as 0 (CR 202.3b), both
  *    of which the rulings call out.
  *
- * Protection from each color is five [GrantProtection] statics, one per color — the same shape
- * Mask of Law and Grace pairs for two colors, and the static counterpart of the five keyword
- * grants Sygg, Wanderbrine Shield composes for the until-your-next-turn version. There is no
- * "from each color" [com.wingedsheep.sdk.scripting.ProtectionScope]; `Colors(Color.entries)` would
- * need one continuous effect to carry five qualities, and five independent effects is both the
- * existing house shape and how the projection reads them back.
+ * Protection from each color is one [GrantProtectionFromToGroup] whose scope holds all five colors.
  */
 private val greatestManaValueCreatures = GroupFilter(
     GameObjectFilter.Creature.hasGreatestManaValueAmongAllCreatures()
@@ -47,10 +43,8 @@ val FavorOfTheMighty = card("Favor of the Mighty") {
     typeLine = "Kindred Enchantment — Giant"
     oracleText = "Each creature with the greatest mana value has protection from each color."
 
-    Color.entries.forEach { color ->
-        staticAbility {
-            ability = GrantProtection(color, greatestManaValueCreatures)
-        }
+    staticAbility {
+        ability = GrantProtectionFromToGroup(ProtectionScope.Colors(Color.entries.toSet()), greatestManaValueCreatures)
     }
 
     metadata {

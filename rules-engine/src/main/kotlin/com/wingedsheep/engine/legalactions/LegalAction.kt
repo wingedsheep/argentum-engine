@@ -138,6 +138,12 @@ data class LegalAction(
     val maxAffordableX: Int? = null,
     val minX: Int = 0,
     /**
+     * The caster also pays the announced X in life: the spell's mana cost has an `{X}` and it says
+     * "as an additional cost to cast this spell, pay X life" (Bond of Agony). There is one X to
+     * choose, and [maxAffordableX] is already capped at the life they can pay.
+     */
+    val xAlsoPaidInLife: Boolean = false,
+    /**
      * Non-null when the caster may pay "any amount of mana" as an additional cost to cast this
      * spell (an `AdditionalManaForEntryCounters` static — Chorus of the Conclave). The value is an
      * upper bound on what the caster could pay on top of the spell's cost right now; the client

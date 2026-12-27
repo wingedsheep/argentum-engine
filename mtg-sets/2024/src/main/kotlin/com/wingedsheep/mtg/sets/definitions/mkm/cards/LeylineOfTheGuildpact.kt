@@ -1,21 +1,21 @@
 package com.wingedsheep.mtg.sets.definitions.mkm.cards
 
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.mayBeginGameOnBattlefield
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.GrantColor
-import com.wingedsheep.sdk.scripting.GrantSubtype
+import com.wingedsheep.sdk.scripting.GrantAdditionalTypesToGroup
+import com.wingedsheep.sdk.scripting.SetColors
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 /**
  * Leyline of the Guildpact — Murders at Karlov Manor #217
  * {G/W}{G/U}{B/G}{R/G} · Enchantment
  *
- * The five [GrantColor] abilities share the nonland-permanents-you-control filter and combine in
- * layer 5 to make every affected permanent all colors. The five [GrantSubtype] abilities similarly
- * add every basic land type in layer 4 without replacing a land's printed types or abilities; the
+ * [SetColors] with all five colors makes every affected permanent all colors in layer 5. One
+ * [GrantAdditionalTypesToGroup] adds every basic land type in layer 4 without replacing a land's printed types or abilities; the
  * engine derives the corresponding intrinsic mana abilities from those projected basic land types.
  */
 val LeylineOfTheGuildpact = card("Leyline of the Guildpact") {
@@ -29,17 +29,13 @@ val LeylineOfTheGuildpact = card("Leyline of the Guildpact") {
     mayBeginGameOnBattlefield()
 
     val nonlandPermanentsYouControl = GroupFilter(GameObjectFilter.NonlandPermanent.youControl())
-    Color.entries.forEach { color ->
-        staticAbility {
-            ability = GrantColor(color, nonlandPermanentsYouControl)
-        }
+    staticAbility {
+        ability = SetColors(Color.entries.toSet(), nonlandPermanentsYouControl)
     }
 
     val landsYouControl = GroupFilter(GameObjectFilter.Land.youControl())
-    listOf("Plains", "Island", "Swamp", "Mountain", "Forest").forEach { subtype ->
-        staticAbility {
-            ability = GrantSubtype(subtype, landsYouControl)
-        }
+    staticAbility {
+        ability = GrantAdditionalTypesToGroup(landsYouControl, addSubtypes = Subtype.ALL_BASIC_LAND_TYPES.toList())
     }
 
     metadata {

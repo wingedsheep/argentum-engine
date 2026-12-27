@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -90,7 +91,7 @@ object EmergeCasts {
         for (permanentId in projected.staticAbilityHolders(state, cardRegistry)) {
             if (projected.getController(permanentId) != playerId) continue
             val sourceDef = state.functioningCardDefinition(permanentId, cardRegistry) ?: continue
-            for (ability in sourceDef.script.staticAbilities) {
+            for (ability in sourceDef.script.staticAbilities.withTextChangesOf(state, permanentId)) {
                 if (ability !is GrantEmergeToOwnSpells) continue
                 if (predicateEvaluator.matches(state, projected, cardId, ability.spellFilter, context)) {
                     return SacrificeCast(cardDef.manaCost, Keyword.EMERGE, GameObjectFilter.Creature)

@@ -10832,11 +10832,21 @@
                 "ability": {
                     "type": "SetLandTypesForGroup",
                     "filter": {
-                        "baseFilter": "basicland Plains"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsBasicLand",
+                                {
+                                    "type": "HasSubtype",
+                                    "subtype": "Plains",
+                                    "fixedWord": true
+                                }
+                            ]
+                        }
                     },
                     "landTypes": [
                         "Island"
-                    ]
+                    ],
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "SourceChosenModeIs",
@@ -10848,11 +10858,21 @@
                 "ability": {
                     "type": "SetLandTypesForGroup",
                     "filter": {
-                        "baseFilter": "basicland Plains"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsBasicLand",
+                                {
+                                    "type": "HasSubtype",
+                                    "subtype": "Plains",
+                                    "fixedWord": true
+                                }
+                            ]
+                        }
                     },
                     "landTypes": [
                         "Swamp"
-                    ]
+                    ],
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "SourceChosenModeIs",
@@ -10864,11 +10884,21 @@
                 "ability": {
                     "type": "SetLandTypesForGroup",
                     "filter": {
-                        "baseFilter": "basicland Plains"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsBasicLand",
+                                {
+                                    "type": "HasSubtype",
+                                    "subtype": "Plains",
+                                    "fixedWord": true
+                                }
+                            ]
+                        }
                     },
                     "landTypes": [
                         "Mountain"
-                    ]
+                    ],
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "SourceChosenModeIs",
@@ -10880,11 +10910,21 @@
                 "ability": {
                     "type": "SetLandTypesForGroup",
                     "filter": {
-                        "baseFilter": "basicland Plains"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsBasicLand",
+                                {
+                                    "type": "HasSubtype",
+                                    "subtype": "Plains",
+                                    "fixedWord": true
+                                }
+                            ]
+                        }
                     },
                     "landTypes": [
                         "Forest"
-                    ]
+                    ],
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "SourceChosenModeIs",
@@ -10896,11 +10936,21 @@
                 "ability": {
                     "type": "SetLandTypesForGroup",
                     "filter": {
-                        "baseFilter": "basicland Island"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsBasicLand",
+                                {
+                                    "type": "HasSubtype",
+                                    "subtype": "Island",
+                                    "fixedWord": true
+                                }
+                            ]
+                        }
                     },
                     "landTypes": [
                         "Plains"
-                    ]
+                    ],
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "SourceChosenModeIs",
@@ -10912,11 +10962,21 @@
                 "ability": {
                     "type": "SetLandTypesForGroup",
                     "filter": {
-                        "baseFilter": "basicland Island"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsBasicLand",
+                                {
+                                    "type": "HasSubtype",
+                                    "subtype": "Island",
+                                    "fixedWord": true
+                                }
+                            ]
+                        }
                     },
                     "landTypes": [
                         "Swamp"
-                    ]
+                    ],
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "SourceChosenModeIs",
@@ -10928,11 +10988,21 @@
                 "ability": {
                     "type": "SetLandTypesForGroup",
                     "filter": {
-                        "baseFilter": "basicland Island"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsBasicLand",
+                                {
+                                    "type": "HasSubtype",
+                                    "subtype": "Island",
+                                    "fixedWord": true
+                                }
+                            ]
+                        }
                     },
                     "landTypes": [
                         "Mountain"
-                    ]
+                    ],
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "SourceChosenModeIs",
@@ -10944,11 +11014,21 @@
                 "ability": {
                     "type": "SetLandTypesForGroup",
                     "filter": {
-                        "baseFilter": "basicland Island"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsBasicLand",
+                                {
+                                    "type": "HasSubtype",
+                                    "subtype": "Island",
+                                    "fixedWord": true
+                                }
+                            ]
+                        }
                     },
                     "landTypes": [
                         "Forest"
-                    ]
+                    ],
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "SourceChosenModeIs",
@@ -10960,11 +11040,21 @@
                 "ability": {
                     "type": "SetLandTypesForGroup",
                     "filter": {
-                        "baseFilter": "basicland Swamp"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsBasicLand",
+                                {
+                                    "type": "HasSubtype",
+                                    "subtype": "Swamp",
+                                    "fixedWord": true
+                                }
+                            ]
+                        }
                     },
                     "landTypes": [
                         "Plains"
-                    ]
+                    ],
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "SourceChosenModeIs",
@@ -10976,11 +11066,21 @@
                 "ability": {
                     "type": "SetLandTypesForGroup",
                     "filter": {
-                        "baseFilter": "basicland Swamp"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsBasicLand",
+                                {
+                                    "type": "HasSubtype",
+                                    "subtype": "Swamp",
+                                    "fixedWord": true
+                                }
+                            ]
+                        }
                     },
                     "landTypes": [
                         "Island"
-                    ]
+                    ],
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "SourceChosenModeIs",
@@ -10992,11 +11092,21 @@
                 "ability": {
                     "type": "SetLandTypesForGroup",
                     "filter": {
-                        "baseFilter": "basicland Swamp"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsBasicLand",
+                                {
+                                    "type": "HasSubtype",
+                                    "subtype": "Swamp",
+                                    "fixedWord": true
+                                }
+                            ]
+                        }
                     },
                     "landTypes": [
                         "Mountain"
-                    ]
+                    ],
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "SourceChosenModeIs",
@@ -11008,11 +11118,21 @@
                 "ability": {
                     "type": "SetLandTypesForGroup",
                     "filter": {
-                        "baseFilter": "basicland Swamp"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsBasicLand",
+                                {
+                                    "type": "HasSubtype",
+                                    "subtype": "Swamp",
+                                    "fixedWord": true
+                                }
+                            ]
+                        }
                     },
                     "landTypes": [
                         "Forest"
-                    ]
+                    ],
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "SourceChosenModeIs",
@@ -11024,11 +11144,21 @@
                 "ability": {
                     "type": "SetLandTypesForGroup",
                     "filter": {
-                        "baseFilter": "basicland Mountain"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsBasicLand",
+                                {
+                                    "type": "HasSubtype",
+                                    "subtype": "Mountain",
+                                    "fixedWord": true
+                                }
+                            ]
+                        }
                     },
                     "landTypes": [
                         "Plains"
-                    ]
+                    ],
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "SourceChosenModeIs",
@@ -11040,11 +11170,21 @@
                 "ability": {
                     "type": "SetLandTypesForGroup",
                     "filter": {
-                        "baseFilter": "basicland Mountain"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsBasicLand",
+                                {
+                                    "type": "HasSubtype",
+                                    "subtype": "Mountain",
+                                    "fixedWord": true
+                                }
+                            ]
+                        }
                     },
                     "landTypes": [
                         "Island"
-                    ]
+                    ],
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "SourceChosenModeIs",
@@ -11056,11 +11196,21 @@
                 "ability": {
                     "type": "SetLandTypesForGroup",
                     "filter": {
-                        "baseFilter": "basicland Mountain"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsBasicLand",
+                                {
+                                    "type": "HasSubtype",
+                                    "subtype": "Mountain",
+                                    "fixedWord": true
+                                }
+                            ]
+                        }
                     },
                     "landTypes": [
                         "Swamp"
-                    ]
+                    ],
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "SourceChosenModeIs",
@@ -11072,11 +11222,21 @@
                 "ability": {
                     "type": "SetLandTypesForGroup",
                     "filter": {
-                        "baseFilter": "basicland Mountain"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsBasicLand",
+                                {
+                                    "type": "HasSubtype",
+                                    "subtype": "Mountain",
+                                    "fixedWord": true
+                                }
+                            ]
+                        }
                     },
                     "landTypes": [
                         "Forest"
-                    ]
+                    ],
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "SourceChosenModeIs",
@@ -11088,11 +11248,21 @@
                 "ability": {
                     "type": "SetLandTypesForGroup",
                     "filter": {
-                        "baseFilter": "basicland Forest"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsBasicLand",
+                                {
+                                    "type": "HasSubtype",
+                                    "subtype": "Forest",
+                                    "fixedWord": true
+                                }
+                            ]
+                        }
                     },
                     "landTypes": [
                         "Plains"
-                    ]
+                    ],
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "SourceChosenModeIs",
@@ -11104,11 +11274,21 @@
                 "ability": {
                     "type": "SetLandTypesForGroup",
                     "filter": {
-                        "baseFilter": "basicland Forest"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsBasicLand",
+                                {
+                                    "type": "HasSubtype",
+                                    "subtype": "Forest",
+                                    "fixedWord": true
+                                }
+                            ]
+                        }
                     },
                     "landTypes": [
                         "Island"
-                    ]
+                    ],
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "SourceChosenModeIs",
@@ -11120,11 +11300,21 @@
                 "ability": {
                     "type": "SetLandTypesForGroup",
                     "filter": {
-                        "baseFilter": "basicland Forest"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsBasicLand",
+                                {
+                                    "type": "HasSubtype",
+                                    "subtype": "Forest",
+                                    "fixedWord": true
+                                }
+                            ]
+                        }
                     },
                     "landTypes": [
                         "Swamp"
-                    ]
+                    ],
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "SourceChosenModeIs",
@@ -11136,11 +11326,21 @@
                 "ability": {
                     "type": "SetLandTypesForGroup",
                     "filter": {
-                        "baseFilter": "basicland Forest"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsBasicLand",
+                                {
+                                    "type": "HasSubtype",
+                                    "subtype": "Forest",
+                                    "fixedWord": true
+                                }
+                            ]
+                        }
                     },
                     "landTypes": [
                         "Mountain"
-                    ]
+                    ],
+                    "fixedWord": true
                 },
                 "condition": {
                     "type": "SourceChosenModeIs",

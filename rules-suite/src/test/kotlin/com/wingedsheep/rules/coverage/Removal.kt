@@ -39,7 +39,7 @@ object Removal {
 
     /** Abilities for which being taken away can't show. Each says why. */
     val EXEMPT: Map<String, String> = buildMap {
-        for (ability in listOf("AnimateLandGroup", "GrantAdditionalTypesToGroup", "GrantCardType", "GrantSubtype", "SetColors", "SetLandTypesForGroup")) {
+        for (ability in listOf("AnimateLandGroup", "GrantAdditionalTypesToGroup", "GrantCardType", "GrantColor", "GrantSubtype", "SetColors", "SetLandTypesForGroup")) {
             put("$ability when its permanent lost its abilities", "types and colors are settled in layers 4 and 5, before abilities are lost in layer 6")
         }
         for (ability in listOf("EntersOnlyIfPaid", "EntersTapped", "EntersWithChoice", "EntersWithDevour", "OnEnterRun")) {

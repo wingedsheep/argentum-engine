@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.stack
 
+import com.wingedsheep.engine.state.components.identity.entryReplacements
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.event.DelayedTriggeredAbility
@@ -799,7 +800,7 @@ internal class PermanentEntry(
         // Handle "enters the battlefield tapped" replacement effect
         // Note: payLifeCost shock lands are handled in resolvePermanentSpell before this method is called.
         if (cardDef != null && !spellComponent.castFaceDown) {
-            val entersTapped = cardDef.script.replacementEffects.filterIsInstance<EntersTapped>().firstOrNull()
+            val entersTapped = cardDef.entryReplacements(state, spellId).filterIsInstance<EntersTapped>().firstOrNull()
             if (entersTapped != null && entersTapped.payLifeCost == null) {
                 val shouldEnterTapped = if (entersTapped.unlessCondition != null) {
                     val context = EffectContext(

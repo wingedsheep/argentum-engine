@@ -28,7 +28,7 @@ class MustBeBlockedExecutor : EffectExecutor<MustBeBlockedEffect> {
         context: EffectContext
     ): EffectResult {
         // Resolve the target creature
-        val targetId = context.resolveTarget(effect.target)
+        val targetId = context.resolveTarget(effect.target, state)
             ?: return EffectResult.error(state, "No valid target for must-be-blocked effect")
 
         // Verify target exists and is a creature. Must use the projection, not the base type

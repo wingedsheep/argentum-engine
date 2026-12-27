@@ -115,7 +115,7 @@ class LegalActionEnricher(
                 // isn't on the printed script, so the lookup can miss and the equip fact reads
                 // false — the client then under-reports spendable mana rather than over-reporting
                 // it, and the server's own payment check (which always has the ability) decides.
-                val ability = com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(card, cardRegistry.getCard(card.cardDefinitionId), classLevel = null)
+                val ability = com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(state, gameAction.sourceId, card, cardRegistry.getCard(card.cardDefinitionId), classLevel = null)
                     .find { it.id == gameAction.abilityId }
                 buildAbilityPaymentContext(card, state.projectedState, gameAction.sourceId, ability, gameAction.playerId)
             }
@@ -162,6 +162,7 @@ class LegalActionEnricher(
             mandatoryBlockerAssignments = action.mandatoryBlockerAssignments,
             hasXCost = action.hasXCost,
             maxAffordableX = action.maxAffordableX,
+            xAlsoPaidInLife = action.xAlsoPaidInLife,
             maxAdditionalManaForCounters = action.maxAdditionalManaForCounters,
             minX = action.minX,
             isManaAbility = action.isManaAbility,

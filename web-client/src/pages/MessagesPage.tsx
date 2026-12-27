@@ -17,7 +17,7 @@
  * which this page hides while it's showing.
  */
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { LoginModal } from '@/components/auth/LoginModal'
 import { BackButton, ComposeIcon, ConversationPane, NewMessagePicker, ThreadRow, messagesStyles as m } from '@/components/messages/conversation'
 import { MessageCard, accountStyles as a } from '@/components/profile/accountUi'

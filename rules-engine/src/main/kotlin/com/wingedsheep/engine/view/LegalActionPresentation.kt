@@ -139,6 +139,8 @@ data class LegalActionInfo(
     val blockableAttackers: List<EntityId>? = null,
     val hasXCost: Boolean = false,
     val maxAffordableX: Int? = null,
+    /** The announced X is also paid in life (Bond of Agony); [maxAffordableX] is already capped by it. */
+    val xAlsoPaidInLife: Boolean = false,
     /**
      * Set when the caster may pay "any amount of mana" as an additional cost for this cast
      * (Chorus of the Conclave): the upper bound for the amount picker. The chosen amount goes out

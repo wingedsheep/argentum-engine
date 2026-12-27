@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.PayCountersEffect
 import com.wingedsheep.sdk.scripting.effects.StoreNumberEffect
+import com.wingedsheep.sdk.scripting.values.Aggregation
 import com.wingedsheep.sdk.scripting.values.ContextPropertyKey
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
@@ -46,7 +47,8 @@ internal enum class AmountSign {
             is DynamicAmount.Fixed -> ofInt(amount.amount)
 
             is DynamicAmount.Add -> sum(of(amount.left), of(amount.right))
-            is DynamicAmount.Subtract -> sum(of(amount.left), of(amount.right).flipped())
+            is DynamicAmount.Subtract ->
+                if (isCountOfOthers(amount)) GAIN else sum(of(amount.left), of(amount.right).flipped())
             is DynamicAmount.Multiply -> when {
                 amount.multiplier == 0 -> ZERO
                 amount.multiplier > 0 -> of(amount.amount)
@@ -121,6 +123,15 @@ internal enum class AmountSign {
 
         /** What the pipeline names the size of a collection: `<collection>_count`. */
         private const val COLLECTION_COUNT_SUFFIX = "_count"
+
+        /**
+         * "For each other attacking creature" (Hit // Run's Run, Goblin Piledriver): a count of permanents
+         * less one is how a card leaves out the creature it is on, which is in that count itself, so it
+         * never goes below zero.
+         */
+        private fun isCountOfOthers(amount: DynamicAmount.Subtract): Boolean =
+            amount.right == DynamicAmount.Fixed(1) &&
+                (amount.left as? DynamicAmount.AggregateBattlefield)?.aggregation == Aggregation.COUNT
 
         private fun isAbsoluteDifference(amount: DynamicAmount.Max): Boolean {
             val left = amount.left as? DynamicAmount.Subtract ?: return false

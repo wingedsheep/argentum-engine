@@ -16,6 +16,7 @@ import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
+import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -96,6 +97,55 @@ class XCostSpellAiTest : ScenarioTestBase() {
                 val max = action.maxAffordableX.shouldNotBeNull()
                 XCostSelection.expandToX(game.state, action).map { (it.action as CastSpell).xValue } shouldBe
                     (max downTo max - 4).toList()
+            }
+        }
+
+        context("X is paid in life as well as mana (Bond of Agony)") {
+
+            fun gameWithBond(life: Int, opponentLife: Int, swamps: Int = 7) = scenario()
+                .withPlayers()
+                .withCardInHand(1, "Bond of Agony")
+                .withLandsOnBattlefield(1, "Swamp", swamps)
+                .withLifeTotal(1, life)
+                .withLifeTotal(2, opponentLife)
+                .withActivePlayer(1)
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
+
+            fun xValues(life: Int): List<Int?> {
+                val game = gameWithBond(life, opponentLife = 20)
+                val offer = LegalActionEnumerator.create(cardRegistry).enumerate(game.state, game.player1Id).single { it.hasXCost }
+                offer.maxAffordableX shouldBe minOf(life, 6)
+                return XCostSelection.expandToX(game.state, offer).map { (it.action as CastSpell).xValue }
+            }
+
+            test("never all of the AI's life, though that is legal") {
+                xValues(life = 3) shouldBe listOf(2, 1)
+                xValues(life = 1) shouldBe emptyList()
+                xValues(life = 20) shouldBe listOf(6, 4, 3, 2, 1)
+            }
+
+            test("the X that takes an opponent out is always among the ones weighed") {
+                val game = gameWithBond(life = 20, opponentLife = 7, swamps = 12)
+                val offer = LegalActionEnumerator.create(cardRegistry).enumerate(game.state, game.player1Id).single { it.hasXCost }
+
+                XCostSelection.expandToX(game.state, offer).map { (it.action as CastSpell).xValue } shouldBe listOf(11, 7, 3, 2, 1)
+            }
+
+            test("the AI does not trade itself down to 1 life for a drain that wins nothing") {
+                val game = gameWithBond(life = 6, opponentLife = 20)
+
+                val action = aiFor(game.player1Id).chooseAction(game.state)
+
+                ((action as? CastSpell)?.xValue ?: 0) shouldBeLessThan 5
+            }
+
+            test("the AI wins with it when it has more life than the opponent") {
+                val game = gameWithBond(life = 6, opponentLife = 5)
+
+                val cast = aiFor(game.player1Id).chooseAction(game.state).shouldBeInstanceOf<CastSpell>()
+
+                cast.xValue shouldBe 5
             }
         }
 

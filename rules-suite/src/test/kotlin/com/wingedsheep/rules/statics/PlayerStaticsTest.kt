@@ -152,6 +152,22 @@ class PlayerStaticsTest : RulesTest({
             opponent.does(you) { Effects.Sacrifice(creatures, 1, it) }
             listOf(card.zone, creature.zone) shouldBe listOf(Zone.HAND, Zone.BATTLEFIELD)
         }
+        rule("101.3", "a player who can't be made to discard then \"can't\", for an effect that asks") {
+            you.controls(static(OpponentsCantCauseYouTo(setOf(CompelledAction.DISCARD))))
+            val discardOrGain = instant {
+                val player = target(Targets.Player)
+                effect = Effects.Pipeline {
+                    val discarded = chooseExactly(1, from = gather(Zone.HAND, player.asPlayer), chooser = Chooser.TargetPlayer)
+                    discard(discarded, player.asPlayer)
+                    run(Effects.If(Conditions.Not(whenMatches(discarded)), gainLife()))
+                }
+            }
+            val card = you.holds(land())
+            opponent.resolves(discardOrGain, you)
+            (card.zone to opponent.life) shouldBe (Zone.HAND to 21)
+            you.resolves(discardOrGain, you)
+            (card.zone to you.life) shouldBe (Zone.GRAVEYARD to 20)
+        }
         fact("declining a payment in a player loop preserves the opponent who demanded the sacrifice") {
             you.controls(static(OpponentsCantCauseYouTo(setOf(CompelledAction.SACRIFICE))))
             val victim = you.controls(bear)

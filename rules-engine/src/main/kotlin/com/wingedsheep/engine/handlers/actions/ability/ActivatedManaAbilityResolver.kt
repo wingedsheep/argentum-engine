@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.actions.ability
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.core.AbilityActivatedEvent
 import com.wingedsheep.engine.handlers.effects.mana.ManaProvenanceTracker
@@ -84,7 +85,7 @@ internal class ActivatedManaAbilityResolver(
      * @param stateBeforeActivation the state the activation started from — dampening and the
      *   reported mana amounts are measured against it.
      * @param state the state after the ability's costs were paid and its activation recorded.
-     * @param effect the ability's effect, text changes already applied.
+     * @param effect the ability's effect, nothing at all for a modal ability with no mode chosen.
      * @param payment the cost events and the objects paid, including their last-known information.
      */
     fun resolve(
@@ -509,7 +510,7 @@ internal class ActivatedManaAbilityResolver(
         for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
             val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
-            for (staticAbility in cardDef.script.staticAbilities) {
+            for (staticAbility in cardDef.script.staticAbilities.withTextChangesOf(state, entityId)) {
                 val static = staticAbility as? MultiplyManaOnSourceTap ?: continue
                 if (static.multiplier <= 1) continue
                 val staticController = state.projectedState.getController(entityId) ?: continue

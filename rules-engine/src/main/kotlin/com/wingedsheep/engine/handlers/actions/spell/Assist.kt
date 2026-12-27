@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.actions.spell
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -30,7 +31,7 @@ object Assist {
         for (id in projected.staticAbilityHolders(state, registry)) {
             if (projected.getController(id) != caster || projected.hasLostAllAbilities(id)) continue
             val card = state.getEntity(id)?.get<CardComponent>() ?: continue
-            for (ability in registry.getCard(card.cardDefinitionId)?.script?.staticAbilities.orEmpty()) {
+            for (ability in registry.getCard(card.cardDefinitionId)?.script?.staticAbilities.orEmpty().withTextChangesOf(state, id)) {
                 if (ability !is GrantAssist) continue
                 if (ability.duringYourTurnOnly && state.activePlayerId != caster) continue
                 if (ability.firstSpellOnly && !state.spellsCastThisTurnByPlayer[caster].isNullOrEmpty()) continue

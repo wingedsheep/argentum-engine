@@ -2,6 +2,9 @@ package com.wingedsheep.sdk.scripting
 
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.scripting.conditions.Condition
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
+import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlinx.serialization.Serializable
 
 /**
@@ -49,4 +52,14 @@ data class SelfAlternativeCost(
     val condition: Condition? = null,
     val manaSources: GameObjectFilter? = null,
     val asThoughFlash: Boolean = false
-)
+) : TextReplaceable<SelfAlternativeCost> {
+    override fun applyTextReplacement(replacer: TextReplacer): SelfAlternativeCost {
+        val newAdditionalCosts = additionalCosts.applyTextReplacement(replacer)
+        val newCondition = condition?.applyTextReplacement(replacer)
+        val newManaSources = manaSources?.applyTextReplacement(replacer)
+        return if (newAdditionalCosts !== additionalCosts || newCondition !== condition ||
+            newManaSources !== manaSources)
+            copy(additionalCosts = newAdditionalCosts, condition = newCondition,
+                manaSources = newManaSources) else this
+    }
+}

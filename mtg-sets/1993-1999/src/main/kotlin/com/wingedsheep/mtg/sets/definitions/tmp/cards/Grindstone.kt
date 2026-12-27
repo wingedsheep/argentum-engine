@@ -26,7 +26,7 @@ val Grindstone = card("Grindstone") {
             repeatProcess {
                 val milled = mill(2, t.asPlayer)
                 val sharedColors = Color.entries.map { color ->
-                    val matching = filter(milled, GameObjectFilter.Any.withColor(color))
+                    val matching = filter(milled, GameObjectFilter.Any.withColor(color, fixedColor = true))
                     Conditions.CompareAmounts(DynamicAmounts.distinctEntitiesIn(matching), ComparisonOperator.EQ, 2)
                 }
                 RepeatCondition.WhileCondition(Conditions.Any(*sharedColors.toTypedArray()))

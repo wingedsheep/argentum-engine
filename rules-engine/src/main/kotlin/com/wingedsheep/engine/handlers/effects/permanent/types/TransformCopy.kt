@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.permanent.types
 
+import com.wingedsheep.engine.state.components.identity.entryReplacements
 import com.wingedsheep.engine.core.CopiableCharacteristicsChangedEvent
 import com.wingedsheep.engine.core.DecisionContext
 import com.wingedsheep.engine.core.DecisionPhase
@@ -123,8 +124,8 @@ object TransformCopy {
     /** The [BecomesCopyAsTransforms] of the face [permanentId] is showing, if any. */
     private fun abilityOf(state: GameState, permanentId: EntityId, cardRegistry: CardRegistry): BecomesCopyAsTransforms? {
         val definitionId = state.getEntity(permanentId)?.get<CardComponent>()?.cardDefinitionId ?: return null
-        return cardRegistry.getCard(definitionId)?.script?.replacementEffects
-            ?.filterIsInstance<BecomesCopyAsTransforms>()?.firstOrNull()
+        return cardRegistry.getCard(definitionId).entryReplacements(state, permanentId)
+            .filterIsInstance<BecomesCopyAsTransforms>().firstOrNull()
     }
 
     /** The cards [permanentId] could become a copy of, read with it as the source (CR 607.2a). */

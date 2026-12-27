@@ -26,7 +26,8 @@ import com.wingedsheep.sdk.core.Step
  * creatures keep what they gained even if Concerted Effort or the creature that supplied it leaves.
  *
  * "Landwalk" means every landwalk *variant* a creature has — each is its own keyword (swampwalk,
- * forestwalk, …, nonbasic landwalk), so each is its own clause. "Protection" is parameterised by
+ * snow forestwalk, …, nonbasic landwalk), so each is its own clause, marked `fixedWord` since the
+ * card names none of them. "Protection" is parameterised by
  * quality, so it can't be a fixed-keyword clause: [Effects.GrantKeywordVariantsSharedByGroup] (`Keyword.PROTECTION`) reads
  * every protection any creature you control has and grants all of them — the ruling's creature
  * with protection from red plus one with protection from green give everyone both. It needs no
@@ -39,16 +40,9 @@ private val SHARED_KEYWORDS = listOf(
     Keyword.FEAR,
     Keyword.FIRST_STRIKE,
     Keyword.DOUBLE_STRIKE,
-    Keyword.SWAMPWALK,
-    Keyword.FORESTWALK,
-    Keyword.ISLANDWALK,
-    Keyword.MOUNTAINWALK,
-    Keyword.PLAINSWALK,
-    Keyword.DESERTWALK,
-    Keyword.NONBASIC_LANDWALK,
     Keyword.TRAMPLE,
     Keyword.VIGILANCE,
-)
+) + Keyword.LANDWALK
 
 private val CREATURES_YOU_CONTROL = GroupFilter(GameObjectFilter.Creature.youControl())
 
@@ -65,10 +59,12 @@ val ConcertedEffort = card("Concerted Effort") {
         effect = Effects.Composite(
             SHARED_KEYWORDS.map { keyword ->
                 Effects.If(
-                    condition = Conditions.ControlCreatureWithKeyword(keyword),
+                    condition = Conditions.ControlCreatureWithKeyword(keyword, fixedWord = keyword in Keyword.LANDWALK),
                     then = Effects.ForEachInGroup(
                         CREATURES_YOU_CONTROL,
-                        Effects.GrantKeyword(keyword, EffectTarget.IterationEntity, Duration.EndOfTurn)
+                        Effects.GrantKeyword(
+                            keyword, EffectTarget.IterationEntity, Duration.EndOfTurn, fixedWord = keyword in Keyword.LANDWALK
+                        )
                     )
                 )
             } + Effects.ForEachInGroup(

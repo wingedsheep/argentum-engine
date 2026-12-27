@@ -280,9 +280,6 @@ PlayerPlayedLandThisTurn — Condition
 PlayerTurnedPermanentFaceUpThisTurn — Condition
 PutCounterKindOnCreatureThisTurn — Condition
 RingHasTemptedPlayerAtLeast — Condition
-SacrificedPermanentHadSubtype — Condition
-SacrificedPermanentWasLegendary — Condition
-SacrificedPermanentWasSuspected — Condition
 SneakCostWasPaid — Condition
 SourceAttackedPlayer — Condition
 SourceCastForImpending — Condition
@@ -1955,7 +1952,7 @@ TakeDesignationEffect — Effect — Queen Marchesa — GainCitysBlessingEffect,
 TriggeringAttackersAttackedPlayer — Condition — Firemane Commando — SourceAttackedPlayer, YouWereAttackedThisStep — SourceAttackedPlayer asks it of the source creature across the whole turn (a per-creature record that blurs separate combats and is gone once the creature leaves), and YouWereAttackedThisStep asks of every attacker in the step, live; this reads the attackers one trigger counted and whom each was declared attacking, frozen as it fired
 TriggeringCardPlayedWithSourcePermission — Condition — The Fourth Doctor — TriggeringSpellHasSingleTarget, WasCast — where a card was played from does not say which of several permissions was used, and "when you do" follows only the source's own.
 TriggeringEntityEnteredOrWasCastFrom — Condition — Fblthp, the Lost — AnyEnteredOrWasCastFrom, WasCast — renamed from the graveyard-only TriggeringEntityEnteredOrWasCastFromGraveyard and given a zone axis (no net new leaf); AnyEnteredOrWasCastFrom is an any-of over a batch capture, not the single triggering entity, and WasCast reads the source and only its cast origin, not a direct entry
-TriggeringEntityWas — Condition — Infernal Vessel — EntityMatches, SacrificedPermanentHadSubtype — replaces TriggeringEntityHadSubtype/HadCardType with a filter; EntityMatches(TriggeringEntity) reads the card in its new zone, not its last-known types (Infernal Vessel would loop), and SacrificedPermanentHadSubtype reads the sacrifice-cost snapshot, not the trigger's
+TriggeringEntityWas — Condition — Infernal Vessel — EntityMatches, YouSacrificedPermanentThisWay — replaces TriggeringEntityHadSubtype/HadCardType with a filter; EntityMatches(TriggeringEntity) reads the card in its new zone, not its last-known types (Infernal Vessel would loop), and EntityMatches(SacrificedAsCost) reads the sacrifice-cost snapshot, not the trigger's
 UntargetableBy.SourcesOfColor — UntargetableBy — Gaea's Revenge — GrantHexproofFromToGroup, UntargetableBy.SpellsWithSubtype — hexproof from a colour quality binds only opponents (CR 702.11d) and protection also stops damage/blocking/attaching; SpellsWithSubtype keys on a spell's subtype and never covers abilities, while this keys on the colour of the spell or the ability's source
 UntargetableBy.Spells — UntargetableBy — Dense Foliage — UntargetableBy.SpellsWithSubtype, GrantKeyword — subtype checks miss spells without that subtype and shroud also prevents abilities from targeting
 UntargetableBy.SpellsWithSubtype — UntargetableBy — Tetsuo Umezawa — UntargetableBy.TargetingOnly, ProtectionScope.Subtype — protection from a subtype also stops enchanting/blocking/damage and covers abilities; this is spells-only targeting

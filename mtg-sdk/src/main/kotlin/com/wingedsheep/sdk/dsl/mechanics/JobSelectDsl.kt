@@ -60,7 +60,7 @@ internal fun CardBuilder.equipmentMakesItsOwnBearer(
     triggeredAbilities.add(
         TriggeredAbility.create(
             trigger = Triggers.self.enters(),
-            effect = token.copy(templateSource = TokenTemplateSource.KEYWORD) then
+            effect = token.copy(templateSource = TokenTemplateSource.NOT_PRINTED) then
                 Effects.AttachEquipment(EffectTarget.PipelineTarget(CREATED_TOKENS, 0)),
             descriptionOverride = reminderText
         )

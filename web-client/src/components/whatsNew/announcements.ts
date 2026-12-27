@@ -31,7 +31,7 @@ export interface Announcement {
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
     id: 'set-bbd',
-    date: '2026-12-26',
+    date: '2026-12-27',
     kind: 'set',
     setCode: 'BBD',
     title: 'Battlebond is complete',
@@ -41,7 +41,7 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
   },
   {
     id: 'set-jmp',
-    date: '2026-12-26',
+    date: '2026-12-27',
     kind: 'set',
     setCode: 'JMP',
     title: 'The original Jumpstart is complete',
@@ -51,11 +51,21 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
   },
   {
     id: 'set-oana',
-    date: '2026-12-26',
+    date: '2026-12-27',
     kind: 'feature',
     title: 'Arena’s original tutorial cards are here',
     body:
       'All 14 Arena New Player Experience cards are available in the deck builder. Try Inspiring Commander with small creatures to fill your hand and gain life.',
+  },
+  {
+    id: 'set-tor',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'TOR',
+    title: 'Torment is complete',
+    body:
+      'Black takes over the second set of the Odyssey block. Discard Arrogant Wurm to Aquamoeba and cast it at a discount, exile a blocker with Faceless Butcher, or fill the table with Swamps for a huge Mind Sludge. All 143 cards are available for Draft and Sealed play.',
+    tryIf: 'madness, Nightmares and heavy-black decks',
   },
   {
     id: 'set-dst',

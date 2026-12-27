@@ -686,7 +686,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         override val description: String = "${player.description} loses the game" +
             (requiredCounter?.let { " while they have a ${it.printed} counter" } ?: "")
 
-        override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
+        override fun applyTextReplacement(replacer: TextReplacer): PlayerLostGameEvent {
             val newCapture = capture?.applyTextReplacement(replacer)
             return if (newCapture !== capture) copy(capture = newCapture) else this
         }
@@ -1841,9 +1841,10 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         }
 
         override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
-            val f = sourceFilter ?: return this
-            val newFilter = f.applyTextReplacement(replacer)
-            return if (newFilter !== f) copy(sourceFilter = newFilter) else this
+            val newRecipient = recipient.applyTextReplacement(replacer)
+            val newFilter = sourceFilter?.applyTextReplacement(replacer)
+            return if (newRecipient !== recipient || newFilter !== sourceFilter)
+                copy(recipient = newRecipient, sourceFilter = newFilter) else this
         }
     }
 
@@ -3547,7 +3548,9 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
 
         override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
             val newFilter = sourceFilter?.applyTextReplacement(replacer)
-            return if (newFilter !== sourceFilter) copy(sourceFilter = newFilter) else this
+            val newTargetMatch = targetMatch?.applyTextReplacement(replacer)
+            return if (newFilter !== sourceFilter || newTargetMatch !== targetMatch)
+                copy(sourceFilter = newFilter, targetMatch = newTargetMatch) else this
         }
     }
 

@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.mechanics.stack
 
+import com.wingedsheep.engine.state.components.identity.TextChanges
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.stack.isFaceDownObject
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
@@ -867,7 +869,9 @@ class SpellCounterer(
     private fun ownConditionMakesUncounterable(state: GameState, spellId: EntityId, container: ComponentContainer): Boolean {
         val spell = container.get<SpellOnStackComponent>() ?: return false
         val definitionId = container.get<CardComponent>()?.cardDefinitionId ?: return false
-        val condition = cardRegistry.getCard(definitionId)?.script?.cantBeCounteredIf ?: return false
+        val condition = cardRegistry.getCard(definitionId)?.script?.cantBeCounteredIf
+            ?.let { condition -> TextChanges.of(state, spellId)?.let(condition::applyTextReplacement) ?: condition }
+            ?: return false
         return predicateEvaluator.conditions.evaluate(state, condition, EffectContext.forSpellOnStack(spellId, spell))
     }
 
@@ -877,7 +881,7 @@ class SpellCounterer(
                 val def = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
                 val sourceControllerId = state.projectedState.getController(entityId) ?: playerId
                 val context = PredicateContext(controllerId = sourceControllerId, sourceId = entityId)
-                for (ability in def.staticAbilities) {
+                for (ability in def.staticAbilities.withTextChangesOf(state, entityId)) {
                     if (ability is GrantCantBeCountered) {
                         if (predicateEvaluator.matches(state, state.projectedState, spellId, ability.filter, context)) {
                             return true
@@ -927,7 +931,7 @@ class SpellCounterer(
                 val sourceControllerId =
                     state.getEntity(entityId)?.get<ControllerComponent>()?.playerId ?: playerId
                 val context = PredicateContext(controllerId = sourceControllerId, sourceId = entityId)
-                for (ability in def.staticAbilities) {
+                for (ability in def.staticAbilities.withTextChangesOf(state, entityId)) {
                     if (ability is GrantCantBeCountered && ability.includesAbilities) {
                         if (predicateEvaluator.matches(state, state.projectedState, abilityId, ability.filter, context)) {
                             return true

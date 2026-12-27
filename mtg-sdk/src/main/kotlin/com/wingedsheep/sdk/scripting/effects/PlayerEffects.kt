@@ -12,6 +12,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
+import com.wingedsheep.sdk.scripting.text.replaceKeywordText
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -111,7 +113,10 @@ data class PayAnyAmountOfLifeAsEntersEffect(
     override val description: String =
         "pay any amount of life, no more than ${maxAmount.description}"
 
-    override fun applyTextReplacement(replacer: TextReplacer): Effect = this
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newMaxAmount = maxAmount.applyTextReplacement(replacer)
+        return if (newMaxAmount !== maxAmount) copy(maxAmount = newMaxAmount) else this
+    }
 }
 
 /**
@@ -1173,7 +1178,9 @@ data class TapForManaPermanentsYouDontControlEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newFilter = permanentFilter.applyTextReplacement(replacer)
-        return if (newFilter !== permanentFilter) copy(permanentFilter = newFilter) else this
+        val newRestriction = restriction?.applyTextReplacement(replacer)
+        return if (newFilter !== permanentFilter || newRestriction !== restriction)
+            copy(permanentFilter = newFilter, restriction = newRestriction) else this
     }
 }
 
@@ -1272,6 +1279,11 @@ data class GrantEvasionKeywordEffect(
         append("${target.description.replaceFirstChar { it.uppercase() }} $verb ${keyword.displayName.lowercase()}")
         if (from != null) append(" from ${from.protectionDescription()}")
         append(" ${duration.description}")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newFrom = from?.applyTextReplacement(replacer)
+        return if (newFrom !== from) copy(from = newFrom) else this
     }
 }
 
@@ -1561,7 +1573,20 @@ data class CreatePermanentEmblemEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newGroupFilter = groupFilter.applyTextReplacement(replacer)
-        return if (newGroupFilter === groupFilter) this else copy(groupFilter = newGroupFilter)
+        val newGrantedKeywords = grantedKeywords.map { replaceKeywordText(it, replacer) }
+        val newGrantedActivatedAbilities = grantedActivatedAbilities.applyTextReplacement(replacer)
+        val newOwnedStaticAbilities = ownedStaticAbilities.applyTextReplacement(replacer)
+        val newOwnedActivatedAbilities = ownedActivatedAbilities.applyTextReplacement(replacer)
+        val newOwnedReplacementEffects = ownedReplacementEffects.applyTextReplacement(replacer)
+        return if (newGroupFilter === groupFilter && newGrantedKeywords == grantedKeywords &&
+            newGrantedActivatedAbilities === grantedActivatedAbilities &&
+            newOwnedStaticAbilities === ownedStaticAbilities &&
+            newOwnedActivatedAbilities === ownedActivatedAbilities &&
+            newOwnedReplacementEffects === ownedReplacementEffects) this
+        else copy(groupFilter = newGroupFilter, grantedKeywords = newGrantedKeywords,
+            grantedActivatedAbilities = newGrantedActivatedAbilities, ownedStaticAbilities = newOwnedStaticAbilities,
+            ownedActivatedAbilities = newOwnedActivatedAbilities,
+            ownedReplacementEffects = newOwnedReplacementEffects)
     }
 }
 

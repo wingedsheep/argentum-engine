@@ -3,7 +3,6 @@ package com.wingedsheep.engine.core
 import com.wingedsheep.engine.handlers.effects.copy.copyExpiryEvents
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
-import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.sdk.scripting.OptionalSkipTurnWith
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.engine.state.components.player.PendingExtraTurn
@@ -1351,14 +1350,10 @@ class TurnManager(
     private fun turnStartChoices(state: GameState, team: List<EntityId>): List<Pair<EntityId, TurnStartFollowUp>> {
         val choices = mutableListOf<Pair<EntityId, TurnStartFollowUp>>()
         for (active in ActiveReplacements.all(state)) {
-            val printed = active.effect as? OptionalSkipTurnWith ?: continue
-            if (!active.granted && Zone.BATTLEFIELD !in printed.activeZones) continue
+            val replacement = active.effect as? OptionalSkipTurnWith ?: continue
+            if (!active.granted && Zone.BATTLEFIELD !in replacement.activeZones) continue
             if (!active.granted && (state.projectedState.hasLostAllAbilities(active.sourceId) ||
                     state.projectedState.isFaceDown(active.sourceId))) continue
-            val text = if (active.granted) null else
-                TextChanges.of(state, active.sourceId)
-            val replacement = text?.let { printed.applyTextReplacement(it) as OptionalSkipTurnWith }
-                ?: printed
             for (member in team) {
                 val context = EffectContext(sourceId = active.sourceId, controllerId = active.controllerId,
                     programOrigin = com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter.startedBy(OptionalSkipTurnWith::class),

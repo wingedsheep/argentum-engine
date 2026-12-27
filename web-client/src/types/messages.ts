@@ -1218,6 +1218,8 @@ export interface LegalActionInfo {
   readonly hasXCost?: boolean
   /** Maximum X value the player can afford (null if not X cost spell) */
   readonly maxAffordableX?: number
+  /** The chosen X is also paid in life (Bond of Agony). `maxAffordableX` is already capped by it. */
+  readonly xAlsoPaidInLife?: boolean
   /**
    * Set when the caster may pay "any amount of mana" as an additional cost (Chorus of the
    * Conclave): the upper bound for the amount picker. Sent back as `additionalManaForCounters`.

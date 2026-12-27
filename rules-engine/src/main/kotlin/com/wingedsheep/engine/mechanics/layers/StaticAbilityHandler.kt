@@ -32,6 +32,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.GrantsDredgeToGraveyardCardsComponent
 import com.wingedsheep.engine.state.components.identity.GrantsMadnessToOwnedCardsComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.DoubleDamage
 import com.wingedsheep.sdk.scripting.ModifyDamageAmount
@@ -319,7 +320,7 @@ class StaticAbilityHandler(
         // would wrongly override an older "all creatures are black" (CR 613.3: CDAs apply first).
         val foldedCdas = cardDefinition.selfDefinedSubtypes
         val foldsColorCda = cardDefinition.selfDefinedColors != null
-        val allStaticAbilities = RoomFaceStatics.activeStaticAbilities(container, cardDefinition)
+        val allStaticAbilities = RoomFaceStatics.printedStaticAbilities(container, cardDefinition)
             .filterNot { it is GrantSubtype && it.filter == GroupFilter.source() && com.wingedsheep.sdk.core.Subtype(it.subtype) in foldedCdas }
             .filterNot { foldsColorCda && it is com.wingedsheep.sdk.scripting.SetColors && it.isSelfColorShape } +
             container.get<CardComponent>()?.copyStaticAbilities.orEmpty() +
@@ -621,8 +622,8 @@ class StaticAbilityHandler(
      *
      * An ability that lowers to more than one effect (an animate/transform ability, a
      * [com.wingedsheep.sdk.scripting.CompositeStaticAbility], Blood Moon's type+ability pair, ...)
-     * is one continuous effect spanning multiple layers: its affected-object set must be locked in
-     * at the first layer and reused in the rest, and it keeps applying even if the ability is
+     * is one continuous effect spanning multiple layers: each affected-object set it names must be
+     * locked in at the first layer that uses it and reused in the rest, and it keeps applying even if the ability is
      * removed mid-sequence. The shared groupId lets [StateProjector] enforce that. Single-effect
      * abilities need no grouping and keep a null groupId. The id is the ability's index in this
      * list — stable and unique per source permanent (the lock key also includes the source id, so
@@ -651,7 +652,7 @@ class StaticAbilityHandler(
             is TransformPermanent -> convertTransformPermanent(ability)
             // A CompositeStaticAbility is one printed ability whose single effect spans several
             // layers (CR 613.6): flatten its component abilities. The shared groupId is stamped by
-            // toGroupedEffectData at the call site, so the whole bundle locks one affected set.
+            // toGroupedEffectData at the call site, so parts with the same filter lock one affected set.
             is CompositeStaticAbility -> ability.abilities.flatMap { convertStaticAbilities(it) }
             // A ConditionalStaticAbility wrapping a multi-effect ability (e.g. TransformPermanent)
             // must lower through the plural converter too, then gate every resulting effect on the
@@ -721,9 +722,11 @@ class StaticAbilityHandler(
             ))
         }
 
+        // All five together are "every basic land type", which prints none of them.
+        val unprinted = Subtype.ALL_BASIC_LAND_TYPES.takeIf(ability.addSubtypes::containsAll).orEmpty()
         for (subtype in ability.addSubtypes) {
             effects.add(ContinuousEffectData(
-                modification = Modification.AddSubtype(subtype),
+                modification = Modification.AddSubtype(subtype, fixedWord = subtype in unprinted),
                 affectsFilter = filter
             ))
         }
@@ -757,7 +760,7 @@ class StaticAbilityHandler(
         val filter = convertGroupFilter(ability.filter)
         return listOf(
             ContinuousEffectData(
-                modification = Modification.SetBasicLandTypes(ability.landTypes),
+                modification = Modification.SetBasicLandTypes(ability.landTypes, ability.fixedWord),
                 affectsFilter = filter
             ),
             // Setting basic land types strips only rules-text abilities (CR 305.7); the empty set
@@ -933,7 +936,7 @@ class StaticAbilityHandler(
             }
             is GrantKeyword -> when (ability.reach) {
                 KeywordGrantReach.PERMANENTS -> ContinuousEffectData(
-                    modification = Modification.GrantKeyword(ability.keyword),
+                    modification = Modification.GrantKeyword(ability.keyword, ability.fixedWord),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
                 // No affectsFilter: the effect marks its own source, and the readers of a card off
@@ -941,7 +944,8 @@ class StaticAbilityHandler(
                 KeywordGrantReach.OWNED_CARDS_OFF_BATTLEFIELD -> ContinuousEffectData(
                     modification = Modification.GrantKeywordOffBattlefield(
                         ability.keyword,
-                        com.wingedsheep.sdk.scripting.GameObjectFilter(cardPredicates = ability.filter.baseFilter.cardPredicates)
+                        com.wingedsheep.sdk.scripting.GameObjectFilter(cardPredicates = ability.filter.baseFilter.cardPredicates),
+                        ability.fixedWord
                     )
                 )
             }
@@ -978,10 +982,11 @@ class StaticAbilityHandler(
                 ContinuousEffectData(
                     // A chosen card type or subtype is bound to this permanent's entry choice, read at apply time.
                     modification = if (com.wingedsheep.engine.mechanics.targeting.ProtectionKeywords.isSourceBound(scope)) {
-                        Modification.GrantProtectionFromChosen(scope)
+                        Modification.GrantProtectionFromChosen(scope, ability.spares)
                     } else {
                         Modification.GrantProtectionFrom(
-                            com.wingedsheep.engine.mechanics.targeting.ProtectionKeywords.keywordsFor(scope)
+                            com.wingedsheep.engine.mechanics.targeting.ProtectionKeywords.keywordsFor(scope),
+                            ability.spares
                         )
                     },
                     affectsFilter = convertGroupFilter(ability.filter)
@@ -1204,7 +1209,7 @@ class StaticAbilityHandler(
             }
             is GrantProtection -> {
                 ContinuousEffectData(
-                    modification = Modification.GrantProtectionFromColor(ability.color.name, ability.spares),
+                    modification = Modification.GrantProtectionFromColor(ability.color.name, ability.spares, ability.fixedColor),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
             }
@@ -1258,7 +1263,8 @@ class StaticAbilityHandler(
                                     cardPredicates = ability.filter.baseFilter.cardPredicates
                                 )
                             )
-                        }
+                        },
+                        ability.fixedColor
                     ),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
