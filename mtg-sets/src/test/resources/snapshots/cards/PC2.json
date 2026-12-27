@@ -138,6 +138,65 @@
     ]
 }
 
+// Dragonlair Spider
+{
+    "name": "Dragonlair Spider",
+    "manaCost": "{2}{R}{R}{G}{G}",
+    "typeLine": "Creature — Spider",
+    "oracleText": "Reach\nWhenever an opponent casts a spell, create a 1/1 green Insect creature token.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 6
+    },
+    "keywords": [
+        "REACH"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Dragonlair Spider:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "player": "EachOpponent"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "GREEN"
+                    ],
+                    "creatureTypes": [
+                        "Insect"
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "87",
+        "rarity": "RARE",
+        "artist": "Carl Critchlow",
+        "flavorText": "Swarms thrive in its nest, feeding on leathery bits of discarded wing.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/6/56a23047-04c8-4f37-8296-f489370859aa.jpg?1783940602",
+        "rulings": [
+            {
+                "date": "2012-06-01",
+                "text": "The triggered ability will resolve and the Insect will be created before the spell that caused it to trigger resolves."
+            },
+            {
+                "date": "2012-06-01",
+                "text": "The triggered ability won’t be affected if the spell that caused it to trigger is countered."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "RED"
+    ]
+}
+
 // Elderwood Scion
 {
     "name": "Elderwood Scion",

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.view.projection
 
+import com.wingedsheep.engine.core.ConspiracyComponent
 import com.wingedsheep.engine.mechanics.targeting.ColorProtection
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.state.components.identity.ownCardUnderTextExchange
@@ -174,7 +175,7 @@ internal class CardProjector(
                 isSpectator,
             )
             // Face-down exiled cards show minimal info (not creatures, no P/T)
-            return if (zoneKey.zoneType == Zone.EXILE) {
+            return if (zoneKey.zoneType == Zone.EXILE || zoneKey.zoneType == Zone.COMMAND) {
                 hiddenExiledCard(frame, isRevealedToViewer)
             } else {
                 hiddenFaceDownPermanent(frame, characteristics, isRevealedToViewer)
@@ -258,7 +259,8 @@ internal class CardProjector(
         // Per MTG rules, face-down cards are always revealed when they leave the battlefield/stack,
         // so only allow face-down status in zones where it makes sense (defense-in-depth).
         val spellOnStack = container.get<SpellOnStackComponent>()
-        val isInFaceDownZone = zoneKey.zoneType == Zone.BATTLEFIELD || zoneKey.zoneType == Zone.STACK || zoneKey.zoneType == Zone.EXILE
+        val isInFaceDownZone = zoneKey.zoneType == Zone.COMMAND ||
+            zoneKey.zoneType == Zone.BATTLEFIELD || zoneKey.zoneType == Zone.STACK || zoneKey.zoneType == Zone.EXILE
         // A card exiled face down that the viewer has been granted permission to PLAY
         // ("look at and play the exiled cards" — Black Cat, Cunning Thief) must not be hidden from
         // that viewer, or the client has no card data to act on the CastSpell the server offers.
@@ -339,7 +341,9 @@ internal class CardProjector(
         // face-down creatures but excluding face-down lands.
         // A cross-zone effect may modify even a creature card in hand or a spell on the stack.
         val onBattlefield = frame.zoneType == Zone.BATTLEFIELD
-        val showsPowerToughness = !onBattlefield || frame.projectedState.isCreature(frame.entityId)
+        // A face-down conspiracy is no 2/2 either: it has no power or toughness at all.
+        val showsPowerToughness = if (onBattlefield) frame.projectedState.isCreature(frame.entityId)
+            else !container.has<ConspiracyComponent>()
         val carried = if (onBattlefield) null else container.get<CountersComponent>()
         val power = if (!showsPowerToughness) null
             else projectedValues?.power ?: if (frame.isFaceDown) 2
@@ -462,7 +466,7 @@ internal class CardProjector(
             isFaceDown = true,
             faceDownMode = frame.faceDownDisplayMode?.name,
             morphCost = null,
-            imageUri = frame.faceDownHelperCardImageUri,
+            imageUri = frame.faceDownHelperCardImageUri.takeUnless { frame.zoneKey.zoneType == Zone.COMMAND },
             activeEffects = emptyList(),
             revealedName = if (isRevealedToViewer) frame.cardComponent.name else null,
             revealedImageUri = revealedImageUri(frame, isRevealedToViewer)
@@ -987,7 +991,7 @@ internal class CardProjector(
             mode = chosenModeLabel(frame),
             // Get chosen card names for "as enters, choose a card name" permanents (e.g., Petrified Hamlet;
             // Null Chamber has two)
-            cardName = container.chosenCardNames().takeIf { it.isNotEmpty() }?.joinToString(" and "),
+            cardName = (container.get<ConspiracyComponent>()?.choice?.names ?: container.chosenCardNames()).takeIf { it.isNotEmpty() }?.joinToString(" and "),
             // Get chosen card type for "choose a card type" permanents (e.g., Arachne, Psionic Weaver)
             cardType = container.chosenCardType(),
             // An as-enters number (Shapeshifter, Haktos the Unscarred); a Saga's is its read-ahead

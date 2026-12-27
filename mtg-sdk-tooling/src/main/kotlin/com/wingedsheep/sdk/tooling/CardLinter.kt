@@ -1274,6 +1274,8 @@ object CardLinter {
             is JsonObject -> {
                 val type = element.typeName()
                 slotDeclarers[type]?.let { slots.declared.addAll(it) }
+                // A conspiracy's number is chosen before the game (Emissary's Ploy).
+                if (!(element["numberChoices"] as? JsonArray).isNullOrEmpty()) slots.declared.add("CHOSEN_NUMBER")
                 if (type == "ChooseOption") {
                     val explicit = (element["sourceSlot"] as? JsonPrimitive)?.contentOrNull
                     val record = (element["recordOnSource"] as? JsonPrimitive)?.booleanOrNull == true
@@ -1283,6 +1285,12 @@ object CardLinter {
                         val option = (element["optionType"] as? JsonPrimitive)?.contentOrNull
                         com.wingedsheep.sdk.scripting.effects.OptionType.entries
                             .firstOrNull { it.name == option }?.let { slots.declared.add(it.recordSlot.name) }
+                    }
+                }
+                if (type == "VariantDeckEffect" && (element["operation"] as? JsonPrimitive)?.contentOrNull == "RECORD_MODE") {
+                    (element["modeId"] as? JsonPrimitive)?.contentOrNull?.let {
+                        slots.declared.add("MODE")
+                        slots.declaredModeIds.add(it)
                     }
                 }
                 if (type == "EntersWithChoice") {
@@ -1551,6 +1559,12 @@ object CardLinter {
                 label, requirementSlotCount(reqs), requirementIds(reqs),
                 multiSlotRequirementIds(reqs), collectionParent,
             )
+        }
+        // Choosing an exiled card during announcement writes the same binding read by
+        // the defined X and the eventual effect.
+        if (obj["xExiledCardChoices"]?.takeIf { it !is JsonNull } != null) {
+            scope.writes.add(Access(state.pos++, Space.COLLECTION,
+                com.wingedsheep.sdk.scripting.ActivatedAbility.X_EXILED_CARD, null, "xExiledCardChoices"))
         }
         walkInto(obj, scope, state)
     }
@@ -2064,7 +2078,7 @@ object CardLinter {
                     CardValidationError.UnknownModeId(
                         cardName = cardName,
                         message = "'$cardName': SourceChosenModeIs('$modeId') doesn't match any " +
-                            "EntersWithChoice mode option id " +
+                            "mode id declared by EntersWithChoice or VariantEffects.recordMode " +
                             (if (slots.declaredModeIds.isEmpty()) "(no mode options declared)."
                             else "(declared: ${slots.declaredModeIds.joinToString(", ") { "'$it'" }})."),
                     )

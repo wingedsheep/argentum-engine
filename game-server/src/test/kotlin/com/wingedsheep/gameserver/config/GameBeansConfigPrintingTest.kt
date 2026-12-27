@@ -1,5 +1,7 @@
 package com.wingedsheep.gameserver.config
 
+import com.wingedsheep.gameserver.lobby.CommanderVariant
+import com.wingedsheep.gameserver.deck.DeckValidator
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.collections.shouldContain
@@ -23,6 +25,27 @@ class GameBeansConfigPrintingTest : FunSpec({
     val config = GameBeansConfig(GameProperties())
     val cardRegistry = config.cardRegistry()
     val printingRegistry = config.printingRegistry(cardRegistry)
+
+    test("supplementary decks contain only the playable variant cards and stay out of regular decks") {
+        val validator = DeckValidator(cardRegistry)
+        for ((variant, size) in mapOf(
+            CommanderVariant.MARCH_OF_THE_MACHINE to 50,
+            CommanderVariant.DOCTOR_WHO to 40,
+            CommanderVariant.ARCHENEMY to 40,
+        )) {
+            val names = variant.deck(cardRegistry)
+            names.distinct().size shouldBe size
+            for (name in names) {
+                val definition = cardRegistry.requireCard(name)
+                definition.isLandscapePrint shouldBe variant.isPlanar
+                val script = definition.script
+                (script.triggeredAbilities.isNotEmpty() || script.staticAbilities.isNotEmpty() ||
+                    script.replacementEffects.isNotEmpty()) shouldBe true
+            }
+            val result = validator.validate(mapOf(names.first() to 60))
+            result.errors.map { it.code } shouldContain "SUPPLEMENTARY_CARD"
+        }
+    }
 
     test("ECL canonical printing is stamped with the set release date") {
         // Dawnhand Dissident ships a plain printing (#98) plus a showcase/borderless variant.

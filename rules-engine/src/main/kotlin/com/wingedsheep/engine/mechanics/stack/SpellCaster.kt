@@ -27,6 +27,7 @@ import com.wingedsheep.engine.state.components.identity.RevealedToComponent
 import com.wingedsheep.engine.state.components.stack.*
 import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.engine.state.permissions.spendCappedMayPlayFor
+import com.wingedsheep.engine.state.permissions.matchesLiveExileCard
 import com.wingedsheep.engine.state.permissions.removeMayPlayPermissionsForCard
 import com.wingedsheep.engine.view.EventPresentationFactory
 import com.wingedsheep.sdk.core.Color
@@ -346,7 +347,14 @@ internal class SpellCaster(
         if (castFaceDown || newState.getEntity(cardId)?.get<CardComponent>()?.typeLine?.isCreature == true) {
             newState = endEffectsUntilCreatureSpellCast(newState)
         }
-        newState = consumeCastPermissions(newState, cardId, casterId, castFaceDown, freeCast)
+        // A live exile filter must be checked against the original card, before it became a spell.
+        val liveGrants = if (freeCast && castFromZone == Zone.EXILE) {
+            state.mayPlayPermissions.mapNotNullTo(mutableSetOf()) { permission ->
+                permission.id.takeIf { permission.controllerId == casterId &&
+                    permission.matchesLiveExileCard(state, cardId, predicateEvaluator) }
+            }
+        } else emptySet()
+        newState = consumeCastPermissions(newState, cardId, casterId, castFaceDown, freeCast, liveGrants)
         // The spell is a new object (CR 400.7): it is no longer the card its owner discarded this turn
         // (Mayhem's gate, Shadow of the Grave's filter), wherever it resolves to.
         newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService.untrackDiscardedCard(newState, cardId)
@@ -543,6 +551,7 @@ internal class SpellCaster(
         casterId: EntityId,
         castFaceDown: Boolean,
         freeCast: Boolean,
+        matchedLiveGrants: Set<EntityId>,
     ): GameState {
         // "Cast a spell from among those cards" (Chandra, Hope's Beacon): a single-use grant is
         // spent for its whole group by this cast — permanent or not, and before the per-card
@@ -555,7 +564,7 @@ internal class SpellCaster(
                 else cardRegistry.getCard(card.cardDefinitionId)?.cardFaces?.getOrNull(face)?.typeLine
             (faceTypes ?: card?.typeLine)?.cardTypes.orEmpty()
         } else emptySet()
-        var newState = state.spendCappedMayPlayFor(cardId, casterId, castTypes, freeCast)
+        var newState = state.spendCappedMayPlayFor(cardId, casterId, castTypes, freeCast, matchedLiveGrants)
         // Consume one-shot free-cast permissions used to play this spell. If the
         // spell is later countered or fizzles and AfterResolveDestinationComponent sends
         // it back to exile, the permission must already be gone — otherwise the
@@ -597,7 +606,8 @@ internal class SpellCaster(
                     permission
                 } else {
                     val remaining = permission.cardIds - cardId
-                    if (remaining.isEmpty()) null else permission.copy(cardIds = remaining)
+                    if (remaining.isEmpty() && permission.includeMatchingExiledCards == null) null
+                    else permission.copy(cardIds = remaining)
                 }
             }
         )

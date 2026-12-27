@@ -298,6 +298,9 @@ internal object SelectionCostPayment {
      * group whose best member ranks earliest, since a mixed-name payment is refused.
      */
     fun discards(state: GameState, info: AdditionalCostData, ranked: List<EntityId>, count: Int): List<EntityId> {
+        if (info.discardDistinctNames) {
+            return ranked.distinctBy { state.getEntity(it)?.get<CardComponent>()?.name }.take(count)
+        }
         if (!info.discardSameName) return ranked.take(count)
         val byName = ranked.groupBy { state.getEntity(it)?.get<CardComponent>()?.name }
         return byName.entries.firstOrNull { (name, ids) -> name != null && ids.size >= count }

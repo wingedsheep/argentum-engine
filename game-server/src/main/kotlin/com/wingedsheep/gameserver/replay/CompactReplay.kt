@@ -236,6 +236,8 @@ data class ReplaySetup(
     val preserveGraveyardOrder: Boolean = false,
     /** Whether the game was played for ante (CR 407); anteing consumes RNG. Absent in old replays. */
     val playingForAnte: Boolean = false,
+    val planarDeck: List<String> = emptyList(),
+    val schemeDeck: List<String> = emptyList(),
 )
 
 /** Flattened, serializable form of [com.wingedsheep.engine.core.PlayerConfig]. */
@@ -252,6 +254,7 @@ data class ReplayPlayerSetup(
      * than turning [commanderCardName] into a list keeps every replay already stored readable.
      */
     val secondCommanderCardName: String? = null,
+    val draftSetup: com.wingedsheep.sdk.model.DraftSetup = com.wingedsheep.sdk.model.DraftSetup(),
 ) {
     /** The seat's commanders in designation order, as [com.wingedsheep.engine.core.PlayerConfig] wants them. */
     val commanderCardNames: List<String>

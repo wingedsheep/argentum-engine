@@ -1,5 +1,6 @@
 package com.wingedsheep.gameserver.handler
 
+import com.wingedsheep.gameserver.lobby.DraftSelections
 import com.wingedsheep.gameserver.ai.AiGameManager
 import com.wingedsheep.gameserver.config.GameProperties
 import com.wingedsheep.gameserver.lobby.TournamentLobby
@@ -821,6 +822,10 @@ class TournamentMatchHandler(
         }
         // CR 407 — the lobby handlers keep this off whenever the lobby is ranked.
         gameSession.playingForAnte = lobby.playingForAnte && !lobby.ranked
+        if (match.gamesPlayed == 0) {
+            player1State.matchDraftSelections = null
+            player2State.matchDraftSelections = null
+        }
         val ps1 = player1State.identity.toPlayerSession()
         val ps2 = player2State.identity.toPlayerSession()
 
@@ -829,6 +834,7 @@ class TournamentMatchHandler(
             sideboard = DeckPrintings.apply(
                 BoosterGenerator.withCardArt(lobby.sideboardFor(match.player1Id, submittedDeck1), deckPrintings1), pins1,
             ),
+            draftSetup = lobby.draftSetupFor(match.player1Id, submittedDeck1),
             companion = matchCompanion(lobby, match.player1Id, submittedDeck1),
         )
         gameSession.addPlayer(
@@ -836,6 +842,7 @@ class TournamentMatchHandler(
             sideboard = DeckPrintings.apply(
                 BoosterGenerator.withCardArt(lobby.sideboardFor(player2Id, submittedDeck2), deckPrintings2), pins2,
             ),
+            draftSetup = lobby.draftSetupFor(player2Id, submittedDeck2),
             companion = matchCompanion(lobby, player2Id, submittedDeck2),
         )
         // CR 103.1: in games 2+ of a match the loser of the previous game chose who goes first.
@@ -992,7 +999,9 @@ class TournamentMatchHandler(
      * Between games: play [deck] for the rest of the match and mark the seat ready. The loser of the
      * last game also says who takes the first turn ([playFirst], defaulting to play).
      */
-    fun handleSubmitMatchDeck(session: WebSocketSession, deck: Map<String, Int>, playFirst: Boolean?) {
+    fun handleSubmitMatchDeck(
+        session: WebSocketSession, deck: Map<String, Int>, playFirst: Boolean?, draftSelections: DraftSelections? = null,
+    ) {
         val (identity, lobby) = ctx.getIdentityAndLobby(session) ?: return
         val lock = ctx.roundLocks.computeIfAbsent(lobby.lobbyId) { Any() }
         synchronized(lock) {
@@ -1005,10 +1014,18 @@ class TournamentMatchHandler(
             }
 
             if (lobby.allowsSideboarding) {
-                val error = lobby.matchDeckError(playerId, deck)
+                val error = draftSelections?.nameError(cardRegistry) ?: when {
+                    deck.any { (name, n) -> n > 0 && cardRegistry.getCard(name)?.script?.conspiracy != null } ->
+                        "Conspiracies cannot be in your deck"
+                    else -> lobby.matchDeckError(playerId, deck, draftSelections)
+                }
                 if (error != null) {
                     ctx.sender.sendError(session, ErrorCode.INVALID_DECK, error)
                     return
+                }
+                if (draftSelections != null) {
+                    lobby.players.getValue(playerId).matchDraftSelections = draftSelections
+                    ctx.lobbyRepository.saveLobby(lobby)
                 }
                 val cleaned = deck.filterValues { it > 0 }
                 if (cleaned == lobby.getSubmittedDeck(playerId)) match.matchDecks.remove(playerId)
@@ -1114,6 +1131,7 @@ class TournamentMatchHandler(
             cards = cards,
             basicLands = basics.map { ConnectionHandler.cardToSealedCardInfo(it) },
             minDeckSize = 40,
+            draftSelections = playerState.currentDraftSelections.takeUnless { it == DraftSelections() },
             youChoosePlayDraw = match.playDrawChooserId == playerId,
             startingPlayer = starter?.let { if (it == playerId) "YOU" else "OPPONENT" },
             youAreReady = playerId in match.sideboardReady,

@@ -30,6 +30,36 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-bbd',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'BBD',
+    title: 'Battlebond is complete',
+    body:
+      'Bring a teammate to Valor’s Reach. Play Pir, let your teammate search for Toothy and watch each card they draw put two counters on their new friend.',
+    tryIf: 'Two-Headed Giant, partner creatures and sharing the cost of a spell',
+  },
+  {
+    id: 'set-jmp',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'JMP',
+    title: 'The original Jumpstart is complete',
+    body:
+      'Pick two themes in Jump In and shuffle up. All 121 pack variants are ready, from Above the Clouds to Wizards.',
+    tryIf: 'building a deck in two picks and finding new uses for familiar cards',
+  },
+  {
+    id: 'set-oana',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'OANA',
+    title: 'Arena New Player Experience Cards is complete',
+    body:
+      'All 14 Arena New Player Experience cards are available in the deck builder. Try Inspiring Commander with small creatures to fill your hand and gain life.',
+    tryIf: 'simple creature decks and a gentle start for a new player',
+  },
+  {
     id: 'set-mh2',
     date: '2026-12-27',
     kind: 'set',
@@ -48,6 +78,36 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     body:
       'Every pack includes a snow basic. Pick them up to grow Abominable Treefolk, or pass them along and sneak Ninjas through with cheap fliers.',
     tryIf: 'snow decks, Slivers and surprise attackers',
+  },
+  {
+    id: 'set-dsc',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'DSC',
+    title: 'Play Archenemy with Duskmourn schemes',
+    body:
+      'Choose Duskmourn in a casual Commander quick game. Both players start at 60 life. The host sets a scheme in motion each turn, and the opponent has to survive all 40 possibilities.',
+    tryIf: 'playing the villain or beating the odds',
+  },
+  {
+    id: 'set-who',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'WHO',
+    title: 'Take the planar die through Doctor Who',
+    body:
+      'Pick Doctor Who in a casual Commander quick game to explore 36 planes and four phenomena. Roll for chaos on the Moonbase or try to escape Pompeii before it erupts.',
+    tryIf: 'time travel and a changing battlefield',
+  },
+  {
+    id: 'set-moc',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'MOC',
+    title: 'Planeswalk across March of the Machine',
+    body:
+      'Pick March of the Machine in a casual Commander quick game. Your first planar die roll each turn is free. Spatial Merging can even put you on two planes at once.',
+    tryIf: 'shared bonuses, risky rolls and unexpected combinations',
   },
   {
     id: 'set-gpt',
@@ -88,6 +148,26 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     body:
       'Black takes over the second set of the Odyssey block. Discard Arrogant Wurm to Aquamoeba and cast it at a discount, exile a blocker with Faceless Butcher, or fill the table with Swamps for a huge Mind Sludge. All 143 cards are available for Draft and Sealed play.',
     tryIf: 'madness, Nightmares and heavy-black decks',
+  },
+  {
+    id: 'set-cn2',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'CN2',
+    title: 'Conspiracy: Take the Crown is complete',
+    body:
+      'Take the crown for an extra card each turn, then see how long you can keep it. Goad the most dangerous attacker into challenging someone else.',
+    tryIf: 'multiplayer politics and stealing the throne',
+  },
+  {
+    id: 'set-cns',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'CNS',
+    title: 'Conspiracy is complete',
+    body:
+      'Trade Cogwork Librarian for an extra pick, hide a bonus for your favourite common and vote on which threat leaves the battlefield.',
+    tryIf: 'secret agendas and a draft where the cards change the rules',
   },
   {
     id: 'set-dst',

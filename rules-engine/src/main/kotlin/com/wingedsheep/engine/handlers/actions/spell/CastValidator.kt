@@ -82,7 +82,6 @@ import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
 import com.wingedsheep.engine.state.components.battlefield.PreparedSpellCopyComponent
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CopyOfComponent
 import com.wingedsheep.engine.state.components.identity.TextChanges
@@ -1029,7 +1028,9 @@ internal class CastValidator(
         // Life can't pay for X and make mana both (CR 119.4).
         val payer = if (xLife == 0) state else state.withLifeTotal(action.playerId, state.lifeTotal(action.playerId) - xLife)
         val full = castCostPayer.validateManaPayment(payer, action, computedCost.cost, computedCost.paymentXValue)
-        if (full == null || computedCost.cost.genericAmount == 0 || Assist.grants(state, action.playerId, cardRegistry).isEmpty()) return full
+        if (full == null || computedCost.cost.genericAmount == 0) return full
+        val printedAssist = !action.castFaceDown && cardDef?.hasKeyword(Keyword.ASSIST) == true
+        if (!printedAssist && Assist.grants(state, action.playerId, cardRegistry).isEmpty()) return full
         // The helper chooses how much to contribute during payment. Colored pips remain the caster's.
         return castCostPayer.validateManaPayment(
             payer, action, computedCost.cost.reduceGeneric(computedCost.cost.genericAmount), computedCost.paymentXValue
@@ -1331,7 +1332,7 @@ internal class CastValidator(
                 return "Conspire creature is not controlled by you"
             }
             if (!projected.isCreature(creatureId)) return "Conspire requires creatures"
-            if (container.has<TappedComponent>()) return "Conspire creature is already tapped"
+            if (!state.canTapForCost(creatureId, container)) return state.tapCostError(creatureId, "Conspire creature is already tapped")
             val sharesColor = spellColors.any { projected.hasColor(creatureId, it) }
             if (!sharesColor) return "Conspire creature shares no color with this spell"
         }

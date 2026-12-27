@@ -21,6 +21,7 @@ import com.wingedsheep.engine.core.TappedEvent
 import com.wingedsheep.engine.core.UntappedEvent
 import com.wingedsheep.engine.core.ControlChangedEvent
 import com.wingedsheep.engine.core.DoorUnlockedEvent
+import com.wingedsheep.engine.core.CreatureFoughtEvent
 import com.wingedsheep.engine.core.DamageDealtEvent
 import com.wingedsheep.engine.core.PermanentsSacrificedEvent
 import com.wingedsheep.engine.core.PhasedOutEvent
@@ -184,7 +185,7 @@ class TriggerDetector(
         val damageObs = mutableListOf<TriggerIndex.IndexedEntity>()
         val deathTrackers = mutableListOf<TriggerIndex.IndexedEntity>()
 
-        for (entityId in state.getBattlefield()) {
+        for (entityId in state.abilitySources()) {
             val container = state.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
             val controllerId = projected.getController(entityId) ?: continue
@@ -251,7 +252,7 @@ class TriggerDetector(
                         // A card exiled face down has no printed abilities (CR 406.3a), and under
                         // "Cards in graveyards lose all abilities" (Yixlid Jailer) neither does a
                         // graveyard card — "put into a graveyard from anywhere" doesn't look back.
-                        ownAbilities = lostAt == null && (zone != Zone.EXILE || !container.has<FaceDownComponent>()),
+                        ownAbilities = lostAt == null && (zone == Zone.GRAVEYARD || !container.has<FaceDownComponent>()),
                     ).filter { zone in it.activeZones && (lostAt == null || !grantLostInGraveyard(state, entityId, it, lostAt)) }
                     if (abilities.isEmpty()) continue
                     // The controller of a card outside the battlefield is its owner.
@@ -438,7 +439,8 @@ class TriggerDetector(
                     .filter { it.playerId == event.playerId }
                     .sumOf { it.count }
             } else 0
-            if (event is DamageDealtEvent && !event.continuesInstruction) damageInstruction++
+            if ((event is DamageDealtEvent && !event.continuesInstruction) ||
+                (event is CreatureFoughtEvent && !event.continuesInstruction)) damageInstruction++
             val departure = event is ZoneChangeEvent && event.isBattlefieldDeparture
             val eventIndexed = departedGrantIndex(
                 if (event is PermanentsSacrificedEvent || (eventIndex < removalLeftAt && !departure)) indexBefore else index,
@@ -448,9 +450,9 @@ class TriggerDetector(
                 detectTriggersForEvent(beforePhasing.first, event, beforePhasing.second)
             } else {
                 detectTriggersForEvent(state, judged, eventIndexed, samePlayerDrawsLaterInBatch, battlefieldDepartures, indexBefore) +
-                    detectDepartedObserversOfEntry(state, eventIndex, judged, departedObservers, index)
+                    detectDepartedObservers(state, eventIndex, judged, departedObservers, index)
             }
-            val detected = foldSimultaneousEvents(matching, event, triggers, foldedSlots, damageInstruction)
+            val detected = foldSimultaneousEvents(state, matching, event, triggers, foldedSlots, damageInstruction)
             triggers.addAll(detected.mapNotNull { pending ->
                 val selfZoneEvent = event is ZoneChangeEvent && event.entityId == pending.sourceId
                 val attachedDeparture = selfZoneEvent && pending.ability.binding == TriggerBinding.ATTACHED &&
@@ -658,6 +660,10 @@ class TriggerDetector(
 
         // Room abilities (CR 309.4c): "When you move your venture marker into this room, …".
         DungeonRoomAbilities.detect(events, triggers)
+
+        if (state.variants != null) {
+            com.wingedsheep.engine.mechanics.variants.VariantDeckService.detectDetached(events, triggers, cardRegistry)
+        }
 
         // The initiative's inherent triggers that fire off events (CR 726.2) — the venture on
         // taking it, and the batched combat-damage steal.
@@ -1459,7 +1465,8 @@ class TriggerDetector(
         val foldedSlots = mutableMapOf<List<Any?>, Int>()
         var damageInstruction = 0
         for ((eventIndex, event) in events.withIndex()) {
-            if (event is DamageDealtEvent && !event.continuesInstruction) damageInstruction++
+            if ((event is DamageDealtEvent && !event.continuesInstruction) ||
+                (event is CreatureFoughtEvent && !event.continuesInstruction)) damageInstruction++
             for (delayed in eventBased) {
                 fun referencesFor(id: EntityId?): com.wingedsheep.engine.handlers.ObjectReferenceEnvironment {
                     fun asOfEvent(entity: EntityId) = events.drop(eventIndex + 1).filterIsInstance<ZoneChangeEvent>()
@@ -1657,7 +1664,7 @@ class TriggerDetector(
                     consumesDelayedTriggerId = if (delayed.fireOnce) delayed.id else null,
                     carriedPipeline = delayed.carriedPipelineFor(state)
                 )
-                triggers.addAll(foldSimultaneousEvents(listOf(pending), event, triggers, foldedSlots, damageInstruction))
+                triggers.addAll(foldSimultaneousEvents(state, listOf(pending), event, triggers, foldedSlots, damageInstruction))
             }
         }
     }
@@ -2087,7 +2094,12 @@ class TriggerDetector(
                         sourceId = entityId,
                         sourceName = cardComponent.name,
                         controllerId = controllerId,
-                        triggerContext = TriggerContext(triggeringEntityId = attackerId)
+                        triggerContext = TriggerContext(
+                            triggeringEntityId = attackerId,
+                            capturedAttackerDefenders = state.getEntity(attackerId)
+                                ?.get<com.wingedsheep.engine.state.components.combat.AttackingComponent>()
+                                ?.let { mapOf(attackerId to it.defenderId) }
+                        )
                     )
                 )
             }
@@ -2102,39 +2114,36 @@ class TriggerDetector(
             (ability.binding == TriggerBinding.ANY || ability.binding == TriggerBinding.OTHER) &&
             event is com.wingedsheep.engine.core.BlockingRelationshipsEvent) {
             val creatureFilter = trigger.filter
+            fun matchesAttacker(id: EntityId): Boolean {
+                if (ability.binding == TriggerBinding.OTHER && id == entityId) return false
+                return if (creatureFilter == null) projected.getController(id) == controllerId
+                else predicateEvaluator.matches(
+                    state, projected, id, creatureFilter,
+                    PredicateContext(controllerId = controllerId, sourceId = entityId)
+                )
+            }
             val blockedAttackers = event.newlyBlockedAttackers
+            // The separate defending seats declare one simultaneous set of blocks.
+            // Blocks created by a later effect are a new event and can trigger again.
+            if (trigger.oncePerCombat && event is com.wingedsheep.engine.core.BlockersDeclaredEvent &&
+                state.getBattlefield().any { id ->
+                    id !in blockedAttackers &&
+                        state.getEntity(id)?.has<com.wingedsheep.engine.state.components.combat.BlockedComponent>() == true &&
+                        matchesAttacker(id)
+                }) return true
+
             for (attackerId in blockedAttackers) {
-                if (ability.binding == TriggerBinding.OTHER && attackerId == entityId) continue
-                if (creatureFilter != null) {
-                    // Filtered trigger: match any creature matching the filter (any controller)
-                    if (predicateEvaluator.matches(state, projected, attackerId, creatureFilter, PredicateContext(controllerId = controllerId, sourceId = entityId))) {
-                        triggers.add(
-                            PendingTrigger(
-                                ability = ability,
-                                sourceId = entityId,
-                                sourceName = cardComponent.name,
-                                controllerId = controllerId,
-                                triggerContext = TriggerContext(triggeringEntityId = attackerId)
-                            )
-                        )
-                        if (trigger.oncePerCombat) break
-                    }
-                } else {
-                    // Unfiltered trigger: only creatures controlled by the ability's controller
-                    val attackerController = projected.getController(attackerId)
-                    if (attackerController == controllerId) {
-                        triggers.add(
-                            PendingTrigger(
-                                ability = ability,
-                                sourceId = entityId,
-                                sourceName = cardComponent.name,
-                                controllerId = controllerId,
-                                triggerContext = TriggerContext(triggeringEntityId = attackerId)
-                            )
-                        )
-                        if (trigger.oncePerCombat) break
-                    }
-                }
+                if (!matchesAttacker(attackerId)) continue
+                triggers.add(
+                    PendingTrigger(
+                        ability = ability,
+                        sourceId = entityId,
+                        sourceName = cardComponent.name,
+                        controllerId = controllerId,
+                        triggerContext = TriggerContext(triggeringEntityId = attackerId)
+                    )
+                )
+                if (trigger.oncePerCombat) break
             }
         }
         // For "whenever a creature [you control] blocks" (BlockEvent with ANY binding),
@@ -2669,7 +2678,7 @@ class TriggerDetector(
                     sourceName = cardComponent.name,
                     carriedPipeline = (event as? com.wingedsheep.engine.core.VotingFinishedEvent)?.let { vote ->
                         val mine = vote.ballots.filter { it.playerId == controllerId }.map { it.choice }.toSet()
-                        val opponents = vote.ballots.filter { it.playerId != controllerId }
+                        val opponents = vote.ballots.filter { state.areOpponents(controllerId, it.playerId) }
                         val (same, different) = opponents.partition { it.choice in mine }
                         com.wingedsheep.engine.handlers.PipelineState(storedCollections = mapOf(
                             com.wingedsheep.sdk.scripting.effects.IterationSpace.VOTED_TOGETHER to same.map { it.playerId }.distinct(),
@@ -2703,21 +2712,29 @@ class TriggerDetector(
     }
 
     /**
-     * The enters abilities of permanents that were on the battlefield as [event] put something there
-     * and have left it since, the entrant's own among them. See [DepartedEntryObservers].
+     * The abilities of permanents that were on the battlefield as [event] put something there (the
+     * entrant's own among them) or ended a vote, and have left it since. See [DepartedEntryObservers].
      */
-    private fun detectDepartedObserversOfEntry(
+    private fun detectDepartedObservers(
         state: GameState,
         eventIndex: Int,
         event: EngineGameEvent,
         departed: DepartedEntryObservers,
         index: TriggerIndex,
     ): List<PendingTrigger> {
-        if (departed.visits.isEmpty() || event !is ZoneChangeEvent || event.toZone != Zone.BATTLEFIELD) return emptyList()
+        val entry = (event as? ZoneChangeEvent)?.takeIf { it.toZone == Zone.BATTLEFIELD }
+        val visits = when {
+            entry != null -> departed.visits
+            event is com.wingedsheep.engine.core.VotingFinishedEvent -> departed.voteVisits
+            else -> return emptyList()
+        }
+        if (visits.isEmpty()) return emptyList()
         val triggers = mutableListOf<PendingTrigger>()
-        for (visit in departed.visits) {
+        for (visit in visits) {
             if (!visit.saw(eventIndex, event)) continue
-            val observer = visit.observer(state, index, listOf(event), abilityResolver, cardRegistry) ?: continue
+            val observer = (if (entry != null) visit.observer(state, index, listOf(entry), abilityResolver, cardRegistry)
+                else visit.observer(state, index, emptyList(), abilityResolver, cardRegistry) { it == EventPattern.VotingFinished })
+                ?: continue
             for (ability in observer.abilities) {
                 if (matcher.matchesTrigger(ability.trigger, ability.binding, event, observer.entityId, observer.controllerId, state)) {
                     val firstNew = triggers.size
@@ -3246,8 +3263,17 @@ class TriggerDetector(
                         sourceId = global.sourceId,
                         sourceName = global.sourceName,
                         controllerId = global.controllerId,
-                        triggerContext = TriggerContext.fromEvent(event)
-                            .withAttackersAgainstYou(ability.trigger, event, global.sourceId, global.controllerId, state)
+                        triggerContext = TriggerContext.fromEvent(event).let { context ->
+                            val targets = (event as? SpellCastEvent)?.let {
+                                matcher.capturedCastTargets(ability.trigger, it, state, global.sourceId, global.controllerId)
+                            }
+                            if (targets == null) context.withAttackersAgainstYou(
+                                ability.trigger, event, global.sourceId, global.controllerId, state
+                            ) else context.copy(
+                                capturedEntityIds = targets,
+                                capturedEntitySnapshots = copiableSnapshots(state, targets)
+                            )
+                        }
                     )
                 )
             }
@@ -4559,17 +4585,19 @@ class TriggerDetector(
      * the second instance's trigger folds only into the second instance's.
      */
     private fun foldSimultaneousEvents(
+        state: GameState,
         detected: List<PendingTrigger>,
         event: EngineGameEvent,
         triggers: MutableList<PendingTrigger>,
         slots: MutableMap<List<Any?>, Int>,
         damageInstruction: Int
     ): List<PendingTrigger> {
-        if (detected.isEmpty() || (event !is DamageDealtEvent && event !is CountersAddedEvent && event !is PhasedOutEvent)) return detected
+        if (detected.isEmpty() || (event !is DamageDealtEvent && event !is CountersAddedEvent &&
+                event !is PhasedOutEvent && event !is CreatureFoughtEvent)) return detected
         val kept = mutableListOf<PendingTrigger>()
         val instancesSeen = mutableMapOf<List<Any?>, Int>()
         for (pending in detected) {
-            val foldsBy = simultaneousFoldKey(pending, event, damageInstruction)
+            val foldsBy = simultaneousFoldKey(state, pending, event, damageInstruction)
             if (foldsBy == null) {
                 kept.add(pending)
                 continue
@@ -4583,7 +4611,7 @@ class TriggerDetector(
                 kept.add(pending)
                 continue
             }
-            if (event is PhasedOutEvent) continue
+            if (event is PhasedOutEvent || event is CreatureFoughtEvent) continue
             val first = triggers[slot]
             val ctx = first.triggerContext
             triggers[slot] = first.copy(triggerContext = if (event is DamageDealtEvent) ctx.copy(
@@ -4600,9 +4628,19 @@ class TriggerDetector(
     }
 
     /** What [foldSimultaneousEvents] folds [pending] by, or null when each [event] is its own trigger. */
-    private fun simultaneousFoldKey(pending: PendingTrigger, event: EngineGameEvent, damageInstruction: Int): List<Any?>? {
+    private fun simultaneousFoldKey(
+        state: GameState, pending: PendingTrigger, event: EngineGameEvent, damageInstruction: Int
+    ): List<Any?>? {
         val trigger = pending.ability.trigger
         return when {
+            event is CreatureFoughtEvent -> {
+                val atom = matcher.matchedAtom(
+                    trigger, pending.ability.binding, event, pending.sourceId, pending.controllerId, state
+                )
+                if (atom is EventPattern.FoughtEvent && atom.batch)
+                    listOf(pending.sourceId, pending.ability.id, pending.granterId, damageInstruction, "fight")
+                else null
+            }
             event is PhasedOutEvent && trigger == EventPattern.PhasesOutEvent &&
                 pending.ability.binding != TriggerBinding.SELF ->
                 listOf(pending.sourceId, pending.ability.id, pending.granterId, "phase-out")

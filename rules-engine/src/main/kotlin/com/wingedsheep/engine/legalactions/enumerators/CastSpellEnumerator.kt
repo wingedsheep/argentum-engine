@@ -438,7 +438,10 @@ class CastSpellEnumerator(
             // (Arc Reactor) is worth more as a mana source than as an improvise tap, so the
             // no-taps configuration has to stay reachable on its own.
             val improviseHelp = improviseArtifacts.takeIf { hasImprovise && it.isNotEmpty() }.orEmpty()
-            val withAssist = if (payableCost.genericAmount > 0) payableCost.reduceGeneric(context.assistReach) else payableCost
+            // Spending mana as any color does not turn colored symbols into costs a helper can pay.
+            val withAssist = if (effectiveCost.genericAmount > 0) {
+                payableCost.reduceGeneric(minOf(effectiveCost.genericAmount, context.assistReach(spellContext)))
+            } else payableCost
             val canAfford = !cardDef.hasNoManaCost && if (afterConvoke != null) {
                 afterConvoke.reduceGeneric(delveCards.orEmpty().size).isEmpty()
             } else canPayWithHelp(
@@ -650,7 +653,7 @@ class CastSpellEnumerator(
                     waterbendPermanents = if (spellWaterbend?.isX == true) waterbendPermanents else emptyList(),
                     convokeCreatures = convokeCreatures.orEmpty(),
                     improviseArtifacts = improviseArtifacts,
-                    xCredit = xCredit + reducingXCredit,
+                    xCredit = xCredit + reducingXCredit + context.assistReach(spellContext),
                 )
             } else null
 
@@ -1115,6 +1118,7 @@ class CastSpellEnumerator(
                             xConstrainsTargetManaValue = firstInfo.xConstrainsManaValue,
                             xConstrainsTargetManaValueExactly = firstInfo.xConstrainsManaValueExactly,
                             xConstrainsTargetPower = firstInfo.xConstrainsPower,
+                            xConstrainsTargetPowerAtMost = firstInfo.xConstrainsPowerAtMost,
                             xConstrainsTargetCount = firstInfo.xConstrainsCount,
                             xConstrainsTargetCountExactly = firstInfo.xConstrainsCountExactly,
                             hasXCost = hasXCost && !variant.free,
@@ -1394,6 +1398,7 @@ class CastSpellEnumerator(
                         xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
                         xConstrainsTargetManaValueExactly = firstReqInfo.xConstrainsManaValueExactly,
                         xConstrainsTargetPower = firstReqInfo.xConstrainsPower,
+                        xConstrainsTargetPowerAtMost = firstReqInfo.xConstrainsPowerAtMost,
                         xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
                         xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
                         hasXCost = hasXCost,
@@ -1428,6 +1433,7 @@ class CastSpellEnumerator(
                         xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
                         xConstrainsTargetManaValueExactly = firstReqInfo.xConstrainsManaValueExactly,
                         xConstrainsTargetPower = firstReqInfo.xConstrainsPower,
+                        xConstrainsTargetPowerAtMost = firstReqInfo.xConstrainsPowerAtMost,
                         xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
                         xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
                         manaCostString = offer.cost.manaCostString,
@@ -1455,6 +1461,7 @@ class CastSpellEnumerator(
                         xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
                         xConstrainsTargetManaValueExactly = firstReqInfo.xConstrainsManaValueExactly,
                         xConstrainsTargetPower = firstReqInfo.xConstrainsPower,
+                        xConstrainsTargetPowerAtMost = firstReqInfo.xConstrainsPowerAtMost,
                         xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
                         xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
                         manaCostString = selfAltCostResult.manaCostString,
@@ -1482,6 +1489,7 @@ class CastSpellEnumerator(
                         xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
                         xConstrainsTargetManaValueExactly = firstReqInfo.xConstrainsManaValueExactly,
                         xConstrainsTargetPower = firstReqInfo.xConstrainsPower,
+                        xConstrainsTargetPowerAtMost = firstReqInfo.xConstrainsPowerAtMost,
                         xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
                         xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
                         manaCostString = evokeCostResult.manaCostString,
@@ -1504,6 +1512,7 @@ class CastSpellEnumerator(
                         xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
                         xConstrainsTargetManaValueExactly = firstReqInfo.xConstrainsManaValueExactly,
                         xConstrainsTargetPower = firstReqInfo.xConstrainsPower,
+                        xConstrainsTargetPowerAtMost = firstReqInfo.xConstrainsPowerAtMost,
                         xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
                         xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
                         manaCostString = impendingCostResult.manaCostString,
@@ -1525,6 +1534,7 @@ class CastSpellEnumerator(
                         xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
                         xConstrainsTargetManaValueExactly = firstReqInfo.xConstrainsManaValueExactly,
                         xConstrainsTargetPower = firstReqInfo.xConstrainsPower,
+                        xConstrainsTargetPowerAtMost = firstReqInfo.xConstrainsPowerAtMost,
                         xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
                         xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
                         manaCostString = freeCastResult.manaCostString,
@@ -1551,6 +1561,7 @@ class CastSpellEnumerator(
                         xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
                         xConstrainsTargetManaValueExactly = firstReqInfo.xConstrainsManaValueExactly,
                         xConstrainsTargetPower = firstReqInfo.xConstrainsPower,
+                        xConstrainsTargetPowerAtMost = firstReqInfo.xConstrainsPowerAtMost,
                         xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
                         xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
                         additionalCostInfo = path.costInfo,
@@ -3881,7 +3892,12 @@ class CastSpellEnumerator(
         // conditional mana ("spend only to cast …") is judged identically on both sides and the
         // X ceiling below can never offer more than validation will accept.
         val spellContext = context.paymentFor(cardId, cardComponent)
-        val canAfford = costsPayable && context.canPayForSpell(state, effectiveCost, spellContext)
+        // Relaxed for payment only: the offer keeps showing the printed cost.
+        val payableCost = context.castPermissionUtils.relaxSpellCostColorsIfAny(
+            state, playerId, cardId, effectiveCost, CastSpell(playerId, cardId, faceIndex = 0)
+        )
+        val canAfford = costsPayable && (context.canPayForSpell(state, effectiveCost, spellContext) ||
+            payableCost != effectiveCost && context.canPayForSpell(state, payableCost, spellContext))
         if (!canAfford) {
             // Secondary face is unaffordable. If the primary face is affordable, still surface
             // this face as a grayed-out option so the drag-to-play menu presents both and the
@@ -3904,7 +3920,7 @@ class CastSpellEnumerator(
         val targetReqs = face.script.targetRequirements
         val autoTapPreview = if (context.skipAutoTapPreview) null else {
             context.manaSolver
-                .solve(state, playerId, effectiveCost, spellContext = context.paymentFor(cardId), precomputedSources = cachedSources)
+                .solve(state, playerId, payableCost, spellContext = context.paymentFor(cardId), precomputedSources = cachedSources)
                 ?.sources?.map { it.entityId }
         }
         val manaCostString = effectiveCost.toString()
@@ -3959,6 +3975,7 @@ class CastSpellEnumerator(
                 xConstrainsTargetManaValue = firstInfo.xConstrainsManaValue,
                 xConstrainsTargetManaValueExactly = firstInfo.xConstrainsManaValueExactly,
                 xConstrainsTargetPower = firstInfo.xConstrainsPower,
+                xConstrainsTargetPowerAtMost = firstInfo.xConstrainsPowerAtMost,
                 xConstrainsTargetCount = firstInfo.xConstrainsCount,
                 xConstrainsTargetCountExactly = firstInfo.xConstrainsCountExactly,
                 hasXCost = hasXCost,

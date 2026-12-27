@@ -353,7 +353,8 @@ data class TriggerContext(
      */
     val capturedEntitySnapshots: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot>? = null,
     /**
-     * For a "whenever [player] attack(s) with …" firing ([com.wingedsheep.sdk.scripting.EventPattern.YouAttackEvent]),
+     * For a "whenever [player] attack(s) with …" firing ([com.wingedsheep.sdk.scripting.EventPattern.YouAttackEvent])
+     * or an observer's "whenever a creature attacks",
      * whom each captured attacker was declared attacking — a player, planeswalker or battle id —
      * frozen as the trigger fired so a creature removed from combat in response still counts.
      * Read by [com.wingedsheep.sdk.scripting.conditions.TriggeringAttackersAttackedPlayer]
@@ -701,6 +702,9 @@ data class TriggerContext(
                     unattachedFromObject = event.formerHost
                 )
                 is BecomesTargetEvent -> fromBecomesTargetEvent(event)
+                is com.wingedsheep.engine.core.VariantDeckEvent -> TriggerContext(
+                    triggeringEntityId = event.cardId, triggeringPlayerId = event.playerId
+                )
                 // "That player" is the one who just took the designation.
                 is com.wingedsheep.engine.core.MonarchChangedEvent -> TriggerContext(
                     triggeringPlayerId = event.newMonarchId

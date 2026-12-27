@@ -2114,6 +2114,41 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Meld', inPlay: 'Rare pairs that combine into one huge threat. A build-around, not something to rely on in a normal deck.' },
     ],
   },
+  BBD: {
+    tagline: 'Two players can pay for one spell, and a creature can find its partner in a teammate’s library. Work out who should keep mana open before you attack.',
+    setting: 'The stadium of Valor’s Reach on Kylem, where pairs of fighters compete for the crowd.',
+    gameplay: 'Battlebond rewards teammates who plan their turns together. Warriors provide a fast start, while pairs like Pir and Toothy give slower decks a way to build a big lead. A spell with assist can come down early if another player helps pay. In a duel, budget for the entire cost yourself.',
+    tips: [
+      'A partner can let any player search. If your teammate has the other half of the pair, choose them.',
+      'Count Warriors on both sides of your team before attacking with Aurora Champion.',
+      'Check each hand size before resolving Khorvath’s Fury. A foe holding seven cards takes seven damage.',
+    ],
+    tryIf: 'playing in teams, finding creature pairs and negotiating over spells',
+    power: 4, speed: 3, complexity: 4,
+    themes: ['legends', 'tribal', 'counters'],
+    mechanics: [
+      { name: 'Partner with', inPlay: 'When one partner enters, the player you target can search their library for the other and put it into their hand.' },
+      { name: 'Assist', inPlay: 'Choose one other player to help pay a spell’s generic mana cost. They decide how much to contribute.' },
+      { name: 'Friend or foe', inPlay: 'You label every player, including yourself. Friends act first, then foes.' },
+    ],
+  },
+  JMP: {
+    tagline: 'Shuffle two themed packs together and play. Try pairing Goblins with a sacrifice theme, or give a flying army a second way to win.',
+    setting: 'The original Jumpstart brings together 46 themes from across Magic.',
+    gameplay: 'Each pack brings 20 cards, including lands. The combination determines how you win. Elves can produce mana for an expensive second theme, while a deck with lots of small creatures can take advantage of a single team-wide boost. Several themes have different versions, so even a familiar pairing can surprise you.',
+    tips: [
+      'Look for creatures that work with both halves of your deck. A flying Spirit can benefit from two different groups of cards.',
+      'Check the colours in your hand before you play a Thriving land. It can provide a second colour of your choice.',
+      'Save removal for the creature making the whole team stronger, like Goblin Chieftain.',
+    ],
+    tryIf: 'quick games, unexpected combinations and skipping deck construction',
+    power: 3, speed: 3, complexity: 2,
+    themes: ['tribal', 'tokens', 'bigThings'],
+    mechanics: [
+      { name: 'Themed packs', inPlay: 'Choose two packs to make a 40-card deck. The first can give you a way to win and the second can help you get there.' },
+      { name: 'Thriving lands', inPlay: 'These lands enter tapped. Choose a colour other than the one they already produce to cover both halves of your deck.' },
+    ],
+  },
   J22: {
     tagline: 'Pick two themed 20-card packs, shuffle them together and play. Each theme has a clear plan, so games are honest, synergy-driven and quick to learn.',
     setting: 'No single world: 46 themes from across Magic, from Dragons and Merfolk to Cats and Zombies.',
@@ -2319,6 +2354,44 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
     mechanics: [
       { name: 'Splashable artifacts', inPlay: 'Mostly colourless cards that slot into any deck, so a single pick can add a game-winning engine regardless of colours.' },
       { name: 'Extension sheet', inPlay: 'Mixed into another set\'s packs; it raises that format\'s power without changing its archetypes.' },
+    ],
+  },
+  CNS: {
+    tagline: 'A clockwork spy can see the next pick. A librarian can give you a second one.',
+    setting: 'In the city of Paliano on Fiora, rival nobles bargain for votes and plot against the king.',
+    gameplay: 'Some picks change the draft itself. Take Cogwork Librarian early and you can put it back into a later pack to take two cards from it. Once play begins, a strong board can draw the attention of the whole table. Keep a blocker back and make the player with the most life an attractive target.',
+    tips: [
+      'Look for extra copies of a good common. One hidden agenda can improve every copy you cast.',
+      'Cast Deathreap Ritual before a busy round of combat. It checks for a death on every turn.',
+      'Check life totals before combat. If two opponents are tied for the most life, attack the one with fewer blockers to trigger dethrone.',
+    ],
+    tryIf: 'secret plans, draft tricks and table votes',
+    power: 3, speed: 2, complexity: 5,
+    themes: ['flyers', 'tokens', 'counters', 'sacrifice', 'graveyard'],
+    mechanics: [
+      { name: 'Hidden agenda', inPlay: 'Choose a name in secret. Turn the conspiracy face up to reveal the name and apply its bonus.' },
+      { name: 'Will of the council', inPlay: 'Each player votes in turn. Read what a tie does before casting the spell.' },
+      { name: 'Parley', inPlay: 'Everyone reveals and draws the top card of their library. Each nonland makes your effect stronger.' },
+      { name: 'Dethrone', inPlay: 'Attack a player with the most life or tied for it to put a +1/+1 counter on the attacker.' },
+    ],
+  },
+  CN2: {
+    tagline: 'Steal the crown with a flier and keep enough blockers to hold it.',
+    setting: 'Queen Marchesa rules Paliano, where a dozen rival plots threaten her throne.',
+    gameplay: 'The monarch draws an extra card at the beginning of their end step. That advantage gives everyone else a reason to attack. Pick cheap defenders and ways past a crowded board. An unassuming flier can be the most important creature at the table.',
+    tips: [
+      'Take the crown after combat when your blockers are ready to defend it.',
+      'Send attackers at several players to grow creatures with melee, even if only one attacker can get through.',
+      'Remember the pick number. Garbage Fire can deal much more damage if you draft it late.',
+    ],
+    tryIf: 'contested crowns, surprise attacks and multiplayer politics',
+    power: 3, speed: 3, complexity: 5,
+    themes: ['aggro', 'flyers', 'tokens', 'counters', 'bigThings'],
+    mechanics: [
+      { name: 'Monarch', inPlay: 'Deal combat damage to the monarch with a creature to become the new monarch.' },
+      { name: 'Goad', inPlay: 'Until your next turn, a goaded creature must attack if able and must attack someone other than you if able.' },
+      { name: 'Melee', inPlay: 'When this creature attacks, it gets +1/+1 this turn for each opponent you attacked.' },
+      { name: 'Council’s dilemma', inPlay: 'Each vote contributes to the result. Both options can happen during the same vote.' },
     ],
   },
   MH1: {

@@ -37,7 +37,6 @@ import com.wingedsheep.engine.state.LifePaymentPurpose
 import com.wingedsheep.engine.state.PendingOneSpellAnyManaType
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.activeManaSpendingScope
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
@@ -562,8 +561,7 @@ internal class CastCostPayer(
      *    gate open, and the `withAnyManaType` flag must be set on at least one of them.
      */
     fun isCastWithAnyManaType(state: GameState, action: CastSpell): Boolean {
-        if (castPermissionUtils.staticSpellManaRelaxation(state, action.playerId, action.cardId) ==
-            com.wingedsheep.engine.legalactions.utils.SpellManaRelaxation.ANY_TYPE
+        if (staticRelaxation(state, action) == com.wingedsheep.engine.legalactions.utils.SpellManaRelaxation.ANY_TYPE
         ) {
             return true
         }
@@ -580,6 +578,11 @@ internal class CastCostPayer(
             zoneResolver.findLinkedExileGranter(state, action.playerId, action.cardId)?.withAnyManaType == true
     }
 
+    /** By now X is chosen, so a cast that names none has X = 0. */
+    private fun staticRelaxation(state: GameState, action: CastSpell) = castPermissionUtils.staticSpellManaRelaxation(
+        state, action.playerId, action.cardId, if (action.xValue == null) action.copy(xValue = 0) else action
+    )
+
     /**
      * True if mana may be spent **as though it were mana of any color** on this spell (CR 609.4b):
      * a [com.wingedsheep.sdk.scripting.SpendAnyManaTypeForSpells] static with `asThoughAnyColor`
@@ -590,8 +593,7 @@ internal class CastCostPayer(
     fun isCastWithAnyManaColor(state: GameState, action: CastSpell): Boolean {
         // A blanket static (Oath of Nissa: "you may spend mana as though it were mana of any color
         // to cast planeswalker spells") — zone-agnostic, like the any-type one.
-        if (castPermissionUtils.staticSpellManaRelaxation(state, action.playerId, action.cardId) ==
-            com.wingedsheep.engine.legalactions.utils.SpellManaRelaxation.ANY_COLOR
+        if (staticRelaxation(state, action) == com.wingedsheep.engine.legalactions.utils.SpellManaRelaxation.ANY_COLOR
         ) {
             return true
         }
@@ -782,8 +784,8 @@ internal class CastCostPayer(
                 for (sourceId in action.paymentStrategy.manaAbilitiesToActivate) {
                     val sourceContainer = state.getEntity(sourceId)
                         ?: return "Mana source not found: $sourceId"
-                    if (sourceContainer.has<TappedComponent>()) {
-                        return "Mana source is already tapped: $sourceId"
+                    if (!state.canTapForCost(sourceId, sourceContainer)) {
+                        return state.tapCostError(sourceId, "Mana source is already tapped: $sourceId")
                     }
                 }
                 if (state.activeManaSpendingScope(action.playerId) != null) {

@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.moc.cards
 
+import com.wingedsheep.mtg.sets.definitions.moc.willOfThePlaneswalkers
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.DynamicAmounts
@@ -24,8 +25,7 @@ val PathOfThePyromancer = card("Path of the Pyromancer") {
             run(Effects.AddMana(Color.RED, hand.count))
             run(Effects.DrawCards(hand.count + DynamicAmounts.fixed(1)))
         } then
-            // The vote happens even without a planar deck.
-            Effects.Vote(listOf("Planeswalk", "Chaos"))
+            willOfThePlaneswalkers()
     }
 
     metadata {

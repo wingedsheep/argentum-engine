@@ -46,6 +46,7 @@ function getEventPlayerId(event: { type: string; playerId?: string; casterId?: s
     case 'turnedFaceUp': return event.controllerId as EntityId
     case 'mutated': return event.controllerId as EntityId
     case 'transformed': return event.controllerId as EntityId
+    case 'variantDeck':
     case 'dieRolled':
     case 'coinFlipped': return event.playerId as EntityId
     case 'turnChanged': return event.activePlayerId as EntityId
@@ -1061,6 +1062,9 @@ export function createGameplayHandlers(set: SetState, get: GetState): Pick<Messa
       set({
         mulliganState: {
           phase: 'deciding',
+          startingHandSize: msg.startingHandSize ?? 7,
+          extraHands: msg.extraHands ?? 0,
+          pregameReveals: msg.pregameReveals ?? [],
           hand: msg.hand,
           mulliganCount: msg.mulliganCount,
           canExileAndRedraw: msg.canExileAndRedraw ?? false,

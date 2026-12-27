@@ -26,6 +26,17 @@ import com.wingedsheep.sdk.scripting.OnceOnlyAbilityKind
 @Serializable
 sealed interface GameEvent
 
+@Serializable
+@SerialName("VariantDeckEvent")
+data class VariantDeckEvent(
+    val playerId: EntityId,
+    val kind: com.wingedsheep.sdk.scripting.VariantEventKind,
+    val cardId: EntityId? = null,
+    val cardName: String? = null,
+    /** Schemes already face up at this step of a multi-scheme instruction (CR 701.32c). */
+    val faceUpSchemes: List<EntityId>? = null,
+) : GameEvent
+
 /** A turn occurrence was replaced before it began; it consumes no turn number. */
 @Serializable
 @SerialName("TurnSkippedEvent")
@@ -266,6 +277,8 @@ data class DamageDealtEvent(
      * damage event into one.
      */
     val continuesInstruction: Boolean = false,
+    /** The source's first damage to any player this turn, read before this damage was recorded. */
+    val sourcesFirstToPlayersThisTurn: Boolean = false,
 ) : GameEvent
 
 /**
@@ -793,7 +806,9 @@ data class PermanentConnivedEvent(
 data class CreatureFoughtEvent(
     val creatureId: EntityId,
     val opponentId: EntityId,
-    val controllerId: EntityId
+    val controllerId: EntityId,
+    /** Another fighter in this same simultaneous fight instruction. */
+    val continuesInstruction: Boolean = false
 ) : GameEvent
 
 /**

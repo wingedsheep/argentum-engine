@@ -914,6 +914,21 @@ class ManaProductionTest : RulesTest({
             you.floatingMana shouldBe 1
             (opponent.pool.blue to opponent.pool.red) shouldBe (1 to 1)
         }
+        fact("a borrowed land tapped automatically still gives its controller the extra mana, and asks for its colors after the payment") {
+            val forest = opponent.controls(land("Basic Land — Forest"))
+            for (bonus in listOf(AdditionalManaOnTap(amount = DynamicAmounts.fixed(2), anyColor = true), AdditionalManaOnTap(Color.WHITE, DynamicAmounts.fixed(1))))
+                you.resolves(aura(enchants = TargetFilter.Land) { staticAbility { ability = bonus } }, forest)
+            you.does(Effects.TapForManaPermanentsYouDontControl())
+            you.casts(spell(gainLife(), "{G}"), paying = "") { copy(paymentStrategy = PaymentStrategy.AutoPay) }
+            for (color in listOf(Color.BLUE, Color.RED)) {
+                pending<ChooseColorDecision>().playerId shouldBe opponent.id
+                chooseColor(color)
+            }
+            (forest.isTapped to you.floatingMana) shouldBe (true to 0)
+            Triple(opponent.pool.blue, opponent.pool.red, opponent.pool.white) shouldBe Triple(1, 1, 1)
+            resolve()
+            you.life shouldBe 21
+        }
         fact("of any color, or of the chosen color only") {
             val forest = you.controls(land("Basic Land — Forest"))
             you.resolves(aura(enchants = TargetFilter.Land) { staticAbility { ability = AdditionalManaOnTap(amount = DynamicAmounts.fixed(1), anyColor = true) } }, forest)
@@ -1283,6 +1298,15 @@ class ManaProductionTest : RulesTest({
             you.controls(static(SpendAnyManaTypeForActivatedAbilities(GroupFilter(Filter.Artifact), asThoughAnyColor = true)))
             you.activates(rock, paying = "{W}")
             illegal { you.activates(rock, index = 1, paying = "{W}") }
+        }
+        rule("716.3a", "as any color for an Adventure, judged by that half alone") {
+            you.controls(static(SpendAnyManaTypeForSpells(Filter.Sorcery, asThoughAnyColor = true)))
+            val knight = you.holds(creature(1, 1, cost = "{G}") {
+                adventure("Quest") { manaCost = "{G}"; typeLine = "Sorcery — Adventure"; spell { effect = gainLife() } }
+            })
+            illegal { you.casts(knight, paying = "{R}") }
+            you.resolves(knight, paying = "{R}") { copy(faceIndex = 0) }
+            you.life shouldBe 21
         }
         rule("609.4b", "only snow mana as any color") {
             you.controls(static(MayPlayCardsFromExile(anything, spendAsAnyColor = ManaSpentAsAnyColor.SNOW)))

@@ -223,6 +223,7 @@ Families:
 - `CardPredicate.HasSubtypeFromVariable(variableName: String)` — Matches cards that have a subtype matching a value stored in chosenValuesvariableName
 - `CardPredicate.HasSubtypeInEachStoredGroup(groupName: String, anyGroup: Boolean)` — Matches cards that share at least one subtype with **each** subtype group stored under the named key in the pipeline's `storedSubtypeGroups` map.
 - `CardPredicate.HasSubtypeInStoredList(listName: String)` — Matches cards that have a subtype matching any string in storedStringListslistName
+- `CardPredicate.InDraftRecord(ability: DraftAbility, field: DraftField)` — Match a record belonging to the player, independent of this particular source's visit.
 - `CardPredicate.IsActivatedAbility` — Matches only activated abilities on the stack (not triggered abilities or spells).
 - `CardPredicate.IsActivatedOrTriggeredAbility` — Matches activated or triggered abilities on the stack (not spells).
 - `CardPredicate.IsArtifact`
@@ -507,7 +508,7 @@ Families:
 ## CostAtom
 
 - `CostAtom.CollectEvidence(amount: DynamicAmount, linkToSource: Boolean)` — Collect evidence amount — exile any number of cards from your graveyard with total mana value amount or greater (CR 701.59a, Murders at Karlov Manor).
-- `CostAtom.Discard(count: Int, filter: GameObjectFilter, random: Boolean, sameName: Boolean)` — Discard count cards matching filter.
+- `CostAtom.Discard(count: Int, filter: GameObjectFilter, random: Boolean, sameName: Boolean, distinctNames: Boolean)` — Discard count cards matching filter.
 - `CostAtom.DiscardHand` — Discard your entire hand — "unless its controller discards their hand" (Perplex).
 - `CostAtom.ExileFrom(zone: Zone, filter: GameObjectFilter, count: Int, anyPlayersZone: Boolean, singleZone: Boolean, excludeSelf: Boolean, distinctNames: Boolean, destination: Zone, topOnly: Boolean, linkToSource: Boolean)` — Exile count cards matching filter from zone — or, with destination set to Zone.GRAVEYARD, put them into their owners' graveyards instead.
 - `CostAtom.ExileFromGraveyardForTotal(filter: GameObjectFilter, measure: CardMeasure, minTotal: Int, excludeSelf: Boolean)` — Exile **any number** of cards matching filter from your graveyard whose combined measure is minTotal or more — the unnamed, filtered generalization of the shape CollectEvidence names: a variable-si…
@@ -616,6 +617,7 @@ Families:
 - `DamagePredicate.RecipientInChosenPair` — The recipient belongs to the source's chosen player pair.
 - `DamagePredicate.SourceHadToAttackThisCombat` — The damage source was subject to an attack requirement when declared as an attacker this combat.
 - `DamagePredicate.SourceSoleTargetIsRecipient` — The damage source has exactly one chosen target, and that target is this damage recipient.
+- `DamagePredicate.SourcesFirstToPlayersThisTurn` — The source had not dealt damage to any player earlier this turn: "deals damage to one or more players for the first time each turn" (Stensia).
 
 ## DamageType
 
@@ -696,6 +698,7 @@ Families:
 - `DynamicAmount.DistinctEntitiesInCollections(collections: List<String>)` — Number of *distinct* entities across several named pipeline collections.
 - `DynamicAmount.DistinctNamesInCollections(collections: List<String>)` — Number of distinct *names* among the cards in the named pipeline collections (the union of every collection, de-duplicated by card name).
 - `DynamicAmount.Divide(numerator: DynamicAmount, denominator: DynamicAmount, roundUp: Boolean)` — Divide one dynamic amount by another, with configurable rounding.
+- `DynamicAmount.DraftCount(ability: DraftAbility, removedKeyword: Keyword?)` — A count or a yes/no result (1 or 0) from the player's draft (CR 905.2b).
 - `DynamicAmount.DungeonsCompleted(player: Player, dungeon: String?, distinctNames: Boolean)` — How many dungeons player has completed this game (CR 309.7 — a player completes a dungeon as it is removed from the game).
 - `DynamicAmount.EntityProperty(entity: EffectTarget.SingleEntity, numericProperty: EntityNumericProperty)` — Read a numeric property from a referenced entity.
 - `DynamicAmount.ExtraTurnsBegunThisGame(player: Player)` — How many extra turns a player has *begun* this game — counted when such a turn actually starts, so an extra turn that was created but never began (prevented by Ugin's Nexus, or the game ended first…
@@ -809,7 +812,7 @@ Families:
 - `CaptureControllersEffect(from: String, storeAs: String, asLastBlockedBy: EffectTarget?, capturePower: Boolean)` — Snapshot the current controller of each entity in a stored collection, writing the controller ids to `storedCollectionsstoreAs` as a parallel list (entry _i_ in `storeAs` is the controller of entry…
 - `CascadeEffect`
 - `CastAnyNumberFromCollectionWithoutPayingCostEffect(from: String, payManaCost: Boolean, maxCasts: Int?, maxTotalManaValue: Int?, playLands: Boolean, insteadOfGraveyard: AfterResolveDestination?, storeCastTo: String?, dynamicManaValueBudget: DynamicAmount?, fromLibrary: Boolean)` — Cast ANY NUMBER of cards from a named pipeline collection **during this effect's resolution**, each without paying its mana cost, with timing restrictions based on card type ignored (Rule 608.2 / "…
-- `CastFromCollectionWithoutPayingCostEffect(from: String, payManaCost: Boolean, storeCastTo: String?, castTransformed: Boolean, insteadOfGraveyard: AfterResolveDestination?, caster: Chooser, alternativeCost: AdditionalCost?, additionalManaCost: ManaCost?, castFaceDown: Boolean, turnsFaceUpInstead: Boolean, castUsing: Keyword?, alternativeManaCost: ManaCost?, costReduction: Int, withAnyManaType: Boolean)` — Atomic "cast a card from a pipeline collection without paying its mana cost".
+- `CastFromCollectionWithoutPayingCostEffect(from: String, payManaCost: Boolean, storeCastTo: String?, castTransformed: Boolean, insteadOfGraveyard: AfterResolveDestination?, caster: Chooser, alternativeCost: AdditionalCost?, additionalManaCost: ManaCost?, castFaceDown: Boolean, turnsFaceUpInstead: Boolean, castUsing: Keyword?, alternativeManaCost: ManaCost?, costReduction: Int, withAnyManaType: Boolean, redirectSpellTypes: Set<CardType>)` — Atomic "cast a card from a pipeline collection without paying its mana cost".
 - `ChainCopyEffect(action: Effect, target: EffectTarget, copyRecipient: CopyRecipient, copyCost: PayCost?, copyTargetRequirement: TargetRequirement)` — Unified chain copy effect for all "Chain of X" cards from Onslaught.
 - `ChangeColorEffect(target: EffectTarget, colors: Set<String>, duration: Duration)` — Replace the colors of a single target with the specified set until the duration expires.
 - `ChangeColorToChosenEffect(target: EffectTarget, duration: Duration)` — Replace the target's colors with the color(s) chosen earlier in this resolution (read from `EffectContext.chosenColors`, falling back to the single `chosenColor`).
@@ -974,7 +977,7 @@ Families:
 - `GrantKeywordToSpellEffect(keyword: String, target: EffectTarget, duration: Duration)` — Grant a keyword to a spell or ability on the stack.
 - `GrantKeywordVariantsSharedByGroupEffect(keyword: Keyword, group: GroupFilter, target: EffectTarget, duration: Duration)` — target gains, for duration, **every variant of keyword** that some permanent in group has.
 - `GrantLoyaltyActivationPermissionEffect(target: EffectTarget, planeswalkerFilter: GameObjectFilter, instantSpeed: Boolean, times: Int, duration: Duration, additionalActivations: Int)` — target may activate loyalty abilities of planeswalkers matching planeswalkerFilter more freely for duration — the permissive mirror of CantActivateLoyaltyAbilitiesEffect.
-- `GrantMayPlayFromExileEffect(from: String, expiry: MayPlayExpiry, withAnyManaType: Boolean, withAnyManaColor: Boolean, spendAsAnyColor: ManaSpentAsAnyColor?, condition: Condition?, entersTapped: GameObjectFilter?, onPlayRider: Effect?, ownerControls: Boolean, recipient: EffectTarget, insteadOfGraveyard: AfterResolveDestination?, fixedAlternativeManaCost: ManaCost?, fixedAlternativeCostIsManaValue: Boolean, waterbend: Boolean, asThoughFlash: Boolean, nonLandOnly: Boolean, castFaceIndex: Int?, castColorRestriction: Color?, castColorCount: Int?, castSpellTypes: Set<CardType>?, affinityFor: CardType?, genericCostReduction: Int, grantsUndaunted: Boolean, maxPlays: Int?, onePerCardType: Boolean, foretellCostReduction: Int?, withoutPayingManaCost: Boolean)` — Grant "may play from exile" permission to all cards in a named collection.
+- `GrantMayPlayFromExileEffect(from: String, expiry: MayPlayExpiry, withAnyManaType: Boolean, withAnyManaColor: Boolean, spendAsAnyColor: ManaSpentAsAnyColor?, condition: Condition?, entersTapped: GameObjectFilter?, onPlayRider: Effect?, ownerControls: Boolean, recipient: EffectTarget, insteadOfGraveyard: AfterResolveDestination?, fixedAlternativeManaCost: ManaCost?, fixedAlternativeCostIsManaValue: Boolean, waterbend: Boolean, asThoughFlash: Boolean, nonLandOnly: Boolean, castFaceIndex: Int?, castColorRestriction: Color?, castColorCount: Int?, castSpellTypes: Set<CardType>?, affinityFor: CardType?, genericCostReduction: Int, grantsUndaunted: Boolean, maxPlays: Int?, onePerCardType: Boolean, foretellCostReduction: Int?, withoutPayingManaCost: Boolean, includeMatchingExiledCards: GameObjectFilter?)` — Grant "may play from exile" permission to all cards in a named collection.
 - `GrantNextSpellAffinityEffect(spellFilter: GameObjectFilter, forType: CardType)` — Grant the next spellFilter spell the controller casts this turn affinity for forType — the same one-shot pending-rider shape as GrantNextSpellRiderEffect, but the matched spell costs {1} less to ca…
 - `GrantNextSpellKeywordEffect(keyword: Keyword, spellFilter: GameObjectFilter)` — Grant the next spellFilter spell the controller casts this turn keyword — the same one-shot pending-rider shape as GrantNextSpellAffinityEffect, for a keyword that changes how the spell's cost is p…
 - `GrantNextSpellResolveDestinationEffect(destination: AfterResolveDestination, spellFilter: GameObjectFilter, fromZones: Set<Zone>?)` — The next spell its controller casts this turn matching spellFilter (from one of fromZones) goes to destination instead of into its owner's graveyard **as it resolves**.
@@ -1036,7 +1039,7 @@ Families:
 - `MoveTrackedBattlefieldObjectEffect(target: EffectTarget, destination: Zone, enteredBattlefieldTimestamp: Long?)` — Move one specifically tracked battlefield object to a zone.
 - `MoveUntilSourceLeavesEffect(target: EffectTarget, destination: Zone, anchor: EffectTarget, untilOpponentIsMonarch: Boolean)` — Move an object out of its zone until a permanent leaves the battlefield.
 - `MustAttackGroupEffect(filter: GroupFilter, defender: MustAttackDefender, duration: Duration, namedPlayer: EffectTarget?)` — "filter attack each combat if able" for duration — Kardur, Doomscourge's "until your next turn, creatures your opponents control attack each combat if able and attack a player other than you if abl…
-- `MustBeBlockedEffect(target: EffectTarget, allCreatures: Boolean)` — Target creature must be blocked this turn.
+- `MustBeBlockedEffect(target: EffectTarget, allCreatures: Boolean, duration: Duration)` — Target creature must be blocked this turn.
 - `MustBlockGroupEffect(filter: GroupFilter, duration: Duration)` — All creatures matching a filter block this turn if able — Brutal Hordechief's "creatures your opponents control block this turn if able".
 - `MutualDamageEffect(target1: EffectTarget, target2: EffectTarget, stat: CreatureStat)` — Each of two creatures deals damage equal to its stat to the other, simultaneously — "Each of those creatures deals damage equal to its toughness to the other" (Grim Contest).
 - `NoteCreatureTypeEffect(storeAs: String, prompt: String?, options: List<String>, secret: Boolean, amongTypesOf: EffectTarget.SingleEntity?)` — "Note a creature type that hasn't been noted for this <source>." (LTR — Long List of the Ents) Prompts the controller to pick a creature type, with the source's *current* set of already-noted types…
@@ -1161,6 +1164,7 @@ Families:
 - `UnattachEquipmentEffect(target: EffectTarget)` — Unattach an Aura/Equipment from its host without moving it to another zone (CR 701.3d).
 - `UnlockDoorEffect(target: EffectTarget)` — Resolution-time "unlock a door" effect (CR 709.5f).
 - `UnprepareEffect(target: EffectTarget)` — Make target become unprepared (Secrets of Strixhaven) — the inverse of BecomePreparedEffect.
+- `VariantDeckEffect(operation: VariantDeckEffect.Operation, modeId: String?)` — Operations on the supplementary decks.
 - `VentureIntoTheDungeonEffect(target: EffectTarget, into: String?)` — "Venture into the dungeon" (CR 701.49) — and its "venture into quality" variant (CR 701.49d), of which "venture into Undercity" is the only one printed.
 - `VoteEffect(choices: List<String>, voteCounts: Map<String, String>, from: String?, storeWinnersAs: String?, secret: Boolean, storeBallotsAs: String?, storeVoters: Map<String, String>, excludeVoter: Boolean)` — Vote (CR 701.38): "Starting with you, each player votes for choices".
 - `WardCounterEffect(cost: WardCost)` — Counter the spell or ability that targeted this permanent unless its controller pays the ward cost.
@@ -1309,7 +1313,7 @@ Families:
 - `EventPattern.ExtraTurnEvent(player: Player)` — When a player would begin an extra turn (a turn created by a spell or ability, CR 500.7).
 - `EventPattern.ForagedEvent(player: Player)` — Whenever player forages — CR 701.59a, "Exile three cards from your graveyard or sacrifice a Food." The sibling of EvidenceCollectedEvent in every respect that matters, and modelled on it deliberately.
 - `EventPattern.ForetoldEvent(player: Player)` — Whenever player foretells a card — takes the foretell special action, paying {2} and exiling a card from their hand face down (CR 702.143a, 702.143c).
-- `EventPattern.FoughtEvent(filter: GameObjectFilter)` — Whenever a creature matching filter fights (CR 701.14) — "whenever a creature you control fights" (Foe-Razer Regent).
+- `EventPattern.FoughtEvent(filter: GameObjectFilter, batch: Boolean)` — Whenever a creature matching filter fights (CR 701.14) — "whenever a creature you control fights" (Foe-Razer Regent).
 - `EventPattern.GiftGivenEvent(player: Player)` — When a player gives a gift (Bloomburrow gift mechanic).
 - `EventPattern.InvestigatedEvent(player: Player, firstTimeEachTurn: Boolean)` — Whenever player investigates — CR 701.16a, "create a Clue token".
 - `EventPattern.KeywordCostPaidEvent(keyword: Keyword, filter: GameObjectFilter, paidBy: Player?)` — When the cost of a permanent's keyword ability is paid — "when this creature's echo cost is paid" (Shah of Naar Isle).
@@ -1360,6 +1364,7 @@ Families:
 - `EventPattern.TurnBeginEvent(player: Player)` — Replacement-only interception before a turn begins; separate from beginning a step.
 - `EventPattern.TurnFaceUpEvent` — When a permanent is turned face up.
 - `EventPattern.UntapEvent(filter: GameObjectFilter?, batch: Boolean)` — When a permanent becomes untapped.
+- `EventPattern.Variant(kind: VariantEventKind)`
 - `EventPattern.VenturedIntoDungeonEvent(player: Player)` — Whenever a player ventures into the dungeon (CR 701.49) — once per venture, whether it entered a dungeon's first room or moved the marker on, and for "venture into Undercity" too.
 - `EventPattern.VotingFinished`
 - `EventPattern.YouAttackEvent(minAttackers: Int, attackerFilter: GameObjectFilter?, player: Player, attackedPlayer: Player?, includePlaneswalkers: Boolean)` — When you attack with at least minAttackers creatures.
@@ -1475,6 +1480,7 @@ Families:
 - `ManaColorSet.AnyColor` — All five colors.
 - `ManaColorSet.ColorsOf(entity: EffectTarget)` — The colors of one object — entity resolved against the running effect: a pipeline-gathered card (`EffectTarget.PipelineTarget`), a target, the source (`EffectTarget.Self`).
 - `ManaColorSet.CommanderIdentity` — The union of color identities of every commander registered to the controller (Partner / Background sum their identities).
+- `ManaColorSet.Drafted(ability: DraftAbility)` — The controller's recorded colors across all copies, unlike SourceChosenColor (one permanent) and Specific (colors fixed on the printed card).
 - `ManaColorSet.ExceptChosenColor(base: ManaColorSet)` — base minus the color chosen earlier in this resolution (`ChooseColorThenEffect`'s chosen-color context) — "any **other** color".
 - `ManaColorSet.LandsCouldProduce(scope: LandControllerScope, landFilter: GameObjectFilter?)` — The union of colors that any land in the given scope could produce (CR 106.7 / Fellwar Stone rulings).
 - `ManaColorSet.SacrificedLand(index: Int, includeColorless: Boolean)` — Mana a land sacrificed to activate the mana ability could produce.
@@ -2052,7 +2058,7 @@ Families:
 - `GrantHexproofFromToGroup(scope: ProtectionScope, filter: GroupFilter)` — Grants each affected permanent "hexproof from scope" (CR 702.11d) — it can't be the target of spells or abilities with that quality that its controller's opponents control.
 - `GrantHexproofToController` — You have hexproof.
 - `GrantKeyword(keyword: String, filter: GroupFilter, reach: KeywordGrantReach, fixedWord: Boolean)` — Grants a keyword (or ability flag) to a filtered set of permanents.
-- `GrantKeywordToOwnSpells(keyword: Keyword, spellFilter: GameObjectFilter, keywordParameter: Int?, fromZone: Zone?, firstEachTurn: Boolean, keywordCost: ManaCost?)` — Grants a keyword (typically a cost-modifying one like CONVOKE or DELVE) to spells cast by this permanent's controller that match spellFilter.
+- `GrantKeywordToOwnSpells(keyword: Keyword, spellFilter: GameObjectFilter, keywordParameter: Int?, fromZone: Zone?, firstEachTurn: Boolean, keywordCost: ManaCost?, player: Player)` — Grants a keyword (typically a cost-modifying one like CONVOKE or DELVE) to spells cast by this permanent's controller that match spellFilter.
 - `GrantLandwalkOfChosenType(filter: GroupFilter)` — Grants the landwalk keyword matching the basic land type chosen as the source entered (resolved at projection time from the source's `CastChoicesComponent`): Plains→Plainswalk, Island→Islandwalk, S…
 - `GrantMadnessToOwnedCards(filter: GameObjectFilter)` — Grants madness (CR 702.35) to cards the granter's controller **owns** that match filter and aren't on the battlefield, with the madness cost equal to each card's own mana cost.
 - `GrantMayCastFromLinkedExile(filter: GameObjectFilter, duringYourTurnOnly: Boolean, additionalCost: AdditionalCost?, ownedByYou: Boolean, withoutPayingManaCost: Boolean, oncePerTurn: Boolean, maxManaValue: DynamicAmount?, exiledThisTurnOnly: Boolean, entersWithCounter: CounterType?, withAnyManaType: Boolean, eachActivePlayer: Boolean, withAnyManaColor: Boolean, onPlayRider: Effect?)` — You may cast cards exiled with this permanent (linked via LinkedExileComponent).
@@ -2162,7 +2168,7 @@ Families:
 - `SetEnchantedLandTypeFromChosen` — Enchanted land becomes the basic land type chosen as the source entered (resolved from the source's `CastChoicesComponent`).
 - `SetLandTypesForGroup(filter: GroupFilter, landTypes: Set<String>, fixedWord: Boolean)` — Sets the basic land type(s) of a *group* of lands, replacing all of their existing land subtypes and stripping the abilities those subtypes / their rules text granted (CR 305.7) — not abilities oth…
 - `SetMaximumHandSize(player: Player, amount: DynamicAmount)` — Set the maximum hand size of a scoped set of players to a dynamic value.
-- `SetName(name: String?, filter: GroupFilter)` — Sets the affected permanent's name to a fixed string, overriding its printed name.
+- `SetName(name: String?, filter: GroupFilter, addNonlegendaryCreatureNames: Boolean)` — Sets the affected permanent's name to a fixed string, overriding its printed name.
 - `SkipStepOrPhase(part: TurnPart, player: Player)` — player skips every part for as long as this static applies — "Skip your draw step." (Colfenor's Plans, Necrodominance; player = Player.You) and "Players skip their untap steps." (Stasis; Player.Each).
 - `SpendAnyManaTypeForActivatedAbilities(filter: GroupFilter, substituteColor: Color?, asThoughAnyColor: Boolean)` — The mana requirements in the activated-ability costs of permanents matching filter are relaxed (CR 118.14 / 609.4b).
 - `SpendAnyManaTypeForSpells(filter: GameObjectFilter, asThoughAnyColor: Boolean)` — You can spend mana of any type to cast spells matching filter (CR 118.14 / 609.4b — the colored, hybrid, Phyrexian and colorless requirements of the spell's mana cost may each be paid with mana of…

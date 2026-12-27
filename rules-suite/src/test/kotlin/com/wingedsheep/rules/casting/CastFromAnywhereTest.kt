@@ -168,6 +168,15 @@ class CastFromAnywhereTest : RulesTest({
                 you.life shouldBe 21
             }
         }
+        rule("702.66a", "delve pays no colored symbol, even when any mana may be spent on it") {
+            you.controls(static(MayPlayCardsFromExile(Filter.Any, withAnyManaType = true)))
+            val card = you.hasInExile(instant("{1}{G}", text = { keywords(Keyword.DELVE) }) { effect = gainLife() })
+            repeat(2) { you.hasInGraveyard(land()) }
+            you.canCast(card) shouldBe false
+            you.addMana("{R}")
+            givePriorityTo(you)
+            you.canCast(card) shouldBe true
+        }
         rule("702.66a", "a card its permission exiles can't be delved as well") {
             you.controls(static(MayCastFromGraveyard(Filter.Any, additionalCost = Costs.additional.ExileCards(count = 1, fromZone = CostZone.GRAVEYARD))))
             val card = you.hasInGraveyard(instant("{1}", text = { keywords(Keyword.DELVE) }) { effect = gainLife() })

@@ -7,6 +7,7 @@ enum class Supertype(val displayName: String) {
     BASIC("Basic"),
     LEGENDARY("Legendary"),
     SNOW("Snow"),
+    ONGOING("Ongoing"),
     WORLD("World");
 
     companion object {

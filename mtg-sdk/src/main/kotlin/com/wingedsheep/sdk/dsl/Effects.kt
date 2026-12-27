@@ -4713,6 +4713,13 @@ object Effects {
         allowedCardTypes, lookAtOpponentHand, slot, prompt, sharedByCraftMaterials
     )
 
+    /** Grant a crew ability without replacing any crew ability already on the artifact. */
+    fun GrantCrew(
+        power: Int,
+        target: EffectTarget,
+        duration: Duration = Duration.EndOfTurn
+    ): Effect = GrantKeywordEffect(KeywordAbility.grantedCrew(power), target, duration)
+
     /**
      * Grant Toxic N to a target until end of turn.
      *
@@ -5623,8 +5630,10 @@ object Effects {
         grantsUndaunted: Boolean = false,
         foretellCostReduction: Int? = null,
         withoutPayingManaCost: Boolean = false,
+        includeMatchingExiledCards: GameObjectFilter? = null,
     ): Effect = GrantMayPlayFromExileEffect(
         withoutPayingManaCost = withoutPayingManaCost,
+        includeMatchingExiledCards = includeMatchingExiledCards,
         affinityFor = affinityFor, genericCostReduction = genericCostReduction,
         grantsUndaunted = grantsUndaunted,
         foretellCostReduction = foretellCostReduction,
@@ -5705,7 +5714,8 @@ object Effects {
         caster: com.wingedsheep.sdk.scripting.effects.Chooser =
             com.wingedsheep.sdk.scripting.effects.Chooser.Controller,
         storeCastTo: String? = null,
-    ): Effect = CastFromCollectionWithoutPayingCost(from.key, storeCastTo, insteadOfGraveyard, caster)
+        redirectSpellTypes: Set<com.wingedsheep.sdk.core.CardType> = emptySet(),
+    ): Effect = CastFromCollectionWithoutPayingCost(from.key, storeCastTo, insteadOfGraveyard, caster, redirectSpellTypes)
 
     /**
      * "You may cast that card face down as a 2/2 creature spell without paying its mana cost" —
@@ -5962,11 +5972,13 @@ object Effects {
         insteadOfGraveyard: AfterResolveDestination? = null,
         caster: com.wingedsheep.sdk.scripting.effects.Chooser =
             com.wingedsheep.sdk.scripting.effects.Chooser.Controller,
+        redirectSpellTypes: Set<com.wingedsheep.sdk.core.CardType> = emptySet(),
     ): Effect = CastFromCollectionWithoutPayingCostEffect(
         from = from,
         storeCastTo = storeCastTo,
         insteadOfGraveyard = insteadOfGraveyard,
         caster = caster,
+        redirectSpellTypes = redirectSpellTypes,
     )
 
     /** Each activated mana ability must contribute at least one unit to the nested instruction's payments. */
@@ -7204,8 +7216,11 @@ object Effects {
      * [target] must be blocked this turn if able — by every creature able to block it
      * ([allCreatures], Lure-style) or by at least one (Gaea's Protector).
      */
-    fun MustBeBlocked(target: EffectTarget, allCreatures: Boolean = true): Effect =
-        com.wingedsheep.sdk.scripting.effects.MustBeBlockedEffect(target, allCreatures)
+    fun MustBeBlocked(
+        target: EffectTarget,
+        allCreatures: Boolean = true,
+        duration: Duration = Duration.EndOfTurn
+    ): Effect = com.wingedsheep.sdk.scripting.effects.MustBeBlockedEffect(target, allCreatures, duration)
 
     /** "During target player's next turn, creatures that player controls attack you if able." (Taunt) */
     fun Taunt(target: EffectTarget): Effect = com.wingedsheep.sdk.scripting.effects.TauntEffect(target)
@@ -7520,8 +7535,11 @@ object Effects {
      * number names to the choice each one tallies; in a pipeline prefer `vote(...)`, which hands
      * back one number handle per choice.
      */
-    fun Vote(choices: List<String>, voteCounts: Map<String, String> = emptyMap()): Effect =
-        com.wingedsheep.sdk.scripting.effects.VoteEffect(choices, voteCounts)
+    fun Vote(
+        choices: List<String>,
+        voteCounts: Map<String, String> = emptyMap(),
+        storeVoters: Map<String, String> = emptyMap()
+    ): Effect = com.wingedsheep.sdk.scripting.effects.VoteEffect(choices, voteCounts, storeVoters = storeVoters)
 
     fun SecretVote(from: CollectionSlot, storeBallotsAs: String, excludeVoter: Boolean = false): Effect =
         com.wingedsheep.sdk.scripting.effects.VoteEffect(

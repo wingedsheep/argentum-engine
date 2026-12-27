@@ -4,10 +4,12 @@ import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.damage.DealDamageExecutor
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.DealDamageEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.ForEachEffect
+import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.effects.IterationSpace
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -71,6 +73,24 @@ internal fun damageInstructionAt(steps: List<Effect>, index: Int): List<Effect> 
 private val DealDamageEffect.standsAlone: Boolean
     get() = excessToController || excessDamageVariable != null || damageDealtVariable != null
 
+/** The inner loop of a loop over damage sources, and the steps that name the current source for it. */
+internal class NestedDamageLoop(val named: List<GatherCardsEffect>, val loop: ForEachEffect)
+
+/**
+ * "They each deal 1 damage to each creature" (The Western Cloud): a loop over the sources whose body
+ * names the current one (`storeEntity`) and then loops over the recipients. Every source deals its
+ * damage at the same time, so both loops are one step. Null for any other body.
+ */
+internal fun nestedDamageLoopOf(effect: ForEachEffect): NestedDamageLoop? {
+    if (effect.space !is IterationSpace.Collection) return null
+    val steps = (effect.body as? CompositeEffect)?.effects ?: return null
+    val named = steps.dropLast(1).map { step ->
+        (step as? GatherCardsEffect)?.takeIf { it.source is CardSource.Entity } ?: return null
+    }
+    val loop = steps.lastOrNull() as? ForEachEffect ?: return null
+    return NestedDamageLoop(named, loop).takeIf { loop.body is DealDamageEffect }
+}
+
 /**
  * The damage effect [effect] deals as one simultaneous step: a bare damage effect, or a loop whose
  * body is one damage effect over a space dealt all at once. Null for anything else.
@@ -80,7 +100,7 @@ internal fun simultaneousDamageOf(effect: Effect): DealDamageEffect? = when (eff
     is ForEachEffect -> when (effect.space) {
         IterationSpace.Targets, is IterationSpace.TargetsOf,
         is IterationSpace.Group, is IterationSpace.Collection, is IterationSpace.Players ->
-            effect.body as? DealDamageEffect
+            effect.body as? DealDamageEffect ?: nestedDamageLoopOf(effect)?.let { simultaneousDamageOf(it.loop) }
         else -> null
     }
     else -> null

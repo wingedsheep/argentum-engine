@@ -36,6 +36,16 @@ class SetCoverageServiceTest : FunSpec({
         service.limitedCardNames("FRA").shouldNotBeNull() shouldContain "Cast Away Doubt"
     }
 
+    test("Commander products count their planes, phenomena and schemes") {
+        for ((code, count) in mapOf("MOC" to 388, "WHO" to 358, "DSC" to 346)) {
+            val row = coverage.single { it.code == code }
+            withClue(code) {
+                row.total shouldBe count
+                row.implemented shouldBe count
+            }
+        }
+    }
+
     test("reports coverage for the catalogued sets") {
         coverage.shouldNotBeEmpty()
         coverage.map { it.code }.toSet().size shouldBe coverage.size // codes are unique

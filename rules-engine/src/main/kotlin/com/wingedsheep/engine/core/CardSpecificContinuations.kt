@@ -581,6 +581,16 @@ data class GameLossSourceChoiceContinuation(
     val subjectId: EntityId
 ) : AnswerContinuation
 
+/**
+ * The options remain on the queued loss until its affected player decides. [duringStateBasedActions]
+ * marks a loss found by a state-based-action pass, whose chosen source may be leaving in that same pass.
+ */
+@Serializable
+data class GameLossReplacementContinuation(
+    val subjectId: EntityId,
+    val duringStateBasedActions: Boolean = false,
+) : AnswerContinuation
+
 @Serializable
 data class CommanderZoneChoiceContinuation(
     val commanderId: EntityId,
@@ -670,8 +680,9 @@ data class ActivateAbilityChooseXContinuation(
 @Serializable
 data class ActivateAbilityChooseManaXContinuation(
     val action: ActivateAbility,
-    /** For a player-defined X the answer indexes this list instead of naming a number. */
-    val playerChoices: List<EntityId> = emptyList()
+    /** The answer indexes this list of players or exiled cards instead of naming a number. */
+    val entityChoices: List<EntityId> = emptyList(),
+    val choosingCard: Boolean = false
 ) : AnswerContinuation
 
 /**

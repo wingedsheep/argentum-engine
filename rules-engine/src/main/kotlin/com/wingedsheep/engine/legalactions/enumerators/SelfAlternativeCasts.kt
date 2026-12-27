@@ -22,6 +22,8 @@ internal object SelfAlternativeCasts {
 
     class Offer(
         val cost: ManaCost,
+        /** The generic mana in it, before the route let colored symbols be paid with any mana. */
+        val generic: Int,
         /** The cost per number of different targets, when a modifier counts them. */
         val manaCostByTargetCount: Map<Int, String>?,
         val autoTapPreview: List<EntityId>?,
@@ -65,13 +67,15 @@ internal object SelfAlternativeCasts {
         fromZone: Zone? = null,
         permitted: (ManaCost) -> ManaCost = { it },
     ): Offer {
-        val pricing = context.costCalculator.priceByTargets(
+        val listed = context.costCalculator.priceByTargets(
             context.state, spell, context.playerId, cardId, baseCost = alternative.manaCost,
             withTable = !context.skipAutoTapPreview, fromZone = fromZone,
-        ).adjusted(permitted)
+        )
+        val pricing = listed.adjusted(permitted)
         val cost = pricing.min
         return Offer(
             cost = cost,
+            generic = listed.min.genericAmount,
             manaCostByTargetCount = pricing.byCountStrings(),
             autoTapPreview = if (context.skipAutoTapPreview) null else context.manaSolver.solve(
                 payingIn, context.playerId, cost, spellContext = context.paymentFor(cardId), precomputedSources = context.availableManaSources,

@@ -65,6 +65,9 @@ interface ObjectFilterBuilder<out Self> {
      */
     fun withChosenColor() = withCardPredicate(CardPredicate.HasChosenColor)
 
+    fun inDraftRecord(ability: com.wingedsheep.sdk.model.DraftAbility, field: com.wingedsheep.sdk.model.DraftField) =
+        withCardPredicate(CardPredicate.InDraftRecord(ability, field))
+
     /** Restrict to monocolored objects (exactly one color). Colorless objects do not match. */
     fun monocolored() = withCardPredicate(CardPredicate.IsMonocolored)
 
@@ -1449,6 +1452,9 @@ interface ObjectFilterBuilder<out Self> {
      * team game. Use whichever of the two the card prints.
      */
     fun youDontControl() = withControllerPredicate(ControllerPredicate.Not(ControllerPredicate.ControlledByYou))
+
+    /** "Your team controls" includes you and all your teammates (CR 102.3). */
+    fun yourTeamControls() = withControllerPredicate(ControllerPredicate.Not(ControllerPredicate.ControlledByOpponent))
 
     /** Controlled by any player (no controller scope) */
     fun anyController() = withControllerPredicate(ControllerPredicate.ControlledByAny)

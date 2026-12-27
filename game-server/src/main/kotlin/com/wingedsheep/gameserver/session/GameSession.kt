@@ -1,5 +1,8 @@
 package com.wingedsheep.gameserver.session
 
+import com.wingedsheep.engine.state.components.player.DraftNotesComponent
+import com.wingedsheep.sdk.model.DraftSetup
+import com.wingedsheep.gameserver.lobby.CommanderVariant
 import com.wingedsheep.engine.legalactions.OwnStackStop
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.view.ClientEvent
@@ -206,6 +209,7 @@ class GameSession(
      * copy. Empty for almost every game. Seeds [com.wingedsheep.sdk.core.Zone.SIDEBOARD] at game
      * start so wish effects (Burning Wish, …) can fetch from it.
      */
+    private val draftSetups = mutableMapOf<EntityId, DraftSetup>()
     private val sideboards = mutableMapOf<EntityId, List<String>>()
     /**
      * Per-player commander card names for commander-shape formats — one, or two for a partner pair
@@ -251,6 +255,8 @@ class GameSession(
      */
     @Volatile
     var playingForAnte: Boolean = false
+
+    var commanderVariant: CommanderVariant = CommanderVariant.NONE
 
     /**
      * Who takes the first turn, when the server already knows (CR 103.1): in games 2+ of a
@@ -478,6 +484,7 @@ class GameSession(
         sideboard: Map<String, Int> = emptyMap(),
         companion: String? = null,
         commanderPrintings: Map<String, PrintingRef> = emptyMap(),
+        draftSetup: DraftSetup = DraftSetup(),
     ): EntityId {
         require(!isFull) { "Game session is full" }
 
@@ -495,6 +502,7 @@ class GameSession(
         val companionName = companion?.takeIf { it.isNotBlank() }
         val effectiveSideboard = if (companionName == null || sideboard.keys.any { it.substringBeforeLast('#') == companionName }) sideboard
         else sideboard + (companionName to 1)
+        draftSetups[playerId] = draftSetup
         sideboards[playerId] = effectiveSideboard.flatMap { (cardName, count) -> List(count) { cardName } }
         if (companionName != null) companions[playerId] = companionName else companions.remove(playerId)
         if (commanderCardNames.isNotEmpty()) {
@@ -524,6 +532,7 @@ class GameSession(
         players.remove(playerId)
         if (!isStarted) {
             deckLists.remove(playerId)
+            draftSetups.remove(playerId)
             sideboards.remove(playerId)
             companions.remove(playerId)
         }
@@ -748,16 +757,20 @@ class GameSession(
                     secondCommanderPrinting = commanders.getOrNull(1)?.let(printings::get),
                 ),
                 playerId = playerId,  // Pass existing player ID to the engine
+                draftSetup = draftSetups[playerId] ?: DraftSetup(),
                 commanderCardNames = commanders,
             )
         }
 
+        val supplement = commanderVariant.deck(cardRegistry)
         val config = GameConfig(
             players = playerConfigs,
             useHandSmoother = useHandSmoother,
             format = engineFormat,
             attackMode = attackMode,
             playingForAnte = playingForAnte,
+            planarDeck = supplement.takeIf { commanderVariant.isPlanar }.orEmpty(),
+            schemeDeck = supplement.takeIf { commanderVariant == CommanderVariant.ARCHENEMY }.orEmpty(),
             startingPlayerIndex = startingPlayerId?.let { id -> players.keys.indexOf(id).takeIf { it >= 0 } },
             // Team partitioning for Two-Headed Giant (CR 810); null for non-team games. The seat
             // indices line up with playerConfigs, which preserves the join/turn order of `players`.
@@ -777,6 +790,8 @@ class GameSession(
             format = engineFormat,
             attackMode = attackMode,
             playingForAnte = config.playingForAnte,
+            planarDeck = config.planarDeck,
+            schemeDeck = config.schemeDeck,
             startingHandSize = config.startingHandSize,
             skipMulligans = config.skipMulligans,
             useHandSmoother = config.useHandSmoother,
@@ -788,6 +803,7 @@ class GameSession(
                     playerId = pc.playerId!!.value,
                     name = pc.name,
                     deck = pc.deck,
+                    draftSetup = pc.draftSetup,
                     startingLife = pc.startingLife,
                     commanderCardName = pc.commanderCardNames.firstOrNull(),
                     secondCommanderCardName = pc.commanderCardNames.getOrNull(1),
@@ -862,10 +878,10 @@ class GameSession(
      * Routes through the engine's action processor.
      * Synchronized to prevent lost updates when multiple players act simultaneously.
      */
-    fun keepHand(playerId: EntityId): MulliganActionResult = synchronized(stateLock) {
+    fun keepHand(playerId: EntityId, handIndex: Int = 0): MulliganActionResult = synchronized(stateLock) {
         val state = gameState ?: return MulliganActionResult.Failure("Game not started")
 
-        val action = KeepHand(playerId)
+        val action = KeepHand(playerId, handIndex)
         val result = actionProcessor.process(state, action).result
 
         val error = result.error
@@ -888,10 +904,10 @@ class GameSession(
      * Routes through the engine's action processor.
      * Synchronized to prevent lost updates when multiple players act simultaneously.
      */
-    fun takeMulligan(playerId: EntityId, exileAndRedraw: Boolean = false): MulliganActionResult = synchronized(stateLock) {
+    fun takeMulligan(playerId: EntityId, exileAndRedraw: Boolean = false, handIndex: Int = 0): MulliganActionResult = synchronized(stateLock) {
         val state = gameState ?: return MulliganActionResult.Failure("Game not started")
 
-        val action = TakeMulligan(playerId, exileAndRedraw)
+        val action = TakeMulligan(playerId, exileAndRedraw, handIndex)
         val result = actionProcessor.process(state, action).result
 
         val error = result.error
@@ -944,6 +960,13 @@ class GameSession(
         return toSeat(playerId, ServerMessage.MulliganDecision(
             hand = hand,
             mulliganCount = count,
+            extraHands = state?.getEntity(playerId)?.get<MulliganStateComponent>()?.extraHands ?: 0,
+            pregameReveals = state?.turnOrder.orEmpty().flatMap { seat ->
+                state?.getEntity(seat)?.get<DraftNotesComponent>()?.revealedBeforeShuffle.orEmpty().map {
+                    "${players[seat]?.playerName ?: "Player"} revealed $it"
+                }
+            },
+            startingHandSize = state?.getEntity(playerId)?.get<MulliganStateComponent>()?.startingHandSize ?: 7,
             canExileAndRedraw = state != null && MulliganHandler.canExileAndRedraw(state, playerId),
             cardsToPutOnBottom = cardsToPutOnBottom,
             cards = cards,

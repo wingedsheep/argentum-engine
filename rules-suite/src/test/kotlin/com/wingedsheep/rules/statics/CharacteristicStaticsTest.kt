@@ -40,6 +40,19 @@ class CharacteristicStaticsTest : RulesTest({
     }
 
     section("Color, type and name") {
+        rule("201.2a", "additional creature card names include neither legends nor noncreatures") {
+            you.holds(creature(3, 3, name = "Fox"))
+            you.holds(creature(3, 3, type = "Legendary Creature", name = "Hero"))
+            val bear = enchanted(SetName(addNonlegendaryCreatureNames = true), creature(2, 2, name = "Wolf"))
+            you.does(Effects.DestroyAll(Filter.Creature.named("Hero")))
+            bear.onBattlefield shouldBe true
+            you.does(Effects.DestroyAll(Filter.Creature.named("Fox")))
+            bear.inGraveyard shouldBe true
+            val hero = enchanted(SetName(addNonlegendaryCreatureNames = true),
+                creature(4, 4, type = "Legendary Creature", name = "Champion"))
+            you.does(Effects.DestroyAll(Filter.Creature.named("Champion")))
+            hero.inGraveyard shouldBe true
+        }
         fact("a color, a supertype, a subtype, a card type or a name") {
             enchanted(GrantColor(Color.RED)).colors shouldBe setOf("GREEN", "RED")
             enchanted(GrantSupertype("LEGENDARY")).types shouldContain "LEGENDARY"
@@ -437,6 +450,18 @@ class CharacteristicStaticsTest : RulesTest({
             repeat(2) { you.resolves(bob) }
             decision shouldBe null
             you.creatures.size shouldBe 2
+        }
+        fact("a temporary entry prohibition on a player survives its source and expires at cleanup") {
+            you.resolves(spell(Effects.GrantStaticAbility(
+                CantEnterTheBattlefield(creatures, setOf(Zone.GRAVEYARD)), EffectTarget.Controller,
+            )))
+            val bear = you.hasInGraveyard(creature(1, 1))
+            you.does(bear) { Effects.PutOntoBattlefieldFromGraveyard(it) }
+            bear.inGraveyard shouldBe true
+            advanceToNextTurn()
+            advanceToNextTurn()
+            you.does(bear) { Effects.PutOntoBattlefieldFromGraveyard(it) }
+            bear.onBattlefield shouldBe true
         }
         fact("cards can't enter the battlefield from graveyards") {
             you.controls(static(CantEnterTheBattlefield(creatures, setOf(Zone.GRAVEYARD))))

@@ -1,5 +1,6 @@
 package com.wingedsheep.gameserver.handler
 
+import com.wingedsheep.gameserver.lobby.DraftSelections
 import com.wingedsheep.gameserver.ai.AiGameManager
 import com.wingedsheep.gameserver.ai.AiWebSocketSession
 import com.wingedsheep.gameserver.handler.ConnectionHandler.Companion.cardToSealedCardInfo
@@ -193,7 +194,7 @@ class LobbyHandler(
     }
 
     fun handleSubmitMatchDeck(session: WebSocketSession, message: ClientMessage.SubmitMatchDeck) =
-        tournamentMatchHandler.handleSubmitMatchDeck(session, message.deck, message.playFirst)
+        tournamentMatchHandler.handleSubmitMatchDeck(session, message.deck, message.playFirst, message.draftSelections)
 
     fun handleEditMatchDeck(session: WebSocketSession) =
         tournamentMatchHandler.handleEditMatchDeck(session)
@@ -548,6 +549,7 @@ class LobbyHandler(
                 message.secondCommander,
                 message.secondCommanderPrinting,
                 message.companion,
+                message.draftSelections,
             )
             return
         }
@@ -926,6 +928,7 @@ class LobbyHandler(
         playerSession: PlayerSession?,
         lobby: TournamentLobby
     ) {
+        lobby.returnToDraftSeat(identity.playerId)
         when (lobby.state) {
             LobbyState.WAITING_FOR_PLAYERS -> {
                 ctx.broadcastLobbyUpdate(lobby)
@@ -1829,9 +1832,14 @@ class LobbyHandler(
         ctx.draftScope.launch(Dispatchers.IO) {
             for ((playerId, playerState) in aiPlayers) {
                 try {
-                    val built = buildAiPoolDeck(lobby, playerState.cardPool, skipLlmDeckbuilding)
+                    val built = buildAiPoolDeck(
+                        lobby, playerState.cardPool.filter { it.script.conspiracy == null }, skipLlmDeckbuilding
+                    )
                     val submitted = built.submissionList
-                    val result = lobby.submitDeck(playerId, submitted, commander = built.commander)
+                    val result = lobby.submitDeck(
+                        playerId, submitted, commander = built.commander,
+                        draftSelections = DraftSelections.forBot(playerState.cardPool, submitted),
+                    )
                     when (result) {
                         is TournamentLobby.DeckSubmissionResult.Success -> {
                             logger.info(
@@ -1891,8 +1899,8 @@ class LobbyHandler(
         for ((_, playerState) in aiPlayers) {
             val ws = playerState.identity.webSocketSession as? AiWebSocketSession ?: continue
 
-            ws.onDraftPick = { playerId, cardNames ->
-                handleAiBoosterDraftPick(lobby, playerId, cardNames)
+            ws.onDraftPick = { playerId, cardNames, revision ->
+                handleAiBoosterDraftPick(lobby, playerId, cardNames, revision)
             }
 
             ws.onWinstonTakePile = { playerId ->
@@ -1911,13 +1919,15 @@ class LobbyHandler(
         logger.info("Wired draft callbacks for {} AI players in lobby {}", aiPlayers.size, lobby.lobbyId)
     }
 
-    private fun handleAiBoosterDraftPick(lobby: TournamentLobby, playerId: EntityId, cardNames: List<String>) {
+    private fun handleAiBoosterDraftPick(lobby: TournamentLobby, playerId: EntityId, cardNames: List<String>, revision: Int?) {
         if (lobby.state != LobbyState.DRAFTING) return
 
         synchronized(lobby.draftLock) {
             val playerState = lobby.players[playerId]
             val identity = playerState?.identity ?: return
 
+            val table = lobby.draftTable
+            if (table != null && (table.chooser != null || table.seat(playerId).revision != revision)) return
             val result = lobby.makePick(playerId, cardNames)
             when (result) {
                 is com.wingedsheep.gameserver.lobby.PickResult.Success -> {
@@ -2234,8 +2244,10 @@ class LobbyHandler(
                 ?.let { gamePlayHandler.concedeSeat(it, identity.playerId) }
         }
 
-        // Use forceRemovePlayer for explicit leave - player cannot rejoin
-        lobby.forceRemovePlayer(identity.playerId)
+        // An explicit leave is final - the player cannot rejoin
+        if (!boosterDraftHandler.vacateSeat(lobby, identity.playerId, permanent = true)) {
+            lobby.forceRemovePlayer(identity.playerId)
+        }
         forfeitBracketMatchesIfSeatGone(lobby, identity.playerId)
         identity.currentLobbyId = null
 
@@ -2271,6 +2283,10 @@ class LobbyHandler(
         tournamentMatchHandler.handleAbandon(lobby.lobbyId, playerId)
     }
 
+    /** Leave a draft table without giving up the right to come back to it. */
+    fun vacateDraftSeat(lobby: TournamentLobby, playerId: EntityId): Boolean =
+        boosterDraftHandler.vacateSeat(lobby, playerId, permanent = false)
+
     /**
      * Helper to leave current lobby if the player is in one.
      * Used when creating/joining a new lobby to auto-leave the old one.
@@ -2283,7 +2299,7 @@ class LobbyHandler(
             freeForAllHandler.handlePlayerLeft(lobby, identity.playerId)
         }
 
-        lobby.removePlayer(identity.playerId)
+        if (!vacateDraftSeat(lobby, identity.playerId)) lobby.removePlayer(identity.playerId)
         forfeitBracketMatchesIfSeatGone(lobby, identity.playerId)
         identity.currentLobbyId = null
 
@@ -2877,12 +2893,21 @@ class LobbyHandler(
         secondCommander: String? = null,
         secondCommanderPrinting: com.wingedsheep.sdk.model.PrintingRef? = null,
         companion: String? = null,
+        draftSelections: DraftSelections? = null,
     ) {
         val lobby = lobbyRepository.findLobbyById(lobbyId)
         if (lobby == null) {
             sender.sendError(session, ErrorCode.GAME_NOT_FOUND, "Lobby not found")
             return
         }
+
+        draftSelections?.nameError(cardRegistry)?.let { error ->
+            sender.sendError(session, ErrorCode.INVALID_DECK, error)
+            return
+        }
+        // Selected conspiracies can shrink the minimum. submitDeck checks the selections themselves.
+        val minDeckSize = lobby.players[identity.playerId]?.cardPool
+            ?.let { draftSelections?.deckMinimum(it, lobby.deckSizeMin) } ?: lobby.deckSizeMin
 
         // A commander is meaningful exactly when the lobby runs Commander rules — one question, one
         // field, whether the cards came from a brought deck, a sealed pool or any draft shape.
@@ -2911,7 +2936,7 @@ class LobbyHandler(
             val validation = deckValidator.validateCommanderLimited(
                 deck = deck,
                 pool = pool,
-                minDeckSize = lobby.deckSizeMin,
+                minDeckSize = minDeckSize,
                 allowDuplicates = lobby.allowDuplicates,
             )
             if (!validation.valid) {
@@ -2972,7 +2997,7 @@ class LobbyHandler(
                 deckValidator.companionIssues(
                     com.wingedsheep.gameserver.protocol.DeckRequestConverter.toDeck(deckList, companion = effectiveCompanion),
                     format = null,
-                    minimumDeckSize = lobby.deckSizeMin,
+                    minimumDeckSize = minDeckSize,
                 ).firstOrNull()?.message
             }
             if (issue != null) {
@@ -2997,6 +3022,7 @@ class LobbyHandler(
         // lobbies TournamentLobby.submitDeck ignores it and derives pool − maindeck (CR 100.4b).
         val result = lobby.submitDeck(
             identity.playerId, deckList, effectiveCommander, sanitizedSideboard, effectiveSecondCommander,
+            draftSelections = draftSelections ?: DraftSelections(),
             companion = effectiveCompanion,
             printings = com.wingedsheep.gameserver.deck.DeckPrintings.resolve(
                 printingRegistry, cardEntries,

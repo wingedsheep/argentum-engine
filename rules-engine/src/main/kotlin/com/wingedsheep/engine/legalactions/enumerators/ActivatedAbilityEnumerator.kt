@@ -670,6 +670,7 @@ class ActivatedAbilityEnumerator(
                             xConstrainsTargetManaValue = targetReqInfos.size == 1 && firstReqInfo.xConstrainsManaValue,
                             xConstrainsTargetManaValueExactly = targetReqInfos.size == 1 && firstReqInfo.xConstrainsManaValueExactly,
                             xConstrainsTargetPower = targetReqInfos.size == 1 && firstReqInfo.xConstrainsPower,
+                            xConstrainsTargetPowerAtMost = targetReqInfos.size == 1 && firstReqInfo.xConstrainsPowerAtMost,
                             xConstrainsTargetCount = targetReqInfos.size == 1 && firstReqInfo.xConstrainsCount,
                             xConstrainsTargetCountExactly = targetReqInfos.size == 1 && firstReqInfo.xConstrainsCountExactly,
                             additionalCostInfo = costInfo,
@@ -826,7 +827,7 @@ class ActivatedAbilityEnumerator(
         }
         when (cost) {
             is AbilityCost.Tap -> {
-                if (container.has<TappedComponent>()) return null
+                if (!state.canTapForCost(entityId, container)) return null
                 if (projected.isCreature(entityId) &&
                     SummoningSicknessRules.blocksTapOrUntapCost(entityId, container, projected)
                 ) return null
@@ -844,7 +845,7 @@ class ActivatedAbilityEnumerator(
                 val attachedId = container.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()?.targetId
                 if (attachedId == null) return null
                 val attachedEntity = state.getEntity(attachedId) ?: return null
-                if (attachedEntity.has<TappedComponent>()) return null
+                if (!state.canTapForCost(attachedId, attachedEntity)) return null
             }
             // "Tap <the granting Equipment>" — an already-tapped (or departed) granter makes
             // the whole granted ability unactivatable (Fishing Pole).
@@ -992,7 +993,7 @@ class ActivatedAbilityEnumerator(
                 for (subCost in compositeCost.costs) {
                     when (subCost) {
                         is AbilityCost.Tap -> {
-                            if (container.has<TappedComponent>()) {
+                            if (!state.canTapForCost(entityId, container)) {
                                 costCanBePaid = false
                                 break
                             }
@@ -1166,7 +1167,7 @@ class ActivatedAbilityEnumerator(
                                 break
                             }
                             val attachedEntity = state.getEntity(attachedId)
-                            if (attachedEntity == null || attachedEntity.has<TappedComponent>()) {
+                            if (attachedEntity == null || !state.canTapForCost(attachedId, attachedEntity)) {
                                 costCanBePaid = false
                                 break
                             }
@@ -1607,6 +1608,7 @@ class ActivatedAbilityEnumerator(
                 costType = "DiscardCard",
                 validDiscardTargets = discardTargets,
                 discardCount = discardCost.count,
+                discardDistinctNames = discardCost.distinctNames,
                 discardSameName = discardCost.sameName,
                 counterRemovalCreatures = counterRemovalCreatures
             )
@@ -1782,7 +1784,7 @@ class ActivatedAbilityEnumerator(
         if (granterId == null) return false
         val granter = state.getEntity(granterId) ?: return false
         if (granterId !in state.getBattlefield()) return false
-        return !granter.has<TappedComponent>()
+        return state.canTapForCost(granterId, granter)
     }
 
 }

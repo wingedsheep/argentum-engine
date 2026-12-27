@@ -151,6 +151,8 @@ class StateTriggerPoller(
             binding = TriggerBinding.SELF,
             effect = effect,
             activeZones = setOf(activeZone),
+            targetRequirement = targetRequirements.firstOrNull(),
+            additionalTargetRequirements = targetRequirements.drop(1),
             descriptionOverride = descriptionOverride ?: description
         )
 }

@@ -1610,6 +1610,47 @@
     ]
 }
 
+// Jetting Glasskite
+{
+    "name": "Jetting Glasskite",
+    "manaCost": "{4}{U}{U}",
+    "typeLine": "Creature — Spirit",
+    "oracleText": "Flying\nWhenever this creature becomes the target of a spell or ability for the first time each turn, counter that spell or ability.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Jetting Glasskite:1",
+                "trigger": {
+                    "type": "BecomesTargetEvent",
+                    "firstTimeEachTurn": true
+                },
+                "effect": {
+                    "type": "Counter",
+                    "target": "CounterTarget.SpellOrAbility",
+                    "targetSource": "CounterTargetSource.TargetingSource"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "38",
+        "rarity": "UNCOMMON",
+        "artist": "Shishizaru",
+        "flavorText": "The bolt struck with a flash and there was a terrible sound, as of glass shattering, but the creature was unharmed.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/3/e3015369-df39-44cb-ba16-533f7ad5824d.jpg?1783944206"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Kami of False Hope
 {
     "name": "Kami of False Hope",
@@ -1771,6 +1812,53 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Kira, Great Glass-Spinner
+{
+    "name": "Kira, Great Glass-Spinner",
+    "manaCost": "{1}{U}{U}",
+    "typeLine": "Legendary Creature — Spirit",
+    "oracleText": "Flying\nCreatures you control have \"Whenever this creature becomes the target of a spell or ability for the first time each turn, counter that spell or ability.\"",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Kira, Great Glass-Spinner:1",
+                    "trigger": {
+                        "type": "BecomesTargetEvent",
+                        "firstTimeEachTurn": true
+                    },
+                    "effect": {
+                        "type": "Counter",
+                        "target": "CounterTarget.SpellOrAbility",
+                        "targetSource": "CounterTargetSource.TargetingSource"
+                    }
+                },
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "40",
+        "rarity": "RARE",
+        "artist": "Kev Walker",
+        "flavorText": "Each spell is an intricate tapestry, and Kira is the great unraveler.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/c/fc73a66f-4745-40c2-9c90-96396f6e7bce.jpg?1783944206"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 

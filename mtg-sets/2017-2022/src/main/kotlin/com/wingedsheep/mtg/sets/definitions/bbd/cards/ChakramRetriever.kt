@@ -2,14 +2,10 @@ package com.wingedsheep.mtg.sets.definitions.bbd.cards
 
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Patterns
-import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.partnerWith
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.effects.SearchDestination
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 /**
@@ -19,12 +15,6 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Partner with Chakram Slinger (When this creature enters, target player may put Chakram Slinger
  * into their hand from their library, then shuffle.)
  * Whenever you cast a spell during your turn, untap target creature.
- *
- * "Partner with" is two abilities (CR 702.124j): the deck-construction pairing
- * ([KeywordAbility.partnerWith]) and an enters trigger the card writes out itself — "target player
- * may search their library for a card named Chakram Slinger, reveal it, put it into their hand, then
- * shuffle." The targeted player makes the choice and does the searching, so the search runs inside
- * [Effects.ForEachPlayer] over that player (Path to Exile's "its controller may search" shape).
  */
 val ChakramRetriever = card("Chakram Retriever") {
     manaCost = "{4}{U}"
@@ -36,26 +26,7 @@ val ChakramRetriever = card("Chakram Retriever") {
         "Chakram Slinger into their hand from their library, then shuffle.)\n" +
         "Whenever you cast a spell during your turn, untap target creature."
 
-    keywordAbility(KeywordAbility.partnerWith("Chakram Slinger"))
-
-    triggeredAbility {
-        trigger = Triggers.self.enters()
-        val player = target(Targets.Player)
-        effect = Effects.ForEachPlayer(
-            player.asPlayer,
-            listOf(
-                Effects.May(
-                    Patterns.Library.searchLibrary(
-                        filter = GameObjectFilter.Any.named("Chakram Slinger"),
-                        count = 1,
-                        destination = SearchDestination.HAND,
-                        reveal = true,
-                        shuffleAfter = true
-                    )
-                )
-            )
-        )
-    }
+    partnerWith("Chakram Slinger")
 
     triggeredAbility {
         trigger = Triggers.you.casts()

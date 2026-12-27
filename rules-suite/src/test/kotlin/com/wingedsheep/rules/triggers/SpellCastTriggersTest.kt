@@ -120,6 +120,23 @@ class SpellCastTriggersTest : RulesTest({
     section("What it targets") {
         casting("this creature", SpellCastPredicate.TargetsSource, yes = { you.casts(bolt, it) }, no = { you.casts(bolt, opponent) })
         val twoTargets = instant { targets(TargetFilter.Creature, count = 2); effect = gainLife() }
+        rule("601.2i", "an emblem remembers every matching permanent the spell targeted when cast") {
+            val first = opponent.controls(creature(1, 2))
+            val second = opponent.controls(creature(1, 2))
+            you.resolves(instant { effect = Effects.CreateGlobalTriggeredAbility(
+                emblem = true,
+                ability = TriggeredAbility.create(
+                    trigger = Triggers.you.casts(requires = setOf(SpellCastPredicate.TargetsMatching(Filter.Permanent.onBattlefield()))),
+                    effect = Effects.ForEachInCollection(
+                        CollectionSlot.TriggerCaptured, Effects.GainControl(EffectTarget.IterationEntity)
+                    )
+                )
+            ) })
+            you.casts(twoTargets, first, second)
+            resolveTop()
+            (first.controller to second.controller) shouldBe (you to you)
+            resolve()
+        }
         casting("only this creature", SpellCastPredicate.TargetsOnlySource,
             yes = { you.casts(bolt, it) }, no = { you.casts(twoTargets, it, you.controls(creature(1, 1))) })
         casting("an opponent", SpellCastPredicate.TargetsOpponent, yes = { you.casts(bolt, opponent) }, no = { you.casts(bolt, you) })
@@ -178,6 +195,29 @@ class SpellCastTriggersTest : RulesTest({
             you.does(Effects.CreateTreasure(2))
             repeat(2) { with(you.tokens.first()); resolve() }
             you.life shouldBe 21
+        }
+    }
+
+    section("If what it targets is still there") {
+        rule("603.4", "a trigger that asks what the spell targets asks again as it resolves, and overlooks what is gone") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.you.casts(Filter.InstantOrSorcery)
+                    interveningIf = Conditions.EntityMatches(
+                        EffectTarget.TriggeringEntity, Filter.InstantOrSorcery.targetsMatching(Filter.Creature.youControl())
+                    )
+                    effect = Effects.GetEnergy(1)
+                }
+            })
+            val bear = you.controls(creature(2, 2))
+            val tap = targeting(TargetFilter.Creature) { Effects.Tap(it) }
+            you.resolves(tap, bear)
+            you.counters(CounterType.ENERGY) shouldBe 1
+            you.casts(tap, bear)
+            stackSize shouldBe 2
+            opponent.casts(destroySpell, bear)
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 1
         }
     }
 })

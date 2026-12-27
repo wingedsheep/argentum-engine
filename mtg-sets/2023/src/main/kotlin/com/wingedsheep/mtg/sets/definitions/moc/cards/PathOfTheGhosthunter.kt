@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.moc.cards
 
+import com.wingedsheep.mtg.sets.definitions.moc.willOfThePlaneswalkers
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.DynamicAmounts
@@ -23,8 +24,7 @@ val PathOfTheGhosthunter = card("Path of the Ghosthunter") {
             keywords = setOf(Keyword.FLYING),
             imageUri = "https://cards.scryfall.io/normal/front/4/7/476261b8-635c-4228-b5bf-ddc27157876e.jpg?1783916654"
         ) then
-            // The vote happens even without a planar deck.
-            Effects.Vote(listOf("Planeswalk", "Chaos"))
+            willOfThePlaneswalkers()
     }
 
     metadata {

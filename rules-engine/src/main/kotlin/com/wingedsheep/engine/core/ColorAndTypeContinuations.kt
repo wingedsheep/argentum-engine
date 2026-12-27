@@ -248,6 +248,8 @@ data class VoteContinuation(
     val currentPlayerId: EntityId,
     val remainingVoters: List<EntityId>,
     val optionalVotesRemaining: Int = 0,
+    /** A voter may elect to cast an additional vote even when another player picks the result. */
+    val optionalVoteAccepted: Boolean = false,
     val choices: List<String>,
     val tallies: Map<String, Int>,
     val voteCounts: Map<String, String>,

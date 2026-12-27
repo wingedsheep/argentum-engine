@@ -35,7 +35,6 @@ import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.AbilityActivatedThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.engine.state.components.battlefield.GainedEnchantRestrictionComponent
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.EmblemOwnedActivatedAbilityComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
@@ -105,6 +104,9 @@ internal class ActivationValidator(
         val abilityLookup = abilityResolver.lookup(state, action.sourceId, action.abilityId)
             ?: return "Ability not found on this card"
         val ability = abilityLookup.ability
+        if (action.xCardId != null && action.xCardId !in castPermissionUtils.cardsDefiningX(state, ability, action.playerId)) {
+            return "Invalid exiled card choice for X"
+        }
         if (action.xPlayerId != null || ability.xPlayerChoices != null) {
             val candidates = castPermissionUtils.playersDefiningX(state, ability, action.playerId)
             if (candidates.isEmpty() || (action.xPlayerId != null && action.xPlayerId !in candidates)) {
@@ -530,8 +532,8 @@ internal class ActivationValidator(
         for (sourceId in action.paymentStrategy.manaAbilitiesToActivate) {
             val sourceContainer = state.getEntity(sourceId)
                 ?: return "Mana source not found: $sourceId"
-            if (sourceContainer.has<TappedComponent>()) {
-                return "Mana source is already tapped: $sourceId"
+            if (!state.canTapForCost(sourceId, sourceContainer)) {
+                return state.tapCostError(sourceId, "Mana source is already tapped: $sourceId")
             }
         }
         return null

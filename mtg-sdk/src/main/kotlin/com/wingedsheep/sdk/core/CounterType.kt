@@ -121,6 +121,7 @@ value class CounterType(val name: String) {
         val POISON = CounterType("POISON")
         val SILVER = CounterType("SILVER")
         val GOLD = CounterType("GOLD")
+        val PLOT = CounterType("PLOT")
         val PLAGUE = CounterType("PLAGUE")
         val FURY = CounterType("FURY")
         val SPITE = CounterType("SPITE")
@@ -216,6 +217,10 @@ value class CounterType(val name: String) {
          * draws a card, and removing eight of them pays for an 8/8 Kraken token.
          */
         val FORESHADOW = CounterType("FORESHADOW")
+
+        /** Plane counters track exposure and eruption while the plane remains face up. */
+        val EXPOSURE = CounterType("EXPOSURE")
+        val ERUPTION = CounterType("ERUPTION")
 
         /**
          * Luck counter (TSP — Gemstone Caverns). A marker: the land begins the game with one when put
@@ -1202,6 +1207,7 @@ value class CounterType(val name: String) {
             POISON,
             SILVER,
             GOLD,
+            PLOT,
             PLAGUE,
             FURY,
             SPITE,
@@ -1238,6 +1244,8 @@ value class CounterType(val name: String) {
             FUSE,
             MINE,
             FORESHADOW,
+            EXPOSURE,
+            ERUPTION,
             LUCK,
             CHORUS,
             DREAM,

@@ -437,6 +437,13 @@ class Strategist(
             return only.copy(action = chooseCommittedTargets(state, only, playerId))
         }
 
+        // A hidden agenda is a free special action. Reveal before pricing or casting any
+        // named spell, including spells the discount itself makes affordable.
+        legalActions.firstOrNull { offer ->
+            val up = offer.action as? com.wingedsheep.engine.core.TurnFaceUp ?: return@firstOrNull false
+            state.getEntity(up.sourceId)?.has<com.wingedsheep.engine.core.ConspiracyComponent>() == true
+        }?.let { return it }
+
         val pass = legalActions.find { it.actionType == "PassPriority" }
         val offered = if (forcedPlay) {
             legalActions.filter { it.affordable && !it.hasUnfillableTargetRequirement }
@@ -3496,8 +3503,8 @@ class Strategist(
      * named beside an unbound X is refused, and the ability never scored.
      */
     private fun xGatesTargets(action: LegalAction): Boolean =
-        action.xConstrainsTargetManaValue || action.xConstrainsTargetManaValueExactly || action.xConstrainsTargetPower ||
-            action.targetRequirements.orEmpty().any { it.xConstrainsManaValue || it.xConstrainsManaValueExactly || it.xConstrainsPower }
+        action.xConstrainsTargetManaValue || action.xConstrainsTargetManaValueExactly || action.xConstrainsTargetPower || action.xConstrainsTargetPowerAtMost ||
+            action.targetRequirements.orEmpty().any { it.xConstrainsManaValue || it.xConstrainsManaValueExactly || it.xConstrainsPower || it.xConstrainsPowerAtMost }
 
     /**
      * Every activation of the Momir avatar worth simulating this turn — possibly none.

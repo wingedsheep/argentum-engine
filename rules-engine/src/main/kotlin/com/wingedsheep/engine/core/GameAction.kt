@@ -243,8 +243,9 @@ data class CastSpell(
     val alternativeCostType: AlternativeCostType? = null,
     /**
      * Whose alternative cost this cast uses when several permanents grant one (Jodah's five colors,
-     * Conspiracy Unraveler's collected evidence), echoed from the legal action. Read only when
-     * [alternativeCostType] is `GRANTED`; null takes the first that covers the spell.
+     * Conspiracy Unraveler's collected evidence), echoed from the legal action. Read when
+     * [alternativeCostType] is `GRANTED`, or `BLITZ` for a card with several instances of blitz;
+     * null takes the first that covers the spell, a printed one before a granted one.
      */
     val alternativeCostSource: EntityId? = null,
     /**
@@ -612,7 +613,11 @@ data class ActivateAbility(
     val payPrintedCost: Boolean = false,
     /** Player whose state defines X for this activation. This is an announcement, not a target. */
     val xPlayerId: EntityId? = null,
+    /** Exiled card whose mana value defines X. The announcement does not target the card. */
+    val xCardId: EntityId? = null,
 ) : GameAction {
+    val xChoiceId: EntityId? get() = xPlayerId ?: xCardId
+
     companion object {
         // The hand menu uses an ability id as its wire handle. This is a permission on the
         // card, never an activated ability that could be copied, countered or prohibited.
@@ -928,7 +933,8 @@ data class SubmitDecision(
 data class TakeMulligan(
     override val playerId: EntityId,
     /** Use the opening-hand action instead of taking a mulligan. */
-    val exileAndRedraw: Boolean = false
+    val exileAndRedraw: Boolean = false,
+    val handIndex: Int = 0
 ) : GameAction
 
 /**
@@ -940,7 +946,8 @@ data class TakeMulligan(
 @Serializable
 @SerialName("KeepHand")
 data class KeepHand(
-    override val playerId: EntityId
+    override val playerId: EntityId,
+    val handIndex: Int = 0
 ) : GameAction
 
 /**
