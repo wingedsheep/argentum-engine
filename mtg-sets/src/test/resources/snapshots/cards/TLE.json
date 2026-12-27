@@ -6246,6 +6246,55 @@
     ]
 }
 
+// Match the Odds
+{
+    "name": "Match the Odds",
+    "manaCost": "{2}{G}",
+    "typeLine": "Sorcery — Lesson",
+    "oracleText": "Create a 1/1 white Ally creature token. Put a +1/+1 counter on it for each creature your opponents control.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "WHITE"
+                    ],
+                    "creatureTypes": [
+                        "Ally"
+                    ]
+                },
+                {
+                    "type": "AddDynamicCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "amount": {
+                        "type": "AggregateBattlefield",
+                        "player": "EachOpponent",
+                        "filter": "creature"
+                    },
+                    "target": {
+                        "type": "PipelineTarget",
+                        "collectionName": "createdTokens"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "253",
+        "rarity": "UNCOMMON",
+        "artist": "Eilene Cherie",
+        "flavorText": "\"Here's your chance, Earthbenders! Take it! Your fate is in your own hands!\"\n—Katara",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/8/28494ff6-efb7-4d3b-a7b3-21425df80490.jpg?1783904774"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Monk Gyatso
 {
     "name": "Monk Gyatso",
