@@ -8169,6 +8169,118 @@
     ]
 }
 
+// Sokenzan
+{
+    "name": "Sokenzan",
+    "manaCost": "",
+    "typeLine": "Plane — Kamigawa",
+    "oracleText": "All creatures get +1/+1 and have haste.\nWhenever chaos ensues, untap all creatures that attacked this turn. If it's a main phase, there is an additional combat phase after this phase, followed by an additional main phase.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sokenzan:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Group",
+                                "filter": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            "AttackedThisTurn"
+                                        ]
+                                    }
+                                }
+                            },
+                            "body": {
+                                "type": "TapUntap",
+                                "target": "IterationEntity",
+                                "tap": false
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "IsInPhase",
+                                    "phases": [
+                                        "PRECOMBAT_MAIN",
+                                        "POSTCOMBAT_MAIN"
+                                    ],
+                                    "yoursOnly": false
+                                }
+                            },
+                            "then": {
+                                "type": "Composite",
+                                "effects": [
+                                    "AddCombatPhase",
+                                    "AddMainPhase"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 1,
+                "toughnessBonus": 1,
+                "filter": {
+                    "baseFilter": "creature"
+                }
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "HASTE",
+                "filter": {
+                    "baseFilter": "creature"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "157",
+        "artist": "Brian Snõddy",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/7/a70f7633-0851-4205-a736-3b11d4823f10.jpg?1783917210",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "If you roll {CHAOS} twice in the same main phase, two new combat phases will be created. However, all creatures that attacked this turn untap as the chaos abilities resolve, not as the combat phases start. Any creature that attacks in the second combat phase will remain tapped during the third combat phase (unless you roll {CHAOS} again)."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "A plane card is treated as if its text box included \"When you roll {PW}, put this card on the bottom of its owner's planar deck face down, then move the top card of your planar deck off that planar deck and turn it face up.\" This is called the \"planeswalking ability.\""
+            },
+            {
+                "date": "2009-10-01",
+                "text": "The controller of a face-up plane card is the player designated as the \"planar controller.\" Normally, the planar controller is whoever the active player is. However, if the current planar controller would leave the game, instead the next player in turn order that wouldn't leave the game becomes the planar controller, then the old planar controller leaves the game. The new planar controller retains that designation until they leave the game or a different player becomes the active player, whichever comes first."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "A face-up plane card that's turned face down becomes a new object with no relation to its previous existence. In particular, it loses all counters it may have had."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If an ability of a plane refers to \"you,\" it's referring to whoever the plane's controller is at the time, not to the player that started the game with that plane card in their deck. Many abilities of plane cards affect all players, while many others affect only the planar controller, so read each ability carefully."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Teferi's Talent
 {
     "name": "Teferi's Talent",
