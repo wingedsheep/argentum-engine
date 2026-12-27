@@ -501,6 +501,9 @@ data class GrantStaticAbilityEffect(
  * effects, so any card needing a durational redirect-to-exile/graveyard rider reuses this
  * instead of a one-off effect.
  *
+ * With [Duration.NextUse] a damage replacement is one-shot: "the next time damage would be dealt to
+ * target creature this turn, destroy that creature instead" (Kill-Suit Cultist).
+ *
  * @property replacement The replacement effect to grant
  * @property target The permanent the grant is anchored to (its controller owns the grant)
  * @property duration How long the grant lasts
@@ -519,8 +522,13 @@ data class GrantReplacementEffectEffect(
     val yours: Boolean = false
 ) : Effect, SelfReferentialDescription {
     override val descriptionTemplate: String = buildString {
-        append("${target.selfNounToken} gains \"${replacement.description}\"")
-        if (duration.description.isNotEmpty()) append(" ${duration.description}")
+        if (duration is Duration.NextUse && replacement is com.wingedsheep.sdk.scripting.ReplaceDamageWith) {
+            append(duration.description.replaceFirstChar { it.uppercase() })
+            append(", ${replacement.replacementEffect.description.replaceFirstChar { it.lowercase() }} instead")
+        } else {
+            append("${target.selfNounToken} gains \"${replacement.description}\"")
+            if (duration.description.isNotEmpty()) append(" ${duration.description}")
+        }
     }
     override val description: String get() = defaultResolvedDescription
 

@@ -108,6 +108,8 @@ class MoveToZoneEffectExecutor(
                 effect.target == com.wingedsheep.sdk.scripting.targets.EffectTarget.IterationEntity ||
                 effect.target == com.wingedsheep.sdk.scripting.targets.EffectTarget.TriggeringEntity ||
                 effect.target is com.wingedsheep.sdk.scripting.targets.EffectTarget.LibraryTop ||
+                // "That source" of damage several sources dealt at once names none of them.
+                effect.target == com.wingedsheep.sdk.scripting.targets.EffectTarget.DamageSource ||
                 (targetReference is com.wingedsheep.sdk.scripting.targets.EffectTarget.BoundVariable &&
                     context.pipeline.declaredTargetNames.any { name ->
                         targetReference.name == name || targetReference.name.startsWith("$name[")

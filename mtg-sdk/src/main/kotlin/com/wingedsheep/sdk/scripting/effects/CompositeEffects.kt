@@ -1778,6 +1778,8 @@ data class ChooseActionEffect(
     val player: EffectTarget = EffectTarget.Controller,
     val villainous: Boolean = false,
     val repeated: Boolean = false,
+    /** The question the player reads; "Choose one for <the source>" when null. */
+    val prompt: String? = null,
 ) : Effect {
     override val description: String = buildString {
         append("Choose one —\n")

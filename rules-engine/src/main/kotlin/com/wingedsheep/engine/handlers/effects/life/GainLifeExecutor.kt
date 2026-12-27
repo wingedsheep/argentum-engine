@@ -63,10 +63,10 @@ class GainLifeExecutor(
                         com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter.rootStep(index, leafContext))),
                     effectContext = leafContext,
                 ))
-            val result = if (LifeGainReplacements.applies(prepared, playerId, amount, amountEvaluator.predicates)) {
+            val result = if (LifeGainReplacements.applies(prepared, playerId, amount, context.causeControllerId, amountEvaluator.predicates)) {
                 LifeGainReplacements.resolve(prepared, playerId, amount, context, replacementProcessor, executeEffect)
             } else {
-                val (gained, event) = DamageUtils.gainLife(prepared, playerId, amount, predicateEvaluator = amountEvaluator.predicates)
+                val (gained, event) = DamageUtils.gainLife(prepared, playerId, amount, context.causeControllerId, predicateEvaluator = amountEvaluator.predicates)
                 EffectResult.success(gained, listOfNotNull(event))
             }
             events.addAll(result.events)

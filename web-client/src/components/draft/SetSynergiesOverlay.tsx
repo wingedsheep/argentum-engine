@@ -615,6 +615,30 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  DIS: {
+    setCode: 'DIS',
+    setName: 'Dissension',
+    archetypes: [
+      {
+        name: 'Azorius Forecast',
+        colors: ['W', 'U'],
+        keyCard: 'Sky Hussar',
+        description: 'Azorius First-Wing, Freewind Equenaut and Mistral Charger attack in the air while Minister of Impediments and Plumes of Peace hold back the best ground creature. Forecast cards such as Sky Hussar and Paladin of Prahv earn something every upkeep before you ever cast them.',
+      },
+      {
+        name: 'Rakdos Hellbent',
+        colors: ['B', 'R'],
+        keyCard: 'Twinstrike',
+        description: 'Empty your hand fast with Drekavac and Rakdos Guildmage\'s discard ability, then get the hellbent bonus on Demon\'s Jester, Cackling Flames and Twinstrike. Seal of Fire, Wrecking Ball and Rakdos Ickspitter clear the way in an aggressive deck that ends games before the empty hand matters.',
+      },
+      {
+        name: 'Simic Graft',
+        colors: ['G', 'U'],
+        keyCard: 'Plaxcaster Frogling',
+        description: 'Graft creatures such as Plaxcaster Frogling and Cytoplast Root-Kin hand their +1/+1 counters to whatever you play next. Every creature carrying a counter can then regenerate with Sporeback Troll or fly with Helium Squirter, and Assault Zeppelid closes the game in the air.',
+      },
+    ],
+  },
   LRW: {
     setCode: 'LRW',
     setName: 'Lorwyn',
