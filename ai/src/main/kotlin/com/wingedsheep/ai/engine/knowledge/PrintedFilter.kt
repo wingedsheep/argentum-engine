@@ -54,6 +54,27 @@ internal object PrintedFilter {
         return narrow
     }
 
+    /**
+     * Whether [filter] asks for a particular kind of land — "Gate you control", "an Urza's Tower",
+     * "snow land" — rather than for any land, or for something a land only happens to be ("colorless
+     * permanent"). Only such a filter is answered by a deck's lands ([SynergyProfile.answers]): every
+     * deck holds lands, so counting them toward anything broader would call it fed everywhere.
+     */
+    fun namesLandKind(filter: GameObjectFilter): Boolean {
+        if (filter.anyOf.isNotEmpty()) return filter.anyOf.all(::namesLandKind)
+        return filter.cardPredicates.any(::namesLands) && isNarrow(filter, spells = false) == true
+    }
+
+    private fun namesLands(predicate: CardPredicate): Boolean = when (predicate) {
+        CardPredicate.IsLand -> true
+        is CardPredicate.HasSubtype -> predicate.subtype.value in Subtype.ALL_LAND_TYPES
+        is CardPredicate.HasAnyOfSubtypes ->
+            predicate.subtypes.isNotEmpty() && predicate.subtypes.all { it.value in Subtype.ALL_LAND_TYPES }
+        is CardPredicate.And -> predicate.predicates.any(::namesLands)
+        is CardPredicate.Or -> predicate.predicates.isNotEmpty() && predicate.predicates.all(::namesLands)
+        else -> false
+    }
+
     private fun matches(card: CardDefinition, predicate: CardPredicate): Boolean? {
         val typeLine = card.typeLine
         val manaCost = card.manaCost

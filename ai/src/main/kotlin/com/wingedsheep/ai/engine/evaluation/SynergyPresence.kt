@@ -50,6 +50,11 @@ import java.util.EnumMap
  *    lord-before-tokens ordering is a gain of its own even before the rollout reaches the triggers.
  *  - **Enablers are worth keeping.** Losing the only sacrifice outlet costs every payoff its fuel.
  *
+ * **Lands that want other lands** are the same idea with mana for fuel: an Urza's Tower beside its
+ * Mine and Power Plant is worth [LAND_MANA_VALUE] per mana it makes beyond a land's one, a Cloudpost
+ * per further Locus ([LandMana]), capped at [FUEL_CAP]. So the last piece of a set is the land to play,
+ * and an assembled one is the land to destroy.
+ *
  * It does **not** price the triggers themselves: a Blood Artist trigger that drains for one is
  * already in the leaf's life totals. This is the value of the engine *still standing*.
  *
@@ -87,6 +92,7 @@ class SynergyPresence(private val intents: IntentCatalog) : BoardFeature {
         val payoffs = mutableListOf<Set<SynergyAxis>>()
         val ownFuel = mutableListOf<Set<SynergyAxis>>()
         val inPlay = EnumMap<SynergyAxis, Int>(SynergyAxis::class.java)
+        var landMana = 0.0
         for (id in projected.getBattlefieldControlledBy(player)) {
             val container = state.getEntity(id) ?: continue
             val profile = profileOf(state, id)
@@ -97,12 +103,13 @@ class SynergyPresence(private val intents: IntentCatalog) : BoardFeature {
             }
             fuel.forEach { inPlay.merge(it, 1, Int::plus) }
             val counted = only == null || only == id
+            if (counted) landMana += landManaValue(state, projected, id, player)
             if (counted && profile != null && profile.rewards.isNotEmpty() && !projected.hasLostAllAbilities(id)) {
                 payoffs += profile.rewards
                 ownFuel += fuel
             }
         }
-        if (payoffs.isEmpty()) return 0.0
+        if (payoffs.isEmpty()) return landMana
         // The opponent-exile axis's fuel is the resource itself, not a feeder: every card an
         // opponent owns in exile is one more payment a processor can make.
         if (payoffs.any { SynergyAxis.OPPONENT_EXILE in it }) {
@@ -117,7 +124,7 @@ class SynergyPresence(private val intents: IntentCatalog) : BoardFeature {
             }
         }
 
-        var total = 0.0
+        var total = landMana
         for ((index, rewards) in payoffs.withIndex()) {
             for (axis in rewards) {
                 val itself = if (axis in ownFuel[index]) 1 else 0
@@ -126,6 +133,17 @@ class SynergyPresence(private val intents: IntentCatalog) : BoardFeature {
             }
         }
         return total
+    }
+
+    /** What the land [id] makes beyond a land's one mana because of the lands beside it ([LandMana]). */
+    private fun landManaValue(state: GameState, projected: ProjectedState, id: EntityId, player: EntityId): Double {
+        val container = state.getEntity(id) ?: return 0.0
+        val card = container.get<CardComponent>() ?: return 0.0
+        if (!card.isLand || container.has<FaceDownComponent>() || projected.hasLostAllAbilities(id)) return 0.0
+        val definition = intents.definition(card.cardDefinitionId) ?: return 0.0
+        val predicates = intents.predicates ?: return 0.0
+        val extra = LandMana.extra(state, projected, id, definition, player, predicates)
+        return LAND_MANA_VALUE * extra.toDouble().coerceAtMost(FUEL_CAP)
     }
 
     private fun profileOf(state: GameState, id: EntityId): SynergyProfile? {
@@ -146,6 +164,9 @@ class SynergyPresence(private val intents: IntentCatalog) : BoardFeature {
          * measures it.
          */
         const val PAIR_VALUE = 0.75
+
+        /** Board value of each mana a land makes beyond its first: what another untapped land is worth. */
+        const val LAND_MANA_VALUE = BoardPresence.LAND_UNTAPPED
 
         /** A feeder still in hand is this share of one already feeding from the battlefield. */
         const val HAND_SHARE = 0.5

@@ -106,11 +106,11 @@ class DraftsimDeckScorer(private val tables: DraftsimSetTables) {
     /**
      * The six sub-scores over a nonland card set, given pre-counted enabler/payoff totals. The
      * synergy sub-score is the bundle's `min(enablers, payoffs)` over archetype-tagged cards plus the
-     * payoffs the set's *untagged* cards keep fed ([DraftsimSynergy.fedPayoffs]) — zero when the
+     * payoffs the set's *untagged* cards and the [lands] keep fed ([DraftsimSynergy.fedPayoffs]) — zero when the
      * tables carry no synergy axes, which is the bundle's own number.
      */
     private fun subScores(
-        cards: List<ScorerCard>, enablers: Int, payoffs: Int, weight: (ScorerCard) -> Double = { 1.0 },
+        cards: List<ScorerCard>, enablers: Int, payoffs: Int, lands: List<ScorerCard>, weight: (ScorerCard) -> Double = { 1.0 },
     ): SubScores {
         val b = SET_BASELINE
         var quality = 0.0
@@ -135,7 +135,7 @@ class DraftsimDeckScorer(private val tables: DraftsimSetTables) {
             removalN >= expected * 0.5 -> 2.0
             else -> 0.0
         }
-        return SubScores(quality, count, curveScore(buckets, fill), bombs * 1.5, min(enablers, payoffs) + synergy.fedPayoffs(cards), removalScore)
+        return SubScores(quality, count, curveScore(buckets, fill), bombs * 1.5, min(enablers, payoffs) + synergy.fedPayoffs(cards, lands), removalScore)
     }
 
     /**
@@ -166,7 +166,7 @@ class DraftsimDeckScorer(private val tables: DraftsimSetTables) {
                 when (tag.role) { "enabler" -> enablers++; "payoff" -> payoffs++ }
             }
         }
-        val sub = subScores(s, enablers, payoffs)
+        val sub = subScores(s, enablers, payoffs, lands = pool.filter { ops.isLand(it) && ops.landFits(it, colors) })
         val mana = manaPenalty(colors, pool)
         val qualityScore = sub.quality / 3.0
         val score = round1((qualityScore + sub.curveScore + sub.bombScore + sub.synergyScore + sub.removalScore + mana))
@@ -244,7 +244,7 @@ class DraftsimDeckScorer(private val tables: DraftsimSetTables) {
         val weights = nonland.associateWith { castability.weight(it, sources, deckCards.size, landCount) }
         val colorsSpanned = nonland.flatMap { ops.colorsOf(it) }.toSet().size
         val colorBonus = COLOR_PAYOFF_PER_COLOR * max(0, colorsSpanned - 2)
-        val o = subScoresAgnostic(nonland) { weights[it] ?: 1.0 }.let { sub ->
+        val o = subScoresAgnostic(nonland, deckCards.filter { ops.isLand(it) }) { weights[it] ?: 1.0 }.let { sub ->
             if (colorBonus == 0.0) sub
             else sub.copy(quality = sub.quality + nonland.filter { it.rewardsColors }.sumOf { colorBonus * (weights[it] ?: 1.0) })
         }
@@ -268,21 +268,23 @@ class DraftsimDeckScorer(private val tables: DraftsimSetTables) {
      * (the refiner [DraftsimDeckBuilder] hill-climbs on the nonland set without recomputing the
      * manabase every iteration).
      */
-    fun scoreNonlandSet(nonland: List<ScorerCard>): Double {
-        val o = subScoresAgnostic(nonland)
+    fun scoreNonlandSet(nonland: List<ScorerCard>, lands: List<ScorerCard> = emptyList()): Double {
+        val o = subScoresAgnostic(nonland, lands)
         val removal = nonland.filter { it.name.lowercase() in tables.removal }
         val avg = if (removal.isEmpty()) 0.0 else removal.sumOf { ops.rating(it.name) ?: 2.0 } / removal.size
         val removalScore = gm(removal.size, avg)
         return wm(o.quality, o.curveScore, o.bombScore, o.synergyScore, removalScore, BA_MANABASE.mean, o.count)
     }
 
-    private fun subScoresAgnostic(nonland: List<ScorerCard>, weight: (ScorerCard) -> Double = { 1.0 }): SubScores {
+    private fun subScoresAgnostic(
+        nonland: List<ScorerCard>, lands: List<ScorerCard>, weight: (ScorerCard) -> Double = { 1.0 },
+    ): SubScores {
         var enablers = 0
         var payoffs = 0
         for (card in nonland) for (tag in ops.archRecord(card.name)?.archetypes.orEmpty()) {
             when (tag.role) { "enabler" -> enablers++; "payoff" -> payoffs++ }
         }
-        return subScores(nonland, enablers, payoffs, weight)
+        return subScores(nonland, enablers, payoffs, lands, weight)
     }
 
     /** `Wm` — normalize each sub-score to 0–10 and average. */
