@@ -1040,6 +1040,235 @@
     ]
 }
 
+// Amy's Home
+{
+    "name": "Amy's Home",
+    "manaCost": "",
+    "typeLine": "Plane — Earth",
+    "oracleText": "When you planeswalk to Amy's Home and at the beginning of your upkeep, you may exile a nonland card from your hand with a number of time counters on it equal to its mana value. If it doesn't have suspend, it gains suspend.\nWhenever chaos ensues, time travel. (For each suspended card you own and each permanent you control with a time counter on it, you may add or remove a time counter.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Amy's Home:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        {
+                            "type": "VariantEvent",
+                            "kind": "ARRIVE"
+                        },
+                        {
+                            "type": "StepEvent",
+                            "step": "UPKEEP"
+                        }
+                    ],
+                    "bindings": [
+                        "SELF",
+                        "ANY"
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "filter": "nonland",
+                            "storeSelected": "selected1"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            }
+                        },
+                        {
+                            "type": "ConditionalOnCollection",
+                            "collection": "selected1",
+                            "ifNotEmpty": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "AddDynamicCounters",
+                                        "counterType": "TIME",
+                                        "amount": {
+                                            "type": "StoredCardManaValue",
+                                            "collectionName": "selected1"
+                                        },
+                                        "target": {
+                                            "type": "PipelineTarget",
+                                            "collectionName": "selected1"
+                                        }
+                                    },
+                                    {
+                                        "type": "GrantSuspend",
+                                        "target": {
+                                            "type": "PipelineTarget",
+                                            "collectionName": "selected1"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "Amy's Home:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Exile",
+                                "filter": {
+                                    "statePredicates": [
+                                        "IsSuspended"
+                                    ]
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsPermanent"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "HasCounter",
+                                                "counterType": "TIME"
+                                            }
+                                        ],
+                                        "controllerPredicate": "ControlledByYou"
+                                    }
+                                }
+                            },
+                            "storeAs": "gathered1"
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Collection",
+                                "collection": "gathered0"
+                            },
+                            "body": {
+                                "type": "ChooseAction",
+                                "choices": [
+                                    {
+                                        "label": "Add a time counter",
+                                        "effect": {
+                                            "type": "AddCounters",
+                                            "counterType": "TIME",
+                                            "count": 1,
+                                            "target": "IterationEntity"
+                                        }
+                                    },
+                                    {
+                                        "label": "Remove a time counter",
+                                        "effect": {
+                                            "type": "RemoveCounters",
+                                            "counterType": "TIME",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            },
+                                            "target": "IterationEntity"
+                                        }
+                                    },
+                                    {
+                                        "label": "Leave unchanged",
+                                        "effect": {
+                                            "type": "Composite",
+                                            "effects": []
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Collection",
+                                "collection": "gathered1"
+                            },
+                            "body": {
+                                "type": "ChooseAction",
+                                "choices": [
+                                    {
+                                        "label": "Add a time counter",
+                                        "effect": {
+                                            "type": "AddCounters",
+                                            "counterType": "TIME",
+                                            "count": 1,
+                                            "target": "IterationEntity"
+                                        }
+                                    },
+                                    {
+                                        "label": "Remove a time counter",
+                                        "effect": {
+                                            "type": "RemoveCounters",
+                                            "counterType": "TIME",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            },
+                                            "target": "IterationEntity"
+                                        }
+                                    },
+                                    {
+                                        "label": "Leave unchanged",
+                                        "effect": {
+                                            "type": "Composite",
+                                            "effects": []
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ],
+                    "descriptionOverride": "Time travel"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "566",
+        "artist": "Filipe Pagliuso",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/c/ac0615cc-860a-4fed-9e9c-4377ba8ed22a.jpg?1783914487"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // An Unearthly Child
 {
     "name": "An Unearthly Child",
