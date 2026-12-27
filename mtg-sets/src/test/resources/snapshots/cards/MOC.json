@@ -6626,10 +6626,45 @@
                 "ShuffleLibrary",
                 "EmitLibrarySearchedEvent",
                 {
-                    "type": "Vote",
-                    "choices": [
-                        "Planeswalk",
-                        "Chaos"
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "Vote",
+                            "choices": [
+                                "Planeswalk",
+                                "Chaos"
+                            ],
+                            "voteCounts": {
+                                "votes0": "Planeswalk",
+                                "votes1": "Chaos"
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Compare",
+                                    "left": {
+                                        "type": "VariableReference",
+                                        "variableName": "votes0"
+                                    },
+                                    "operator": "GT",
+                                    "right": {
+                                        "type": "VariableReference",
+                                        "variableName": "votes1"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "VariantDeckEffect",
+                                "operation": "PLANESWALK"
+                            },
+                            "otherwise": {
+                                "type": "VariantDeckEffect",
+                                "operation": "CHAOS"
+                            }
+                        }
                     ]
                 }
             ]
@@ -6668,10 +6703,45 @@
                     }
                 },
                 {
-                    "type": "Vote",
-                    "choices": [
-                        "Planeswalk",
-                        "Chaos"
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "Vote",
+                            "choices": [
+                                "Planeswalk",
+                                "Chaos"
+                            ],
+                            "voteCounts": {
+                                "votes0": "Planeswalk",
+                                "votes1": "Chaos"
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Compare",
+                                    "left": {
+                                        "type": "VariableReference",
+                                        "variableName": "votes0"
+                                    },
+                                    "operator": "GT",
+                                    "right": {
+                                        "type": "VariableReference",
+                                        "variableName": "votes1"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "VariantDeckEffect",
+                                "operation": "PLANESWALK"
+                            },
+                            "otherwise": {
+                                "type": "VariantDeckEffect",
+                                "operation": "CHAOS"
+                            }
+                        }
                     ]
                 }
             ]
@@ -6722,10 +6792,45 @@
                     "imageUri": "https://cards.scryfall.io/normal/front/4/7/476261b8-635c-4228-b5bf-ddc27157876e.jpg?1783916654"
                 },
                 {
-                    "type": "Vote",
-                    "choices": [
-                        "Planeswalk",
-                        "Chaos"
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "Vote",
+                            "choices": [
+                                "Planeswalk",
+                                "Chaos"
+                            ],
+                            "voteCounts": {
+                                "votes0": "Planeswalk",
+                                "votes1": "Chaos"
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Compare",
+                                    "left": {
+                                        "type": "VariableReference",
+                                        "variableName": "votes0"
+                                    },
+                                    "operator": "GT",
+                                    "right": {
+                                        "type": "VariableReference",
+                                        "variableName": "votes1"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "VariantDeckEffect",
+                                "operation": "PLANESWALK"
+                            },
+                            "otherwise": {
+                                "type": "VariantDeckEffect",
+                                "operation": "CHAOS"
+                            }
+                        }
                     ]
                 }
             ]
@@ -6792,10 +6897,45 @@
                     }
                 },
                 {
-                    "type": "Vote",
-                    "choices": [
-                        "Planeswalk",
-                        "Chaos"
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "Vote",
+                            "choices": [
+                                "Planeswalk",
+                                "Chaos"
+                            ],
+                            "voteCounts": {
+                                "votes0": "Planeswalk",
+                                "votes1": "Chaos"
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Compare",
+                                    "left": {
+                                        "type": "VariableReference",
+                                        "variableName": "votes0"
+                                    },
+                                    "operator": "GT",
+                                    "right": {
+                                        "type": "VariableReference",
+                                        "variableName": "votes1"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "VariantDeckEffect",
+                                "operation": "PLANESWALK"
+                            },
+                            "otherwise": {
+                                "type": "VariantDeckEffect",
+                                "operation": "CHAOS"
+                            }
+                        }
                     ]
                 }
             ]
@@ -6897,10 +7037,45 @@
                     }
                 },
                 {
-                    "type": "Vote",
-                    "choices": [
-                        "Planeswalk",
-                        "Chaos"
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "Vote",
+                            "choices": [
+                                "Planeswalk",
+                                "Chaos"
+                            ],
+                            "voteCounts": {
+                                "votes0": "Planeswalk",
+                                "votes1": "Chaos"
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Compare",
+                                    "left": {
+                                        "type": "VariableReference",
+                                        "variableName": "votes0"
+                                    },
+                                    "operator": "GT",
+                                    "right": {
+                                        "type": "VariableReference",
+                                        "variableName": "votes1"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "VariantDeckEffect",
+                                "operation": "PLANESWALK"
+                            },
+                            "otherwise": {
+                                "type": "VariantDeckEffect",
+                                "operation": "CHAOS"
+                            }
+                        }
                     ]
                 }
             ]

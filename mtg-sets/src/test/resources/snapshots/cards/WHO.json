@@ -11959,15 +11959,24 @@
                             {
                                 "label": "Missy’s controller draws a card and chaos ensues",
                                 "effect": {
-                                    "type": "DrawCards",
-                                    "count": {
-                                        "type": "Fixed",
-                                        "amount": 1
-                                    },
-                                    "target": {
-                                        "type": "PlayerRef",
-                                        "player": "ControllerOfSource"
-                                    }
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "DrawCards",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            },
+                                            "target": {
+                                                "type": "PlayerRef",
+                                                "player": "ControllerOfSource"
+                                            }
+                                        },
+                                        {
+                                            "type": "VariantDeckEffect",
+                                            "operation": "CHAOS"
+                                        }
+                                    ]
                                 }
                             }
                         ],
@@ -15968,6 +15977,17 @@
                     "count": {
                         "type": "Fixed",
                         "amount": 1
+                    }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "prompt": "Planeswalk?"
+                    },
+                    "then": {
+                        "type": "VariantDeckEffect",
+                        "operation": "PLANESWALK"
                     }
                 }
             ]
