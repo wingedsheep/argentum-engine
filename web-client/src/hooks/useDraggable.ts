@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 
 interface DraggableResult {
@@ -50,6 +50,7 @@ export function useDraggable(): DraggableResult {
     setIsDragging(false)
     window.removeEventListener('pointermove', onPointerMove)
     window.removeEventListener('pointerup', onPointerUp)
+    window.removeEventListener('pointercancel', onPointerUp)
   }, [onPointerMove])
 
   const onPointerDown = useCallback((e: ReactPointerEvent) => {
@@ -61,8 +62,22 @@ export function useDraggable(): DraggableResult {
     setIsDragging(true)
     window.addEventListener('pointermove', onPointerMove)
     window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointercancel', onPointerUp)
     e.preventDefault()
   }, [onPointerMove, onPointerUp])
+
+  // A dragged position from landscape can be offscreen after rotation.
+  useEffect(() => {
+    const reset = () => {
+      onPointerUp()
+      setPos(null)
+    }
+    window.addEventListener('resize', reset)
+    return () => {
+      window.removeEventListener('resize', reset)
+      onPointerUp()
+    }
+  }, [onPointerUp])
 
   const style: CSSProperties = pos
     ? { position: 'fixed', left: pos.left, top: pos.top, right: 'auto', transform: 'none' }

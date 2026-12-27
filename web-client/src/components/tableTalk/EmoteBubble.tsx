@@ -32,7 +32,10 @@ export function EmoteBubble({
 
   useLayoutEffect(() => {
     if (!bubble) return
-    setRect(anchorRef.current?.getBoundingClientRect() ?? null)
+    const measure = () => setRect(anchorRef.current?.getBoundingClientRect() ?? null)
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
   }, [bubble])
 
   const info = bubble ? emoteInfo(bubble.emote) : null
@@ -55,6 +58,11 @@ export function EmoteBubble({
               ? { left: rect.right + 12, top: rect.top + rect.height / 2 }
               : {
                   left: rect.left + rect.width / 2,
+                  // Keep the tail on the life total and wrap greetings near either edge.
+                  maxWidth: 2 * Math.min(rect.left, window.innerWidth - rect.right) + rect.width - 8,
+                  whiteSpace: 'normal',
+                  width: 'max-content',
+                  overflowWrap: 'anywhere',
                   ...(placement === 'above'
                     ? { bottom: window.innerHeight - rect.top + 12 }
                     : { top: rect.bottom + 12 }),

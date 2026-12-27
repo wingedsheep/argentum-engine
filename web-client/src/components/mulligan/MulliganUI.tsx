@@ -68,7 +68,9 @@ function computeMulliganCardWidth(
 
   // Vertical budget: reserve space for title, subtitle, buttons, padding.
   // Cards can take roughly 55% of the viewport height on mobile, 60% otherwise.
-  const cardVerticalBudget = viewportHeight * (isMobile ? 0.55 : 0.6)
+  const cardVerticalBudget = viewportHeight < 560
+    ? Math.max(80, viewportHeight - 200)
+    : viewportHeight * (isMobile ? 0.55 : 0.6)
   const cardRatio = 1.4
 
   // A portrait phone has the height to spare and not the width: seven cards in one row came out
@@ -130,6 +132,7 @@ function MulliganDecision({ state, responsive }: { state: MulliganState; respons
 
   return (
     <>
+      <div className={styles.handContent}>
       {subgame && (
         <div className={styles.subgameBanner} data-testid="mulligan-subgame-banner">
           <p className={styles.subgameEyebrow}>
@@ -208,6 +211,7 @@ function MulliganDecision({ state, responsive }: { state: MulliganState; respons
         })}
       </div>
 
+      </div>
       {/* Action buttons */}
       <div className={styles.buttonContainer}>
         <button onClick={() => keepHand(handIndex)} className={styles.keepButton}>
@@ -248,6 +252,7 @@ function ChooseBottomCards({ state, responsive, onMinimize }: { state: MulliganS
 
   return (
     <>
+      <div className={styles.handContent}>
       <h2 className={styles.title}>
         Choose {state.cardsToPutOnBottom} Card
         {state.cardsToPutOnBottom > 1 ? 's' : ''} for Bottom
@@ -282,6 +287,7 @@ function ChooseBottomCards({ state, responsive, onMinimize }: { state: MulliganS
         })}
       </div>
 
+      </div>
       {/* Action buttons */}
       <div className={styles.buttonContainer}>
         <button onClick={onMinimize} className={styles.viewBattlefieldButton}>

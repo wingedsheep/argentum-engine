@@ -1226,7 +1226,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     section: 'playing',
     title: 'Emotes',
     summary:
-      'The speech-bubble button beside your life total (beside the turn tracker at a multiplayer table) sends the table a quick message — a greeting, a reaction, or a bit of table talk.',
+      'Tap the speech bubble beside Preferences on a phone, or beside your life total or the turn tracker on a larger screen. Send the table a quick message — a greeting, a reaction, or a bit of table talk.',
     body: [
       { kind: 'table', head: ['Group', 'Says'], rows: [
         ['Hello & goodbye', 'Hello! · Good luck, have fun! · Thanks! · Good game!'],

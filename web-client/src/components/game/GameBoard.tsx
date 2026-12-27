@@ -10,6 +10,8 @@ import type { ClientPlayer, EntityId } from '@/types'
 import type React from 'react'
 import { StepStrip } from '../ui/StepStrip'
 import { ManaPool } from '../ui/ManaPool'
+import { HAND_FAN_EDGE_MARGIN } from './board/HandZone'
+import { controlLayout, CORNER_WIDTH } from './board/controlLayout'
 import { ActionMenu } from '../ui/ActionMenu'
 import { CombatArrows } from '../combat/CombatArrows'
 import { TargetingArrows } from '../targeting/TargetingArrows'
@@ -295,12 +297,17 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
     return () => window.removeEventListener('keydown', onKey)
   }, [spectatorMode])
 
+  const controls = controlLayout(responsive.viewportWidth, responsive.viewportHeight, viewerIsObserver)
+  const dockControls = controls === 'row'
+  const cornerControls = controls === 'corner'
   // Grid row 1: keeps the battlefield clear of the fixed/absolute opponent hand.
   const oppHandReservation =
     responsive.smallCardHeight + effectiveTopOffset + responsive.opponentHandBattlefieldGap
   // Grid row 5: keeps the battlefield clear of the fixed player hand.
+  // An auto-sized sixth grid row takes the actual height of the controls, including
+  // wrapped combat buttons. Keep both the solo and team hand in row five above it.
   const playerHandReservation =
-    (spectatorMode ? responsive.smallCardHeight : responsive.cardHeight) + responsive.handBattlefieldGap
+    (spectatorMode ? responsive.smallCardHeight : responsive.cardHeight) + (cornerControls ? 0 : responsive.handBattlefieldGap)
 
   // Two-player battlefield sizing, solved for both players together: one card
   // width, and each battlefield the slot height its rows need (a lands-only
@@ -537,8 +544,8 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
     // ally fan sits on the right when you're the earlier seat, and it ran up against the Pass
     // button. Both corners are given back (the zone-pile columns sit above this row, so they
     // don't need reserving too) and the pair re-centers on the space between.
-    const leftReserve = responsive.isMobile ? 0 : 190
-    const rightReserve = responsive.isMobile ? 0 : 205
+    const leftReserve = dockControls ? 0 : cornerControls ? CORNER_WIDTH : 190
+    const rightReserve = dockControls ? 0 : cornerControls ? CORNER_WIDTH : 205
     const pairWidth =
       responsive.viewportWidth -
       responsive.containerPadding * 2 -
@@ -549,7 +556,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
     // A third of the pair, capped: your hand is the one you play from and keeps the lion's share.
     const allyWidth = Math.min(300, Math.round(pairWidth * 0.32))
     return { gap, allyWidth, ownWidth: pairWidth - allyWidth, shiftRight: (leftReserve - rightReserve) / 2 }
-  }, [allySeat, spectatorMode, isEliminatedSpectator, responsive])
+  }, [allySeat, spectatorMode, isEliminatedSpectator, responsive, dockControls, cornerControls])
 
   // Team-split bottom half: the viewer's whole team in seat order, so each player sits in their
   // real spot on the table (first seat left, second seat right) instead of everyone being pinned
@@ -735,11 +742,12 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
   // A question answered for us is still a question: nothing else is ours to do until it is.
   const autoAnswerPending = useGameStore((state) => state.autoAnswerPending)
   const canAct = hasPriority && !opponentDecisionStatus && !autoAnswerPending
-  /**
-   * Two-Headed Giant: pair your hand with your ally's in one centered row at the bottom of the
-   * screen. Outside a team game (and while spectating) this hands the fan straight back and the
-   * hand keeps its own `position: fixed` centering, unchanged.
-   */
+  // The fan normally bleeds past the viewport. Lift it clear of the controls row.
+  const handPosition: React.CSSProperties = dockControls
+    ? { gridRow: 5, alignSelf: 'end', justifySelf: 'center', position: 'relative', bottom: 2 * HAND_FAN_EDGE_MARGIN }
+    : { position: 'fixed', bottom: 0, left: '50%', transform: 'translateX(-50%)' }
+
+  // In Two-Headed Giant, pair your hand with your ally’s in the same band.
   const wrapInTeamHandRow = (ownHand: React.ReactNode): React.ReactNode => {
     if (!teamHandRow || !allySeat) return ownHand
     // Seat order decides which side each hand sits on, matching the bottom row of boards.
@@ -751,10 +759,8 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
     return (
       <div
         style={{
-          position: 'fixed',
-          bottom: 0,
-          left: '50%',
-          transform: `translateX(calc(-50% + ${teamHandRow.shiftRight}px))`,
+          ...handPosition,
+          ...(!dockControls && { transform: `translateX(calc(-50% + ${teamHandRow.shiftRight}px))` }),
           zIndex: 50,
           display: 'flex',
           alignItems: 'flex-end',
@@ -836,15 +842,18 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
     : 0
   // No "remaining" concept — X is determined by total allocated
 
-  // Compute pass button label - prefer server-computed nextStopPoint, fall back to naive logic
-  // Combat buttons take the Pass button's slot, so they match its compact phone / short-screen
-  // sizes — the desktop 42px buttons rode up over the hand fan and the undo/auto/help row.
-  const compactCombatButton: React.CSSProperties | null = responsive.isMobile
-    ? { width: 'auto', height: 28, padding: '0 10px', fontSize: 12, borderRadius: 8 }
+  // In the bottom row, use label-sized buttons and leave room for a full touch target.
+  const compactCombatButton: React.CSSProperties | null = dockControls || cornerControls
+    ? { width: 'auto', height: 44, padding: cornerControls ? '0 6px' : '0 10px', fontSize: 12, borderRadius: 8 }
     : responsive.viewportHeight < 560
-      ? { width: 'auto', height: 34, padding: '0 16px', fontSize: 13, borderRadius: 8 }
+      ? { width: 'auto', height: 44, padding: '0 16px', fontSize: 13, borderRadius: 8 }
       : null
 
+  const combatControls: React.CSSProperties | undefined = controls !== 'floating'
+    ? { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 6, marginLeft: 'auto' }
+    : styles.combatButtonContainer
+
+  // Prefer the next stop supplied by the server.
   const getPassButtonLabel = () => {
     if (nextStopPoint) {
       return nextStopPoint
@@ -912,7 +921,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
               responsive.smallCardHeight + responsive.handBattlefieldGap
             }px`
           : `${oppHandReservation}px minmax(0, 1fr) auto 0px 0px`
-        : `${oppHandReservation}px minmax(0, ${opponentRowWeight}fr) auto minmax(0, ${playerRowWeight}fr) ${playerHandReservation}px`,
+        : `${oppHandReservation}px minmax(0, ${opponentRowWeight}fr) auto minmax(0, ${playerRowWeight}fr) ${playerHandReservation}px${dockControls ? ' auto' : ''}`,
     }}>
       {/* A Magic subgame (Shahrazad, CR 729): the whole table is framed as a game within the game. */}
       <SubgameFrame depth={gameState.subgame?.depth} />
@@ -920,6 +929,11 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
       <FullscreenButton />
       {/* Preferences gear (top-left, next to fullscreen) — stacking, stops, motion mid-game */}
       <GamePreferencesButton />
+      {responsive.isMobile && !viewerIsObserver && (
+        <div style={{ position: 'fixed', top: 8, left: 84, zIndex: 100 }}>
+          <EmotePicker />
+        </div>
+      )}
       {/* Direct messages (top-left, after the gear) — signed-in players only */}
       <ChatButton variant="game" />
 
@@ -1223,7 +1237,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
         gridRow: 3,
         display: 'flex',
         alignItems: 'center',
-        gap: 32,
+        gap: responsive.isMobile ? 0 : 32,
         width: '100%',
       }}>
       <div style={{
@@ -1420,7 +1434,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
                   two-row table) — the plate is then your life total and player anchor. */}
               {/* The emote button normally sits beside that orb; with the orb stood down it stays
                   here on its own, so you can still talk at a multiplayer table. */}
-              {(teamBannersActive || (bottomStripActive && !viewerIsObserver)) && !spectatorMode && eliminatedBottomSeat == null && <EmotePicker />}
+              {!responsive.isMobile && (teamBannersActive || (bottomStripActive && !viewerIsObserver)) && !spectatorMode && eliminatedBottomSeat == null && <EmotePicker />}
               {!teamBannersActive && !(bottomStripActive && !viewerIsObserver) && <LifeDisplay life={bottomHudPlayer.life} isPlayer playerId={bottomHudPlayer.playerId} playerName={bottomHudPlayer.name} spectatorMode={spectatorMode || eliminatedBottomSeat != null} poisonCounters={bottomHudPlayer.poisonCounters} radCounters={bottomHudPlayer.radCounters ?? 0} ticketCounters={bottomHudPlayer.ticketCounters ?? 0} energyCounters={bottomHudPlayer.energyCounters ?? 0} experienceCounters={bottomHudPlayer.experienceCounters ?? 0} commanderDamage={bottomHudPlayer.commanderDamage ?? []} handSize={bottomHudPlayer.handSize} maxHandSize={bottomHudPlayer.maxHandSize} {...(isMulti ? { seatColor: bottomHudSeatColor.base } : {})} {...(teamCenterOrbs ? { teamName: bottomTeamLabel, teamMembers: bottomTeamMembers } : {})} />}
               <SpeedGauge speed={bottomHudPlayer.speed ?? 0} />
               {!responsive.isMobile && <ActiveEffectsBadges effects={bottomHudPlayer.activeEffects} />}
@@ -1429,13 +1443,14 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
           )}
         </div>
       </div>
-        {/* Spacer matching the battlefield's ZonePile column so the centered
+        {/* On phones both life totals need the full row. Elsewhere keep a
+            spacer matching the battlefield's ZonePile column so the centered
             content aligns with the cards above/below rather than the viewport.
             Matches ZonePile's `minWidth: pileWidth + 10` (see ZonePiles.tsx) so
             the centerArea never slides under the pile column — otherwise the
             step-strip glow / player life orb visibly overlap the deck/graveyard
             /exile that intrude into this row via their vertical margin offsets. */}
-        <div style={{ width: responsive.pileWidth + 10, flexShrink: 0 }} aria-hidden />
+        {!responsive.isMobile && <div style={{ width: responsive.pileWidth + 10, flexShrink: 0 }} aria-hidden />}
       </div>
 
       {/* Stack display - floating on the left side */}
@@ -1639,7 +1654,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
         style={{
           ...(teamHandRow
             ? { position: 'relative', width: teamHandRow.ownWidth, display: 'flex', justifyContent: 'center' }
-            : { position: 'fixed', bottom: 0, left: '50%', transform: 'translateX(-50%)' }),
+            : handPosition),
           zIndex: 50,
           padding: isHijacked ? 6 : 0,
           borderRadius: isHijacked ? 12 : 0,
@@ -1697,19 +1712,29 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
             // narrower screens the flat row wrapped onto a second line over your lands.
             fan
             ghostCards={isHijacked ? [] : ghostCards}
-            {...(teamHandRow ? { fitWidth: teamHandRow.ownWidth } : {})}
+            {...(teamHandRow ? { fitWidth: teamHandRow.ownWidth }
+              : cornerControls ? { fitWidth: responsive.viewportWidth - 2 * CORNER_WIDTH } : {})}
           />
         ) : null}
       </div>)}
 
-      {/* Floating pass/resolve button plus the undo / auto-tap / priority-mode / help row above it
+      <div style={cornerControls ? {
+        position: 'fixed', bottom: 'max(8px, env(safe-area-inset-bottom))', right: 8, zIndex: 100,
+        display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, maxWidth: CORNER_WIDTH - 12,
+      } : dockControls ? {
+        gridRow: 6, display: 'flex', alignItems: 'center', flexWrap: 'wrap',
+        gap: 6, justifyContent: 'space-between', zIndex: 100,
+        padding: '6px 4px max(8px, env(safe-area-inset-bottom))',
+        paddingLeft: responsive.isMobile ? 4 : 200, // Log and AI Insight on tablets
+      } : { display: 'contents' }}>
+      {/* On desktop, float Pass below the undo / auto-tap / priority-mode / help row
           (bottom-right) — always present, the pass disabled when unavailable. One column so the
           pass button and the icon row above it end up exactly the same width; the row's intrinsic
           width wins whenever the priority-mode label ("Full Control") makes it the wider of the two. */}
       {!spectatorMode && !isEliminatedSpectator && viewingPlayer && !isInManaSelectionMode && !isInCounterDistMode && !isInDistributeMode && (() => {
         const passEnabled = canAct && !pendingDecision && !isHijacked && !isInCombatMode && !isInDistributeMode && !isInCounterDistMode && !isInManaSelectionMode && !delveSelectionState && !tapForPowerSelectionState && !targetingState && !pipelineState
         return (
-          <div style={{
+          <div style={controls !== 'floating' ? { display: 'contents' } : {
             position: 'fixed',
             bottom: 16,
             right: 16,
@@ -1726,10 +1751,12 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
               // `learn/spots.ts`. Attributes only; they change nothing about layout or behaviour.
               data-learn="controls"
               style={{
+                marginRight: cornerControls ? 34 : 0,
                 display: 'flex',
                 gap: 4,
                 alignItems: 'stretch',
                 justifyContent: 'flex-end',
+                whiteSpace: 'nowrap',
               }}
             >
               <button
@@ -1830,6 +1857,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
               style={{
                 ...styles.floatingBarButton,
                 ...(passEnabled ? getPassButtonStyle() : {}),
+                ...(controls !== 'floating' && isInCombatMode && { display: 'none' }),
                 // A soft top sheen over whichever mode colour is active, so the one button that
                 // matters most reads as raised rather than as a flat swatch.
                 ...(passEnabled ? {
@@ -1844,8 +1872,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
                 // fan reaches the right third of the screen, and a desktop-width button sat on it.
                 width: responsive.isMobile || responsive.isTablet ? 'auto' : '100%',
                 minWidth: responsive.isMobile ? 'auto' : responsive.isTablet ? 120 : 170,
-                // A landscape phone keeps the full label but not the full height.
-                height: responsive.isMobile ? 28 : responsive.viewportHeight < 560 ? 34 : 42,
+                height: dockControls || responsive.viewportHeight < 560 ? 44 : 42,
                 padding: responsive.isMobile ? '0 10px' : '0 24px',
                 color: passEnabled ? 'white' : '#555',
                 fontWeight: 600,
@@ -1861,6 +1888,131 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
           </div>
         )
       })()}
+
+      {/* Combat replaces Pass in the bottom row. */}
+      {isInCombatMode && combatState?.mode === 'declareAttackers' && (
+        <div data-learn="combat-buttons" style={combatControls}>
+          {combatState.selectedAttackers.length === 0 ? (
+            <>
+              <button
+                onClick={attackWithAll}
+                disabled={combatState.validCreatures.length === 0}
+                style={{
+                  ...styles.floatingBarButton,
+                  ...styles.combatActionButton,
+                  ...compactCombatButton,
+                  backgroundColor: '#c62828',
+                  border: '1px solid #ef5350',
+                  opacity: combatState.validCreatures.length === 0 ? 0.5 : 1,
+                }}
+              >
+                Attack All
+              </button>
+              <button
+                onClick={() => confirmCombat(interactionEpoch)}
+                style={{
+                  ...styles.floatingBarButton,
+                  ...styles.combatPassButton,
+                  ...compactCombatButton,
+                }}
+              >
+                Skip Attacking
+              </button>
+            </>
+          ) : (
+            <>
+              {(() => {
+                // Multiplayer: every attacker needs an explicit defender first.
+                const awaitingDefender = isMulti &&
+                  combatState.selectedAttackers.some((id) => !combatState.attackerTargets[id])
+                return (
+                  <button
+                    onClick={() => confirmCombat(interactionEpoch)}
+                    disabled={awaitingDefender}
+                    title={awaitingDefender ? 'Choose a defender for every attacker first' : undefined}
+                    style={{
+                      ...styles.floatingBarButton,
+                      ...styles.combatActionButton,
+                      ...compactCombatButton,
+                      backgroundColor: '#c62828',
+                      border: '1px solid #ef5350',
+                      opacity: awaitingDefender ? 0.5 : 1,
+                      cursor: awaitingDefender ? 'not-allowed' : 'pointer',
+                    }}
+                  >
+                    Attack with {combatState.selectedAttackers.length}
+                  </button>
+                )
+              })()}
+              <button
+                onClick={clearAttackers}
+                style={{
+                  ...styles.floatingBarButton,
+                  ...styles.combatActionButton,
+                  ...compactCombatButton,
+                  backgroundColor: '#424242',
+                  border: '1px solid #757575',
+                }}
+              >
+                Clear Attackers
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      {isInCombatMode && combatState?.mode === 'declareBlockers' && (
+        <div data-learn="combat-buttons" style={combatControls}>
+          {blockerDeclarationDescription && blockerDeclarationDescription !== 'Declare blockers' &&
+            blockerDeclarationDescription !== 'Choose blocker piles' && (
+              <span role="status" style={{ color: '#e0e0e0', fontSize: 12, maxWidth: 360 }}>
+                {blockerDeclarationDescription}
+              </span>
+            )}
+          {Object.keys(combatState.blockerAssignments).length === 0 ? (
+            <>
+              <button
+                onClick={() => confirmCombat(interactionEpoch)}
+                style={{
+                  ...styles.floatingBarButton,
+                  ...styles.combatPassButton,
+                  ...compactCombatButton,
+                }}
+              >
+                {blockerDeclarationDescription === 'Choose blocker piles' ? blockerDeclarationDescription : 'No Blocks'}
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                onClick={() => confirmCombat(interactionEpoch)}
+                style={{
+                  ...styles.floatingBarButton,
+                  ...styles.combatActionButton,
+                  ...compactCombatButton,
+                  backgroundColor: '#c62828',
+                  border: '1px solid #ef5350',
+                }}
+              >
+                Confirm Blocks
+              </button>
+              <button
+                onClick={clearBlockerAssignments}
+                style={{
+                  ...styles.floatingBarButton,
+                  ...styles.combatActionButton,
+                  ...compactCombatButton,
+                  backgroundColor: '#424242',
+                  border: '1px solid #757575',
+                }}
+              >
+                Clear Blockers
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      </div>
 
       {isMulti && <EliminationNotice topOffset={effectiveTopOffset} />}
       {/* Let notices wrap without guessing the height of the one above. */}
@@ -2002,131 +2154,6 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
             </div>
           )
         })()}
-
-      {/* Combat buttons (bottom-right) */}
-      {isInCombatMode && combatState?.mode === 'declareAttackers' && (
-        <div data-learn="combat-buttons" style={styles.combatButtonContainer}>
-          {combatState.selectedAttackers.length === 0 ? (
-            <>
-              <button
-                onClick={attackWithAll}
-                disabled={combatState.validCreatures.length === 0}
-                style={{
-                  ...styles.floatingBarButton,
-                  ...styles.combatActionButton,
-                  ...compactCombatButton,
-                  backgroundColor: '#c62828',
-                  border: '1px solid #ef5350',
-                  opacity: combatState.validCreatures.length === 0 ? 0.5 : 1,
-                }}
-              >
-                Attack All
-              </button>
-              <button
-                onClick={() => confirmCombat(interactionEpoch)}
-                style={{
-                  ...styles.floatingBarButton,
-                  ...styles.combatPassButton,
-                  ...compactCombatButton,
-                }}
-              >
-                Skip Attacking
-              </button>
-            </>
-          ) : (
-            <>
-              {(() => {
-                // Multiplayer: every attacker needs an explicit defender first.
-                const awaitingDefender = isMulti &&
-                  combatState.selectedAttackers.some((id) => !combatState.attackerTargets[id])
-                return (
-                  <button
-                    onClick={() => confirmCombat(interactionEpoch)}
-                    disabled={awaitingDefender}
-                    title={awaitingDefender ? 'Choose a defender for every attacker first' : undefined}
-                    style={{
-                      ...styles.floatingBarButton,
-                      ...styles.combatActionButton,
-                      ...compactCombatButton,
-                      backgroundColor: '#c62828',
-                      border: '1px solid #ef5350',
-                      opacity: awaitingDefender ? 0.5 : 1,
-                      cursor: awaitingDefender ? 'not-allowed' : 'pointer',
-                    }}
-                  >
-                    Attack with {combatState.selectedAttackers.length}
-                  </button>
-                )
-              })()}
-              <button
-                onClick={clearAttackers}
-                style={{
-                  ...styles.floatingBarButton,
-                  ...styles.combatActionButton,
-                  ...compactCombatButton,
-                  backgroundColor: '#424242',
-                  border: '1px solid #757575',
-                }}
-              >
-                Clear Attackers
-              </button>
-            </>
-          )}
-        </div>
-      )}
-
-      {isInCombatMode && combatState?.mode === 'declareBlockers' && (
-        <div data-learn="combat-buttons" style={styles.combatButtonContainer}>
-          {blockerDeclarationDescription && blockerDeclarationDescription !== 'Declare blockers' &&
-            blockerDeclarationDescription !== 'Choose blocker piles' && (
-              <span role="status" style={{ color: '#e0e0e0', fontSize: 12, maxWidth: 360 }}>
-                {blockerDeclarationDescription}
-              </span>
-            )}
-          {Object.keys(combatState.blockerAssignments).length === 0 ? (
-            <>
-              <button
-                onClick={() => confirmCombat(interactionEpoch)}
-                style={{
-                  ...styles.floatingBarButton,
-                  ...styles.combatPassButton,
-                  ...compactCombatButton,
-                }}
-              >
-                {blockerDeclarationDescription === 'Choose blocker piles' ? blockerDeclarationDescription : 'No Blocks'}
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                onClick={() => confirmCombat(interactionEpoch)}
-                style={{
-                  ...styles.floatingBarButton,
-                  ...styles.combatActionButton,
-                  ...compactCombatButton,
-                  backgroundColor: '#c62828',
-                  border: '1px solid #ef5350',
-                }}
-              >
-                Confirm Blocks
-              </button>
-              <button
-                onClick={clearBlockerAssignments}
-                style={{
-                  ...styles.floatingBarButton,
-                  ...styles.combatActionButton,
-                  ...compactCombatButton,
-                  backgroundColor: '#424242',
-                  border: '1px solid #757575',
-                }}
-              >
-                Clear Blockers
-              </button>
-            </>
-          )}
-        </div>
-      )}
-
 
       {/* Floating distribute bar (bottom-right) */}
       {isInDistributeMode && distributeState && (

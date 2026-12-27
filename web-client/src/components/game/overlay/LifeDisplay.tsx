@@ -417,7 +417,7 @@ export function LifeDisplay({
         </div>
         {isPlayer && !compactName && nameLabel}
         {/* Emotes are sent from beside your own orb; spectators have nothing to say. */}
-        {isPlayer && !spectatorMode && <EmotePicker />}
+        {isPlayer && !spectatorMode && !responsive.isMobile && <EmotePicker />}
       </div>
 
       {compactName && (
@@ -425,7 +425,7 @@ export function LifeDisplay({
           title={playerName}
           style={{
             marginTop: 2,
-            maxWidth: 64,
+            maxWidth: responsive.viewportWidth < 360 ? 48 : 64,
             fontSize: 9,
             fontWeight: 700,
             letterSpacing: 0,
