@@ -87,6 +87,36 @@
     ]
 }
 
+// Ashen Monstrosity
+{
+    "name": "Ashen Monstrosity",
+    "manaCost": "{5}{R}{R}",
+    "typeLine": "Creature — Spirit",
+    "oracleText": "Haste\nThis creature attacks each combat if able.",
+    "creatureStats": {
+        "power": 7,
+        "toughness": 4
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "script": {
+        "staticAbilities": [
+            "MustAttack"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "93",
+        "rarity": "UNCOMMON",
+        "artist": "Chris Appelhans",
+        "flavorText": "There was a dull thunder at the vanguard, then shocked cries in the midst of the column. Moments later, Takada, last of the rearguard, faced the kami alone.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/e/de3218e3-4640-4f73-a52b-f11ea5ea23a9.jpg?1783944193"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Bile Urchin
 {
     "name": "Bile Urchin",
