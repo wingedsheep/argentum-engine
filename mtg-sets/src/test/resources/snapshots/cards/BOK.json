@@ -1999,6 +1999,44 @@
     ]
 }
 
+// Terashi's Verdict
+{
+    "name": "Terashi's Verdict",
+    "manaCost": "{1}{W}",
+    "typeLine": "Instant — Arcane",
+    "oracleText": "Destroy target attacking creature with power 3 or less.",
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Graveyard",
+            "byDestruction": true
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature pow<=3 attacking"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "27",
+        "rarity": "UNCOMMON",
+        "artist": "Ron Spears",
+        "flavorText": "It was as though the sky opened its eyes and found what it saw displeasing.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/c/bc5fa34b-95c6-4e02-9e15-3f595f744741.jpg?1783944209"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Throat Slitter
 {
     "name": "Throat Slitter",
