@@ -1213,6 +1213,44 @@
     ]
 }
 
+// Ire of Kaminari
+{
+    "name": "Ire of Kaminari",
+    "manaCost": "{3}{R}",
+    "typeLine": "Instant — Arcane",
+    "oracleText": "Ire of Kaminari deals damage to any target equal to the number of Arcane cards in your graveyard.",
+    "script": {
+        "spellEffect": {
+            "type": "DealDamage",
+            "amount": {
+                "type": "AggregateZone",
+                "player": "You",
+                "zone": "Graveyard",
+                "filter": "Arcane"
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "109",
+        "artist": "Kev Walker",
+        "flavorText": "\"Thunder broke the brittle silence over the Araba. A surge of raw energy lifted the soldier's body into the air and briefly, in the heart of the flash, he saw the face of a god.\"\n—*Great Battles of Kamigawa*",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/b/0b927e30-3508-4daf-91ce-8978b04062cb.jpg?1783944189"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Kami of False Hope
 {
     "name": "Kami of False Hope",
