@@ -76,8 +76,9 @@ enum class LifeChangeCause {
      * A spell or ability that player controls: "if a spell or ability would cause its controller to gain life"
      * (Rain of Gore), "whenever a spell or ability you control causes you to lose exactly 1 life" (Sahir). It covers
      * what the spell or ability instructs, a life total it sets, and lifelink on damage it deals. It excludes what
-     * another player's spell or ability does to them, combat damage and lifelink on it (a turn-based action, not a
-     * spell or ability), and life gained or paid as a cost.
+     * another player's spell or ability does to them, lifelink on combat damage (a turn-based action, not a spell
+     * or ability), and life gained or paid as a cost. A loss from damage never counts, whatever dealt it: a
+     * deals-damage trigger reads that.
      */
     OwnSpellOrAbility,
 }

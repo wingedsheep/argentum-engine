@@ -24186,7 +24186,10 @@ not update an existing copy.
   "for each player" loop, and static abilities count (a replacement's "and you gain 2 life"). On a gain it covers drains, life totals set or exchanged
   higher (CR 119.5, 701.12c), "gain life equal to the damage prevented", and lifelink on damage the spell or ability
   deals (CR 120.3f). It excludes lifelink on combat damage, life gained to pay a cost, and life a spell or ability
-  gives anyone but its controller. `ReplaceLifeGainWith`, `ModifyLifeGain` and `LifeGainEvent` as a trigger read it;
+  gives anyone but its controller. On a loss it covers "loses N life", drains, and life totals set, exchanged or
+  redistributed lower; it excludes life payments and all damage (Sahir has a separate deals-damage trigger).
+  `ReplaceLifeGainWith`, `ModifyLifeGain`, and `LifeGainEvent` and `LifeLossEvent` as triggers read it; the life-loss
+  replacements ignore it, and
   `PreventLifeGain` rejects it (use `ModifyLifeGain(multiplier = 0)`).
 - `ModifyLifeGain(multiplier, modifier, appliesTo, restrictions)` — modify life gain by a multiplicative *and/or*
   additive factor: `gained = (original * multiplier) + modifier`, clamped to ≥ 0. `appliesTo` is a `LifeGainEvent`

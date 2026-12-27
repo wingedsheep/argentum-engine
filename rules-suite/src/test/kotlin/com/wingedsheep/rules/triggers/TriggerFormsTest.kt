@@ -254,6 +254,11 @@ class TriggerFormsTest : RulesTest({
             you.does(Effects.LoseLife(2, EffectTarget.Controller))
             opponent.does(you) { Effects.LoseLife(1, it) }
         }
+        fires("a player's own effect makes them lose life, not damage from it",
+            Triggers.anyPlayer.losesLife(cause = LifeChangeCause.OwnSpellOrAbility), theirs = 1) {
+            opponent.does(Effects.LoseLife(2, EffectTarget.Controller))
+            you.resolves(damageSpell(1), you)
+        }
         fires("an activated ability targets it", Triggers.a(mine).becomesTarget(activatedOnly = true)) {
             val target = you.controls(bear)
             you.does(target) { Effects.Tap(it) }

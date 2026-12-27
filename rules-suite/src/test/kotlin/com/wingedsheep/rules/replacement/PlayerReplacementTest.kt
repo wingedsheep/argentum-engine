@@ -793,6 +793,9 @@ class PlayerReplacementTest : RulesTest({
             you.life shouldBe 23
             shouldThrow<IllegalArgumentException> { PreventLifeGain(LifeGainEvent(cause = LifeChangeCause.OwnSpellOrAbility)) }
         }
+        fact("can't narrow what one or more players lose at once") {
+            shouldThrow<IllegalArgumentException> { Triggers.you.losesLife(batch = true, cause = LifeChangeCause.OwnSpellOrAbility) }
+        }
         fact("can be all that sets off an ability") {
             you.controls(enchantment { countsEach(Triggers.you.gainsLife(cause = LifeChangeCause.OwnSpellOrAbility)) })
             opponent.does(you) { Effects.GainLife(3, it) }
