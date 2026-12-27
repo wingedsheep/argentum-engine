@@ -457,6 +457,10 @@ class ChangedTextTest : RulesTest({
         fun Game.pick(other: Obj) { if (decision != null) choose(other) }
         retargets("by one means") { spell, other -> you.does(spell) { Effects.ChangeSpellTarget() }; pick(other) }
         retargets("or another") { spell, other -> you.does(spell) { Effects.ChangeTarget(spell = it) }; pick(other) }
+        retargets("or all at once") { spell, other ->
+            you.does(spell) { Effects.ChangeTriggeringObjectTargets(spell = it, allOrNone = true) }
+            pick(other)
+        }
         fun Section.meddled(how: String, retarget: () -> Effect) = rule("115.7a", "or $how as it is cast") {
             you.controls(enchantment { triggeredAbility { trigger = Triggers.you.casts(spells(green)); effect = retarget() } })
             val first = opponent.controls(bear(green))

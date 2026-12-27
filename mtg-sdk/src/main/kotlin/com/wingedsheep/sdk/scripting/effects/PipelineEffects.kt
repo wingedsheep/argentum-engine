@@ -2957,6 +2957,13 @@ data class ShufflePileEffect(
 /** Append the current battlefield objects in a pipeline collection to a source-local history slot. */
 @SerialName("RecordSourceObjects")
 @Serializable
-data class RecordSourceObjectsEffect(val from: String, val key: String) : Effect {
+data class RecordSourceObjectsEffect(
+    val from: String,
+    val key: String,
+    /** Store on this object's current visit instead of the original source (e.g. a card just exiled). */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val on: EffectTarget.SingleEntity? = null,
+) : Effect {
     override val description: String = "record those permanents for this source"
 }

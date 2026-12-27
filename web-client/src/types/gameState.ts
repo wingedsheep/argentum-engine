@@ -340,7 +340,7 @@ export interface ClientCard {
   /** What's attached to this card (auras, equipment on this permanent) */
   readonly attachments: readonly EntityId[]
 
-  /** Cards exiled by this permanent via linked exile (e.g., Suspension Field) */
+  /** Exiled cards displayed with this permanent, including cards haunting it. */
   readonly linkedExile?: readonly EntityId[]
 
   /** Whether this card is face-down (for morph, manifest, hidden info) */

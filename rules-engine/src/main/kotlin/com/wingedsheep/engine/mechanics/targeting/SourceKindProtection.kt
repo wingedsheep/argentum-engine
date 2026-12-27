@@ -208,6 +208,13 @@ object SourceKindProtection {
         manaValueKind(state, sourceId)?.let(::add)
     }
 
+    /** A departed source can have ceased to exist or become a different object with the same id. */
+    private fun objectKinds(state: GameState, snapshot: EntitySnapshot): Set<SourceKind> = buildSet {
+        if (snapshot.wasCast && snapshot.enteredOnTurn == state.turnNumber) add(SourceKind.PERMANENT_CAST_THIS_TURN)
+        if (snapshot.wasRingBearer) add(SourceKind.RING_BEARER)
+        snapshot.manaValue?.let { add(SourceKind.parity(if (it % 2 == 0) Parity.EVEN else Parity.ODD)) }
+    }
+
     /**
      * The kinds a spell or ability from [sourceId] has *as a targeting source*. A spell is known
      * from [targetingSourceType] (at cast time the card is still in hand, not yet on the stack);
@@ -220,7 +227,8 @@ object SourceKindProtection {
         state: GameState,
         sourceId: EntityId?,
         targetingSourceType: TargetingSourceType,
-        announcedX: Int? = null
+        announcedX: Int? = null,
+        sourceSnapshot: EntitySnapshot? = null
     ): Set<SourceKind> = buildSet {
         when (targetingSourceType) {
             TargetingSourceType.SPELL -> {
@@ -234,9 +242,11 @@ object SourceKindProtection {
                 if (isColored(state, sourceId)) add(SourceKind.COLORED_SPELL)
             }
         }
-        if (sourceId != null) {
-            if (targetingSourceType != TargetingSourceType.SPELL) addAll(objectKinds(state, sourceId))
-            else spellManaValueKind(state, sourceId, announcedX)?.let(::add)
+        when {
+            sourceSnapshot != null -> addAll(objectKinds(state, sourceSnapshot))
+            sourceId == null -> Unit
+            targetingSourceType == TargetingSourceType.SPELL -> spellManaValueKind(state, sourceId, announcedX)?.let(::add)
+            else -> addAll(objectKinds(state, sourceId))
         }
     }
 
@@ -252,17 +262,17 @@ object SourceKindProtection {
         casterId: EntityId,
         targetingSourceType: TargetingSourceType,
         predicateEvaluator: PredicateEvaluator,
-        announcedX: Int? = null
+        announcedX: Int? = null,
+        sourceSnapshot: EntitySnapshot? = null
     ): String? {
         if (targetId !in state.getBattlefield()) return null
         val name = state.getEntity(targetId)?.get<CardComponent>()?.name ?: "target"
-        if (sourceId != null) {
-            val manaValue = targetingManaValue(state, sourceId, targetingSourceType, announcedX)
-            if (protectedFromManaValue(state, targetId, manaValue)) {
-                return "$name has protection from mana value $manaValue"
-            }
+        val manaValue = if (sourceSnapshot != null) sourceSnapshot.manaValue
+            else sourceId?.let { targetingManaValue(state, it, targetingSourceType, announcedX) }
+        if (protectedFromManaValue(state, targetId, manaValue)) {
+            return "$name has protection from mana value $manaValue"
         }
-        val kinds = targetingKinds(state, sourceId, targetingSourceType, announcedX)
+        val kinds = targetingKinds(state, sourceId, targetingSourceType, announcedX, sourceSnapshot)
         if (kinds.isEmpty()) return null
         if (sourceId != null && SourceKind.SPELL in kinds) {
             protectedSpellType(state, targetId, sourceId)?.let {
@@ -287,11 +297,7 @@ object SourceKindProtection {
         if (sourceSnapshot != null) {
             val projected = state.projectedState
             return protectedFromManaValue(state, protectedId, sourceSnapshot.manaValue) ||
-                sourceSnapshot.manaValue?.let { projected.hasKeyword(protectedId, protectionKeyword(
-                    SourceKind.parity(if (it % 2 == 0) Parity.EVEN else Parity.ODD))) } == true ||
-                sourceSnapshot.wasCast && sourceSnapshot.enteredOnTurn == state.turnNumber &&
-                    projected.hasKeyword(protectedId, protectionKeyword(SourceKind.PERMANENT_CAST_THIS_TURN)) ||
-                sourceSnapshot.wasRingBearer && projected.hasKeyword(protectedId, protectionKeyword(SourceKind.RING_BEARER))
+                objectKinds(state, sourceSnapshot).any { projected.hasKeyword(protectedId, protectionKeyword(it)) }
         }
         if (sourceId == null) return false
         val projected = state.projectedState

@@ -36,6 +36,7 @@ val IzzetChronarch = card("Izzet Chronarch") {
         rarity = Rarity.COMMON
         collectorNumber = "119"
         artist = "Nick Percival"
+        flavorText = "He ensures not only whether but also when and where the lightning strikes twice."
         imageUri = "https://cards.scryfall.io/normal/front/6/c/6c82dc47-38db-4ee1-9031-f8ea68d05389.jpg?1593272708"
     }
 }

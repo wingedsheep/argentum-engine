@@ -22,6 +22,7 @@ val StreetbreakerWurm = card("Streetbreaker Wurm") {
         rarity = Rarity.COMMON
         collectorNumber = "133"
         artist = "Greg Hildebrandt"
+        flavorText = "The Orzhov run a construction unit whose only business is rebuilding the wreckage left in the wake of wurms. When business is slow, they pay Golgari carnomancers to lure the wurms to the surface."
         imageUri = "https://cards.scryfall.io/normal/front/d/5/d5313054-91a5-401c-84d1-03a2cd265060.jpg?1593272809"
     }
 }

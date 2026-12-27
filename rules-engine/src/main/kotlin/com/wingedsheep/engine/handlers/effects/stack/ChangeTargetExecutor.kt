@@ -11,6 +11,8 @@ import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.handlers.TargetFinder
 import com.wingedsheep.engine.handlers.TargetingSourceType
 import com.wingedsheep.engine.handlers.continuations.entityIdToChosenTarget
+import com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality
+import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -70,7 +72,7 @@ class ChangeTargetExecutor(
         val spellTargets = targetsComponent?.targets ?: emptyList()
         val targetRequirements = targetsComponent?.requirementsAsRead(state, spellEntityId) ?: emptyList()
 
-        val judge = Judge(state, spellEntityId, targetRequirements, spellTargets, context.controllerId)
+        val judge = Judge(state, spellEntityId, targetRequirements, spellTargets, context.controllerId, targetFinder)
 
         // "…to this creature" (Hydroelectric Specimen, Spellskite, Muck Drubb): no choice of new target.
         effect.newTarget?.let { fixed ->
@@ -215,22 +217,26 @@ class ChangeTargetExecutor(
      * Judges new targets for [stackObjectId] as the spell or ability itself would (CR 115.7a): by
      * its own requirements, from its controller's side, with its source, kind, X and trigger.
      */
-    private inner class Judge(
+    internal class Judge(
         private val state: GameState,
         private val stackObjectId: EntityId,
         private val requirements: List<TargetRequirement>,
         private val targets: List<ChosenTarget>,
         fallbackController: EntityId,
+        private val targetFinder: TargetFinder,
+        // A copy effect may test the original as it last existed, or from the copier's perspective.
+        container: ComponentContainer? = state.getEntity(stackObjectId),
+        targetingPlayer: EntityId? = null,
     ) {
-        private val container = state.getEntity(stackObjectId)
         private val spell = container?.get<SpellOnStackComponent>()
         private val activated = container?.get<ActivatedAbilityOnStackComponent>()
         private val triggered = container?.get<TriggeredAbilityOnStackComponent>()
 
-        private val controllerId = TargetResolutionUtils.stackObjectController(state, stackObjectId)
+        private val controllerId = targetingPlayer ?: TargetResolutionUtils.stackObjectController(state, stackObjectId)
             ?: container?.get<ControllerComponent>()?.playerId
             ?: fallbackController
         private val sourceId = activated?.sourceId ?: triggered?.sourceId ?: stackObjectId
+        private val xValue = activated?.xValue ?: spell?.xValue ?: spell?.additionalCostPayXLifeAmount
         private val sourceType = when {
             spell != null -> TargetingSourceType.SPELL
             activated != null -> TargetingSourceType.ACTIVATED_ABILITY
@@ -245,17 +251,90 @@ class ChangeTargetExecutor(
 
         private val readsEarlierTargets = DependentTargetSelection.isRequired(requirements)
 
+        /**
+         * Alternative targets for the next slot that leave a legal change for *every* later slot.
+         * Several instances of "target" may name the same object. Slots within one instance may
+         * not. For independent groups the pool is shared, with just one different forbidden id
+         * per slot, so enough distinct choices suffice unless the last slot is stuck with itself.
+         * A filter reading earlier answers or a restriction on a group needs a completion search.
+         */
+        fun completeChanges(chosen: List<ChosenTarget>): List<EntityId> {
+            if (groupOfSlot.size != targets.size) return emptyList()
+            val old = state.getEntity(stackObjectId)?.get<TargetsComponent>() ?: return emptyList()
+            val fixed = targets.map { ContestedRetargetLogic.entityIdOf(it)?.takeUnless { id -> old.isDifferentObject(state, id) } }
+            val checkGroups = aligned.any { req ->
+                req is TargetObject && (req.sameController || req.sameOwner || req.ownerDistribution != null ||
+                    req.sameNumericProperty != null || req.differentNumericProperty != null || req.sameCreatureType ||
+                    req.noSharedCreatureType || req.sameCardType || req.totalAtMost != null || req.differentNames ||
+                    req.differentControllers || req.onePerCardType || req.onePerColor)
+            }
+            val dependsOnPrefix = checkGroups || readsEarlierTargets || requirements.any { it is TargetOther }
+            val independent = mutableMapOf<Int, List<EntityId>>()
+            fun pool(group: Int, prefix: List<ChosenTarget>): List<EntityId> {
+                val legal = if (readsEarlierTargets) legalTargets(group, prefix)
+                    else independent.getOrPut(group) { legalTargets(group, emptyList()) }
+                val used = prefix.indices.filter { requirements[group] is TargetOther || groupOfSlot[it] == group }
+                    .mapNotNull { ContestedRetargetLogic.entityIdOf(prefix[it]) }
+                // Skip whole graveyards or value groups that cannot fill the original slots.
+                // Otherwise an isolated card could require trying every permutation of a large graveyard.
+                val req = aligned[group]
+                val compatible = if (req is TargetObject && !readsEarlierTargets)
+                    NumericTargetEquality.compatibleGroups(state, legal, req, req.count) else null
+                val candidates = compatible?.filter { it.containsAll(used) }?.flatten() ?: legal
+                return candidates.filter { it !in used }
+            }
+            fun canFinish(prefix: List<ChosenTarget>): Boolean {
+                if (prefix.size == targets.size) {
+                    // Judge only the final set, with the original split across instances of "target".
+                    // An empty retained set means a recheck with every slot newly selected.
+                    return !checkGroups || targetFinder.validator.validateTargets(
+                        state, prefix, aligned, controllerId,
+                        sourceColors = state.projectedState.colorSetOf(sourceId),
+                        sourceSubtypes = state.getEntity(sourceId)?.get<CardComponent>()?.typeLine?.subtypes
+                            .orEmpty().mapTo(mutableSetOf()) { it.value },
+                        sourceId = sourceId, xValue = xValue, targetingSourceType = sourceType,
+                        retainedTargetIndices = emptySet(), groupCounts = aligned.map { it.count }
+                    ) == null
+                }
+                val next = prefix.size
+                if (dependsOnPrefix) {
+                    return pool(groupOfSlot[next], prefix).any { id ->
+                        id != fixed[next] && canFinish(prefix + entityIdToChosenTarget(state, id))
+                    }
+                }
+                var start = next
+                while (start < targets.size) {
+                    val group = groupOfSlot[start]
+                    val options = pool(group, prefix)
+                    var end = start + 1
+                    while (end < targets.size && groupOfSlot[end] == group) end++
+                    if (options.size < end - start || (options.size == 1 && options.first() == fixed[start])) return false
+                    start = end
+                }
+                return true
+            }
+            return pool(groupOfSlot[chosen.size], chosen).filter { id ->
+                id != fixed[chosen.size] && canFinish(chosen + entityIdToChosenTarget(state, id))
+            }
+        }
+
         /** Legal targets for requirement [group] while the object's targets are [bound]. */
         fun legalTargets(group: Int, bound: List<ChosenTarget>): List<EntityId> = targetFinder.findLegalTargets(
             state, requirements[group], controllerId, sourceId,
             targetingSourceType = sourceType,
-            pipelineContext = PredicateContext(
+            // A copied trigger retains its original trigger and pipeline. For a spell, the
+            // chosen X may be life paid as an additional cost.
+            pipelineContext = triggered?.let {
+                val choices = if (readsEarlierTargets) bound else emptyList()
+                PredicateContext.fromEffectContext(
+                    EffectContext.forTriggeredAbility(it, choices, aligned).copy(controllerId = controllerId)
+                )
+            } ?: PredicateContext(
                 controllerId = controllerId,
                 sourceId = sourceId,
-                granterId = triggered?.granterId,
-                triggeringEntityId = triggered?.triggerContext?.triggeringEntityId,
-                triggeringPlayerId = triggered?.triggerContext?.triggeringPlayerId,
-                xValue = spell?.xValue ?: activated?.xValue ?: triggered?.xValue,
+                granterId = activated?.granterId,
+                xValue = xValue,
+                targetPlayerId = bound.firstNotNullOfOrNull { (it as? ChosenTarget.Player)?.playerId },
                 targets = if (readsEarlierTargets) bound else emptyList(),
                 namedTargets = if (readsEarlierTargets) EffectContext.buildNamedTargets(aligned, bound) else emptyMap(),
             )
@@ -269,7 +348,7 @@ class ChangeTargetExecutor(
         fun legalForEveryTarget(): List<EntityId> {
             val groups = groupOfSlot.distinct()
             if (groups.isEmpty() || groups.size != groupOfSlot.size) return emptyList()
-            val current = targets.map(::getTargetEntityId).toSet()
+            val current = targets.map(ContestedRetargetLogic::entityIdOf).toSet()
             val candidates = legalTargets(groups.first(), emptyList()).filter { it !in current }
             if (groups.size == 1 || candidates.isEmpty()) return candidates
             if (!readsEarlierTargets) {

@@ -577,6 +577,10 @@ data class GameState(
      */
     val departedSpells: Map<EntityId, DepartedSpell> = emptyMap(),
 
+    /** Older departures of recast cards this turn, reachable only by the original stack object. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val priorDepartedSpells: Map<Long, DepartedSpell> = emptyMap(),
+
     /**
      * Last-known information of abilities countered on the stack, the ability counterpart of
      * [departedSpells]: "copy that spell or ability" still copies a countered loyalty ability
@@ -1801,11 +1805,13 @@ data class GameState(
     fun pushToStack(entityId: EntityId): GameState {
         if (entityId in stack) return this
         requireDetachedForInsertion(entityId)
+        val prior = departedSpells[entityId]
         return enterObjectZone(ZoneKey(entityId, Zone.STACK), entityId).copy(
             stack = stack + entityId,
-            // A spell cast again is a new object (CR 400.7) and the live spell is what copy paths
-            // read from here on, so its old departure is dropped rather than kept beside it.
-            departedSpells = if (entityId in departedSpells) departedSpells - entityId else departedSpells,
+            // A recast starts a new object. Only a reference to the old cast can still read it.
+            departedSpells = if (prior != null) departedSpells - entityId else departedSpells,
+            priorDepartedSpells = if (prior?.objectRef != null)
+                priorDepartedSpells + (prior.objectRef.generation to prior) else priorDepartedSpells,
         )
     }
 
@@ -1846,6 +1852,11 @@ data class GameState(
      */
     fun departedSpellEntity(ref: ObjectRef): EntityId? =
         departedSpells[ref.entityId]?.takeIf { it.objectRef == ref }?.let { ref.entityId }
+
+    /** A trigger can still need the old spell after its card has been cast again. */
+    fun departedSpell(ref: ObjectRef): ComponentContainer? =
+        departedSpells[ref.entityId]?.takeIf { it.objectRef == ref }?.spell
+            ?: priorDepartedSpells[ref.generation]?.takeIf { it.objectRef == ref }?.spell
 
     /** The ability [ref] named while it was on the stack, as it last existed there once countered. */
     fun departedAbility(ref: ObjectRef): ComponentContainer? =

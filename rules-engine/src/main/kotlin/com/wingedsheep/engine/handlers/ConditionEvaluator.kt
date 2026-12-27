@@ -2723,26 +2723,29 @@ class ConditionEvaluator(
         // even after the spell has left the stack. Composes with PlayerCastSpellsThisTurn (via
         // Conditions.YouCastFirstSpellOfTypeThisTurn) to express "first X spell this turn" — this
         // guard is what stops a non-matching cast from satisfying that count-based payoff.
-        val triggeringId = context.triggeringEntityId ?: return false
+        val ref = context.objectReferences.triggering
+        val departed = ref?.let(state::departedSpell)
+        val triggeringId = context.triggeringEntityId ?: ref?.takeIf { departed != null }?.entityId ?: return false
         // A cast record preserves characteristics but not a live target list. A condition
         // about what the spell targets must see changes at resolution (CR 603.4, 115.9b).
         if (filter.cardPredicates.any { it is CardPredicate.TargetsMatching || it is CardPredicate.TargetsPlayer }) {
-            return triggeringId in state.stack && predicates.matches(
+            return departed == null && triggeringId in state.stack && predicates.matches(
                 state, state.projectedState, triggeringId, filter, PredicateContext.fromEffectContext(context)
             )
         }
-        val entity = state.getEntity(triggeringId) ?: return false
+        val spell = departed ?: state.spellOrLastKnown(triggeringId)
+        val entity = spell ?: state.getEntity(triggeringId) ?: return false
         val card = entity.get<CardComponent>() ?: return false
         val triggeringRecord = CastSpellRecord(
             manaCost = card.manaCost,
             typeLine = card.typeLine,
             // On the stack an {X} counts as its chosen X (CR 202.3e), matching the SpellCastEvent.
-            manaValue = ManaValues.of(state, triggeringId, card),
-            colors = state.projectedState.colorSetOf(triggeringId),
+            manaValue = spell?.let(ManaValues::ofStackSpell) ?: ManaValues.of(state, triggeringId, card),
+            colors = if (departed != null) card.colors else state.projectedState.colorSetOf(triggeringId),
             isFaceDown = entity.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>(),
             name = com.wingedsheep.engine.mechanics.ObjectNames.of(entity)
         )
-        return predicates.matchesFilter(triggeringRecord, filter, PredicateContext.fromEffectContext(context), state)
+        return predicates.matchesFilter(triggeringRecord, filter, PredicateContext.fromEffectContext(context), state, spell)
     }
 
     private fun evaluateFirstSpellPaidWithTreasureMana(

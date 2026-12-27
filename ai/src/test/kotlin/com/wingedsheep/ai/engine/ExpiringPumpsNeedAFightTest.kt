@@ -1,5 +1,10 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.ai.audit.AiReadingAudit
+import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
+import com.wingedsheep.ai.engine.knowledge.ExpiringGrantWindow
+import com.wingedsheep.ai.engine.knowledge.IntentCatalog
+import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.ai.puzzles.advanceToDeclaration
 import com.wingedsheep.ai.puzzles.advanceToPriority
 import com.wingedsheep.ai.puzzles.advanceToStackResponse
@@ -10,6 +15,8 @@ import com.wingedsheep.engine.core.SubmitDecision
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Step
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 
@@ -50,6 +57,34 @@ class ExpiringPumpsNeedAFightTest : ScenarioTestBase() {
     }
 
     init {
+
+        test("a stored bonus is a team pump to spend while our creatures are attacking") {
+            val card = cardRegistry.requireCard("Rabble-Rouser")
+            val intent = CardIntentAnalyzer.analyze(card)
+            intent.tags shouldContain IntentTag.PUMP
+            intent.expiringGroupPump shouldBe true
+            AiReadingAudit.read(card).flags.isEmpty() shouldBe true
+
+            val game = scenario().withPlayers()
+                .withLifeTotal(2, 3)
+                .withCardOnBattlefield(1, card.name)
+                .withCardOnBattlefield(1, "Grizzly Bears")
+                .withLandsOnBattlefield(1, "Mountain", 1)
+                .build()
+                .advanceToPriority(1, Step.PRECOMBAT_MAIN)
+            val intents = IntentCatalog.of(cardRegistry)
+            fun hold() = ExpiringGrantWindow.holds(
+                game.state, game.player1Id, card.script.activatedAbilities.single(), intents, refuseUnspendable = true
+            )
+            hold() shouldBe true
+            game.advanceToDeclaration(1, Step.DECLARE_ATTACKERS)
+            game.declareAttackers(mapOf("Grizzly Bears" to 2)).error shouldBe null
+            game.advanceToPriority(1, Step.DECLARE_BLOCKERS)
+            hold() shouldBe false
+            withClue("the stored +1/+0 makes the Bears lethal") {
+                game.activatedSource(game.liveChoice()) shouldBe card.name
+            }
+        }
 
         test("T11: no +1/-1 on Undulating Witness in our declare-attackers step with nothing attacking") {
             // The reach blocker keeps both fliers home; the Witness's pump then has no fight to
