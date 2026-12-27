@@ -3624,6 +3624,14 @@ object Effects {
             colorSource = ManaColorSource.CraftedMaterials
         )
 
+    /**
+     * "Add mana equal to [of]'s mana cost" (Elemental Resonance): its colored, colorless and generic mana,
+     * generic as colorless. The controller picks one half of each hybrid symbol as this resolves. An object
+     * without a mana cost adds nothing, and one that has left is read as it last existed.
+     */
+    fun AddManaEqualToManaCost(of: EffectTarget.SingleEntity): Effect =
+        com.wingedsheep.sdk.scripting.effects.AddManaEqualToManaCostEffect(of)
+
     /** Mill as a cost, then produce one mana per colored symbol, choosing a color for each hybrid. */
     fun AddManaForMilledSymbols(): Effect = AddOneManaOfEachColorAmongEffect(
         filter = GameObjectFilter.Any,
@@ -6152,11 +6160,13 @@ object Effects {
      *
      * Infeasible options (per [FeasibilityCheck]) are filtered out at execution time.
      * If only one option remains, it is auto-selected. If zero remain, nothing happens.
+     * [prompt] words the question when "Choose one for <this card>" says too little.
      */
     fun ChooseAction(
         choices: List<EffectChoice>,
-        player: EffectTarget = EffectTarget.Controller
-    ): Effect = ChooseActionEffect(choices, player)
+        player: EffectTarget = EffectTarget.Controller,
+        prompt: String? = null,
+    ): Effect = ChooseActionEffect(choices, player, prompt = prompt)
 
     /** Face a villainous choice (CR 701.55). Unlike an ordinary choice, it can be repeated by The Valeyard. */
     fun VillainousChoice(

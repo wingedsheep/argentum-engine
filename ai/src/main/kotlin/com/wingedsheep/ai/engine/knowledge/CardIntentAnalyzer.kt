@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.ReplaceDamageWith
 import com.wingedsheep.sdk.scripting.ReplaceLandManaColor
 import com.wingedsheep.sdk.scripting.OnEnterRun
+import com.wingedsheep.sdk.scripting.effects.AddManaEqualToManaCostEffect
 import com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect
 import com.wingedsheep.sdk.scripting.conditions.IsYourTurn
 import com.wingedsheep.sdk.scripting.conditions.PlayerAttackedWithCreaturesThisTurn
@@ -4899,7 +4900,7 @@ object CardIntentAnalyzer {
         is AmassEffect -> setOf(IntentTag.TOKEN_MAKER)
 
         is AddManaEffect, is AddColorlessManaEffect, is AddDynamicManaEffect,
-        is AddManaOfChoiceEffect, is AddNotedManaEffect, is AddOneManaOfEachColorAmongEffect,
+        is AddManaOfChoiceEffect, is AddNotedManaEffect, is AddOneManaOfEachColorAmongEffect, is AddManaEqualToManaCostEffect,
         is PlayAdditionalLandsEffect -> setOf(IntentTag.RAMP)
         // "You have no maximum hand size for the rest of the game" (Praetor's Counsel, Tamiyo the
         // Moon Sage's −8 emblem), "…until your next turn" (Enter the Infinite): the static's one-shot form.

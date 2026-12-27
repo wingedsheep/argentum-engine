@@ -15,6 +15,7 @@ import com.wingedsheep.sdk.scripting.conditions.AllConditions
 import com.wingedsheep.sdk.scripting.conditions.Exists
 import com.wingedsheep.sdk.scripting.conditions.PlayerIs
 import com.wingedsheep.sdk.scripting.effects.AddManaEffect
+import com.wingedsheep.sdk.scripting.effects.AddManaEqualToManaCostEffect
 import com.wingedsheep.sdk.scripting.effects.CopyForOtherPossibleTargetsEffect
 import com.wingedsheep.sdk.scripting.effects.GrantPlayerProtectionEffect
 import com.wingedsheep.sdk.scripting.effects.StorePlayerEffect
@@ -4631,7 +4632,7 @@ object TargetPolarityAnalyzer {
             ) readings += TargetPolarity.HARMFUL
         }
         for (ability in card.script.triggeredAbilities) readings += hostCopySourceReadings(ability)
-        for (ability in card.script.triggeredAbilities) readings += hostTypeReferenceReadings(ability)
+        for (ability in card.script.triggeredAbilities) readings += hostReferenceReadings(ability)
         for (ability in card.script.triggeredAbilities) readings += hostBlockPayoffReadings(ability)
         for (ability in card.script.triggeredAbilities) readings += hostWeaponReadings(ability)
         for (ability in card.script.triggeredAbilities) readings += enchantedPlayerSpellCopyReadings(ability)
@@ -5832,12 +5833,14 @@ object TargetPolarityAnalyzer {
      * library … put a creature card that shares a creature type with enchanted creature from among
      * them onto the battlefield" (Call to the Kindred). The host is left untouched; it names the
      * tribe the controller's own library is built around, which their own creature carries, so the
-     * Aura belongs on our side: [TargetPolarity.BENEFICIAL].
+     * Aura belongs on our side: [TargetPolarity.BENEFICIAL]. So does one that adds mana equal to its
+     * host's mana cost (Elemental Resonance): our own costly permanent is the one that stays put for it.
      */
-    private fun hostTypeReferenceReadings(ability: TriggeredAbility): List<TargetPolarity> =
+    private fun hostReferenceReadings(ability: TriggeredAbility): List<TargetPolarity> =
         EffectWalker.payoffLeaves(ability.effect).mapNotNull { leaf ->
             TargetPolarity.BENEFICIAL.takeIf {
-                leaf is SelectFromCollectionEffect && sharesTypeWithHost(leaf.filter)
+                (leaf is SelectFromCollectionEffect && sharesTypeWithHost(leaf.filter)) ||
+                    (leaf is AddManaEqualToManaCostEffect && leaf.of in HOST_TARGETS)
             }
         }
 
