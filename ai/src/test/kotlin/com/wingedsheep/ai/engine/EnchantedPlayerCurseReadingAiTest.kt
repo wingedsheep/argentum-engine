@@ -72,6 +72,11 @@ class EnchantedPlayerCurseReadingAiTest : ScenarioTestBase() {
             CardIntentAnalyzer.analyze(card("Curse of the Nightly Hunt")).tags shouldContain IntentTag.FORCED_ATTACK
         }
 
+        test("an Aura that draws us a card whenever the enchanted player draws belongs on an opponent") {
+            TargetPolarityAnalyzer.forSpell(card("Psychic Possession")) shouldBe listOf(TargetPolarity.HARMFUL)
+            AiReadingAudit.read(card("Psychic Possession")).readFully shouldBe true
+        }
+
         test("a gift to the enchanted player is not read as aiming the Aura at our own side") {
             withClue("Tenuous Truce enchants an opponent though both players draw; BENEFICIAL would filter every cast") {
                 TargetPolarityAnalyzer.forSpell(card("Tenuous Truce")) shouldNotBe listOf(TargetPolarity.BENEFICIAL)

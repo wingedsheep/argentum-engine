@@ -5020,8 +5020,11 @@ object TargetPolarityAnalyzer {
         val trigger = ability.trigger
         val leaves = EffectWalker.payoffLeaves(ability.effect)
         return when (trigger) {
-            is EventPattern.DrawEvent -> trigger.player == Player.EnchantedPlayer &&
-                leaves.any { it is LoseLifeEffect && it.target == THAT_PLAYER }
+            // Their draws cost them life, or feed us (Psychic Possession): on ourselves a "whenever
+            // enchanted player draws, you draw" would only be answering its own draws.
+            is EventPattern.DrawEvent -> trigger.player == Player.EnchantedPlayer && leaves.any {
+                (it is LoseLifeEffect && it.target == THAT_PLAYER) || controllerPolarity(it) == TargetPolarity.BENEFICIAL
+            }
             // A reward for the enchanted player losing is only collectable on another player.
             is EventPattern.PlayerLostGameEvent -> trigger.player == Player.EnchantedPlayer &&
                 leaves.any { controllerPolarity(it) == TargetPolarity.BENEFICIAL }

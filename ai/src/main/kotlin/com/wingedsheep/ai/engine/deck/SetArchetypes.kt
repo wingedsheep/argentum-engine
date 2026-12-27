@@ -263,6 +263,18 @@ object SetArchetypes {
                     "Transmute tutors for the exact answer or bomb you need while removal and card draw keep the board clear. Evasive threats and milling offer a second way to win the long game."),
             )
         ),
+        "DIS" to SetSynergies(
+            setCode = "DIS",
+            setName = "Dissension",
+            archetypes = listOf(
+                Archetype("Azorius Forecast", listOf(Color.WHITE, Color.BLUE),
+                    "Azorius First-Wing, Freewind Equenaut and Mistral Charger attack in the air while Minister of Impediments and Plumes of Peace hold back the best ground creature. Forecast cards such as Sky Hussar and Paladin of Prahv earn something every upkeep before you ever cast them."),
+                Archetype("Rakdos Hellbent", listOf(Color.BLACK, Color.RED),
+                    "Empty your hand fast with Drekavac and the abilities of Rakdos Guildmage, then get the hellbent bonus on Demon's Jester, Cackling Flames and Twinstrike. Seal of Fire, Wrecking Ball and Rakdos Ickspitter clear the way in an aggressive deck that ends games before the empty hand matters."),
+                Archetype("Simic Graft", listOf(Color.GREEN, Color.BLUE),
+                    "Graft creatures such as Plaxcaster Frogling and Cytoplast Root-Kin hand their +1/+1 counters to whatever you play next. Every creature carrying a counter can then regenerate with Sporeback Troll or fly with Helium Squirter, and Assault Zeppelid closes the game in the air."),
+            )
+        ),
         "LRW" to SetSynergies(
             setCode = "LRW",
             setName = "Lorwyn",
