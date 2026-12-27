@@ -1,3 +1,88 @@
+// Achilles Davenport
+{
+    "name": "Achilles Davenport",
+    "manaCost": "{2}{U}{B}",
+    "typeLine": "Legendary Creature — Human Assassin",
+    "oracleText": "Freerunning {U}{B} (You may cast this spell for its freerunning cost if you dealt combat damage to a player this turn with an Assassin or commander.)\nMenace (This creature can't be blocked except by two or more creatures.)\nOther Assassins you control get +1/+1.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "MENACE"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 1,
+                "toughnessBonus": 1,
+                "filter": {
+                    "baseFilter": "permanent Assassin ctrl:you",
+                    "excludeSelf": true
+                }
+            }
+        ],
+        "selfAlternativeCost": {
+            "manaCost": "{U}{B}",
+            "condition": {
+                "type": "Any",
+                "conditions": [
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "DamageSourcesThisTurn",
+                            "player": "Each",
+                            "sourceFilter": "Assassin ctrl:you",
+                            "combatOnly": true
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "DamageSourcesThisTurn",
+                            "player": "Each",
+                            "sourceFilter": {
+                                "statePredicates": [
+                                    "IsCommander"
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            },
+                            "combatOnly": true
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "294",
+        "rarity": "RARE",
+        "artist": "Josu Solano",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/8/f8ead24c-dd4a-40cd-839e-de08017a7c29.jpg?1783910891",
+        "rulings": [
+            {
+                "date": "2024-07-05",
+                "text": "Once an Assassin creature or commander you control deals combat damage to a player in a turn, you can cast spells for their freerunning costs for the rest of that turn. It doesn’t matter what happens to that Assassin or commander after that."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "BLUE"
+    ]
+}
+
 // Arno Dorian
 {
     "name": "Arno Dorian",
@@ -481,6 +566,77 @@
     ]
 }
 
+// Brotherhood Ambushers
+{
+    "name": "Brotherhood Ambushers",
+    "manaCost": "{4}{B}",
+    "typeLine": "Creature — Human Assassin",
+    "oracleText": "Freerunning {3}{B} (You may cast this spell for its freerunning cost if you dealt combat damage to a player this turn with an Assassin or commander.)",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 3
+    },
+    "script": {
+        "selfAlternativeCost": {
+            "manaCost": "{3}{B}",
+            "condition": {
+                "type": "Any",
+                "conditions": [
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "DamageSourcesThisTurn",
+                            "player": "Each",
+                            "sourceFilter": "Assassin ctrl:you",
+                            "combatOnly": true
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "DamageSourcesThisTurn",
+                            "player": "Each",
+                            "sourceFilter": {
+                                "statePredicates": [
+                                    "IsCommander"
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            },
+                            "combatOnly": true
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "285",
+        "rarity": "UNCOMMON",
+        "artist": "Alexandre Honoré",
+        "flavorText": "The ones you can see are just a distraction. There are many others, hidden in the shadows, waiting for the perfect moment to strike unseen.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/1/91ef922e-81b4-47e6-bd37-8ec0cb29700a.jpg?1783910896",
+        "rulings": [
+            {
+                "date": "2024-07-05",
+                "text": "Once an Assassin creature or commander you control deals combat damage to a player in a turn, you can cast spells for their freerunning costs for the rest of that turn. It doesn’t matter what happens to that Assassin or commander after that."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Brotherhood Patriarch
 {
     "name": "Brotherhood Patriarch",
@@ -586,6 +742,127 @@
     "colorIdentityOverride": [
         "RED",
         "WHITE"
+    ]
+}
+
+// Chain Assassination
+{
+    "name": "Chain Assassination",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Instant",
+    "oracleText": "Freerunning {1}{B} (You may cast this spell for its freerunning cost if you dealt combat damage to a player this turn with an Assassin or commander.)\nDestroy target creature. If another creature died this turn, draw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Gated",
+            "gate": {
+                "type": "Gate.WhenCondition",
+                "condition": "CreatureDiedThisTurn"
+            },
+            "then": {
+                "type": "Composite",
+                "effects": [
+                    {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Graveyard",
+                        "byDestruction": true
+                    },
+                    {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                ]
+            },
+            "otherwise": {
+                "type": "MoveToZone",
+                "target": {
+                    "type": "BoundVariable",
+                    "name": "t0"
+                },
+                "destination": "Graveyard",
+                "byDestruction": true
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ],
+        "selfAlternativeCost": {
+            "manaCost": "{1}{B}",
+            "condition": {
+                "type": "Any",
+                "conditions": [
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "DamageSourcesThisTurn",
+                            "player": "Each",
+                            "sourceFilter": "Assassin ctrl:you",
+                            "combatOnly": true
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "DamageSourcesThisTurn",
+                            "player": "Each",
+                            "sourceFilter": {
+                                "statePredicates": [
+                                    "IsCommander"
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            },
+                            "combatOnly": true
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "23",
+        "rarity": "UNCOMMON",
+        "artist": "Filipe Pagliuso",
+        "flavorText": "\"Who needs stealth when there's no one left to raise the alarm?\"\n—Jacob Frye",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/4/d4bcd9c9-5957-48ee-9c12-f659c5fd07d0.jpg?1783910981",
+        "rulings": [
+            {
+                "date": "2024-07-05",
+                "text": "Once an Assassin creature or commander you control deals combat damage to a player in a turn, you can cast spells for their freerunning costs for the rest of that turn. It doesn’t matter what happens to that Assassin or commander after that."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "If the target creature is a legal target but isn’t destroyed, most likely because it has indestructible, you’ll still draw a card if another creature died this turn."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "If the target creature is an illegal target by the time Chain Assassination tries to resolve, it won’t resolve and none of its effects will happen. You won’t draw a card even if another creature has died this turn."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -702,6 +979,163 @@
     ]
 }
 
+// Distract the Guards
+{
+    "name": "Distract the Guards",
+    "manaCost": "{1}{W}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Freerunning {1}{W} (You may cast this spell for its freerunning cost if you dealt combat damage to a player this turn with an Assassin or commander.)\nCreate three 1/1 white Human Rogue creature tokens.",
+    "script": {
+        "spellEffect": {
+            "type": "CreateToken",
+            "count": {
+                "type": "Fixed",
+                "amount": 3
+            },
+            "power": 1,
+            "toughness": 1,
+            "colors": [
+                "WHITE"
+            ],
+            "creatureTypes": [
+                "Human",
+                "Rogue"
+            ]
+        },
+        "selfAlternativeCost": {
+            "manaCost": "{1}{W}",
+            "condition": {
+                "type": "Any",
+                "conditions": [
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "DamageSourcesThisTurn",
+                            "player": "Each",
+                            "sourceFilter": "Assassin ctrl:you",
+                            "combatOnly": true
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "DamageSourcesThisTurn",
+                            "player": "Each",
+                            "sourceFilter": {
+                                "statePredicates": [
+                                    "IsCommander"
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            },
+                            "combatOnly": true
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "3",
+        "rarity": "UNCOMMON",
+        "artist": "Torgeir Fjereide",
+        "flavorText": "The thieves of Venice are dependable allies of the Assassins, ready at any moment to cause a ruckus.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/5/5554433e-0dee-4960-a58c-c4a24e01a989.jpg?1783910987",
+        "rulings": [
+            {
+                "date": "2024-07-05",
+                "text": "Once an Assassin creature or commander you control deals combat damage to a player in a turn, you can cast spells for their freerunning costs for the rest of that turn. It doesn’t matter what happens to that Assassin or commander after that."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Eagle Vision
+{
+    "name": "Eagle Vision",
+    "manaCost": "{4}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Freerunning {1}{U} (You may cast this spell for its freerunning cost if you dealt combat damage to a player this turn with an Assassin or commander.)\nDraw three cards.",
+    "script": {
+        "spellEffect": {
+            "type": "DrawCards",
+            "count": {
+                "type": "Fixed",
+                "amount": 3
+            }
+        },
+        "selfAlternativeCost": {
+            "manaCost": "{1}{U}",
+            "condition": {
+                "type": "Any",
+                "conditions": [
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "DamageSourcesThisTurn",
+                            "player": "Each",
+                            "sourceFilter": "Assassin ctrl:you",
+                            "combatOnly": true
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "DamageSourcesThisTurn",
+                            "player": "Each",
+                            "sourceFilter": {
+                                "statePredicates": [
+                                    "IsCommander"
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            },
+                            "combatOnly": true
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "17",
+        "rarity": "UNCOMMON",
+        "artist": "Kim Sokol",
+        "flavorText": "No mark remains hidden and no secret can be kept from an Assassin possessed of this unique gift.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/1/5197e8d6-cbfe-4469-95e1-f17eeb4715f1.jpg?1783910987",
+        "rulings": [
+            {
+                "date": "2024-07-05",
+                "text": "Once an Assassin creature or commander you control deals combat damage to a player in a turn, you can cast spells for their freerunning costs for the rest of that turn. It doesn’t matter what happens to that Assassin or commander after that."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Eivor, Battle-Ready
 {
     "name": "Eivor, Battle-Ready",
@@ -745,6 +1179,114 @@
     "colorIdentityOverride": [
         "RED",
         "WHITE"
+    ]
+}
+
+// Escape Detection
+{
+    "name": "Escape Detection",
+    "manaCost": "{1}{U}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Freerunning—Return a blue creature you control to its owner's hand. (You may cast this spell for its freerunning cost if you dealt combat damage to a player this turn with an Assassin or commander.)\nReturn target creature to its owner's hand.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Hand"
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ],
+        "selfAlternativeCost": {
+            "manaCost": "",
+            "additionalCosts": [
+                {
+                    "type": "AdditionalAtom",
+                    "atom": {
+                        "type": "AtomReturnToHand",
+                        "filter": "creature blue"
+                    }
+                }
+            ],
+            "condition": {
+                "type": "Any",
+                "conditions": [
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "DamageSourcesThisTurn",
+                            "player": "Each",
+                            "sourceFilter": "Assassin ctrl:you",
+                            "combatOnly": true
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "DamageSourcesThisTurn",
+                            "player": "Each",
+                            "sourceFilter": {
+                                "statePredicates": [
+                                    "IsCommander"
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            },
+                            "combatOnly": true
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "18",
+        "rarity": "UNCOMMON",
+        "artist": "Justyna Dura",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/c/ec676a8f-612d-4ef4-a370-6208407a86af.jpg?1783910983",
+        "rulings": [
+            {
+                "date": "2024-07-05",
+                "text": "If the target creature is an illegal target as Escape Detection tries to resolve, it won’t resolve and none of its effects will happen. You won’t draw a card."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "Once an Assassin creature or commander you control deals combat damage to a player in a turn, you can cast spells for their freerunning costs for the rest of that turn. It doesn’t matter what happens to that Assassin or commander after that."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -1185,6 +1727,445 @@
     ]
 }
 
+// Merciless Harlequin
+{
+    "name": "Merciless Harlequin",
+    "manaCost": "{2}{B}",
+    "typeLine": "Creature — Human Assassin",
+    "oracleText": "Freerunning {1}{B} (You may cast this spell for its freerunning cost if you dealt combat damage to a player this turn with an Assassin or commander.)\nWhen this creature enters, you draw a card and you lose 1 life.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Merciless Harlequin:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        {
+                            "type": "LoseLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "target": "Controller"
+                        }
+                    ]
+                }
+            }
+        ],
+        "selfAlternativeCost": {
+            "manaCost": "{1}{B}",
+            "condition": {
+                "type": "Any",
+                "conditions": [
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "DamageSourcesThisTurn",
+                            "player": "Each",
+                            "sourceFilter": "Assassin ctrl:you",
+                            "combatOnly": true
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "DamageSourcesThisTurn",
+                            "player": "Each",
+                            "sourceFilter": {
+                                "statePredicates": [
+                                    "IsCommander"
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            },
+                            "combatOnly": true
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "287",
+        "artist": "Lixin Yin",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/b/1bb19a35-7224-4fe2-a0c0-17b93d2837ad.jpg?1783910896",
+        "rulings": [
+            {
+                "date": "2024-07-05",
+                "text": "Once an Assassin creature or commander you control deals combat damage to a player in a turn, you can cast spells for their freerunning costs for the rest of that turn. It doesn’t matter what happens to that Assassin or commander after that."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Monastery Raid
+{
+    "name": "Monastery Raid",
+    "manaCost": "{2}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Freerunning {X}{R} (You may cast this spell for its freerunning cost if you dealt combat damage to a player this turn with an Assassin or commander.)\nExile the top two cards of your library. If this spell's freerunning cost was paid, exile the top X cards of your library instead. You may play the exiled cards until the end of your next turn.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "TopOfLibrary",
+                        "count": {
+                            "type": "Conditional",
+                            "condition": {
+                                "type": "CastChoiceMade",
+                                "slot": "SELF_ALTERNATIVE_COST_PAID"
+                            },
+                            "ifTrue": "XValue",
+                            "ifFalse": {
+                                "type": "Fixed",
+                                "amount": 2
+                            }
+                        }
+                    },
+                    "storeAs": "impulseExiled"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "impulseExiled",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Exile"
+                    }
+                },
+                {
+                    "type": "GrantMayPlayFromExile",
+                    "from": "impulseExiled",
+                    "expiry": {
+                        "type": "UntilControllerStep",
+                        "step": "CLEANUP",
+                        "includeCurrentTurn": false
+                    }
+                }
+            ]
+        },
+        "selfAlternativeCost": {
+            "manaCost": "{X}{R}",
+            "condition": {
+                "type": "Any",
+                "conditions": [
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "DamageSourcesThisTurn",
+                            "player": "Each",
+                            "sourceFilter": "Assassin ctrl:you",
+                            "combatOnly": true
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "DamageSourcesThisTurn",
+                            "player": "Each",
+                            "sourceFilter": {
+                                "statePredicates": [
+                                    "IsCommander"
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            },
+                            "combatOnly": true
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "35",
+        "rarity": "UNCOMMON",
+        "artist": "Alexandre Honoré",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/e/3e2e91f0-3a4e-4388-9460-6756f758316b.jpg?1783910977",
+        "rulings": [
+            {
+                "date": "2024-07-05",
+                "text": "Once an Assassin creature or commander you control deals combat damage to a player in a turn, you can cast spells for their freerunning costs for the rest of that turn. It doesn’t matter what happens to that Assassin or commander after that."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "You pay all costs and follow all normal timing rules for cards played this way. For example, if one of the exiled cards is a land card, you may play it only during your main phase while the stack is empty."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Overpowering Attack
+{
+    "name": "Overpowering Attack",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Freerunning {2}{R} (You may cast this spell for its freerunning cost if you dealt combat damage to a player this turn with an Assassin or commander.)\nUntap all creatures you control that attacked this turn. If it's your main phase, there is an additional combat phase after this phase, followed by an additional main phase.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    "AttackedThisTurn"
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "TapUntap",
+                        "target": "IterationEntity",
+                        "tap": false
+                    }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "IsInPhase",
+                            "phases": [
+                                "PRECOMBAT_MAIN",
+                                "POSTCOMBAT_MAIN"
+                            ]
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            "AddCombatPhase",
+                            "AddMainPhase"
+                        ]
+                    }
+                }
+            ]
+        },
+        "selfAlternativeCost": {
+            "manaCost": "{2}{R}",
+            "condition": {
+                "type": "Any",
+                "conditions": [
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "DamageSourcesThisTurn",
+                            "player": "Each",
+                            "sourceFilter": "Assassin ctrl:you",
+                            "combatOnly": true
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "DamageSourcesThisTurn",
+                            "player": "Each",
+                            "sourceFilter": {
+                                "statePredicates": [
+                                    "IsCommander"
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            },
+                            "combatOnly": true
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "37",
+        "rarity": "UNCOMMON",
+        "artist": "Kim Sokol",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/4/e4ad338e-88ee-4919-aec4-320071a7cfb5.jpg?1783910978",
+        "rulings": [
+            {
+                "date": "2024-07-05",
+                "text": "Once an Assassin creature or commander you control deals combat damage to a player in a turn, you can cast spells for their freerunning costs for the rest of that turn. It doesn’t matter what happens to that Assassin or commander after that."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Petty Larceny
+{
+    "name": "Petty Larceny",
+    "manaCost": "{3}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Freerunning {1}{B} (You may cast this spell for its freerunning cost if you dealt combat damage to a player this turn with an Assassin or commander.)\nLook at the top two cards of target opponent's library and exile those cards face down. You may play those cards for as long as they remain exiled, and mana of any type can be spent to cast them. Create a Treasure token.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "TopOfLibrary",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "player": "TargetOpponent"
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Exile"
+                    },
+                    "faceDown": "HIDDEN",
+                    "lookableInExile": true
+                },
+                {
+                    "type": "GrantMayPlayFromExile",
+                    "from": "gathered0",
+                    "expiry": "Permanent",
+                    "withAnyManaType": true
+                },
+                {
+                    "type": "CreatePredefinedToken",
+                    "tokenType": "Treasure"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetOpponent",
+                "id": "t0"
+            }
+        ],
+        "selfAlternativeCost": {
+            "manaCost": "{1}{B}",
+            "condition": {
+                "type": "Any",
+                "conditions": [
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "DamageSourcesThisTurn",
+                            "player": "Each",
+                            "sourceFilter": "Assassin ctrl:you",
+                            "combatOnly": true
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "DamageSourcesThisTurn",
+                            "player": "Each",
+                            "sourceFilter": {
+                                "statePredicates": [
+                                    "IsCommander"
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            },
+                            "combatOnly": true
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "28",
+        "rarity": "UNCOMMON",
+        "artist": "Fajareka Setiawan",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/5/45abc0a4-ae33-470f-9a39-2dd776dd6adb.jpg?1783910980",
+        "rulings": [
+            {
+                "date": "2024-07-05",
+                "text": "Once an Assassin creature or commander you control deals combat damage to a player in a turn, you can cast spells for their freerunning costs for the rest of that turn. It doesn’t matter what happens to that Assassin or commander after that."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "If you leave the game, the cards remain exiled face down indefinitely. No player may look at them."
+            },
+            {
+                "date": "2024-07-05",
+                "text": "You pay all costs and follow all normal timing rules for cards played this way. For example, if one of the exiled cards is a land card, you may play it only during your main phase while the stack is empty."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Poison-Blade Mentor
 {
     "name": "Poison-Blade Mentor",
@@ -1447,6 +2428,92 @@
     "colorIdentityOverride": [
         "RED",
         "WHITE"
+    ]
+}
+
+// Restart Sequence
+{
+    "name": "Restart Sequence",
+    "manaCost": "{3}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Freerunning {1}{B} (You may cast this spell for its freerunning cost if you dealt combat damage to a player this turn with an Assassin or commander.)\nReturn target creature card from your graveyard to the battlefield.",
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Battlefield",
+            "fromZone": "Graveyard"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature own:you",
+                    "zone": "Graveyard"
+                },
+                "id": "t0"
+            }
+        ],
+        "selfAlternativeCost": {
+            "manaCost": "{1}{B}",
+            "condition": {
+                "type": "Any",
+                "conditions": [
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "DamageSourcesThisTurn",
+                            "player": "Each",
+                            "sourceFilter": "Assassin ctrl:you",
+                            "combatOnly": true
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    {
+                        "type": "Compare",
+                        "left": {
+                            "type": "DamageSourcesThisTurn",
+                            "player": "Each",
+                            "sourceFilter": {
+                                "statePredicates": [
+                                    "IsCommander"
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            },
+                            "combatOnly": true
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "30",
+        "rarity": "UNCOMMON",
+        "artist": "Lie Setiawan",
+        "flavorText": "In the Animus, death is only a temporary setback.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/a/9a2b1b20-e5fd-4ccb-8529-12dbde0e0811.jpg?1783910980",
+        "rulings": [
+            {
+                "date": "2024-07-05",
+                "text": "Once an Assassin creature or commander you control deals combat damage to a player in a turn, you can cast spells for their freerunning costs for the rest of that turn. It doesn’t matter what happens to that Assassin or commander after that."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 

@@ -28,6 +28,48 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
  * moves on offer, so a shape that a zone's offers forget fails here.
  */
 class CastFromAnywhereTest : RulesTest({
+    section("Freerunning") {
+        val runner = creature(2, 2, cost = "{5}") { freerunning("{1}") }
+        val alternative = via(AlternativeCostType.SELF_ALTERNATIVE)
+        rule("118.9", "combat damage by an Assassin counts after it leaves") {
+            val card = you.holds(runner)
+            val assassin = you.controls(creature(2, 2, type = "Creature — Assassin"))
+            illegal { you.casts(card, paying = "{1}", with = alternative) }
+            attack(assassin)
+            combatDamage()
+            you.does(assassin) { Effects.Destroy(it) }
+            you.resolves(card, paying = "{1}", with = alternative)
+        }
+        rule("118.9", "the Assassin's controller can pay a nonmana cost, the damaged player cannot") {
+            val trick = instant("{4}", text = {
+                freerunning(Costs.additional.ReturnToHand(Filter.Creature.withColor(Color.BLUE)))
+            }) { effect = Effects.GainLife(1) }
+            val assassin = creature(2, 2, type = "Creature — Assassin", cost = "{U}")
+            val mine = you.controls(assassin)
+            val theirs = opponent.controls(assassin)
+            attack(mine)
+            combatDamage()
+            fun returnCost(obj: Obj) = via(AlternativeCostType.SELF_ALTERNATIVE, costs(returning = listOf(obj)))
+            illegal { opponent.casts(trick, paying = "", with = returnCost(theirs)) }
+            you.resolves(trick, paying = "", with = returnCost(mine))
+            mine.zone shouldBe Zone.HAND
+            you.life shouldBe 21
+        }
+        val leader = creature(2, 2, type = "Legendary Creature — Soldier", cost = "{1}") { keywords(Keyword.HASTE) }
+        rule("903.3", "a commander qualifies without being an Assassin", format = Format.Commander(), commander = leader) {
+            val commander = obj(state.getZone(you.id, Zone.COMMAND).single())
+            you.resolves(commander)
+            attack(commander)
+            combatDamage()
+            you.resolves(runner, paying = "{1}", with = alternative)
+        }
+        rule("118.9", "combat damage from an ordinary creature is insufficient") {
+            attack(you.controls(creature(2, 2)))
+            combatDamage()
+            illegal { you.casts(runner, paying = "{1}", with = alternative) }
+        }
+    }
+
 
     /** A [card] that gains life when it resolves, and how to cast it for [paying] with a creature in play to aim at. */
     class Shape(val name: String, val card: CardDefinition, val paying: String, val targets: Boolean = false, val face: String? = null, val with: CastSpell.() -> CastSpell = { this })
