@@ -184,6 +184,37 @@
     ]
 }
 
+// River's Favor
+{
+    "name": "River's Favor",
+    "manaCost": "{U}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature gets +1/+1.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 1,
+                "toughnessBonus": 1
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "19",
+        "artist": "Lie Setiawan",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/5/05c98408-7fe5-4aaf-ba47-38536b2982bf.jpg?1783934408"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Shrine Keeper
 {
     "name": "Shrine Keeper",
