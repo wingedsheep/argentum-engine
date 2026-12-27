@@ -748,6 +748,60 @@
     ]
 }
 
+// Kami of Tattered Shoji
+{
+    "name": "Kami of Tattered Shoji",
+    "manaCost": "{4}{W}",
+    "typeLine": "Creature — Spirit",
+    "oracleText": "Whenever you cast a Spirit or Arcane spell, this creature gains flying until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 5
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kami of Tattered Shoji:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    {
+                                        "type": "HasSubtype",
+                                        "subtype": "Spirit"
+                                    },
+                                    {
+                                        "type": "HasSubtype",
+                                        "subtype": "Arcane"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "FLYING",
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "11",
+        "artist": "Shishizaru",
+        "flavorText": "It remembered all the shadows lantern-cast upon its paper wings, and sometimes those silhouettes played across its shape again, acting out silent tragedies.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/c/dc6deb57-4ee3-4716-8644-28283704f994.jpg?1783944214"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Mistblade Shinobi
 {
     "name": "Mistblade Shinobi",
