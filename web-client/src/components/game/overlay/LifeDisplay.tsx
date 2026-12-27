@@ -5,6 +5,7 @@ import { useGameStore } from '@/store/gameStore.ts'
 import type { EntityId, ClientPlayerEffect, ClientCommanderDamage } from '@/types'
 import { useResponsiveContext, getEffectIcon } from '../board/shared'
 import { styles } from '../board/styles'
+import { compactLifeLayout } from '../board/controlLayout'
 import { HoverCardPreview } from '../../ui/HoverCardPreview'
 import { AbilityText, ManaSymbol } from '../../ui/ManaSymbols'
 import { TheRingBadge } from './TheRingBadge'
@@ -254,7 +255,7 @@ export function LifeDisplay({
   // step strip leaves them no room) — show a small name *under* the orb
   // instead, and drop the role tag (left/right position already says who's
   // who).
-  const compactName = responsive.isMobile
+  const compactName = compactLifeLayout(responsive.viewportWidth)
   // A seat with an account portrait shows it as a hero medallion: a little larger than the plain orb,
   // the face left uncovered, and the life total on a plate across its lower rim. A team orb speaks
   // for two seats (2HG shared life), so it shows none.
@@ -417,7 +418,7 @@ export function LifeDisplay({
         </div>
         {isPlayer && !compactName && nameLabel}
         {/* Emotes are sent from beside your own orb; spectators have nothing to say. */}
-        {isPlayer && !spectatorMode && <EmotePicker />}
+        {isPlayer && !spectatorMode && !compactName && <EmotePicker />}
       </div>
 
       {compactName && (
@@ -425,7 +426,7 @@ export function LifeDisplay({
           title={playerName}
           style={{
             marginTop: 2,
-            maxWidth: 64,
+            maxWidth: responsive.viewportWidth < 360 ? 48 : 64,
             fontSize: 9,
             fontWeight: 700,
             letterSpacing: 0,

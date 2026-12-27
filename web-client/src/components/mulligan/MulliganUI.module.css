@@ -452,3 +452,40 @@
 .subtitle:empty {
   display: none;
 }
+
+/* Keep the decisions in view even with several pregame reveals or extra hands. */
+.handContent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: inherit;
+  min-height: 0;
+  max-width: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.handContent > *, .buttonContainer {
+  flex-shrink: 0;
+}
+
+.overlay {
+  padding-bottom: max(var(--space-2), env(safe-area-inset-bottom));
+}
+
+@media (max-height: 559px) {
+  .overlay {
+    padding-top: 8px;
+    gap: 6px;
+  }
+
+  .title { font-size: 21px; }
+  .playDrawBadge { padding: 4px 10px; }
+  .cardContainer { padding-block: 6px; }
+  .tournamentBanner { max-width: calc(100vw - 200px); }
+}
+
+@media (max-width: 639px), (max-height: 559px) {
+  .buttonContainer { gap: 8px; }
+  .buttonContainer button { min-width: 0; padding: 8px 14px; font-size: 14px; }
+}

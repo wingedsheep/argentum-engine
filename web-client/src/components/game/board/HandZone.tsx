@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { fanSpacing } from './controlLayout'
 import { useZoneCards, useZone } from '@/store/selectors.ts'
 import type { ZoneId, ClientCard } from '@/types'
 import { calculateFittingCardWidth } from '@/hooks/useResponsive.ts'
@@ -37,8 +38,7 @@ export function CardRow({
   inverted?: boolean
   ghostCards?: readonly ClientCard[]
   /**
-   * Fit the fan into this width instead of the viewport, and don't shift it toward the game
-   * log — a hand rendered *inside* a multiplayer strip cell is centered on its own cell, not
+   * Fit the fan into this width instead of the viewport. A hand rendered *inside* a multiplayer strip cell is centered on its own cell, not
    * on the screen. Undefined for the full-width hands (yours at the bottom, the viewed
    * opponent's at the top), which keep the viewport-relative sizing.
    */
@@ -71,24 +71,9 @@ export function CardRow({
     return <div style={{ ...styles.emptyZone, fontSize: responsive.fontSize.small }}>No cards</div>
   }
 
-  // Calculate available width for the hand (viewport - padding - reserved sides).
-  // Desktop reserves the zone-pile column on both sides. On phones the piles
-  // sit above the hand row and the game log is hidden (see GameBoard), so the
-  // left side is nearly free — but the player's own hand must still clear the
-  // pass/auto button cluster in the bottom-right corner. Reserving
-  // asymmetrically shifts the fan left into the space the log used to take.
-  const isOwnHand = interactive && !faceDown
-  const leftReserve = responsive.isMobile ? 8 : responsive.pileWidth + 20 // pile + margin
-  const rightReserve = responsive.isMobile
-    ? (isOwnHand ? 110 : 8)
-    : responsive.pileWidth + 20
-  const availableWidth =
-    fitWidth ??
-    (responsive.viewportWidth - (responsive.containerPadding * 2) - leftReserve - rightReserve)
-  // Centering the fan with this much right margin places it exactly between
-  // the reserves (left edge ≥ leftReserve, right edge clear of the buttons).
-  // A cell-scoped fan is already centered on its cell, so it never shifts.
-  const fanShift = fitWidth != null ? 0 : rightReserve - leftReserve
+  // On phones the controls have their own row, leaving the whole row for the hand.
+  const sideReserve = responsive.isMobile ? 8 : responsive.pileWidth + 20
+  const availableWidth = fitWidth ?? responsive.viewportWidth - 2 * (responsive.containerPadding + sideReserve)
 
   // Calculate card width that fits all cards (revealed + unrevealed + ghost)
   const totalCardCount = (faceDown ? zoneSize : cards.length) + ghostCards.length
@@ -130,7 +115,7 @@ export function CardRow({
         small={small}
         inverted={inverted}
         ghostCards={ghostCards}
-        shiftLeft={fanShift}
+        availableWidth={availableWidth}
       />
     )
   }
@@ -197,7 +182,7 @@ export function HandFan({
   small,
   inverted = false,
   ghostCards = [],
-  shiftLeft = 0,
+  availableWidth,
 }: {
   cards: readonly ClientCard[]
   placeholderCount?: number
@@ -210,8 +195,7 @@ export function HandFan({
   small: boolean
   inverted?: boolean
   ghostCards?: readonly ClientCard[]
-  /** Extra right margin: with flex centering, shifts the fan left by half this. */
-  shiftLeft?: number
+  availableWidth: number
 }) {
   const [, setHoveredIndex] = useState<number | null>(null)
 
@@ -227,8 +211,7 @@ export function HandFan({
   const maxVerticalOffset = Math.min(15, 45 / Math.max(cardCount, 1)) // Max rise at center (pixels)
 
   // Calculate overlap - more overlap with more cards, but keep it readable
-  const overlapFactor = Math.max(0.5, 0.85 - (cardCount * 0.025))
-  const cardSpacing = fittingWidth * overlapFactor
+  const cardSpacing = fanSpacing(cardCount, fittingWidth, availableWidth)
 
   // Total width of the hand fan
   const totalWidth = cardSpacing * (cardCount - 1) + fittingWidth
@@ -270,7 +253,6 @@ export function HandFan({
         height: cardHeight + maxVerticalOffset + 40, // Extra space for hover lift
         marginBottom: inverted ? 0 : edgeMargin,
         marginTop: inverted ? edgeMargin : 0,
-        marginRight: shiftLeft > 0 ? shiftLeft : undefined,
       }}
     >
       {items.map((item, index) => {
