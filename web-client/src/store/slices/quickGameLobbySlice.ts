@@ -83,6 +83,7 @@ export interface QuickGameLobbySliceActions {
   setQuickGameLobbyPublic: (isPublic: boolean) => void
   setQuickGameLobbyRanked: (ranked: boolean) => void
   /** Host-only: toggle playing for ante (CR 407). The server ignores it while the lobby is ranked. */
+  setQuickGameCommanderVariant: (variant: import('@/types/messages').CommanderVariant) => void
   setQuickGameLobbyAnte: (playingForAnte: boolean) => void
   setQuickGameLobbyFormat: (format: DeckFormat | null, momirBasic?: boolean) => void
   /** Host-only: choose what the AI opponent plays. No-op in a human lobby (server rejects). */
@@ -148,6 +149,10 @@ export const createQuickGameLobbySlice: SliceCreator<QuickGameLobbySlice> = (set
 
   setQuickGameLobbyRanked: (ranked) => {
     getWebSocket()?.send(createSetQuickGameLobbyRankedMessage(ranked))
+  },
+
+  setQuickGameCommanderVariant: (variant) => {
+    getWebSocket()?.send({ type: 'setQuickGameCommanderVariant', variant })
   },
 
   setQuickGameLobbyAnte: (playingForAnte) => {

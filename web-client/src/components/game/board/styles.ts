@@ -2493,6 +2493,8 @@ const passiveCounterPalette: Record<string, CounterBadgePalette> = {
   FUSE: { bg: 'rgba(58, 30, 12, 0.95)', border: 'rgba(240, 140, 50, 0.7)', color: '#f5b878', glow: 'rgba(240, 140, 50, 0.55)' },
   MINE: { bg: 'rgba(58, 30, 12, 0.95)', border: 'rgba(240, 140, 50, 0.7)', color: '#f5b878', glow: 'rgba(240, 140, 50, 0.55)' },
   FORESHADOW: { bg: 'rgba(14, 26, 52, 0.95)', border: 'rgba(90, 140, 220, 0.7)', color: '#a8c4f0', glow: 'rgba(90, 140, 220, 0.55)' },
+  EXPOSURE: { bg: 'rgba(14, 26, 52, 0.95)', border: 'rgba(90, 140, 220, 0.7)', color: '#a8c4f0', glow: 'rgba(90, 140, 220, 0.55)' },
+  ERUPTION: { bg: 'rgba(58, 30, 12, 0.95)', border: 'rgba(240, 140, 50, 0.7)', color: '#f5b878', glow: 'rgba(240, 140, 50, 0.55)' },
   LUCK: { bg: 'rgba(16, 44, 26, 0.95)', border: 'rgba(90, 210, 120, 0.7)', color: '#a4ecb6', glow: 'rgba(90, 210, 120, 0.55)' },
   INGENUITY: { bg: 'rgba(52, 20, 42, 0.95)', border: 'rgba(230, 120, 190, 0.7)', color: '#f0a8d4', glow: 'rgba(230, 120, 190, 0.55)' },
   FILM: { bg: 'rgba(28, 28, 32, 0.95)', border: 'rgba(180, 185, 195, 0.7)', color: '#d0d4dc', glow: 'rgba(180, 185, 195, 0.5)' },
