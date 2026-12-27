@@ -1643,7 +1643,7 @@ Families:
 - `ProtectionScope.Everything` — Protection from everything (CR 702.16j) — its own ability, not protection from each color, so losing protection from a color leaves it.
 - `ProtectionScope.ManaValue(comparison: ComparisonOperator, value: Int)` — From each mana value that compares to value by comparison — "protection from mana value 3 or greater" (Mistmeadow Skulk) is `ManaValue(GTE, 3)`; "protection from each mana value other than the chos…
 - `ProtectionScope.ManaValueParity(parity: Parity)` — From each mana value of a parity — "protection from each mana value of the chosen quality" (Lavabrink Venturer, with one conditional grant per choice).
-- `ProtectionScope.Monocolored` — From monocolored — matches a source with exactly one color (CR 105.2a), the twin of Multicolored.
+- `ProtectionScope.Monocolored` — From monocolored — matches a source with exactly one color (CR 105.2a), the twin of Multicolored, so neither a colorless nor a multicolored source has the quality.
 - `ProtectionScope.Multicolored` — From multicolored — matches a source with two or more colors (CR 105.2b: a multicolored object has two or more colors).
 - `ProtectionScope.NonColor(color: Color)` — The complement of a single color — "from nongreen".
 - `ProtectionScope.PermanentsCastThisTurn` — From permanents that were cast this turn — a battlefield source that entered this turn by resolving as a cast spell (not a copy, a token, or a permanent put onto the battlefield), and hasn't left s…

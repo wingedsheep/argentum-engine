@@ -143,8 +143,8 @@ object PlayerProtectionRules {
             is ProtectionScope.Color -> scope.color.name in colors()
             is ProtectionScope.Colors -> scope.colors.any { it.name in colors() }
             is ProtectionScope.NonColor -> scope.color.name !in colors()
-            ProtectionScope.Multicolored -> colors().size >= 2
-            ProtectionScope.Monocolored -> colors().size == 1
+            ProtectionScope.Multicolored -> ColorProtection.countQuality(colors()) == ColorProtection.MULTICOLORED
+            ProtectionScope.Monocolored -> ColorProtection.countQuality(colors()) == ColorProtection.MONOCOLORED
             is ProtectionScope.Subtype -> ((if (sourceSnapshot != null) sourceSnapshot.subtypes.any { it.equals(scope.subtype, ignoreCase = true) } else if (onBattlefield)
                 projected.getSubtypes(sourceId).any { it.equals(scope.subtype, ignoreCase = true) }
                 else card?.typeLine?.subtypes?.any { it.value.equals(scope.subtype, ignoreCase = true) } == true) != scope.negated) &&
@@ -167,7 +167,7 @@ object PlayerProtectionRules {
             is ProtectionScope.ManaValue ->
                 (if (sourceSnapshot != null) sourceSnapshot.manaValue else SourceKindProtection.manaValue(state, sourceId))?.let(scope::matches) == true
             // An ability kind is a property of the targeting spell-or-ability, not of the source
-            // object this reading is given; no player-protection grant names one.
+            // object this reading is given; the player-protection grants reject both.
             ProtectionScope.ActivatedAbilities, ProtectionScope.TriggeredAbilities -> false
             // Bound to a granting permanent's choice — resolved by the caller; unbound it protects
             // from nothing (a one-shot grant has no permanent to read the choice from).

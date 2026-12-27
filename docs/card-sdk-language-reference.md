@@ -13116,10 +13116,10 @@ staticAbility {
   (CR 702.16): the protection twin of `GrantHexproofFromToGroup`. Adds the same projected `PROTECTION_FROM_*`
   keyword a printed `KeywordAbility.Protection(scope)` uses (`ProtectionKeywords.keywordsFor`), so every
   protection leg — targeting, damage, enchanting/equipping, blocking — honours it with no extra wiring.
-  Accepts `Colors`, `Multicolored`, `Subtype`, `Supertype`, `EachOpponent`, `ChosenCardType`, and the source kinds
+  Accepts `Colors`, `Monocolored`, `Multicolored`, `Subtype`, `Supertype`, `EachOpponent`, `ChosenCardType`, and the source kinds
   (`Spells`, `PermanentsCastThisTurn`, `RingBearers`, `ActivatedAbilities`, `TriggeredAbilities`) and
   `ManaValueParity`, `ManaValue`, and `Everything` (its own keyword `PROTECTION_FROM_EVERYTHING`, CR 702.16j,
-  not one per color); `NonColor`, `Monocolored` (no keyword) and `Color` / `CardType` (one spelling per
+  not one per color); `NonColor`, `ChosenCardName` (no keyword) and `Color` / `CardType` (one spelling per
   concept) are rejected at construction. Lord of
   the Nazgûl: `GrantProtectionFromToGroup(ProtectionScope.RingBearers,
   GroupFilter(GameObjectFilter.Permanent.withSubtype("Wraith").youControl()))`. A single color or card type
@@ -15258,7 +15258,8 @@ staticAbility {
   **per scope**, so one permanent can carry several of these abilities and wrap only some in a
   `ConditionalStaticAbility`. `PlayerProtectionRules.isProtectedFromSource` unions
   these battlefield-sourced scopes with any one-shot `PlayerProtectionComponent` on the player, so the
-  protection appears/disappears with the permanent (no cleanup). General over any `ProtectionScope`
+  protection appears/disappears with the permanent (no cleanup). General over any `ProtectionScope` but
+  the ability kinds `ActivatedAbilities` / `TriggeredAbilities`, which are no quality of a source
   (single color, `Everything`, `EachOpponent`, the entry choices `ChosenCardType` — Serra's Emissary — and
   `ChosenCardName` — Runed Halo, …), mirroring the controller-grant statics
   `GrantHexproofToController` / `GrantShroudToController`.
@@ -17459,9 +17460,11 @@ MacCready, Lamplight Mayor (granted).
   the shared colour-axis helper `ColorProtection`, so targeting (validator *and* legal-action target
   enumeration), damage prevention, blocking and enchanting/equipping all honour it. Also valid in
   `GrantPlayerProtection` / `GrantProtectionToController` scopes.
-- `ProtectionScope.Monocolored` — the exactly-one-color twin (CR 105.2a). Engine-wired for granted hexproof
-  (`GrantHexproofFromToGroup` — Dragonfire Blade) and player protection; creature *protection* from
-  monocolored is not projected.
+- `Protection(ProtectionScope.Monocolored)` — "protection from monocolored" (Guardian of the Guildpact): the
+  exactly-one-color twin (CR 105.2a), so colorless and multicolored sources aren't stopped. Projected as
+  `PROTECTION_FROM_MONOCOLORED` and enforced everywhere `Multicolored` is, printed or granted
+  (`GrantProtectionFromToGroup`, `GrantPlayerProtection`, `GrantProtectionToController`). The colors counted
+  are the source's current ones, and `ColorProtection.countQuality` is the one place that counts them.
 - `ProtectionScope.ChosenCardType(slot = ChoiceSlot.CARD_TYPE)` — "protection from the chosen card type":
   late-bound to the card type the **granting permanent** chose as it entered, read from its
   `CastChoicesComponent` under `slot` wherever the protection applies, so it then behaves exactly like
@@ -17558,9 +17561,9 @@ MacCready, Lamplight Mayor (granted).
   validation (`TargetValidator`), and the resolution-time fizzle check (`StackResolver`). Like every
   hexproof it only stops **opponents** — the permanent's controller can still target it — and it honours
   hexproof-suppressing effects. The printed keyword rides on the card entity as `HexproofFromComponent`
-  (attached by `CardEntityFactory.applyDefinitionDecorations`); the remaining `ProtectionScope`s in the
-  *hexproof* namespace format the oracle text but have no targeting wiring yet and are deliberately not
-  projected.
+  (attached by `CardEntityFactory.applyDefinitionDecorations`). `Hexproof` accepts exactly the scopes
+  `GrantHexproofFromToGroup` does and rejects the rest (`Subtype`, `Supertype`, `Everything`, `EachOpponent`,
+  the chosen scopes, `ManaValue`) at construction.
 - `KeywordAbility.BandsWithOther(supertype | subtype | name)` — "bands with other [quality]" (CR 702.22b),
   the special form of banding. Exactly one quality: `KeywordAbility.bandsWithOther(Supertype.LEGENDARY)`
   ("bands with other legendary creatures" — the Legends land cycle), `KeywordAbility.bandsWithOther(Subtype("Dinosaur"))`

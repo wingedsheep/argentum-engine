@@ -198,8 +198,7 @@ object CardEntityFactory {
         // mono-/multicolored (`HEXPROOF_FROM_MONOCOLORED` / `_MULTICOLORED`), card types
         // (`HEXPROOF_FROM_CARDTYPE_<TYPE>`) and source kinds (`HEXPROOF_FROM_SOURCEKIND_<KIND>`, see
         // [SourceKindProtection]).
-        // Other [ProtectionScope]s format oracle text but have no targeting wiring yet, so they are
-        // dropped rather than projected as a keyword nothing consults.
+        // The keyword rejects every other [ProtectionScope] at construction.
         val hexproofScopes = cardDef.keywordAbilities
             .filterIsInstance<KeywordAbility.Hexproof>()
             .map { it.scope }
@@ -306,17 +305,18 @@ object CardEntityFactory {
         // "Protection from spells and from permanents that were cast this turn" (Emrakul, the World
         // Anew) — source-kind qualities, enforced through [SourceKindProtection].
         val protectionSourceKinds = protections.mapNotNull { SourceKind.of(it.scope) }.toSet()
+        val protectionMonocolored = protections.any { it.scope == ProtectionScope.Monocolored }
         val protectionMulticolored = protections.any { it.scope == ProtectionScope.Multicolored }
         // "Protection from mana value 3 or greater" (Mistmeadow Skulk).
         val protectionManaValues = protections.mapNotNull { it.scope as? ProtectionScope.ManaValue }.toSet()
         val protectionEverything = protections.any { it.scope == ProtectionScope.Everything }
         if (protectionColors.isEmpty() && protectionSubtypes.isEmpty() &&
             protectionSupertypes.isEmpty() && protectionCardTypes.isEmpty() && protectionSourceKinds.isEmpty() &&
-            !protectionMulticolored && protectionManaValues.isEmpty() && !protectionEverything
+            !protectionMonocolored && !protectionMulticolored && protectionManaValues.isEmpty() && !protectionEverything
         ) return null
         return ProtectionComponent(
             protectionColors, protectionSubtypes, protectionSupertypes, protectionCardTypes, protectionSourceKinds,
-            protectionMulticolored, protectionManaValues, protectionEverything
+            protectionMulticolored, protectionManaValues, protectionEverything, protectionMonocolored
         )
     }
 }

@@ -216,10 +216,8 @@ object EnchantRestriction {
         ) return true
         if (ControllerProtection.matchedQuality(state, projected, hostId, attachmentControllerNow) != null) return true
         val colors: Set<String> = projected.colorsOf(attachmentId)
-        // A colorless attachment meets protection from colorless (CR 105.2c, 702.16c/d).
-        if (colors.isEmpty()) return projected.hasKeyword(hostId, ColorProtection.PROTECTION_FROM_COLORLESS)
-        // A multicolored attachment meets protection from multicolored (CR 105.2b).
-        if (colors.size >= 2 && projected.hasKeyword(hostId, ColorProtection.PROTECTION_FROM_MULTICOLORED)) return true
+        // Protection from colorless, monocolored or multicolored, whichever the attachment is (CR 105.2a-c).
+        if (projected.hasKeyword(hostId, ColorProtection.countKeyword(colors))) return true
         return Color.entries.any { color ->
             color.name in colors && removes("PROTECTION_FROM_${color.name}")
         }

@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.scripting.GrantHexproofFromToGroup
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.ProtectionScope
 import com.wingedsheep.sdk.scripting.effects.WardCost
@@ -310,9 +311,13 @@ object Keywords {
         match { (it as? KeywordAbility.Protection)?.let { p -> bind("scope" to p.scope) } }
     }
 
+    /** Hexproof from [scope], or null — a decline — for a quality the SDK has no hexproof from. */
+    private fun hexproofFrom(scope: ProtectionScope): KeywordAbility? =
+        scope.takeIf(GrantHexproofFromToGroup::isSupported)?.let { KeywordAbility.Hexproof(it) }
+
     private val hexproofFrom: Phrase<KeywordAbility> = phrase("hexproof from {scope}", name = "hexproof from") {
         slot("scope", Primitives.protectionScope)
-        build { KeywordAbility.Hexproof(it.value("scope")) }
+        build { hexproofFrom(it.value<ProtectionScope>("scope")) }
         match { (it as? KeywordAbility.Hexproof)?.let { h -> bind("scope" to h.scope) } }
     }
 
@@ -333,12 +338,12 @@ object Keywords {
      */
     private fun qualityRun(
         surface: String,
-        toModel: (ProtectionScope) -> KeywordAbility,
+        toModel: (ProtectionScope) -> KeywordAbility?,
         scopeOf: (KeywordAbility) -> ProtectionScope?,
     ): Phrase<List<KeywordAbility>> =
         phrase("$surface from {scopes}", name = "$surface from two or more qualities") {
             slot("scopes", Primitives.scopeRun)
-            build { it.value<List<ProtectionScope>>("scopes").map(toModel) }
+            build { b -> b.value<List<ProtectionScope>>("scopes").map { toModel(it) ?: return@build null } }
             match { abilities ->
                 if (abilities.size < 2) return@match null
                 val scopes = abilities.map { scopeOf(it) ?: return@match null }
@@ -349,7 +354,7 @@ object Keywords {
     /** The rules that denote more than one keyword ability. See [qualityRun]. */
     val runs: List<Phrase<List<KeywordAbility>>> = listOf(
         qualityRun("protection", { KeywordAbility.Protection(it) }) { (it as? KeywordAbility.Protection)?.scope },
-        qualityRun("hexproof", { KeywordAbility.Hexproof(it) }) { (it as? KeywordAbility.Hexproof)?.scope },
+        qualityRun("hexproof", ::hexproofFrom) { (it as? KeywordAbility.Hexproof)?.scope },
     )
 
     private val wardMana: Phrase<KeywordAbility> = phrase("ward {cost}", name = "ward <cost>") {
