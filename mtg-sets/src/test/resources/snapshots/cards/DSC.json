@@ -3029,6 +3029,107 @@
     "hasNoManaCost": true
 }
 
+// I Call for Slaughter
+{
+    "name": "I Call for Slaughter",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, create three 1/1 red Devil creature tokens with \"When this token dies, it deals 1 damage to any target.\" They gain haste until end of turn. If a source you control would deal damage this turn, it deals that much damage plus 1 instead.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "I Call for Slaughter:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "CreateToken",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 3
+                            },
+                            "power": 1,
+                            "toughness": 1,
+                            "colors": [
+                                "RED"
+                            ],
+                            "creatureTypes": [
+                                "Devil"
+                            ],
+                            "triggeredAbilities": [
+                                {
+                                    "id": "I Call for Slaughter:1",
+                                    "trigger": {
+                                        "type": "ZoneChangeEvent",
+                                        "from": "Battlefield",
+                                        "to": "Graveyard"
+                                    },
+                                    "effect": {
+                                        "type": "DealDamage",
+                                        "amount": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        },
+                                        "target": {
+                                            "type": "BoundVariable",
+                                            "name": "t0"
+                                        }
+                                    },
+                                    "targetRequirement": {
+                                        "type": "AnyTarget",
+                                        "id": "t0"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Collection",
+                                "collection": "createdTokens"
+                            },
+                            "body": {
+                                "type": "GrantKeyword",
+                                "keyword": "HASTE",
+                                "target": "IterationEntity"
+                            }
+                        },
+                        {
+                            "type": "AmplifyDamageThisTurn",
+                            "bonus": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "appliesTo": {
+                                "source": {
+                                    "controllerPredicate": "ControlledByYou"
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "337",
+        "artist": "Pavel Kolomeyets",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/6/16964704-2beb-4c65-a59e-17f31d273a5b.jpg?1783909549",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "If damage dealt by a source you control is being divided or assigned among multiple permanents and/or players, that damage is divided or assigned before adding 1. For example, if you attack with a 5/5 creature with trample and it's blocked by a 2/2 creature, you can assign 2 damage to the blocker and 3 damage to the defending player. Those amounts are then modified to 3 and 4, respectively."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Into the Pit
 {
     "name": "Into the Pit",
