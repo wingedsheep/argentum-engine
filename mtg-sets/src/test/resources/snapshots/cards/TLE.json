@@ -5980,6 +5980,106 @@
     ]
 }
 
+// Loyal Fire Sage
+{
+    "name": "Loyal Fire Sage",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Human Cleric Ally",
+    "oracleText": "Firebending 1 (Whenever this creature attacks, add {R}. This mana lasts until end of combat.)\n{5}: Create a 1/1 white Ally creature token.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "FIREBENDING"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "FIREBENDING",
+            "n": 1
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Loyal Fire Sage:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddMana",
+                            "color": "RED",
+                            "expiry": "END_OF_COMBAT"
+                        },
+                        {
+                            "type": "EmitBendEvent",
+                            "bendType": "FIRE"
+                        }
+                    ]
+                },
+                "descriptionOverride": "Whenever this creature attacks, add {R}. Until end of combat, you don't lose this mana as steps and phases end."
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Loyal Fire Sage:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{5}"
+                    }
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "WHITE"
+                    ],
+                    "creatureTypes": [
+                        "Ally"
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "242",
+        "rarity": "UNCOMMON",
+        "artist": "Norikatsu Miyoshi",
+        "flavorText": "\"You wish to speak to Avatar Roku. I can take you to him.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/1/1126b572-1cac-44aa-8fec-e2c72a9fea47.jpg?1783904776",
+        "rulings": [
+            {
+                "date": "2025-10-02",
+                "text": "Firebending abilities aren't mana abilities. They use the stack and can be responded to."
+            },
+            {
+                "date": "2025-10-02",
+                "text": "Any other mana you add during combat will still be lost as normal when moving between steps of combat."
+            },
+            {
+                "date": "2025-10-02",
+                "text": "\"Firebending N\" is a keyword that represents the ability \"Whenever this creature attacks, add N {R}. Until end of combat, you don't lose this mana as steps end.\""
+            },
+            {
+                "date": "2025-10-02",
+                "text": "Multiple instances of firebending on the same creature trigger separately, each granting you the appropriate amount of mana."
+            },
+            {
+                "date": "2025-10-02",
+                "text": "Mana from firebending abilities isn't lost until you leave combat and go to your second main phase. It can be used at any time during combat, even after combat damage has been dealt."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Mai and Zuko
 {
     "name": "Mai and Zuko",
