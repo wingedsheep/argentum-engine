@@ -262,7 +262,6 @@ class EffectAndTriggerContinuationResumer(
             sagaChapterInfo = continuation.sagaChapterInfo,
             granterId = continuation.granterId,
             sourceFaceChanges = continuation.sourceFaceChanges,
-            descriptionOverride = continuation.descriptionOverride,
         )
 
         return state.suspendForDecision(question, distributionContinuation, emptyList())
@@ -304,8 +303,7 @@ class EffectAndTriggerContinuationResumer(
             carriedPipeline = continuation.carriedPipeline,
             sagaChapterInfo = continuation.sagaChapterInfo,
             granterId = continuation.granterId,
-            sourceFaceChanges = continuation.sourceFaceChanges,
-            descriptionOverride = continuation.descriptionOverride
+            sourceFaceChanges = continuation.sourceFaceChanges
         )
 
         val stackResult = services.stackResolver.putTriggeredAbility(

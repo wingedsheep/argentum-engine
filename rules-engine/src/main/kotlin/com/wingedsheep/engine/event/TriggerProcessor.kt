@@ -467,8 +467,7 @@ class TriggerProcessor(
                 isBackup = ability.isBackup,
                 sagaChapterInfo = trigger.sagaChapterInfo,
                 granterId = trigger.granterId,
-                sourceFaceChanges = sourceFaceChanges(state, trigger),
-                descriptionOverride = ability.descriptionOverride
+                sourceFaceChanges = sourceFaceChanges(state, trigger)
             ),
         )
 
