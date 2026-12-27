@@ -477,6 +477,23 @@ class ChangedTextTest : RulesTest({
             val offered = pending<ChooseOptionDecision>().options
             listOf("Wall", "Elf").filter { it in offered } shouldBe listOf("Wall")
         }
+        says("or that can't be, for a whole group") {
+            val sorcerer = you.controls(acting(Patterns.CreatureType.becomeChosenTypeAllCreatures(excludedTypes = listOf("Wall"))))
+            you.does(sorcerer) { Effects.ChangeCreatureTypeText(it) }
+            changeWord("Wall", "Elf")
+            you.activates(sorcerer)
+            resolve()
+            val offered = pending<ChooseOptionDecision>().options
+            listOf("Wall", "Elf").filter { it in offered } shouldBe listOf("Wall")
+        }
+        says("the creature types to choose from") {
+            val killer = you.controls(acting(Effects.SecretlyChooseCreatureType(listOf("Human", "Goblin"))))
+            you.does(killer) { Effects.ChangeCreatureTypeText(it) }
+            changeWord("Goblin", "Elf")
+            you.activates(killer)
+            resolve()
+            pending<ChooseOptionDecision>().options shouldContainExactlyInAnyOrder listOf("Human", "Elf")
+        }
     }
 
     section("But not in text that prints no word for a land type") {

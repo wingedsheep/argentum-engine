@@ -125,9 +125,9 @@ private val namedByFilter = setOf(
     "DealDamageEffect.target", "MoveChosenCountersToTargetEffect.source", "MoveUntilSourceLeavesEffect.target",
 )
 
-/** Text spelled as a string: a projected keyword, a color, a creature type or a basic land type. */
+/** Text spelled as a string: a projected keyword, a color, a creature type or a basic land type, or a choice of those. */
 private val spelled = Regex(
-    "keyword|color|subtype|creatureType|landType|excludedTypes|replacementType|retainedTypes|quality", RegexOption.IGNORE_CASE
+    "keyword|color|subtype|creatureType|landType|excludedTypes|replacementType|retainedTypes|quality|options", RegexOption.IGNORE_CASE
 )
 
 /** Symbols are never words (CR 612.2), so a cost holds none. */

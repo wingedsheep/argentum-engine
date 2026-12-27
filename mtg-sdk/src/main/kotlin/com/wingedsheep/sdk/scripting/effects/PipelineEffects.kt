@@ -1,5 +1,6 @@
 package com.wingedsheep.sdk.scripting.effects
 
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Zone
@@ -17,6 +18,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
+import com.wingedsheep.sdk.scripting.text.replaceTypeWords
 import com.wingedsheep.sdk.scripting.util.numberToWord
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
@@ -1836,12 +1838,22 @@ data class ChooseOptionEffect(
     val sourceSlot: ChoiceSlot? = null
 ) : Effect {
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
-        if (optionType != OptionType.BASIC_LAND_TYPE || excludedOptions.isEmpty()) return this
-        // The printed words name the allowed types ("a Plains or an Island"), not the exclusions.
-        val types = com.wingedsheep.sdk.core.Subtype.ALL_BASIC_LAND_TYPES
-        val allowed = types.filterNot { type -> excludedOptions.any { it.equals(type, ignoreCase = true) } }
-        val changed = allowed.map { replacer.replaceSubtype(com.wingedsheep.sdk.core.Subtype(it)).value }
-        return if (changed == allowed) this else copy(excludedOptions = types.filterNot { it in changed })
+        val newExcluded = when (optionType) {
+            // The printed words name the allowed types ("a Plains or an Island"), not the exclusions.
+            OptionType.BASIC_LAND_TYPE -> {
+                val types = com.wingedsheep.sdk.core.Subtype.ALL_BASIC_LAND_TYPES
+                val allowed = types.filterNot { type -> excludedOptions.any { it.equals(type, ignoreCase = true) } }
+                val changed = allowed.map { replacer.replaceSubtype(com.wingedsheep.sdk.core.Subtype(it)).value }
+                if (excludedOptions.isEmpty() || changed == allowed) excludedOptions else types.filterNot { it in changed }
+            }
+            // "A creature type other than Wall" names the exclusion itself.
+            OptionType.CREATURE_TYPE, OptionType.LAND_TYPE -> excludedOptions.replaceTypeWords(replacer)
+            OptionType.COLOR -> excludedOptions.map { name ->
+                Color.entries.find { it.displayName.equals(name, ignoreCase = true) }?.let(replacer::replaceColor)?.displayName ?: name
+            }
+            OptionType.CARD_TYPE, OptionType.CARD_NAME -> excludedOptions
+        }
+        return if (newExcluded == excludedOptions) this else copy(excludedOptions = newExcluded)
     }
 
     override val description: String = buildString {
@@ -1903,6 +1915,11 @@ data class NoteCreatureTypeEffect(
     /** Restrict the choice to the creature types on a particular spell or permanent. */
     val amongTypesOf: EffectTarget.SingleEntity? = null,
 ) : Effect {
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newOptions = options.replaceTypeWords(replacer)
+        return if (newOptions === options) this else copy(options = newOptions)
+    }
+
     override val description: String = when {
         options.isEmpty() && !secret -> "Note a creature type"
         options.isEmpty() -> "Secretly choose a creature type"

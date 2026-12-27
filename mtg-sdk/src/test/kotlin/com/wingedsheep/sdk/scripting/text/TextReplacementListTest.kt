@@ -23,6 +23,7 @@ import com.wingedsheep.sdk.scripting.ModifyDrawAmount
 import com.wingedsheep.sdk.scripting.ReplaceDrawWith
 import com.wingedsheep.sdk.scripting.conditions.Exists
 import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.ChooseOptionEffect
 import com.wingedsheep.sdk.scripting.effects.CollectionFilter
 import com.wingedsheep.sdk.scripting.effects.CopyExceptions
 import com.wingedsheep.sdk.scripting.effects.CreateTokenBatchEffect
@@ -35,6 +36,7 @@ import com.wingedsheep.sdk.scripting.effects.ModalEffect
 import com.wingedsheep.sdk.scripting.effects.Mode
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
+import com.wingedsheep.sdk.scripting.effects.OptionType
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.references.Player
@@ -186,6 +188,17 @@ class TextReplacementListTest : FunSpec({
         val equipment = card("Bearers") { typeLine = "Artifact — Equipment"; livingWeapon(); forMirrodin(); jobSelect() }
         equipment.triggeredAbilities.size shouldBe 3
         equipment.triggeredAbilities.applyTextReplacement(blackToRed) shouldBeSameInstanceAs equipment.triggeredAbilities
+    }
+
+    test("the colors and types a choice leaves out are words, card types aren't") {
+        val artifacts = object : TextReplacer by redToBlue {
+            override fun replaceCreatureType(subtype: String) = if (subtype == "Artifact") "Forest" else if (subtype == "Desert") "Gate" else subtype
+        }
+        fun excluded(type: OptionType, vararg options: String) =
+            (Effects.ChooseOption(type, excludedOptions = options.toList()).applyTextReplacement(artifacts) as ChooseOptionEffect).excludedOptions
+        excluded(OptionType.COLOR, "Red", "Green") shouldBe listOf("Blue", "Green")
+        excluded(OptionType.LAND_TYPE, "Desert") shouldBe listOf("Gate")
+        excluded(OptionType.CARD_TYPE, "Artifact") shouldBe listOf("Artifact")
     }
 
     test("all colors contains no individual color word to replace") {
