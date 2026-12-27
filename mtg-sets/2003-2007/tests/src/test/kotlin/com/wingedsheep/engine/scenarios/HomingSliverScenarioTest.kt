@@ -70,6 +70,7 @@ class HomingSliverScenarioTest : ScenarioTestBase() {
 
             game.execute(offered.action).error shouldBe null
             game.isInGraveyard(1, "Muscle Sliver") shouldBe true
+            game.resolveStack()
             val fetched = game.findCardsInLibrary(1, "Winged Sliver").single()
             withClue("only Sliver cards can be found") {
                 game.selectCards(game.findCardsInLibrary(1, "Hill Giant")).error shouldNotBe null
@@ -136,6 +137,7 @@ class HomingSliverScenarioTest : ScenarioTestBase() {
             offered.map { it.manaCostString to (it.action as TypecycleCard).grantedBy } shouldContainExactlyInAnyOrder
                 listOf("{1}" to null, "{3}" to homing)
             game.execute(offered.single { it.manaCostString == "{3}" }.action).error shouldBe null
+            game.resolveStack()
             withClue("the granted ability searches for a Sliver, not a Swamp") {
                 game.selectCards(game.findCardsInLibrary(1, "Swamp")).error shouldNotBe null
                 game.selectCards(game.findCardsInLibrary(1, "Winged Sliver")).error shouldBe null
@@ -157,6 +159,7 @@ class HomingSliverScenarioTest : ScenarioTestBase() {
             val researcher = game.findPermanent("Warped Researcher")!!
             val offered = game.typecycles(1, game.findCardsInHand(1, "Muscle Sliver").single()).single()
             game.execute(offered.action).error shouldBe null
+            game.resolveStack()
             game.selectCards(game.findCardsInLibrary(1, "Winged Sliver")).error shouldBe null
             game.resolveStack()
             withClue("\"Whenever a player cycles a card, this creature gains flying and shroud\"") {

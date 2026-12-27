@@ -28,6 +28,9 @@ class YidaroWanderingMonsterScenarioTest : ScenarioTestBase() {
         resolveStack()
     }
 
+    /** The shuffle comes before the draw ("Do this before you draw"), so the draw can find it again. */
+    private fun TestGame.shuffledYidaros() = findCardsInLibrary(1, yidaro) + findCardsInHand(1, yidaro)
+
     private fun base(mountains: Int) = scenario()
         .withPlayers("Player", "Opponent")
         .withLandsOnBattlefield(1, "Mountain", mountains)
@@ -47,9 +50,12 @@ class YidaroWanderingMonsterScenarioTest : ScenarioTestBase() {
             game.cycle(yidaro)
 
             game.isInGraveyard(1, yidaro) shouldBe false
-            game.findCardsInLibrary(1, yidaro) shouldHaveSize 1
             game.isOnBattlefield(yidaro) shouldBe false
-            game.isInHand(1, "Forest") shouldBe true
+            game.shuffledYidaros() shouldHaveSize 1
+            withClue("one card drawn from the five in the shuffled library") {
+                game.handSize(1) shouldBe 1
+                game.librarySize(1) shouldBe 4
+            }
         }
 
         test("the fourth cycle of any card named Yidaro puts it onto the battlefield instead") {
@@ -88,7 +94,7 @@ class YidaroWanderingMonsterScenarioTest : ScenarioTestBase() {
             game.cycle(yidaro)
 
             game.isOnBattlefield(yidaro) shouldBe false
-            game.findCardsInLibrary(1, yidaro) shouldHaveSize 1
+            game.shuffledYidaros() shouldHaveSize 1
         }
 
         test("if it left the graveyard before the trigger resolves, it stays where it is") {

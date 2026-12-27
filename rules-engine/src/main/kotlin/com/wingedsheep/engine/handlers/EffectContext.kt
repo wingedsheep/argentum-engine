@@ -543,6 +543,10 @@ data class EffectContext(
     val activatedAbilityId: com.wingedsheep.sdk.scripting.AbilityId?
         get() = activatedAbility?.id
 
+    /** The cycled card, while a cycling ability resolves ("if a cycling ability would cause you to draw"). */
+    val cycledCardId: EntityId?
+        get() = sourceId.takeIf { activatedAbility?.keyword == com.wingedsheep.sdk.core.Keyword.CYCLING }
+
     /**
      * The object an enclosing `ForEach` loop over a group or a collection is visiting —
      * [EffectTarget.IterationEntity]. Null outside such a loop.

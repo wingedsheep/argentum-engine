@@ -43,6 +43,7 @@ class RazakethsRiteScenarioTest : ScenarioTestBase() {
 
             game.cycleCard(1, "Razaketh's Rite").error shouldBe null
             game.isInGraveyard(1, "Razaketh's Rite") shouldBe true
+            game.resolveStack()
             game.isInHand(1, "Island") shouldBe true
         }
     }

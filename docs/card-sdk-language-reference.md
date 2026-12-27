@@ -18620,7 +18620,10 @@ MacCready, Lamplight Mayor (granted).
   loyalty-entry replacements still apply on top. A compleated planeswalker put onto the battlefield without being cast
   (or a copy of the spell) enters with its full loyalty.
 - `Toxic(n)` — adds poison counters on combat damage.
-- `Cycling(cost)` — pay cost, discard, draw a card. The cost may contain `{X}`
+- `Cycling(cost)` — pay cost, discard, draw a card. Cycling and typecycling are activated abilities that use the
+  stack (`CyclingActivation`): the discard is part of the cost, the draw or search happens when the ability resolves,
+  so it can be responded to, countered and copied, `Triggers.self.isCycled()` resolves before the draw, and
+  `Triggers.<player>.activatesAbility()` sees it (narrow to it with `keywords = setOf(Keyword.CYCLING)`). The cost may contain `{X}`
   (`KeywordAbility.cycling("{X}{G}{G}")`, Webstrike Elite): cycling is an activated ability (CR 702.29a), so X is
   announced as it's activated (CR 107.3a). The legal action carries `hasXCost` / `maxAffordableX` so the client's
   xSelection phase asks for X and submits it on `CycleCard.xValue`; a bare submission instead pauses on an engine

@@ -55,6 +55,7 @@ class InjectorCrocodileScenarioTest : ScenarioTestBase() {
                 val croc = game.findCardsInHand(1, "Injector Crocodile").single()
                 game.execute(TypecycleCard(playerId = game.player1Id, cardId = croc)).error shouldBe null
                 game.isInGraveyard(1, "Injector Crocodile") shouldBe true
+                game.resolveStack()
                 val decision = game.getPendingDecision()
                 decision.shouldBeInstanceOf<SelectCardsDecision>()
                 decision.options.size shouldBe 1
