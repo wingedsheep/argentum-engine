@@ -5256,6 +5256,110 @@
     ]
 }
 
+// Katara, Waterbending Master
+{
+    "name": "Katara, Waterbending Master",
+    "manaCost": "{1}{U}",
+    "typeLine": "Legendary Creature — Human Warrior Ally",
+    "oracleText": "Whenever you cast a spell during an opponent's turn, you get an experience counter.\nWhenever Katara attacks, you may draw a card for each experience counter you have. If you do, discard a card.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Katara, Waterbending Master:1",
+                "trigger": "SpellCastEvent",
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "EXPERIENCE",
+                    "count": 1,
+                    "target": "Controller"
+                },
+                "triggerRestriction": "IsOpponentsTurn"
+            },
+            {
+                "id": "Katara, Waterbending Master:2",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.DoAction",
+                            "action": {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "PlayerCounterCount",
+                                    "counterType": "EXPERIENCE"
+                                }
+                            }
+                        },
+                        "then": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "FromZone",
+                                        "zone": "Hand"
+                                    },
+                                    "storeAs": "hand"
+                                },
+                                {
+                                    "type": "SelectFromCollection",
+                                    "from": "hand",
+                                    "selection": {
+                                        "type": "ChooseExactly",
+                                        "count": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        }
+                                    },
+                                    "storeSelected": "discarded",
+                                    "prompt": "Choose 1 card to discard"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "discarded",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Graveyard"
+                                    },
+                                    "moveType": "Discard"
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "93",
+        "rarity": "MYTHIC",
+        "artist": "Yueko",
+        "flavorText": "\"The strength of your heart makes you who you are.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/c/2c348122-37e0-443b-861d-ccf2837ce7a3.jpg?1783904828",
+        "rulings": [
+            {
+                "date": "2025-10-02",
+                "text": "The experience counter goes on you, the player, not on Katara. You will keep that counter even if Katara, Waterbending Master dies."
+            },
+            {
+                "date": "2025-10-02",
+                "text": "All experience counters are identical, no matter how you got them. For example, Katara's last ability will count experience counters that you got from the first ability, from another ability, from another copy of Katara, Waterbending Master, and so on."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Kyoshi Warrior Guard
 {
     "name": "Kyoshi Warrior Guard",
