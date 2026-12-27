@@ -697,6 +697,59 @@
     "hasNoManaCost": true
 }
 
+// Fiddlehead Kami
+{
+    "name": "Fiddlehead Kami",
+    "manaCost": "{4}{G}",
+    "typeLine": "Creature — Spirit",
+    "oracleText": "Whenever you cast a Spirit or Arcane spell, regenerate this creature.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Fiddlehead Kami:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    {
+                                        "type": "HasSubtype",
+                                        "subtype": "Spirit"
+                                    },
+                                    {
+                                        "type": "HasSubtype",
+                                        "subtype": "Arcane"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Regenerate",
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "130",
+        "artist": "Rebecca Guay",
+        "flavorText": "\"Like a riddle, it unwinds. Like a green wind, it reaches out. Like a sudden guilt, it seizes.\"\n—Snow Fur, kitsune poet",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/b/db328ac4-1b7d-4310-9798-8c8dc8740062.jpg?1783944138"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Freed from the Real
 {
     "name": "Freed from the Real",
