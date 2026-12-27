@@ -309,6 +309,7 @@ Aether Theorist
 Aether Tide
 Aether Tradewinds
 Aether Tunnel
+Aether Vial
 Aether Web
 Aetherblade Agent
 Aetherborn Marauder
@@ -1089,17 +1090,29 @@ Arcane Omens
 Arcane Proxy
 Arcane Sanctum
 Arcane Signet
+Arcane Spyglass
 Arcane Subtraction
 Arcane Teachings
 Arcanis the Omnipotent
 Arcanist's Owl
 Arcanum Wings
 Arcbond
+Arcbound Bruiser
 Arcbound Condor
+Arcbound Crusher
+Arcbound Fiend
+Arcbound Hybrid
+Arcbound Lancer
 Arcbound Mouser
+Arcbound Overseer
 Arcbound Prototype
+Arcbound Ravager
+Arcbound Reclaimer
 Arcbound Slasher
+Arcbound Slith
+Arcbound Stinger
 Arcbound Whelp
+Arcbound Worker
 Arch of Orazca
 Archaeological Dig
 Archaeomancer
@@ -1562,7 +1575,9 @@ Aurification
 Auriok Bladewarden
 Auriok Champion
 Auriok Edgewright
+Auriok Glaivemaster
 Auriok Replica
+Auriok Siege Sled
 Auriok Steelshaper
 Auriok Sunchaser
 Auriok Survivors
@@ -1937,6 +1952,7 @@ Barbed Battlegear
 Barbed Bloodletter
 Barbed Field
 Barbed Foliage
+Barbed Lightning
 Barbed Servitor	intent: SuspectEffect
 Barbed Sextant
 Barbed Shocker
@@ -2602,6 +2618,7 @@ Blink Dog
 Blink of an Eye
 Blinking Spirit
 Blinkmoth Infusion	intent: ForEach>TapUntapEffect
+Blinkmoth Nexus
 Blinkmoth Urn
 Blinkmoth Well
 Blister Beetle
@@ -3429,6 +3446,7 @@ Bumi, Unleashed
 Bump in the Night
 Buoyancy
 Burakos, Party Leader
+Burden of Greed
 Burden of Guilt
 Burden of Proof	polarity: Aura>ConditionalStaticAbility
 Burdened Stoneback
@@ -3825,6 +3843,7 @@ Carrion Wall
 Carrion Wurm
 Carrionette
 Carrot Cake
+Carry Away
 Cartel Aristocrat
 Carth the Lion
 Cartographer
@@ -4320,6 +4339,7 @@ Chilling Grasp
 Chilling Shade
 Chilling Trap
 Chime of Night
+Chimeric Egg
 Chimeric Idol
 Chimeric Mass
 Chimeric Sphere
@@ -4389,6 +4409,7 @@ Chrome Mox
 Chrome Prowler
 Chrome Replicator
 Chrome Steed
+Chromescale Drake
 Chromeshell Crab
 Chromium
 Chromium, the Mutable	timing: RemoveAllAbilitiesEffect
@@ -5864,6 +5885,7 @@ Darkslick Shores
 Darkstar Augur
 Darksteel Angel
 Darksteel Axe
+Darksteel Brute
 Darksteel Citadel
 Darksteel Colossus
 Darksteel Forge
@@ -6055,6 +6077,7 @@ Death Baron
 Death Begets Life
 Death Bomb
 Death Charmer
+Death Cloud
 Death Cultist
 Death Frenzy
 Death Grasp
@@ -6088,6 +6111,7 @@ Death's Shadow
 Death's-Head Buzzard
 Death-Greeter's Champion
 Death-Hood Cobra
+Death-Mask Duplicant
 Death-Priest of Myrkul
 Death-Rattle Oni
 Deathbellow Raider
@@ -6651,7 +6675,7 @@ Disa the Restless
 Disallow
 Disappear
 Disappearing Act
-Disarm	intent: ForEach>UnattachEquipmentEffect; intent: Pipeline(AttachedTo→?)
+Disarm
 Disaster Radius
 Discerning Financier
 Discerning Peddler
@@ -6693,6 +6717,7 @@ Disinformation Campaign
 Disintegrate
 Dismal Backwater
 Dismal Failure
+Dismantle
 Dismantling Blow
 Dismantling Wave
 Dismember
@@ -7208,6 +7233,7 @@ Drifting Meadow
 Drifting Shade
 Drill Bit
 Drill Too Deep
+Drill-Skimmer
 Drillworks Mole
 Drinker of Sorrow
 Dripping Dead
@@ -7237,6 +7263,7 @@ Dromoka's Gift
 Dromoka, the Eternal
 Dromosaur
 Drooling Groodion
+Drooling Ogre
 Drop of Honey
 Dropkick Bomber	polarity: GrantTriggeredAbilityEffect
 Dross Crocodile
@@ -7531,6 +7558,7 @@ Eat to Extinction
 Eaten Alive
 Eaten by Piranhas
 Eaten by Spiders
+Eater of Days
 Eater of Hope
 Eater of Virtue
 Eater of the Dead
@@ -7561,10 +7589,12 @@ Echocasting Symposium	polarity: CreateTokenCopyOfTargetEffect
 Echoes of Eternity
 Echoes of the Kin Tree
 Echoing Assault
-Echoing Courage	polarity: ForEachEffect
-Echoing Decay	polarity: ForEachEffect
+Echoing Calm
+Echoing Courage
+Echoing Decay
 Echoing Deeps
-Echoing Truth	polarity: Pipeline(BattlefieldMatching→hand)
+Echoing Ruin
+Echoing Truth
 Eclipsed Boggart
 Eclipsed Elf
 Eclipsed Flamekin
@@ -7931,7 +7961,9 @@ Emet-Selch, Unsundered
 Emiel the Blessed
 Emil, Vastlands Roamer
 Emissary Escort
+Emissary of Despair
 Emissary of Grudges
+Emissary of Hope
 Emissary of Soulfire	polarity: AddCountersEffect
 Emissary of Sunrise
 Emissary of the Sleepless
@@ -8730,6 +8762,7 @@ Fangblade Brigand
 Fanged Flames
 Fangkeeper's Familiar
 Fangorn, Tree Shepherd
+Fangren Firstborn
 Fangren Hunter
 Fangren Marauder
 Fangren Pathcutter
@@ -9274,6 +9307,7 @@ Flameblast Dragon
 Flameborn Hellion
 Flameborn Viron
 Flamebraider
+Flamebreak
 Flamecache Gecko
 Flamecast Wheel
 Flamecore Elemental
@@ -9894,6 +9928,7 @@ Furious Rise
 Furious Strength
 Furnace Brood
 Furnace Celebration
+Furnace Dragon
 Furnace Gremlin
 Furnace Hellkite
 Furnace Host Charger
@@ -10167,6 +10202,7 @@ Gelid Shackles
 Gem of Becoming
 Gemcutter Buccaneer
 Gemhide Sliver
+Gemini Engine
 Gempalm Avenger
 Gempalm Incinerator
 Gempalm Polluter
@@ -10201,6 +10237,7 @@ Generous Revival
 Generous Stray
 Generous Visitor
 Genesis
+Genesis Chamber
 Genesis Device
 Genesis Effect
 Genesis Hydra
@@ -10725,6 +10762,7 @@ Goatnap
 Goatnapper
 Gobbling Ooze
 Goblin Anarchomancer
+Goblin Archaeologist
 Goblin Arsonist
 Goblin Artillery
 Goblin Artisans
@@ -11209,6 +11247,7 @@ Greater Basilisk
 Greater Forgeling
 Greater Gargadon
 Greater Good
+Greater Harvester
 Greater Mossdog
 Greater Realm of Preservation
 Greater Sandwurm
@@ -11617,6 +11656,7 @@ Hall of Tagsin
 Hall of Triumph
 Hall of the Bandit Lord
 Hallar, the Firefletcher
+Hallow
 Hallowed Burial
 Hallowed Fountain
 Hallowed Ground
@@ -11915,6 +11955,7 @@ Heartless Pillage
 Heartless Summoning
 Heartmender
 Hearts on Fire
+Heartseeker
 Heartstabber Mosquito
 Heartstone
 Heartstring Puller
@@ -12556,6 +12597,7 @@ Hundred-Handed One
 Hundred-Talon Kami
 Hundroog
 Hunger of the Howlpack
+Hunger of the Nim
 Hungering Hydra
 Hungering Puppetbeast
 Hungering Yeti
@@ -13026,6 +13068,7 @@ Infest
 Infestation Expert
 Infestation Sage
 Infested Fleshcutter
+Infested Roothold
 Infested Thrinax
 Infesting Radroach
 Infiltrate
@@ -13977,6 +14020,7 @@ Karplusan Strider
 Karplusan Wolverine
 Karplusan Yeti
 Karrthus, Tyrant of Jund
+Karstoderm
 Karsus Depthguard
 Karumonix, the Rat King
 Karvanista, Loyal Lupari
@@ -14773,6 +14817,7 @@ Last Night Together
 Last Rites
 Last Stand
 Last Thoughts
+Last Word
 Last-Ditch Effort
 Lasting Tarfire
 Lasyd Prowler
@@ -14940,6 +14985,7 @@ Leonin Arbiter
 Leonin Armorguard
 Leonin Battlemage
 Leonin Bladetrap
+Leonin Bola
 Leonin Den-Guard
 Leonin Elder
 Leonin Iconoclast
@@ -15017,6 +15063,7 @@ Lich's Caress
 Lich's Mastery	intent: ForceExileMultiZoneEffect
 Lich's Mirror
 Lich's Relic
+Lich's Tomb
 Lich-Knights' Conquest
 Lichenthrope
 Licia, Sanguine Tribune
@@ -15200,8 +15247,8 @@ Lion's Eye Diamond
 Lionheart Glimmer
 Liquid Fire
 Liquify
-Liquimetal Coating	intent: AddCardTypeEffect
-Liquimetal Torque	intent: AddCardTypeEffect
+Liquimetal Coating
+Liquimetal Torque
 Lita, Little Orphan Amphibian
 Lita, Mechanical Engineer
 Lithatog
@@ -15627,6 +15674,7 @@ Macabre Reconstruction
 Macabre Waltz
 Mace of the Valiant
 Macetail Hystrodon
+Machinate
 Machine God's Effigy
 Machine Man, Model X-51
 Machine Over Matter
@@ -16279,6 +16327,7 @@ Melting
 Meltstrider Eulogist
 Meltstrider's Gear
 Meltstrider's Resolve
+Memnarch
 Memnarch, the Warden
 Memnite
 Memorial Team Leader
@@ -16321,6 +16370,7 @@ Mental Vapors
 Mentor of the Meek
 Mentor's Guidance
 Mephitic Draught
+Mephitic Ooze
 Mephitic Vapors
 Mer-Ek Nightblade
 Mercadia's Downfall
@@ -17268,6 +17318,7 @@ Murderous Compulsion
 Murderous Cut
 Murderous Redcap
 Murderous Rider
+Murderous Spoils
 Murdock's Crusade
 Murk Dwellers
 Murk Strider
@@ -17338,6 +17389,8 @@ Myr Enforcer
 Myr Galvanizer
 Myr Incubator
 Myr Kinsmith
+Myr Landshaper
+Myr Matrix
 Myr Mindservant
 Myr Moonvessel
 Myr Propagator
@@ -17648,6 +17701,7 @@ Nelly Borca, Impulsive Accuser	polarity: SuspectEffect
 Nema Siltlurker
 Nemata, Grove Guardian
 Nemata, Primeval Warden
+Nemesis Mask
 Nemesis Phoenix	intent: Pipeline(Entity→battlefield)
 Nemesis Trap
 Nemesis of Mortals
@@ -17709,8 +17763,10 @@ Neurok Commando
 Neurok Familiar
 Neurok Hoversail
 Neurok Invisimancer
+Neurok Prodigy
 Neurok Replica
 Neurok Spy
+Neurok Transmuter
 Neutralize
 Neutralize the Guards
 Neutralizing Blast
@@ -17839,6 +17895,7 @@ Niko Defies Destiny
 Niko, Light of Hope
 Nikya of the Old Ways
 Nils, Discipline Enforcer
+Nim Abomination
 Nim Deathmantle
 Nim Devourer
 Nim Lasher
@@ -18817,6 +18874,7 @@ Panic Attack
 Panic Spellbomb
 Panicked Altisaur
 Panicked Bystander
+Panoptic Mirror
 Panoptic Projektor	timing: ModifySpellCostsEffect
 Panther Habit
 Panther Pounce	polarity: InvestigateEffect
@@ -19948,6 +20006,7 @@ Psychic Impetus
 Psychic Intrusion
 Psychic Membrane
 Psychic Miasma
+Psychic Overload
 Psychic Paper
 Psychic Pickpocket
 Psychic Puppetry
@@ -19972,6 +20031,7 @@ Psychotrope Thallid
 Pterafractyl
 Pteramander
 Pterodon Knight
+Pteron Ghost
 PuPu UFO
 Public Enemy	polarity: Aura>DrawCardsEffect; polarity: Aura>MustAttack
 Public Execution
@@ -19995,6 +20055,11 @@ Pulsating Illusion
 Pulse Tracker
 Pulse of Llanowar
 Pulse of Murasa
+Pulse of the Dross
+Pulse of the Fields
+Pulse of the Forge
+Pulse of the Grid
+Pulse of the Tangle
 Pulsemage Advocate
 Pulverize
 Pummeler for Hire
@@ -20202,6 +20267,7 @@ Quickling
 Quicksand
 Quicksand Whirlpool
 Quicksilver Amulet
+Quicksilver Behemoth
 Quicksilver Dagger
 Quicksilver Dragon
 Quicksilver Elemental	polarity: GainAllActivatedAbilitiesOfEffect; timing: GainAllActivatedAbilitiesOfEffect
@@ -20712,6 +20778,7 @@ Reanimate
 Reap
 Reap Intellect
 Reap What Is Sown
+Reap and Sow
 Reap the Seagraf
 Reaper King
 Reaper from the Abyss
@@ -20746,6 +20813,7 @@ Rebuff the Wicked
 Rebuild
 Rebuild the City
 Rebuke
+Rebuking Ceremony
 Recall
 Recantation
 Reciprocate
@@ -21160,6 +21228,7 @@ Retched Wretch
 Retether
 Rethink
 Retraced Image
+Retract
 Retraction Helix
 Retreat to Coralhelm
 Retreat to Emeria
@@ -22608,6 +22677,7 @@ Scroll of Griselbrand
 Scroll of Isildur
 Scroll of the Masters
 Scrollshift
+Scrounge
 Scrounge for Eternity
 Scrounger of Souls
 Scrounging Bandar
@@ -22744,6 +22814,7 @@ Second Breakfast
 Second Chance
 Second Guess
 Second Harvest
+Second Sight
 Second Sunrise
 Second Thoughts
 Second Wind
@@ -23008,6 +23079,7 @@ Serra's Sanctum
 Serrated Arrows
 Serrated Biskelion
 Serrated Scorpion
+Serum Powder
 Serum Raker
 Serum Snare
 Serum Sovereign
@@ -23443,6 +23515,7 @@ Shrine of Piercing Vision
 Shrine of the Forsaken Gods
 Shrink
 Shrivel
+Shriveling Rot
 Shroofus Sproutsire
 Shrouded Lore
 Shrouded Serpent
@@ -24543,6 +24616,7 @@ Spectator Seating
 Specter of Mortality
 Specter of the Fens
 Specter's Shriek
+Specter's Shroud
 Specter's Wail
 Spectra Ward
 Spectral Adversary
@@ -24589,6 +24663,7 @@ Spell Stutter
 Spell Swindle
 Spell Syphon
 Spellbane Centaur
+Spellbinder
 Spellbinding Soprano
 Spellbook
 Spellbook Seeker
@@ -24724,6 +24799,7 @@ Spinal Centipede
 Spinal Embrace
 Spinal Graft
 Spinal Villain
+Spincrusher
 Spindrift Drake
 Spine of Ish Sah
 Spinebiter
@@ -25021,6 +25097,7 @@ Stampeding Scurryfoot
 Stampeding Wildebeests
 Stand // Deliver
 Stand Firm
+Stand Together
 Stand Up for Yourself
 Stand or Fall
 Standard Bearer
@@ -25154,6 +25231,7 @@ Steelclaw Lance
 Steelfin Whale
 Steelform Sliver
 Steelgaze Griffin
+Steelshaper Apprentice
 Steelshaper's Gift
 Steelswarm Operator
 Steely Resolve
@@ -25227,6 +25305,7 @@ Stinkdrinker Bandit
 Stinkdrinker Daredevil
 Stinkweed Imp
 Stir Up Trouble
+Stir the Pride
 Stir the Sands
 Stirge
 Stirring Bard
@@ -25689,6 +25768,7 @@ Sundering Archaic
 Sundering Eruption
 Sundering Growth
 Sundering Stroke
+Sundering Titan
 Sundering Vitae
 Sundial of the Infinite
 Sundial, Dawn Tyrant
@@ -25794,6 +25874,7 @@ Suq'Ata Lancer
 Sure Strike
 Sure-Footed Infiltrator
 Sureshot Sower
+Surestrike Trident
 Surge Conductor
 Surge Engine
 Surge Mare
@@ -25939,6 +26020,7 @@ Sword Coast Serpent
 Sword Dancer
 Sword of Body and Mind
 Sword of Feast and Famine
+Sword of Fire and Ice
 Sword of Forge and Frontier
 Sword of Hearth and Home
 Sword of Hours
@@ -26021,6 +26103,7 @@ Syndicate Infiltrator
 Syndicate Liquidators
 Syndicate Messenger
 Syndicate Trafficker
+Synod Artificer
 Synod Sanctum
 Synth Eradicator
 Synth Infiltrator
@@ -26220,6 +26303,7 @@ Tanglesap
 Tanglespan Lookout
 Tangletrap
 Tangletrove Kelp
+Tanglewalker
 Tangleweave Armor
 Taniwha
 Tannuk, Memorial Ensign
@@ -26314,6 +26398,7 @@ Team Tactics
 Team Transmitter
 Teapot Slinger
 Tear Asunder
+Tears of Rage
 Tears of Valakut
 Technodrome
 Technomancer
@@ -26369,7 +26454,9 @@ Tel-Jilad Defiance
 Tel-Jilad Exile
 Tel-Jilad Fallen
 Tel-Jilad Justice
+Tel-Jilad Outrider
 Tel-Jilad Stylus
+Tel-Jilad Wolf
 Telekinesis
 Telekinetic Bonds
 Telekinetic Sliver
@@ -26564,6 +26651,7 @@ Teshar, Ancestor's Apostle
 Test of Conviction
 Test of Courage
 Test of Endurance
+Test of Faith
 Test of Identity
 Test of Loyalty
 Test of Priorities
@@ -27109,6 +27197,7 @@ Those Who Serve
 Thought Collapse
 Thought Courier
 Thought Devourer
+Thought Dissector
 Thought Distortion
 Thought Eater
 Thought Erasure
@@ -27931,6 +28020,7 @@ Trigon of Infestation
 Trigon of Mending
 Trigon of Rage
 Trigon of Thought
+Trinisphere
 Trinket Mage
 Trip Noose
 Trip Up
@@ -28073,6 +28163,7 @@ Turn Aside
 Turn Inside Out
 Turn into a Pumpkin
 Turn the Earth
+Turn the Tables
 Turn the Tide
 Turn to Dust
 Turn to Frog
@@ -28323,7 +28414,7 @@ Unconventional Tactics
 Uncover the Moon-Letters
 Uncovered Clues
 Unctus's Retrofitter
-Unctus, Grand Metatect	intent: AddCardTypeEffect
+Unctus, Grand Metatect
 Undead Alchemist
 Undead Augur
 Undead Butler
@@ -28413,6 +28504,7 @@ Unfathomable Truths
 Unfinished Business
 Unflinching Courage
 Unflinching Hortimancer
+Unforge
 Unforgiving Aim
 Unforgiving One
 Unfortunate Accident
@@ -28991,6 +29083,7 @@ Veteran's Powerblade
 Veteran's Reflexes
 Veteran's Sidearm
 Veteran's Voice
+Vex
 Vexilus Praetor
 Vexing Arcanix
 Vexing Bauble
@@ -30286,6 +30379,7 @@ Wipe Away
 Wipe Clean
 Wire Surgeons
 Wirecat
+Wirefly Hive
 Wiretapping	intent: Pipeline(TopOfLibrary→exile|library)
 Wirewood Channeler
 Wirewood Elf
