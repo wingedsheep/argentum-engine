@@ -441,7 +441,7 @@ class TriggerDetector(
                 detectTriggersForEvent(beforePhasing.first, event, beforePhasing.second)
             } else {
                 detectTriggersForEvent(state, judged, eventIndexed, samePlayerDrawsLaterInBatch, battlefieldDepartures, indexBefore) +
-                    detectDepartedObserversOfEntry(state, eventIndex, judged, departedObservers, index)
+                    detectDepartedObservers(state, eventIndex, judged, departedObservers, index)
             }
             val detected = foldSimultaneousEvents(matching, event, triggers, foldedSlots, damageInstruction)
             triggers.addAll(detected.mapNotNull { pending ->
@@ -2694,21 +2694,29 @@ class TriggerDetector(
     }
 
     /**
-     * The enters abilities of permanents that were on the battlefield as [event] put something there
-     * and have left it since, the entrant's own among them. See [DepartedEntryObservers].
+     * The abilities of permanents that were on the battlefield as [event] put something there (the
+     * entrant's own among them) or ended a vote, and have left it since. See [DepartedEntryObservers].
      */
-    private fun detectDepartedObserversOfEntry(
+    private fun detectDepartedObservers(
         state: GameState,
         eventIndex: Int,
         event: EngineGameEvent,
         departed: DepartedEntryObservers,
         index: TriggerIndex,
     ): List<PendingTrigger> {
-        if (departed.visits.isEmpty() || event !is ZoneChangeEvent || event.toZone != Zone.BATTLEFIELD) return emptyList()
+        val entry = (event as? ZoneChangeEvent)?.takeIf { it.toZone == Zone.BATTLEFIELD }
+        val visits = when {
+            entry != null -> departed.visits
+            event is com.wingedsheep.engine.core.VotingFinishedEvent -> departed.voteVisits
+            else -> return emptyList()
+        }
+        if (visits.isEmpty()) return emptyList()
         val triggers = mutableListOf<PendingTrigger>()
-        for (visit in departed.visits) {
+        for (visit in visits) {
             if (!visit.saw(eventIndex, event)) continue
-            val observer = visit.observer(state, index, listOf(event), abilityResolver, cardRegistry) ?: continue
+            val observer = (if (entry != null) visit.observer(state, index, listOf(entry), abilityResolver, cardRegistry)
+                else visit.observer(state, index, emptyList(), abilityResolver, cardRegistry) { it == EventPattern.VotingFinished })
+                ?: continue
             for (ability in observer.abilities) {
                 if (matcher.matchesTrigger(ability.trigger, ability.binding, event, observer.entityId, observer.controllerId, state)) {
                     val firstNew = triggers.size

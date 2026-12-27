@@ -1063,6 +1063,15 @@ class ManaProductionTest : RulesTest({
             you.activates(rock, paying = "{W}")
             illegal { you.activates(rock, index = 1, paying = "{W}") }
         }
+        rule("716.3a", "as any color for an Adventure, judged by that half alone") {
+            you.controls(static(SpendAnyManaTypeForSpells(Filter.Sorcery, asThoughAnyColor = true)))
+            val knight = you.holds(creature(1, 1, cost = "{G}") {
+                adventure("Quest") { manaCost = "{G}"; typeLine = "Sorcery — Adventure"; spell { effect = gainLife() } }
+            })
+            illegal { you.casts(knight, paying = "{R}") }
+            you.resolves(knight, paying = "{R}") { copy(faceIndex = 0) }
+            you.life shouldBe 21
+        }
         rule("609.4b", "only snow mana as any color") {
             you.controls(static(MayPlayCardsFromExile(anything, spendAsAnyColor = ManaSpentAsAnyColor.SNOW)))
             val snow = you.controls(land("Basic Snow Land — Forest"))

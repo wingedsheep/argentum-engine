@@ -452,6 +452,11 @@ sealed interface ServerMessage {
         val commanderIdentityException: String? = null,
         val conspiracy: com.wingedsheep.sdk.model.Conspiracy? = null,
         val draftAbility: com.wingedsheep.sdk.model.DraftAbility? = null,
+        /**
+         * The draft abilities (`DraftAbility` names) that may exile this card from the pool before
+         * the game, so the deck builder offers the same cards the server accepts.
+         */
+        val pregameExile: List<String> = emptyList(),
     )
 
     /**

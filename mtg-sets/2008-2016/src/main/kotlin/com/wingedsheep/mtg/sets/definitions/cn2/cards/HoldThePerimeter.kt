@@ -29,7 +29,7 @@ val HoldThePerimeter = card("Hold the Perimeter") {
 
     triggeredAbility {
         triggerZones = setOf(Zone.COMMAND)
-        trigger = Triggers.anOpponent.beginningOfFirstUpkeep()
+        trigger = Triggers.player(Player.EachOtherPlayer).beginningOfFirstUpkeep()
         effect = Effects.CreateToken(1, 1, setOf(Color.RED), setOf("Goblin"),
             controller = EffectTarget.PlayerRef(Player.ActivePlayer), staticAbilities = listOf(CantBlock()))
     }

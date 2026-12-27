@@ -48,8 +48,19 @@ data class DraftSeat(
     var extra: Int = 0,
     var returnLibrarians: Int = 0,
     var revision: Int = 0,
+    /** The oldest [revision] whose card picks still stand. A change to the optional menu alone leaves it. */
+    var packRevision: Int = 0,
+    /** Nobody is drafting here for now, so the seat plays itself. */
+    var away: Boolean = false,
+    /** The player quit for good. The seat plays itself until the draft ends, then goes. */
+    var left: Boolean = false,
 ) {
     @kotlinx.serialization.Transient var sentToBot: Int? = null
+
+    fun touch() {
+        revision++
+        packRevision = revision
+    }
 
     fun record(message: String) {
         log.add(message)
@@ -96,7 +107,16 @@ class ConspiracyDraft {
         return minOf(available, if (s.acquire || blind(id)) 1 else lobby.picksPerRound + s.extra - s.takenFromPack)
     }
 
-    private fun name(lobby: TournamentLobby, id: EntityId) = lobby.players.getValue(id).identity.playerName
+    /** Whether [id] is part-way through its pick. What remains of its pack is already on its way out. */
+    fun passing(id: EntityId): Boolean = tasks.any { it.step == DraftStep.PASS && it.seat == id }
+
+    fun hasLeft(id: EntityId): Boolean = seats[id]?.left == true
+    fun isAway(id: EntityId): Boolean = seats[id]?.away == true
+
+    /** Seats of players who quit go when the draft ends, but the last view may still name them. */
+    private fun name(lobby: TournamentLobby, id: EntityId) =
+        lobby.players[id]?.identity?.playerName ?: "A departed player"
+
     private fun announce(message: String) = seats.values.forEach { it.record(message) }
 
     private fun pool(lobby: TournamentLobby, id: EntityId) = lobby.players.getValue(id).cardPool
@@ -108,7 +128,7 @@ class ConspiracyDraft {
         fun action(a: DraftAbility, label: String, run: () -> Unit) {
             if (a in s.active) add(label to {
                 s.active.remove(a)
-                announce("${name(lobby, id)} used ${a.label()}.")
+                announce("${name(lobby, id)} used ${a.cardName}.")
                 run()
             })
         }
@@ -172,7 +192,7 @@ class ConspiracyDraft {
             s.revision, choices, status, task?.seat?.takeIf { it != id }?.let { name(lobby, it) },
             s.log.toList(), seats.mapNotNull { (owner, other) ->
                 other.active.takeIf { it.isNotEmpty() }?.let { cards ->
-                    "${name(lobby, owner)} • " + cards.joinToString { it.label() }
+                    "${name(lobby, owner)} • " + cards.joinToString { it.cardName }
                 }
             },
             notes = publicNotes(lobby)
@@ -192,8 +212,8 @@ class ConspiracyDraft {
     private fun menu(lobby: TournamentLobby, task: DraftTask): Menu? {
         val (step, id, ability, card, values) = task
         return when (step) {
-            DraftStep.REMOVE -> Menu("Remove $card from your draft pool?", listOf("Keep") + values.map { "Use " + DraftAbility.valueOf(it).label() })
-            DraftStep.MARK -> Menu("Reveal $card for ${ability!!.label()}?", listOf("Pass", "Reveal"))
+            DraftStep.REMOVE -> Menu("Remove $card from your draft pool?", listOf("Keep") + values.map { "Use " + DraftAbility.valueOf(it).cardName })
+            DraftStep.MARK -> Menu("Reveal $card for ${ability!!.cardName}?", listOf("Pass", "Reveal"))
             DraftStep.SPY -> Menu("Cogwork Spy • Look at the next card drafted from this booster?", listOf("Pass", "Look"))
             DraftStep.SEEK -> Menu("Add a booster with Lore Seeker?", listOf("Pass", "Add a booster"))
             DraftStep.GUESS -> Menu("Spire Phantasm • Guess the next pick", values)
@@ -236,7 +256,9 @@ class ConspiracyDraft {
         trace.guesser?.let {
             val hit = trace.guess == item
             announce("${name(lobby, it)} guessed ${trace.guess}. $drawn")
-            if (hit) lobby.players.getValue(it).apply { draftNotes = draftNotes.copy(guessedCorrectly = true) }
+            if (hit) lobby.players.getValue(it).apply {
+                draftNotes = draftNotes.copy(numbers = draftNotes.numbers + (SPIRE_PHANTASM to 1))
+            }
         }
         trace.guesser = null
         trace.guess = null
@@ -251,7 +273,7 @@ class ConspiracyDraft {
         val reveal = a != null && a !in setOf(ARCANE_SAVANT, VOLATILE_CHIMERA, CALLER_OF_THE_UNTAMED)
         if (reveal || s.searcher) announce(drawn)
         if (s.searcher) {
-            noteName(lobby, id, AETHER_SEARCHER, card)
+            noteCard(lobby, id, AETHER_SEARCHER, card)
             s.searcher = false
         }
         val actor = lobby.players.getValue(id)
@@ -268,8 +290,8 @@ class ConspiracyDraft {
                 if (guesses.isNotEmpty()) pending.add(DraftTask(DraftStep.GUESS, id, a, item, guesses))
             }
             LURKING_AUTOMATON, GARBAGE_FIRE, CUSTODI_PEACEKEEPER, PYRETIC_HUNTER -> {
-                val n = maxOf(s.count, notes.highest[a] ?: 0)
-                actor.draftNotes = notes.copy(highest = notes.highest + (a to n))
+                val n = maxOf(s.count, notes.numbers[a] ?: 0)
+                actor.draftNotes = notes.copy(numbers = notes.numbers + (a to n))
                 announce("$who noted ${s.count} for $item.")
             }
             LORE_SEEKER -> if (lobby.canAddBooster() && seats.values.any { !it.acquire && !it.skipRound }) {
@@ -293,16 +315,17 @@ class ConspiracyDraft {
         tasks.addAll(0, pending.sortedBy { it.step == DraftStep.REMOVE })
     }
 
-    private fun noteName(lobby: TournamentLobby, id: EntityId, a: DraftAbility, card: CardDefinition) {
+    private fun noteCard(lobby: TournamentLobby, id: EntityId, a: DraftAbility, card: CardDefinition) {
         val p = lobby.players.getValue(id)
         val n = p.draftNotes
-        val types = if (a != PALIANO_VANGUARD) emptySet() else if (card.hasKeyword(Keyword.CHANGELING)) {
-            Subtype.ALL_CREATURE_TYPES.toSet()
-        } else card.typeLine.subtypes.map { it.value }.intersect(Subtype.ALL_CREATURE_TYPES.toSet())
-        p.draftNotes = n.copy(
-            names = n.names + (a to (n.names[a].orEmpty() + card.name)),
-            creatureTypes = n.creatureTypes + types,
-        )
+        if (a != PALIANO_VANGUARD) {
+            p.draftNotes = n.copy(names = n.names + (a to (n.names[a].orEmpty() + card.name)))
+            return
+        }
+        val all = Subtype.ALL_CREATURE_TYPES.toSet()
+        val types = if (card.hasKeyword(Keyword.CHANGELING)) all
+        else card.typeLine.subtypes.map { it.value }.intersect(all)
+        p.draftNotes = n.copy(creatureTypes = n.creatureTypes + (a to (n.creatureTypes[a].orEmpty() + types)))
     }
 
     private fun resolve(lobby: TournamentLobby, task: DraftTask, index: Int) {
@@ -319,7 +342,8 @@ class ConspiracyDraft {
                 val keywords = if (a == ANIMUS_OF_PREDATION && card.isCreature) card.keywords else emptySet()
                 p.draftNotes = n.copy(
                     removed = n.removed + (a to (n.removed[a].orEmpty() + item)),
-                    creatureKeywords = n.creatureKeywords + keywords
+                    creatureKeywords = if (keywords.isEmpty()) n.creatureKeywords
+                    else n.creatureKeywords + (a to (n.creatureKeywords[a].orEmpty() + keywords)),
                 )
                 // A removed face-up card leaves the drafted pile (CR 905.2c).
                 card.script.draftAbility?.let { removed ->
@@ -334,8 +358,8 @@ class ConspiracyDraft {
                 val a = requireNotNull(ability)
                 val card = p.cardPool.last { it.name == item }
                 s.active.remove(a)
-                noteName(lobby, id, a, card)
-                announce("${name(lobby, id)} revealed $item for ${a.label()}.")
+                noteCard(lobby, id, a, card)
+                announce("${name(lobby, id)} revealed $item for ${a.cardName}.")
             }
             DraftStep.SEEK -> if (index != 0) {
                 p.packQueue.add(0, lobby.extraBooster())
@@ -398,28 +422,32 @@ class ConspiracyDraft {
         if (old != null && pool.none { it.script.draftAbility == old }) {
             n = n.copy(
                 names = n.names - old, colors = n.colors - old,
-                highest = n.highest - old, removed = n.removed - old,
+                numbers = n.numbers - old, removed = n.removed - old,
+                creatureTypes = n.creatureTypes - old, creatureKeywords = n.creatureKeywords - old,
                 trackers = if (old == COGWORK_TRACKER) emptySet() else n.trackers,
-                guessedCorrectly = old != SPIRE_PHANTASM && n.guessedCorrectly,
-                creatureTypes = if (old == PALIANO_VANGUARD) emptySet() else n.creatureTypes,
-                creatureKeywords = if (old == ANIMUS_OF_PREDATION) emptySet() else n.creatureKeywords,
             )
         }
         val a = get.script.draftAbility
         if (a != null) {
-            from.names[a]?.let { n = n.copy(names = n.names + (a to (n.names[a].orEmpty() + it))) }
-            from.colors[a]?.let { n = n.copy(colors = n.colors + (a to (n.colors[a].orEmpty() + it))) }
-            from.highest[a]?.let { n = n.copy(highest = n.highest + (a to maxOf(it, n.highest[a] ?: 0))) }
-            from.removed[a]?.let { n = n.copy(removed = n.removed + (a to (n.removed[a].orEmpty() + it))) }
-            n = when (a) {
-                COGWORK_TRACKER -> n.copy(trackers = n.trackers + from.trackers)
-                SPIRE_PHANTASM -> n.copy(guessedCorrectly = n.guessedCorrectly || from.guessedCorrectly)
-                PALIANO_VANGUARD -> n.copy(creatureTypes = n.creatureTypes + from.creatureTypes)
-                ANIMUS_OF_PREDATION -> n.copy(creatureKeywords = n.creatureKeywords + from.creatureKeywords)
-                else -> n
-            }
+            n = n.copy(
+                names = n.names.join(from.names, a) { mine, theirs -> mine + theirs },
+                colors = n.colors.join(from.colors, a) { mine, theirs -> mine + theirs },
+                numbers = n.numbers.join(from.numbers, a) { mine, theirs -> maxOf(mine, theirs) },
+                removed = n.removed.join(from.removed, a) { mine, theirs -> mine + theirs },
+                creatureTypes = n.creatureTypes.join(from.creatureTypes, a) { mine, theirs -> mine + theirs },
+                creatureKeywords = n.creatureKeywords.join(from.creatureKeywords, a) { mine, theirs -> mine + theirs },
+                trackers = if (a == COGWORK_TRACKER) n.trackers + from.trackers else n.trackers,
+            )
         }
         return copy(cardPool = pool + get, draftNotes = n)
+    }
+
+    private fun <V : Any> Map<DraftAbility, V>.join(
+        from: Map<DraftAbility, V>, ability: DraftAbility, combine: (V, V) -> V,
+    ): Map<DraftAbility, V> {
+        val theirs = from[ability] ?: return this
+        val mine = this[ability]
+        return this + (ability to if (mine == null) theirs else combine(mine, theirs))
     }
 
     private fun pass(lobby: TournamentLobby, id: EntityId) {
@@ -483,11 +511,12 @@ class ConspiracyDraft {
             if (s.skipRound || s.skipPacks > 0) {
                 if (s.skipPacks > 0) s.skipPacks--
                 if (!blind(id)) s.record("Passed without picking • " + cards.joinToString { it.name })
-                enqueue(lobby, id, lobby.getNextPlayerInPassDirection(id), cards, trace)
+                val dredger = if (cards.size == 1) dredgers(lobby).firstOrNull() else null
+                enqueue(lobby, id, dredger ?: lobby.getNextPlayerInPassDirection(id), cards, trace)
             } else {
                 p.currentPack = cards
                 s.current = trace
-                s.revision++
+                s.touch()
             }
         }
     }
@@ -499,7 +528,7 @@ class ConspiracyDraft {
             s.current = PackHistory()
             s.queued.clear()
             s.skipRound = false
-            s.revision++
+            s.touch()
         }
         for (id in lobby.players.keys) {
             val p = lobby.players.getValue(id)
@@ -524,11 +553,12 @@ class ConspiracyDraft {
     ): PickResult {
         val player = lobby.players.getValue(id)
         val s = seat(id)
-        if (revision != null && revision != s.revision) return PickResult.Error("This draft choice has changed")
         // Optional actions can change while another player picks (a queue shifts, for example).
-        // Reject a late click rather than acting on the new option at the same index.
-        val menus = seats.filterValues { AGENT_OF_ACQUISITIONS in it.active || WHISPERGEAR_SNEAK in it.active }
-            .keys.associateWith { owner -> actions(lobby, owner).map { it.first } }
+        // Reject a late click rather than acting on the new option at the same index. A card pick
+        // names its card, so it stands as long as the pack in hand is the same.
+        val current = if (action == null) s.packRevision..s.revision else s.revision..s.revision
+        if (revision != null && revision !in current) return PickResult.Error("This draft choice has changed")
+        val menus = optionalMenus(lobby)
         val before = lobby.currentPackNumber
         val task = tasks.firstOrNull()
         val picked = mutableListOf<CardDefinition>()
@@ -558,15 +588,46 @@ class ConspiracyDraft {
                     if (index < 0) return PickResult.Error("Card not in pack")
                     picked.add(copy.removeAt(index))
                 }
-                tasks.addAll(request.map { DraftTask(DraftStep.PICK, id, card = it) })
-                tasks.add(DraftTask(DraftStep.PASS, id))
+                queuePicks(id, request)
             }
         }
 
+        s.touch()
+        return settle(lobby, id, before, menus, picked)
+    }
+
+    /**
+     * Nobody drafts at this seat any more. It plays itself, because its packs and any choice it owes
+     * would otherwise hold up the table. [rejoin] takes it back unless the player [left][permanent].
+     */
+    fun vacate(lobby: TournamentLobby, id: EntityId, permanent: Boolean): PickResult.Success {
+        val menus = optionalMenus(lobby)
+        val before = lobby.currentPackNumber
+        seat(id).apply {
+            away = true
+            left = left || permanent
+        }
+        return settle(lobby, id, before, menus, emptyList())
+    }
+
+    fun rejoin(id: EntityId) {
+        seats[id]?.takeUnless { it.left }?.away = false
+    }
+
+    private fun optionalMenus(lobby: TournamentLobby): Map<EntityId, List<String>> =
+        seats.filterValues { AGENT_OF_ACQUISITIONS in it.active || WHISPERGEAR_SNEAK in it.active }
+            .keys.associateWith { owner -> actions(lobby, owner).map { it.first } }
+
+    private fun queuePicks(id: EntityId, names: List<String>) {
+        tasks.addAll(names.map { DraftTask(DraftStep.PICK, id, card = it) })
+        tasks.add(DraftTask(DraftStep.PASS, id))
+    }
+
+    private fun runTasks(lobby: TournamentLobby) {
         while (tasks.isNotEmpty()) {
             val next = tasks.first()
             val options = menu(lobby, next)
-            val human = !lobby.players.getValue(next.seat).identity.isAi
+            val human = !lobby.players.getValue(next.seat).identity.isAi && !isAway(next.seat)
             if (options != null && options.options.size > 1 && human) break
             tasks.removeAt(0)
             val index = when (next.step) {
@@ -576,14 +637,31 @@ class ConspiracyDraft {
             }
             resolve(lobby, next, index)
         }
-        s.revision++
-        chooser?.let { seat(it).revision++ }
+    }
+
+    /** Run everything that needs no answer, including the picks of seats nobody is drafting at. */
+    private fun settle(
+        lobby: TournamentLobby,
+        id: EntityId,
+        before: Int,
+        menus: Map<EntityId, List<String>>,
+        picked: List<CardDefinition>,
+    ): PickResult.Success {
+        runTasks(lobby)
+        while (tasks.isEmpty()) {
+            val away = lobby.players.keys.firstOrNull { isAway(it) && lobby.players[it]?.currentPack != null } ?: break
+            val pack = lobby.players.getValue(away).currentPack.orEmpty()
+            val cards = if (blind(away)) listOf(pack.random()) else pack.take(pickCount(lobby, away))
+            queuePicks(away, cards.map { it.name })
+            runTasks(lobby)
+        }
+        chooser?.let { seat(it).touch() }
         for ((owner, previous) in menus) {
             if (owner != id && actions(lobby, owner).map { it.first } != previous) seat(owner).revision++
         }
         return PickResult.Success(
             pickedCards = picked,
-            totalPicked = pool(lobby, id).size,
+            totalPicked = lobby.players[id]?.cardPool?.size ?: 0,
             playerPackCounts = lobby.getPlayerPackCounts(),
             newPackRound = before != lobby.currentPackNumber,
             draftComplete = lobby.state == LobbyState.DECK_BUILDING,

@@ -973,8 +973,7 @@ internal class CardProjector(
             cardType = container.chosenCardType(),
             // An as-enters number (Shapeshifter, Haktos the Unscarred); a Saga's is its read-ahead
             // starting chapter (printed or granted), which its lore counters already show.
-            number = container.get<ConspiracyComponent>()?.choice?.manaValue
-                ?: container.numberChoice(com.wingedsheep.sdk.scripting.ChoiceSlot.CHOSEN_NUMBER)
+            number = container.numberChoice(com.wingedsheep.sdk.scripting.ChoiceSlot.CHOSEN_NUMBER)
                 ?.takeIf { frame.cardDef?.isSaga != true },
         )
     }

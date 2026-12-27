@@ -891,8 +891,12 @@ class PredicateEvaluator(
      * A face-down permanent or a spell cast face down has no name (CR 708.2a), so no name
      * predicate matches it.
      */
-    // Keep an open class of additional names symbolic. Neither a projection nor a
-    // client-visible name should contain thousands of names from the card registry.
+    private fun nameOf(container: ComponentContainer, projectedValues: ProjectedValues?): String? =
+        if (projectedValues?.isFaceDown == true) null else ObjectNames.of(container, projectedValues?.name)
+
+    private fun nameOf(state: GameState, projected: ProjectedState, entityId: EntityId): String? =
+        state.getEntity(entityId)?.let { nameOf(it, projected.getProjectedValues(entityId)) }
+
     private fun matchesDraftRecord(
         state: GameState,
         entityId: EntityId,
@@ -911,11 +915,13 @@ class PredicateEvaluator(
                     (values?.hasNonlegendaryCreatureNames == true && it in draft.nonlegendaryCreatureNames)
             }
             com.wingedsheep.sdk.model.DraftField.COLOR -> draft.notes.colors[predicate.ability].orEmpty().any { it.name in colors() }
-            com.wingedsheep.sdk.model.DraftField.SUBTYPE -> draft.notes.creatureTypes.any(hasSubtype)
+            com.wingedsheep.sdk.model.DraftField.SUBTYPE -> draft.notes.creatureTypes[predicate.ability].orEmpty().any(hasSubtype)
             com.wingedsheep.sdk.model.DraftField.EXILED -> entityId in draft.exiled[predicate.ability].orEmpty()
         }
     }
 
+    // Keep an open class of additional names symbolic. Neither a projection nor a
+    // client-visible name should contain thousands of names from the card registry.
     private fun sharesName(
         first: String?, firstValues: ProjectedValues?,
         second: String?, secondValues: ProjectedValues? = null
@@ -928,12 +934,6 @@ class PredicateEvaluator(
             (secondValues?.hasNonlegendaryCreatureNames == true || creatureName(second))) ||
             (secondValues?.hasNonlegendaryCreatureNames == true && creatureName(first))
     }
-
-    private fun nameOf(container: ComponentContainer, projectedValues: ProjectedValues?): String? =
-        if (projectedValues?.isFaceDown == true) null else ObjectNames.of(container, projectedValues?.name)
-
-    private fun nameOf(state: GameState, projected: ProjectedState, entityId: EntityId): String? =
-        state.getEntity(entityId)?.let { nameOf(it, projected.getProjectedValues(entityId)) }
 
     /**
      * Evaluate a CardPredicate against an entity using projected state.

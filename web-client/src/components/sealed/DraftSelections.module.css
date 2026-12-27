@@ -46,3 +46,4 @@
   color: inherit;
 }
 .modal p.warning { color: #ffc570; }
+.attention.attention { border-color: rgba(242, 180, 92, .6); color: #f6d9a8; }

@@ -6,6 +6,7 @@ import com.wingedsheep.gameserver.auth.MagicLinkService
 import com.wingedsheep.gameserver.friends.FriendPresenceBroadcaster
 import org.springframework.beans.factory.ObjectProvider
 import com.wingedsheep.gameserver.lobby.LobbyState
+import com.wingedsheep.gameserver.lobby.mayExile
 import com.wingedsheep.gameserver.protocol.ClientMessage
 import com.wingedsheep.gameserver.protocol.ErrorCode
 import com.wingedsheep.gameserver.protocol.GameOverReason
@@ -16,6 +17,7 @@ import com.wingedsheep.engine.limited.BoosterGenerator
 import com.wingedsheep.gameserver.session.PlayerIdentity
 import com.wingedsheep.gameserver.session.PlayerSession
 import com.wingedsheep.gameserver.session.SessionRegistry
+import com.wingedsheep.sdk.model.DraftAbility
 import com.wingedsheep.sdk.model.EntityId
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
@@ -453,7 +455,9 @@ class ConnectionHandler(
             if (lobby != null) {
                 when (lobby.state) {
                     LobbyState.WAITING_FOR_PLAYERS, LobbyState.DRAFTING, LobbyState.DECK_BUILDING -> {
-                        lobby.removePlayer(identity.playerId)
+                        if (vacateDraftSeatCallback?.invoke(lobby, identity.playerId) != true) {
+                            lobby.removePlayer(identity.playerId)
+                        }
                         // `removePlayer` only really removes while WAITING_FOR_PLAYERS; during a draft
                         // or deck building it keeps the seat so the player can rejoin. A bracket can
                         // already exist by then (it is created early, for matchups), so when the seat
@@ -681,6 +685,7 @@ class ConnectionHandler(
 
     private fun broadcastLobbyUpdate(lobby: com.wingedsheep.gameserver.lobby.TournamentLobby) {
         lobby.players.forEach { (playerId, playerState) ->
+            if (lobby.isSeatVacant(playerId)) return@forEach
             val ws = playerState.identity.webSocketSession
             if (ws != null && ws.isOpen) {
                 sender.send(ws, lobby.buildLobbyUpdate(playerId))
@@ -693,6 +698,8 @@ class ConnectionHandler(
     var broadcastStateUpdateCallback: ((com.wingedsheep.gameserver.session.GameSession, List<com.wingedsheep.engine.core.GameEvent>) -> Unit)? = null
     var sendActiveMatchesToPlayerCallback: ((PlayerIdentity, WebSocketSession) -> Unit)? = null
     var handleAbandonCallback: ((String, EntityId) -> Unit)? = null
+    /** Returns false when the lobby has no draft seat to keep, so the player is removed the usual way. */
+    var vacateDraftSeatCallback: ((com.wingedsheep.gameserver.lobby.TournamentLobby, EntityId) -> Boolean)? = null
     var restoreSpectatingCallback: ((PlayerIdentity, PlayerSession, WebSocketSession, String) -> Unit)? = null
     var lobbyReconnectCallback: ((WebSocketSession, PlayerIdentity, PlayerSession, String) -> Unit)? = null
     var quickGameLobbyReconnectCallback: ((WebSocketSession, EntityId, String) -> Unit)? = null
@@ -738,6 +745,7 @@ class ConnectionHandler(
                 commanderIdentityException = com.wingedsheep.sdk.model.CommanderEligibility.identityException(card),
                 conspiracy = card.script.conspiracy,
                 draftAbility = card.script.draftAbility,
+                pregameExile = DraftAbility.entries.filter { it.mayExile(card) }.map { it.name },
             )
         }
     }

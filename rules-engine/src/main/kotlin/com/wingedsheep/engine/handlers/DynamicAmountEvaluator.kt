@@ -402,11 +402,10 @@ class DynamicAmountEvaluator(
             is DynamicAmount.DraftCount -> {
                 val notes = state.getEntity(context.controllerId)
                     ?.get<com.wingedsheep.engine.state.components.player.DraftNotesComponent>()?.notes ?: return 0
-                when {
-                    amount.removedKeyword != null -> if (amount.removedKeyword in notes.creatureKeywords) 1 else 0
-                    amount.ability == com.wingedsheep.sdk.model.DraftAbility.SPIRE_PHANTASM -> if (notes.guessedCorrectly) 1 else 0
-                    else -> notes.highest[amount.ability] ?: notes.removed[amount.ability].orEmpty().size
-                }
+                val keyword = amount.removedKeyword
+                if (keyword != null) {
+                    if (keyword in notes.creatureKeywords[amount.ability].orEmpty()) 1 else 0
+                } else notes.numbers[amount.ability] ?: notes.removed[amount.ability].orEmpty().size
             }
 
             is DynamicAmount.StartingDeckSize -> {

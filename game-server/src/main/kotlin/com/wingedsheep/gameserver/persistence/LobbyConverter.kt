@@ -208,7 +208,8 @@ fun restoreTournamentLobby(
             isAi = persistentPlayer.isAi,
             aiModelOverride = persistentPlayer.aiModelOverride
         ).also {
-            it.currentLobbyId = persistent.lobbyId
+            // Someone who quit the draft is only here to keep the seat, and may be in another lobby.
+            if (persistent.draftTable?.hasLeft(playerId) != true) it.currentLobbyId = persistent.lobbyId
             it.currentSpectatingGameId = persistentPlayer.currentSpectatingGameId
         }
         playerIdentities.add(identity)

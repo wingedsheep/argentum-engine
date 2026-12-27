@@ -27,10 +27,12 @@ val GrenzosRuffians = card("Grenzo's Ruffians") {
 
     triggeredAbility {
         trigger = Triggers.self.dealsCombatDamage(Recipient.Opponent)
-        effect = Effects.ForEachPlayer(Player.EachOpponent, Effects.If(
-            Conditions.Not(Conditions.TriggeringPlayerIs(Player.You)),
-            Effects.DealDamage(DynamicAmounts.triggerDamageAmount(), EffectTarget.Controller)
-        ))
+        effect = Effects.Pipeline {
+            val others = filter(Player.EachOpponent, Conditions.Not(Conditions.TriggeringPlayerIs(Player.You)))
+            forEachPlayer(others.asPlayers) {
+                run(Effects.DealDamage(DynamicAmounts.triggerDamageAmount(), EffectTarget.Controller))
+            }
+        }
     }
 
     metadata {

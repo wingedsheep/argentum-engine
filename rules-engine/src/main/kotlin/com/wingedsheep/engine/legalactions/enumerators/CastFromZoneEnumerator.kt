@@ -567,7 +567,8 @@ class CastFromZoneEnumerator(
                     // Xanathar's "spend mana as though it were mana of any color to cast spells
                     // this way" relaxes the colored pips only (CR 609.4b).
                     val topPayableCost = context.castPermissionUtils
-                        .relaxSpellCostColorsIfAny(state, playerId, topCardId, topEffectiveCost)
+                        .relaxSpellCostColorsIfAny(state, playerId, topCardId, topEffectiveCost,
+                            CastSpell(playerId, topCardId, faceIndex = form.faceIndex))
                         .let { if (topAltCost?.withAnyManaColor == true) it.relaxColoredRequirements() else it }
                     val cachedSources = context.availableManaSources
                     // A free cast still owes the cost increases (CR 601.2f).
@@ -874,7 +875,7 @@ class CastFromZoneEnumerator(
                         // Mana of any type / color: either the may-play permission itself carries the
                         // rider (Taster of Wares, Tinybones; Stolen Strategy) or a blanket static covers
                         // this spell wherever it is cast from (Vizier of the Menagerie; Oath of Nissa).
-                        val blanketRelaxation = context.castPermissionUtils.spellManaRelaxation(state, playerId, cardId)
+                        val blanketRelaxation = context.castPermissionUtils.spellManaRelaxation(state, playerId, cardId, castAction())
                         val anyManaType = permissions.any { it.withAnyManaType } ||
                             blanketRelaxation == com.wingedsheep.engine.legalactions.utils.SpellManaRelaxation.ANY_TYPE
                         val anyManaColor = permissions.any { it.withAnyManaColor } ||
@@ -1281,7 +1282,9 @@ class CastFromZoneEnumerator(
             // CR 609.4b) — the same relaxation CastCostPayer applies at payment.
             val relaxation = if (grantAbility.withAnyManaType) com.wingedsheep.engine.legalactions.utils.SpellManaRelaxation.ANY_TYPE
                 else if (grantAbility.withAnyManaColor) com.wingedsheep.engine.legalactions.utils.SpellManaRelaxation.ANY_COLOR
-                else context.castPermissionUtils.spellManaRelaxation(state, playerId, exiledId)
+                else context.castPermissionUtils.spellManaRelaxation(
+                    state, playerId, exiledId, CastSpell(playerId, exiledId, faceIndex = form.faceIndex)
+                )
             fun permitted(cost: ManaCost): ManaCost = relaxation?.relax(cost) ?: cost
             val effectiveCost = if (freeCastFromGranter) null else permitted(pricing?.min ?: exiledCard.manaCost)
             val costString = effectiveCost?.toString() ?: "0"

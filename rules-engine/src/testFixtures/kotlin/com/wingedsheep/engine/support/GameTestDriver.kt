@@ -183,6 +183,7 @@ class GameTestDriver {
      *   matched to [commanders]; a null or missing entry leaves that seat with one commander.
      * @param teams Seat indices per team (`listOf(listOf(0, 1), listOf(2, 3))` with
      *   `Format.TwoHeadedGiant`); null for a free-for-all.
+     * @param draftSetups What each seat brings from a Conspiracy Draft, positionally matched to [decks].
      */
     fun initMultiplayer(
         decks: List<Deck>,
@@ -194,6 +195,7 @@ class GameTestDriver {
         teams: List<List<Int>>? = null,
         partners: List<String?> = emptyList(),
         attackMode: com.wingedsheep.sdk.core.AttackMode = com.wingedsheep.sdk.core.AttackMode.MULTIPLE,
+        draftSetups: List<com.wingedsheep.sdk.model.DraftSetup> = emptyList(),
     ): List<EntityId> {
         val initializer = GameInitializer(cardRegistry)
         val result = initializer.initializeGame(
@@ -207,6 +209,7 @@ class GameTestDriver {
                             commanders.getOrNull(index),
                             partners.getOrNull(index),
                         ),
+                        draftSetup = draftSetups.getOrNull(index) ?: com.wingedsheep.sdk.model.DraftSetup(),
                     )
                 },
                 skipMulligans = skipMulligans,

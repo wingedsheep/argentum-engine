@@ -76,6 +76,8 @@ function DraftPicker({ draftState, settings }: { draftState: DraftState; setting
   const [selected, setSelected] = useState<number[]>([])
   const table = draftState.draftTable
   const revision = table?.revision
+  // Another seat is answering a draft ability; the server takes no picks until it has.
+  const waitingFor = table?.waitingFor ?? null
   // A returned Librarian can share its name with another card in the pack.
   const selectedCards = selected.flatMap(index => draftState.currentPack[index]?.name ?? [])
   // Phone layout only: the pack and the pool share the screen behind a bottom tab bar (desktop
@@ -119,7 +121,7 @@ function DraftPicker({ draftState, settings }: { draftState: DraftState; setting
   }, [picksRequired])
 
   const handleConfirmPick = () => {
-    if (selectedCards.length !== picksRequired) return
+    if (waitingFor || selectedCards.length !== picksRequired) return
     makePick(selectedCards, undefined, revision)
     setSelected([])
   }
@@ -132,11 +134,11 @@ function DraftPicker({ draftState, settings }: { draftState: DraftState; setting
       submittedOnTimeout.current = false
       return
     }
-    if (submittedOnTimeout.current) return
+    if (waitingFor || submittedOnTimeout.current) return
     submittedOnTimeout.current = true
     const indices = [...selected.filter(i => i < pack.length), ...pack.map((_, i) => i).filter(i => !selected.includes(i))]
     makePick(indices.slice(0, picksRequired).map(i => pack[i]!.name), undefined, revision)
-  }, [draftState.timeRemaining, draftState.currentPack, selected, picksRequired, makePick, revision])
+  }, [draftState.timeRemaining, draftState.currentPack, selected, picksRequired, makePick, revision, waitingFor])
 
   // Timer warning threshold. An untimed draft never warns.
   const timerWarning = draftState.timeRemaining !== null && draftState.timeRemaining <= 10
@@ -321,6 +323,11 @@ function DraftPicker({ draftState, settings }: { draftState: DraftState; setting
                 onChoose={index => makePick([], index, table.revision)}
               />
             )}
+            {waitingFor && draftState.currentPack.length > 0 && (
+              <div className={ls.banner} role="status">
+                Waiting for {waitingFor} to resolve a draft ability
+              </div>
+            )}
             {/* Queued packs indicator — on phones the Pack tab's badge carries this instead */}
             {!responsive.isMobile && draftState.queuedPacks > 0 && draftState.currentPack.length > 0 && (
               <div className={ls.banner}>
@@ -373,8 +380,8 @@ function DraftPicker({ draftState, settings }: { draftState: DraftState; setting
               ) : table?.actions.length ? null : (
                 <div className={`${ls.panel} ${ls.waiting}`}>
                   <div className={ls.spinner} aria-hidden />
-                  <p className={ls.waitingTitle}>{table?.waitingFor ? `Waiting for ${table.waitingFor}` : 'Waiting for next pack...'}</p>
-                  <p className={ls.waitingText}>{table?.waitingFor ? 'Resolving a draft ability' : 'Other players are still making their picks'}</p>
+                  <p className={ls.waitingTitle}>{waitingFor ? `Waiting for ${waitingFor}` : 'Waiting for next pack...'}</p>
+                  <p className={ls.waitingText}>{waitingFor ? 'Resolving a draft ability' : 'Other players are still making their picks'}</p>
                 </div>
               )}
             </div>
@@ -385,11 +392,13 @@ function DraftPicker({ draftState, settings }: { draftState: DraftState; setting
                 <button
                   type="button"
                   onClick={handleConfirmPick}
-                  disabled={selectedCards.length !== picksRequired}
+                  disabled={!!waitingFor || selectedCards.length !== picksRequired}
                   className={`${ls.primary} ${ls.large}`}
                   style={{ minWidth: responsive.isMobile ? undefined : 280 }}
                 >
-                  {selectedCards.length === picksRequired
+                  {waitingFor
+                    ? `Waiting for ${waitingFor}`
+                    : selectedCards.length === picksRequired
                     ? `Pick ${selectedCards.join(' & ')}`
                     : picksRequired > 1
                       ? `Select ${picksRequired} cards (${selectedCards.length}/${picksRequired})`

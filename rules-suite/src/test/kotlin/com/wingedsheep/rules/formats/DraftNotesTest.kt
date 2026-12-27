@@ -35,13 +35,23 @@ class DraftNotesTest : RulesTest({
 
     rule("905.2b", "the same amount reads the controller's record across copies and defaults to zero") {
         val kind = DraftAbility.LURKING_AUTOMATON
-        you.noted(DraftNotes(highest = mapOf(kind to 4)))
+        you.noted(DraftNotes(numbers = mapOf(kind to 4)))
         val entrant = creature(1, 1) {
             replacementEffect(EntersWithDynamicCounters(count = DynamicAmount.DraftCount(kind)))
         }
         repeat(2) { you.resolves(entrant).counters() shouldBe 4 }
         opponent.does(Effects.GainLife(DynamicAmount.DraftCount(kind)))
         opponent.life shouldBe 20
+    }
+
+    rule("728.2", "what was noted is still known after the game restarts, but nothing is set aside for it any more") {
+        val notes = DraftNotes(numbers = mapOf(DraftAbility.LURKING_AUTOMATON to 4))
+        val aside = you.hasInExile(creature(1, 1))
+        driver.addComponent(you.id, DraftNotesComponent(notes, exiled = mapOf(DraftAbility.CALLER_OF_THE_UNTAMED to listOf(aside.id))))
+        you.does(Effects.RestartGame())
+        val kept = state.getEntity(you.id)?.get<DraftNotesComponent>()
+        kept?.notes shouldBe notes
+        kept?.exiled?.size shouldBe 0
     }
 
     rule("905.2c", "cards set aside for one draft ability count only for that ability") {
@@ -55,7 +65,7 @@ class DraftNotesTest : RulesTest({
 
     rule("905.2c", "only keywords present on removed creatures are granted") {
         val kind = DraftAbility.ANIMUS_OF_PREDATION
-        you.noted(DraftNotes(creatureKeywords = setOf(Keyword.FLYING)))
+        you.noted(DraftNotes(creatureKeywords = mapOf(kind to setOf(Keyword.FLYING))))
         val bearer = you.controls(creature(1, 1) {
             for (keyword in listOf(Keyword.FLYING, Keyword.MENACE)) staticAbility {
                 condition = Conditions.CompareAmounts(DynamicAmount.DraftCount(kind, keyword), ComparisonOperator.GTE, 1)
@@ -67,7 +77,7 @@ class DraftNotesTest : RulesTest({
     }
 
     rule("905.2b", "a correct guess is remembered independently of the source") {
-        you.noted(DraftNotes(guessedCorrectly = true))
+        you.noted(DraftNotes(numbers = mapOf(DraftAbility.SPIRE_PHANTASM to 1)))
         you.does(Effects.GainLife(DynamicAmount.DraftCount(DraftAbility.SPIRE_PHANTASM)))
         you.life shouldBe 21
     }
@@ -111,7 +121,7 @@ class DraftNotesTest : RulesTest({
     }
 
     rule("905.2c", "a creature matching several noted types still receives one bonus") {
-        you.noted(DraftNotes(creatureTypes = setOf("Bear", "Warrior")))
+        you.noted(DraftNotes(creatureTypes = mapOf(DraftAbility.PALIANO_VANGUARD to setOf("Bear", "Warrior"))))
         val typed = GameObjectFilter.Creature.inDraftRecord(DraftAbility.PALIANO_VANGUARD, DraftField.SUBTYPE)
         you.controls(static(ModifyStats(1, 1, GroupFilter(typed))))
         you.controls(creature(1, 1, type = "Creature — Bear Warrior")).power shouldBe 2

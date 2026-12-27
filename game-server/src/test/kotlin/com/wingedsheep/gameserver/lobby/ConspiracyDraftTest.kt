@@ -105,8 +105,9 @@ class ConspiracyDraftTest : FunSpec({
         lobby.choose(a, 1)
         val p = lobby.players.getValue(a)
         p.cardPool.size shouldBe 0
-        p.draftNotes.creatureTypes shouldBe setOf("Bird")
-        p.draftNotes.creatureKeywords shouldBe setOf(Keyword.FLYING)
+        p.draftNotes.creatureTypes[PALIANO_VANGUARD] shouldBe setOf("Bird")
+        p.draftNotes.names[PALIANO_VANGUARD] shouldBe null
+        p.draftNotes.creatureKeywords[ANIMUS_OF_PREDATION] shouldBe setOf(Keyword.FLYING)
         p.draftNotes.removed[ANIMUS_OF_PREDATION] shouldBe listOf("Bird")
     }
 
@@ -119,7 +120,7 @@ class ConspiracyDraftTest : FunSpec({
         lobby.choose(a, 1)
         lobby.pick(a, "Automaton")
         lobby.choose(a, 0)
-        lobby.players.getValue(a).draftNotes.highest[LURKING_AUTOMATON] shouldBe 2
+        lobby.players.getValue(a).draftNotes.numbers[LURKING_AUTOMATON] shouldBe 2
         lobby.pick(b, "Owl")
         lobby.players.getValue(b).currentPack shouldBe listOf(hawk)
         lobby.pick(b, "Hawk")
@@ -147,9 +148,9 @@ class ConspiracyDraftTest : FunSpec({
         lobby.pick(a, "Phantasm")
         lobby.choose(a, 0)
         lobby.pick(b, "Owl")
-        lobby.players.getValue(a).draftNotes.guessedCorrectly shouldBe false
+        lobby.players.getValue(a).draftNotes.numbers[SPIRE_PHANTASM] shouldBe null
         lobby.pick(b, "Bird")
-        lobby.players.getValue(a).draftNotes.guessedCorrectly shouldBe true
+        lobby.players.getValue(a).draftNotes.numbers[SPIRE_PHANTASM] shouldBe 1
     }
 
     test("Deal Broker offers and acceptance finish before deck construction") {
@@ -179,8 +180,8 @@ class ConspiracyDraftTest : FunSpec({
         lobby.choose(c, 0)
         lobby.draftTable!!.view(lobby, c).entries.any { "offered Automaton" in it } shouldBe true
         lobby.choose(a, 1)
-        lobby.players.getValue(a).draftNotes.highest[LURKING_AUTOMATON] shouldBe 1
-        lobby.players.getValue(b).draftNotes.highest[LURKING_AUTOMATON] shouldBe null
+        lobby.players.getValue(a).draftNotes.numbers[LURKING_AUTOMATON] shouldBe 1
+        lobby.players.getValue(b).draftNotes.numbers[LURKING_AUTOMATON] shouldBe null
     }
 
     test("Cogwork Spy can look at a face-down removal without sharing it with the table") {
@@ -264,5 +265,88 @@ class ConspiracyDraftTest : FunSpec({
         lobby.choose(a, 0)
         lobby.players.getValue(a).cardPool.size shouldBe 2
         lobby.draftTable!!.seat(a).blind shouldBe listOf(2)
+    }
+
+    test("a seat skipping its pack still hands a last card to Canal Dredger") {
+        val lobby = draft(listOf(bird, owl), listOf(hawk, creature("Finch")), listOf(hawk, bird))
+        val table = lobby.draftTable!!
+        lobby.pick(a, "Bird")
+        table.seat(a).active.add(CANAL_DREDGER)
+        table.seat(b).skipPacks = 1
+        lobby.pick(b, "Hawk")
+        val dredger = lobby.players.getValue(a)
+        dredger.currentPack!!.single().name shouldBe "Finch"
+        dredger.packQueue.single().single().name shouldBe "Owl"
+        lobby.players.getValue(c).packQueue.size shouldBe 0
+    }
+
+    test("a changed optional menu rejects a stale action but not a card pick") {
+        val lobby = draft(listOf(bird, hawk), listOf(owl, creature("Finch")), listOf(hawk, owl))
+        val table = lobby.draftTable!!
+        table.seat(a).active.add(WHISPERGEAR_SNEAK)
+        val seen = table.view(lobby, a).revision
+        lobby.pick(c, "Hawk")
+        lobby.pick(b, "Owl")
+        (table.view(lobby, a).revision > seen) shouldBe true
+        lobby.makePick(a, emptyList(), 0, seen).shouldBeInstanceOf<PickResult.Error>()
+        lobby.makePick(a, listOf("Bird"), null, seen).shouldBeInstanceOf<PickResult.Success>()
+        lobby.makePick(a, listOf("Owl"), null, seen).shouldBeInstanceOf<PickResult.Error>()
+    }
+
+    test("a player who quits keeps a seat that plays itself, so packs pass through it") {
+        val lobby = draft(listOf(bird, owl, hawk), listOf(owl, hawk, bird), listOf(hawk, bird, owl))
+        lobby.vacateDraftSeat(b, permanent = true)
+        lobby.players.getValue(b).cardPool.size shouldBe 1
+        lobby.players.getValue(b).identity.currentLobbyId shouldBe null
+        lobby.wasPlayerInTournament(b) shouldBe false
+        lobby.pick(a, "Bird")
+        lobby.players.getValue(b).cardPool.size shouldBe 2
+        repeat(2) { lobby.autoPickFirstCards(c) }
+        lobby.autoPickFirstCards(a)
+        lobby.state shouldBe LobbyState.DRAFTING
+        repeat(2) { for (id in listOf(a, c)) if (lobby.players.getValue(id).currentPack != null) lobby.autoPickFirstCards(id) }
+        lobby.state shouldBe LobbyState.DECK_BUILDING
+        lobby.players.keys.toSet() shouldBe setOf(a, c)
+        lobby.players.values.sumOf { it.cardPool.size } shouldBe 6
+    }
+
+    test("a leaver who owes the table a choice doesn't hold it up") {
+        val lobby = draft(listOf(creature("Regicide", REGICIDE), bird), listOf(owl, bird), listOf(hawk, bird))
+        lobby.pick(a, "Regicide")
+        lobby.draftTable!!.chooser shouldBe c
+        lobby.vacateDraftSeat(c, permanent = true)
+        lobby.draftTable!!.chooser shouldBe a
+        lobby.choose(a, 0)
+        lobby.choose(b, 0)
+        lobby.draftTable!!.chooser shouldBe null
+        lobby.players.getValue(a).draftNotes.colors[REGICIDE]!!.size shouldBe 3
+        // The vacated seat resumes picking only once every choice is made.
+        lobby.players.getValue(c).cardPool.size shouldBe 1
+    }
+
+    test("a leaver's face-up cards stay on the table, and the host seat moves on") {
+        val lobby = draft(listOf(bird, owl), listOf(hawk, creature("Finch"), owl, bird))
+        val table = lobby.draftTable!!
+        table.seat(a).active.add(CANAL_DREDGER)
+        lobby.isHost(a) shouldBe true
+        lobby.vacateDraftSeat(a, permanent = true)
+        lobby.isHost(b) shouldBe true
+        table.view(lobby, b).faceUp.single() shouldBe "Ada • Canal Dredger"
+        lobby.pick(b, "Hawk")
+        lobby.players.getValue(a).cardPool.map { it.name } shouldBe listOf("Bird", "Owl", "Finch")
+        lobby.pick(b, "Owl")
+        lobby.state shouldBe LobbyState.DECK_BUILDING
+        lobby.players.keys.toSet() shouldBe setOf(b)
+    }
+
+    test("a disconnected player can return to a seat that played itself") {
+        val lobby = draft(listOf(bird, owl), listOf(hawk, creature("Finch")))
+        lobby.vacateDraftSeat(a, permanent = false)
+        lobby.players.getValue(a).cardPool shouldBe listOf(bird)
+        lobby.isSeatVacant(a) shouldBe true
+        lobby.rejoinPlayer(PlayerIdentity(playerId = a, playerName = "Ada")) shouldBe true
+        lobby.isSeatVacant(a) shouldBe false
+        lobby.pick(b, "Hawk")
+        lobby.players.getValue(a).currentPack!!.single().name shouldBe "Finch"
     }
 })

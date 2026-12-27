@@ -49,6 +49,7 @@ class GameWebSocketHandler(
         gamePlayHandler.joinLobbyCallback = { session, msg -> lobbyHandler.handleJoinLobby(session, msg) }
         connectionHandler.handleGameOverCallback = { gameSession, reason -> gamePlayHandler.handleGameOver(gameSession, reason) }
         connectionHandler.handleAbandonCallback = { lobbyId, playerId -> lobbyHandler.handleAbandon(lobbyId, playerId) }
+        connectionHandler.vacateDraftSeatCallback = { lobby, playerId -> lobbyHandler.vacateDraftSeat(lobby, playerId) }
         connectionHandler.broadcastStateUpdateCallback = { gameSession, events -> gamePlayHandler.broadcastStateUpdate(gameSession, events) }
         connectionHandler.sendActiveMatchesToPlayerCallback = { identity, wsSession -> lobbyHandler.sendActiveMatchesToPlayer(identity, wsSession) }
         connectionHandler.restoreSpectatingCallback = { identity, playerSession, wsSession, gameSessionId ->

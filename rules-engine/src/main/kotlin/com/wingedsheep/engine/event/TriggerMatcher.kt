@@ -2464,7 +2464,9 @@ class TriggerMatcher(
             val active = state.activePlayerId ?: return false
             if (state.controlAtUpkeepStart[active]?.previous != null) return false
             // "The first upkeep" is global. A qualified first upkeep is per player.
-            if (trigger.player == Player.Each && state.controlAtUpkeepStart.keys.any { it != active }) return false
+            // Teammates who share the turn share that upkeep.
+            if (trigger.player == Player.Each &&
+                !state.sharedTurnTeam(active).containsAll(state.controlAtUpkeepStart.keys)) return false
         }
         return matchesPlayerForStep(trigger.player, controllerId, state, sourceId)
     }

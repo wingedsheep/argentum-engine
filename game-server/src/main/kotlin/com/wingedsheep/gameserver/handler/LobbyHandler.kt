@@ -928,6 +928,7 @@ class LobbyHandler(
         playerSession: PlayerSession?,
         lobby: TournamentLobby
     ) {
+        lobby.returnToDraftSeat(identity.playerId)
         when (lobby.state) {
             LobbyState.WAITING_FOR_PLAYERS -> {
                 ctx.broadcastLobbyUpdate(lobby)
@@ -2243,8 +2244,10 @@ class LobbyHandler(
                 ?.let { gamePlayHandler.concedeSeat(it, identity.playerId) }
         }
 
-        // Use forceRemovePlayer for explicit leave - player cannot rejoin
-        lobby.forceRemovePlayer(identity.playerId)
+        // An explicit leave is final - the player cannot rejoin
+        if (!boosterDraftHandler.vacateSeat(lobby, identity.playerId, permanent = true)) {
+            lobby.forceRemovePlayer(identity.playerId)
+        }
         forfeitBracketMatchesIfSeatGone(lobby, identity.playerId)
         identity.currentLobbyId = null
 
@@ -2280,6 +2283,10 @@ class LobbyHandler(
         tournamentMatchHandler.handleAbandon(lobby.lobbyId, playerId)
     }
 
+    /** Leave a draft table without giving up the right to come back to it. */
+    fun vacateDraftSeat(lobby: TournamentLobby, playerId: EntityId): Boolean =
+        boosterDraftHandler.vacateSeat(lobby, playerId, permanent = false)
+
     /**
      * Helper to leave current lobby if the player is in one.
      * Used when creating/joining a new lobby to auto-leave the old one.
@@ -2292,7 +2299,7 @@ class LobbyHandler(
             freeForAllHandler.handlePlayerLeft(lobby, identity.playerId)
         }
 
-        lobby.removePlayer(identity.playerId)
+        if (!vacateDraftSeat(lobby, identity.playerId)) lobby.removePlayer(identity.playerId)
         forfeitBracketMatchesIfSeatGone(lobby, identity.playerId)
         identity.currentLobbyId = null
 
@@ -2894,10 +2901,13 @@ class LobbyHandler(
             return
         }
 
-        if (draftSelections?.hasValidNames(cardRegistry) == false) {
-            sender.sendError(session, ErrorCode.INVALID_DECK, "An agenda must name a Magic card")
+        draftSelections?.nameError(cardRegistry)?.let { error ->
+            sender.sendError(session, ErrorCode.INVALID_DECK, error)
             return
         }
+        // Selected conspiracies can shrink the minimum. submitDeck checks the selections themselves.
+        val minDeckSize = lobby.players[identity.playerId]?.cardPool
+            ?.let { draftSelections?.deckMinimum(it, lobby.deckSizeMin) } ?: lobby.deckSizeMin
 
         // A commander is meaningful exactly when the lobby runs Commander rules — one question, one
         // field, whether the cards came from a brought deck, a sealed pool or any draft shape.
@@ -2926,7 +2936,7 @@ class LobbyHandler(
             val validation = deckValidator.validateCommanderLimited(
                 deck = deck,
                 pool = pool,
-                minDeckSize = lobby.deckSizeMin,
+                minDeckSize = minDeckSize,
                 allowDuplicates = lobby.allowDuplicates,
             )
             if (!validation.valid) {
@@ -2987,7 +2997,7 @@ class LobbyHandler(
                 deckValidator.companionIssues(
                     com.wingedsheep.gameserver.protocol.DeckRequestConverter.toDeck(deckList, companion = effectiveCompanion),
                     format = null,
-                    minimumDeckSize = lobby.deckSizeMin,
+                    minimumDeckSize = minDeckSize,
                 ).firstOrNull()?.message
             }
             if (issue != null) {

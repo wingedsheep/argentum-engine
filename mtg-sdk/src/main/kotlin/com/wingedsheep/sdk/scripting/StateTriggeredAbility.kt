@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlinx.serialization.Serializable
 
 /**
@@ -58,8 +59,9 @@ data class StateTriggeredAbility(
     override fun applyTextReplacement(replacer: TextReplacer): StateTriggeredAbility {
         val newCondition = condition.applyTextReplacement(replacer)
         val newEffect = effect.applyTextReplacement(replacer)
-        return if (newCondition !== condition || newEffect !== effect)
-            copy(condition = newCondition, effect = newEffect) else this
+        val newTargets = targetRequirements.applyTextReplacement(replacer)
+        return if (newCondition !== condition || newEffect !== effect || newTargets !== targetRequirements)
+            copy(condition = newCondition, effect = newEffect, targetRequirements = newTargets) else this
     }
 
     companion object {

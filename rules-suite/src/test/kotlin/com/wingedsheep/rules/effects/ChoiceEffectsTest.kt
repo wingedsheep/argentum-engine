@@ -337,6 +337,19 @@ class ChoiceEffectsTest : RulesTest({
             resolve()
             (you.life to opponent.life) shouldBe (21 to 18)
         }
+        rule("603.10", "a permanent removed by the vote still saw the players finish voting") {
+            val keeper = opponent.controls(creature(2, 1) {
+                triggeredAbility {
+                    trigger = Triggers.votingFinished()
+                    effect = Effects.GainLife(3)
+                }
+            })
+            you.does(Effects.Pipeline { exile(vote(gather(Filter.Creature))) })
+            repeat(2) { choose(keeper) }
+            resolve()
+            keeper.zone shouldBe Zone.EXILE
+            (you.life to opponent.life) shouldBe (20 to 23)
+        }
         rule("701.38d", "a player who may vote an additional time does so right after their first vote, or passes") {
             you.controls(creature(1, 1) { flags(AbilityFlag.MAY_VOTE_AGAIN) })
             fun vote() = you.does(Effects.Pipeline {

@@ -2,13 +2,14 @@ package com.wingedsheep.mtg.sets.definitions.cns.cards
 
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Conspiracy
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.SearchDestination
+import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.references.Player
 
 val SecretSummoning = card("Secret Summoning") {
     colorIdentity = ""
@@ -21,10 +22,16 @@ val SecretSummoning = card("Secret Summoning") {
     triggeredAbility {
         triggerZones = setOf(Zone.COMMAND)
         trigger = Triggers.a(GameObjectFilter.Creature.youControl().namedFromChosenComponent()).enters()
-        effect = Effects.May(Patterns.Library.searchLibrary(
-            filter = GameObjectFilter.Any.namedFromChosenComponent(),
-            count = Int.MAX_VALUE, destination = SearchDestination.HAND, reveal = true, shuffleAfter = true
-        ))
+        effect = Effects.May(Effects.Pipeline {
+            val named = gather(
+                CardSource.FromZone(Zone.LIBRARY, Player.You, GameObjectFilter.Any.namedFromChosenComponent()),
+                search = true
+            )
+            val found = chooseAnyNumber(named, prompt = "Search your library for any number of cards with the chosen name")
+            move(found, CardDestination.ToZone(Zone.HAND), revealed = true)
+            run(Effects.ShuffleLibrary())
+            run(Effects.EmitLibrarySearched())
+        })
     }
 
     metadata {

@@ -4945,26 +4945,19 @@
                                         ]
                                     }
                                 },
-                                "storeAs": "searchable",
+                                "storeAs": "gathered0",
                                 "search": true
                             },
                             {
                                 "type": "SelectFromCollection",
-                                "from": "searchable",
-                                "selection": {
-                                    "type": "ChooseUpTo",
-                                    "count": {
-                                        "type": "Fixed",
-                                        "amount": 2147483647
-                                    }
-                                },
-                                "storeSelected": "found",
-                                "prompt": "Search your library for up to 2147483647 cards with the chosen name to put into your hand",
-                                "selectedLabel": "Put into your hand"
+                                "from": "gathered0",
+                                "selection": "ChooseAnyNumber",
+                                "storeSelected": "selected1",
+                                "prompt": "Search your library for any number of cards with the chosen name"
                             },
                             {
                                 "type": "MoveCollection",
-                                "from": "found",
+                                "from": "selected1",
                                 "destination": {
                                     "type": "ToZone",
                                     "zone": "Hand"
@@ -5815,9 +5808,25 @@
     "typeLine": "Conspiracy",
     "oracleText": "Hidden agenda (Start the game with this conspiracy face down in the command zone and secretly choose a card name. You may turn this conspiracy face up any time and reveal that name.)\nYou may spend mana as though it were mana of any color to cast spells with the chosen name.",
     "script": {
+        "staticAbilities": [
+            {
+                "type": "ZoneScopedStaticAbility",
+                "ability": {
+                    "type": "SpendAnyManaTypeForSpells",
+                    "filter": {
+                        "cardPredicates": [
+                            "NameEqualsChosenComponent"
+                        ]
+                    },
+                    "asThoughAnyColor": true
+                },
+                "activeZones": [
+                    "Command"
+                ]
+            }
+        ],
         "conspiracy": {
-            "hiddenNames": 1,
-            "spendAnyColorForName": true
+            "hiddenNames": 1
         }
     },
     "metadata": {

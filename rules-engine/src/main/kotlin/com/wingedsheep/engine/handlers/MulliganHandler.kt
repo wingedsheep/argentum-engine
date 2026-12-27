@@ -74,24 +74,39 @@ class MulliganHandler(
         playerId: EntityId,
         handIndex: Int,
         mullState: MulliganStateComponent,
-    ): GameState? {
+    ): Pair<GameState, List<GameEvent>>? {
         if (handIndex !in 0..mullState.extraHands) return null
         var selected = state
+        val events = mutableListOf<GameEvent>()
         if (mullState.extraHands > 0) {
             val start = if (handIndex == 0) 0 else mullState.startingHandSize + 7 * (handIndex - 1)
             val count = if (handIndex == 0) mullState.startingHandSize else 7
             val hand = ZoneKey(playerId, Zone.HAND)
             val library = ZoneKey(playerId, Zone.LIBRARY)
             for ((index, id) in state.getZone(hand).withIndex()) {
-                if (index !in start until start + count) selected = selected.moveToZone(id, hand, library)
+                if (index in start until start + count) continue
+                val oldObject = selected.removeFromZone(hand, id).objectRef(id)
+                selected = selected.moveToZone(id, hand, library)
+                events += ZoneChangeEvent(
+                    entityId = id,
+                    entityName = selected.getEntity(id)?.get<CardComponent>()?.name ?: "Unknown",
+                    fromZone = Zone.HAND,
+                    toZone = Zone.LIBRARY,
+                    ownerId = playerId,
+                    oldObject = oldObject,
+                    newObject = selected.objectRef(id)
+                )
             }
+            selected = com.wingedsheep.engine.handlers.effects.library.LibraryRevealUtils
+                .clearLibraryReveals(selected, playerId)
             val cards = selected.getZone(library)
             val (order, next) = selected.nextRandom { shuffle(cards) }
             selected = next.reorderZone(library, order).updateEntity(playerId) {
                 it.with(mullState.copy(extraHands = 0))
             }
+            events += LibraryShuffledEvent(playerId, ShuffleCause.GAME_SETUP)
         }
-        return selected
+        return selected to events
     }
 
     /**
@@ -113,9 +128,10 @@ class MulliganHandler(
             return ExecutionResult.error(state, "Cannot mulligan - hand size would be 0")
         }
 
-        val events = mutableListOf<GameEvent>()
-        var newState = chooseOpeningHand(state, playerId, action.handIndex, mullState)
+        val (chosen, handEvents) = chooseOpeningHand(state, playerId, action.handIndex, mullState)
             ?: return ExecutionResult.error(state, "Invalid opening hand")
+        val events = handEvents.toMutableList()
+        var newState = chosen
 
         // Exiling a hand is a separate action available while a mulligan is still possible.
         if (action.exileAndRedraw && !canExileAndRedraw(newState, playerId)) {
@@ -205,14 +221,14 @@ class MulliganHandler(
             return ExecutionResult.error(state, "Player has already kept their hand")
         }
 
-        val selected = chooseOpeningHand(state, playerId, action.handIndex, mullState)
+        val (selected, events) = chooseOpeningHand(state, playerId, action.handIndex, mullState)
             ?: return ExecutionResult.error(state, "Invalid opening hand")
         val newMullState = mullState.keep()
         val newState = selected.updateEntity(playerId) { container ->
             container.with(newMullState)
         }
 
-        return ExecutionResult.success(newState, emptyList())
+        return ExecutionResult.success(newState, events)
     }
 
     /**

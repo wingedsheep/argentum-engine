@@ -64,6 +64,20 @@ class BoosterDraftHandler(
     }
 
     /**
+     * Give up a draft seat, which then plays itself. A seat someone can still return to is kept
+     * after the draft unless the departure is [permanent]. Returns false when this lobby has no
+     * seat to keep, and the player should be removed the ordinary way.
+     */
+    fun vacateSeat(lobby: TournamentLobby, playerId: EntityId, permanent: Boolean): Boolean =
+        synchronized(lobby.draftLock) {
+            val identity = lobby.players[playerId]?.identity ?: return false
+            val result = lobby.vacateDraftSeat(playerId, permanent) ?: return false
+            cancelPlayerTimer(lobby, playerId)
+            processPickResult(lobby, playerId, identity, result)
+            true
+        }
+
+    /**
      * Shared post-pick processing for both human and AI picks.
      * Sends confirmations, broadcasts pick status, delivers new packs to recipients,
      * and handles round/draft completion.
@@ -98,7 +112,8 @@ class BoosterDraftHandler(
             logger.info("Draft complete for lobby ${lobby.lobbyId}, transitioning to deck building")
 
             val basicLandInfos = lobby.basicLands.values.map { cardToSealedCardInfo(it) }
-            lobby.players.forEach { (_, playerState) ->
+            lobby.players.forEach { (id, playerState) ->
+                if (lobby.isSeatVacant(id)) return@forEach
                 val poolInfos = playerState.cardPool.map { cardToSealedCardInfo(it) }
                 val ws = playerState.identity.webSocketSession
                 if (ws != null && ws.isOpen) {
@@ -120,12 +135,11 @@ class BoosterDraftHandler(
             // including the pool after an exchange, but issue a single AI request per pack.
             cancelPlayerTimer(lobby, pickerId)
             val choosing = lobby.draftTable!!.chooser
-            for ((id, p) in lobby.players) {
-                val active = if (choosing == null) p.currentPack != null else id == choosing
-                if (!active) cancelPlayerTimer(lobby, id)
-                else if (id !in lobby.playerTimerJobs.keys) startPlayerTimer(lobby, id)
+            for (id in lobby.players.keys) {
+                updateTableTimer(lobby, id)
                 sendTable(lobby, id)
             }
+            lobby.timedChooser = choosing
             ctx.lobbyRepository.saveLobby(lobby)
             return
         }
@@ -187,10 +201,12 @@ class BoosterDraftHandler(
     private fun sendTable(lobby: TournamentLobby, id: EntityId, reconnect: WebSocketSession? = null) {
         val table = lobby.draftTable ?: return
         val player = lobby.players.getValue(id)
+        if (reconnect == null && table.isAway(id)) return
         val ws = reconnect ?: player.identity.webSocketSession ?: return
         if (!ws.isOpen) return
         val seat = table.seat(id)
-        val canPick = table.chooser == null && player.currentPack != null
+        val hasPack = player.currentPack != null && !table.passing(id)
+        val canPick = table.chooser == null && hasPack
         if (player.identity.isAi) {
             if (!canPick) {
                 seat.sentToBot = null
@@ -199,14 +215,18 @@ class BoosterDraftHandler(
             if (seat.sentToBot == seat.revision && reconnect == null) return
             seat.sentToBot = seat.revision
         }
-        // Never expose an Archdemon pack to the client, even on reconnect.
-        val visible = if (canPick && !table.blind(id)) player.currentPack.orEmpty() else emptyList()
+        // Never expose an Archdemon pack to the client, even on reconnect. Everyone else can go on
+        // reading their pack while another seat answers a draft card.
+        val visible = if (hasPack && table.chooser != id && !table.blind(id)) player.currentPack.orEmpty() else emptyList()
         ctx.sender.send(ws, ServerMessage.DraftPackReceived(
             packNumber = lobby.currentPackNumber,
             pickNumber = seat.count + 1,
             cards = visible.map { cardToSealedCardInfo(it) },
-            timeRemainingSeconds = if (lobby.hasPickTimer && (canPick || table.chooser == id))
-                lobby.playerTimeRemaining[id] ?: lobby.pickTimeSeconds else null,
+            timeRemainingSeconds = when {
+                !lobby.hasPickTimer || !(hasPack || table.chooser == id) -> null
+                canPick || table.chooser == id -> lobby.playerTimeRemaining[id] ?: lobby.pickTimeSeconds
+                else -> lobby.pausedPickTime[id] ?: lobby.pickTimeSeconds
+            },
             passDirection = lobby.getPassDirection().name,
             picksPerRound = table.pickCount(lobby, id).coerceAtLeast(1),
             pickedCards = player.cardPool.map { cardToSealedCardInfo(it) },
@@ -247,7 +267,8 @@ class BoosterDraftHandler(
             playerPackCounts = playerPackCounts
         )
 
-        lobby.players.forEach { (_, playerState) ->
+        lobby.players.forEach { (id, playerState) ->
+            if (lobby.isSeatVacant(id)) return@forEach
             val ws = playerState.identity.webSocketSession
             if (ws != null && ws.isOpen) {
                 ctx.sender.send(ws, message)
@@ -270,14 +291,14 @@ class BoosterDraftHandler(
     /**
      * Start a per-player pick timer. When it expires, auto-pick for this player only.
      */
-    private fun startPlayerTimer(lobby: TournamentLobby, playerId: EntityId) {
+    private fun startPlayerTimer(lobby: TournamentLobby, playerId: EntityId, seconds: Int = lobby.pickTimeSeconds) {
         cancelPlayerTimer(lobby, playerId)
         // No time limit: never start a job, so the pick is never auto-made for the player.
         if (!lobby.hasPickTimer) return
-        lobby.playerTimeRemaining[playerId] = lobby.pickTimeSeconds
+        lobby.playerTimeRemaining[playerId] = seconds
 
         val job = ctx.draftScope.launch {
-            var remaining = lobby.pickTimeSeconds
+            var remaining = seconds
 
             while (remaining > 0 && isActive) {
                 delay(1000)
@@ -297,6 +318,34 @@ class BoosterDraftHandler(
     private fun cancelPlayerTimer(lobby: TournamentLobby, playerId: EntityId) {
         lobby.playerTimerJobs.remove(playerId)?.cancel()
         lobby.playerTimeRemaining.remove(playerId)
+    }
+
+    /**
+     * Run the timer that fits [playerId]'s part at the draft table: a fresh one to answer a draft
+     * card, or the pick timer, which stands still while anyone else is answering.
+     */
+    private fun updateTableTimer(lobby: TournamentLobby, playerId: EntityId) {
+        val table = lobby.draftTable ?: return
+        val running = playerId in lobby.playerTimerJobs.keys
+        val picking = lobby.players[playerId]?.currentPack != null && !table.passing(playerId) && !table.isAway(playerId)
+        if (table.chooser == playerId) {
+            if (running && lobby.timedChooser == playerId) return
+            if (running) pausePickTimer(lobby, playerId)
+            startPlayerTimer(lobby, playerId)
+        } else if (!picking) {
+            cancelPlayerTimer(lobby, playerId)
+            lobby.pausedPickTime.remove(playerId)
+        } else if (table.chooser != null) {
+            if (running) pausePickTimer(lobby, playerId)
+        } else if (!running) {
+            startPlayerTimer(lobby, playerId, lobby.pausedPickTime.remove(playerId) ?: lobby.pickTimeSeconds)
+        }
+    }
+
+    private fun pausePickTimer(lobby: TournamentLobby, playerId: EntityId) {
+        val remaining = lobby.playerTimeRemaining[playerId]
+        cancelPlayerTimer(lobby, playerId)
+        if (remaining != null) lobby.pausedPickTime[playerId] = remaining.coerceAtLeast(1)
     }
 
     private fun autoPickForPlayer(lobby: TournamentLobby, playerId: EntityId) {
@@ -320,10 +369,12 @@ class BoosterDraftHandler(
         val pack = playerState.currentPack
 
         if (lobby.draftTable != null) {
-            sendTable(lobby, identity.playerId, session)
-            ctx.sender.send(session, ServerMessage.DraftPickMade(
-                identity.playerId.value, identity.playerName, lobby.getPlayerPackCounts()
-            ))
+            synchronized(lobby.draftLock) {
+                sendTable(lobby, identity.playerId, session)
+                ctx.sender.send(session, ServerMessage.DraftPickMade(
+                    identity.playerId.value, identity.playerName, lobby.getPlayerPackCounts()
+                ))
+            }
             return
         }
 

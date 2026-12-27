@@ -41,14 +41,17 @@ data class ContinuousEffectSourceComponent(
  * [com.wingedsheep.engine.state.components.identity.MadnessComponent]) so it rides the card through
  * every zone, and its readers get it straight off the card without a definition lookup: the
  * registry-free [StateProjector] collects [effectsByZone] (layer effects), and
- * [com.wingedsheep.engine.mechanics.mana.CostCalculator] collects [costModifiersByZone]. Both scan
+ * [com.wingedsheep.engine.mechanics.mana.CostCalculator] collects [costModifiersByZone]. Those two scan
  * exactly [com.wingedsheep.sdk.scripting.ZoneScopedStaticAbility.PLAYER_ZONES], reading only the
- * entry for the zone the card is in. The battlefield never reads it.
+ * entry for the zone the card is in. [commandZoneRules] are the casting rules
+ * [com.wingedsheep.engine.legalactions.utils.CastPermissionUtils] reads from the command zone alone.
+ * The battlefield never reads it.
  */
 @Serializable
 data class ZoneStaticEffectsComponent(
     val effectsByZone: Map<com.wingedsheep.sdk.core.Zone, List<ContinuousEffectData>> = emptyMap(),
     val costModifiersByZone: Map<com.wingedsheep.sdk.core.Zone, List<com.wingedsheep.sdk.scripting.ModifySpellCost>> = emptyMap(),
+    val commandZoneRules: List<com.wingedsheep.sdk.scripting.StaticAbility> = emptyList(),
 ) : Component
 
 /**

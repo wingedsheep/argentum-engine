@@ -130,7 +130,8 @@ class GameRestarter(
             )
         }
         // CR 315.3, 728.2: a conspiracy participates in the new game but can never be
-        // shuffled into a deck. Replay the registered choices on fresh command-zone objects.
+        // shuffled into a deck. Fresh command-zone objects keep the names and numbers chosen for the
+        // first game: the restart has no step at which the players could choose again.
         // Cards previously exiled have become cards of the new game, not new pregame exiles.
         for (owner in involved) {
             val agendas = state.getZone(owner, Zone.COMMAND).mapNotNull { state.getEntity(it)?.get<ConspiracyComponent>() }
@@ -138,7 +139,7 @@ class GameRestarter(
             if (agendas.isEmpty() && notes == null) continue
             val setup = DraftSetup(
                 conspiracies = agendas.map { it.choice },
-                entirePool = agendas.any { it.rules.needsEntirePool && it.activatedGrant != null },
+                entirePool = agendas.any { it.rules.needsEntirePool && it.poolConditionMet },
                 notes = notes?.notes ?: DraftNotes()
             )
             fresh = fresh.prepareDraft(owner, setup, cardRegistry)

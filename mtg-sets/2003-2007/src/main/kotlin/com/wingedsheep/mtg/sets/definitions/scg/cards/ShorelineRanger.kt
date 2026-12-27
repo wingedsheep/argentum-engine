@@ -31,7 +31,7 @@ val ShorelineRanger = card("Shoreline Ranger") {
     metadata {
         rarity = Rarity.COMMON
         collectorNumber = "51"
-        artist = "Glen Angus"
+        artist = "Michael Sutfin"
         flavorText = "It waits for the weather to change before changing its tactics."
         imageUri = "https://cards.scryfall.io/normal/front/e/e/eed813c4-fff0-43f1-bc62-cbc3a126d600.jpg?1562536698"
     }

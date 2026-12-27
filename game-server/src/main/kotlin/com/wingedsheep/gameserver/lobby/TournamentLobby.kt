@@ -875,11 +875,20 @@ class TournamentLobby(
     /** Per-player seconds remaining for booster draft. */
     val playerTimeRemaining: ConcurrentHashMap<EntityId, Int> = ConcurrentHashMap()
 
+    /** What is left of each pick that waits for another seat to answer a draft card. */
+    val pausedPickTime: ConcurrentHashMap<EntityId, Int> = ConcurrentHashMap()
+
+    /** The seat whose running timer is for answering a draft card rather than for a pick. */
+    @Volatile
+    var timedChooser: EntityId? = null
+
     /** Cancel all per-player draft timers. */
     fun cancelAllPlayerTimers() {
         playerTimerJobs.values.forEach { it.cancel() }
         playerTimerJobs.clear()
         playerTimeRemaining.clear()
+        pausedPickTime.clear()
+        timedChooser = null
     }
 
     // =========================================================================
@@ -990,7 +999,13 @@ class TournamentLobby(
     }
 
     /** True while at least one seat belongs to a human player. */
-    val hasHumanPlayers: Boolean get() = players.values.any { !it.identity.isAi }
+    val hasHumanPlayers: Boolean get() = players.any { (id, player) -> !player.identity.isAi && !hasLeftDraft(id) }
+
+    /** The player quit, but their seat stays in the pack order until the draft ends. */
+    private fun hasLeftDraft(playerId: EntityId) = draftTable?.hasLeft(playerId) == true
+
+    /** True for a draft seat nobody is sitting at. Its last player may be somewhere else by now. */
+    fun isSeatVacant(playerId: EntityId): Boolean = draftTable?.isAway(playerId) == true
 
     private val hostIsHuman: Boolean
         get() = hostPlayerId?.let { players[it] }?.identity?.isAi == false
@@ -1001,7 +1016,7 @@ class TournamentLobby(
      * is arbitrary — the human preference is what keeps the lobby startable.
      */
     private fun reassignHost() {
-        hostPlayerId = players.entries.firstOrNull { !it.value.identity.isAi }?.key
+        hostPlayerId = players.entries.firstOrNull { !it.value.identity.isAi && !hasLeftDraft(it.key) }?.key
             ?: players.keys.firstOrNull()
     }
 
@@ -1062,18 +1077,39 @@ class TournamentLobby(
     }
 
     /**
+     * Give up a seat at a draft table. The packs and the face-up cards there still matter to the
+     * other players, so the seat stays and plays itself. A [permanent] leaver's seat goes when the
+     * draft ends, anyone else can come back to it. Returns null when there is no such seat to keep.
+     *
+     * MUST be called inside synchronized([draftLock]).
+     */
+    internal fun vacateDraftSeat(playerId: EntityId, permanent: Boolean): PickResult.Success? {
+        val table = draftTable ?: return null
+        if (state != LobbyState.DRAFTING) return null
+        val identity = players[playerId]?.identity ?: return null
+        if (identity.currentLobbyId == lobbyId) identity.currentLobbyId = null
+        val result = table.vacate(this, playerId, permanent)
+        if (permanent && hostPlayerId == playerId) reassignHost()
+        return result
+    }
+
+    internal fun returnToDraftSeat(playerId: EntityId) = synchronized(draftLock) { draftTable?.rejoin(playerId) }
+
+    /**
      * Check if a player was in this tournament (can rejoin).
      */
     fun wasPlayerInTournament(playerId: EntityId): Boolean {
-        return players.containsKey(playerId)
+        return players.containsKey(playerId) && !hasLeftDraft(playerId)
     }
 
     /**
      * Rejoin a player who was previously in this tournament.
      * Updates their identity to the new one while preserving their card pool and deck.
      */
-    fun rejoinPlayer(identity: PlayerIdentity): Boolean {
+    fun rejoinPlayer(identity: PlayerIdentity): Boolean = synchronized(draftLock) {
+        if (hasLeftDraft(identity.playerId)) return false
         val existingState = players[identity.playerId] ?: return false
+        draftTable?.rejoin(identity.playerId)
 
         // Update the player state with new identity but keep card pool and deck
         players[identity.playerId] = existingState.copy(
@@ -1395,6 +1431,7 @@ class TournamentLobby(
             state.currentPack = null
             state.packQueue.clear()
         }
+        players.keys.removeAll { hasLeftDraft(it) }
 
         state = LobbyState.DECK_BUILDING
     }
@@ -2180,7 +2217,7 @@ class TournamentLobby(
                 playerId = ps.identity.playerId.value,
                 playerName = ps.identity.playerName,
                 isHost = isHost(ps.identity.playerId),
-                isConnected = ps.identity.isConnected,
+                isConnected = ps.identity.isConnected && !isSeatVacant(ps.identity.playerId),
                 deckSubmitted = ps.hasSubmittedDeck,
                 isAi = isAiPlayer(ps.identity.playerId),
                 // Summary only — never the decklist itself. Lobby state is re-broadcast on every
@@ -2393,7 +2430,9 @@ class TournamentLobby(
     fun sideboardFor(playerId: EntityId, deckList: Map<String, Int>): Map<String, Int> {
         val player = players[playerId] ?: return emptyMap()
         val choices = player.currentDraftSelections
-        val sideboard = choices.withoutConspiracies(unusedPool(playerId, deckList))
+        // CR 315.3: conspiracies that don't start in the command zone aren't part of the game at all.
+        val conspiracies = player.cardPool.filter { it.script.conspiracy != null }.mapTo(HashSet()) { it.name }
+        val sideboard = unusedPool(playerId, deckList) - conspiracies
         // Pool Play derives a small wishboard. Explicit pregame choices must be there too.
         if (!isCubePoolPlay || choices.exiled.isEmpty()) return sideboard
         val needed = choices.exiled.values.flatten().groupingBy { it }.eachCount()

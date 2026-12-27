@@ -37,7 +37,7 @@ val ElvishAberration = card("Elvish Aberration") {
     metadata {
         rarity = Rarity.UNCOMMON
         collectorNumber = "118"
-        artist = "Anthony S. Waters"
+        artist = "Matt Cavotta"
         flavorText = "\"It once tended the forest. Now it feeds on it.\"\n—Wirewood tracker"
         imageUri = "https://cards.scryfall.io/normal/front/1/3/137d326f-83e1-449a-b934-71c7986c64e7.jpg?1562525888"
     }

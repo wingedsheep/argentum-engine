@@ -4,9 +4,13 @@ import com.wingedsheep.engine.limited.SideboardDerivation
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.sdk.scripting.CardNamePool
 import com.wingedsheep.sdk.model.CardDefinition
+import com.wingedsheep.sdk.model.CompanionEligibility
 import com.wingedsheep.sdk.model.ConspiracyChoice
 import com.wingedsheep.sdk.model.DraftAbility
 import com.wingedsheep.sdk.model.DraftSetup
+import com.wingedsheep.sdk.scripting.PlayersCantCastSpells
+import com.wingedsheep.sdk.scripting.ZoneScopedStaticAbility
+import com.wingedsheep.sdk.scripting.references.Player
 import kotlinx.serialization.Serializable
 
 /**
@@ -19,13 +23,17 @@ data class DraftSelections(
     val exiled: Map<DraftAbility, List<String>> = emptyMap(),
 ) {
     /** CR 201.4 — individual halves and alternative names, not a split card's combined name. */
-    fun hasValidNames(registry: CardRegistry): Boolean {
-        val names = conspiracies.flatMap { it.names }
-        if (names.isEmpty()) return true
-        return registry.cardNamesIn(CardNamePool.ANY).containsAll(names)
+    fun nameError(registry: CardRegistry): String? {
+        if (conspiracies.all { it.names.isEmpty() }) return null
+        val known = registry.cardNamesIn(CardNamePool.ANY)
+        for (choice in conspiracies) {
+            val unknown = choice.names.firstOrNull { it !in known } ?: continue
+            return "${choice.card}: \"$unknown\" is not the name of a Magic card"
+        }
+        return null
     }
 
-    fun deckMinimum(pool: List<CardDefinition>): Int = (40 - conspiracies.sumOf { selected ->
+    fun deckMinimum(pool: List<CardDefinition>, base: Int = 40): Int = (base - conspiracies.sumOf { selected ->
         pool.firstOrNull { it.name == selected.card }?.script?.conspiracy?.deckReduction ?: 0
     }).coerceAtLeast(0)
 
@@ -48,7 +56,7 @@ data class DraftSelections(
             if (choice.names.size != rules.hiddenNames || choice.names.any { it.isBlank() || it != it.trim() } ||
                 choice.names.distinctBy { it.lowercase() }.size != rules.hiddenNames
             ) return "Choose ${rules.hiddenNames} distinct card names for ${choice.card}"
-            if (if (rules.chooseManaValue) choice.manaValue !in 1..3 else choice.manaValue != null) {
+            if (if (rules.numberChoices.isEmpty()) choice.number != null else choice.number !in rules.numberChoices) {
                 return "Invalid number for ${choice.card}"
             }
             if (rules.excludesBasics && deck.any { (name, n) ->
@@ -68,13 +76,6 @@ data class DraftSelections(
             }
         }
         return null
-    }
-
-    /** Each selected copy leaves the sideboard exactly once. Exiled cards move in GameInitializer. */
-    fun withoutConspiracies(sideboard: Map<String, Int>): Map<String, Int> {
-        if (conspiracies.isEmpty()) return sideboard
-        val taken = conspiracies.groupingBy { it.card }.eachCount()
-        return sideboard.mapValues { (name, count) -> count - (taken[name] ?: 0) }.filterValues { it > 0 }
     }
 
     fun forGame(player: LobbyPlayerState, deck: Map<String, Int>, sideboard: Map<String, Int>): DraftSetup {
@@ -109,17 +110,16 @@ data class DraftSelections(
             val conspiracies = pool.mapNotNull { card ->
                 val rules = card.script.conspiracy ?: return@mapNotNull null
                 if (rules.excludesBasics || rules.hiddenNames > names.size ||
-                    (rules.prohibitInstantsAndSorceries && main.any { it.isInstant || it.isSorcery })) return@mapNotNull null
-                val mana = if (rules.chooseManaValue) (1..3).maxBy { mv ->
-                    main.count { it.isCreature && it.cmc == mv }
-                } else null
-                ConspiracyChoice(card.name, names.take(rules.hiddenNames), mana)
+                    card.forbidsCastingAnyOf(main)) return@mapNotNull null
+                val number = rules.numberChoices.maxByOrNull { mv -> main.count { it.isCreature && it.cmc == mv } }
+                ConspiracyChoice(card.name, names.take(rules.hiddenNames), number)
             }
             val left = SideboardDerivation.fromPool(pool, deck).toMutableMap()
             val exiled = buildMap {
                 for (ability in main.mapNotNull { it.script.draftAbility }.distinct()) {
+                    val rule = ability.pregameExile ?: continue
                     val copies = main.first { it.script.draftAbility == ability }.let { deck.getValue(it.name) }
-                    val n = if (ability == DraftAbility.VOLATILE_CHIMERA) 3 else copies
+                    val n = if (rule.onePerRevealedCopy) copies else rule.minimum
                     val options = pool.filter { ability.mayExile(it) }
                         .sortedByDescending { it.cmc }.mapNotNull { card ->
                             val have = left[card.name] ?: 0
@@ -135,14 +135,17 @@ data class DraftSelections(
     }
 }
 
-private fun DraftAbility.canExile(n: Int, copies: Int) = when (this) {
-    DraftAbility.ARCANE_SAVANT, DraftAbility.CALLER_OF_THE_UNTAMED -> n in 1..copies
-    DraftAbility.VOLATILE_CHIMERA -> n >= 3
-    else -> false
+private fun CardDefinition.forbidsCastingAnyOf(cards: List<CardDefinition>) =
+    script.staticAbilities.map { (it as? ZoneScopedStaticAbility)?.ability ?: it }
+        .filterIsInstance<PlayersCantCastSpells>().any { ban ->
+            (ban.affected == Player.You || ban.affected == Player.Each) &&
+                cards.any { !it.isLand && CompanionEligibility.matchesPrinted(it, ban.spellFilter) }
+        }
+
+private fun DraftAbility.canExile(n: Int, copies: Int): Boolean {
+    val rule = pregameExile ?: return false
+    return n >= rule.minimum && (!rule.onePerRevealedCopy || n <= copies)
 }
 
-private fun DraftAbility.mayExile(card: CardDefinition) = when (this) {
-    DraftAbility.ARCANE_SAVANT -> card.isInstant || card.isSorcery
-    DraftAbility.CALLER_OF_THE_UNTAMED, DraftAbility.VOLATILE_CHIMERA -> card.isCreature
-    else -> false
-}
+internal fun DraftAbility.mayExile(card: CardDefinition): Boolean =
+    pregameExile?.let { CompanionEligibility.matchesPrinted(card, it.filter) } == true

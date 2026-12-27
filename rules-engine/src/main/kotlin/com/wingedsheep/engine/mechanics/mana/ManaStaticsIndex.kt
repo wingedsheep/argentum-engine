@@ -1,7 +1,6 @@
 package com.wingedsheep.engine.mechanics.mana
 
-import com.wingedsheep.engine.core.activeConspiracies
-import com.wingedsheep.engine.core.ConspiracyComponent
+import com.wingedsheep.engine.mechanics.commandZoneActivatedGrants
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
@@ -13,7 +12,6 @@ import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.chosenColor
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
-import com.wingedsheep.engine.state.components.identity.EmblemActivatedAbilityComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
 import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
@@ -357,27 +355,17 @@ class ManaStaticsIndex private constructor(
                 }
             }
 
-            // Emblem grants — Liliana of the Dark Realms' "Swamps you control have '{T}: Add
-            // {B}{B}{B}{B}.'" An emblem is a synthetic, non-zoned entity the battlefield walk above
-            // never visits, but its grant reads exactly like a battlefield-scope static of a
-            // permanent its owner controls, so it joins the same bucket the mana-ability
-            // enumerator's `getEmblemGrantedActivatedAbilities` mirrors.
-            if (state.anyEntityHas<ConspiracyComponent>()) {
-                for (player in state.turnOrder) for (id in state.activeConspiracies(player)) {
-                    val grant = state.getEntity(id)?.get<ConspiracyComponent>()?.activatedGrant ?: continue
-                    if (!grant.ability.isManaAbility) continue
-                    (grantors ?: mutableListOf<ManaAbilityGrantor>().also { grantors = it })
-                        .add(ManaAbilityGrantor(id, grant, player))
-                }
-            }
-            for (emblemId in state.emblems) {
-                val container = state.getEntity(emblemId) ?: continue
-                val grant = container.get<EmblemActivatedAbilityComponent>() ?: continue
-                val controller = container.get<ControllerComponent>()?.playerId ?: continue
+            // Emblem and conspiracy grants — Liliana of the Dark Realms' "Swamps you control have
+            // '{T}: Add {B}{B}{B}{B}.'" The battlefield walk above never visits their sources, but such
+            // a grant reads exactly like a battlefield-scope static of a permanent its owner controls,
+            // so it joins the same bucket the mana-ability enumerator's
+            // `getEmblemGrantedActivatedAbilities` mirrors.
+            for (grant in state.commandZoneActivatedGrants()) {
                 for (ability in grant.abilities) {
                     if (!ability.isManaAbility || ability.activateFromZone != com.wingedsheep.sdk.core.Zone.BATTLEFIELD) continue
-                    (grantors ?: mutableListOf<ManaAbilityGrantor>().also { grantors = it })
-                        .add(ManaAbilityGrantor(emblemId, GrantActivatedAbility(ability, grant.filter), controller))
+                    (grantors ?: mutableListOf<ManaAbilityGrantor>().also { grantors = it }).add(
+                        ManaAbilityGrantor(grant.sourceId, GrantActivatedAbility(ability, grant.filter), grant.controllerId)
+                    )
                 }
             }
 

@@ -3,7 +3,7 @@ import { CARD_BACK_IMAGE_URL } from '@/utils/cardImages.ts'
 import { useGameStore } from '@/store/gameStore.ts'
 import { useCard, useZoneCards } from '@/store/selectors.ts'
 import { command } from '@/types'
-import type { ClientPlayer } from '@/types'
+import type { ClientCard, ClientPlayer } from '@/types'
 import { useResponsiveContext } from './shared'
 import { GameCard } from '../card'
 import { DungeonPanel } from '../dungeon/DungeonPanel'
@@ -53,6 +53,12 @@ export function CommandZone({
   const hasDungeon = !!player.dungeon || (player.completedDungeons?.length ?? 0) > 0
 
   if (cards.length === 0 && !hasDungeon && !companion && !player.draftNotes?.length) return null
+
+  // Conspiracies get a column of their own: a drafter can bring several, and at commander size a
+  // stack of them would not fit the row. An opponent's face-down one arrives without an image.
+  const isConspiracy = (card: ClientCard) => card.typeLine === 'Conspiracy' || (card.isFaceDown && !card.imageUri)
+  const conspiracies = cards.filter(isConspiracy)
+  const others = cards.filter((card) => !isConspiracy(card))
 
   // Render at battlefield-card size — bigger than the deck/graveyard pile column on the right
   // so the commander reads as a real, interactive card rather than a shrunken pile thumbnail.
@@ -105,31 +111,47 @@ export function CommandZone({
           </dialog>
         </div>
       )}
-      {(cards.length > 0 || hasDungeon) && (
+      {(others.length > 0 || hasDungeon) && (
         <div style={columnStyle}>
-          <div style={{ ...columnStyle, maxHeight: cardWidth * 3.9, overflowY: 'auto' }}>
-            {cards.map((card) => {
+          {others.map((card) => (
+            <GameCard
+              key={card.id}
+              card={card}
+              interactive={!isOpponent}
+              overrideWidth={cardWidth}
+              isOpponentCard={isOpponent}
+              enableDragToCast={!isOpponent}
+            />
+          ))}
+          <DungeonPanel player={player} compact={compact || responsive.isMobile} />
+          <span style={labelStyle}>Command</span>
+        </div>
+      )}
+      {conspiracies.length > 0 && (
+        <div style={columnStyle}>
+          {/* The padding leaves the cards' glow room inside the scroller, which clips it. */}
+          <div style={{ ...columnStyle, maxHeight: responsive.pileWidth * 3.2, overflowY: 'auto', padding: compact ? 4 : 8 }}>
+            {conspiracies.map((card) => {
               const reveal = !isOpponent && card.isFaceDown && actions.find(
                 ({ action }) => action.type === 'TurnFaceUp' && action.sourceId === card.id
               )
-              const choice = card.chosenCardName ?? (card.chosenNumber != null ? `Mana value ${card.chosenNumber}` : null)
+              const choice = card.chosenCardName ?? (card.chosenNumber != null ? `Number ${card.chosenNumber}` : null)
               return (
-                <div key={card.id} style={{ width: cardWidth, textAlign: 'center' }}>
+                <div key={card.id} style={{ width: responsive.pileWidth, flexShrink: 0, textAlign: 'center' }}>
                   {card.isFaceDown && !card.imageUri ? (
-                    <img src={CARD_BACK_IMAGE_URL} alt="Face-down conspiracy" width={cardWidth} />
+                    <img src={CARD_BACK_IMAGE_URL} alt="Face-down conspiracy" width={responsive.pileWidth} />
                   ) : (
                     <GameCard
                       card={card}
                       interactive={!isOpponent}
-                      overrideWidth={cardWidth}
+                      overrideWidth={responsive.pileWidth}
                       isOpponentCard={isOpponent}
-                      enableDragToCast={!isOpponent && card.typeLine !== 'Conspiracy'}
                     />
                   )}
                   {card.isFaceDown && <div style={labelStyle}>Face down</div>}
                   {choice && <div style={{ ...labelStyle, textTransform: 'none' }}>{choice}</div>}
                   {reveal && (
-                    <button style={{ fontSize: narrow ? 10 : 12 }} onClick={() => submitAction(reveal.action, epoch)}>
+                    <button style={{ fontSize: narrow ? 10 : 12, maxWidth: '100%' }} onClick={() => submitAction(reveal.action, epoch)}>
                       Reveal {card.name}
                     </button>
                   )}
@@ -137,8 +159,9 @@ export function CommandZone({
               )
             })}
           </div>
-          <DungeonPanel player={player} compact={compact || responsive.isMobile} />
-          <span style={labelStyle}>Command</span>
+          <span style={labelStyle}>
+            {conspiracies.length === 1 ? 'Conspiracy' : `Conspiracies (${conspiracies.length})`}
+          </span>
         </div>
       )}
       {companion && (

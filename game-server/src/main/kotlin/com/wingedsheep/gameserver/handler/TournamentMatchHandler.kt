@@ -1014,8 +1014,7 @@ class TournamentMatchHandler(
             }
 
             if (lobby.allowsSideboarding) {
-                val error = when {
-                    draftSelections?.hasValidNames(cardRegistry) == false -> "An agenda must name a Magic card"
+                val error = draftSelections?.nameError(cardRegistry) ?: when {
                     deck.any { (name, n) -> n > 0 && cardRegistry.getCard(name)?.script?.conspiracy != null } ->
                         "Conspiracies cannot be in your deck"
                     else -> lobby.matchDeckError(playerId, deck, draftSelections)

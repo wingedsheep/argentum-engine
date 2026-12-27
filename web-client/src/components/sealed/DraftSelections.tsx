@@ -5,7 +5,6 @@ import styles from './DraftSelections.module.css'
 
 type Choice = NonNullable<DraftSelections['conspiracies']>[number]
 type Counts = Readonly<Record<string, number>>
-const exileAbilities = new Set(['ARCANE_SAVANT', 'CALLER_OF_THE_UNTAMED', 'VOLATILE_CHIMERA'])
 const basics = new Set(['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'])
 
 /** Build one row per physical card. Ordinals remain stable while the deck is edited. */
@@ -19,8 +18,7 @@ function copies(pool: readonly SealedCardInfo[]) {
 }
 
 function accepts(ability: string, card: SealedCardInfo) {
-  const types = card.typeLine.split(' — ')[0] ?? ''
-  return (ability === 'ARCANE_SAVANT' ? /\b(Instant|Sorcery)\b/ : /\bCreature\b/).test(types)
+  return card.pregameExile?.includes(ability) ?? false
 }
 
 /** The original deck builder and between-games editor submit the same private choices. */
@@ -29,6 +27,7 @@ export function useDraftSelections(pool: readonly SealedCardInfo[], deck: Counts
   const listId = useId()
   const rows = useMemo(() => copies(pool), [pool])
   const agendas = rows.filter(({ card }) => card.conspiracy)
+  const exileAbilities = useMemo(() => new Set(pool.flatMap((card) => card.pregameExile ?? [])), [pool])
   const sources = rows.filter(({ card, index }) =>
     index === 0 && exileAbilities.has(card.draftAbility ?? '') && (deck[card.name] ?? 0) > 0)
   const [choices, setChoices] = useState<Record<string, Choice | undefined>>(() => Object.fromEntries(
@@ -47,6 +46,10 @@ export function useDraftSelections(pool: readonly SealedCardInfo[], deck: Counts
     return result
   })
 
+  // An agenda names one half of a split card, never the combined name.
+  const names = [...new Set(Object.keys(deck).filter((n) => (deck[n] ?? 0) > 0).flatMap((n) => n.split(' // ')))].sort()
+  const spelling = new Map(names.map((n) => [n.toLowerCase(), n]))
+
   const conspiracies: Choice[] = []
   const exiled: Record<string, string[]> = {}
   let reduction = 0
@@ -62,13 +65,13 @@ export function useDraftSelections(pool: readonly SealedCardInfo[], deck: Counts
   for (const { card, id } of agendas) {
     const choice = choices[id]
     if (!choice) continue
-    const names = choice.names?.map((n) => n.trim()) ?? []
-    if (names.some((n) => !n) || new Set(names.map((n) => n.toLowerCase())).size !== names.length) {
+    const chosen = choice.names?.map((n) => spelling.get(n.trim().toLowerCase()) ?? n.trim()) ?? []
+    if (chosen.some((n) => !n) || new Set(chosen.map((n) => n.toLowerCase())).size !== chosen.length) {
       error = 'Fill in distinct card names for ' + card.name
     }
     if (hasBasics && card.conspiracy?.excludesBasics) error = 'Remove basic lands to use ' + card.name
     reduction += card.conspiracy?.deckReduction ?? 0
-    conspiracies.push({ ...choice, names })
+    conspiracies.push({ ...choice, names: chosen })
   }
   const active = new Set(sources.map(({ card }) => card.draftAbility))
   for (const { id, card } of remaining) {
@@ -81,11 +84,19 @@ export function useDraftSelections(pool: readonly SealedCardInfo[], deck: Counts
       if (count && count < 3) error = 'Choose at least three creatures for ' + card.name + ' or clear your choices.'
     } else if (count > (deck[card.name] ?? 0)) error = 'Choose at most one card for each copy of ' + card.name
   }
-  const names = Object.keys(deck).filter((n) => (deck[n] ?? 0) > 0).sort()
-  const selectedCount = conspiracies.length + Object.values(exiled).flat().length
+  const exiledCount = Object.values(exiled).flat().length
+  const unused = agendas.length > 0 && conspiracies.length === 0
+  const label = agendas.length
+    ? `Conspiracies · ${conspiracies.length} of ${agendas.length}${exiledCount ? ` · ${exiledCount} exiled` : ''}`
+    : `Pregame exile · ${exiledCount}`
   const control = <>
-    <button type="button" className={ls.button} onClick={() => dialog.current?.showModal()} title={error}>
-      {error ? '⚠ ' : ''}{agendas.length ? 'Conspiracies' : 'Pregame exile'} · {selectedCount}
+    <button
+      type="button"
+      className={`${ls.button} ${unused || error ? styles.attention : ''}`}
+      onClick={() => dialog.current?.showModal()}
+      title={error ?? (unused ? 'None of your conspiracies will start in the command zone' : undefined)}
+    >
+      {error ? '⚠ ' : ''}{label}
     </button>
     <dialog ref={dialog} className={styles.modal} aria-label="Pregame choices">
       <div className={styles.top}>
@@ -105,7 +116,7 @@ export function useDraftSelections(pool: readonly SealedCardInfo[], deck: Counts
               <input type="checkbox" checked={!!choice} onChange={(e) => set(e.target.checked ? {
                 card: card.name,
                 names: Array<string>(rules.hiddenNames ?? 0).fill(''),
-                manaValue: rules.chooseManaValue ? 1 : null,
+                number: rules.numberChoices?.[0] ?? null,
               } : undefined)} />
               <strong>{card.name}</strong>
             </label>
@@ -118,10 +129,10 @@ export function useDraftSelections(pool: readonly SealedCardInfo[], deck: Counts
                 set({ ...choice, names: updated })
               }} />
             </label>)}
-            {choice && rules.chooseManaValue && <label>
-              Mana value
-              <select value={choice.manaValue ?? 1} onChange={(e) => set({ ...choice, manaValue: Number(e.target.value) })}>
-                {[1, 2, 3].map((mv) => <option key={mv}>{mv}</option>)}
+            {choice && !!rules.numberChoices?.length && <label>
+              Number
+              <select value={choice.number ?? rules.numberChoices[0]} onChange={(e) => set({ ...choice, number: Number(e.target.value) })}>
+                {rules.numberChoices.map((n) => <option key={n}>{n}</option>)}
               </select>
             </label>}
             {choice && rules.needsEntirePool && (remaining.length > 0 || agendas.length !== conspiracies.length) &&

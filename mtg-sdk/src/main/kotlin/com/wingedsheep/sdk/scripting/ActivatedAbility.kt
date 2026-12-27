@@ -400,15 +400,17 @@ data class ActivatedAbility(
         val newConditionalReduction = conditionalCostReduction?.applyTextReplacement(replacer)
         val newXMana = xManaRestriction.replaceColorWords(replacer)
         val newDefinedX = xDefinedAs?.applyTextReplacement(replacer)
+        val newXExiled = xExiledCardChoices?.applyTextReplacement(replacer)
         val newPayOnlyWithManaOf = payOnlyWithManaOf?.applyTextReplacement(replacer)
         return if (newCost !== cost || newEffect !== effect || newTargetReqs !== targetRequirements ||
             newRestrictions !== restrictions || newEquipQuality != equipQuality ||
             newGenericReduction !== genericCostReduction || newConditionalReduction !== conditionalCostReduction ||
-            newXMana != xManaRestriction || newDefinedX !== xDefinedAs || newPayOnlyWithManaOf !== payOnlyWithManaOf)
+            newXMana != xManaRestriction || newDefinedX !== xDefinedAs ||
+            newXExiled !== xExiledCardChoices || newPayOnlyWithManaOf !== payOnlyWithManaOf)
             copy(cost = newCost, effect = newEffect, targetRequirements = newTargetReqs,
                 restrictions = newRestrictions, equipQuality = newEquipQuality,
                 genericCostReduction = newGenericReduction, conditionalCostReduction = newConditionalReduction,
-                xManaRestriction = newXMana, xDefinedAs = newDefinedX,
+                xManaRestriction = newXMana, xDefinedAs = newDefinedX, xExiledCardChoices = newXExiled,
                 payOnlyWithManaOf = newPayOnlyWithManaOf) else this
     }
 

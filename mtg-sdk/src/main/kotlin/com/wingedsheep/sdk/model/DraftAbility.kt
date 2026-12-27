@@ -1,46 +1,59 @@
 package com.wingedsheep.sdk.model
 
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import kotlinx.serialization.Serializable
 
-/** Rules applied at the draft table or before decks are shuffled (CR 905.2). */
+/**
+ * "Before you shuffle your deck to start the game, you may reveal this card from your deck and exile
+ * [filter] cards you drafted that aren't in your deck."
+ *
+ * @property minimum The fewest cards to exile, if any are.
+ * @property onePerRevealedCopy Each revealed copy exiles a single card. Otherwise one revealed copy
+ *   exiles them all.
+ */
 @Serializable
-enum class DraftAbility {
-    AETHER_SEARCHER,
-    AGENT_OF_ACQUISITIONS,
-    CANAL_DREDGER,
-    COGWORK_GRINDER,
-    COGWORK_LIBRARIAN,
-    COGWORK_SPY,
-    COGWORK_TRACKER,
-    DEAL_BROKER,
-    LORE_SEEKER,
-    LURKING_AUTOMATON,
-    WHISPERGEAR_SNEAK,
-    PALIANO_THE_HIGH_CITY,
-    CUSTODI_PEACEKEEPER,
-    NOBLE_BANNERET,
-    PALIANO_VANGUARD,
-    ARCANE_SAVANT,
-    ILLUSIONARY_INFORMANT,
-    SPIRE_PHANTASM,
-    ARCHDEMON_OF_PALIANO,
-    REGICIDE,
-    SMUGGLER_CAPTAIN,
-    GARBAGE_FIRE,
-    PYRETIC_HUNTER,
-    VOLATILE_CHIMERA,
-    ANIMUS_OF_PREDATION,
-    CALLER_OF_THE_UNTAMED,
-    LEOVOLDS_OPERATIVE;
+data class PregameExile(
+    val filter: GameObjectFilter,
+    val minimum: Int = 1,
+    val onePerRevealedCopy: Boolean = true,
+)
 
-    fun label() = when (this) {
-        LEOVOLDS_OPERATIVE -> "Leovold’s Operative"
-        ARCHDEMON_OF_PALIANO -> "Archdemon of Paliano"
-        AGENT_OF_ACQUISITIONS -> "Agent of Acquisitions"
-        ANIMUS_OF_PREDATION -> "Animus of Predation"
-        else -> name.lowercase().split('_').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
-    }
+/**
+ * Rules applied at the draft table or before decks are shuffled (CR 905.2). Also the key of what a
+ * player noted "for cards named [cardName]".
+ */
+@Serializable
+enum class DraftAbility(val cardName: String, val pregameExile: PregameExile? = null) {
+    AETHER_SEARCHER("Aether Searcher"),
+    AGENT_OF_ACQUISITIONS("Agent of Acquisitions"),
+    CANAL_DREDGER("Canal Dredger"),
+    COGWORK_GRINDER("Cogwork Grinder"),
+    COGWORK_LIBRARIAN("Cogwork Librarian"),
+    COGWORK_SPY("Cogwork Spy"),
+    COGWORK_TRACKER("Cogwork Tracker"),
+    DEAL_BROKER("Deal Broker"),
+    LORE_SEEKER("Lore Seeker"),
+    LURKING_AUTOMATON("Lurking Automaton"),
+    WHISPERGEAR_SNEAK("Whispergear Sneak"),
+    PALIANO_THE_HIGH_CITY("Paliano, the High City"),
+    CUSTODI_PEACEKEEPER("Custodi Peacekeeper"),
+    NOBLE_BANNERET("Noble Banneret"),
+    PALIANO_VANGUARD("Paliano Vanguard"),
+    ARCANE_SAVANT("Arcane Savant", PregameExile(GameObjectFilter.InstantOrSorcery)),
+    ILLUSIONARY_INFORMANT("Illusionary Informant"),
+    SPIRE_PHANTASM("Spire Phantasm"),
+    ARCHDEMON_OF_PALIANO("Archdemon of Paliano"),
+    REGICIDE("Regicide"),
+    SMUGGLER_CAPTAIN("Smuggler Captain"),
+    GARBAGE_FIRE("Garbage Fire"),
+    PYRETIC_HUNTER("Pyretic Hunter"),
+    VOLATILE_CHIMERA("Volatile Chimera", PregameExile(GameObjectFilter.Creature, minimum = 3, onePerRevealedCopy = false)),
+    ANIMUS_OF_PREDATION("Animus of Predation"),
+    CALLER_OF_THE_UNTAMED("Caller of the Untamed", PregameExile(GameObjectFilter.Creature)),
+    LEOVOLDS_OPERATIVE("Leovold's Operative"),
 }
 
 /** Fields which can be compared with a live object or library card. */
@@ -52,28 +65,35 @@ enum class DraftField(val description: String) {
     EXILED("you exiled before shuffling your deck"),
 }
 
-/** Information noted by a player while drafting, shared across all copies of the same name. */
+/**
+ * Information noted by a player while drafting, shared across all copies of the same name.
+ *
+ * @property numbers The highest number noted, or 1 for a correct [DraftAbility.SPIRE_PHANTASM] guess.
+ */
 @Serializable
 data class DraftNotes(
     val names: Map<DraftAbility, Set<String>> = emptyMap(),
     val colors: Map<DraftAbility, Set<Color>> = emptyMap(),
-    val highest: Map<DraftAbility, Int> = emptyMap(),
+    val numbers: Map<DraftAbility, Int> = emptyMap(),
     val removed: Map<DraftAbility, List<String>> = emptyMap(),
     val trackers: Set<EntityId> = emptySet(),
-    val guessedCorrectly: Boolean = false,
-    val creatureTypes: Set<String> = emptySet(),
-    val creatureKeywords: Set<com.wingedsheep.sdk.core.Keyword> = emptySet(),
+    val creatureTypes: Map<DraftAbility, Set<String>> = emptyMap(),
+    val creatureKeywords: Map<DraftAbility, Set<Keyword>> = emptyMap(),
 ) {
     /** CR 905.2b. Public notes never include a peek or the names of face-down removals. */
     fun publicEntries(playerName: (EntityId) -> String): List<String> = buildList {
-        fun note(a: DraftAbility, value: String) = add("${a.label()} • $value")
+        fun note(a: DraftAbility, value: String) = add("${a.cardName} • $value")
         names.forEach { (a, values) -> note(a, values.joinToString()) }
         colors.forEach { (a, values) -> note(a, values.joinToString { it.name.lowercase() }) }
-        highest.forEach { (a, count) -> note(a, count.toString()) }
+        creatureTypes.forEach { (a, types) ->
+            note(a, if (types.containsAll(Subtype.ALL_CREATURE_TYPES)) "all creature types" else types.joinToString())
+        }
+        numbers.forEach { (a, number) ->
+            note(a, if (a == DraftAbility.SPIRE_PHANTASM) "Guessed correctly" else number.toString())
+        }
         removed.forEach { (a, cards) ->
             note(a, if (a == DraftAbility.COGWORK_GRINDER) "${cards.size} removed face down" else cards.joinToString())
         }
         if (trackers.isNotEmpty()) note(DraftAbility.COGWORK_TRACKER, trackers.joinToString(transform = playerName))
-        if (guessedCorrectly) note(DraftAbility.SPIRE_PHANTASM, "Guessed correctly")
     }
 }

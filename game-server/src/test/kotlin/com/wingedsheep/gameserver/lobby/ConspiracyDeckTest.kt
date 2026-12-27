@@ -2,6 +2,7 @@ package com.wingedsheep.gameserver.lobby
 
 import com.wingedsheep.engine.limited.BoosterGenerator
 import com.wingedsheep.engine.registry.CardRegistry
+import com.wingedsheep.gameserver.handler.ConnectionHandler.Companion.cardToSealedCardInfo
 import com.wingedsheep.gameserver.persistence.restoreTournamentLobby
 import com.wingedsheep.gameserver.persistence.toPersistent
 import com.wingedsheep.gameserver.session.PlayerIdentity
@@ -35,7 +36,7 @@ class ConspiracyDeckTest : FunSpec({
         listOf(ConspiracyChoice("Agenda", listOf("Maker", "Body"))),
         mapOf(kind to listOf("Body"))
     )
-    val notes = DraftNotes(highest = mapOf(DraftAbility.GARBAGE_FIRE to 4))
+    val notes = DraftNotes(numbers = mapOf(DraftAbility.GARBAGE_FIRE to 4))
     fun lobby() = TournamentLobby(
         setCodes = listOf("TST"), setNames = listOf("Test"),
         boosterGenerator = BoosterGenerator(emptyMap()), format = TournamentFormat.DRAFT
@@ -59,8 +60,9 @@ class ConspiracyDeckTest : FunSpec({
         }
         val registry = CardRegistry().apply { register(listOf(split)) }
         fun names(vararg names: String) = DraftSelections(listOf(ConspiracyChoice("Agenda", names.toList())))
-        names("Left", "Right").hasValidNames(registry) shouldBe true
-        names("Left // Right", "Right").hasValidNames(registry) shouldBe false
+        names("Left", "Right").nameError(registry) shouldBe null
+        names("Right", "Left // Right").nameError(registry) shouldBe
+            "Agenda: \"Left // Right\" is not the name of a Magic card"
     }
 
     test("the lobby derives deck size, sideboard, and whole-pool status separately per game") {
@@ -78,6 +80,25 @@ class ConspiracyDeckTest : FunSpec({
             lobby.toPersistent(), CardRegistry().apply { register(pool) }, BoosterGenerator(emptyMap())
         ).first
         restored.draftSetupFor(host, next) shouldBe DraftSetup(changed.conspiracies, emptyMap(), notes, true)
+    }
+
+    test("a conspiracy left unselected isn't part of the game's sideboard") {
+        val lobby = lobby()
+        val list = deck + ("Forest" to 39)
+        lobby.submitDeck(host, list).shouldBeInstanceOf<TournamentLobby.DeckSubmissionResult.Success>()
+        lobby.sideboardFor(host, list)["Agenda"] shouldBe null
+        lobby.sideboardFor(host, list)["Body"] shouldBe 1
+    }
+
+    test("a selected conspiracy shrinks whatever minimum deck size the format has") {
+        choices.deckMinimum(pool) shouldBe 35
+        choices.deckMinimum(pool, base = 60) shouldBe 55
+    }
+
+    test("the pool card says which draft abilities may exile it") {
+        val abilities = cardToSealedCardInfo(body).pregameExile
+        abilities shouldBe listOf(DraftAbility.VOLATILE_CHIMERA.name, DraftAbility.CALLER_OF_THE_UNTAMED.name)
+        cardToSealedCardInfo(maker).pregameExile.size shouldBe 0
     }
 
     test("every selected copy must exist, be eligible, and have distinct agenda names") {

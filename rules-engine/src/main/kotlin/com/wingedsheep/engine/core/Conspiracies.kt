@@ -9,6 +9,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent
 import com.wingedsheep.engine.state.components.battlefield.ChoiceValue
+import com.wingedsheep.engine.state.components.battlefield.withCastChoice
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
@@ -28,8 +29,10 @@ import kotlinx.serialization.Serializable
 data class ConspiracyComponent(
     val rules: Conspiracy,
     val choice: ConspiracyChoice,
-    val activatedGrant: GrantActivatedAbility? = null,
-    val triggeredGrant: GrantTriggeredAbility? = null,
+    val activatedGrants: List<GrantActivatedAbility> = emptyList(),
+    val triggeredGrants: List<GrantTriggeredAbility> = emptyList(),
+    /** Whether [Conspiracy.needsEntirePool] was met, or not asked for. Without it nothing is granted. */
+    val poolConditionMet: Boolean = true,
     /** Subset of the one or two chosen names, for name-granting effects during layer projection. */
     val nonlegendaryCreatureNames: Set<String> = emptySet(),
 ) : Component
@@ -49,11 +52,12 @@ internal fun ComponentContainer.revealAgenda(registry: CardRegistry): ComponentC
     val agenda = requireNotNull(get<ConspiracyComponent>())
     val choice = agenda.choice
     val slots = listOf(ChoiceSlot.CARD_NAME, ChoiceSlot.SECOND_CARD_NAME)
-    val chosen = slots.zip(choice.names.map { ChoiceValue.TextChoice(it) }).toMap()
+    val chosen: Map<ChoiceSlot, ChoiceValue> = slots.zip(choice.names.map { ChoiceValue.TextChoice(it) }).toMap()
     val creatureNames = choice.names.filterTo(mutableSetOf()) { name ->
         registry.getCard(name)?.typeLine?.let { it.isCreature && !it.isLegendary } == true
     }
-    val revealed = without<FaceDownComponent>().with(CastChoicesComponent(chosen = chosen))
+    val choices = CastChoicesComponent(chosen = get<CastChoicesComponent>()?.chosen.orEmpty() + chosen)
+    val revealed = without<FaceDownComponent>().with(choices)
         .with(agenda.copy(nonlegendaryCreatureNames = creatureNames))
     val def = registry.requireCard(choice.card)
     val statics = StaticAbilityHandler.lowerZoneScoped(def.staticAbilities)
@@ -72,15 +76,19 @@ internal fun GameState.prepareDraft(
         val def = registry.requireCard(choice.card)
         val rules = requireNotNull(def.script.conspiracy)
         require(choice.names.size == rules.hiddenNames && choice.names.distinct().size == rules.hiddenNames)
-        require(if (rules.chooseManaValue) choice.manaValue in 1..3 else choice.manaValue == null)
+        require(if (rules.numberChoices.isEmpty()) choice.number == null else choice.number in rules.numberChoices)
         val enabled = !rules.needsEntirePool || setup.entirePool
-        val card = CardEntityFactory.create(def, player).with(ControllerComponent(player)).with(
+        val created = CardEntityFactory.create(def, player).with(ControllerComponent(player)).with(
             ConspiracyComponent(
                 rules, choice,
-                def.staticAbilities.filterIsInstance<GrantActivatedAbility>().singleOrNull()?.takeIf { enabled },
-                def.staticAbilities.filterIsInstance<GrantTriggeredAbility>().singleOrNull()?.takeIf { enabled },
+                if (enabled) def.staticAbilities.filterIsInstance<GrantActivatedAbility>() else emptyList(),
+                if (enabled) def.staticAbilities.filterIsInstance<GrantTriggeredAbility>() else emptyList(),
+                enabled,
             )
         )
+        val card = choice.number?.let {
+            created.withCastChoice(ChoiceSlot.CHOSEN_NUMBER, ChoiceValue.NumberChoice(it))
+        } ?: created
         val objectCard = if (rules.hiddenNames > 0) {
             card.with(FaceDownComponent).without<ZoneStaticEffectsComponent>()
         } else card
@@ -90,7 +98,7 @@ internal fun GameState.prepareDraft(
     val outside = ZoneKey(player, Zone.SIDEBOARD)
     val revealed = mutableListOf<String>()
     val linked = setup.exiled.mapValues { (ability, names) ->
-        val count = if (ability == com.wingedsheep.sdk.model.DraftAbility.VOLATILE_CHIMERA) 1 else names.size
+        val count = if (requireNotNull(ability.pregameExile).onePerRevealedCopy) names.size else 1
         val sources = state.getZone(player, Zone.LIBRARY).mapNotNull { id ->
             val card = state.getEntity(id)?.get<CardComponent>() ?: return@mapNotNull null
             card.takeIf { registry.getCard(it.cardDefinitionId)?.script?.draftAbility == ability }

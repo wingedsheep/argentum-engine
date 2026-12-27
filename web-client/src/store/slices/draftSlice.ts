@@ -18,7 +18,7 @@ import {
   suggestPick as apiSuggestPick,
   autoBuildDeck as apiAutoBuildDeck,
 } from '@/api/aiAssist'
-import { getWebSocket, saveDeckState } from './shared'
+import { getWebSocket, saveDeckState, saveDraftSelections } from './shared'
 import { sameDeck, type AssistUndo, type DeckSnapshot } from './assistDeck'
 import { rulesFromLobbySettings } from '@/components/lobby/axes'
 
@@ -90,6 +90,8 @@ export interface DraftSliceActions {
    * pair (CR 702.124). Further names are ignored.
    */
   setCommanders: (cardNames: readonly string[]) => void
+  /** Remember the pregame choices, so they survive leaving the deck builder and a page refresh. */
+  setDraftSelections: (draftSelections: DraftSelections | undefined) => void
   submitSealedDeck: (draftSelections?: DraftSelections) => void
   unsubmitDeck: () => void
   makePick: (cardNames: string[], draftAction?: number, revision?: number) => void
@@ -286,6 +288,13 @@ export const createDraftSlice: SliceCreator<DraftSlice> = (set, get) => ({
         },
       }
     })
+  },
+
+  setDraftSelections: (draftSelections) => {
+    const { deckBuildingState } = get()
+    if (!deckBuildingState || deckBuildingState.draftSelections === draftSelections) return
+    saveDraftSelections(draftSelections)
+    set({ deckBuildingState: { ...deckBuildingState, draftSelections } })
   },
 
   submitSealedDeck: (draftSelections) => {

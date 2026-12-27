@@ -4,6 +4,7 @@ import com.wingedsheep.engine.state.components.battlefield.chosenColor
 
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.mechanics.commandZoneActivatedGrants
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -125,7 +126,7 @@ object LandManaColorInspector {
             colorsLandsCouldProduce(state, projected, lands, cardRegistry, predicateEvaluator, chain)
         }
         val colors = mutableSetOf<Color>()
-        for (ability in manaAbilities(state, projected, entityId, cardRegistry)) {
+        for (ability in manaAbilities(state, projected, entityId, cardRegistry, predicateEvaluator)) {
             collectColors(ability.effect, container, colors, reflect) { abilityId ->
                 projected.getController(entityId)?.let { state.getEntity(it) }
                     ?.get<com.wingedsheep.engine.state.components.player.DraftNotesComponent>()
@@ -168,7 +169,7 @@ object LandManaColorInspector {
         visiting: Set<EntityId> = emptySet(),
     ): Boolean {
         val chain = visiting + entityId
-        return manaAbilities(state, projected, entityId, cardRegistry).any { ability ->
+        return manaAbilities(state, projected, entityId, cardRegistry, predicateEvaluator).any { ability ->
             if (!producesColorless(ability.effect)) return@any false
             val gate = reflectedColorlessGate(ability) ?: return@any true
             // A reflective gate whose player names no land scope fails closed rather than
@@ -226,6 +227,7 @@ object LandManaColorInspector {
         projected: ProjectedState,
         entityId: EntityId,
         cardRegistry: CardRegistry,
+        predicateEvaluator: PredicateEvaluator,
     ): List<ActivatedAbility> {
         val container = state.getEntity(entityId) ?: return emptyList()
         val card = container.get<CardComponent>() ?: return emptyList()
@@ -245,6 +247,9 @@ object LandManaColorInspector {
                 it.entityId == entityId && it.ability.isManaAbility && !GrantDurationGate.activatedGrantLost(projected, it)
             }
             .mapTo(abilities) { it.abilityIn(state) }
+        for (grant in state.commandZoneActivatedGrants()) {
+            grant.abilitiesOn(state, projected, entityId, predicateEvaluator).filterTo(abilities) { it.isManaAbility }
+        }
 
         return abilities
     }

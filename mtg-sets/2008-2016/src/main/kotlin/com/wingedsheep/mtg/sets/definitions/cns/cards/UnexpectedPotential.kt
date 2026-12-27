@@ -1,8 +1,11 @@
 package com.wingedsheep.mtg.sets.definitions.cns.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Conspiracy
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.SpendAnyManaTypeForSpells
 
 val UnexpectedPotential = card("Unexpected Potential") {
     colorIdentity = ""
@@ -10,7 +13,15 @@ val UnexpectedPotential = card("Unexpected Potential") {
     oracleText = "Hidden agenda (Start the game with this conspiracy face down in the command zone and secretly choose a card name. You may turn this conspiracy face up any time and reveal that name.)\n" +
         "You may spend mana as though it were mana of any color to cast spells with the chosen name."
 
-    conspiracy = Conspiracy(hiddenNames = 1, spendAnyColorForName = true)
+    conspiracy = Conspiracy(hiddenNames = 1)
+
+    staticAbility {
+        activeZones = setOf(Zone.COMMAND)
+        ability = SpendAnyManaTypeForSpells(
+            filter = GameObjectFilter.Any.namedFromChosenComponent(),
+            asThoughAnyColor = true
+        )
+    }
 
     metadata {
         rarity = Rarity.UNCOMMON

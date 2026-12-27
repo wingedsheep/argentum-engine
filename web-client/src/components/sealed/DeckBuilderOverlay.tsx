@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect } from 'react'
 import { useGameStore, type DeckBuildingState } from '@/store/gameStore.ts'
-import type { SealedCardInfo } from '@/types'
+import type { DraftSelections, SealedCardInfo } from '@/types'
 import { useDraftSelections } from './DraftSelections'
 import { useResponsive } from '@/hooks/useResponsive.ts'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
@@ -149,6 +149,7 @@ function DeckBuilder({ state }: { state: DeckBuildingState }) {
   const clearDeck = useGameStore((s) => s.clearDeck)
   const setLandCount = useGameStore((s) => s.setLandCount)
   const setCommanders = useGameStore((s) => s.setCommanders)
+  const setDraftSelections = useGameStore((s) => s.setDraftSelections)
   const submitSealedDeck = useGameStore((s) => s.submitSealedDeck)
   const unsubmitDeck = useGameStore((s) => s.unsubmitDeck)
   const leaveLobby = useGameStore((s) => s.leaveLobby)
@@ -239,7 +240,12 @@ function DeckBuilder({ state }: { state: DeckBuildingState }) {
     for (const name of state.deck) counts[name] = (counts[name] ?? 0) + 1
     return counts
   }, [state.deck, state.landCounts])
-  const draft = useDraftSelections(state.cardPool, draftDeck)
+  const draft = useDraftSelections(state.cardPool, draftDeck, state.draftSelections)
+  // The overlay unmounts once the deck is in, so the choices are kept in the store for Edit Deck.
+  const selectionsJson = draft.selections ? JSON.stringify(draft.selections) : null
+  useEffect(() => {
+    setDraftSelections(selectionsJson ? (JSON.parse(selectionsJson) as DraftSelections) : undefined)
+  }, [selectionsJson, setDraftSelections])
   const requiredSize = isCommanderShape ? commanderMinDeckSize : Math.max(0, 40 - draft.reduction)
   const isValidDeck = !draft.error && totalCount >= requiredSize && (!isCommanderShape || state.commander != null)
 

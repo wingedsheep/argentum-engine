@@ -1,8 +1,16 @@
 package com.wingedsheep.mtg.sets.definitions.cn2.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Conspiracy
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.CostGating
+import com.wingedsheep.sdk.scripting.CostModification
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.ModifySpellCost
+import com.wingedsheep.sdk.scripting.PlayersCantCastSpells
+import com.wingedsheep.sdk.scripting.SpellCostTarget
+import com.wingedsheep.sdk.scripting.references.Player
 
 val HymnOfTheWilds = card("Hymn of the Wilds") {
     colorIdentity = ""
@@ -11,7 +19,21 @@ val HymnOfTheWilds = card("Hymn of the Wilds") {
         "The first creature spell you cast each turn costs {1} less to cast.\n" +
         "You can't cast instant or sorcery spells."
 
-    conspiracy = Conspiracy(firstCreatureDiscount = 1, prohibitInstantsAndSorceries = true)
+    conspiracy = Conspiracy()
+
+    staticAbility {
+        activeZones = setOf(Zone.COMMAND)
+        ability = ModifySpellCost(
+            target = SpellCostTarget.YouCast(GameObjectFilter.Creature),
+            modification = CostModification.ReduceGeneric(1),
+            gating = CostGating.NthOfTypePerTurn(1)
+        )
+    }
+
+    staticAbility {
+        activeZones = setOf(Zone.COMMAND)
+        ability = PlayersCantCastSpells(affected = Player.You, spellFilter = GameObjectFilter.InstantOrSorcery)
+    }
 
     metadata {
         rarity = Rarity.MYTHIC

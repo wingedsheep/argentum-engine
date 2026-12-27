@@ -1744,11 +1744,14 @@ export interface SealedCardInfo {
   readonly conspiracy?: {
     readonly hiddenNames?: number
     readonly deckReduction?: number
-    readonly chooseManaValue?: boolean
+    /** Numbers the player may choose from before the game; empty when the card asks for none. */
+    readonly numberChoices?: readonly number[]
     readonly excludesBasics?: boolean
     readonly needsEntirePool?: boolean
   } | null
   readonly draftAbility?: string | null
+  /** Draft abilities whose pregame exile accepts this card. */
+  readonly pregameExile?: readonly string[]
   readonly name: string
   readonly manaCost: string | null
   readonly typeLine: string
@@ -2798,7 +2801,7 @@ export interface DraftSelections {
   readonly conspiracies?: readonly {
     readonly card: string
     readonly names?: readonly string[]
-    readonly manaValue?: number | null
+    readonly number?: number | null
   }[]
   readonly exiled?: Readonly<Record<string, readonly string[]>>
 }

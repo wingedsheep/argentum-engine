@@ -1,8 +1,13 @@
 package com.wingedsheep.mtg.sets.definitions.cn2.cards
 
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Conspiracy
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.ChoiceSlot
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.SpendAnyManaTypeForSpells
 
 val EmissarysPloy = card("Emissary's Ploy") {
     colorIdentity = ""
@@ -11,7 +16,15 @@ val EmissarysPloy = card("Emissary's Ploy") {
         "Before drawing your opening hand, choose 1, 2, or 3.\n" +
         "You may spend mana as though it were mana of any color to cast creature spells with mana value equal to the chosen number."
 
-    conspiracy = Conspiracy(chooseManaValue = true)
+    conspiracy = Conspiracy(numberChoices = listOf(1, 2, 3))
+
+    staticAbility {
+        activeZones = setOf(Zone.COMMAND)
+        ability = SpendAnyManaTypeForSpells(
+            filter = GameObjectFilter.Creature.manaValueEqualsDynamic(DynamicAmounts.castChoice(ChoiceSlot.CHOSEN_NUMBER)),
+            asThoughAnyColor = true
+        )
+    }
 
     metadata {
         rarity = Rarity.RARE

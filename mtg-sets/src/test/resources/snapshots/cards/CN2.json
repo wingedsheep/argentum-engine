@@ -2428,8 +2428,36 @@
     "typeLine": "Conspiracy",
     "oracleText": "(Start the game with this conspiracy face up in the command zone.)\nBefore drawing your opening hand, choose 1, 2, or 3.\nYou may spend mana as though it were mana of any color to cast creature spells with mana value equal to the chosen number.",
     "script": {
+        "staticAbilities": [
+            {
+                "type": "ZoneScopedStaticAbility",
+                "ability": {
+                    "type": "SpendAnyManaTypeForSpells",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "ManaValueEqualsDynamic",
+                                "amount": {
+                                    "type": "CastChoice",
+                                    "slot": "CHOSEN_NUMBER"
+                                }
+                            }
+                        ]
+                    },
+                    "asThoughAnyColor": true
+                },
+                "activeZones": [
+                    "Command"
+                ]
+            }
+        ],
         "conspiracy": {
-            "chooseManaValue": true
+            "numberChoices": [
+                1,
+                2,
+                3
+            ]
         }
     },
     "metadata": {
@@ -3039,32 +3067,61 @@
                     }
                 },
                 "effect": {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Players",
-                        "players": "EachOpponent"
-                    },
-                    "body": {
-                        "type": "Gated",
-                        "gate": {
-                            "type": "Gate.WhenCondition",
-                            "condition": {
-                                "type": "Not",
-                                "condition": {
-                                    "type": "PlayerIs",
-                                    "player": "You"
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent",
+                                "readsCollections": [
+                                    "collected1"
+                                ]
+                            },
+                            "body": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.WhenCondition",
+                                    "condition": {
+                                        "type": "Not",
+                                        "condition": {
+                                            "type": "PlayerIs",
+                                            "player": "You"
+                                        }
+                                    }
+                                },
+                                "then": {
+                                    "type": "StorePlayer",
+                                    "storeAs": "players2"
                                 }
+                            },
+                            "collectCollections": {
+                                "players2": "collected1"
                             }
                         },
-                        "then": {
-                            "type": "DealDamage",
-                            "amount": {
-                                "type": "ContextProperty",
-                                "key": "TRIGGER_DAMAGE_AMOUNT"
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": {
+                                    "type": "InCollection",
+                                    "collection": "collected1"
+                                },
+                                "readsCollections": [
+                                    "collected1",
+                                    "players2"
+                                ]
                             },
-                            "target": "Controller"
+                            "body": {
+                                "type": "DealDamage",
+                                "amount": {
+                                    "type": "ContextProperty",
+                                    "key": "TRIGGER_DAMAGE_AMOUNT"
+                                },
+                                "target": "Controller"
+                            }
                         }
-                    }
+                    ]
                 }
             }
         ]
@@ -3386,7 +3443,7 @@
                 "trigger": {
                     "type": "StepEvent",
                     "step": "UPKEEP",
-                    "player": "EachOpponent",
+                    "player": "EachOtherPlayer",
                     "firstUpkeepOfGame": true
                 },
                 "binding": "ANY",
@@ -3466,10 +3523,51 @@
     "typeLine": "Conspiracy",
     "oracleText": "(Start the game with this conspiracy face up in the command zone.)\nThe first creature spell you cast each turn costs {1} less to cast.\nYou can't cast instant or sorcery spells.",
     "script": {
-        "conspiracy": {
-            "firstCreatureDiscount": 1,
-            "prohibitInstantsAndSorceries": true
-        }
+        "staticAbilities": [
+            {
+                "type": "ZoneScopedStaticAbility",
+                "ability": {
+                    "type": "ModifySpellCost",
+                    "target": {
+                        "type": "YouCast",
+                        "filter": "creature"
+                    },
+                    "modification": {
+                        "type": "ReduceGeneric",
+                        "amount": 1
+                    },
+                    "gating": {
+                        "type": "NthOfTypePerTurn",
+                        "n": 1
+                    }
+                },
+                "activeZones": [
+                    "Command"
+                ]
+            },
+            {
+                "type": "ZoneScopedStaticAbility",
+                "ability": {
+                    "type": "PlayersCantCastSpells",
+                    "affected": "You",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    "IsInstant",
+                                    "IsSorcery"
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "activeZones": [
+                    "Command"
+                ]
+            }
+        ],
+        "conspiracy": {}
     },
     "metadata": {
         "collectorNumber": "7",

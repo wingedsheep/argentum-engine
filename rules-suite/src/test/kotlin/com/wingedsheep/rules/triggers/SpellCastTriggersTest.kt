@@ -197,4 +197,27 @@ class SpellCastTriggersTest : RulesTest({
             you.life shouldBe 21
         }
     }
+
+    section("If what it targets is still there") {
+        rule("603.4", "a trigger that asks what the spell targets asks again as it resolves, and overlooks what is gone") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.you.casts(Filter.InstantOrSorcery)
+                    interveningIf = Conditions.EntityMatches(
+                        EffectTarget.TriggeringEntity, Filter.InstantOrSorcery.targetsMatching(Filter.Creature.youControl())
+                    )
+                    effect = Effects.GetEnergy(1)
+                }
+            })
+            val bear = you.controls(creature(2, 2))
+            val tap = targeting(TargetFilter.Creature) { Effects.Tap(it) }
+            you.resolves(tap, bear)
+            you.counters(CounterType.ENERGY) shouldBe 1
+            you.casts(tap, bear)
+            stackSize shouldBe 2
+            opponent.casts(destroySpell, bear)
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
+    }
 })
