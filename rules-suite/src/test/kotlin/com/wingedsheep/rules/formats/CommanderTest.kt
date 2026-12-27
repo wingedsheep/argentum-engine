@@ -57,6 +57,27 @@ class CommanderTest : RulesTest({
             }
             avatar.onBattlefield shouldBe true
         }
+        rule("118.9", "one with no mana cost is cast for its own alternative cost, plus the tax", format = Format.Commander(),
+            commander = creature(3, 3, cost = "", type = "Legendary Creature — Wizard") {
+                selfAlternativeCost = SelfAlternativeCost(ManaCost.parse("{B/R}"),
+                    condition = Conditions.CompareAmounts(DynamicAmounts.cardsDiscardedThisTurn(), ComparisonOperator.GTE, 1))
+            }) {
+            val wizard = commander()
+            you.controls(land("Basic Land — Swamp"))
+            you.canCast(wizard) shouldBe false
+            you.holds(land())
+            you.does(Effects.Discard(1))
+            val own = via(AlternativeCostType.SELF_ALTERNATIVE)
+            you.legalActions.filterIsInstance<CastSpell>().filter { it.cardId == wizard.id }.map { it.alternativeCostType } shouldBe
+                listOf(AlternativeCostType.SELF_ALTERNATIVE)
+            illegal { you.casts(wizard, paying = "") }
+            you.resolves(wizard, paying = "{B}", with = own)
+            opponent.resolves(destroySpell, wizard)
+            yes()
+            illegal { you.casts(wizard, paying = "{B}", with = own) }
+            you.resolves(wizard, paying = "{2}{R}", with = own)
+            wizard.onBattlefield shouldBe true
+        }
         commander("202.3", "its mana value counts wherever it is") {
             you.does(Effects.GainLife(DynamicAmounts.commanderMaxManaValue()))
             you.life shouldBe 42
