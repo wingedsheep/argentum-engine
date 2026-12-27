@@ -2048,6 +2048,99 @@
     ]
 }
 
+// Bad Wolf Bay
+{
+    "name": "Bad Wolf Bay",
+    "manaCost": "",
+    "typeLine": "Plane — Earth",
+    "oracleText": "At the beginning of combat on your turn, exile up to one target creature. Return it to the battlefield under its owner's control at the beginning of the next end step.\nWhen chaos ensues, cards can't enter from exile this turn. Then planeswalk.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Bad Wolf Bay:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "BEGIN_COMBAT"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "destination": "Exile"
+                        },
+                        {
+                            "type": "CreateDelayedTrigger",
+                            "step": "END",
+                            "effect": {
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "destination": "Battlefield",
+                                "fromZone": "Exile"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "optional": true,
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "Bad Wolf Bay:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GrantStaticAbility",
+                            "ability": {
+                                "type": "CantEnterTheBattlefield",
+                                "fromZones": [
+                                    "Exile"
+                                ]
+                            },
+                            "target": "Controller"
+                        },
+                        {
+                            "type": "VariantDeckEffect",
+                            "operation": "PLANESWALK"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "569",
+        "artist": "Kamila Szutenberg",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/0/a068875e-9294-403d-a6db-15092b6c42d3.jpg?1783914485",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "You planeswalk immediately as the chaos ability resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Banish to Another Universe
 {
     "name": "Banish to Another Universe",
