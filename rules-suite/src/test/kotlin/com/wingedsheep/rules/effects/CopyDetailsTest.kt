@@ -229,6 +229,11 @@ class CopyDetailsTest : RulesTest({
                 opponent.resolves(damageSpell(1, "{B}"), it)
                 opponent.resolves(damageSpell(1, "{R}"), it)
                 it.inGraveyard shouldBe true
+                you.does(it) { Effects.PutOntoBattlefield(it) }
+                choose()
+                resolve()
+                it.stats shouldBe (0 to 1)
+                shouldBeCopied(it)
             }
         }
         rule("708.2", "a spell put back on the stack as a copy of a face-down one has none of the hidden card's, until it leaves") {
