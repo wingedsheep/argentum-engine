@@ -1432,6 +1432,69 @@
     ]
 }
 
+// Isao, Enlightened Bushi
+{
+    "name": "Isao, Enlightened Bushi",
+    "manaCost": "{2}{G}",
+    "typeLine": "Legendary Creature — Human Samurai",
+    "oracleText": "This spell can't be countered.\nBushido 2 (Whenever this creature blocks or becomes blocked, it gets +2/+2 until end of turn.)\n{2}: Regenerate target Samurai.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "BUSHIDO"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "BUSHIDO",
+            "n": 2
+        }
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Isao, Enlightened Bushi:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}"
+                    }
+                },
+                "effect": {
+                    "type": "Regenerate",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "permanent Samurai"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ],
+        "cantBeCountered": true
+    },
+    "metadata": {
+        "collectorNumber": "129",
+        "rarity": "RARE",
+        "artist": "Christopher Moeller",
+        "flavorText": "\"I do not care if he claims no allegiance in this war. Find him, Takeno.\"\n—Lord Konda",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/0/90334b59-73d8-4459-af59-d7a0539e2cc5.jpg?1783944184"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Ishi-Ishi, Akki Crackshot
 {
     "name": "Ishi-Ishi, Akki Crackshot",
