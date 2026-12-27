@@ -3287,6 +3287,113 @@
     ]
 }
 
+// City of the Daleks
+{
+    "name": "City of the Daleks",
+    "manaCost": "",
+    "typeLine": "Plane — Skaro",
+    "oracleText": "Whenever you attack, target opponent loses X life, where X is the number of artifacts you control.\nWhenever chaos ensues, for each opponent, you create a 3/3 black Dalek artifact creature token with menace that attacks that opponent this turn if able. Those tokens gain haste. Sacrifice them at the beginning of the next end step.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "City of the Daleks:1",
+                "trigger": "YouAttackEvent",
+                "binding": "ANY",
+                "effect": {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "artifact"
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetOpponent",
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "City of the Daleks:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "CreateToken",
+                                        "power": 3,
+                                        "toughness": 3,
+                                        "colors": [
+                                            "BLACK"
+                                        ],
+                                        "creatureTypes": [
+                                            "Dalek"
+                                        ],
+                                        "keywords": [
+                                            "MENACE"
+                                        ],
+                                        "controller": {
+                                            "type": "PlayerRef",
+                                            "player": "ControllerOfSource"
+                                        },
+                                        "artifactToken": true,
+                                        "sacrificeAtStep": "END"
+                                    },
+                                    {
+                                        "type": "ForEach",
+                                        "space": {
+                                            "type": "IterationSpace.Collection",
+                                            "collection": "createdTokens"
+                                        },
+                                        "body": {
+                                            "type": "Composite",
+                                            "effects": [
+                                                {
+                                                    "type": "GrantKeyword",
+                                                    "keyword": "HASTE",
+                                                    "target": "IterationEntity",
+                                                    "duration": "Permanent"
+                                                },
+                                                {
+                                                    "type": "MarkMustAttack",
+                                                    "target": "IterationEntity",
+                                                    "defender": "Controller"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "575",
+        "artist": "Pavel Kolomeyets",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/f/4f82f5b7-b4b9-489a-bbd7-98faaa566515.jpg?1783914470"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Clara Oswald
 {
     "name": "Clara Oswald",
