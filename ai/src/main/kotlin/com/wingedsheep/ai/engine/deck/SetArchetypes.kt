@@ -601,6 +601,32 @@ object SetArchetypes {
                     "Llanowar Dead supplies black mana and counts as a black permanent. Add Gaea’s Skyfolk and Ana Sanctuary can send a 7/7 flier into combat each turn."),
             )
         ),
+        "5DN" to SetSynergies(
+            setCode = "5DN",
+            setName = "Fifth Dawn",
+            archetypes = listOf(
+                Archetype("Double strike", listOf(Color.WHITE, Color.BLUE),
+                    "Give Skyhunter Skirmisher an Opaline Bracers boost twice per combat. Use Into Thin Air to clear an artifact blocker."),
+                Archetype("Cheap artifacts", listOf(Color.BLUE, Color.BLACK),
+                    "Search up a one-mana artifact with Trinket Mage. Keep artifacts on the table to grow Nim Grotesque and cast Qumulox early."),
+                Archetype("Sacrifice for damage", listOf(Color.BLACK, Color.RED),
+                    "Sacrifice a blocked Dross Crocodile to Blasting Station. Cast another creature to untap the Station and finish off a second blocker."),
+                Archetype("Clear the blockers", listOf(Color.RED, Color.GREEN),
+                    "Save Tel-Jilad Justice for an artifact blocker. Cast Screaming Fury on Tyrranax when your opponent taps out."),
+                Archetype("Sunburst attack", listOf(Color.GREEN, Color.WHITE),
+                    "Use Sylvok Explorer and Pentad Prism to grow Suntouched Myr. Attack alongside Fangren Pathcutter to give it trample."),
+                Archetype("Fight in the air", listOf(Color.WHITE, Color.BLACK),
+                    "Keep Ebon Drake attacking while Loxodon Anchorite protects your blockers. Use Lose Hope to pick off small fliers."),
+                Archetype("Scry and burn", listOf(Color.BLUE, Color.RED),
+                    "Use Condescend and Magma Jet to slow down attackers and find more lands. Spend spare red mana on Furnace Whelp."),
+                Archetype("Count the artifacts", listOf(Color.BLACK, Color.GREEN),
+                    "Build up Nim Grotesque with your own artifacts. Viridian Lorebearers turns opposing artifacts into extra damage."),
+                Archetype("Move the gear", listOf(Color.RED, Color.WHITE),
+                    "Equip Skyhunter Prowler with Grafted Wargear. Use Armed Response to deal with a large attacker while the Prowler is still on guard."),
+                Archetype("Five colours", listOf(Color.GREEN, Color.BLUE),
+                    "Enchant a land with Dawn’s Reflection to cast a large Skyreach Manta. Save four counters on Etched Oracle to draw three cards."),
+            )
+        ),
         "DST" to SetSynergies(
             setCode = "DST",
             setName = "Darksteel",

@@ -51,12 +51,11 @@ object ForcedDecisionAutoAnswer {
     /**
      * A question that is also how the decider *sees* cards. "Look at the top three cards; you may
      * reveal a creature card from among them" with no creature has only one answer, but the dialog
-     * is the look: answering it unseen would throw away information the player is entitled to. A
-     * library search is the exception: what was searched for is named in the notice the client
-     * shows ("Fail to find"), and the rest of the library stays as hidden as it was.
+     * is the look. An explicit look through a library also shows cards even if none qualify.
+     * A search presenting no cards at all can still be answered with "Fail to find".
      */
     private fun showsCardsToTheDecider(decision: PendingDecision): Boolean = when (decision) {
-        is SelectCardsDecision -> decision.nonSelectableOptions.isNotEmpty() && !decision.librarySearch
+        is SelectCardsDecision -> decision.nonSelectableOptions.isNotEmpty()
         is ReorderLibraryDecision -> decision.cards.isNotEmpty()
         else -> false
     }

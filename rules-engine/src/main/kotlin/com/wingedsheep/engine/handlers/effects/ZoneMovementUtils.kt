@@ -597,6 +597,7 @@ object ZoneMovementUtils {
                 attachmentId = attachmentId,
                 attachmentName = container.get<CardComponent>()?.name ?: "",
                 attachedToId = formerHostId,
+                formerHost = state.objectRef(formerHostId),
                 // Read before the detach so a control-changing effect on the attachment is honored;
                 // falls back to the owner for an attachment already off the battlefield.
                 controllerId = container.get<ControllerComponent>()?.playerId
