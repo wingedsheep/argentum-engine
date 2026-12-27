@@ -36,6 +36,9 @@
     "creature-removal",
     "planeswalker-removal"
   ],
+  "Frantic Purification": [
+    "removal"
+  ],
   "Gloomdrifter": [
     "removal",
     "creature-removal"
