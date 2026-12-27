@@ -8673,6 +8673,111 @@
     "hasNoManaCost": true
 }
 
+// Your Mistake Is My Triumph
+{
+    "name": "Your Mistake Is My Triumph",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, each player mills three cards. Then you put a permanent card from among the milled cards onto the battlefield under your control.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Your Mistake Is My Triumph:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "TopOfLibrary",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 3
+                                            },
+                                            "isMill": true
+                                        },
+                                        "storeAs": "gathered1"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "gathered1",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Graveyard"
+                                        },
+                                        "storeMovedAs": "moved2"
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "moved2": "collected3"
+                            }
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "collected3",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "filter": {
+                                "cardPredicates": [
+                                    "IsPermanent"
+                                ],
+                                "statePredicates": [
+                                    {
+                                        "type": "InZone",
+                                        "zone": "Graveyard"
+                                    }
+                                ]
+                            },
+                            "storeSelected": "selected4",
+                            "prompt": "Choose a permanent card to put onto the battlefield"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected4",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "364",
+        "artist": "Eli Minaya",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/b/8b7b3cd0-aff1-4830-bc86-9f6f74c7fa15.jpg?1783909530",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "If an Aura is put onto the battlefield without being cast, the Aura's controller-to-be chooses what it will enchant as it comes back onto the battlefield. An Aura put onto the battlefield this way doesn't target anything (so it could be attached to an opponent's permanent with hexproof, for example), but the Aura's enchant ability restricts what it can be attached to. If the Aura can't legally be attached to anything, it remains in its current zone."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Zimone's Hypothesis
 {
     "name": "Zimone's Hypothesis",
