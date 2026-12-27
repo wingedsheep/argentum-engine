@@ -41,7 +41,7 @@ class GrantActivatedAbilityExecutor : EffectExecutor<GrantActivatedAbilityEffect
         effect: GrantActivatedAbilityEffect,
         context: EffectContext
     ): EffectResult {
-        val targetId = context.resolveTarget(effect.target)
+        val targetId = context.resolveTarget(effect.target, state)
             ?: return EffectResult.error(state, "No valid target for activated ability grant")
 
         // Verify target exists and is a permanent or a permanent spell.

@@ -30,7 +30,7 @@ class BecomeCreatureExecutor(
         effect: BecomeCreatureEffect,
         context: EffectContext
     ): EffectResult {
-        val targetId = context.resolveTarget(effect.target)
+        val targetId = context.resolveTarget(effect.target, state)
             ?: return EffectResult.success(state)
 
         // Verify the target is still on the battlefield
