@@ -6429,6 +6429,77 @@
     ]
 }
 
+// Paliano
+{
+    "name": "Paliano",
+    "manaCost": "",
+    "typeLine": "Plane — Fiora",
+    "oracleText": "When one or more creatures you control deal combat damage to a player, if there is no monarch, you become the monarch.\nWhenever chaos ensues, create a 1/1 black Assassin creature token with deathtouch and haste.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Paliano:1",
+                "trigger": {
+                    "type": "OneOrMoreDealCombatDamageToPlayerEvent",
+                    "sourceFilter": "creature ctrl:you"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "TakeDesignation",
+                    "designation": "MONARCH"
+                },
+                "interveningIf": {
+                    "type": "Not",
+                    "condition": {
+                        "type": "Any",
+                        "conditions": [
+                            {
+                                "type": "PlayerHasDesignation",
+                                "designation": "MONARCH"
+                            },
+                            {
+                                "type": "PlayerHasDesignation",
+                                "player": "AnOpponent",
+                                "designation": "MONARCH"
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "id": "Paliano:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "BLACK"
+                    ],
+                    "creatureTypes": [
+                        "Assassin"
+                    ],
+                    "keywords": [
+                        "DEATHTOUCH",
+                        "HASTE"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/f/d/fdfdf8c9-38ca-4471-9152-45cfb288b07d.jpg?1783916650"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "62",
+        "artist": "Piotr Dura",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/e/fe509cef-83e5-48d9-a9ec-e187ab65b5e0.jpg?1783917263"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Path of the Animist
 {
     "name": "Path of the Animist",
