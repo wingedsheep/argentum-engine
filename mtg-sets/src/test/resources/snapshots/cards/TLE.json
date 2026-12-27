@@ -8136,6 +8136,31 @@
     ]
 }
 
+// Sokka, Wolf Cove's Protector
+{
+    "name": "Sokka, Wolf Cove's Protector",
+    "manaCost": "{2}{W}",
+    "typeLine": "Legendary Creature — Human Warrior Ally",
+    "oracleText": "Vigilance (Attacking doesn't cause this creature to tap.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "VIGILANCE"
+    ],
+    "metadata": {
+        "collectorNumber": "219",
+        "rarity": "UNCOMMON",
+        "artist": "Kinota Eishi",
+        "flavorText": "\"It's important that you show no fear when you face a Firebender.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/3/039cb105-f8f7-4d04-a137-34b13491ee9a.jpg?1783904785"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // The Cabbage Merchant
 {
     "name": "The Cabbage Merchant",
