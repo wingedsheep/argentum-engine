@@ -6124,6 +6124,61 @@
     "hasNoManaCost": true
 }
 
+// Norn's Seedcore
+{
+    "name": "Norn's Seedcore",
+    "manaCost": "",
+    "typeLine": "Plane — New Phyrexia",
+    "oracleText": "When you planeswalk to Norn's Seedcore, chaos ensues.\nWhenever chaos ensues, reveal cards from the top of your planar deck until you reveal a plane card. Planeswalk to it, except don't planeswalk away from any plane. Put the rest of the revealed cards on the bottom of your planar deck in any order.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Norn's Seedcore:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "ARRIVE"
+                },
+                "effect": {
+                    "type": "VariantDeckEffect",
+                    "operation": "CHAOS"
+                }
+            },
+            {
+                "id": "Norn's Seedcore:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "VariantDeckEffect",
+                    "operation": "ADD_PLANE"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "60",
+        "artist": "Alexander Forssberg",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/a/1a4238ce-2a8f-404f-a893-9bb8b3f26835.jpg?1783917264",
+        "rulings": [
+            {
+                "date": "2023-04-14",
+                "text": "If a player rolls {CHAOS}, chaos ensues and all chaos abilities will trigger. The player may put those abilities on the stack in any order."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "Until a player planeswalks, the game will continue on multiple planes. The abilities of all face-up plane cards can affect the game."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "The next time a player planeswalks, they planeswalk away from all face-up planes. Their owners’ put them on the bottom of their planar decks in an order of their choice. This order isn’t revealed to other players."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Pain Distributor
 {
     "name": "Pain Distributor",
