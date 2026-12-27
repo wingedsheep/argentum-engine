@@ -1603,6 +1603,37 @@
     ]
 }
 
+// Silverstorm Samurai
+{
+    "name": "Silverstorm Samurai",
+    "manaCost": "{4}{W}{W}",
+    "typeLine": "Creature — Fox Samurai",
+    "oracleText": "Flash\nBushido 1 (Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLASH",
+        "BUSHIDO"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "BUSHIDO",
+            "n": 1
+        }
+    ],
+    "metadata": {
+        "collectorNumber": "22",
+        "artist": "Michael Sutfin",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/0/10d2a6d9-5848-4481-a0f9-42320ff2c230.jpg?1783944210"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Skullsnatcher
 {
     "name": "Skullsnatcher",
