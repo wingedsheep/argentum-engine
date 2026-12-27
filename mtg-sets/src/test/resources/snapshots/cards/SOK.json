@@ -2069,6 +2069,50 @@
     ]
 }
 
+// Masumaro, First to Live
+{
+    "name": "Masumaro, First to Live",
+    "manaCost": "{3}{G}{G}{G}",
+    "typeLine": "Legendary Creature — Spirit",
+    "oracleText": "Masumaro's power and toughness are each equal to twice the number of cards in your hand.",
+    "creatureStats": {
+        "power": {
+            "type": "Dynamic",
+            "source": {
+                "type": "Multiply",
+                "amount": {
+                    "type": "AggregateZone",
+                    "player": "You",
+                    "zone": "Hand"
+                },
+                "multiplier": 2
+            }
+        },
+        "toughness": {
+            "type": "Dynamic",
+            "source": {
+                "type": "Multiply",
+                "amount": {
+                    "type": "AggregateZone",
+                    "player": "You",
+                    "zone": "Hand"
+                },
+                "multiplier": 2
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "136",
+        "rarity": "RARE",
+        "artist": "Adam Rex",
+        "flavorText": "\"In the waning moments of war, humanity's most ancient ancestors return. But whose side shall they make their own?\"\n—Isao, Enlightened Bushi",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/c/2c4625b7-c8b1-4fdf-af9f-935313436b35.jpg?1783944136"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Michiko Konda, Truth Seeker
 {
     "name": "Michiko Konda, Truth Seeker",
