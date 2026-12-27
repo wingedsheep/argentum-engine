@@ -2903,31 +2903,25 @@
                     "to": "Graveyard"
                 },
                 "effect": {
-                    "type": "Composite",
-                    "effects": [
+                    "type": "MoveToZone",
+                    "target": "Self",
+                    "destination": "Battlefield",
+                    "fromZone": "Graveyard",
+                    "entryCounters": [
                         {
-                            "type": "MoveToZone",
-                            "target": "Self",
-                            "destination": "Battlefield",
-                            "fromZone": "Graveyard",
-                            "entryCounters": [
-                                {
-                                    "counterType": "CHARGE",
-                                    "count": {
-                                        "type": "Fixed",
-                                        "amount": 4
-                                    }
-                                }
-                            ]
-                        },
-                        {
-                            "type": "SetCreatureSubtypes",
-                            "subtypes": [
-                                "Spirit",
-                                "Detective"
-                            ]
+                            "counterType": "CHARGE",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 4
+                            }
                         }
-                    ]
+                    ],
+                    "entersWith": {
+                        "creatureSubtypes": [
+                            "Spirit",
+                            "Detective"
+                        ]
+                    }
                 },
                 "interveningIf": {
                     "type": "Not",

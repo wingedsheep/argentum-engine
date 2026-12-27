@@ -2,6 +2,7 @@ package com.wingedsheep.mtg.sets.definitions.mkc.cards
 
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
@@ -11,6 +12,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.effects.EntryCounter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -35,7 +37,8 @@ val OtherworldlyEscort = card("Otherworldly Escort") {
         effect = Effects.Move(
             EffectTarget.Self, Zone.BATTLEFIELD, fromZone = Zone.GRAVEYARD,
             entryCounters = listOf(EntryCounter(CounterType.CHARGE, count = DynamicAmounts.fixed(4))),
-        ) then Effects.SetCreatureSubtypes(setOf("Spirit", "Detective"))
+            entersWith = EntersWithCharacteristics(creatureSubtypes = setOf(Subtype.SPIRIT, Subtype.DETECTIVE)),
+        )
     }
 
     activatedAbility {
