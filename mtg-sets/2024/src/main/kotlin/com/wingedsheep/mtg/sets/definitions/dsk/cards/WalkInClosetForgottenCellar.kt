@@ -12,7 +12,6 @@ import com.wingedsheep.sdk.scripting.MayCastFromGraveyard
 import com.wingedsheep.sdk.scripting.MayPlayLandsFromGraveyard
 import com.wingedsheep.sdk.scripting.RedirectZoneChange
 import com.wingedsheep.sdk.scripting.Duration
-import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -70,7 +69,7 @@ val WalkInClosetForgottenCellar = card("Walk-In Closet // Forgotten Cellar") {
                     replacement = RedirectZoneChange(
                         newDestination = Zone.EXILE,
                         appliesTo = EventPattern.ZoneChangeEvent(
-                            filter = GameObjectFilter(controllerPredicate = ControllerPredicate.OwnedByYou),
+                            filter = GameObjectFilter.Any.nontoken().ownedByYou(),
                             to = Zone.GRAVEYARD,
                         ),
                     ),

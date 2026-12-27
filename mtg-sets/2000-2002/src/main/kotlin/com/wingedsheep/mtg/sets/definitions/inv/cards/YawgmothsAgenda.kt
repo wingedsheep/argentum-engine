@@ -9,7 +9,6 @@ import com.wingedsheep.sdk.scripting.MayCastFromGraveyard
 import com.wingedsheep.sdk.scripting.MayPlayLandsFromGraveyard
 import com.wingedsheep.sdk.scripting.RedirectZoneChange
 import com.wingedsheep.sdk.scripting.RestrictSpellsCastPerTurn
-import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 
 /**
  * Yawgmoth's Agenda
@@ -44,9 +43,7 @@ val YawgmothsAgenda = card("Yawgmoth's Agenda") {
         RedirectZoneChange(
             newDestination = Zone.EXILE,
             appliesTo = EventPattern.ZoneChangeEvent(
-                filter = GameObjectFilter(
-                    controllerPredicate = ControllerPredicate.OwnedByYou
-                ),
+                filter = GameObjectFilter.Any.nontoken().ownedByYou(),
                 to = Zone.GRAVEYARD
             )
         )
