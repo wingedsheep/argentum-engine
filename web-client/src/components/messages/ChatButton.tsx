@@ -19,9 +19,6 @@ import ui from '@/components/ui/GameUI.module.css'
 import { useChatDock, useMessageAlertsOn } from './chatDockStore'
 import d from './ChatDock.module.css'
 
-/** Left offset of the in-game button: after fullscreen and the preferences gear. */
-export const GAME_CHAT_BUTTON_LEFT = { mobile: 84, desktop: 96 } as const
-
 export function ChatButton({ variant = 'bar', className }: { variant?: 'bar' | 'game'; className?: string }) {
   const { pathname } = useLocation()
   const accountsEnabled = useAuthStore((s) => s.accountsEnabled)
@@ -37,10 +34,7 @@ function GameChatButton() {
     <ChatToggle
       iconSize={responsive.isMobile ? 15 : 17}
       style={{
-        position: 'absolute',
-        top: responsive.isMobile ? 8 : 12,
-        left: responsive.isMobile ? GAME_CHAT_BUTTON_LEFT.mobile : GAME_CHAT_BUTTON_LEFT.desktop,
-        zIndex: 100,
+        position: 'relative',
         width: size,
         height: size,
         padding: 0,

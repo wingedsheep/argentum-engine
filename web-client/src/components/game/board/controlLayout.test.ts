@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { controlLayout, CORNER_WIDTH, fanSpacing } from './controlLayout'
+import { compactLifeLayout, controlLayout, CORNER_WIDTH, fanSpacing } from './controlLayout'
 
 it('reserves a separate row until rotation would squeeze the battlefield', () => {
   expect(controlLayout(320, 568, false)).toBe('row')
@@ -19,4 +19,11 @@ it.each([568, 667, 844, 932])('keeps both ends of a seven-card fan clear at widt
 it('preserves normal spacing when there is room and handles singletons', () => {
   expect(fanSpacing(4, 100, 500)).toBe(75)
   expect(fanSpacing(1, 45, 45)).toBe(0)
+})
+
+it('keeps long names below the life orbs across the phone to tablet breakpoint', () => {
+  expect(compactLifeLayout(639)).toBe(true)
+  expect(compactLifeLayout(640)).toBe(true)
+  expect(compactLifeLayout(844)).toBe(true)
+  expect(compactLifeLayout(1024)).toBe(false)
 })

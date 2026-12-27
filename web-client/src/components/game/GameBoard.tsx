@@ -11,7 +11,7 @@ import type React from 'react'
 import { StepStrip } from '../ui/StepStrip'
 import { ManaPool } from '../ui/ManaPool'
 import { HAND_FAN_EDGE_MARGIN } from './board/HandZone'
-import { controlLayout, CORNER_WIDTH } from './board/controlLayout'
+import { compactLifeLayout, controlLayout, CORNER_WIDTH } from './board/controlLayout'
 import { ActionMenu } from '../ui/ActionMenu'
 import { CombatArrows } from '../combat/CombatArrows'
 import { TargetingArrows } from '../targeting/TargetingArrows'
@@ -298,6 +298,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
   }, [spectatorMode])
 
   const controls = controlLayout(responsive.viewportWidth, responsive.viewportHeight, viewerIsObserver)
+  const compactLife = compactLifeLayout(responsive.viewportWidth)
   const dockControls = controls === 'row'
   const cornerControls = controls === 'corner'
   // Grid row 1: keeps the battlefield clear of the fixed/absolute opponent hand.
@@ -929,16 +930,21 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
       <FullscreenButton />
       {/* Preferences gear (top-left, next to fullscreen) — stacking, stops, motion mid-game */}
       <GamePreferencesButton />
-      {responsive.isMobile && !viewerIsObserver && (
-        <div style={{ position: 'fixed', top: 8, left: 84, zIndex: 100 }}>
-          <EmotePicker />
-        </div>
-      )}
-      {/* Direct messages (top-left, after the gear) — signed-in players only */}
-      <ChatButton variant="game" />
-
-      {/* Spectator-count indicator (top-left, next to fullscreen) - only for players */}
-      {!spectatorMode && <SpectatorCountBadge />}
+      {/* Optional controls share a row after Preferences. Chat only appears for
+          signed-in players and the spectator list drops over the rail (z 120). */}
+      <div style={{
+        position: 'absolute',
+        top: responsive.isMobile ? 8 : 12,
+        left: responsive.isMobile ? 84 : 96,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 8,
+        zIndex: 140,
+      }}>
+        <ChatButton variant="game" />
+        {compactLife && !viewerIsObserver && <EmotePicker />}
+        {!spectatorMode && <SpectatorCountBadge />}
+      </div>
 
       {/* Concede button (top-right) - hidden in spectator mode. Stays live for the
           affected player even when the rest of the UI is disabled by hijack. An
@@ -1081,11 +1087,11 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
               overflow: 'hidden',
               minHeight: 0,
               minWidth: 0,
-              // Shared-strip views: keep the leftmost board clear of the fixed rail
-              // column, and every cell's top (name plates, zone piles) clear of the
-              // Fullscreen/Concede button row (single view centers one full-width
-              // board below the hand reservation, so no clash there).
+              // Shared boards reserve a column for the fixed seat rail.
               paddingLeft: multiView ? railReservedWidth(responsive) : 0,
+              // On phones inset the whole sliding viewport so offscreen boards
+              // stay clipped when the focused board clears the seat chips.
+              marginLeft: !multiView && responsive.isMobile ? railReservedWidth(responsive) : 0,
               // The 48px clears the Fullscreen / Concede button row, which only occupies the two
               // top *corners*. A team table has just two enemy cells, and their plates sit at the
               // quarter marks with the shared-life banner between them — none of the three is in a
@@ -1300,7 +1306,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
           const actingSeat = pendingDecision?.playerId ?? gameState.priorityPlayerId
           const actingName = gameState.players.find((p) => p.playerId === actingSeat)?.name ?? 'active player'
           const text = hotseat
-            ? (responsive.isMobile ? `Acting as ${actingName}` : `Hotseat — acting as ${actingName}`)
+            ? (compactLife ? `Acting as ${actingName}` : `Hotseat — acting as ${actingName}`)
             : (() => {
                 const otherId = youAreHijacking ?? youAreHijackedBy
                 const otherName = gameState.players.find((p) => p.playerId === otherId)?.name ?? 'opponent'
@@ -1328,7 +1334,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
                 userSelect: 'none',
                 // The center column is content-sized, so on a phone a long label widened it and
                 // pushed both life orbs off the screen edges. Cap it there and let it ellipsize.
-                maxWidth: responsive.isMobile ? 180 : '100%',
+                maxWidth: compactLife ? 180 : '100%',
                 boxSizing: 'border-box',
                 overflow: 'hidden',
               }}
@@ -1364,7 +1370,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
               border: `1px solid ${selfSeatColor.base}`,
               whiteSpace: 'nowrap',
               userSelect: 'none',
-              maxWidth: responsive.isMobile ? 180 : '100%',
+              maxWidth: compactLife ? 180 : '100%',
               boxSizing: 'border-box',
               overflow: 'hidden',
               // The baton moves between teammates constantly, so this badge blinks on and off
@@ -1434,7 +1440,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
                   two-row table) — the plate is then your life total and player anchor. */}
               {/* The emote button normally sits beside that orb; with the orb stood down it stays
                   here on its own, so you can still talk at a multiplayer table. */}
-              {!responsive.isMobile && (teamBannersActive || (bottomStripActive && !viewerIsObserver)) && !spectatorMode && eliminatedBottomSeat == null && <EmotePicker />}
+              {!compactLife && (teamBannersActive || (bottomStripActive && !viewerIsObserver)) && !spectatorMode && eliminatedBottomSeat == null && <EmotePicker />}
               {!teamBannersActive && !(bottomStripActive && !viewerIsObserver) && <LifeDisplay life={bottomHudPlayer.life} isPlayer playerId={bottomHudPlayer.playerId} playerName={bottomHudPlayer.name} spectatorMode={spectatorMode || eliminatedBottomSeat != null} poisonCounters={bottomHudPlayer.poisonCounters} radCounters={bottomHudPlayer.radCounters ?? 0} ticketCounters={bottomHudPlayer.ticketCounters ?? 0} energyCounters={bottomHudPlayer.energyCounters ?? 0} experienceCounters={bottomHudPlayer.experienceCounters ?? 0} commanderDamage={bottomHudPlayer.commanderDamage ?? []} handSize={bottomHudPlayer.handSize} maxHandSize={bottomHudPlayer.maxHandSize} {...(isMulti ? { seatColor: bottomHudSeatColor.base } : {})} {...(teamCenterOrbs ? { teamName: bottomTeamLabel, teamMembers: bottomTeamMembers } : {})} />}
               <SpeedGauge speed={bottomHudPlayer.speed ?? 0} />
               {!responsive.isMobile && <ActiveEffectsBadges effects={bottomHudPlayer.activeEffects} />}

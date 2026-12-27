@@ -1,3 +1,8 @@
+// Two long names, the step strip and the zone piles compete for the same row.
+export function compactLifeLayout(width: number) {
+  return width < 900
+}
+
 /** A second row on a sideways phone would cut into the battlefield. Keep the
  * controls in the corner and fit the fan between the two bottom corners. */
 export function controlLayout(width: number, height: number, observer: boolean) {
