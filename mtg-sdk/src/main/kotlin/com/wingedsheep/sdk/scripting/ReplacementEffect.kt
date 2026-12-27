@@ -2393,9 +2393,10 @@ data class ReplaceLifeGainWith(
  * Prevent life gain — "players can't gain life" (Erebos, Gríma Wormtongue) or "if a player would gain
  * life, that player gains no life instead" (Sulfuric Vortex).
  *
- * Both stop every gain alike. They differ only where a player *chooses* to gain life: a player who
+ * Alone, both stop every gain alike. They differ where a player *chooses* to gain life: a player who
  * can't gain life can't be named to gain it to pay a cost (CR 119.7), while one whose gain is merely
- * replaced still can (Invigorate ruling, 2020-08-07).
+ * replaced still can (Invigorate ruling, 2020-08-07). They also differ beside another replacement of the
+ * gain: a prohibition leaves it nothing to replace, while the player orders the two replacements (CR 616.1).
  *
  * It covers every gain of its players whatever the cause: a "gains no life instead" scoped by
  * [LifeChangeCause] is `ModifyLifeGain(multiplier = 0, appliesTo = …)`.

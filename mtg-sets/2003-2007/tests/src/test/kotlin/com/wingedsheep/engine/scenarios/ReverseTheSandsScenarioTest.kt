@@ -82,9 +82,9 @@ class ReverseTheSandsScenarioTest : ScenarioTestBase() {
                 game.getLifeTotal(2) shouldBe 20
             }
 
-            test("under Sulfuric Vortex nobody can be handed a higher total, so nothing changes") {
-                val game = setup(myLife = 5, theirLife = 15, "Sulfuric Vortex")
-                game.findPermanent("Sulfuric Vortex") shouldNotBe null
+            test("where players can't gain life nobody can be handed a higher total, so nothing changes (CR 119.7)") {
+                val game = setup(myLife = 5, theirLife = 15, "Leyline of Punishment")
+                game.findPermanent("Leyline of Punishment") shouldNotBe null
                 game.castAndResolve()
 
                 withClue("Alice can't gain life, so her only legal total is her own — no question") {
@@ -92,6 +92,15 @@ class ReverseTheSandsScenarioTest : ScenarioTestBase() {
                 }
                 game.getLifeTotal(1) shouldBe 5
                 game.getLifeTotal(2) shouldBe 15
+            }
+
+            test("under Sulfuric Vortex the swap happens, but Alice gains no life instead") {
+                val game = setup(myLife = 5, theirLife = 15, "Sulfuric Vortex")
+                game.castAndResolve()
+                game.choose("15 life (Bob's)")
+
+                game.getLifeTotal(1) shouldBe 5
+                game.getLifeTotal(2) shouldBe 5
             }
         }
     }

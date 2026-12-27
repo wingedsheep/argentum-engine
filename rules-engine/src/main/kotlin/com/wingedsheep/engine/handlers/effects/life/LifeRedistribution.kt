@@ -61,7 +61,7 @@ object LifeRedistribution {
             chooserId = context.controllerId,
             players = players,
             originalTotals = totals,
-            canGain = players.map { !DamageUtils.isLifeGainPrevented(state, it) },
+            canGain = players.map { !DamageUtils.isLifeGainPrevented(state, it, prohibitionsOnly = true) },
             canLose = players.map {
                 DamageUtils.applyStaticLifeLossModification(state, it, 1, predicateEvaluator) > 0
             },

@@ -732,6 +732,14 @@ class PlayerReplacementTest : RulesTest({
             )))
             opponent.resolves(destroySpell, opponent.controls(bear))
         }
+        for ((first, life) in listOf(0 to 17, 1 to 20)) {
+            instead("is lost or not gained at all, as they choose${if (first == 0) "" else " otherwise"}", life = life to 20, cr = "616.1") {
+                opponent.controls(replacing(PreventLifeGain(LifeGainEvent(Player.Each), replacesOnly = true)))
+                you.does(gainLife(3))
+                chooseOption(first)
+                resolve()
+            }
+        }
         instead("is lost only by its controller, when each player may gain life", life = 17 to 23) {
             you.does(Effects.ForEachPlayer(Player.Each, Effects.May(gainLife(3))))
             saveAndLoad()

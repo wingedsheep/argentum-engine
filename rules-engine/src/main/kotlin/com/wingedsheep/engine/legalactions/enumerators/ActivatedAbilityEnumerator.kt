@@ -31,6 +31,7 @@ import com.wingedsheep.engine.mechanics.cost.CostPaymentService
 import com.wingedsheep.engine.legalactions.utils.AbilityCostReduction
 import com.wingedsheep.engine.legalactions.utils.CostEnumerationUtils
 import com.wingedsheep.engine.legality.LegalityKernel
+import com.wingedsheep.engine.legalactions.utils.StaticGrantedAbility
 import com.wingedsheep.engine.legalactions.utils.TargetEnumerationUtils
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.*
@@ -135,6 +136,7 @@ class ActivatedAbilityEnumerator(
             // Which permanent granted each statically-granted ability, so a cost that names the
             // granter (AbilityCost.TapGrantingPermanent) can be gated on *its* state, not the host's.
             val granterByAbilityId = staticGrants.associate { it.ability.id to it.granterId }
+            val granterLabels = granterLabels(state, staticGrants)
             val emblemOwnAbilities = container.get<EmblemOwnedActivatedAbilityComponent>()?.abilities.orEmpty()
             val allAbilities = grantedAbilities + staticAbilities + emblemAbilities + emblemOwnAbilities
 
@@ -256,7 +258,8 @@ class ActivatedAbilityEnumerator(
                 // prefix from [effectiveCost] so the menu reflects what the player will actually pay.
                 // Cards with an explicit descriptionOverride keep it (we can't safely splice a cost
                 // into custom text).
-                val displayDescription = AbilityCostReduction.describe(ability, effectiveCost, ability.cost)
+                val displayDescription = AbilityCostReduction.describe(ability, effectiveCost, ability.cost) +
+                    granterLabels[ability.id].orEmpty()
                 val abilityInertReason = inertReason(context, ability.effect, entityId)
 
                 // Ability payment context — lets the solver consider restricted mana that's
@@ -1766,6 +1769,25 @@ class ActivatedAbilityEnumerator(
             ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
             ?.targetId != null
     }
+
+    /**
+     * Tells apart the same ability granted by several permanents of one name, by its id: "(Rakdos Riteknife #2,
+     * 3 blood counters)". They are numbered in the order they became attached or entered.
+     */
+    private fun granterLabels(
+        state: com.wingedsheep.engine.state.GameState,
+        grants: List<StaticGrantedAbility>,
+    ): Map<AbilityId, String> = grants
+        .groupBy { it.ability.description }.values
+        .filter { it.size > 1 && it.first().ability.namesGranter }
+        .flatMap { alike ->
+            alike.asReversed().mapIndexed { index, grant ->
+                val granter = state.getEntity(grant.granterId)
+                val counters = granter?.get<CountersComponent>()?.counters.orEmpty().filterValues { it > 0 }
+                    .map { (type, count) -> ", $count ${type.printed} counter${if (count == 1) "" else "s"}" }
+                grant.ability.id to " (${granter?.get<CardComponent>()?.name} #${index + 1}${counters.joinToString("")})"
+            }
+        }.toMap()
 
     /**
      * Is [granterId] a permanent that is on the battlefield and untapped? The payability gate for
