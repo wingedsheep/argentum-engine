@@ -4178,6 +4178,40 @@
     ]
 }
 
+// Freedom Fighter Recruit
+{
+    "name": "Freedom Fighter Recruit",
+    "manaCost": "{1}{R}",
+    "typeLine": "Creature — Human Rebel Ally",
+    "oracleText": "Freedom Fighter Recruit's power is equal to the number of creatures you control.",
+    "creatureStats": {
+        "power": {
+            "type": "Dynamic",
+            "source": {
+                "type": "AggregateBattlefield",
+                "player": "You",
+                "filter": "creature"
+            }
+        },
+        "toughness": 2
+    },
+    "metadata": {
+        "collectorNumber": "118",
+        "artist": "TAPIOCA",
+        "flavorText": "Generations of war created lost children in every nation, with no loyalty to anyone but each other.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/2/a2d75e36-0824-48db-86ff-ca163be27e2b.jpg?1783904821",
+        "rulings": [
+            {
+                "date": "2025-10-02",
+                "text": "The ability that sets Freedom Fighter Recruit's power functions in all zones, not only on the battlefield."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Hei Bai, Forest Guardian
 {
     "name": "Hei Bai, Forest Guardian",
