@@ -2429,6 +2429,63 @@
     ]
 }
 
+// Sokenzan Spellblade
+{
+    "name": "Sokenzan Spellblade",
+    "manaCost": "{4}{R}",
+    "typeLine": "Creature — Ogre Samurai Shaman",
+    "oracleText": "Bushido 1 (Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.)\n{1}{R}: This creature gets +X/+0 until end of turn, where X is the number of cards in your hand.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "keywords": [
+        "BUSHIDO"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "BUSHIDO",
+            "n": 1
+        }
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Sokenzan Spellblade:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}{R}"
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "AggregateZone",
+                        "player": "You",
+                        "zone": "Hand"
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "115",
+        "artist": "Carl Critchlow",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/0/500eeccb-aee2-48d4-8a43-bb9668f1c1ab.jpg?1783944144"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Soramaro, First to Dream
 {
     "name": "Soramaro, First to Dream",
