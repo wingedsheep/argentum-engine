@@ -94,6 +94,22 @@ class StateBasedActionsTest : RulesTest({
             (you.creatures to jace.inGraveyard) shouldBe (emptyList<Obj>() to true)
             you.life shouldBe 21
         }
+        rule("704.3", "all at once, so a legend that isn't kept is what it was before its lord died alongside") {
+            val lord = you.controls(creature(1, 1) {
+                val legends = Group(Filter.Creature.legendary(), excludeSelf = true)
+                staticAbility { ability = ModifyStats(2, 0, legends) }
+                staticAbility { ability = GrantTriggeredAbility(TriggeredAbility.create(Triggers.self.leaves(), gainLife()), legends) }
+            })
+            val urza = you.controls(creature(1, 1, type = "Legendary Creature — Human", name = "Urza") {
+                triggeredAbility { trigger = Triggers.self.dies(); effect = Effects.GainLife(DynamicAmounts.sourcePower()) }
+            })
+            you.does(lord) { Effects.DealDamage(1, it) then Effects.CreateTokenCopyOfTarget(EffectTarget.SpecificEntity(urza.id)) }
+            lord.inGraveyard shouldBe true
+            choose(you.creatures.single { it.isToken })
+            resolve()
+            urza.inGraveyard shouldBe true
+            you.life shouldBe 24
+        }
         rule("704.4", "not in the middle of a spell: one with lethal damage takes more after a choice, then all die together") {
             fun mourner(toughness: Int) = you.controls(creature(0, toughness) { triggeredAbility { trigger = Triggers.a(Filter.Creature).dies(); effect = gainLife() } })
             val (small, big) = mourner(3) to mourner(6)

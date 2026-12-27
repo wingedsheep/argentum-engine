@@ -123,7 +123,10 @@ class StateBasedContinuationResumer(
         for (entityId in toRemove) {
             val container = newState.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
-            val result = SbaZoneMovementHelper.putPermanentInGraveyard(services.zones, newState, entityId, cardComponent, passStartState = state)
+            val result = SbaZoneMovementHelper.putPermanentInGraveyard(
+                services.zones, newState, entityId, cardComponent, passStartState = state,
+                lookBack = continuation.lookBack[entityId]
+            )
             newState = result.newState
             events.addAll(result.events)
         }

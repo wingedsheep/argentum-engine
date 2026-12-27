@@ -5,6 +5,7 @@ import com.wingedsheep.engine.state.components.identity.functioningCardDefinitio
 import com.wingedsheep.engine.core.DecisionPhase
 import com.wingedsheep.engine.core.ExecutionResult
 import com.wingedsheep.engine.core.LegendRuleContinuation
+import com.wingedsheep.engine.event.LookBackGrants
 import com.wingedsheep.engine.handlers.DecisionHandler
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
@@ -119,7 +120,9 @@ class LegendRuleCheck(
         }
     }
 
-    override fun check(state: GameState): ExecutionResult {
+    override fun check(state: GameState): ExecutionResult = check(state, state)
+
+    override fun check(state: GameState, passStartState: GameState): ExecutionResult {
         if (!state.projectedState.anyHasType("LEGENDARY")) return ExecutionResult.success(state)
         val projected = state.projectedState
         for (playerId in state.apnapOrder) {
@@ -164,7 +167,11 @@ class LegendRuleCheck(
                         useTargetingUI = true,
                         answer = LegendRuleContinuation(
                             playerId = playerId,
-                            allDuplicates = entityIds
+                            allDuplicates = entityIds,
+                            // The answer comes after this pass is over, so remember its start now.
+                            lookBack = LookBackGrants.frozen(
+                                passStartState, entityIds, cardRegistry, predicateEvaluator.conditions
+                            )
                         ),
                     )
 

@@ -541,11 +541,17 @@ data class ChangeSpellTargetContinuation(
  *
  * @property playerId The player who controls the duplicates
  * @property allDuplicates All entity IDs of the legendary permanents with the same name
+ * @property lookBack Each duplicate as it was when the state-based-action pass that asks began. The
+ *   creatures that pass had already moved by the time it asked leave in the same event (CR 704.3), so
+ *   what they gave a duplicate still counts for it (CR 603.10a).
  */
 @Serializable
 data class LegendRuleContinuation(
     val playerId: EntityId,
-    val allDuplicates: List<EntityId>
+    val allDuplicates: List<EntityId>,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val lookBack: Map<EntityId, com.wingedsheep.engine.event.LookBackGrants> = emptyMap(),
 ) : AnswerContinuation
 
 /**

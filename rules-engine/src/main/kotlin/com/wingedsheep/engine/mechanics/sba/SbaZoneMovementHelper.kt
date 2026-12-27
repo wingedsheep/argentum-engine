@@ -151,6 +151,8 @@ object SbaZoneMovementHelper {
      *
      * @param passStartState As for [putCreatureInGraveyard]: what the permanent is remembered as, so
      *        a creature that left earlier in the same pass still counts for it.
+     * @param lookBack That memory itself, for a caller that froze it while the pass-start state was
+     *        still at hand: the legend rule waits for a choice in the middle of a pass.
      */
     fun putPermanentInGraveyard(
         zones: ZoneTransitionService,
@@ -158,7 +160,8 @@ object SbaZoneMovementHelper {
         entityId: EntityId,
         cardComponent: CardComponent,
         passStartState: GameState,
-        lastKnownAttachedTo: EntityId? = null
+        lastKnownAttachedTo: EntityId? = null,
+        lookBack: LookBackGrants? = null
     ): ExecutionResult {
         val exiledState = ZoneMovementUtils.consumeExileOnDeath(state, entityId)
         val newState = exiledState ?: state
@@ -169,7 +172,7 @@ object SbaZoneMovementHelper {
             newState, entityId, destinationZone,
             com.wingedsheep.engine.handlers.effects.ZoneEntryOptions(
                 lastKnownAttachedTo = lastKnownAttachedTo,
-                lookBackGrants = passStartLookBack(zones, state, passStartState, entityId)
+                lookBackGrants = lookBack ?: passStartLookBack(zones, state, passStartState, entityId)
             )
         )
 
