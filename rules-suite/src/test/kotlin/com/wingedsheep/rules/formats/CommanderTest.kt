@@ -57,6 +57,15 @@ class CommanderTest : RulesTest({
             }
             avatar.onBattlefield shouldBe true
         }
+        rule("702.51a", "convoke given to spells cast from anywhere other than your hand helps pay for it", format = Format.Commander(),
+            commander = creature(2, 2, cost = "{2}", type = "Legendary Creature — Bear")) {
+            val helper = you.controls(creature(1, 1))
+            you.controls(static(GrantKeywordToOwnSpells(Keyword.CONVOKE, fromZoneOtherThan = Zone.HAND)))
+            you.casts(commander(), paying = "{1}") {
+                copy(alternativePayment = AlternativePaymentChoice(convokedCreatures = mapOf(helper.id to ConvokePayment())))
+            }
+            helper.isTapped shouldBe true
+        }
         rule("118.9", "one with no mana cost is cast for its own alternative cost, plus the tax", format = Format.Commander(),
             commander = creature(3, 3, cost = "", type = "Legendary Creature — Wizard") {
                 selfAlternativeCost = SelfAlternativeCost(ManaCost.parse("{B/R}"),
