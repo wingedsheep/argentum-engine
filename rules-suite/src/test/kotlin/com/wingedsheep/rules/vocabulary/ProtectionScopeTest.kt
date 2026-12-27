@@ -45,6 +45,8 @@ class ProtectionScopeTest : RulesTest({
         from("colored spells", ProtectionScope.ColoredSpells, kill("{U}"), mage("{U}"))
         from("a card type", ProtectionScope.CardType("Creature"), mage(), kill("{0}"))
         from("a creature type", ProtectionScope.Subtype("Wizard"), mage(), mage(type = "Creature — Elf"))
+        from("creatures without a subtype", ProtectionScope.Subtype("Spirit", "Creature", negated = true),
+            mage(), mage(type = "Creature — Spirit"))
         from("a supertype", ProtectionScope.Supertype("Legendary"), mage(type = "Legendary Creature — Wizard"), mage())
         from("mana values of a size", ProtectionScope.ManaValue(ComparisonOperator.GTE, 3), kill("{3}"), kill("{2}"))
         from("mana values of a parity", ProtectionScope.ManaValueParity(Parity.ODD), kill("{3}"), kill("{2}"))
