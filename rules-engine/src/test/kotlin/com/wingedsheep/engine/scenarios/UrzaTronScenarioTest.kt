@@ -1,8 +1,10 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.ActivateAbility
+import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
+import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import io.kotest.assertions.withClue
@@ -10,10 +12,9 @@ import io.kotest.matchers.shouldBe
 
 /**
  * Urza's Mine / Power Plant / Tower (ATQ) — the "if you control an Urza's X and an Urza's Y,
- * add more" bonus. Regression net for the audit finding that Mine and Tower checked for a land
- * *named* "Urza's Power-Plant" (hyphenated, the subtype spelling) while the card is named
- * "Urza's Power Plant" — an exact-name mismatch that made assembled Tron never produce bonus
- * mana from those two lands.
+ * add more" bonus. "Urza's", "Mine", "Power-Plant" and "Tower" are land types (CR 205.3i), so the
+ * bonus reads the lands' types, not their names: any land that has both types counts, whether it
+ * prints them or gained them.
  */
 class UrzaTronScenarioTest : ScenarioTestBase() {
 
@@ -54,6 +55,30 @@ class UrzaTronScenarioTest : ScenarioTestBase() {
                 }
                 withClue("Full Tron: Mine adds two colorless") {
                     colorlessMana(game) shouldBe 2
+                }
+            }
+        }
+
+        context("a land with the land types counts whatever its name") {
+            val fullMana = mapOf("Urza's Mine" to 2, "Urza's Power Plant" to 2, "Urza's Tower" to 3)
+
+            for ((land, mana) in fullMana) {
+                test("$land counts a land with an everything counter as both missing pieces") {
+                    val game = tronScenario(land, "Forest", "Omo, Queen of Vesuva")
+                    val forest = game.findPermanent("Forest")!!
+                    val source = game.findPermanent(land)!!
+                    game.state = game.state.updateEntity(forest) {
+                        it.with(CountersComponent(mapOf(CounterType.EVERYTHING to 1)))
+                    }
+                    game.execute(ActivateAbility(game.player1Id, source, abilityId(land))).error shouldBe null
+                    colorlessMana(game) shouldBe mana
+                }
+
+                test("$land counts Planar Nexus as both missing pieces") {
+                    val game = tronScenario(land, "Planar Nexus")
+                    val source = game.findPermanent(land)!!
+                    game.execute(ActivateAbility(game.player1Id, source, abilityId(land))).error shouldBe null
+                    colorlessMana(game) shouldBe mana
                 }
             }
         }

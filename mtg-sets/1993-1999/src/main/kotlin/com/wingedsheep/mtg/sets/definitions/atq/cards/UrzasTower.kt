@@ -23,8 +23,8 @@ val UrzasTower = card("Urza's Tower") {
         cost = Costs.Tap
         effect = Effects.If(
             condition = Conditions.All(
-                Conditions.YouControl(GameObjectFilter.Land.named("Urza's Mine")),
-                Conditions.YouControl(GameObjectFilter.Land.named("Urza's Power Plant"))
+                Conditions.YouControl(GameObjectFilter.Land.withSubtype("Urza's").withSubtype("Mine")),
+                Conditions.YouControl(GameObjectFilter.Land.withSubtype("Urza's").withSubtype("Power-Plant"))
             ),
             then = Effects.AddColorlessMana(3),
             otherwise = Effects.AddColorlessMana(1)
