@@ -952,7 +952,7 @@
                 "newDestination": "Exile",
                 "appliesTo": {
                     "type": "ZoneChangeEvent",
-                    "filter": "own:opponent",
+                    "filter": "nontoken own:opponent",
                     "to": "Graveyard"
                 }
             }

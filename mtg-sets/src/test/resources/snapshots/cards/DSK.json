@@ -21463,7 +21463,7 @@
                                         "newDestination": "Exile",
                                         "appliesTo": {
                                             "type": "ZoneChangeEvent",
-                                            "filter": "own:you",
+                                            "filter": "nontoken own:you",
                                             "to": "Graveyard"
                                         }
                                     }
