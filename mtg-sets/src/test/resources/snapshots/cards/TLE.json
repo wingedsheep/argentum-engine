@@ -2304,6 +2304,55 @@
     ]
 }
 
+// Crystalline Armor
+{
+    "name": "Crystalline Armor",
+    "manaCost": "{3}{G}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature gets +1/+1 for each land you control and has trample.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                },
+                "powerBonus": {
+                    "type": "AggregateBattlefield",
+                    "player": "You",
+                    "filter": "land"
+                },
+                "toughnessBonus": {
+                    "type": "AggregateBattlefield",
+                    "player": "You",
+                    "filter": "land"
+                }
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "TRAMPLE"
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "137",
+        "rarity": "RARE",
+        "artist": "Susumu Kuroi",
+        "flavorText": "The Crystal Catacombs offered Aang sharp and enduring armor, making him a fair match against an opponent as sharp and enduring as Azula.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/5/2558ce86-ee30-4075-b991-bfb5f7513a5e.jpg?1783904813"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Earthbending Student
 {
     "name": "Earthbending Student",
