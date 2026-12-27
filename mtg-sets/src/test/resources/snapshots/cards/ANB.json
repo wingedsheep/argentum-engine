@@ -158,6 +158,53 @@
     ]
 }
 
+// Goblin Gang Leader
+{
+    "name": "Goblin Gang Leader",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Creature — Goblin Warrior",
+    "oracleText": "When this creature enters, create two 1/1 red Goblin creature tokens.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Goblin Gang Leader:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "RED"
+                    ],
+                    "creatureTypes": [
+                        "Goblin"
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "70",
+        "rarity": "UNCOMMON",
+        "artist": "Jakub Kasper",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/0/c069ebf8-5616-4cff-81d9-cd20b20102ee.jpg?1792238783"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Shorecomber Crab
 {
     "name": "Shorecomber Crab",
