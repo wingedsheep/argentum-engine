@@ -80,6 +80,7 @@ class ValiantRescuerScenarioTest : ScenarioTestBase() {
                 val game = setup(true, "Twisted Abomination", "Lava Serpent")
 
                 game.typecycleCard(1, "Twisted Abomination").error shouldBe null
+                game.resolveStack()
                 withClue("the empty Swamp search is answered first") {
                     game.selectCards(emptyList()).error shouldBe null
                 }

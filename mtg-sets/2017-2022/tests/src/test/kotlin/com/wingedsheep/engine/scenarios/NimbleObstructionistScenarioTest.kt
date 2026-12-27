@@ -12,7 +12,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.shouldBe
 
@@ -43,8 +42,8 @@ class NimbleObstructionistScenarioTest : FunSpec({
         return d
     }
 
-    // The engine's cycling is "discard, then draw" at once (no cycling ability on the stack), so the
-    // only stack object the self-cycle trigger could see is whatever was already there.
+    // The cycling ability is on the stack under its own trigger, but its controller is the cycler, so
+    // the trigger can't target it.
     test("cycling it counters an opponent's triggered ability, and the cycler still draws") {
         val d = driver()
         val opponent = d.activePlayer!!
@@ -63,17 +62,20 @@ class NimbleObstructionistScenarioTest : FunSpec({
         val handBefore = d.getHandSize(you)
 
         d.submit(CycleCard(you, obstructionist)).error shouldBe null
-        d.getHandSize(you) shouldBe handBefore
+        d.getHandSize(you) shouldBe handBefore - 1
 
         val decision = d.pendingDecision.shouldBeInstanceOf<ChooseTargetsDecision>()
-        decision.legalTargets[0].orEmpty() shouldContain lifeTrigger
+        decision.legalTargets[0].orEmpty() shouldBe listOf(lifeTrigger)
         d.submitTargetSelection(you, listOf(lifeTrigger)).error shouldBe null
-        d.stackSize shouldBe 2
+        d.stackSize shouldBe 3
 
         // Resolve the counter trigger: the opponent's life trigger leaves the stack unresolved.
         d.bothPass()
+        d.stackSize shouldBe 1
 
+        d.bothPass()
         d.stackSize shouldBe 0
+        d.getHandSize(you) shouldBe handBefore
         d.getLifeTotal(opponent) shouldBe 20
     }
 
@@ -93,7 +95,8 @@ class NimbleObstructionistScenarioTest : FunSpec({
 
         d.submit(CycleCard(you, obstructionist)).error shouldBe null
         (d.pendingDecision is ChooseTargetsDecision) shouldBe false
-        d.stackSize shouldBe 1
+        d.stackSize shouldBe 2
+        d.bothPass()
         d.getHandSize(you) shouldBe handBefore
 
         d.bothPass()
