@@ -2964,6 +2964,71 @@
     "hasNoManaCost": true
 }
 
+// I Am Untouchable
+{
+    "name": "I Am Untouchable",
+    "manaCost": "",
+    "typeLine": "Ongoing Scheme",
+    "oracleText": "(An ongoing scheme remains face up until it's abandoned.)\nYou and permanents you control have hexproof.\nWhen combat damage is dealt to you, create a 4/4 colorless Scarecrow artifact creature token with vigilance, then abandon this scheme.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "I Am Untouchable:1",
+                "trigger": {
+                    "type": "OneOrMoreDealCombatDamageToYouEvent",
+                    "sourceFilter": {}
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "CreateToken",
+                            "power": 4,
+                            "toughness": 4,
+                            "colors": [],
+                            "creatureTypes": [
+                                "Scarecrow"
+                            ],
+                            "keywords": [
+                                "VIGILANCE"
+                            ],
+                            "artifactToken": true
+                        },
+                        {
+                            "type": "VariantDeckEffect",
+                            "operation": "ABANDON"
+                        }
+                    ]
+                }
+            }
+        ],
+        "staticAbilities": [
+            "GrantHexproofToController",
+            {
+                "type": "GrantKeyword",
+                "keyword": "HEXPROOF",
+                "filter": {
+                    "baseFilter": "permanent ctrl:you"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "336",
+        "artist": "Bartek Fedyczak",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/0/30c176fd-af4d-41f3-bc55-6961bba7bc38.jpg?1783909551",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "The last ability triggers only once whenever you're dealt combat damage, no matter how many creatures deal combat damage to you at the same time."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Into the Pit
 {
     "name": "Into the Pit",
