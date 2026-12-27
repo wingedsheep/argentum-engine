@@ -6179,6 +6179,79 @@
     "hasNoManaCost": true
 }
 
+// Nyx
+{
+    "name": "Nyx",
+    "manaCost": "",
+    "typeLine": "Plane — Theros",
+    "oracleText": "Nontoken creatures are enchantments in addition to their other types.\nConstellation — Whenever an enchantment you control enters, you gain 1 life.\nWhenever chaos ensues, choose a color. Add an amount of mana of that color equal to your devotion to that color.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Nyx:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "enchantment ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            },
+            {
+                "id": "Nyx:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "AddManaOfChoice",
+                    "amount": {
+                        "type": "DevotionTo",
+                        "colors": [],
+                        "ofChosenColor": true
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantCardType",
+                "cardType": "Enchantment",
+                "filter": {
+                    "baseFilter": "creature nontoken"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "61",
+        "artist": "Piotr Dura",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/8/d8da872d-55e0-4596-ba8e-f9ff7b2c0a86.jpg?1783917264",
+        "rulings": [
+            {
+                "date": "2023-04-14",
+                "text": "The chaos ability isn’t a mana ability. It uses the stack and can be responded to. You choose the color as the ability resolves. Once the ability starts resolving and you’ve chosen a color, it’s too late for anyone to respond and change your devotion to any color."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "A player’s devotion to a color is equal to the number of mana symbols of that color among the mana costs of permanents that player controls."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "Nyx’s first ability will apply to nontoken creatures from the moment they enter the battlefield. Notably, a nontoken creature entering the battlefield will cause the constellation ability to trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Pain Distributor
 {
     "name": "Pain Distributor",
