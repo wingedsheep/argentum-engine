@@ -6932,6 +6932,159 @@
     ]
 }
 
+// Nyla, Shirshu Sleuth
+{
+    "name": "Nyla, Shirshu Sleuth",
+    "manaCost": "{4}{B}",
+    "typeLine": "Legendary Creature — Mole Beast",
+    "oracleText": "When Nyla enters, exile up to one target creature card from your graveyard. If you do, you lose X life and create X Clue tokens, where X is that card's mana value. (A Clue token is an artifact with \"{2}, Sacrifice this token: Draw a card.\")\nAt the beginning of your end step, if you control no Clues, return target card exiled with Nyla to its owner's hand.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 5
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Nyla, Shirshu Sleuth:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "ChosenTargets",
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "StoreNumber",
+                            "name": "number1",
+                            "amount": {
+                                "type": "EntityProperty",
+                                "entity": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "numericProperty": "ManaValue"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            },
+                            "linkToSource": true,
+                            "storeMovedAs": "moved2"
+                        },
+                        {
+                            "type": "ConditionalOnCollection",
+                            "collection": "moved2",
+                            "ifNotEmpty": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "LoseLife",
+                                        "amount": {
+                                            "type": "VariableReference",
+                                            "variableName": "number1"
+                                        },
+                                        "target": "Controller"
+                                    },
+                                    {
+                                        "type": "CreatePredefinedToken",
+                                        "tokenType": "Clue",
+                                        "dynamicCount": {
+                                            "type": "VariableReference",
+                                            "variableName": "number1"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "optional": true,
+                    "filter": {
+                        "baseFilter": "creature own:you",
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "Nyla, Shirshu Sleuth:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    },
+                    "destination": "Hand"
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": {
+                            "statePredicates": [
+                                "ExiledWithSource"
+                            ]
+                        },
+                        "zone": "Exile"
+                    },
+                    "id": "t1"
+                },
+                "interveningIf": {
+                    "type": "Not",
+                    "condition": {
+                        "type": "Exists",
+                        "player": "You",
+                        "zone": "Battlefield",
+                        "filter": "permanent Clue"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "109",
+        "rarity": "RARE",
+        "artist": "Douzen",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/4/e4760b87-b109-496a-98d1-353f67c265b8.jpg?1783904823",
+        "rulings": [
+            {
+                "date": "2025-10-02",
+                "text": "Creating a Clue token this way isn't the same thing as investigating. Notably, an ability that triggers whenever you investigate won't trigger because of creating a Clue token this way."
+            },
+            {
+                "date": "2025-10-02",
+                "text": "Clue tokens are artifact tokens with \"{2}, Sacrifice this token: Draw a card.\""
+            },
+            {
+                "date": "2025-10-02",
+                "text": "Nyla, Shirshu Sleuth's second ability has an \"intervening 'if' clause.\" That means the ability won't trigger at all unless you control no Clues at the beginning of your end step, and the ability will do nothing if you control a Clue by the time it resolves."
+            },
+            {
+                "date": "2025-10-02",
+                "text": "If Nyla leaves the battlefield before you return the card to your hand with the last ability, the card remains exiled without a way to return it to its owner's hand. If Nyla returns to the battlefield as a new object (such as if you airbend it and cast it again), it doesn't maintain connection to cards exiled by Nyla previously, and they cannot be targeted to return by the current Nyla."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // The Cabbage Merchant
 {
     "name": "The Cabbage Merchant",
