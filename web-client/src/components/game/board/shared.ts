@@ -979,6 +979,8 @@ export const PASSIVE_COUNTER_TYPES: readonly CounterType[] = [
   CounterType.ORE,
   CounterType.ARROW,
   CounterType.ARROWHEAD,
+  // Palliation Accord: one per opposing creature that becomes tapped; remove one to prevent 1 damage to you.
+  CounterType.PALLIATION,
   // Call for Unity's anthem: creatures you control get +1/+1 for each one on it.
   CounterType.UNITY,
   // Daredevil Dragster's tally: at two it is sacrificed and its controller draws two cards.

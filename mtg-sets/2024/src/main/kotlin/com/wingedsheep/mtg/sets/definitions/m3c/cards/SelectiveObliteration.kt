@@ -22,7 +22,7 @@ val SelectiveObliteration = card("Selective Obliteration") {
                 runStoringCollection { key ->
                     Effects.ChooseAction(Color.entries.map { color ->
                         val affected = GameObjectFilter.Permanent.notExactlyColors(0) and (
-                            GameObjectFilter.Permanent.notExactlyColors(1) or GameObjectFilter.Permanent.notColor(color)
+                            GameObjectFilter.Permanent.notExactlyColors(1) or GameObjectFilter.Permanent.notColor(color, fixedColor = true)
                         )
                         EffectChoice(
                             color.name.lowercase(),

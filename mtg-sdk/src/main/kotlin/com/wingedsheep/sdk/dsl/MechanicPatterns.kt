@@ -550,7 +550,7 @@ object MechanicPatterns {
         prefix = "recruit",
         prompt = "Recruit — choose a card to discard",
         payoff = CreateTokenEffect(
-            templateSource = TokenTemplateSource.KEYWORD,
+            templateSource = TokenTemplateSource.NOT_PRINTED,
             count = DynamicAmount.Fixed(1),
             power = 1,
             toughness = 1,

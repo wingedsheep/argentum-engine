@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.TriggeredAbility
+import com.wingedsheep.sdk.scripting.effects.TokenTemplateSource
 
 /**
  * Infantry Shield — Tarkir: Dragonstorm Commander #35
@@ -54,7 +55,8 @@ val InfantryShield = card("Infantry Shield") {
                     imageUri = "https://cards.scryfall.io/normal/front/7/e/7edc0515-a130-45a7-aa09-0e23bba41587.jpg?1742506712",
                     tapped = true,
                     attacking = true,
-                    sacrificeAtStep = Step.END
+                    sacrificeAtStep = Step.END,
+                    templateSource = TokenTemplateSource.NOT_PRINTED,
                 ),
                 descriptionOverride = "Mobilize X, where X is this creature's power (Whenever this " +
                     "creature attacks, create X tapped and attacking 1/1 red Warrior creature tokens. " +

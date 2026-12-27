@@ -1,4 +1,4 @@
-import { useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router'
 import { useGameStore } from '@/store/gameStore'
 
 /** Routes that render `App` (the `*` route), where the lobby and the home panel live. */

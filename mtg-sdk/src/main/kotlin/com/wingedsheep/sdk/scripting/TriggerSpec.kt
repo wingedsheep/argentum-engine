@@ -1,5 +1,7 @@
 package com.wingedsheep.sdk.scripting
 
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
+import com.wingedsheep.sdk.scripting.text.TextReplacer
 import kotlinx.serialization.Serializable
 
 /**
@@ -12,4 +14,9 @@ import kotlinx.serialization.Serializable
 data class TriggerSpec(
     val event: EventPattern,
     val binding: TriggerBinding = TriggerBinding.SELF
-)
+) : TextReplaceable<TriggerSpec> {
+    override fun applyTextReplacement(replacer: TextReplacer): TriggerSpec {
+        val newEvent = event.applyTextReplacement(replacer)
+        return if (newEvent !== event) copy(event = newEvent) else this
+    }
+}

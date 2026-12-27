@@ -102,7 +102,9 @@
                 },
                 "assumption": {
                     "type": "AttackerLacks",
-                    "keyword": "SHADOW"
+                    "keywords": [
+                        "SHADOW"
+                    ]
                 },
                 "filter": {
                     "baseFilter": "permanent",
@@ -179,7 +181,9 @@
                 },
                 "assumption": {
                     "type": "AttackerLacks",
-                    "keyword": "SHADOW"
+                    "keywords": [
+                        "SHADOW"
+                    ]
                 }
             }
         ]

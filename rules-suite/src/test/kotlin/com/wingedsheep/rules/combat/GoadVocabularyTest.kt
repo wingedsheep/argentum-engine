@@ -55,7 +55,7 @@ class GoadVocabularyTest : RulesTest({
             resolve()
             you.counters(CounterType.ENERGY) shouldBe 1
         }
-        for ((joins, times) in listOf(JoinAttackOf.Source to 1, JoinAttackOf.AnyMember to 2)) {
+        for ((joins, times) in listOf(JoinAttackOf.Source to 1, JoinAttackOf.AnyMember to 2, JoinAttackOf.MemberWithSameController to 2)) {
             fact("combat damage by a creature that had to join another attacker: $joins") {
                 val leader = you.controls(creature(2, 2) {
                     staticAbility { ability = MustAttack(Group.AllCreaturesYouControl, joins = joins) }

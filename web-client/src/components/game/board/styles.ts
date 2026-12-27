@@ -2630,6 +2630,7 @@ const passiveCounterPalette: Record<string, CounterBadgePalette> = {
   ORE: { bg: 'rgba(44, 40, 34, 0.95)', border: 'rgba(190, 172, 140, 0.7)', color: '#ddd0b8', glow: 'rgba(190, 172, 140, 0.5)' },
   ARROW: { bg: 'rgba(46, 20, 24, 0.95)', border: 'rgba(220, 110, 110, 0.7)', color: '#eea0a0', glow: 'rgba(220, 110, 110, 0.55)' },
   ARROWHEAD: { bg: 'rgba(46, 20, 24, 0.95)', border: 'rgba(220, 110, 110, 0.7)', color: '#eea0a0', glow: 'rgba(220, 110, 110, 0.55)' },
+  PALLIATION: { bg: 'rgba(18, 36, 64, 0.95)', border: 'rgba(125, 188, 248, 0.78)', color: '#cce5ff', glow: 'rgba(78, 161, 241, 0.55)' },
   EYEBALL: { bg: 'rgba(40, 52, 30, 0.95)', border: 'rgba(190, 215, 140, 0.72)', color: '#e2efc6', glow: 'rgba(190, 215, 140, 0.45)' },
   MANIFESTATION: { bg: 'rgba(36, 26, 60, 0.95)', border: 'rgba(180, 150, 240, 0.7)', color: '#dccbff', glow: 'rgba(180, 150, 240, 0.45)' },
   TRAINING: { bg: 'rgba(48, 40, 22, 0.95)', border: 'rgba(214, 170, 90, 0.7)', color: '#ecd09a' },

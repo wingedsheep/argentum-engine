@@ -28,6 +28,7 @@ import com.wingedsheep.sdk.scripting.GrantFlashToSpellType
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.GrantKeywordToOwnSpells
 import com.wingedsheep.sdk.scripting.GrantProtection
+import com.wingedsheep.sdk.scripting.GrantProtectionFromToGroup
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.GrantWard
 import com.wingedsheep.sdk.scripting.KeywordAbility
@@ -451,6 +452,7 @@ internal object CardAsks {
             is GrantActivatedAbility -> ability.filter
             is GrantWard -> ability.filter
             is GrantProtection -> ability.filter
+            is GrantProtectionFromToGroup -> ability.filter
             is CantBeBlocked -> ability.filter
             // "Creatures with defender you control can attack as though they didn't have defender",
             // "as long as equipped creature has defender, it can attack …" (Warmonger's Chariot):

@@ -26,6 +26,10 @@ data class AmassEffect(
 ) : Effect {
     override val description: String = "amass ${subtype}s ${amount.description}"
 
-    override fun applyTextReplacement(replacer: TextReplacer): Effect =
-        copy(amount = amount.applyTextReplacement(replacer))
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newAmount = amount.applyTextReplacement(replacer)
+        val newSubtype = replacer.replaceCreatureType(subtype)
+        return if (newAmount !== amount || newSubtype != subtype)
+            copy(amount = newAmount, subtype = newSubtype) else this
+    }
 }

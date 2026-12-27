@@ -595,11 +595,11 @@ internal class ActivationCostPayer(
                 emptyList()
             }
         val sacrificeTargetIds = chosenSacrifices + forcedSacrifices + sacrificeAllTargets + variableSacrifices
-        // The state-aware capture also freezes token-ness and copiable values, so "a copy of the
-        // sacrificed permanent" can still be made after a sacrificed token ceased to exist.
+        // The capture also freezes token-ness and copiable values, so "a copy of the sacrificed
+        // permanent" can still be made after a sacrificed token ceased to exist.
         // SacrificeSelf has its own lastKnownSourceSnapshot below. Including it here
         // would inflate "sacrificed this way" counts and shift what the effect can use.
-        val sacrificedSnapshots = captureEntitySnapshots(sacrificeTargetIds, state)
+        val sacrificedSnapshots = predicateEvaluator.lastKnownInformation(state, sacrificeTargetIds)
 
         // Mirror sacrifice snapshots for tapped-as-cost permanents — they may leave the
         // battlefield in response while the ability is on the stack.

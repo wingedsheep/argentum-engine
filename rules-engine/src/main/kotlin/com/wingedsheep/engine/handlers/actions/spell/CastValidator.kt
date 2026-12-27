@@ -2,6 +2,7 @@ package com.wingedsheep.engine.handlers.actions.spell
 
 import com.wingedsheep.engine.mechanics.BeamMeUp
 import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
+import com.wingedsheep.engine.mechanics.withCastingCostsOf
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
 import com.wingedsheep.engine.core.AdditionalCostSelectionKind
@@ -238,7 +239,7 @@ internal class CastValidator(
             ?: return "Card not found: ${action.cardId}"
         val cardComponent = container.get<CardComponent>()
             ?: return "Not a card: ${action.cardId}"
-        val printed = cardRegistry.getCard(cardComponent.cardDefinitionId)
+        val printed = cardRegistry.getCard(cardComponent.cardDefinitionId)?.withCastingCostsOf(state, action.cardId)
         com.wingedsheep.engine.mechanics.SplitSpellCasts.choiceFailure(inputState, printed, action)?.let { return it }
         // An invalid face would borrow the front's timing while skipping its cast restrictions.
         action.faceIndex?.let { index ->
@@ -721,11 +722,16 @@ internal class CastValidator(
         action.faceIndex?.let { cardDef.cardFaces.getOrNull(it) }
             ?.let { costCalculator.faceCharacteristics(cardDef, it) } ?: cardDef
 
-    /** A Pay-X-life cost defines X before targets and division are announced, just like {X}. */
-    internal fun announcedX(action: CastSpell, cardDef: CardDefinition): Int? =
-        if (cardDef.script.additionalCosts.any { it is AdditionalCost.PayXLife }) {
+    /**
+     * A Pay-X-life cost defines X before targets and division are announced, just like {X}. Beside an
+     * {X} in the mana cost, that {X} is what announces it ([PayXLifeCostKind]).
+     */
+    internal fun announcedX(action: CastSpell, cardDef: CardDefinition): Int? {
+        val cast = castDefinition(action, cardDef)
+        return if (!cast.manaCost.hasX && cast.script.additionalCosts.any { it is AdditionalCost.PayXLife }) {
             action.additionalCostPayment?.payXLifeAmount ?: 0
         } else action.xValue
+    }
 
     private fun validateAnnouncements(state: GameState, action: CastSpell, cardDef: CardDefinition?): String? {
         if (cardDef == null) return null
@@ -938,14 +944,14 @@ internal class CastValidator(
             if (!waived && !costCalculator.hasFreeCastPermission(state, action.playerId, cardDef, sourceZone)) {
                 return "'Without paying its mana cost' is not available (gate closed or no source on the battlefield)"
             }
-            // CR 107.3b applies only to chosen X. A value defined by the spell itself
-            // still applies even if the mana cost isn't paid (CR 107.3c).
-            if ((action.xValue ?: 0) > 0 && cardComponent.manaCost.hasX && cardDef?.script?.xDefinedByOpponent == null) {
-                return "X must be 0 when casting a spell without paying its mana cost"
-            }
         }
         val playForFree = zoneResolver.hasPlayWithoutPayingCost(state, action.playerId, action.cardId) ||
             action.useWithoutPayingManaCost
+        // CR 107.3b applies only to chosen X. A value defined by the spell itself
+        // still applies even if the mana cost isn't paid (CR 107.3c).
+        if (playForFree && (action.xValue ?: 0) > 0 && cardComponent.manaCost.hasX && cardDef?.script?.xDefinedByOpponent == null) {
+            return "X must be 0 when casting a spell without paying its mana cost"
+        }
         if (com.wingedsheep.engine.mechanics.BestowCasts.selected(action) && (playForFree ||
             state.getEntity(action.cardId)?.get<PlayWithFixedAlternativeManaCostComponent>()?.appliesTo(state, action.playerId) == true)) {
             return "Bestow cannot be combined with another alternative cost"
@@ -984,13 +990,29 @@ internal class CastValidator(
             state, action, cardDef, cardComponent, playForFree,
             castingFromCommandZone = source.route == CastSourceRoute.COMMANDER,
         ) ?: return "No alternative casting cost available"
-        val full = castCostPayer.validateManaPayment(state, action, computedCost.cost, computedCost.paymentXValue)
+        val xLife = xPaidInLifeToo(action, cardDef)
+        // An alternative cost without the {X} leaves no X to pay in life either (CR 107.3b). An
+        // announced X is priced as generic mana, so look for the {X} in the price without one.
+        if (xLife > 0 && castCostTotaller.totalCost(
+                state, action.copy(xValue = null), cardDef, cardComponent, playForFree,
+                castingFromCommandZone = source.route == CastSourceRoute.COMMANDER,
+            )?.hasX != true
+        ) return "X must be 0 when the mana cost isn't paid"
+        // Life can't pay for X and make mana both (CR 119.4).
+        val payer = if (xLife == 0) state else state.withLifeTotal(action.playerId, state.lifeTotal(action.playerId) - xLife)
+        val full = castCostPayer.validateManaPayment(payer, action, computedCost.cost, computedCost.paymentXValue)
         if (full == null || computedCost.cost.genericAmount == 0 || Assist.grants(state, action.playerId, cardRegistry).isEmpty()) return full
         // The helper chooses how much to contribute during payment. Colored pips remain the caster's.
         return castCostPayer.validateManaPayment(
-            state, action, computedCost.cost.reduceGeneric(computedCost.cost.genericAmount), computedCost.paymentXValue
+            payer, action, computedCost.cost.reduceGeneric(computedCost.cost.genericAmount), computedCost.paymentXValue
         )
     }
+
+    /** The announced X when the spell pays it in life beside the {X} of its mana cost; 0 otherwise. */
+    private fun xPaidInLifeToo(action: CastSpell, cardDef: CardDefinition?): Int =
+        action.xValue?.takeIf {
+            !action.castFaceDown && cardDef != null && com.wingedsheep.engine.mechanics.CastCharacteristics.xAlsoPaidInLife(cardDef, action) != null
+        } ?: 0
 
     /**
      * The chosen targets (CR 601.2c), against the requirements of the face and modes being cast —
@@ -1218,8 +1240,9 @@ internal class CastValidator(
         val required = AnnouncedDivision.mustBeAnnouncedAtCast(division) || cardDef.script.xDefinedByOpponent != null
         val unit = AnnouncedDivision.unit(division) ?: "damage"
         val dividedTargets = dividedTargets(state, action, cardDef, division, source.transformedFace)
+        val castScript = castDefinition(action, cardDef).script
         if (dividedTargets.isEmpty() && (announcedX(action, cardDef) ?: 0) > 0 &&
-            (cardDef.script.xDefinedByOpponent != null || cardDef.script.additionalCosts.any { it is AdditionalCost.PayXLife })
+            (castScript.xDefinedByOpponent != null || castScript.additionalCosts.any { it is AdditionalCost.PayXLife })
         ) return "A positive division requires at least one target"
         if (distribution == null) {
             // A counter division submitted without a split divides at resolution, as an activation's does.
@@ -1430,7 +1453,7 @@ internal class CastValidator(
     private fun announcedLegBlights(state: GameState, action: CastSpell): Boolean {
         if (action.costLeg == null) return false
         val cardDef = state.getEntity(action.cardId)?.get<CardComponent>()
-            ?.let { cardRegistry.getCard(it.cardDefinitionId) }
+            ?.let { cardRegistry.getCard(it.cardDefinitionId)?.withCastingCostsOf(state, action.cardId) }
         return com.wingedsheep.engine.mechanics.cost.spell.CostLegs.announced(action, cardDef)?.blight != null
     }
 }

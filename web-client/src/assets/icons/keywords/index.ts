@@ -324,4 +324,5 @@ export const counterManaClass: Record<string, string> = {
   WINCH: 'counter-charge',
   ARROW: 'counter-arrow',
   ARROWHEAD: 'counter-arrow',
+  PALLIATION: 'counter-shield',
 }

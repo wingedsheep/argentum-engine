@@ -145,8 +145,27 @@ class EachPermanentBecomesCopyOfTargetExecutor(
             }.orEmpty()
             abilities.firstOrNull {
                 (it.effect as? com.wingedsheep.sdk.scripting.effects.ReflexiveTriggerEffect)?.reflexiveEffect == effect
-            } ?: context.resolvingTriggeredAbility
+            } ?: context.resolvingTriggeredAbility?.let { resolving ->
+                // In the source's own words when it still has it, as for the activated ability below.
+                abilities.firstOrNull { it.id == resolving.id } ?: resolving
+            }
         } else null
+        // The activation snapshot survives changes to the source and to its granting effect. A text
+        // change isn't copiable (CR 707.2) and reads the ability again on the copy, so keep the
+        // words the source has it in, not the changed ones it was activated with.
+        val retainedAbility = context.activatedAbility?.let { activated ->
+            val source = context.sourceId
+            val container = source?.let(state::getEntity)
+            val own = container?.get<CardComponent>()?.let {
+                com.wingedsheep.engine.state.components.identity.ownActivatedAbilitiesAsPrinted(
+                    it, cardRegistry.getCard(it.cardDefinitionId),
+                    container.get<com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent>()?.currentLevel,
+                )
+            }.orEmpty()
+            own.firstOrNull { it.id == activated.id }
+                ?: state.grantedActivatedAbilities.firstOrNull { it.entityId == source && it.ability.id == activated.id }?.ability
+                ?: activated
+        }
         for (entityId in affected) {
             newState = becomeCopyInPlace(
                 newState, entityId, targetCard, effect.exceptions, effect.duration, context.controllerId,
@@ -159,8 +178,6 @@ class EachPermanentBecomesCopyOfTargetExecutor(
                 events.add(com.wingedsheep.engine.core.CopiableTriggeredAbilityAddedEvent(entityId))
             }
 
-            // The activation snapshot survives changes to the source and to its granting effect.
-            val retainedAbility = context.activatedAbility
             if (effect.retainActivatingAbility && retainedAbility != null &&
                 newState.grantedActivatedAbilities.none {
                     it.entityId == entityId && it.ability.id == retainedAbility.id

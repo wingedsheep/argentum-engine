@@ -1,19 +1,13 @@
 package com.wingedsheep.mtg.sets.definitions.fut.cards
 
 import com.wingedsheep.sdk.core.Color
-import com.wingedsheep.sdk.core.CounterType
-import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
-import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.graft
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EntersTapped
-import com.wingedsheep.sdk.scripting.EntersWithCounters
-import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TimingRule
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Llanowar Reborn — Future Sight #171
@@ -23,12 +17,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * {T}: Add {G}.
  * Graft 1
  *
- * Graft has no keyword of its own; it is spelled out as the two abilities CR 702.58a defines:
- * "This permanent enters with N +1/+1 counters on it" and "Whenever another creature enters, if this
- * permanent has a +1/+1 counter on it, you may move a +1/+1 counter from this permanent onto that
- * creature." The trigger sees *any* creature entering, an opponent's included, so it is the bare
- * `Triggers.another(GameObjectFilter.Creature)` with no "you control" clause. The counter-presence
- * check is an intervening "if" (checked on trigger and on resolution).
+ * Graft (CR 702.58) on a noncreature: the counter does nothing for the land itself until it is moved.
  */
 val LlanowarReborn = card("Llanowar Reborn") {
     manaCost = ""
@@ -40,7 +29,6 @@ val LlanowarReborn = card("Llanowar Reborn") {
         "a +1/+1 counter from this land onto it.)"
 
     replacementEffect(EntersTapped())
-    replacementEffect(EntersWithCounters(count = 1, selfOnly = true))
 
     activatedAbility {
         cost = Costs.Tap
@@ -49,18 +37,7 @@ val LlanowarReborn = card("Llanowar Reborn") {
         timing = TimingRule.ManaAbility
     }
 
-    triggeredAbility {
-        trigger = Triggers.another(GameObjectFilter.Creature).enters()
-        interveningIf = Conditions.SourceHasCounter(CounterType.PLUS_ONE_PLUS_ONE)
-        optional = true
-        effect = Effects.MoveCounters(
-            counterType = CounterType.PLUS_ONE_PLUS_ONE,
-            amount = DynamicAmounts.fixed(1),
-            source = EffectTarget.Self,
-            destination = EffectTarget.TriggeringEntity
-        )
-        description = "Graft — you may move a +1/+1 counter from this land onto the creature that entered."
-    }
+    graft(1)
 
     metadata {
         rarity = Rarity.UNCOMMON

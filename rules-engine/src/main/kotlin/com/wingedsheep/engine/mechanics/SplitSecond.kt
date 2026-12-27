@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.stack.isFaceDownObject
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CastSpell
@@ -102,7 +103,7 @@ object SplitSecond {
         conditions: ConditionEvaluator,
         spellId: EntityId,
         spell: SpellOnStackComponent,
-    ): Boolean = cardDef.script.staticAbilities.any { ability ->
+    ): Boolean = cardDef.script.staticAbilities.withTextChangesOf(state, spellId).any { ability ->
         val grant = (ability as? ConditionalStaticAbility)?.ability as? GrantKeyword
         grant != null && grant.keyword == Keyword.SPLIT_SECOND.name && grant.filter.scope == Scope.Self &&
             conditions.evaluate(state, ability.condition, EffectContext.forSpellOnStack(spellId, spell))

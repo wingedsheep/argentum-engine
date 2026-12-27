@@ -29,7 +29,7 @@ val Excavator = card("Excavator") {
             "Desert" to Keyword.DESERTWALK
         )
         effect = Effects.Composite(landwalk.map { (type, walk) ->
-            Effects.If(Conditions.SacrificedHadSubtype(type), Effects.GrantKeyword(walk, t))
+            Effects.If(Conditions.SacrificedHadSubtype(type, fixedWord = true), Effects.GrantKeyword(walk, t, fixedWord = true))
         })
     }
 

@@ -614,6 +614,7 @@ object Primitives {
         colorScope,
         constant("everything", ProtectionScope.Everything),
         constant("each opponent", ProtectionScope.EachOpponent),
+        constant("monocolored", ProtectionScope.Monocolored),
         constant("multicolored", ProtectionScope.Multicolored),
         subtypeScope,
         constant("artifacts", ProtectionScope.CardType("Artifact")),

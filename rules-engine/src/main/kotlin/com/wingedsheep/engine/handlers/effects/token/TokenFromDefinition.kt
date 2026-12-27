@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.token
 
+import com.wingedsheep.engine.state.components.identity.entryReplacements
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.state.components.battlefield.DevouredComponent
 import com.wingedsheep.engine.core.suspendForDecision
@@ -114,7 +115,7 @@ object TokenFromDefinition {
         // As-enters: Devour (CR 702.82) and its variants, raised before the token is minted — see
         // [devoured]. Skipped when the controller has nothing to sacrifice; devour then just
         // adds no counters, which is also what choosing zero permanents does (CR 702.82a).
-        val devour = cardDef.script.replacementEffects.filterIsInstance<EntersWithDevour>().firstOrNull()
+        val devour = cardDef.entryReplacements(state, entrantId = null).filterIsInstance<EntersWithDevour>().firstOrNull()
         if (devoured == null && devour != null) {
             val candidates = PermanentEntryReplacements.devourSacrificeCandidates(
                 TokenEntryGroups.withoutEntrants(state, entryGroup), controllerId, devour, enteringId = null,
@@ -157,7 +158,7 @@ object TokenFromDefinition {
         // the identity the token entered with — a granted entry copy replaced the minted definition.
         val enteringDef = newState.getEntity(tokenId)?.get<CardComponent>()
             ?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: cardDef
-        val entersTapped = enteringDef.script.replacementEffects.filterIsInstance<EntersTapped>().firstOrNull()
+        val entersTapped = enteringDef.entryReplacements(newState, tokenId).filterIsInstance<EntersTapped>().firstOrNull()
         var enteredTapped = false
         if (entersTapped != null && entersTapped.payLifeCost == null) {
             val shouldEnterTapped = entersTapped.unlessCondition?.let { condition ->

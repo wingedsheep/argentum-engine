@@ -225,9 +225,7 @@ class ScopedManaActivationPlanner(private val services: EngineServices, private 
                         }
                         (candidate.minX..maximum).asSequence()
                     } else sequenceOf(null)
-                    val tapCost = TextChanges.of(current, base.sourceId)
-                        ?.let { ability.cost.applyTextReplacement(it) } ?: ability.cost
-                    val tap = fixedTapCost(tapCost)
+                    val tap = fixedTapCost(ability.cost)
                     val taps = if (tap == null) sequenceOf(emptyList()) else {
                         val options = services.costHandler.findMatchingCardsUnified(
                             current, current.controlledBattlefield(player), tap.filter, player, sourceId = base.sourceId)

@@ -17,6 +17,8 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
+import com.wingedsheep.sdk.scripting.text.replaceColorWords
+import com.wingedsheep.sdk.scripting.text.replaceWords
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -962,8 +964,12 @@ data class BecomesCopyAsTransforms(
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newFilter = copyFilter.applyTextReplacement(replacer)
         val newExceptions = exceptions.applyTextReplacement(replacer)
-        return if (newFilter !== copyFilter || newExceptions !== exceptions)
-            copy(copyFilter = newFilter, exceptions = newExceptions) else this
+        val newAppliesTo = appliesTo.applyTextReplacement(replacer)
+        val newCounterCount = counterCount?.applyTextReplacement(replacer)
+        return if (newFilter !== copyFilter || newExceptions !== exceptions || newAppliesTo !== appliesTo ||
+            newCounterCount !== counterCount)
+            copy(copyFilter = newFilter, exceptions = newExceptions, appliesTo = newAppliesTo,
+                counterCount = newCounterCount) else this
     }
 }
 
@@ -1327,11 +1333,13 @@ data class EntersWithAbilities(
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
         val newCondition = condition?.applyTextReplacement(replacer)
+        val newKeywords = keywords.replaceWords(replacer)
         val activated = activatedAbilities.map { it.applyTextReplacement(replacer) }
         val triggered = triggeredAbilities.map { it.applyTextReplacement(replacer) }
-        return if (newAppliesTo !== appliesTo || newCondition !== condition ||
+        return if (newAppliesTo !== appliesTo || newCondition !== condition || newKeywords != keywords ||
             activated != activatedAbilities || triggered != triggeredAbilities)
-            copy(appliesTo = newAppliesTo, condition = newCondition, activatedAbilities = activated, triggeredAbilities = triggered)
+            copy(keywords = newKeywords, appliesTo = newAppliesTo, condition = newCondition,
+                activatedAbilities = activated, triggeredAbilities = triggered)
         else this
     }
 }
@@ -3011,11 +3019,22 @@ data class EntersAsCopy(
         val newCopyFilter = copyFilter.applyTextReplacement(replacer)
         val newWhenCopied = whenCopied?.applyTextReplacement(replacer)
         val newConditional = conditionalExceptions.applyTextReplacement(replacer)
+        val newAdditionalSubtypes = additionalSubtypes.map(replacer::replaceCreatureType)
+        val newAdditionalKeywords = additionalKeywords.replaceWords(replacer)
+        val newAdditionalColors = additionalColors.replaceColorWords(replacer)
+        val newEntersWithCounters = entersWithCounters.applyTextReplacement(replacer)
+        val newAdditionalExileCounters = additionalExileCounters?.applyTextReplacement(replacer)
         return if (newAppliesTo !== appliesTo || newExceptions !== exceptions || newCondition !== condition ||
             newConditional !== conditionalExceptions || newCopyFilter !== copyFilter ||
-            newWhenCopied !== whenCopied)
+            newWhenCopied !== whenCopied || newAdditionalSubtypes != additionalSubtypes ||
+            newAdditionalKeywords != additionalKeywords || newAdditionalColors != additionalColors || newEntersWithCounters !== entersWithCounters ||
+            newAdditionalExileCounters !== additionalExileCounters)
             copy(appliesTo = newAppliesTo, exceptions = newExceptions, condition = newCondition,
-                conditionalExceptions = newConditional, copyFilter = newCopyFilter, whenCopied = newWhenCopied) else this
+                conditionalExceptions = newConditional, copyFilter = newCopyFilter, whenCopied = newWhenCopied,
+                additionalSubtypes = newAdditionalSubtypes, additionalKeywords = newAdditionalKeywords,
+                additionalColors = newAdditionalColors,
+                entersWithCounters = newEntersWithCounters,
+                additionalExileCounters = newAdditionalExileCounters) else this
     }
 }
 
@@ -3074,7 +3093,18 @@ data class CopyEntryCounters(
     val counterType: CounterType? = CounterType.PLUS_ONE_PLUS_ONE,
     val ifCopiedMatches: GameObjectFilter? = null,
     val ifEntrantMatches: GameObjectFilter? = null,
-) {
+) : TextReplaceable<CopyEntryCounters> {
+
+    override fun applyTextReplacement(replacer: TextReplacer): CopyEntryCounters {
+        val newCount = count.applyTextReplacement(replacer)
+        val newIfCopiedMatches = ifCopiedMatches?.applyTextReplacement(replacer)
+        val newIfEntrantMatches = ifEntrantMatches?.applyTextReplacement(replacer)
+        return if (newCount !== count || newIfCopiedMatches !== ifCopiedMatches ||
+            newIfEntrantMatches !== ifEntrantMatches)
+            copy(count = newCount, ifCopiedMatches = newIfCopiedMatches,
+                ifEntrantMatches = newIfEntrantMatches) else this
+    }
+
     companion object {
         /** "… enters with additional counters on it equal to the same number and kinds of counters
          *  the copied permanent has on it" — one counter of each kind per counter the copied object has. */
@@ -3321,7 +3351,12 @@ data class ModeOption(
      * its [id].
      */
     val becomes: EntryCharacteristics? = null,
-)
+) : TextReplaceable<ModeOption> {
+    override fun applyTextReplacement(replacer: TextReplacer): ModeOption {
+        val newBecomes = becomes?.applyTextReplacement(replacer)
+        return if (newBecomes !== becomes) copy(becomes = newBecomes) else this
+    }
+}
 
 /**
  * Copiable characteristics an [EntersWithChoice] option sets as the permanent enters (CR 707.2).
@@ -3336,7 +3371,14 @@ data class EntryCharacteristics(
     val toughness: Int,
     val keywords: Set<Keyword> = emptySet(),
     val subtypes: List<String> = emptyList(),
-)
+) : TextReplaceable<EntryCharacteristics> {
+    override fun applyTextReplacement(replacer: TextReplacer): EntryCharacteristics {
+        val newSubtypes = subtypes.map(replacer::replaceCreatureType)
+        val newKeywords = keywords.replaceWords(replacer)
+        return if (newSubtypes != subtypes || newKeywords !== keywords)
+            copy(subtypes = newSubtypes, keywords = newKeywords) else this
+    }
+}
 
 /**
  * As this permanent enters, make a choice. The chosen value is stored on
@@ -3411,6 +3453,12 @@ data class EntersWithChoice(
      * every other choice type.
      */
     val excludedColors: Set<Color> = emptySet(),
+    /**
+     * When [choiceType] is [ChoiceType.COLOR], the colors the chooser picks from — "choose black or red"
+     * (Mangara's Equity). `null` means any of the five colors not in [excludedColors]. Name whichever of
+     * the two the card prints: a text change rewrites the named colors (CR 612.2).
+     */
+    val allowedColors: Set<Color>? = null,
     /**
      * When [choiceType] is [ChoiceType.COLOR], how many **distinct** colors are chosen — "As Tablet
      * of the Guilds enters, choose two colors" is `2`. `1` (the default) records a single color in
@@ -3510,25 +3558,36 @@ data class EntersWithChoice(
             "cardNameSource applies only to ChoiceType.CARD_NAME, and never with lookAtOpponentHand"
         }
         require(!playerPair || choiceType == ChoiceType.PLAYER)
+        require(allowedColors == null ||
+            (choiceType == ChoiceType.COLOR && allowedColors.isNotEmpty() && excludedColors.isEmpty() && colorCount == 1)) {
+            "allowedColors names the colors of a single ChoiceType.COLOR choice, without excludedColors"
+        }
         require(colorCount == 1 || (choiceType == ChoiceType.COLOR && colorCount in 2..(5 - excludedColors.size))) {
             "colorCount applies only to ChoiceType.COLOR, between 1 and the number of choosable colors"
         }
     }
 
+    /** The colors a [ChoiceType.COLOR] choice offers. */
+    val choosableColors: Set<Color>
+        get() = allowedColors ?: (Color.entries.toSet() - excludedColors)
+
     override val description: String = choiceDescription() + (then?.let { ". ${it.description}" } ?: "")
+
+    /** What a [ChoiceType.COLOR] choice names: "a color", "two colors", "a color other than red", "black or red". */
+    val colorPhrase: String
+        get() {
+            fun Set<Color>.words() = sortedBy { it.ordinal }.joinToString(" or ") { it.displayName.lowercase() }
+            if (allowedColors != null) return allowedColors.words()
+            val what = if (colorCount == 1) "a color" else "${com.wingedsheep.sdk.scripting.util.numberToWord(colorCount)} colors"
+            return if (excludedColors.isEmpty()) what else "$what other than ${excludedColors.words()}"
+        }
 
     private fun choiceDescription(): String = when (choiceType) {
         ChoiceType.COLOR -> {
-            val otherThan = if (excludedColors.isEmpty()) "" else
-                " other than " + excludedColors.sortedBy { it.ordinal }.joinToString(" or ") { it.displayName.lowercase() }
-            val what = when (colorCount) {
-                1 -> "a color"
-                else -> "${com.wingedsheep.sdk.scripting.util.numberToWord(colorCount)} colors"
-            }
             if (chooser == Player.AnOpponent) {
-                "As this permanent enters, an opponent chooses $what$otherThan"
+                "As this permanent enters, an opponent chooses $colorPhrase"
             } else {
-                "As this permanent enters, choose $what$otherThan"
+                "As this permanent enters, choose $colorPhrase"
             }
         }
         ChoiceType.CREATURE_TYPE -> if (chooser == Player.AnOpponent) {
@@ -3606,8 +3665,16 @@ data class EntersWithChoice(
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
         val newFilter = permanentFilter?.applyTextReplacement(replacer)
         val newThen = then?.applyTextReplacement(replacer)
-        return if (newAppliesTo !== appliesTo || newFilter !== permanentFilter || newThen !== then)
-            copy(appliesTo = newAppliesTo, permanentFilter = newFilter, then = newThen) else this
+        val newAllowedCreatureTypes = allowedCreatureTypes?.map(replacer::replaceCreatureType)
+        val newModeOptions = modeOptions.applyTextReplacement(replacer)
+        val newExcludedColors = excludedColors.replaceColorWords(replacer)
+        val newAllowedColors = allowedColors?.replaceColorWords(replacer)
+        return if (newAppliesTo !== appliesTo || newFilter !== permanentFilter || newThen !== then ||
+            newAllowedCreatureTypes != allowedCreatureTypes || newModeOptions !== modeOptions ||
+            newExcludedColors != excludedColors || newAllowedColors != allowedColors)
+            copy(appliesTo = newAppliesTo, permanentFilter = newFilter, then = newThen,
+                allowedCreatureTypes = newAllowedCreatureTypes, modeOptions = newModeOptions,
+                excludedColors = newExcludedColors, allowedColors = newAllowedColors) else this
     }
 }
 
@@ -3716,9 +3783,9 @@ data class EntersWithExileCounters(
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newFilter = filter.applyTextReplacement(replacer)
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        return if (newFilter !== filter || newAppliesTo !== appliesTo) {
-            copy(filter = newFilter, appliesTo = newAppliesTo)
-        } else this
+        val newMaxCards = maxCards.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newAppliesTo !== appliesTo || newMaxCards !== maxCards)
+            copy(filter = newFilter, appliesTo = newAppliesTo, maxCards = newMaxCards) else this
     }
 }
 
@@ -3883,7 +3950,9 @@ data class ExileCounteredSpellInstead(
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newThen = then?.applyTextReplacement(replacer)
-        return if (newThen !== then) copy(then = newThen) else this
+        val newAppliesTo = appliesTo.applyTextReplacement(replacer)
+        return if (newThen !== then || newAppliesTo !== appliesTo)
+            copy(then = newThen, appliesTo = newAppliesTo) else this
     }
 
     companion object {
@@ -4055,7 +4124,9 @@ data class ReplaceGameLossWith(
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newEffect = replacementEffect.applyTextReplacement(replacer)
-        return if (newEffect !== replacementEffect) copy(replacementEffect = newEffect) else this
+        val newAppliesTo = appliesTo.applyTextReplacement(replacer)
+        return if (newEffect !== replacementEffect || newAppliesTo !== appliesTo)
+            copy(replacementEffect = newEffect, appliesTo = newAppliesTo) else this
     }
 }
 

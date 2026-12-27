@@ -54,7 +54,7 @@ fun embalmAbility(cost: ManaCost? = null): ActivatedAbility = ActivatedAbility(
         listOf(cost?.let { AbilityCost.Atom(CostAtom.Mana(it)) } ?: AbilityCost.OwnManaCost, AbilityCost.ExileSelf)
     ),
     effect = CreateTokenCopyOfTargetEffect(
-        templateSource = TokenTemplateSource.KEYWORD,
+        templateSource = TokenTemplateSource.NOT_PRINTED,
         target = EffectTarget.Self,
         overrideColors = setOf(Color.WHITE),
         addedSubtypes = setOf(Subtype("Zombie")),
@@ -106,7 +106,7 @@ fun eternalizeAbility(cost: ManaCost, additionalCost: AbilityCost? = null): Acti
         listOfNotNull(AbilityCost.Atom(CostAtom.Mana(cost)), additionalCost, AbilityCost.ExileSelf)
     ),
     effect = CreateTokenCopyOfTargetEffect(
-        templateSource = TokenTemplateSource.KEYWORD,
+        templateSource = TokenTemplateSource.NOT_PRINTED,
         target = EffectTarget.Self,
         overridePower = 4,
         overrideToughness = 4,

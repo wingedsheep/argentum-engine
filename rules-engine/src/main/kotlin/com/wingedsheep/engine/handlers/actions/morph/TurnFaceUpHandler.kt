@@ -109,7 +109,7 @@ class TurnFaceUpHandler(
         // Which turn-up procedure the player picked. Only a manifested/cloaked card that also
         // prints morph or disguise offers more than one (CR 701.40c/d, 701.58c/d); the index is
         // client-supplied, so bounds-check it here rather than trusting it.
-        val procedure = morphData.procedures.getOrNull(action.procedureIndex)
+        val procedure = morphData.proceduresOf(state, action.sourceId).getOrNull(action.procedureIndex)
             ?: return "No such turn-up procedure: ${action.procedureIndex}"
         // "If the permanent wouldn't have a morph cost if it were face up, it can't be turned face
         // up this way" (CR 702.37e, 702.168d): a lose-all-abilities effect closes the morph and
@@ -206,7 +206,7 @@ class TurnFaceUpHandler(
         val morphData = container.get<MorphDataComponent>()
             ?: return ExecutionResult.error(state, "No morph data found")
 
-        val procedure = morphData.procedures.getOrNull(action.procedureIndex)
+        val procedure = morphData.proceduresOf(state, action.sourceId).getOrNull(action.procedureIndex)
             ?: return ExecutionResult.error(state, "No such turn-up procedure: ${action.procedureIndex}")
         // Lets restricted mana tagged "spend only to turn permanents face up" (Overgrown Zealot) — or
         // only for some procedures, "a morph cost" (Qarsi Deceiver) — pay for this procedure.

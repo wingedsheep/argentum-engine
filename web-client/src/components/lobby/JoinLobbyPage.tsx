@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate } from 'react-router'
 import { useGameStore } from '@/store/gameStore.ts'
 import { useConnectName } from '@/store/useConnectName'
 import { EntryCard } from './EntryCard'

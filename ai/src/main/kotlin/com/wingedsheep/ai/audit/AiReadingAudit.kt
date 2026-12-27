@@ -1,6 +1,7 @@
 package com.wingedsheep.ai.audit
 
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
+import com.wingedsheep.sdk.scripting.effects.StorePlayerEffect
 import com.wingedsheep.sdk.scripting.effects.TapUntapCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.AnyPlayerMayPayEffect
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
@@ -606,7 +607,7 @@ object AiReadingAudit {
                             // lasting pump, worth casting in any window — CardIntentAnalyzer keeps an
                             // instant-speed counter PUMP, never COMBAT_TRICK, on purpose — and the
                             // cast's simulation prices the keyword in whatever window it is cast in.
-                            keywordBesideLastingCounters(spell, leaf)
+                            grantBesideLastingCounters(spell, leaf)
                     }
                 }
                 modal(spell, sink)
@@ -653,6 +654,11 @@ object AiReadingAudit {
                         ExpiringGrantWindow.shieldsFromLossThisTurn(it) ||
                         // A flashback grant (Dralnu, Lich Lord) — see spentOnTheCastItGrants.
                         ExpiringGrantWindow.spentOnTheCastItGrants(it) ||
+                        // An ability or keyword granted beside +1/+1 counters (Evolution Vat's "double the
+                        // number of +1/+1 counters"): the counters last and pay for the activation in any
+                        // window, as they do for a spell (above); the grant is an extra to spend if
+                        // its own cost can still be paid this turn.
+                        grantBesideLastingCounters(ability.effect, it) ||
                         // A forced attack (Goblin Diplomats): HoldPolicy rewards it on their turn before
                         // they attack and refuses it on ours ([ForcedAttackWindow]).
                         (it is MustAttackGroupEffect && ForcedAttackWindow.forcesThisTurn(it))
@@ -930,8 +936,20 @@ object AiReadingAudit {
         // "Attach all Auras enchanting target permanent to …" (Glamer Spinners): the gather of what
         // hangs off the target is only the collection the re-host below moves, which needs no intent.
         val rehosted = leaves.mapNotNullTo(HashSet()) { (it as? AttachToChosenHostEffect)?.from }
+        // "… to another permanent with the same controller" (Simic Guildmage) finds the current host only to
+        // note who controls it: a gather a [StorePlayerEffect] reads and no later step moves or walks.
+        val noted = leaves.filterIsInstance<StorePlayerEffect>().mapNotNullTo(HashSet()) { store ->
+            val named = when (val player = store.player) {
+                is Player.ControllerOf -> player.entity
+                is Player.OwnerOf -> player.entity
+                else -> null
+            }
+            (named as? EffectTarget.PipelineTarget)?.collectionName
+        } - leaves.mapNotNullTo(HashSet()) {
+            (it as? MoveCollectionEffect)?.from ?: ((it as? ForEachEffect)?.space as? IterationSpace.Collection)?.collection
+        }
         val unreadLeaves = leaves.filterNot {
-            noIntent(it) || EffectWalker.selfAnimationSubtype(it, leaves) ||
+            noIntent(it) || (it is GatherCardsEffect && it.storeAs in noted) || EffectWalker.selfAnimationSubtype(it, leaves) ||
                 blight.any { stage -> stage === it } || quiet.any { stage -> stage === it } ||
                 (it is GatherCardsEffect && it.source is CardSource.AttachedTo && it.storeAs in rehosted)
         }
@@ -1414,6 +1432,8 @@ object AiReadingAudit {
         // "Choose a basic land type" (Grixis Illusionist, Dream Thrush) only records a value the
         // next step reads: it does nothing of its own, and what the ability is for is that step's reading.
         if (leaf is ChooseOptionEffect) return true
+        // Noting a player ("its controller", the winner of a bid) for a later step to name is the same.
+        if (leaf is StorePlayerEffect) return true
         // "When this creature leaves the battlefield, that player gains 6 life" (Laquatus's Champion):
         // the drain its linked ability made is given back — the creature's drawback, nothing to aim.
         if (leaf is com.wingedsheep.sdk.scripting.effects.GainLifeEffect && CardIntentAnalyzer.compensatesAnotherPlayer(leaf)) return true
@@ -1940,16 +1960,22 @@ object AiReadingAudit {
     }
 
     /**
-     * Whether [leaf] is an until-end-of-turn keyword grant on a creature that the same [spell] also
-     * gives +1/+1-style counters — counters that raise its stats and outlive the turn.
+     * Whether [leaf] is an until-end-of-turn keyword or helpful activated-ability grant on a creature
+     * that the same [spell] also gives +1/+1-style counters — counters that raise its stats and outlive the turn.
      */
-    private fun keywordBesideLastingCounters(spell: Effect, leaf: Effect): Boolean {
-        if (leaf !is GrantKeywordEffect || !endsThisTurn(leaf)) return false
+    private fun grantBesideLastingCounters(spell: Effect, leaf: Effect): Boolean {
+        if (!endsThisTurn(leaf)) return false
+        val holder = when {
+            leaf is GrantKeywordEffect -> leaf.target
+            leaf is GrantActivatedAbilityEffect &&
+                TargetPolarityAnalyzer.grantedActivatedPolarity(leaf.ability) == TargetPolarity.BENEFICIAL -> leaf.target
+            else -> return false
+        }
         fun raises(type: CounterType) = type.ptDelta?.let { (p, t) -> p >= 0 && t >= 0 && p + t > 0 } == true
         return EffectWalker.leaves(spell).any { other ->
             when (other) {
-                is AddCountersEffect -> other.target == leaf.target && raises(other.counterType)
-                is AddDynamicCountersEffect -> other.target == leaf.target && raises(other.counterType)
+                is AddCountersEffect -> other.target == holder && raises(other.counterType)
+                is AddDynamicCountersEffect -> other.target == holder && raises(other.counterType)
                 else -> false
             }
         }

@@ -14,6 +14,7 @@ import com.wingedsheep.engine.mechanics.BestowCasts
 import com.wingedsheep.engine.mechanics.CastCharacteristics
 import com.wingedsheep.engine.mechanics.MutateCasts
 import com.wingedsheep.engine.mechanics.PrototypeCasts
+import com.wingedsheep.engine.mechanics.withCastingCostsOf
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
@@ -110,7 +111,7 @@ class AnnouncedCharacteristicsCastEnumerator(private val kind: CharacteristicsAn
         return buildList {
             for (id in candidates) {
                 val original = context.state.getEntity(id)?.get<CardComponent>() ?: continue
-                val printed = context.cardRegistry.getCard(original.cardDefinitionId) ?: continue
+                val printed = context.cardRegistry.getCard(original.cardDefinitionId)?.withCastingCostsOf(context.state, id) ?: continue
                 if (!kind.offers(printed)) continue
                 val action = kind.action(player, id)
                 val state = CastCharacteristics.announce(context.state, action, context.cardRegistry)

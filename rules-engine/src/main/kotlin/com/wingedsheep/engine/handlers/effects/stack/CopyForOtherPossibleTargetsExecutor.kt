@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.stack
 
+import com.wingedsheep.engine.handlers.effects.stack.SpellCopyTargets.asCopied
 import com.wingedsheep.engine.core.CopyForPossibleTargetsContinuation
 import com.wingedsheep.engine.core.DecisionContext
 import com.wingedsheep.engine.core.EffectResult
@@ -319,8 +320,11 @@ class CopyForOtherPossibleTargetsExecutor(
             val targetsComponent = container.get<TargetsComponent>()
             // The number of targets is a choice the copy keeps (CR 707.10), so an instance of "target"
             // nothing was chosen for asks nothing of a candidate.
+            // An ability's were put in its source's words as it went on the stack.
+            val recorded = targetsComponent?.targetRequirements.orEmpty()
             val requirements = SpellCopyTargets.alignedRequirements(
-                targetsComponent?.targetRequirements.orEmpty(), targetsComponent?.targets.orEmpty().size
+                if (container.has<SpellOnStackComponent>()) recorded.asCopied(state) else recorded,
+                targetsComponent?.targets.orEmpty().size
             ).filter { it.count > 0 }
             // An object with no targets has nothing it "could target".
             if (requirements.isEmpty()) return emptyList()

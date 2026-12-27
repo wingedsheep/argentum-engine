@@ -259,23 +259,13 @@
                         "intoBackFace": true
                     },
                     "effect": {
-                        "type": "Composite",
-                        "effects": [
-                            {
-                                "type": "AddMana",
-                                "color": "RED",
-                                "amount": {
-                                    "type": "Fixed",
-                                    "amount": 2
-                                }
-                            },
-                            {
-                                "type": "RetainUnspentMana",
-                                "colors": [
-                                    "RED"
-                                ]
-                            }
-                        ]
+                        "type": "AddMana",
+                        "color": "RED",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "expiry": "KEPT_UNTIL_END_OF_TURN"
                     },
                     "descriptionOverride": "When this creature transforms into Deadly Dancer, add {R}{R}. Until end of turn, you don't lose this mana as steps and phases end."
                 }

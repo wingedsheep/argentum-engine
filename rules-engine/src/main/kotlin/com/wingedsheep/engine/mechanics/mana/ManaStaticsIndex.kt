@@ -15,6 +15,7 @@ import com.wingedsheep.engine.state.components.identity.EmblemActivatedAbilityCo
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
 import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
@@ -84,7 +85,7 @@ internal fun ProjectedState.selfGrantedManaAbilities(holder: EntityId): List<Act
  * rules disagree with each other:
  *
  * - [manaAbilityGrantors] skips face-down permanents (CR 708.2) and reads
- *   [RoomFaceStatics.activeStaticAbilities], so an unlocked Room face's grant counts (CR 709.5).
+ *   [RoomFaceStatics.printedStaticAbilities], so an unlocked Room face's grant counts (CR 709.5).
  *   A grant wrapped in a [ConditionalStaticAbility] ("as long as you control six or more lands,
  *   lands you control have …" — The World Tree; Nature's Embrace's "as long as enchanted permanent
  *   is a land") is unwrapped and kept only while its condition holds, evaluated once per build
@@ -223,10 +224,10 @@ class ManaStaticsIndex private constructor(
                 // permanents have no abilities (CR 708.2), nor do ones that lost them; an unlocked
                 // Room face's statics do count (CR 709.5).
                 if (!faceDown && !projected.hasLostAllAbilities(permanentId)) {
-                    val printed = RoomFaceStatics.activeStaticAbilities(container, cardDef)
+                    val printed = RoomFaceStatics.printedStaticAbilities(container, cardDef)
                     // Copiable rules text can add an activated mana ability as a self grant.
                     val statics = if (card.copyStaticAbilities.isEmpty()) printed else printed + card.copyStaticAbilities
-                    for (rawAbility in statics) {
+                    for (rawAbility in statics.withTextChangesOf(state, permanentId)) {
                         val ability = if (rawAbility is ConditionalStaticAbility) {
                             val inner = rawAbility.ability
                             if (inner !is GrantActivatedAbility && inner !is HasAllActivatedAbilitiesOfCards) continue

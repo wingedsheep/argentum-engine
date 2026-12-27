@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects
 
+import com.wingedsheep.engine.state.components.identity.entryReplacements
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -53,7 +54,7 @@ object EntryRiderReplacements {
     ): GameState {
         val container = state.getEntity(enteringEntityId) ?: return state
         if (container.chosenCreatureRef() == null) return state
-        val riders = definition?.script?.replacementEffects.orEmpty()
+        val riders = definition.entryReplacements(state, enteringEntityId)
             .filterIsInstance<EntersWithChoice>()
             .filter { it.choiceType == ChoiceType.CREATURE_ON_BATTLEFIELD }
             .mapNotNull { choice ->
@@ -93,7 +94,7 @@ object EntryRiderReplacements {
         val container = state.getEntity(enteringEntityId) ?: return state
         val card = container.get<CardComponent>() ?: return state
         val definition = cardRegistry.getCard(card.cardDefinitionId)
-        val onEnter = PermanentEntryReplacements.onEnterRunEffectFor(definition) ?: return state
+        val onEnter = PermanentEntryReplacements.onEnterRunEffectFor(definition, state, enteringEntityId) ?: return state
         val controllerId = container.get<ControllerComponent>()?.playerId ?: card.ownerId ?: return state
         if (EntryCharacteristics.wouldLoseAllAbilities(
                 withoutEntering(state, enteringEntityId), enteringEntityId, controllerId, cardRegistry, predicateEvaluator)

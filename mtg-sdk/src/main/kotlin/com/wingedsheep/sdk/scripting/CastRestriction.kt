@@ -3,6 +3,8 @@ package com.wingedsheep.sdk.scripting
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.scripting.conditions.Condition
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
+import com.wingedsheep.sdk.scripting.text.TextReplacer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -13,7 +15,7 @@ import kotlinx.serialization.Serializable
  * The engine enforces these restrictions during legality checks.
  */
 @Serializable
-sealed interface CastRestriction {
+sealed interface CastRestriction : TextReplaceable<CastRestriction> {
 
     /**
      * Restrict casting to a specific phase.
@@ -37,5 +39,10 @@ sealed interface CastRestriction {
      */
     @SerialName("CastOnlyIfCondition")
     @Serializable
-    data class OnlyIfCondition(val condition: Condition) : CastRestriction
+    data class OnlyIfCondition(val condition: Condition) : CastRestriction {
+        override fun applyTextReplacement(replacer: TextReplacer): CastRestriction {
+            val newCondition = condition.applyTextReplacement(replacer)
+            return if (newCondition !== condition) copy(condition = newCondition) else this
+        }
+    }
 }

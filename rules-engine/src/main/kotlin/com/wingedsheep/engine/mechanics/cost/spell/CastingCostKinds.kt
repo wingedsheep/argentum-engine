@@ -130,7 +130,15 @@ internal object PayLifePerTargetCostKind : SpellCostKind<AdditionalCost.PayLifeP
         cost.amountPerTarget * check.action.targets.size
 }
 
-/** "As an additional cost to cast this spell, pay X life." */
+/** Whether the card being cast prints an `{X}` in its mana cost, whose X its other costs then share (CR 107.3i). */
+private fun manaCostHasX(state: GameState, cardId: EntityId) =
+    state.getEntity(cardId)?.get<CardComponent>()?.manaCost?.hasX == true
+
+/**
+ * "As an additional cost to cast this spell, pay X life." With no `{X}` in the mana cost, X is the
+ * life the payment names, asked for by this cost's own picker. With one (Bond of Agony), it is the
+ * X announced for the mana — asked for once, and paid here from the announcement.
+ */
 internal object PayXLifeCostKind : SpellCostKind<AdditionalCost.PayXLife> {
     // X = 0 is always legal (default minCount = 0); a higher minCount requires enough life to pay it.
     override fun canPay(state: GameState, payerId: EntityId, cost: AdditionalCost.PayXLife, costHandler: CostHandler) =
@@ -138,6 +146,10 @@ internal object PayXLifeCostKind : SpellCostKind<AdditionalCost.PayXLife> {
 
     // Surface the cap (current life total) so the client can bound the X slider (0..payXLifeMaxX).
     override fun enumerate(env: SpellCostEnumeration, cost: AdditionalCost.PayXLife, offer: SpellCostOffer): Boolean {
+        // The mana cost's `{X}` is this X: the offer already asks for it, so there is nothing more to pick.
+        if (manaCostHasX(env.state, env.castCardId)) {
+            return env.state.canPayLife(env.playerId, env.reservedLife + offer.lifeRequired + cost.minCount, LifePaymentPurpose.CAST_SPELL)
+        }
         // CR 119.8 — a player who can't lose life can pay only X = 0.
         val currentLife = if (env.state.isLifePaymentBlocked(env.playerId, LifePaymentPurpose.CAST_SPELL)) 0 else (env.state.lifeTotal(env.playerId) - env.reservedLife - offer.lifeRequired).coerceAtLeast(0)
         offer.payXLifeCost = cost
@@ -146,7 +158,9 @@ internal object PayXLifeCostKind : SpellCostKind<AdditionalCost.PayXLife> {
     }
 
     override fun validate(check: SpellCostCheck, cost: AdditionalCost.PayXLife): String? {
-        val amount = check.payment?.payXLifeAmount ?: 0
+        val amount = lifeToPay(check, cost)
+        val named = check.payment?.payXLifeAmount ?: 0
+        if (named != 0 && named != amount) return "X must match the amount of life paid"
         if (amount < cost.minCount) {
             return "Pay X life: X must be at least ${cost.minCount} (got $amount)"
         }
@@ -160,7 +174,8 @@ internal object PayXLifeCostKind : SpellCostKind<AdditionalCost.PayXLife> {
         return null
     }
 
-    override fun lifeToPay(check: SpellCostCheck, cost: AdditionalCost.PayXLife) = check.payment?.payXLifeAmount ?: 0
+    override fun lifeToPay(check: SpellCostCheck, cost: AdditionalCost.PayXLife) =
+        (if (manaCostHasX(check.state, check.action.cardId)) check.action.xValue else check.payment?.payXLifeAmount) ?: 0
 
     override fun announceableX(announcement: SpellCostAnnouncement, cost: AdditionalCost.PayXLife): AnnounceableX {
         val state = announcement.env.state
@@ -170,8 +185,8 @@ internal object PayXLifeCostKind : SpellCostKind<AdditionalCost.PayXLife> {
         return AnnounceableX(cost.minCount..life.coerceAtLeast(0))
     }
 
-    // Its picker asks for the life.
-    override fun offersX(cost: AdditionalCost.PayXLife, manaHasX: Boolean) = false
+    // Its picker asks for the life, unless the mana cost's `{X}` is the same X.
+    override fun offersX(cost: AdditionalCost.PayXLife, manaHasX: Boolean) = manaHasX
 
     override fun announceX(cost: AdditionalCost.PayXLife, x: Int, payment: AdditionalCostPayment) = payment.copy(payXLifeAmount = x)
 }
@@ -242,9 +257,6 @@ internal object VariableCardsCostKind : SpellCostKind<AdditionalCost.VariableCar
         manaCostHasX(state, action.cardId) -> action.xValue ?: 0
         else -> null
     }
-
-    private fun manaCostHasX(state: GameState, cardId: EntityId) =
-        state.getEntity(cardId)?.get<CardComponent>()?.manaCost?.hasX == true
 
     // `canPay` has no cast in hand and can't exclude the card being cast; `enumerate` does.
     override fun canPay(state: GameState, payerId: EntityId, cost: AdditionalCost.VariableCards, costHandler: CostHandler): Boolean {
@@ -505,7 +517,7 @@ internal object AnyNumberForCostReductionCostKind : SpellCostKind<AdditionalCost
         val picks = chosen(cost, ledger.payment)
         when (cost.action) {
             PermanentCostAction.SACRIFICE -> {
-                ledger.sacrificedSnapshots.addAll(captureEntitySnapshots(picks, ledger.state))
+                ledger.sacrificedSnapshots.addAll(ledger.zones.predicateEvaluator.lastKnownInformation(ledger.state, picks))
                 ledger.sacrificeEach(picks)
             }
             PermanentCostAction.TAP -> for (permId in picks) {

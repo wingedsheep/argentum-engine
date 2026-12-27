@@ -7,6 +7,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.ControllerGrantMarker
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.EmblemStaticAbilityComponent
+import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.ProjectedStaticAbility
@@ -35,7 +36,8 @@ object ControllerGrants {
      *
      * The condition is evaluated with [entityId] as the source and its *projected* controller as
      * "you", so a control-change effect (Layer 2) correctly re-points a "you control …" gate at
-     * the permanent's current controller.
+     * the permanent's current controller. It reads as [entityId]'s text now does (CR 612.1), so
+     * pass the condition as printed.
      */
     fun isActive(state: GameState, entityId: EntityId, condition: Condition?, predicateEvaluator: PredicateEvaluator): Boolean {
         if (condition == null) return true
@@ -44,7 +46,7 @@ object ControllerGrants {
             ?: return false
         return predicateEvaluator.conditions.evaluate(
             state,
-            condition,
+            TextChanges.of(state, entityId)?.let(condition::applyTextReplacement) ?: condition,
             EffectContext(sourceId = entityId, controllerId = controllerId),
         )
     }

@@ -7,7 +7,7 @@
  * the two cannot drift apart again.
  */
 import { useCallback, useEffect, useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import {
   reconstructSnapshots,
   type PublicReplayData,

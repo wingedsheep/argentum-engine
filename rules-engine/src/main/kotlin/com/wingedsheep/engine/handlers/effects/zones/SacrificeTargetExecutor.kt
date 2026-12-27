@@ -10,7 +10,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
-import com.wingedsheep.engine.state.components.stack.captureEntitySnapshots
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.effects.SacrificeTargetEffect
 import kotlin.reflect.KClass
@@ -96,7 +95,7 @@ class SacrificeTargetExecutor(private val zones: ZoneTransitionService) : Effect
         // "sacrifice it. If you do, you gain life equal to its toughness" — can read its
         // P/T via DynamicAmount.Sacrificed. Composite executors thread this snapshot into
         // the next sub-effect's context.
-        val snapshot = captureEntitySnapshots(listOf(targetId), state)
+        val snapshot = zones.predicateEvaluator.lastKnownInformation(state, listOf(targetId))
 
         // Track Food sacrifice before zone transition
         var newState = ZoneTransitionService.trackPermanentSacrifice(state, listOf(targetId), controllerId)

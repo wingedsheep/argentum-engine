@@ -26,7 +26,7 @@ class CantAttackExecutor : EffectExecutor<CantAttackEffect> {
         effect: CantAttackEffect,
         context: EffectContext
     ): EffectResult {
-        val entityId = TargetResolutionUtils.resolveTarget(effect.target, context)
+        val entityId = TargetResolutionUtils.resolveTarget(effect.target, context, state)
             ?: return EffectResult.success(state)
         val container = state.getEntity(entityId)
             ?: return EffectResult.success(state)

@@ -9,6 +9,7 @@ import com.wingedsheep.engine.view.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.model.EntityId
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 
 class JevGameplayTest : ScenarioTestBase() {
@@ -90,6 +91,21 @@ class JevGameplayTest : ScenarioTestBase() {
             val action = JevActions(q, stateTransformer.transform(game.state, game.player1Id)) { it.value }.complete(info) as CastSpell
             action.xValue shouldBe 4
             action.additionalCostPayment!!.sacrificedPermanents shouldBe listOf(bear)
+        }
+
+        test("Jev is told when X is paid in life too") {
+            val game = scenario().withPlayers().withCardInHand(1, "Bond of Agony").build()
+            val cast = CastSpell(game.player1Id, game.findCardsInHand(1, "Bond of Agony").single())
+            fun promptForX(paidInLife: Boolean): String {
+                val prompts = mutableListOf<String>()
+                val q = JevChoices(JevChoiceClient { _, prompt, choices, _ -> prompts += prompt; choices.keys.first() }, "state", 1000)
+                JevActions(q, stateTransformer.transform(game.state, game.player1Id)) { it.value }.complete(
+                    LegalActionInfo("CastSpell", "Cast Bond of Agony", cast,
+                        hasXCost = true, maxAffordableX = 5, xAlsoPaidInLife = paidInLife))
+                return prompts.first { it.startsWith("Choose X") }
+            }
+            promptForX(paidInLife = true) shouldContain "you also pay X life"
+            promptForX(paidInLife = false) shouldNotContain "life"
         }
 
         test("invalid proposal is corrected with engine feedback before submission") {

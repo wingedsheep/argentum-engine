@@ -29,10 +29,7 @@ object LifeGainReplacements {
     fun replacesWithEffect(state: GameState, playerId: EntityId, amount: Int, predicates: PredicateEvaluator): Boolean {
         if (amount <= 0) return false
         return ActiveReplacements.all(state).any { active ->
-            val printed = active.effect as? ReplaceLifeGainWith ?: return@any false
-            val text = if (active.granted) null else
-                com.wingedsheep.engine.state.components.identity.TextChanges.of(state, active.sourceId)
-            val replacement = if (text == null) printed else printed.applyTextReplacement(text) as ReplaceLifeGainWith
+            val replacement = active.effect as? ReplaceLifeGainWith ?: return@any false
             if (!active.granted && (state.projectedState.hasLostAllAbilities(active.sourceId) || state.projectedState.isFaceDown(active.sourceId))) return@any false
             val context = EffectContext(sourceId = active.sourceId, controllerId = active.controllerId,
                 triggeringPlayerId = playerId)

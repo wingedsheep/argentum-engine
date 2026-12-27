@@ -53,6 +53,15 @@ class SymmetricDiscardReadingAiTest : ScenarioTestBase() {
             }
         }
 
+        test("a target player's discard reads as hand disruption beside our own draw, not beside theirs") {
+            val brainPry = CardIntentAnalyzer.analyze(card("Brain Pry")).tags
+            brainPry shouldContain IntentTag.DISCARD
+            brainPry shouldContain IntentTag.DRAW
+            withClue("Compulsive Research's target draws the cards it discards from") {
+                CardIntentAnalyzer.analyze(card("Compulsive Research")).tags shouldNotContain IntentTag.DISCARD
+            }
+        }
+
         test("a wheel's discard is the price of its draw, not an attack") {
             CardIntentAnalyzer.analyze(card("Flux")).tags shouldNotContain IntentTag.DISCARD
             CardIntentAnalyzer.analyze(card("Windfall")).tags shouldNotContain IntentTag.DISCARD

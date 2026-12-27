@@ -9,7 +9,7 @@
  * same hand-off the scenario builder uses.
  */
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router'
 import { COURSE_COUNT_WORD, COURSE_MINUTES, MISSIONS, TUTOR_NAME, learnHref, missionById, type Mission, type MissionId } from '@/learn/missions'
 import { armCoach } from '@/learn/coach'
 import { hasStarted, nextIncomplete, syncLearnProgress, useLearnProgress } from '@/learn/progressStore'

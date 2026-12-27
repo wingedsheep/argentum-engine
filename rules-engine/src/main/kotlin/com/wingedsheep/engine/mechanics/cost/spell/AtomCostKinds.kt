@@ -203,7 +203,7 @@ internal object SacrificeCostKind : SpellCostKind<CostAtom.Sacrifice> {
         // Snapshot projected subtypes and P/T before zone change
         // (Rule 113.7a / 608.2h — "as it last existed on the battlefield")
         val sacrificed = ledger.payment.sacrificedPermanents
-        ledger.sacrificedSnapshots.addAll(captureEntitySnapshots(sacrificed, ledger.state))
+        ledger.sacrificedSnapshots.addAll(ledger.zones.predicateEvaluator.lastKnownInformation(ledger.state, sacrificed))
         ledger.sacrificeEach(sacrificed)
         return null
     }
@@ -233,7 +233,7 @@ internal object SacrificeAllCostKind : SpellCostKind<CostAtom.SacrificeAll> {
     override fun pay(ledger: SpellCostLedger, cost: CostAtom.SacrificeAll): String? {
         val all = ledger.costHandler.sacrificeAllCandidates(ledger.state, cost, ledger.playerId)
         // Snapshot before any of them leaves (CR 608.2h) — "the sacrificed creatures' total power".
-        ledger.sacrificedSnapshots.addAll(captureEntitySnapshots(all, ledger.state))
+        ledger.sacrificedSnapshots.addAll(ledger.zones.predicateEvaluator.lastKnownInformation(ledger.state, all))
         ledger.sacrificeEach(all)
         return null
     }
@@ -1092,7 +1092,7 @@ internal object VariablePermanentsCostKind : SpellCostKind<CostAtom.VariablePerm
                 // A mana ability may have used one up or changed whether it matches the filter.
                 val check = SpellCostCheck(ledger.state, ledger.action, ledger.costHandler, ledger.costHandler.predicateEvaluator, ledger.share)
                 validate(check, cost)?.let { return it }
-                ledger.sacrificedSnapshots.addAll(captureEntitySnapshots(chosen, ledger.state))
+                ledger.sacrificedSnapshots.addAll(ledger.zones.predicateEvaluator.lastKnownInformation(ledger.state, chosen))
                 ledger.sacrificeEach(chosen)
             }
             PermanentCostAction.EXILE -> {

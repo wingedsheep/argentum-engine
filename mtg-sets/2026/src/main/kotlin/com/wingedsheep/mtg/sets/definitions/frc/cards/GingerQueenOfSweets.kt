@@ -11,6 +11,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.grantedActivatedAbility
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.TokenTemplateSource
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val GingerQueenOfSweets = card("Ginger, Queen of Sweets") {
@@ -42,6 +43,7 @@ val GingerQueenOfSweets = card("Ginger, Queen of Sweets") {
             name = "Gingerbrute",
             imageUri = "https://cards.scryfall.io/normal/front/d/c/dc2dff97-a68b-497f-a004-1e14ba5116ea.jpg?1792371861",
             manaCost = ManaCost.parse("{1}"),
+            templateSource = TokenTemplateSource.NOT_PRINTED,
             power = 1, toughness = 1,
             artifactToken = true,
             creatureTypes = setOf("Food", "Golem"),

@@ -152,6 +152,22 @@ class CostDetailsTest : RulesTest({
             resolve()
             (you.life to other.counters()) shouldBe (21 to 0)
         }
+        rule("118.3", "two counters from among creatures, one from each of two or both from one, but not fewer") {
+            val source = you.controls(engine(Costs.RemoveCounters(2, CounterType.PLUS_ONE_PLUS_ONE, Filter.Creature)))
+            val creatures = List(2) { you.controls(bear).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 2) }
+            fun pay(vararg each: Int) = you.activates(source) {
+                copy(costPayment = AdditionalCostPayment(distributedCounterRemovals = creatures.zip(each.toList()).filter { it.second > 0 }
+                    .map { (it, n) -> DistributedCounterRemoval(it.id, CounterType.PLUS_ONE_PLUS_ONE.name, n) }))
+            }
+            illegal { pay(1, 0) }
+            pay(1, 1)
+            creatures.map { it.counters() } shouldBe listOf(1, 1)
+            illegal { pay(2, 0) }
+            creatures[0].withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
+            pay(2, 0)
+            resolve()
+            (creatures.map { it.counters() } to you.life) shouldBe (listOf(0, 1) to 22)
+        }
         for ((whose, cost) in mapOf(
             "its own" to Costs.RemoveCounterFromSelf(CounterType.STUN), "its own, of any kind" to Costs.RemoveCounterFromSelf(null),
             "from a creature" to Costs.RemoveCounters(1, CounterType.STUN, Filter.Creature), "of any kind, from a creature" to Costs.RemoveCounters(1, null, Filter.Creature),
@@ -186,6 +202,22 @@ class CostDetailsTest : RulesTest({
             you.activates(source)
             decision shouldBe null
             (you.hand.size to you.graveyard.size) shouldBe (2 to 1)
+        }
+        rule("608.2h", "a card discarded at random is the one the ability asks about") {
+            for ((cost, gained) in listOf("{R}{G}" to 2, "{R}" to 1)) {
+                val source = you.controls(creature(1, 1) {
+                    activatedAbility {
+                        this.cost = Costs.DiscardAtRandom(1)
+                        effect = Effects.If(Conditions.DiscardedCardMatches(Filter.Multicolored), then = gainLife(2), otherwise = gainLife())
+                    }
+                })
+                val before = you.life
+                val cards = List(2) { you.holds(creature(1, 1, cost = cost)) }
+                you.activates(source)
+                resolve()
+                you.life - before shouldBe gained
+                cards.single { it.zone == Zone.HAND }.putInto(Zone.LIBRARY)
+            }
         }
         fact("an enchantment returned to its owner's hand, even another player's") {
             val drake = you.casts(creature(2, 1) {

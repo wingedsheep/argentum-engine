@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EventPattern.YouAttackEvent
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
+import com.wingedsheep.sdk.scripting.effects.ManaExpiry
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -45,9 +46,8 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *    printed "When this creature transforms into Deadly Dancer, add {R}{R}" means. The trigger is
  *    `Triggers.self.transforms(true)`, so it fires on the flip the front face just caused and *not* on
  *    a disturb-style cast onto the back face.
- *  - **"You don't lose this mana as steps and phases end" is its own effect**, not a mana expiry:
- *    [Effects.RetainUnspentMana] tags the controller's red mana as surviving every step/phase
- *    boundary until cleanup. Sequenced after the add so it covers the mana just produced.
+ *  - **"You don't lose this mana as steps and phases end"** covers only the {R}{R} it adds, so it is
+ *    that mana's own [ManaExpiry.KEPT_UNTIL_END_OF_TURN]; other red mana still empties.
  *  - **"This creature and another target creature"** is one target slot, excluding the source —
  *    [TargetFilter.OtherCreature] — plus an untargeted pump of the Dancer itself. Two
  *    [Effects.ModifyStats] rather than a group effect, because only one of the two is a target and
@@ -103,7 +103,7 @@ private val DeadlyDancer = card("Deadly Dancer") {
 
     triggeredAbility {
         trigger = Triggers.self.transforms(true)
-        effect = Effects.AddMana(Color.RED, 2) then Effects.RetainUnspentMana(Color.RED)
+        effect = Effects.AddMana(Color.RED, 2, expiry = ManaExpiry.KEPT_UNTIL_END_OF_TURN)
         description = "When this creature transforms into Deadly Dancer, add {R}{R}. Until end of " +
             "turn, you don't lose this mana as steps and phases end."
     }

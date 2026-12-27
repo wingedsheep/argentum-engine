@@ -74,7 +74,7 @@ val MjolnirHammerOfThor = card("Mjölnir, Hammer of Thor") {
             GameObjectFilter.Creature
                 .legendary()
                 .notSubtype(Subtype.VILLAIN)
-                .withAnyColor(Color.RED, Color.WHITE)
+                .withAnyColor(Color.RED, Color.WHITE, fixedColor = true)
                 .youControl()
         ),
     )

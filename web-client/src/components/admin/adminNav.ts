@@ -9,7 +9,7 @@
  * entry with the parent instead.
  */
 import { useCallback } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
 /** History state on an entry an admin screen pushed — going up then goes Back instead of piling up entries. */
 interface OpenedHere {

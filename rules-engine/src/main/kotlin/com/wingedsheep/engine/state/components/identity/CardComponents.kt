@@ -56,8 +56,7 @@ data class CardComponent(
     /**
      * Precomputed from the card definition: does this card have at least one intrinsic activated
      * ability of any kind (mana, loyalty, or otherwise) activatable from the battlefield? Used by
-     * `CardPredicate.HasActivatedAbility` for the craft material clause on The Enigma Jewel ("four
-     * or more nonlands with activated abilities"). Unlike [hasNonManaActivatedAbility] this counts
+     * `CardPredicate.HasActivatedAbility`. Unlike [hasNonManaActivatedAbility] this counts
      * mana abilities. Printed abilities only — granted abilities are not counted.
      */
     val hasActivatedAbility: Boolean = false,

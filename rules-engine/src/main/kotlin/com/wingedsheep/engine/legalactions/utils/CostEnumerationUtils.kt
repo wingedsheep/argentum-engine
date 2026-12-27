@@ -3,9 +3,18 @@ package com.wingedsheep.engine.legalactions.utils
 import com.wingedsheep.engine.handlers.actions.ability.tapXExcludedSource
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
+import com.wingedsheep.engine.handlers.costs.CollectEvidenceResolver
+import com.wingedsheep.engine.handlers.costs.CostAtomAmounts
+import com.wingedsheep.engine.handlers.costs.GraveyardTotalExileResolver
+import com.wingedsheep.engine.mechanics.cost.CostPaymentService
 import com.wingedsheep.engine.mechanics.cost.CounterRemovalPool
 import com.wingedsheep.engine.mechanics.cost.PlayerCounterPayment
+import com.wingedsheep.engine.mechanics.cost.PutOnLibraryCost
 import com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality
+import com.wingedsheep.engine.mechanics.cost.SameNameDiscardCost
+import com.wingedsheep.engine.mechanics.cost.SharedColorRevealCost
+import com.wingedsheep.engine.mechanics.cost.SharedCreatureTypeTapCost
+import com.wingedsheep.engine.mechanics.cost.VariablePermanentsCost
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.legalactions.*
@@ -21,6 +30,8 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
+import com.wingedsheep.engine.state.components.battlefield.NotedCreatureTypesComponent
+import com.wingedsheep.engine.state.components.battlefield.NotedOpponentComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Color
@@ -204,6 +215,127 @@ class CostEnumerationUtils(
             if (!container.has<TappedComponent>()) return@filter false
             if (projected.hasKeyword(entityId, com.wingedsheep.sdk.core.AbilityFlag.CANT_BECOME_UNTAPPED)) return@filter false
             predicateEvaluator.matches(state, projected, entityId, atom.filter, predicateContext)
+        }
+    }
+
+    /**
+     * The permanents that can be part of a legal payment of [atom] for the ability on [sourceId]:
+     * [findTapCostTargets] narrowed by the atom's shared-creature-type rule. The ability's own
+     * permanent is left out for "another", and when the same cost already taps it
+     * ([sourcePaysTapSymbol]: cohort, Loam Dryad). No {T} symbol is involved, so summoning sickness
+     * doesn't matter (CR 302.6). One definition for every zone an ability is activated from.
+     */
+    fun tapCostCandidates(
+        state: GameState,
+        playerId: EntityId,
+        atom: CostAtom.TapPermanents,
+        sourceId: EntityId,
+        sourcePaysTapSymbol: Boolean = false,
+    ): List<EntityId> = SharedCreatureTypeTapCost.eligible(
+        state, atom,
+        findTapCostTargets(
+            state, playerId, atom,
+            excludeEntityId = if (atom.excludeSelf || sourcePaysTapSymbol) sourceId else null, sourceId = sourceId
+        )
+    )
+
+    /**
+     * The payload of a graveyard exile with a total to reach — collect evidence (CR 701.59b) or
+     * [CostAtom.ExileFromGraveyardForTotal] — or null when the graveyard can't reach it, which makes
+     * the cost unpayable.
+     */
+    fun graveyardTotalCostInfo(
+        state: GameState,
+        playerId: EntityId,
+        atom: CostAtom,
+        sourceId: EntityId,
+    ): AdditionalCostData? = when (atom) {
+        is CostAtom.CollectEvidence -> CollectEvidenceResolver.costInfo(
+            state, playerId, CostAtomAmounts.evaluate(state, atom.amount), predicateEvaluator = predicateEvaluator,
+        )
+        is CostAtom.ExileFromGraveyardForTotal -> GraveyardTotalExileResolver.costInfo(
+            state, playerId, atom, excludeCardId = sourceId.takeIf { atom.excludeSelf }, predicateEvaluator = predicateEvaluator,
+        )
+        else -> null
+    }
+
+    // --- Affordability of a cost atom ---
+
+    /**
+     * Whether [playerId] has what the non-mana [atom] of the ability on [sourceId] asks for (CR 118.3).
+     * It answers for every atom, so an enumerator that doesn't treat one specially still never offers
+     * an activation that payment would reject. Mana is the solver's question and always passes here.
+     */
+    fun canPayAbilityCostAtom(
+        state: GameState,
+        playerId: EntityId,
+        atom: CostAtom,
+        sourceId: EntityId,
+        lifePurpose: LifePaymentPurpose,
+    ): Boolean {
+        fun self(exclude: Boolean) = if (exclude) sourceId else null
+        fun librarySize() = state.getZone(ZoneKey(playerId, Zone.LIBRARY)).size
+        return when (atom) {
+            is CostAtom.Mana -> true
+            is CostAtom.TapPermanents ->
+                tapCostCandidates(state, playerId, atom, sourceId).size >= atom.count
+            is CostAtom.Sacrifice ->
+                findAbilitySacrificeTargets(state, playerId, atom.filter, self(atom.excludeSelf), sourceId).size >= atom.count
+            is CostAtom.ReturnToHand ->
+                findAbilityBounceTargets(state, playerId, atom.filter, atom.youControl, sourceId).size >= atom.count
+            is CostAtom.Discard -> SameNameDiscardCost.eligible(
+                state, atom, findDiscardTargets(state, playerId, atom.filter, sourceId)
+            ).size >= atom.count
+            is CostAtom.ExileFrom -> {
+                val targets = findExileTargets(state, playerId, atom, self(atom.excludeSelf), sourceId)
+                targets.size >= atom.count &&
+                    (!atom.distinctNames || CostPaymentService.distinctNameCount(state, targets) >= atom.count)
+            }
+            is CostAtom.CollectEvidence, is CostAtom.ExileFromGraveyardForTotal ->
+                graveyardTotalCostInfo(state, playerId, atom, sourceId) != null
+            // "Exile one or more other [filter] you control" (Fabrication Foundry): the player picks
+            // which during activation. A total-power floor (Mossbridge Troll) must be reachable too.
+            is CostAtom.VariablePermanents ->
+                findVariablePermanentCostTargets(state, playerId, atom, self(atom.excludeSelf), sourceId).size >= atom.minCount &&
+                    (atom.minMeasure <= 0 || VariablePermanentsCost.canPay(state, playerId, atom, sourceId, predicateEvaluator))
+            // The activation handler asks for the cards and their order.
+            is CostAtom.PutOnLibrary ->
+                PutOnLibraryCost.candidates(state, playerId, sourceId, atom, predicateEvaluator).size >= atom.count
+            // CR 119.4 / 119.8, and a cost-scoped prohibition such as Karn's Sylex.
+            is CostAtom.PayLife -> CostAtomAmounts.canPayLife(
+                state, playerId, CostAtomAmounts.life(state, atom, playerId, predicateEvaluator, sourceId), lifePurpose
+            )
+            // Only a source that can't have counters put on it (Solemnity) can't pay (CR 614.17b).
+            is CostAtom.PutCountersOnSelf -> state.projectedState.canReceiveCounters(sourceId, atom.counterType)
+            // CR 118.3 — too few matching (for a shared-color reveal, same-colored) cards in hand. The
+            // choice of cards is raised by ActivateAbilityHandler as a pause.
+            is CostAtom.RevealFromHand -> SharedColorRevealCost.eligible(
+                state, atom, findDiscardTargets(state, playerId, atom.filter, sourceId)
+            ).size >= atom.count
+            // PayCost-only (Tourach's Chant); no activated ability pays it.
+            is CostAtom.PutCountersOnPermanent -> true
+            // Every card goes, and an empty hand discards nothing (CR 118.3).
+            is CostAtom.DiscardHand -> true
+            is CostAtom.SacrificeAll -> canPaySacrificeAll(state, playerId, atom, sourceId)
+            // Only the player who made the secret choice can reveal it.
+            is CostAtom.RevealChosenOpponent ->
+                state.getEntity(sourceId)?.get<NotedOpponentComponent>()?.canReveal(playerId) == true
+            is CostAtom.RevealNotedCreatureType -> state.getEntity(sourceId)?.get<NotedCreatureTypesComponent>()
+                ?.let { it.secretTo == playerId && it.types.isNotEmpty() } == true
+            // "Unattach this Equipment" (Sunforger). The granter-scoped form (Toralf's Hammer) is
+            // the battlefield enumerator's to answer: only it knows the granter.
+            is CostAtom.Unattach -> !atom.ofGrantingPermanent &&
+                state.getEntity(sourceId)?.get<AttachedToComponent>()?.targetId != null
+            // CR 701.17b, and CR 118.3 for exiling the top N: a library too shallow can't pay.
+            is CostAtom.Mill -> librarySize() >= atom.count
+            is CostAtom.ExileTopOfLibrary -> librarySize() >= atom.count
+            is CostAtom.PayPlayerCounters ->
+                PlayerCounterPayment.available(state, playerId, atom.counterType) >= CostAtomAmounts.evaluate(state, atom.amount)
+            is CostAtom.RemoveCounters -> {
+                val needed = (atom.count as? DynamicAmount.Fixed)?.amount ?: 0
+                needed <= 0 || needed <= if (atom.self) CounterRemovalPool.countersOn(state, sourceId, atom.counterType)
+                else buildRemoveCountersPermanents(state, playerId, atom, sourceId).sumOf { it.availableCounters }
+            }
         }
     }
 
@@ -877,5 +1009,16 @@ class CostEnumerationUtils(
         }
 
         return maxX
+    }
+
+    companion object {
+        /** The "choose what to tap" payload for [atom], offering [candidates]. */
+        fun tapCostInfo(atom: CostAtom.TapPermanents, candidates: List<EntityId>): AdditionalCostData =
+            AdditionalCostData(
+                description = atom.description.replaceFirstChar { it.uppercase() },
+                costType = "TapPermanents",
+                validTapTargets = candidates,
+                tapCount = atom.count,
+            )
     }
 }

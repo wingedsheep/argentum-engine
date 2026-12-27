@@ -80,11 +80,12 @@ internal object CommanderDeckRoles {
 
     /**
      * Whether a ramp card also *fixes* a three-plus-colour deck: it makes at least two of the
-     * deck's colours, or fetches a basic of whichever type the deck is short of.
+     * deck's colours, or fetches a basic of whichever type the deck is short of. A search that names
+     * its land types (Nature's Lore, Farseek) doesn't; "a land card with a basic land type" names none.
      */
     fun fixes(card: CardDefinition, identity: Set<Color>): Boolean {
         landSearch(card)?.let { predicates ->
-            return predicates.none { it is CardPredicate.HasSubtype || it is CardPredicate.HasAnyOfSubtypes }
+            return predicates.none(::namesLandType)
         }
         return producedColors(card).count { it in identity } >= 2
     }
@@ -103,10 +104,18 @@ internal object CommanderDeckRoles {
                 predicates.takeIf { it.isNotEmpty() && it.all(::isLandPredicate) }
             }
 
+    private fun namesLandType(predicate: CardPredicate): Boolean = when (predicate) {
+        is CardPredicate.HasSubtype, is CardPredicate.HasAnyOfSubtypes -> true
+        is CardPredicate.Or -> predicate.predicates.any(::namesLandType)
+        else -> false
+    }
+
     private fun isLandPredicate(predicate: CardPredicate): Boolean = when (predicate) {
         CardPredicate.IsLand, CardPredicate.IsBasicLand -> true
         is CardPredicate.HasSubtype -> predicate.subtype in BASIC_LAND_TYPES
         is CardPredicate.HasAnyOfSubtypes -> predicate.subtypes.all { it in BASIC_LAND_TYPES }
+        is CardPredicate.HasBasicLandType -> true
+        is CardPredicate.Or -> predicate.predicates.all(::isLandPredicate)
         else -> false
     }
 }

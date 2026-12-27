@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.core
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
@@ -78,6 +79,7 @@ object MaximumHandSize {
             val controllerId = projected.getController(permanentId) ?: continue
             val projectedAbilities = projectedTimestamps(state, permanentId)
             val printed = state.functioningCardDefinition(permanentId, cardRegistry)?.script?.staticAbilities.orEmpty()
+                .withTextChangesOf(state, permanentId)
             if (projectedAbilities.isEmpty() && printed.isEmpty()) continue
             val context = EffectContext(sourceId = permanentId, controllerId = controllerId)
             for ((ability, timestamp) in projectedAbilities) {

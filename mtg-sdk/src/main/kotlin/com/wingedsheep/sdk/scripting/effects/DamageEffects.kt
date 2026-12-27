@@ -100,7 +100,9 @@ data class DealDamageEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newAmount = amount.applyTextReplacement(replacer)
-        return if (newAmount !== amount) copy(amount = newAmount) else this
+        val newTarget = target.applyTextReplacement(replacer)
+        return if (newAmount !== amount || newTarget !== target)
+            copy(amount = newAmount, target = newTarget) else this
     }
 }
 

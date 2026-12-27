@@ -10,7 +10,7 @@
  * account — that account can then reach the dashboard with its own sign-in.
  */
 import { useCallback, useEffect, useState } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router'
 import { AdminDashboard } from './AdminDashboard'
 import { AdminActivity } from './AdminActivity'
 import { AdminAiVsHuman } from './AdminAiVsHuman'

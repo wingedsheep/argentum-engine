@@ -2,6 +2,7 @@ package com.wingedsheep.ai.engine.knowledge
 
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityCost
@@ -9,6 +10,9 @@ import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.TimingRule
 import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AddDynamicCountersEffect
+import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.GrantActivatedAbilityEffect
+import com.wingedsheep.sdk.scripting.effects.TapUntapEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -39,7 +43,9 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * ## The narrow shape
  *
  * Only an instant-speed ability whose cost taps its source and whose every payoff is counters on
- * that same source. A counter on *another* creature can buy that creature's attack this turn; a
+ * that same source — or one that taps the creature it targets and puts the counters on it
+ * (Evolution Vat), aimed at a creature of ours: the same tap for the same counter, spelled as an
+ * effect. A counter on another creature it leaves untapped can buy that creature's attack this turn; a
  * sorcery-speed ability has no opponent's end step to wait for; anything else the ability does is
  * a payoff this cannot price. And never with something on the stack, where the counter may be the
  * answer (a burn spell aimed at the creature) — the leaf decides there.
@@ -56,12 +62,21 @@ internal object SelfTapGrowthWindow {
         activation: ActivateAbility,
     ): Boolean {
         if (ability.isManaAbility || ability.timing != TimingRule.InstantSpeed) return false
-        if (!tapsItself(ability.cost) || !growsOnlyItself(ability)) return false
+        val grown = tappedToGrow(ability, activation) ?: return false
         val projected = state.projectedState
-        val source = activation.sourceId
-        if (!projected.isCreature(source) || projected.getController(source) != playerId) return false
+        if (!projected.isCreature(grown) || projected.getController(grown) != playerId) return false
         if (state.stack.isNotEmpty()) return false
         return !tapIsFree(state, playerId)
+    }
+
+    /**
+     * The creature [activation] taps and grows, when that is all it does: its source, or the one target
+     * of "tap target creature and put a +1/+1 counter on it" (Evolution Vat).
+     */
+    private fun tappedToGrow(ability: ActivatedAbility, activation: ActivateAbility): EntityId? = when {
+        tapsItself(ability.cost) && growsOnlyItself(ability) -> activation.sourceId
+        growsTheTargetItTaps(ability) -> (activation.targets.singleOrNull() as? ChosenTarget.Permanent)?.entityId
+        else -> null
     }
 
     /**
@@ -87,6 +102,25 @@ internal object SelfTapGrowthWindow {
         AbilityCost.Tap -> true
         is AbilityCost.Composite -> cost.costs.any(::tapsItself)
         else -> false
+    }
+
+    /**
+     * "Tap target creature and put a +1/+1 counter on it", and nothing else but an activated ability
+     * the same creature gains, which it can use as well from the free window.
+     */
+    fun growsTheTargetItTaps(ability: ActivatedAbility): Boolean {
+        if (ability.targetRequirements.size != 1) return false
+        val leaves = EffectWalker.leaves(ability.effect)
+        val tapped = leaves.filterIsInstance<TapUntapEffect>().singleOrNull()?.takeIf { it.tap }?.target ?: return false
+        if (tapped !is EffectTarget.BoundVariable && tapped !is EffectTarget.ContextTarget) return false
+        fun grows(leaf: Effect): Boolean = when (leaf) {
+            is AddCountersEffect -> leaf.target == tapped
+            is AddDynamicCountersEffect -> leaf.target == tapped
+            else -> false
+        }
+        return leaves.any(::grows) && leaves.all {
+            it is TapUntapEffect || grows(it) || (it is GrantActivatedAbilityEffect && it.target == tapped)
+        }
     }
 
     private fun growsOnlyItself(ability: ActivatedAbility): Boolean {
