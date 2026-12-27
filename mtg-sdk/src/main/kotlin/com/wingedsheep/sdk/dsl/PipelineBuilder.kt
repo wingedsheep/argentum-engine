@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.conditions.CollectionContainsMatch
+import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.effects.AfterResolveDestination
 import com.wingedsheep.sdk.scripting.effects.CaptureControllersEffect
@@ -127,6 +128,27 @@ value class NumberSlot(val key: String) {
     /** Stage the value read by the repeat condition and the next pass of repeatProcess. */
     fun nextIteration(value: DynamicAmount): Effect =
         StoreNumberEffect(name = RepeatWhileEffect.nextValueKey(key), amount = value)
+}
+
+/**
+ * The permanent an instruction of this pipeline sacrificed ([PipelineBuilder.sacrificing]), or nothing
+ * when it sacrificed none. [paid] is how many were sacrificed to cast the spell, listed ahead of it.
+ */
+class SacrificedHere internal constructor(paid: NumberSlot) {
+    private val afterCasualty = Conditions.CompareAmounts(paid.amount, ComparisonOperator.GTE, 1)
+
+    /** A value read of it as it last existed: `amount { DynamicAmounts.manaValueOf(it) }`. 0 when nothing was sacrificed. */
+    fun amount(read: (EffectTarget.SacrificedAsCost) -> DynamicAmount): DynamicAmount = DynamicAmounts.conditional(
+        afterCasualty,
+        ifTrue = read(EffectTarget.SacrificedAsCost(1)),
+        ifFalse = read(EffectTarget.SacrificedAsCost(0))
+    )
+
+    /** "If a Goblin is sacrificed this way" ([Conditions.SacrificedPermanentMatches]). False when nothing was sacrificed. */
+    fun matches(filter: GameObjectFilter): Condition = Conditions.Any(
+        Conditions.All(afterCasualty, Conditions.SacrificedPermanentMatches(filter, 1)),
+        Conditions.All(Conditions.Not(afterCasualty), Conditions.SacrificedPermanentMatches(filter, 0))
+    )
 }
 
 /** Handle to a named entry in `EffectContext.chosenValues` (a chosen name/type/color). */
@@ -1066,6 +1088,21 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         val slot = NumberSlot(slotKey("number", nextIndex(), name))
         steps += StoreNumberEffect(name = slot.key, amount = amount)
         return slot
+    }
+
+    /**
+     * Run [sacrifice] — an instruction to sacrifice one permanent — and return what it sacrificed:
+     * "Sacrifice a creature. … that creature …", "if a Goblin is sacrificed this way". Permanents
+     * sacrificed to cast the spell are listed first, so a creature sacrificed for casualty would
+     * otherwise be read in its place.
+     *
+     * For a spell that prints no sacrifice cost: it tells apart at most one permanent sacrificed to
+     * cast it. Give the pipeline a `descriptionOverride`; the choice of index doesn't read as a sentence.
+     */
+    fun sacrificing(sacrifice: Effect): SacrificedHere {
+        val paid = storeNumber(DynamicAmounts.permanentsSacrificedThisWay())
+        run(sacrifice)
+        return SacrificedHere(paid)
     }
 
     /**

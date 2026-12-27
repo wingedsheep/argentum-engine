@@ -1,15 +1,12 @@
 package com.wingedsheep.mtg.sets.definitions.dis.cards
 
 import com.wingedsheep.sdk.core.Zone
-import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.CardLayout
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val BoundDetermined = card("Bound // Determined") {
     colorIdentity = "UBG"
@@ -24,17 +21,13 @@ val BoundDetermined = card("Bound // Determined") {
 
         spell {
             selfExile()
-            effect = Effects.Pipeline {
-                // A creature sacrificed to cast this (casualty) is recorded ahead of the one sacrificed here.
-                val paid = storeNumber(DynamicAmounts.permanentsSacrificedThisWay())
-                run(Effects.SacrificeOwn(GameObjectFilter.Creature))
-                val colors = DynamicAmounts.conditional(
-                    Conditions.CompareAmounts(paid.amount, ComparisonOperator.GTE, 1),
-                    ifTrue = DynamicAmounts.colorCountOf(EffectTarget.SacrificedAsCost(1)),
-                    ifFalse = DynamicAmounts.colorCountOf(EffectTarget.SacrificedAsCost(0))
-                )
+            effect = Effects.Pipeline(
+                descriptionOverride = "Sacrifice a creature. Return up to X cards from your graveyard to your hand, " +
+                    "where X is the number of colors that creature was"
+            ) {
+                val creature = sacrificing(Effects.SacrificeOwn(GameObjectFilter.Creature))
                 val returned = chooseUpTo(
-                    colors,
+                    creature.amount { DynamicAmounts.colorCountOf(it) },
                     from = gather(Zone.GRAVEYARD),
                     prompt = "Choose cards to return to your hand"
                 )

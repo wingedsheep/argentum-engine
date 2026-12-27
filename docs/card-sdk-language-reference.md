@@ -6771,6 +6771,7 @@ with cards):
 | `gatherSubtypes(from)` | `GatherSubtypesEffect` |
 | `storeCardName(from)` | `StoreCardNameEffect` |
 | `storeNumber(amount)` | `StoreNumberEffect` |
+| `sacrificing(sacrifice)` → `SacrificedHere` — runs an effect that sacrifices one permanent and hands back that permanent, told apart from a creature sacrificed to cast the spell (casualty, listed first): `.amount { DynamicAmounts.manaValueOf(it) }` ("damage equal to that permanent's mana value", Hit // Run) and `.matches(filter)` ("if a Goblin is sacrificed this way", Warren Weirding). For spells that print no sacrifice cost. Pair it with a `descriptionOverride` | `StoreNumberEffect` + the sacrifice; an index choice over `EffectTarget.SacrificedAsCost` |
 | `runStoringNumber { Effects.ChooseSpellCastThisTurn(caster, spellFilter, it) }` → the damage dealt by the spell the controller picks among `caster`'s matching spells cast this turn (its cast record's total over every recipient while it was a spell; no prompt when they all dealt the same, 0 with none). Backdraft: `selectTarget(TargetPlayer(restriction = Conditions.candidateCastSpellsThisTurn(Sorcery)), nonTargeting = true)`, then this, then `DealDamage(damage.amount / 2, player.asTarget)` | `ChooseSpellCastThisTurnEffect` |
 | `storePlayer(player = You, onlyIf?, times?)` → the players recorded (a `CollectionSlot`; with `onlyIf`, only when the condition holds then). Inside `forEachPlayerCollecting` it records the iterated player, so the aggregate is "each player who …" snapshotted before anyone acts — Plaguecrafter: `filter(ActivePlayerFirst, YouControl(CreatureOrPlaneswalker, negate = true))` then sacrifice, then `ForEachPlayer(cant.asPlayers, discard)`. With `times`, the player is recorded that many times — a tally each player reads back with `DynamicAmounts.tallyIn(slot)` inside `forEachPlayer { }` (a bare `ForEachPlayer` wipes the collections it would read). Plague of Vermin ("starting with you, each player may pay any amount of life. Repeat this process until no one pays life. Each player creates a 1/1 black Rat … for each 1 life they paid this way"): `repeatCollecting(repeatWhile = { (paid) -> WhileCondition(CollectionContainsMatch(paid)) }) { listOf(collectFrom(EachStartingWithYou) { MayPayAnyAmountOfLife(Pipeline { storePlayer(times = xValue) }) … }) }` then `forEachPlayer(EachStartingWithYou) { run(CreateToken(count = tallyIn(lifePaid))) }` | `StorePlayerEffect` (wrapped in `Effects.If` for `onlyIf`) |
 | `storeEntity(entity = IterationEntity, onlyIf?)` → the object recorded (a `CollectionSlot`; with `onlyIf`, only when the condition holds then) — `storePlayer`'s object twin. Inside `collectFrom(group)` it records the visited member, so the aggregate is "each creature whose …" (Rakdos, the Showstopper's tails) | `GatherCardsEffect(CardSource.Entity)` (wrapped in `Effects.If` for `onlyIf`) |
@@ -7252,7 +7253,9 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   was paid — `EntityProperty(SacrificedAsCost(), ManaValue)` for "the sacrificed creature's mana
   value" (Sidisi, Regent of the Mire). A pipeline `sacrifice(...)` step earlier in the same resolution
   appends to the same list, so "you may sacrifice X. If you do, … it …" reads it too (The Gitrog,
-  Ravenous Ride; Braids, Arisen Nightmare). The snapshot carries the projected type line, so a
+  Ravenous Ride; Braids, Arisen Nightmare). Costs come first, a casualty creature included, so a
+  **spell** that reads what its own instruction sacrificed uses the pipeline's `sacrificing(...)` (§5.5 step
+  table), never index 0. The snapshot carries the projected type line, so a
   `sharingCardTypeWith(SacrificedAsCost())` filter compares the types the permanent last had, and its
   frozen copiable values let `CreateTokenCopyOfTarget(SacrificedAsCost())` copy it once it's gone — a token
   included. A `ReflexiveTriggerEffect`'s reflexive half still reads what its action (or the resolving
@@ -12496,8 +12499,8 @@ Dominant back faces that "stay" instead self-exile on their final chapter, dodgi
   delayed ability remembers ("return **those cards**" — CR 603.7c): their entity ids are frozen onto
   the `DelayedTriggeredAbility` and seeded into the pipeline its `effect` resolves in, under the same
   names, so the effect can `MoveCollection(from = "<name>")` or `PipelineTarget("<name>")` them; an
-  object that has since changed zones (a new object) or ceased to exist is dropped when it fires
-  (Flickerform). An amount in `effect` that reads a collection the creating pipeline holds ("for each
+  object that has since changed zones (a new object) or ceased to exist is dropped, as the trigger fires
+  and again as it resolves (Flickerform; Ignorant Bliss leaves behind a card that left exile in response). An amount in `effect` that reads a collection the creating pipeline holds ("for each
   creature returned **this way**") is frozen at scheduling; one reading a collection it doesn't hold —
   the firing's own `CollectionSlot.TriggerCaptured`, and for a filter-scoped event trigger always its
   own — stays late-bound, so "whenever one or more nontoken creatures attack this turn, create **that
@@ -20481,7 +20484,9 @@ default to "you" so card authors don't need to pass it explicitly.
   Blood Witch): the permanent sacrificed to pay this spell's or ability's cost, or by an earlier
   instruction of the same resolution, matched `filter` as it was sacrificed. Reads last-known
   information (CR 608.2h), so colors and types an effect gave it count and a token is read like a card.
-  Resolution-only; false when nothing was sacrificed. Backed by
+  Resolution-only; false when nothing was sacrificed. Costs come first, a casualty creature included: a
+  spell asking about the permanent its own instruction sacrificed ("if a Goblin is sacrificed this way",
+  Warren Weirding) uses the pipeline's `sacrificing(...)` and its `matches(filter)`. Backed by
   `EntityMatches(EffectTarget.SacrificedAsCost(index), filter)`. Answers types, supertypes, subtypes,
   colors, name, keywords, power/toughness/mana value against fixed numbers, token-ness, controller,
   owner, counters, attachments, combat and tapped status, and "this turn" history; a predicate the

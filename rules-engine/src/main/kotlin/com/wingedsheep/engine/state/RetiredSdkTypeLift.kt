@@ -87,6 +87,7 @@ internal object RetiredSdkTypeLift {
 
     private fun JsonObject.int(key: String): Int = getValue(key).jsonPrimitive.int
     private fun JsonObject.string(key: String): String = getValue(key).jsonPrimitive.content
+    private fun JsonObject.flag(key: String): Boolean = (this[key] as? JsonPrimitive)?.content == "true"
 
     private fun renamed(current: String): (JsonObject) -> JsonObject = { old -> JsonObject(old + ("type" to JsonPrimitive(current))) }
 
@@ -135,6 +136,13 @@ internal object RetiredSdkTypeLift {
                 ?: throw UnsupportedGameStateFormatException("Unsupported GameState format: TriggeringEntityHadCardType($cardType)")
             condition(TriggeringEntityWas(filter))
         },
+        // Condition — what the sacrificed permanent was, now one filter over it. These asked about any
+        // permanent sacrificed; the first is the only one, short of a casualty beside the spell's own.
+        "SacrificedPermanentHadSubtype" to { old ->
+            condition(Conditions.SacrificedHadSubtype(old.string("subtype"), old.flag("fixedWord")))
+        },
+        "SacrificedPermanentWasLegendary" to { _ -> condition(Conditions.SacrificedWasLegendary) },
+        "SacrificedPermanentWasSuspected" to { _ -> condition(Conditions.SacrificedWasSuspected) },
         // DynamicAmount — the card-type entry count, now the filter-shaped one over the same log
         "CardTypeEnteredUnderControlThisTurn" to { old ->
             val cardType = old.string("cardType")
@@ -227,7 +235,7 @@ internal object RetiredSdkTypeLift {
      * a stored grant. A true flag is a cap of one; a false one is the uncapped default.
      */
     private fun withoutRetiredFields(element: JsonObject, type: String?): JsonObject =
-        withTotalCap(element)
+        withKeywordSet(withTotalCap(element), type)
             .let { withRetiredFieldsLifted(it, type) }
 
     private fun withRetiredFieldsLifted(element: JsonObject, type: String?): JsonObject =
@@ -236,6 +244,13 @@ internal object RetiredSdkTypeLift {
                 withoutSingleEntryCounter(withoutCastTimeFlags(withoutColorlessAsAnyColor(withoutSingleUse(withoutDynamicManaColor(element, type), type))), type)
             )
         ), type), type)
+
+    /** "… as though they didn't have [keyword]" named one keyword; it now names a set of them (Aetherflame Wall). */
+    private fun withKeywordSet(element: JsonObject, type: String?): JsonObject {
+        if (type != "AttackerLacks") return element
+        val keyword = element["keyword"] ?: return element
+        return JsonObject(element - "keyword" + ("keywords" to JsonArray(listOf(keyword))))
+    }
 
     /**
      * The mana-value-only aggregate target cap became a cap over any numeric property: a card

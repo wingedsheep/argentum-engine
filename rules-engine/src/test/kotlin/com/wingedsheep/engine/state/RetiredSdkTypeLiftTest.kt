@@ -1,8 +1,11 @@
 package com.wingedsheep.engine.state
 
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.TurnPart
 import com.wingedsheep.sdk.dsl.Conditions
+import com.wingedsheep.sdk.scripting.BlockingAssumption
+import com.wingedsheep.sdk.scripting.CanBlockAsThough
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantHexproofFromToGroup
 import com.wingedsheep.sdk.scripting.ProtectionScope
@@ -126,6 +129,25 @@ class RetiredSdkTypeLiftTest : FunSpec({
             TriggeringEntityWas(GameObjectFilter.Any.withSubtype(Subtype("Demon")))
         lifted(Condition.serializer(), old("TriggeringEntityHadCardType", "cardType" to JsonPrimitive("CREATURE"))) shouldBe
             TriggeringEntityWas(GameObjectFilter.Creature)
+    }
+
+    test("the sacrificed-permanent checks become one filter over it, a fixed word staying fixed") {
+        val condition = Condition.serializer()
+        fun hadSubtype(vararg fields: Pair<String, JsonElement>) =
+            lifted(condition, old("SacrificedPermanentHadSubtype", "subtype" to JsonPrimitive("Goblin"), *fields))
+        hadSubtype() shouldBe Conditions.SacrificedHadSubtype("Goblin")
+        hadSubtype("fixedWord" to JsonPrimitive(false)) shouldBe Conditions.SacrificedHadSubtype("Goblin")
+        hadSubtype("fixedWord" to JsonPrimitive(true)) shouldBe Conditions.SacrificedHadSubtype("Goblin", fixedWord = true)
+        lifted(condition, old("SacrificedPermanentWasLegendary")) shouldBe Conditions.SacrificedWasLegendary
+        lifted(condition, old("SacrificedPermanentWasSuspected")) shouldBe Conditions.SacrificedWasSuspected
+    }
+
+    test("the one keyword an attacker is treated as lacking becomes a set of one") {
+        val current = CanBlockAsThough(GameObjectFilter.Creature, BlockingAssumption.AttackerLacks(Keyword.SHADOW))
+        val now = json.encodeToJsonElement(StaticAbility.serializer(), current).jsonObject
+        val saved = JsonObject(now + ("assumption" to old("AttackerLacks", "keyword" to JsonPrimitive("SHADOW"))))
+        lifted(StaticAbility.serializer(), saved) shouldBe current
+        RetiredSdkTypeLift.lift(now) shouldBeSameInstanceAs now
     }
 
     test("the card-type entry count becomes the filter-shaped one, keeping its player") {

@@ -3,6 +3,7 @@ package com.wingedsheep.sdk.scripting
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.text.replaceWords
 import com.wingedsheep.sdk.scripting.util.pluralNounPhrase
@@ -184,7 +185,7 @@ data class CanOnlyBlockCreaturesWith(
  * landwalk ([Keyword.LANDWALK], CR 702.14c).
  */
 @Serializable
-sealed interface BlockingAssumption {
+sealed interface BlockingAssumption : TextReplaceable<BlockingAssumption> {
     /** "… as though it had [keyword]" — the blocker counts as having [keyword] against these attackers. */
     @SerialName("BlockerHas")
     @Serializable
@@ -213,6 +214,11 @@ sealed interface BlockingAssumption {
             require(keywords.isNotEmpty() && SUPPORTED.containsAll(keywords)) {
                 "AttackerLacks supports ${SUPPORTED.joinToString()}, not $keywords"
             }
+        }
+
+        override fun applyTextReplacement(replacer: TextReplacer): BlockingAssumption {
+            val newKeywords = keywords.replaceWords(replacer)
+            return if (newKeywords === keywords) this else copy(keywords = newKeywords)
         }
 
         companion object {
@@ -272,11 +278,8 @@ data class CanBlockAsThough(
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newAttackers = attackers.applyTextReplacement(replacer)
         val newFilter = filter.applyTextReplacement(replacer)
-        val newAssumption = when (assumption) {
-            is BlockingAssumption.BlockerHas -> assumption
-            is BlockingAssumption.AttackerLacks -> assumption.copy(keywords = assumption.keywords.replaceWords(replacer))
-        }
-        return if (newAttackers !== attackers || newFilter !== filter || newAssumption != assumption) {
+        val newAssumption = assumption.applyTextReplacement(replacer)
+        return if (newAttackers !== attackers || newFilter !== filter || newAssumption !== assumption) {
             copy(attackers = newAttackers, assumption = newAssumption, filter = newFilter)
         } else this
     }

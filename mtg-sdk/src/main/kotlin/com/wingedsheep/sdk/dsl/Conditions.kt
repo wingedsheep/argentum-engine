@@ -1807,6 +1807,9 @@ object Conditions {
      * Resolution-only; false when nothing was sacrificed at [index]. The `CardLinter` rejects a
      * filter predicate that information can't answer.
      *
+     * Permanents sacrificed to cast the spell come first, a casualty creature included. For the one a
+     * spell's own instruction sacrifices, use [PipelineBuilder.sacrificing] instead of an index.
+     *
      * @param index Which sacrificed permanent to test (defaults to the first/only one).
      */
     fun SacrificedPermanentMatches(

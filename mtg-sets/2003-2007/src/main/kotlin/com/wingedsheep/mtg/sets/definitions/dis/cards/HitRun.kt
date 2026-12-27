@@ -1,6 +1,5 @@
 package com.wingedsheep.mtg.sets.definitions.dis.cards
 
-import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
@@ -9,7 +8,6 @@ import com.wingedsheep.sdk.dsl.minus
 import com.wingedsheep.sdk.model.CardLayout
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -27,16 +25,12 @@ val HitRun = card("Hit // Run") {
 
         spell {
             val player = target(Targets.Player)
-            effect = Effects.Pipeline {
-                // A creature sacrificed to cast this (casualty) is recorded ahead of the one sacrificed here.
-                val paid = storeNumber(DynamicAmounts.permanentsSacrificedThisWay())
-                run(Effects.Sacrifice(GameObjectFilter.CreatureOrArtifact, 1, player))
-                val manaValue = DynamicAmounts.conditional(
-                    Conditions.CompareAmounts(paid.amount, ComparisonOperator.GTE, 1),
-                    ifTrue = DynamicAmounts.sacrificedManaValue(1),
-                    ifFalse = DynamicAmounts.sacrificedManaValue(0)
-                )
-                run(Effects.DealDamage(manaValue, player))
+            effect = Effects.Pipeline(
+                descriptionOverride = "Target player sacrifices an artifact or creature of their choice. Hit deals " +
+                    "damage to that player equal to that permanent's mana value"
+            ) {
+                val permanent = sacrificing(Effects.Sacrifice(GameObjectFilter.CreatureOrArtifact, 1, player))
+                run(Effects.DealDamage(permanent.amount { DynamicAmounts.manaValueOf(it) }, player))
             }
         }
     }

@@ -727,10 +727,12 @@ internal class CastValidator(
      * A Pay-X-life cost defines X before targets and division are announced, just like {X}. Beside an
      * {X} in the mana cost, that {X} is what announces it ([PayXLifeCostKind]).
      */
-    internal fun announcedX(action: CastSpell, cardDef: CardDefinition): Int? =
-        if (!cardDef.manaCost.hasX && cardDef.script.additionalCosts.any { it is AdditionalCost.PayXLife }) {
+    internal fun announcedX(action: CastSpell, cardDef: CardDefinition): Int? {
+        val cast = castDefinition(action, cardDef)
+        return if (!cast.manaCost.hasX && cast.script.additionalCosts.any { it is AdditionalCost.PayXLife }) {
             action.additionalCostPayment?.payXLifeAmount ?: 0
         } else action.xValue
+    }
 
     private fun validateAnnouncements(state: GameState, action: CastSpell, cardDef: CardDefinition?): String? {
         if (cardDef == null) return null
