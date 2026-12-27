@@ -6991,7 +6991,13 @@ object CardIntentAnalyzer {
         is CantBlockUnless -> if (static.filter.scope == Scope.Self) setOf(IntentTag.COMBAT_RESTRICTION) else emptySet()
         // "This creature can't block artifact creatures" (Hinterland Drake), "can block only
         // creatures with flying" (Cloud Sprite): a narrower "can't block" on its own body.
-        is CanOnlyBlockCreaturesWith -> if (static.filter.scope == Scope.Self) setOf(IntentTag.COMBAT_RESTRICTION) else emptySet()
+        is CanOnlyBlockCreaturesWith -> when {
+            static.filter.scope == Scope.Self -> setOf(IntentTag.COMBAT_RESTRICTION)
+            // Dense Canopy limits which attackers flyers can block on both sides of the table.
+            static.filter.scope == Scope.Battlefield && static.filter.baseFilter.controllerPredicate == null &&
+                static.blockerFilter.controllerPredicate == null -> setOf(IntentTag.SYMMETRIC_RULE)
+            else -> emptySet()
+        }
         // "This creature attacks or blocks each combat if able" (Relentless Raptor, Juggernaut) binds
         // its own combat choices the way "can't block" does: a drawback on the body, not a payoff.
         // "Creatures enchanted player controls attack each combat if able" (Curse of the Nightly
