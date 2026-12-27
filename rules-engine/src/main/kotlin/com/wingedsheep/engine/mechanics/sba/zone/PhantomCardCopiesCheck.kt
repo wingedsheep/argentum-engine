@@ -42,7 +42,7 @@ class PhantomCardCopiesCheck : StateBasedActionCheck {
         val copiesToRemove = mutableListOf<Pair<EntityId, ZoneKey>>()
 
         for (playerId in state.turnOrder) {
-            for (zoneType in listOf(Zone.HAND, Zone.GRAVEYARD, Zone.LIBRARY, Zone.EXILE)) {
+            for (zoneType in listOf(Zone.HAND, Zone.GRAVEYARD, Zone.LIBRARY, Zone.EXILE, Zone.SIDEBOARD)) {
                 val zoneKey = ZoneKey(playerId, zoneType)
                 for (entityId in state.getZone(zoneKey)) {
                     val container = state.getEntity(entityId) ?: continue

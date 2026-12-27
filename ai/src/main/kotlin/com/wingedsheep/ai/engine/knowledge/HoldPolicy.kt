@@ -910,6 +910,18 @@ class HoldPolicy(
         }
 
         return when {
+            // A pure player shield (Gilded Light) is spent only on something targeting us.
+            // Creature removal and combat alone give it no work to do.
+            refuseUnspendableGrants && cast != null && IntentTag.PROTECTION in intent.tags &&
+                cardName?.let { intents.definition(it)?.script?.spellEffect }
+                    ?.let(ExpiringGrantWindow::shieldsPlayerThisTurn) == true -> {
+                val targeted = state.stack.any { id ->
+                    state.getEntity(id)?.get<TargetsComponent>()?.targets.orEmpty()
+                        .any { it is ChosenTarget.Player && it.playerId == playerId }
+                }
+                if (targeted) TimingVerdict.Neutral else TimingVerdict.NoWindow
+            }
+
             // A counterspell with nothing to counter is not a play, it is a discard.
             IntentTag.COUNTERSPELL in intent.tags && !stackHasSomething &&
                 !endsAnAttackOnUs(state, playerId, cardName) -> TimingVerdict.NoWindow

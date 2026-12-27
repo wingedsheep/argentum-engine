@@ -66,9 +66,15 @@ sealed interface MayPlayExpiry {
     @Serializable
     data class UntilControllerStep(
         val step: Step,
-        val includeCurrentTurn: Boolean = true
+        val includeCurrentTurn: Boolean = true,
+        /** Withhold permission until the turn in which this window closes. */
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val onlyOnClosingTurn: Boolean = false,
     ) : MayPlayExpiry {
-        override val description: String = if (includeCurrentTurn) {
+        override val description: String = if (onlyOnClosingTurn && !includeCurrentTurn && step == Step.CLEANUP) {
+            "during your next turn"
+        } else if (includeCurrentTurn) {
             "until your next ${step.displayName.lowercase()}"
         } else {
             "until the ${step.displayName.lowercase()} of your next turn"
@@ -141,6 +147,9 @@ sealed interface MayPlayExpiry {
         /** "Until the end of your next turn" — never expires this turn, even on your own turn. */
         val UntilEndOfNextTurn: MayPlayExpiry =
             UntilControllerStep(Step.CLEANUP, includeCurrentTurn = false)
+
+        val DuringYourNextTurn: MayPlayExpiry =
+            UntilControllerStep(Step.CLEANUP, includeCurrentTurn = false, onlyOnClosingTurn = true)
 
         /** "Until your next end step" — this turn's end step counts when on your own turn. */
         val UntilNextEndStep: MayPlayExpiry =

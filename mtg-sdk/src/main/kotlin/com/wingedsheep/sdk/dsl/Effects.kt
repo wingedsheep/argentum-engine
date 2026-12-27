@@ -2650,8 +2650,9 @@ object Effects {
         counterType: CounterType,
         amount: DynamicAmount,
         target: EffectTarget,
-        asCost: Boolean = false
-    ): Effect = AddDynamicCountersEffect(counterType, amount, target, asCost)
+        asCost: Boolean = false,
+        fromKeyword: com.wingedsheep.sdk.core.Keyword? = null
+    ): Effect = AddDynamicCountersEffect(counterType, amount, target, asCost, fromKeyword)
 
     /**
      * Put a player-chosen number (0 up to [max]) of a single kind of counter on a target.
@@ -6473,10 +6474,17 @@ object Effects {
     ): Effect = ChangeTargetEffect(newTargetMustBePlayer, onlyIfCurrentTargetIsController, to, spell, changes, newTargetFilter)
 
     /**
-     * Reselect the target of the triggering spell or ability at random.
+     * If the triggering spell or ability has a single target, reselect it at random (Grip of Chaos).
      */
     fun ReselectTargetRandomly(): Effect =
-        ReselectTargetRandomlyEffect
+        ReselectTargetRandomlyEffect()
+
+    /**
+     * Reselect each target of [spell] at random. The new targets can't be [excluding] or a permanent
+     * that player controls (Chef's Kiss).
+     */
+    fun ReselectTargetsRandomly(spell: EffectTarget, excluding: Player? = null): Effect =
+        ReselectTargetRandomlyEffect(spell, everyTarget = true, excluding = excluding)
 
     /**
      * The player named by [chooser] may change the target or targets of [spell]. The non-random,
@@ -6525,6 +6533,7 @@ object Effects {
      *
      * `mayChooseNewTargets = false` is the bare "copy that spell" with no retarget clause — each
      * copy keeps the original's targets and modes (CR 707.10), no decision (Reflections of Littjara).
+     * Only then can [storeCopiesAs] name the copies for a later step; a pipeline spells it `copySpell(…)`.
      */
     fun CopyTargetSpell(
         target: EffectTarget,
@@ -6536,7 +6545,8 @@ object Effects {
         copies: DynamicAmount = DynamicAmount.Fixed(1),
         exceptions: com.wingedsheep.sdk.scripting.effects.CopyExceptions = com.wingedsheep.sdk.scripting.effects.CopyExceptions.None,
         mayChooseNewTargets: Boolean = true,
-        copier: com.wingedsheep.sdk.scripting.references.Player = com.wingedsheep.sdk.scripting.references.Player.You
+        copier: com.wingedsheep.sdk.scripting.references.Player = com.wingedsheep.sdk.scripting.references.Player.You,
+        storeCopiesAs: String? = null
     ): Effect =
         CopyTargetSpellEffect(
             target,
@@ -6548,7 +6558,8 @@ object Effects {
             copies,
             exceptions,
             mayChooseNewTargets = mayChooseNewTargets,
-            copier = copier
+            copier = copier,
+            storeCopiesAs = storeCopiesAs
         )
 
     /**
@@ -7558,8 +7569,12 @@ object Effects {
      * [DynamicAmount.VariableReference]. The general "flip N coins, count heads" primitive
      * (Ral Zarek, Guest Lecturer's ultimate). Nobody wins or loses these flips (CR 705.2).
      */
-    fun FlipCoins(count: Int, storeHeadsAs: String = "heads"): Effect =
-        com.wingedsheep.sdk.scripting.effects.FlipCoinsEffect(count, storeHeadsAs)
+    fun FlipCoins(count: Int, storeHeadsAs: String = "heads", hasWinner: Boolean = false): Effect =
+        com.wingedsheep.sdk.scripting.effects.FlipCoinsEffect(count, storeHeadsAs, hasWinner)
+
+    /** Count successes in a batch whose size is chosen on resolution. */
+    fun FlipCoins(count: DynamicAmount, storeHeadsAs: String = "heads", hasWinner: Boolean = false): Effect =
+        com.wingedsheep.sdk.scripting.effects.FlipCoinsEffect(0, storeHeadsAs, hasWinner, count)
 
     /**
      * Flip coins one at a time until you lose a flip or choose to stop, storing the number of flips

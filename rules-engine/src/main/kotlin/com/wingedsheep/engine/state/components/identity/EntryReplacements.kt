@@ -1,10 +1,13 @@
 package com.wingedsheep.engine.state.components.identity
 
+import com.wingedsheep.engine.handlers.ConditionEvaluator
+import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.BecomesCopyAsTransforms
 import com.wingedsheep.sdk.scripting.EntersAsCopy
+import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.ReplacementEffect
 import com.wingedsheep.sdk.scripting.effects.CopyExceptions
 import com.wingedsheep.sdk.scripting.text.TextReplacer
@@ -24,6 +27,23 @@ fun CardDefinition?.entryReplacements(state: GameState, entrantId: EntityId?): L
         ?: return printed
     val changed = printed.map { it.ownText(replacer) }
     return if (changed.indices.all { changed[it] === printed[it] }) printed else changed
+}
+
+/**
+ * The "as this enters, choose …" replacements [entrantId] actually makes: every [EntersWithChoice] of
+ * [entryReplacements] whose own `condition` holds for it. Every entry path asks through here, so a
+ * conditional choice (Tizerus Charger's "escapes with your choice of …") can't be offered on a path
+ * that forgot to check.
+ */
+fun CardDefinition?.entryChoices(
+    state: GameState,
+    entrantId: EntityId,
+    controllerId: EntityId,
+    conditions: ConditionEvaluator,
+): List<EntersWithChoice> = entryReplacements(state, entrantId).filterIsInstance<EntersWithChoice>().filter { choice ->
+    choice.condition?.let {
+        conditions.evaluate(state, it, EffectContext(sourceId = entrantId, controllerId = controllerId))
+    } ?: true
 }
 
 /**

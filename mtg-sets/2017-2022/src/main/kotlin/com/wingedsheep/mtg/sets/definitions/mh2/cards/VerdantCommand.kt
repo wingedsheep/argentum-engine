@@ -43,7 +43,8 @@ val VerdantCommand = card("Verdant Command") {
                     creatureTypes = setOf("Squirrel"),
                     count = 2,
                     controller = player,
-                    tapped = true
+                    tapped = true,
+                    imageUri = "https://cards.scryfall.io/normal/front/9/7/977ddd05-1aae-46fc-95ce-866710d1c5c6.jpg?1783926589"
                 )
             }
             mode("Counter target loyalty ability of a planeswalker") {

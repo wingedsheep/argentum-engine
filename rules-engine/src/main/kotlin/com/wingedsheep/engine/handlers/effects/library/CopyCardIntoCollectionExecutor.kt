@@ -1,6 +1,8 @@
 package com.wingedsheep.engine.handlers.effects.library
 
+import com.wingedsheep.engine.core.CardEntityFactory
 import com.wingedsheep.engine.core.EffectResult
+import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
@@ -38,7 +40,7 @@ import kotlin.reflect.KClass
  * No source / source isn't a card / source isn't in a zone → no-op with an empty collection,
  * mirroring the gather/select primitives so the chain degrades gracefully.
  */
-class CopyCardIntoCollectionExecutor : EffectExecutor<CopyCardIntoCollectionEffect> {
+class CopyCardIntoCollectionExecutor(private val cardRegistry: CardRegistry) : EffectExecutor<CopyCardIntoCollectionEffect> {
 
     override val effectType: KClass<CopyCardIntoCollectionEffect> =
         CopyCardIntoCollectionEffect::class
@@ -52,16 +54,28 @@ class CopyCardIntoCollectionExecutor : EffectExecutor<CopyCardIntoCollectionEffe
             updatedCollections = mapOf(effect.storeAs to emptyList())
         )
 
-        val present = context.resolveTarget(effect.source, state)
-        val sourceId = present ?: departedHost(effect.source, state, context) ?: return emptyResult
-        val sourceCard = state.getEntity(sourceId)?.get<CardComponent>() ?: return emptyResult
-        val currentZone = findEntityZone(state, sourceId) ?: return emptyResult
-        // A card the departed Aura enchanted is copied as it last was: in a graveyard, not in the
-        // hand or library it may have reached since (CR 608.2h, 707.12).
         val controllerId = context.controllerId
-        val copyZone = if (present == null && currentZone.zoneType != Zone.BATTLEFIELD) {
-            ZoneKey(controllerId, Zone.GRAVEYARD)
-        } else currentZone.copyZoneFor(controllerId)
+        val sourceCard: CardComponent
+        val copyZone: ZoneKey
+        val choice = effect.namedBy
+        if (choice != null) {
+            // CR 707.13 uses the named Oracle entry, even if neither deck contains that card.
+            val name = context.pipeline.chosenValues[choice] ?: return emptyResult
+            val definition = cardRegistry.getCard(name) ?: return emptyResult
+            sourceCard = CardEntityFactory.create(definition, ownerId = controllerId)
+                .get<CardComponent>() ?: return emptyResult
+            copyZone = ZoneKey(controllerId, Zone.SIDEBOARD)
+        } else {
+            val present = context.resolveTarget(effect.source, state)
+            val sourceId = present ?: departedHost(effect.source, state, context) ?: return emptyResult
+            sourceCard = state.getEntity(sourceId)?.get<CardComponent>() ?: return emptyResult
+            val currentZone = findEntityZone(state, sourceId) ?: return emptyResult
+            // A card the departed Aura enchanted is copied as it last was: in a graveyard, not in the
+            // hand or library it may have reached since (CR 608.2h, 707.12).
+            copyZone = if (present == null && currentZone.zoneType != Zone.BATTLEFIELD) {
+                ZoneKey(controllerId, Zone.GRAVEYARD)
+            } else currentZone.copyZoneFor(controllerId)
+        }
 
         // Clone the copiable characteristics (Rule 707.2). The new copy is owned and controlled
         // by the player casting it, even if created in another player's hand.

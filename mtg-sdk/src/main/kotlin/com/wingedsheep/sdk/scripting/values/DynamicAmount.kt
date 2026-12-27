@@ -2542,14 +2542,15 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     @Serializable
     data class PermanentsEnteredUnderControlThisTurn(
         val player: Player,
-        val filter: GameObjectFilter
+        val filter: GameObjectFilter,
+        val excludeSource: Boolean = false
     ) : DynamicAmount {
         override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
             val new = filter.applyTextReplacement(replacer)
             return if (new === filter) this else copy(filter = new)
         }
         override val description: String =
-            "the number of ${filter.description} permanents that entered the battlefield under " +
+            "the number of ${if (excludeSource) "other " else ""}${filter.description} permanents that entered the battlefield under " +
                 "${player.possessive} control this turn"
     }
 

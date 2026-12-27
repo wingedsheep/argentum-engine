@@ -378,6 +378,9 @@ value class CounterType(val name: String) {
          */
         val DIVINITY = CounterType("DIVINITY")
 
+        /** Marks a permanent for Geyadrone Dihada's protection and control effects. */
+        val CORRUPTION = CounterType("CORRUPTION")
+
         /**
          * Doom counter (ATQ — Armageddon Clock). Passive counter accumulated one-per-upkeep; the card
          * reads the count to scale the damage it deals to each player in the draw step, and a {4}
@@ -1271,6 +1274,7 @@ value class CounterType(val name: String) {
             CELL,
             FETCH,
             DIVINITY,
+            CORRUPTION,
             DOOM,
             DESPAIR,
             POSSESSION,

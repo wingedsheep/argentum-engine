@@ -125,6 +125,21 @@ class SpellCostsTest : RulesTest({
             (land.zone to bear.zone) shouldBe (Zone.HAND to Zone.GRAVEYARD)
             you.canCast(you.holds(spell)) shouldBe false
         }
+        rule("118.9", "a spell with no mana cost can be cast for its own alternative cost, once that is allowed") {
+            val cook = you.holds(creature(3, 3, cost = "") {
+                selfAlternativeCost = SelfAlternativeCost(
+                    ManaCost.parse("{B/R}"),
+                    condition = Conditions.CompareAmounts(DynamicAmounts.cardsDiscardedThisTurn(), ComparisonOperator.GTE, 1)
+                )
+            })
+            you.canCast(cook) shouldBe false
+            you.holds(land())
+            you.does(Effects.Discard(1, EffectTarget.Controller))
+            if (decision != null) choose(you.hand.first { it != cook })
+            illegal { you.casts(cook, paying = "") }
+            you.resolves(cook, paying = "{R}", with = via(AlternativeCostType.SELF_ALTERNATIVE))
+            cook.onBattlefield shouldBe true
+        }
         rule("118.9d", "X is still asked for, and paid, when the mana cost isn't") {
             val free = "without paying its mana cost"
             val ways = listOf(
