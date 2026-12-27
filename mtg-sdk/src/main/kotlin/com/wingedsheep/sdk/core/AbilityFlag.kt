@@ -125,6 +125,9 @@ enum class AbilityFlag(val displayName: String) {
      */
     CANT_BE_ENCHANTED("Can't be enchanted"),
 
+    /** Equipment can't attach or stay attached. This doesn't restrict targeting by equip abilities. */
+    CANT_BE_EQUIPPED("Can't be equipped"),
+
     /** A hand-zone permission to discard the card as a special action, even under activation locks. */
     MAY_DISCARD_SELF("You may discard this card any time you could cast an instant."),
 

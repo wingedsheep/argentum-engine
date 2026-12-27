@@ -77,7 +77,7 @@ class EngineeredExplosivesScenarioTest : FunSpec({
         counters(driver, explosives, CounterType.CHARGE) shouldBe 1
     }
 
-    test("under March of the Machines it enters as a creature, so it gets +1/+1 counters instead") {
+    test("March of the Machines cannot change sunburst charge counters into +1/+1 counters") {
         val driver = createDriver()
         val p = driver.activePlayer!!
         driver.putPermanentOnBattlefield(p, "March of the Machines")
@@ -87,9 +87,7 @@ class EngineeredExplosivesScenarioTest : FunSpec({
         driver.castXSpell(p, explosives, xValue = 1).outcome shouldBe Outcome.Done
         driver.bothPass()
 
-        // A 0/0 artifact creature (mana value 0) that survives as a 1/1 on its +1/+1 counter.
-        driver.state.getBattlefield().contains(explosives) shouldBe true
-        counters(driver, explosives, CounterType.PLUS_ONE_PLUS_ONE) shouldBe 1
-        counters(driver, explosives, CounterType.CHARGE) shouldBe 0
+        // A charge counter cannot save the animated 0/0 artifact.
+        driver.getGraveyard(p).contains(explosives) shouldBe true
     }
 })
