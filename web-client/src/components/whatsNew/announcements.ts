@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-drb',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'DRB',
+    title: 'From the Vault: Dragons is complete',
+    body:
+      'All fifteen cards from this Dragon collection are ready for your decks. Cast a few cheap spells before Dragonstorm to fetch a Dragon for each one, or pump the whole flight with Bladewing the Risen.',
+    tryIf: 'big fliers, firebreathing and Dragon decks',
+  },
+  {
     id: 'set-tle',
     date: '2026-12-27',
     kind: 'set',
