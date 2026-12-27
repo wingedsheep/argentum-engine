@@ -51,7 +51,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = REPO / "ai" / "src" / "main" / "resources" / "draftai"
 
-FIRST_PARTY_RATINGS = {"ATQ", "SCG", "LGN", "POR", "DOM", "MRD", "ONS", "INV", "BIG"}
+FIRST_PARTY_RATINGS = {"ATQ", "SCG", "LGN", "POR", "DOM", "MRD", "ONS", "INV", "BIG", "DIS"}
 FIRST_PARTY_ARCHETYPES = {"FDN"}
 SPLASHABLE_MARKERS = {"yes", "x"}
 
@@ -62,6 +62,10 @@ BARE_TAG = re.compile(r"\[([\w][\w\s-]*?)\]")
 
 def name_key(name: str) -> str:
     """DraftsimData.nameKey: front face, NFD, strip diacritics, '_'->' ', trim, lowercase."""
+    # The Breaking News sheet in OTJ joins these two faces with an underscore.
+    # Normalize before treating underscores as spaces so a refresh preserves the DIS key.
+    if name == "Crime_Punishment":
+        name = "Crime // Punishment"
     front = name.split("//")[0]
     return DIACRITICS.sub("", unicodedata.normalize("NFD", front)).replace("_", " ").strip().lower()
 

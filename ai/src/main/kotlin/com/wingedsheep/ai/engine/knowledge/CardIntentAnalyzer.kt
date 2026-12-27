@@ -2812,12 +2812,17 @@ object CardIntentAnalyzer {
         }
         if (wished.isEmpty()) return emptySet()
         expandDerivedCollections(leaves, wished)
-        val toOurHand = leaves.any { leaf ->
-            val move = leaf as? MoveCollectionEffect ?: return@any false
-            val to = move.destination as? CardDestination.ToZone ?: return@any false
-            move.from in wished && to.zone == Zone.HAND && to.player == Player.You
+        return leaves.mapNotNullTo(mutableSetOf()) { leaf ->
+            val move = leaf as? MoveCollectionEffect ?: return@mapNotNullTo null
+            val to = move.destination as? CardDestination.ToZone ?: return@mapNotNullTo null
+            if (move.from !in wished || to.player != Player.You) return@mapNotNullTo null
+            when (to.zone) {
+                Zone.HAND -> IntentTag.TUTOR
+                // Research replenishes our library without drawing the cards it finds.
+                Zone.LIBRARY -> IntentTag.RECURSION
+                else -> null
+            }
         }
-        return if (toOurHand) setOf(IntentTag.TUTOR) else emptySet()
     }
 
     /**
@@ -5180,7 +5185,8 @@ object CardIntentAnalyzer {
         // chosen target reads; a mark on our own new token (Legion Warboss, encore) is a price. The
         // group form ("creatures your opponents control attack this turn") reads at the ForEach.
         is MarkMustAttackEffect -> when (effect.target) {
-            is EffectTarget.ContextTarget, is EffectTarget.BoundVariable -> setOf(IntentTag.FORCED_ATTACK)
+            EffectTarget.EnchantedCreature, is EffectTarget.ContextTarget, is EffectTarget.BoundVariable ->
+                setOf(IntentTag.FORCED_ATTACK)
             EffectTarget.Self -> setOf(IntentTag.COMBAT_RESTRICTION)
             else -> emptySet()
         }
@@ -5197,9 +5203,12 @@ object CardIntentAnalyzer {
         // control instead" (Gather Specimens): so do their creatures. Only a redirect toward its
         // controller from the opponents' side reads; other granted replacement kinds are still unread.
         is GrantReplacementEffectEffect -> when (val replacement = effect.replacement) {
-            is ReplaceDamageWith -> if ((replacement.appliesTo as? EventPattern.DamageEvent)?.recipient == Recipient.You &&
-                replacement.replacementEffect is RemoveCountersEffect
-            ) setOf(IntentTag.PROTECTION) else emptySet()
+            is ReplaceDamageWith -> when {
+                effect.destroysDamagedHost() -> removalTags(effect.target)
+                (replacement.appliesTo as? EventPattern.DamageEvent)?.recipient == Recipient.You &&
+                    replacement.replacementEffect is RemoveCountersEffect -> setOf(IntentTag.PROTECTION)
+                else -> emptySet()
+            }
             is RedirectEntryController -> when {
                 replacement.wouldBeController != com.wingedsheep.sdk.scripting.references.Player.EachOpponent -> emptySet()
                 replacement.filter == com.wingedsheep.sdk.scripting.GameObjectFilter.Token ->
@@ -8067,4 +8076,12 @@ object CardIntentAnalyzer {
 
     /** The prefix of a scoped protection grant's keyword string — see [keywordTags]. */
     private const val PROTECTION_FROM = "PROTECTION_FROM_"
+}
+
+/** A granted replacement that turns the recipient's next damage into its destruction. */
+internal fun GrantReplacementEffectEffect.destroysDamagedHost(): Boolean {
+    val damage = replacement as? ReplaceDamageWith ?: return false
+    val move = damage.replacementEffect as? MoveToZoneEffect ?: return false
+    return (damage.appliesTo as? EventPattern.DamageEvent)?.recipient == Recipient.Self &&
+        move.target == EffectTarget.Self && move.byDestruction && move.destination == Zone.GRAVEYARD
 }

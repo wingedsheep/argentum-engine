@@ -15,6 +15,8 @@ import com.wingedsheep.sdk.scripting.conditions.AllConditions
 import com.wingedsheep.sdk.scripting.conditions.Exists
 import com.wingedsheep.sdk.scripting.conditions.PlayerIs
 import com.wingedsheep.sdk.scripting.effects.AddManaEffect
+import com.wingedsheep.sdk.scripting.effects.AddOneManaOfEachColorAmongEffect
+import com.wingedsheep.sdk.scripting.effects.ManaColorSource
 import com.wingedsheep.sdk.scripting.effects.CopyForOtherPossibleTargetsEffect
 import com.wingedsheep.sdk.scripting.effects.GrantPlayerProtectionEffect
 import com.wingedsheep.sdk.scripting.effects.StorePlayerEffect
@@ -3371,6 +3373,8 @@ object TargetPolarityAnalyzer {
             // getting an extra turn, so choosing the threat depends on the position.
             leaf.fromPlayer?.let { it to TargetPolarity.FLEXIBLE },
         )
+        if (leaf is GrantReplacementEffectEffect && leaf.destroysDamagedHost())
+            return listOf(leaf.target to TargetPolarity.HARMFUL)
         // A forced attack constrains the attacker and threatens the named defender.
         if (leaf is MarkMustAttackEffect) return listOfNotNull(
             leaf.target to TargetPolarity.HARMFUL,
@@ -4237,6 +4241,12 @@ object TargetPolarityAnalyzer {
         val reading = hostReading(card, definitions)
         if (reading == TargetPolarity.UNKNOWN && card.script.auraTarget != null) {
             linkedAuraPolarity(card)?.let { return it }
+            // The draw-step trade on an opponent-only Aura affects its controller.
+            if (card.script.auraTarget is TargetOpponent) return TargetPolarity.HARMFUL
+            // An Aura that only reads the host's mana cost can use a permanent on either side.
+            if (card.script.triggeredAbilities.any {
+                    (it.effect as? AddOneManaOfEachColorAmongEffect)?.colorSource == ManaColorSource.EnchantedManaCost
+                }) return TargetPolarity.FLEXIBLE
         }
         // "Enchant creature an opponent controls" (Dead Man's Chest):
         // only an opponent's permanent can wear it, so whatever it does pays its controller off

@@ -56,6 +56,16 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Dissension maps the three guilds to their colour pairs" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("DIS"))
+        synergies.setName shouldBe "Dissension"
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Azorius skies" to setOf(Color.WHITE, Color.BLUE),
+            "Rakdos hellbent" to setOf(Color.BLACK, Color.RED),
+            "Simic graft" to setOf(Color.GREEN, Color.BLUE),
+        )
+    }
+
     "Darksteel has ten colour pairs built around artifacts and their answers" {
         val synergies = requireNotNull(SetArchetypes.getForSet("dst"))
         synergies.setName shouldBe "Darksteel"

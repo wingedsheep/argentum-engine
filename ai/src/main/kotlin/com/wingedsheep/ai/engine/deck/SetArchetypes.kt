@@ -1714,6 +1714,18 @@ object SetArchetypes {
                     "Sneak unblockable infect creatures through and pump them with Mutagenic Growth and Triumph of the Hordes. A combo-aggro deck that can win from one connected hit."),
             )
         ),
+        "DIS" to SetSynergies(
+            setCode = "DIS",
+            setName = "Dissension",
+            archetypes = listOf(
+                Archetype("Azorius skies", listOf(Color.WHITE, Color.BLUE),
+                    "Attack with Azorius First-Wing and keep the ground covered. When attacks stall, tap two white or blue creatures in your upkeep to draw a card with Sky Hussar’s forecast ability."),
+                Archetype("Rakdos hellbent", listOf(Color.BLACK, Color.RED),
+                    "Play cheap threats and spend your removal early. Once your hand is empty, send Jagged Poppet past blockers to make your opponent discard."),
+                Archetype("Simic graft", listOf(Color.GREEN, Color.BLUE),
+                    "Move a counter from Plaxcaster Frogling onto a new creature. Keep two mana open so the Frogling can give either creature shroud in response to removal."),
+            )
+        ),
         "MH3" to SetSynergies(
             setCode = "MH3",
             setName = "Modern Horizons 3",
