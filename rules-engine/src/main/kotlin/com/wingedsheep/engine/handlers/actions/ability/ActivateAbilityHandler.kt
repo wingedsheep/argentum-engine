@@ -49,7 +49,6 @@ import com.wingedsheep.engine.state.components.battlefield.BattlefieldEntryTimes
 import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.DoubleFacedComponent
-import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.player.EquipActivationsThisTurnComponent
 import com.wingedsheep.engine.state.components.player.ExhaustAbilitiesActivatedThisTurnComponent
 import com.wingedsheep.engine.state.components.player.LoyaltyAbilitiesActivatedThisTurnComponent
@@ -68,7 +67,6 @@ import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.targets.TargetChooser
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.targets.withCount
-import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlin.reflect.KClass
 
 /**
@@ -198,30 +196,35 @@ class ActivateAbilityHandler(
         selfGrantsAsTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null): ExecutionResult =
         executeActivation(state, action, cost, x, selfGrantsAsTargeted)
 
-    private fun choosePlayerForX(state: GameState, activation: Activation): ExecutionResult {
+    private fun chooseEntityForX(state: GameState, activation: Activation): ExecutionResult? {
         val action = activation.action
-        // Each candidate must be payable at their own price. A duel or a single affordable
-        // option needs no prompt. Re-enter before any payment, locking in the chosen player.
-        val eligible = castPermissionUtils.playersDefiningX(state, activation.ability, action.playerId)
-            .filter { validator.validate(state, action.copy(xPlayerId = it)) == null }
-        if (eligible.isEmpty()) return ExecutionResult.error(state, "No player gives a payable X")
-        if (eligible.size == 1) return executeActivation(state, action.copy(xPlayerId = eligible.single()))
+        val card = activation.ability.xExiledCardChoices != null
+        val candidates = if (card) {
+            // With no exiled card X is zero and the resolving effect has nothing to copy.
+            castPermissionUtils.cardsDefiningX(state, activation.ability, action.playerId).ifEmpty { return null }
+        } else castPermissionUtils.playersDefiningX(state, activation.ability, action.playerId)
+        fun choosing(id: EntityId) = if (card) action.copy(xCardId = id) else action.copy(xPlayerId = id)
+        // Offer only choices payable at their own price, before any cost is paid.
+        val eligible = candidates.filter { validator.validate(state, choosing(it)) == null }
+        if (eligible.isEmpty()) return ExecutionResult.error(state, "No choice gives a payable X")
+        if (eligible.size == 1) return executeActivation(state, choosing(eligible.single()))
         return state.suspendForDecision(
             question = { id ->
                 ChooseOptionDecision(
-                    id, action.playerId, "Choose a player to determine X",
+                    id, action.playerId, if (card) "Choose an exiled card to determine X" else "Choose a player to determine X",
                     DecisionContext(action.sourceId, activation.sourceName, DecisionPhase.CASTING),
-                    options = eligible.map { player ->
-                        val name = state.getEntity(player)?.get<PlayerComponent>()?.name ?: "Player"
+                    options = eligible.map { choice ->
+                        val name = if (card) state.getEntity(choice)?.get<CardComponent>()?.name ?: "Card"
+                            else state.getEntity(choice)?.get<PlayerComponent>()?.name ?: "Player"
                         val x = castPermissionUtils.definedXValue(
-                            state, activation.ability, action.sourceId, action.playerId, player
+                            state, activation.ability, action.sourceId, action.playerId, choice
                         )
                         "$name (X = $x)"
                     },
                     canCancel = true
                 )
             },
-            answer = ActivateAbilityChooseManaXContinuation(action, eligible)
+            answer = ActivateAbilityChooseManaXContinuation(action, eligible, card)
         )
     }
 
@@ -233,8 +236,9 @@ class ActivateAbilityHandler(
             is Announcement.Rejected -> return ExecutionResult.error(state, announced.reason)
         }.let { choicePauses.withForcedSacrifices(state, it) }
 
-        if (activation.ability.xPlayerChoices != null && action.xPlayerId == null) {
-            return choosePlayerForX(state, activation)
+        if (action.xChoiceId == null &&
+            (activation.ability.xPlayerChoices != null || activation.ability.xExiledCardChoices != null)) {
+            chooseEntityForX(state, activation)?.let { return it }
         }
 
         val modal = (activation.ability.effect as? com.wingedsheep.sdk.scripting.effects.ModalEffect)
@@ -268,7 +272,7 @@ class ActivateAbilityHandler(
         val paymentContext =
             buildAbilityPaymentContext(activation.cardComponent, state.projectedState, action.sourceId, activation.ability, action.playerId)
         if (lockedCost == null && action.paymentStrategy is com.wingedsheep.engine.core.PaymentStrategy.AutoPay &&
-            com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow.hasManualOnlyMana(state, action.playerId, cardRegistry)) {
+            com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow.hasManualOnlyMana(state, action.playerId, cardRegistry, manaSolver)) {
             var previewMana = activation.effectiveCost.extractManaCost()
             val alternative = action.alternativePayment
             if (previewMana != null && alternative != null && !alternative.isEmpty) {
@@ -344,12 +348,9 @@ class ActivateAbilityHandler(
         } else recordedActivation to emptyList()
         val payment = if (dilemmaEvents.isEmpty()) rawPayment else rawPayment.copy(events = rawPayment.events + dilemmaEvents)
 
-        // Apply text replacement if the source has a TextReplacementComponent
         val effect = if (modal != null && action.chosenModes?.isEmpty() == true) {
             com.wingedsheep.sdk.scripting.effects.CompositeEffect(emptyList())
-        } else activation.textReplacement
-            ?.let { activation.ability.effect.applyTextReplacement(it) }
-            ?: activation.ability.effect
+        } else activation.ability.effect
 
         // 5. Mana abilities don't use the stack (CR 605.3); everything else goes on it.
         if (activation.ability.isManaAbility) {
@@ -429,9 +430,8 @@ class ActivateAbilityHandler(
 
         // Resolve a *defined* {X} (CR 107.3c) before the reductions, matching validate() and the
         // enumerator so all three paths charge the same number.
-        val textReplacement = TextChanges.of(state, action.sourceId)
-        val definedXValue = castPermissionUtils.definedXValue(state, ability, action.sourceId, action.playerId, action.xPlayerId)
-        val effectiveCost = costTotaller.total(state, action, ability, textReplacement)
+        val definedXValue = castPermissionUtils.definedXValue(state, ability, action.sourceId, action.playerId, action.xChoiceId)
+        val effectiveCost = costTotaller.total(state, action, ability)
             ?: return Announcement.Rejected(ActivationValidator.PAY_ONLY_WITH_MANA_OF_UNPAYABLE)
 
         // Variable-count "exile/sacrifice one or more permanents you control" cost: X is defined by
@@ -462,7 +462,6 @@ class ActivateAbilityHandler(
                 cardComponent = cardComponent,
                 sourceName = sourceName,
                 abilityLookup = abilityLookup,
-                textReplacement = textReplacement,
                 effectiveCost = effectiveCost,
                 effectiveXValue = effectiveXValue,
             )
@@ -666,8 +665,8 @@ class ActivateAbilityHandler(
                 explicitCounts = action.modeTargetGroupCountsOrdered.getOrNull(ordinal))
             requirements.mapIndexed { i, req -> req.withCount(binding.counts[i]) }
         }
-        // Apply text-changing effects to the target requirements for resolution-time re-validation,
-        // each narrowed to the targets the activation bound to it (CR 601.2c via 602.2b).
+        // The target requirements for resolution-time re-validation, each narrowed to the targets the
+        // activation bound to it (CR 601.2c via 602.2b).
         val effectiveTargetReqs = if (modal != null) {
             val outerCount = action.targets.size - action.modeTargetsOrdered.sumOf { it.size }
             val outer = activation.targetRequirements.take(activation.ability.targetRequirements.size)
@@ -681,6 +680,9 @@ class ActivateAbilityHandler(
 
         val abilityOnStack = ActivatedAbilityOnStackComponent(
             lifePaid = payment.lifePaid,
+            revealedHand = if (effectiveCost.extractRevealFromHandCost()?.entireHand == true) {
+                stateBeforeActivation.getHand(action.playerId).mapNotNull(stateBeforeActivation::objectRef)
+            } else emptyList(),
             chosenModes = action.chosenModes.orEmpty(),
             modeTargetsOrdered = action.modeTargetsOrdered,
             modeTargetRequirements = modeRequirements,
@@ -721,6 +723,7 @@ class ActivateAbilityHandler(
             activatedFrom = activationZone(stateBeforeActivation, action.sourceId) ?: Zone.BATTLEFIELD,
             lastKnownSourceAttachments = snapshots.lastKnownSourceAttachments,
             revealedNotedCreatureType = snapshots.revealedNotedCreatureType,
+            xCardId = action.xCardId,
             revealedOpponent = snapshots.revealedOpponent,
             descriptionOverride = ability.descriptionOverride,
             abilityIdentity = activation.abilityLookup.definitionIdentity,

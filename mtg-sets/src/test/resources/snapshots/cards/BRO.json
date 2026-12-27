@@ -1883,7 +1883,8 @@
                         "type": "Divide",
                         "numerator": {
                             "type": "ManaOfColorSpent",
-                            "color": "BLUE"
+                            "color": "BLUE",
+                            "fixedColor": true
                         },
                         "denominator": {
                             "type": "Fixed",
@@ -1929,7 +1930,8 @@
                                                 "type": "Divide",
                                                 "numerator": {
                                                     "type": "ManaOfColorSpent",
-                                                    "color": "BLACK"
+                                                    "color": "BLACK",
+                                                    "fixedColor": true
                                                 },
                                                 "denominator": {
                                                     "type": "Fixed",
@@ -1977,7 +1979,8 @@
                                 "type": "Divide",
                                 "numerator": {
                                     "type": "ManaOfColorSpent",
-                                    "color": "RED"
+                                    "color": "RED",
+                                    "fixedColor": true
                                 },
                                 "denominator": {
                                     "type": "Fixed",
@@ -2001,7 +2004,8 @@
                                     "type": "Divide",
                                     "numerator": {
                                         "type": "ManaOfColorSpent",
-                                        "color": "RED"
+                                        "color": "RED",
+                                        "fixedColor": true
                                     },
                                     "denominator": {
                                         "type": "Fixed",
@@ -2840,7 +2844,8 @@
                             "type": "Divide",
                             "numerator": {
                                 "type": "ManaOfColorSpent",
-                                "color": "WHITE"
+                                "color": "WHITE",
+                                "fixedColor": true
                             },
                             "denominator": {
                                 "type": "Fixed",
@@ -2876,7 +2881,8 @@
                         "type": "Divide",
                         "numerator": {
                             "type": "ManaOfColorSpent",
-                            "color": "GREEN"
+                            "color": "GREEN",
+                            "fixedColor": true
                         },
                         "denominator": {
                             "type": "Fixed",
@@ -12135,27 +12141,19 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "MoveToZone",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            },
-                            "destination": "Battlefield",
-                            "controllerOverride": "Controller",
-                            "fromZone": "Graveyard"
-                        },
-                        {
-                            "type": "AddCreatureType",
-                            "subtype": "Phyrexian",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            }
-                        }
-                    ]
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Battlefield",
+                    "controllerOverride": "Controller",
+                    "fromZone": "Graveyard",
+                    "entersWith": {
+                        "addedSubtypes": [
+                            "Phyrexian"
+                        ]
+                    }
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -15056,7 +15054,15 @@
                     "type": "Gated",
                     "gate": {
                         "type": "Gate.WhenCondition",
-                        "condition": "SacrificedPermanentWasLegendary"
+                        "condition": {
+                            "type": "EntityMatches",
+                            "entity": "SacrificedAsCost",
+                            "filter": {
+                                "cardPredicates": [
+                                    "IsLegendary"
+                                ]
+                            }
+                        }
                     },
                     "then": {
                         "type": "DrawCards",

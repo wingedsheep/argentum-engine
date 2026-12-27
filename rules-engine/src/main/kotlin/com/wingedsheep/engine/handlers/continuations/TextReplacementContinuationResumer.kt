@@ -52,14 +52,15 @@ class TextReplacementContinuationResumer(
             fromWord = fromWord,
             toWord = toWord,
             category = category,
-            duration = continuation.duration
+            duration = continuation.duration,
+            timestamp = state.timestamp,
         )
 
         val existing = state.getEntity(targetId)?.get<TextReplacementComponent>()
         val newComponent = existing?.withReplacement(replacement)
             ?: TextReplacementComponent(replacements = listOf(replacement))
 
-        val newState = state.updateEntity(targetId) { container ->
+        val newState = state.tick().updateEntity(targetId) { container ->
             container.with(newComponent)
         }
 

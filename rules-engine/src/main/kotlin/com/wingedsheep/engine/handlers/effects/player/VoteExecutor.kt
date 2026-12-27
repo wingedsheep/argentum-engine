@@ -6,7 +6,9 @@ import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.VoteEffect
 import kotlin.reflect.KClass
@@ -50,7 +52,12 @@ class VoteExecutor : EffectExecutor<VoteEffect> {
             val seen = mutableMapOf<String, Int>()
             owned.map { name -> if (counts[name] == 1) name else "$name (#${seen.merge(name, 1, Int::plus)})" }
         }
-        val voters = state.turnOrderStartingWith(context.controllerId)
+        val voters = state.turnOrderStartingWith(context.controllerId).flatMap { voter ->
+            val additional = state.controlledBattlefield(voter).count {
+                state.projectedState.hasKeyword(it, AbilityFlag.ADDITIONAL_VOTE)
+            }
+            List(1 + additional) { voter }
+        }
         val first = voters.firstOrNull()
             ?: return EffectResult(state = state, updatedStoredNumbers = effect.voteCounts.mapValues { 0 })
         val continuation = VoteContinuation(
@@ -128,33 +135,53 @@ class VoteExecutor : EffectExecutor<VoteEffect> {
             events: List<GameEvent> = emptyList(),
         ): ExecutionResult = state.suspendForDecision(
             question = { decisionId ->
+                // The chooser can change, but the vote belongs to the original voter (CR 701.38).
+                val voter = continuation.currentPlayerId
+                val chooser = state.grantedStaticAbilities.lastOrNull {
+                    it.entityId in state.activePlayers && (it.ability as? GrantKeyword)?.keyword == AbilityFlag.CONTROL_VOTES.name
+                }?.entityId ?: voter
+                // Illusion of Choice chooses a ballot's outcome, never whether a player uses
+                // Ballot Broker. Ask the voter first, then give the chooser a mandatory ballot.
+                val optional = continuation.optionalVotesRemaining > 0 && !continuation.optionalVoteAccepted
+                if (optional && chooser != voter) return@suspendForDecision YesNoDecision(
+                    id = decisionId,
+                    playerId = voter,
+                    prompt = "Cast an additional vote? Another player chooses how you vote.",
+                    context = DecisionContext(
+                        sourceId = continuation.sourceId,
+                        sourceName = continuation.sourceName,
+                        phase = DecisionPhase.RESOLUTION
+                    )
+                )
+                val voterName = state.getEntity(voter)?.get<com.wingedsheep.engine.state.components.identity.PlayerComponent>()?.name
+                val prefix = if (chooser == voter) "" else "For ${voterName ?: "another player"} — "
                 val zone = visibleZone(state, continuation)
                 if (zone != null) SelectCardsDecision(
                     id = decisionId,
-                    playerId = continuation.currentPlayerId,
-                    prompt = objectVotePrompt(continuation, if (zone == Zone.BATTLEFIELD) "a permanent" else "a card"),
+                    playerId = chooser,
+                    prompt = prefix + objectVotePrompt(continuation, if (zone == Zone.BATTLEFIELD) "a permanent" else "a card"),
                     context = DecisionContext(
                         sourceId = continuation.sourceId,
                         sourceName = continuation.sourceName,
                         phase = DecisionPhase.RESOLUTION
                     ),
                     options = offered(continuation).map { continuation.candidates[it] },
-                    minSelections = if (continuation.optionalVotesRemaining > 0) 0 else 1,
+                    minSelections = if (optional) 0 else 1,
                     maxSelections = 1,
                     useTargetingUI = zone == Zone.BATTLEFIELD,
                     previouslyChosenPermanents = if (continuation.secret || zone != Zone.BATTLEFIELD) emptyList()
                         else continuation.ballots.map { continuation.candidates[continuation.choices.indexOf(it.choice)] }.distinct(),
                 ) else ChooseOptionDecision(
                     id = decisionId,
-                    playerId = continuation.currentPlayerId,
-                    prompt = votePrompt(continuation),
+                    playerId = chooser,
+                    prompt = prefix + votePrompt(continuation),
                     context = DecisionContext(
                         sourceId = continuation.sourceId,
                         sourceName = continuation.sourceName,
                         phase = DecisionPhase.RESOLUTION
                     ),
                     options = optionsFor(continuation).map { choice -> choice.replaceFirstChar { it.uppercase() } } +
-                        if (continuation.optionalVotesRemaining > 0) listOf("Pass additional vote") else emptyList(),
+                        if (optional) listOf("Pass additional vote") else emptyList(),
                     optionCardIds = optionCards(state, continuation),
                 )
             },
@@ -164,7 +191,7 @@ class VoteExecutor : EffectExecutor<VoteEffect> {
 
         private fun objectVotePrompt(continuation: VoteContinuation, what: String): String {
             val ask = when {
-                continuation.optionalVotesRemaining > 0 -> "You may vote for $what again"
+                continuation.optionalVotesRemaining > 0 && !continuation.optionalVoteAccepted -> "You may vote for $what again"
                 continuation.secret -> "Vote secretly for $what"
                 else -> "Vote for $what"
             }

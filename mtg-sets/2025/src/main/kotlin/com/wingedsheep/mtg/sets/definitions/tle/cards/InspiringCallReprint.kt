@@ -13,7 +13,7 @@ val InspiringCallReprint = Printing(
     collectorNumber = "168",
     scryfallId = "2555ec7b-5cc2-4ffd-9344-6368019feff9",
     artist = "Alexander Forssberg",
-    imageUri = "https://cards.scryfall.io/normal/front/2/5/2555ec7b-5cc2-4ffd-9344-6368019feff9.jpg?1783904804",
+    imageUri = "https://cards.scryfall.io/normal/front/2/5/2555ec7b-5cc2-4ffd-9344-6368019feff9.jpg",
     releaseDate = "2025-11-21",
     rarity = Rarity.UNCOMMON,
 )

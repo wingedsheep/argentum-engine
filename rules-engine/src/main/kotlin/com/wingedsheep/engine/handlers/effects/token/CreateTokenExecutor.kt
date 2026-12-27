@@ -17,7 +17,6 @@ import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComp
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent
 import com.wingedsheep.engine.state.components.battlefield.ChoiceValue
-import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Keyword
@@ -423,7 +422,7 @@ class CreateTokenExecutor(
                 else com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
                     .defenderForEnteringAttacker(context, newState, tokenControllerId)
             if (defenderId != null) {
-                components.add(AttackingComponent(defenderId, defendingPlayerId = com.wingedsheep.engine.mechanics.combat.CombatDefenders.defendingPlayerOf(newState, defenderId)))
+                components.add(com.wingedsheep.engine.mechanics.combat.CombatDefenders.attackAt(newState, defenderId))
             }
             var container = ComponentContainer.of(*components.toTypedArray())
             // "with toxic 1" — the token's printed numeric keywords ride the same components a

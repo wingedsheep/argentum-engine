@@ -41,8 +41,8 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 /**
- * Named MTG keyword-mechanic recipes (Blight, Bloodthirst, Bolster, Empower Jace, Explore, Forage, Gift, Incubate,
- * Learn, Recruit, Ripple, Tempting offer).
+ * Named MTG keyword-mechanic recipes (Blight, Bloodthirst, Bolster, Demonstrate, Empower Jace, Explore, Forage, Gift,
+ * Incubate, Learn, Recruit, Ripple, Tempting offer).
  *
  * Reached through the [Patterns] index — `Patterns.Mechanic.blight(...)`. Each composes existing
  * atomic effects into the printed keyword behaviour; they live here (rather than a zone-based
@@ -98,6 +98,27 @@ object MechanicPatterns {
                 "the bottom of your library.",
         )
     }
+
+    /**
+     * Demonstrate (CR 702.144a) — what the "when you cast this spell" trigger does: "you may copy it and
+     * you may choose new targets for the copy. If you copy the spell, choose an opponent. That player
+     * copies the spell and may choose new targets for that copy." The opponent's copy is made last, so
+     * it resolves first.
+     *
+     * Cards wire it with the `demonstrate()` builder; the engine runs it for demonstrate granted by
+     * [com.wingedsheep.sdk.scripting.GrantKeywordToOwnSpells].
+     */
+    fun demonstrate(): Effect = Effects.May(
+        namedPattern("Copy this spell. Choose an opponent to also copy it.") {
+            run(Effects.CopyTargetSpell(EffectTarget.TriggeringEntity))
+            val opponent = selectTarget(
+                Targets.Opponent, nonTargeting = true, name = "demonstrate_opponent",
+                prompt = "Choose an opponent to copy this spell.",
+            )
+            run(Effects.ForEachPlayer(opponent.asPlayers, Effects.CopyTargetSpell(EffectTarget.TriggeringEntity)))
+        },
+        descriptionOverride = "You may copy this spell. If you do, choose an opponent to also copy it.",
+    )
 
     private fun PipelineBuilder.choosePermanent(
         from: CollectionSlot,
@@ -550,7 +571,7 @@ object MechanicPatterns {
         prefix = "recruit",
         prompt = "Recruit — choose a card to discard",
         payoff = CreateTokenEffect(
-            templateSource = TokenTemplateSource.KEYWORD,
+            templateSource = TokenTemplateSource.NOT_PRINTED,
             count = DynamicAmount.Fixed(1),
             power = 1,
             toughness = 1,

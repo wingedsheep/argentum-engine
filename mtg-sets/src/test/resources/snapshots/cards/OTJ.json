@@ -1897,24 +1897,29 @@
                                     "type": "Any",
                                     "conditions": [
                                         {
-                                            "type": "SacrificedPermanentHadSubtype",
-                                            "subtype": "Assassin"
+                                            "type": "EntityMatches",
+                                            "entity": "SacrificedAsCost",
+                                            "filter": "Assassin"
                                         },
                                         {
-                                            "type": "SacrificedPermanentHadSubtype",
-                                            "subtype": "Mercenary"
+                                            "type": "EntityMatches",
+                                            "entity": "SacrificedAsCost",
+                                            "filter": "Mercenary"
                                         },
                                         {
-                                            "type": "SacrificedPermanentHadSubtype",
-                                            "subtype": "Pirate"
+                                            "type": "EntityMatches",
+                                            "entity": "SacrificedAsCost",
+                                            "filter": "Pirate"
                                         },
                                         {
-                                            "type": "SacrificedPermanentHadSubtype",
-                                            "subtype": "Rogue"
+                                            "type": "EntityMatches",
+                                            "entity": "SacrificedAsCost",
+                                            "filter": "Rogue"
                                         },
                                         {
-                                            "type": "SacrificedPermanentHadSubtype",
-                                            "subtype": "Warlock"
+                                            "type": "EntityMatches",
+                                            "entity": "SacrificedAsCost",
+                                            "filter": "Warlock"
                                         }
                                     ]
                                 }

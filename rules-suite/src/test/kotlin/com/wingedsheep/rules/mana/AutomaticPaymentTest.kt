@@ -106,6 +106,62 @@ class AutomaticPaymentTest : RulesTest({
         }
     }
 
+    section("Life for mana, as often as you like") {
+        /** "Pay 3 life: Add {R}", with no {T}. */
+        fun ogre(text: ActivatedAbilityBuilder.() -> Unit = {}) = creature(2, 3) {
+            activatedAbility { cost = Costs.PayLife(3); manaAbility = true; effect = Effects.AddMana(Color.RED); text() }
+        }
+        fun Game.offers(cost: String) = you.canCast(you.holds(gaining(cost)))
+        rule("605.3a", "a source with no {T} is asked for, and used by the player, while a spell is paid for") {
+            have("R")
+            val ogre = you.controls(ogre())
+            val spell = you.holds(gaining("{R}{R}{R}"))
+            you.canCast(spell) shouldBe true
+            you.casts(spell, paying = "", with = auto)
+            pending<SelectManaSourcesDecision>().autoPayable shouldBe false
+            you.activates(ogre)
+            you.activates(ogre)
+            pay()
+            resolve()
+            you.life shouldBe 20 - 6 + 1
+            ogre.isTapped shouldBe false
+        }
+        fact("counts while it is tapped, as often as life allows") {
+            you.controls(ogre(), tapped = true)
+            you.life = 10
+            offers("{R}{R}{R}") shouldBe true
+            offers("{R}{R}{R}{R}") shouldBe false
+            offers("{W}") shouldBe false
+        }
+        fact("shares the life with a second one and with a land that hurts") {
+            repeat(2) { you.controls(ogre()) }
+            you.life = 3
+            offers("{R}") shouldBe true
+            offers("{R}{R}") shouldBe false
+            have("P")
+            offers("{R}{R}") shouldBe false
+            you.life = 4
+            offers("{R}{R}") shouldBe true
+        }
+        fact("counts once where it works once each turn") {
+            you.controls(ogre { restrictions = listOf(ActivationRestriction.OncePerTurn) })
+            offers("{R}") shouldBe true
+            offers("{R}{R}") shouldBe false
+        }
+        fact("is left alone while lands are enough") {
+            have("RR")
+            you.controls(ogre())
+            you.resolves(gaining("{R}{R}"), paying = "", with = auto)
+            you.life shouldBe 21
+        }
+        fact("reaches the largest X") {
+            you.controls(ogre())
+            you.life = 10
+            val spell = you.holds(spell(gainLife(), "{X}{R}"))
+            driver.legalActions(you.id).single { (it.action as? CastSpell)?.cardId == spell.id }.maxAffordableX shouldBe 2
+        }
+    }
+
     section("Mana for some things only") {
         pays("a creature spell's own mana", "{R}{R}", "OR", card = ::bear)
         cannotPay("mana for creatures", "{R}{R}", "OR")

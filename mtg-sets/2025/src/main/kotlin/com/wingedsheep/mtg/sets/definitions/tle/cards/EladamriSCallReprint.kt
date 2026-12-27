@@ -13,7 +13,7 @@ val EladamriSCallReprint = Printing(
     collectorNumber = "48",
     scryfallId = "278605d1-7e33-4949-9688-7a89571ce562",
     artist = "Viacom",
-    imageUri = "https://cards.scryfall.io/normal/front/2/7/278605d1-7e33-4949-9688-7a89571ce562.jpg?1783904846",
+    imageUri = "https://cards.scryfall.io/normal/front/2/7/278605d1-7e33-4949-9688-7a89571ce562.jpg",
     releaseDate = "2025-11-21",
     rarity = Rarity.MYTHIC,
 )

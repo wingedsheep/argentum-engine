@@ -21,52 +21,51 @@ object LifeGainReplacements {
      * [com.wingedsheep.sdk.scripting.ModifyLifeGain]s don't commute, so the affected player
      * chooses their order (CR 616.1).
      */
-    fun applies(state: GameState, playerId: EntityId, amount: Int, predicates: PredicateEvaluator): Boolean =
-        replacesWithEffect(state, playerId, amount, predicates) ||
-            LifeGainModifiers.orderMatters(LifeGainModifiers.gather(state, playerId, amount, predicates))
+    fun applies(state: GameState, playerId: EntityId, amount: Int, causeControllerId: EntityId?, predicates: PredicateEvaluator): Boolean =
+        replacesWithEffect(state, playerId, amount, causeControllerId, predicates) ||
+            LifeGainModifiers.orderMatters(LifeGainModifiers.gather(state, playerId, amount, causeControllerId, predicates))
 
     /** Whether a [ReplaceLifeGainWith] applies to this gain. */
-    fun replacesWithEffect(state: GameState, playerId: EntityId, amount: Int, predicates: PredicateEvaluator): Boolean {
+    private fun replacesWithEffect(state: GameState, playerId: EntityId, amount: Int, causeControllerId: EntityId?, predicates: PredicateEvaluator): Boolean {
         if (amount <= 0) return false
         return ActiveReplacements.all(state).any { active ->
-            val printed = active.effect as? ReplaceLifeGainWith ?: return@any false
-            val text = if (active.granted) null else
-                com.wingedsheep.engine.state.components.identity.TextChanges.of(state, active.sourceId)
-            val replacement = if (text == null) printed else printed.applyTextReplacement(text) as ReplaceLifeGainWith
+            val replacement = active.effect as? ReplaceLifeGainWith ?: return@any false
             if (!active.granted && (state.projectedState.hasLostAllAbilities(active.sourceId) || state.projectedState.isFaceDown(active.sourceId))) return@any false
             val context = EffectContext(sourceId = active.sourceId, controllerId = active.controllerId,
                 triggeringPlayerId = playerId)
-            PendingGameEvent.LifeGainPending(playerId, amount).matches(replacement.appliesTo,
+            PendingGameEvent.LifeGainPending(playerId, amount, causeControllerId).matches(replacement.appliesTo,
                 active.controllerId, state, context) &&
                 replacement.restrictions.all { predicates.conditions.evaluate(state, it, context) }
         }
     }
 
-    fun queue(state: GameState, playerId: EntityId, amount: Int): GameState =
+    /** Put the gain off until effects can run, keeping what caused it ([PendingReplacementRider.causedByRules]). */
+    fun queue(state: GameState, playerId: EntityId, amount: Int, causeControllerId: EntityId?): GameState =
         state.copy(pendingReplacementRiders = state.pendingReplacementRiders + PendingReplacementRider(
             effect = Effects.GainLife(amount, EffectTarget.SpecificEntity(playerId)),
-            hostId = playerId, controllerId = playerId, subjectId = playerId,
+            hostId = playerId, controllerId = causeControllerId ?: playerId, subjectId = playerId,
+            causedByRules = causeControllerId == null,
             replacementChain = state.activeReplacementChain))
 
     fun resolve(state: GameState, playerId: EntityId, amount: Int, context: EffectContext,
         processor: ReplacementEffectProcessor,
         execute: (GameState, Effect, EffectContext) -> EffectResult): EffectResult {
-        if (amount <= 0 || DamageUtils.isLifeGainPrevented(state, playerId)) return EffectResult.success(state)
+        if (amount <= 0 || DamageUtils.isLifeGainPrevented(state, playerId, prohibitionsOnly = true)) return EffectResult.success(state)
         val previous = state.activeReplacementChain
         val boundary = RestoreReplacementChainContinuation(previous)
         val prepared = state.pushContinuation(boundary)
-        val processed = processor.process(prepared, PendingGameEvent.LifeGainPending(playerId, amount), context)
+        val processed = processor.process(prepared, PendingGameEvent.LifeGainPending(playerId, amount, context.causeControllerId), context)
         val result = when (processed) {
             is ProcessorResult.Paused -> return EffectResult.propagatePause(processed.state, processed.events)
             ProcessorResult.Pass -> {
-                val (gained, event) = DamageUtils.gainLifePrimitive(prepared, playerId, amount)
+                val (gained, event) = DamageUtils.gainLifePrimitive(prepared, playerId, amount, context.causeControllerId)
                 EffectResult.success(gained, listOfNotNull(event))
             }
             is ProcessorResult.Resolved -> when (val outcome = processed.outcome) {
                 ReplacementOutcome.Consumed -> EffectResult.success(processed.state)
                 is ReplacementOutcome.Modified -> {
                     val gain = outcome.modifiedEvent as PendingGameEvent.LifeGainPending
-                    val (gained, event) = DamageUtils.gainLifePrimitive(processed.state, playerId, gain.amount)
+                    val (gained, event) = DamageUtils.gainLifePrimitive(processed.state, playerId, gain.amount, gain.causeControllerId)
                     EffectResult.success(gained, listOfNotNull(event))
                 }
                 is ReplacementOutcome.Replaced -> execute(processed.state, outcome.newEffect,

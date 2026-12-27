@@ -31,6 +31,12 @@ class ThreatenFollowUpReadingAiTest : ScenarioTestBase() {
         )
 
     init {
+        test("a choice to take a creature before granting haste still aims at the opponent") {
+            val trigger = cardRegistry.requireCard("Bringer of the Red Dawn").script.triggeredAbilities.single()
+            TargetPolarityAnalyzer.forRequirements(trigger.effect, listOfNotNull(trigger.targetRequirement)) shouldBe
+                listOf(TargetPolarity.HARMFUL)
+        }
+
         test("a theft's untap, haste and pump on the stolen creature read as part of the theft") {
             for (card in listOf("Goatnap", "Threaten", "Act of Treason", "Traitorous Blood", "Mark of Mutiny")) {
                 val script = cardRegistry.requireCard(card).script

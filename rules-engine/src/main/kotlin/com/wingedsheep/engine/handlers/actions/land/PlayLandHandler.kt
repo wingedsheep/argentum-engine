@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.handlers.actions.land
 
+import com.wingedsheep.engine.state.components.identity.entryChoices
+import com.wingedsheep.engine.state.components.identity.entryReplacements
 import com.wingedsheep.engine.mechanics.GraveyardPlay
 import com.wingedsheep.engine.core.LandEntryPaymentContinuation
 import com.wingedsheep.engine.handlers.effects.EntryPayment
@@ -129,10 +131,10 @@ class PlayLandHandler(
         // above deliberately ignores filtered locks, so the named card is asked about here — the
         // mirror of PlayLandEnumerator's per-candidate check.
         if (LandDropUtils.playerCantPlayLands(
-                state, action.playerId, cardRegistry, conditionEvaluator, landCardId = action.cardId
+                state, action.playerId, cardRegistry, conditionEvaluator, action.cardId, action.asBackFace
             )
         ) {
-            return "You can't play ${cardComponent.name}"
+            return "You can't play ${playedFace?.name ?: cardComponent.name}"
         }
 
         // Check card is in hand, on top of library with PlayFromTopOfLibrary, in exile with MayPlayPermission,
@@ -383,7 +385,7 @@ class PlayLandHandler(
         // zone. Replay only the play, not its legality checks (sacrificing may remove a grant).
         var destination = entryRedirect.destinationZone
         if (destination == Zone.BATTLEFIELD && paid != true) {
-            val clause = EntryPayment.clauseOf(cardRegistry.getCard(printedCardComponent.cardDefinitionId))
+            val clause = EntryPayment.clauseOf(cardRegistry.getCard(printedCardComponent.cardDefinitionId), state, action.cardId)
             if (clause != null && !EntryCharacteristics.wouldLoseAllAbilities(
                     state, action.cardId, entryControllerId, cardRegistry, predicateEvaluator
                 )
@@ -583,7 +585,7 @@ class PlayLandHandler(
         // via continuations.
         if (ownEntryDef != null) {
             val onEnter = com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
-                .onEnterRunEffectFor(ownEntryDef)
+                .onEnterRunEffectFor(ownEntryDef, newState, action.cardId)
             if (onEnter != null) {
                 // Use up the land drop and emit the entry event before running the
                 // effect — by this point the land is fully on the battlefield and
@@ -642,7 +644,7 @@ class PlayLandHandler(
         // fires the entry's ETB triggers. Only engaged when a candidate exists — otherwise the land
         // just enters as its printed self via the normal finish below.
         if (ownEntryDef != null) {
-            val entersAsCopy = ownEntryDef.script.replacementEffects
+            val entersAsCopy = ownEntryDef.entryReplacements(newState, action.cardId)
                 .filterIsInstance<EntersAsCopy>()
                 .firstOrNull { it.copyOf == null }
             if (entersAsCopy != null &&
@@ -683,7 +685,7 @@ class PlayLandHandler(
         // normal untapped finish, so a shock land's "pay life or enter tapped" prompt is elided
         // (paying is moot when the land enters untapped regardless).
         if (ownEntryDef != null && !landEntersUntapped) {
-            val entersTapped = ownEntryDef.script.replacementEffects.filterIsInstance<EntersTapped>().firstOrNull()
+            val entersTapped = ownEntryDef.entryReplacements(newState, action.cardId).filterIsInstance<EntersTapped>().firstOrNull()
             if (entersTapped != null) {
                 // Permission already forced tapped — skip the shock-land "pay life" prompt
                 // and any conditional script logic; the land is already on the battlefield tapped.
@@ -773,7 +775,7 @@ class PlayLandHandler(
         // Process first choice in priority order: COLOR → CREATURE_TYPE
         // Continuations handle chaining to subsequent choices.
         if (cardDef != null) {
-            val printedChoices = ownEntryDef?.script?.replacementEffects.orEmpty().filterIsInstance<EntersWithChoice>()
+            val printedChoices = ownEntryDef.entryChoices(newState, action.cardId, entryControllerId, conditionEvaluator)
             // Granted Riot (a land that is a Spider with riot granted — vanishingly rare, but wired
             // for consistency with the token/spell entry seams; one choice per grant, CR 702.136b).
             val grantedRiotCount = com.wingedsheep.engine.mechanics.RiotSynthesis
@@ -1067,7 +1069,7 @@ class PlayLandHandler(
             .landGranterFor(state, action.playerId, action.cardId, legality)
         if (linkedGranter != null) {
             result = com.wingedsheep.engine.handlers.effects.linkedexile.LinkedExilePlayUtils.afterPlay(
-                result, linkedGranter.sourceId, action.playerId, linkedGranter.ability
+                result, linkedGranter.sourceId, action.playerId, linkedGranter.ability, action.cardId
             )
         }
         if (linkedGranter?.ability?.oncePerTurn == true) {

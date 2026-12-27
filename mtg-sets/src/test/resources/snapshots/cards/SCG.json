@@ -1227,7 +1227,7 @@
     "name": "Chartooth Cougar",
     "manaCost": "{5}{R}",
     "typeLine": "Creature — Cat Beast",
-    "oracleText": "{R}: Chartooth Cougar gets +1/+0 until end of turn.\nMountaincycling {2}",
+    "oracleText": "{R}: This creature gets +1/+0 until end of turn.\nMountaincycling {2} ({2}, Discard this card: Search your library for a Mountain card, reveal it, put it into your hand, then shuffle.)",
     "creatureStats": {
         "power": 4,
         "toughness": 4
@@ -3159,7 +3159,7 @@
     "name": "Elvish Aberration",
     "manaCost": "{5}{G}",
     "typeLine": "Creature — Elf Mutant",
-    "oracleText": "{T}: Add {G}{G}{G}.\nForestcycling {2}",
+    "oracleText": "{T}: Add {G}{G}{G}.\nForestcycling {2} ({2}, Discard this card: Search your library for a Forest card, reveal it, put it into your hand, then shuffle.)",
     "creatureStats": {
         "power": 4,
         "toughness": 5
@@ -3200,7 +3200,7 @@
     "metadata": {
         "collectorNumber": "118",
         "rarity": "UNCOMMON",
-        "artist": "Anthony S. Waters",
+        "artist": "Matt Cavotta",
         "flavorText": "\"It once tended the forest. Now it feeds on it.\"\n—Wirewood tracker",
         "imageUri": "https://cards.scryfall.io/normal/front/1/3/137d326f-83e1-449a-b934-71c7986c64e7.jpg?1562525888"
     },
@@ -3754,7 +3754,7 @@
     "name": "Forgotten Ancient",
     "manaCost": "{3}{G}",
     "typeLine": "Creature — Elemental",
-    "oracleText": "Whenever a player casts a spell, you may put a +1/+1 counter on Forgotten Ancient.\nAt the beginning of your upkeep, you may move any number of +1/+1 counters from Forgotten Ancient onto other creatures.",
+    "oracleText": "Whenever a player casts a spell, you may put a +1/+1 counter on this creature.\nAt the beginning of your upkeep, you may move any number of +1/+1 counters from this creature onto other creatures.",
     "creatureStats": {
         "power": 0,
         "toughness": 3
@@ -5235,7 +5235,7 @@
     "name": "Noble Templar",
     "manaCost": "{5}{W}",
     "typeLine": "Creature — Human Cleric Soldier",
-    "oracleText": "Vigilance\nPlainscycling {2}",
+    "oracleText": "Vigilance\nPlainscycling {2} ({2}, Discard this card: Search your library for a Plains card, reveal it, put it into your hand, then shuffle.)",
     "creatureStats": {
         "power": 3,
         "toughness": 6
@@ -5260,7 +5260,7 @@
     ],
     "metadata": {
         "collectorNumber": "19",
-        "artist": "Arnie Swekel",
+        "artist": "Alex Horley-Orlandelli",
         "flavorText": "His faith in Ixidor's dream inspired others to follow him into the unknown.",
         "imageUri": "https://cards.scryfall.io/normal/front/6/a/6a9ede92-e64f-44a5-afb6-c7495077fb0b.jpg?1562530174"
     },
@@ -6317,8 +6317,8 @@
 {
     "name": "Shoreline Ranger",
     "manaCost": "{5}{U}",
-    "typeLine": "Creature — Bird Soldier",
-    "oracleText": "Flying\nIslandcycling {2}",
+    "typeLine": "Creature — Bird Soldier Ranger",
+    "oracleText": "Flying\nIslandcycling {2} ({2}, Discard this card: Search your library for an Island card, reveal it, put it into your hand, then shuffle.)",
     "creatureStats": {
         "power": 3,
         "toughness": 4
@@ -6343,7 +6343,7 @@
     ],
     "metadata": {
         "collectorNumber": "51",
-        "artist": "Glen Angus",
+        "artist": "Michael Sutfin",
         "flavorText": "It waits for the weather to change before changing its tactics.",
         "imageUri": "https://cards.scryfall.io/normal/front/e/e/eed813c4-fff0-43f1-bc62-cbc3a126d600.jpg?1562536698"
     },
@@ -6908,7 +6908,7 @@
     "name": "Sulfuric Vortex",
     "manaCost": "{1}{R}{R}",
     "typeLine": "Enchantment",
-    "oracleText": "At the beginning of each player's upkeep, Sulfuric Vortex deals 2 damage to that player.\nIf a player would gain life, that player gains no life instead.",
+    "oracleText": "At the beginning of each player's upkeep, this enchantment deals 2 damage to that player.\nIf a player would gain life, that player gains no life instead.",
     "script": {
         "triggeredAbilities": [
             {
@@ -7398,7 +7398,7 @@
     "name": "Twisted Abomination",
     "manaCost": "{5}{B}",
     "typeLine": "Creature — Zombie Mutant",
-    "oracleText": "{B}: Regenerate Twisted Abomination.\nSwampcycling {2}",
+    "oracleText": "{B}: Regenerate this creature. (The next time this creature would be destroyed this turn, instead tap it, remove it from combat, and heal all damage on it.)\nSwampcycling {2} ({2}, Discard this card: Search your library for a Swamp card, reveal it, put it into your hand, then shuffle.)",
     "creatureStats": {
         "power": 5,
         "toughness": 3

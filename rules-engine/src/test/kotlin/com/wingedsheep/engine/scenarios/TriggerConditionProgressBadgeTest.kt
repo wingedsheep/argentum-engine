@@ -2,6 +2,9 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.state.components.battlefield.SolvedComponent
+import com.wingedsheep.engine.state.components.identity.TextReplacement
+import com.wingedsheep.engine.state.components.identity.TextReplacementCategory
+import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.engine.view.ClientCardEffect
@@ -9,6 +12,7 @@ import com.wingedsheep.engine.view.ClientStateTransformer
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Conditions
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.Triggers
@@ -19,6 +23,7 @@ import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.ModifyStats
+import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import io.kotest.core.spec.style.FunSpec
@@ -100,10 +105,22 @@ class TriggerConditionProgressBadgeTest : FunSpec({
         spell { effect = Effects.DrawCards(1) }
     }
 
+    /** "At the beginning of your upkeep, if your devotion to red is six or more, draw a card." */
+    val devotionEnchantment = card("Test Devotion Watcher") {
+        manaCost = "{W}{W}"
+        typeLine = "Enchantment"
+        oracleText = "At the beginning of your upkeep, if your devotion to red is six or more, draw a card."
+        triggeredAbility {
+            trigger = Triggers.you.beginningOf(Step.UPKEEP)
+            interveningIf = Conditions.CompareAmounts(DynamicAmounts.devotionTo(Color.RED), ComparisonOperator.GTE, 6)
+            effect = Effects.DrawCards(1)
+        }
+    }
+
     fun newDriver(): GameTestDriver {
         val driver = GameTestDriver()
         driver.registerCards(TestCards.all)
-        listOf(countCase, castCase, attackCase, emptyBoardCase, twoClauseEnchantment, cantrip)
+        listOf(countCase, castCase, attackCase, emptyBoardCase, twoClauseEnchantment, devotionEnchantment, cantrip)
             .forEach { driver.registerCard(it) }
         driver.initMirrorMatch(Deck.of("Forest" to 40), skipMulligans = true, startingPlayer = 0)
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
@@ -202,6 +219,16 @@ class TriggerConditionProgressBadgeTest : FunSpec({
         driver.moveToGraveyard(creature)
         driver.progressBadges(case).map { it.name } shouldBe listOf("0/0")
         driver.progressBadges(case).single().icon shouldBe "condition-met"
+    }
+
+    test("a color word that was changed counts as it reads now") {
+        val driver = newDriver()
+        val watcher = driver.putPermanentOnBattlefield(driver.player1, "Test Devotion Watcher")
+        driver.progressBadges(watcher).map { it.name } shouldBe listOf("0/6")
+
+        val toWhite = TextReplacement("Red", "White", TextReplacementCategory.COLOR_WORD)
+        driver.replaceState(driver.state.updateEntity(watcher) { it.with(TextReplacementComponent(listOf(toWhite))) })
+        driver.progressBadges(watcher).map { it.name } shouldBe listOf("2/6")
     }
 
     test("two countable clauses badge separately, under distinct ids the client can key on") {

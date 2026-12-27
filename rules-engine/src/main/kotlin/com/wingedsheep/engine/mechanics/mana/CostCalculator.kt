@@ -1,4 +1,7 @@
 package com.wingedsheep.engine.mechanics.mana
+import com.wingedsheep.engine.state.components.identity.TextChanges
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
+import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.mechanics.forEachStackStatic
@@ -46,6 +49,8 @@ import com.wingedsheep.sdk.scripting.CostGating
 import com.wingedsheep.sdk.scripting.CostModification
 import com.wingedsheep.sdk.scripting.CostReductionSource
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.sdk.scripting.GrantAlternativeCastingCost
 import com.wingedsheep.sdk.scripting.MayCastWithoutPayingManaCost
 import com.wingedsheep.sdk.scripting.KeywordAbility
@@ -218,7 +223,7 @@ class CostCalculator(
         val coloredIncreaseSymbols = mutableListOf<ManaSymbol>()
 
         // Self-reductions read from the spell card's own static abilities.
-        for (ability in cardDef.script.staticAbilities) {
+        for (ability in castStatics(state, cardDef)) {
             if (ability !is ModifySpellCost) continue
             if (ability.optionalLifePayment != null) continue
             if (ability.target != SpellCostTarget.SelfCast) continue
@@ -557,6 +562,13 @@ class CostCalculator(
                         results += entityId to ability
                     }
                 }
+            }
+        }
+        // Planes and ongoing schemes have statics but never appear in a player's battlefield.
+        for (source in state.faceUpVariants) {
+            if (source !in holders) continue
+            for (ability in state.functioningPrintedStatics(source, cardRegistry)) {
+                if (ability is ModifySpellCost) results += source to ability
             }
         }
         // Granted ones (a GrantStaticAbility — Jubilant Skybonder's flyers) exist only in
@@ -1039,7 +1051,7 @@ class CostCalculator(
      * Locket of Yesterdays. CR 201.2a: one name in common is enough, so a split card in the
      * graveyard (both names, CR 709.4a) counts toward either half; [spellCard] carries only the cast
      * face's name. A face-down spell is nameless (CR 708.2a) and never reaches here —
-     * [calculateFaceDownCost] applies only face-down modifiers — and a null or blank [spellCard]
+     * [calculateFaceDownCost] prices no particular card — and a null or blank [spellCard]
      * reduces by 0. Graveyard cards have no projection, so the printed name is authoritative.
      */
     private fun countGraveyardCardsSharingName(
@@ -1390,6 +1402,14 @@ class CostCalculator(
             targetDiscounts(state, cardDef, casterId, modifiers).isNotEmpty()
     }
 
+    /**
+     * The spell's own static abilities, as they read while it is cast. It is a spell by the time its
+     * cost is determined (CR 601.2a, 601.2f), so a change to every spell's text reaches it. A card
+     * not yet cast has no text change of its own.
+     */
+    private fun castStatics(state: GameState, cardDef: CardDefinition): List<StaticAbility> =
+        cardDef.script.staticAbilities.applyTextReplacement(TextChanges.merge(state.globalTextChanges, null))
+
     /** What each "costs less if it targets …" reduction that applies to this cast asks for, with the permanent it is on. */
     private fun targetDiscounts(
         state: GameState,
@@ -1398,7 +1418,7 @@ class CostCalculator(
         modifiers: List<Pair<EntityId, ModifySpellCost>>,
         announcedX: Int? = null,
     ): List<Pair<GameObjectFilter, EntityId?>> = buildList {
-        for (ability in cardDef.script.staticAbilities) {
+        for (ability in castStatics(state, cardDef)) {
             if (ability !is ModifySpellCost) continue
             if (ability.target != SpellCostTarget.SelfCast) continue
             targetDiscountFilter(ability.modification)?.let { add(it to null) }
@@ -1511,7 +1531,8 @@ class CostCalculator(
         )
         if (countsTargets && pricedByMode) return cheapestModeSelection()
         val pricing = TargetPricing(
-            state, cardDef, casterId, spellId, baseCost, declared, modifiers, fromZone, card, declaredCostSlot, announcedX,
+            state, cardDef, casterId, spellId, baseCost,
+            declared.applyTextReplacement(TextChanges.forSpell(state, spellId)), modifiers, fromZone, card, declaredCostSlot, announcedX,
             castUsing, zonePermissionModification,
         )
         if (!countsTargets) {
@@ -1544,7 +1565,7 @@ class CostCalculator(
         modifiers: List<Pair<EntityId, ModifySpellCost>>,
     ): PerTargetKey? {
         val keyed = buildList {
-            for (ability in cardDef.script.staticAbilities) {
+            for (ability in castStatics(state, cardDef)) {
                 if (ability is ModifySpellCost && ability.target == SpellCostTarget.SelfCast) {
                     chosenTargetsSource(ability.modification)?.let { add(null to it) }
                 }
@@ -1887,7 +1908,7 @@ class CostCalculator(
     ): Boolean {
         val modal = cardDef.script.spellEffect as? ModalEffect
         val requirements = castRequirements(cardDef) + modal?.modes.orEmpty().flatMap { it.targetRequirements }
-        return requirements.any { requirement ->
+        return requirements.applyTextReplacement(TextChanges.forSpell(state, spellId)).any { requirement ->
             val legal = targetFinder.findLegalTargets(state, requirement, casterId, sourceId = spellId)
             findAnyMatch(state, casterId, legal, filter) != null
         }
@@ -2026,12 +2047,8 @@ class CostCalculator(
     /**
      * Count artifacts controlled by a player.
      */
-    private fun countArtifacts(state: GameState, playerId: EntityId): Int {
-        return state.getBattlefield(playerId).count { entityId ->
-            val card = state.getEntity(entityId)?.get<CardComponent>()
-            card?.typeLine?.isArtifact == true
-        }
-    }
+    private fun countArtifacts(state: GameState, playerId: EntityId): Int =
+        countPermanentsOfType(state, playerId, CardType.ARTIFACT)
 
     /**
      * Check if a player controls any permanent matching a GameObjectFilter.
@@ -2423,7 +2440,7 @@ class CostCalculator(
             is CardPredicate.HasColor -> predicate.color in spell.colors
             is CardPredicate.NotColor -> predicate.color !in spell.colors
             // CostCalculator has no resolution-time chosen color; no static answer here.
-            CardPredicate.HasChosenColor -> false
+            is CardPredicate.InDraftRecord, CardPredicate.HasChosenColor -> false
             CardPredicate.IsColorless -> spell.colors.isEmpty()
             CardPredicate.IsColored -> spell.colors.isNotEmpty()
             CardPredicate.IsMulticolored -> spell.colors.size > 1
@@ -2463,6 +2480,8 @@ class CostCalculator(
         is CardPredicate.ManaValueEqualsDynamic ->
             sourceDynamicValue(state, sourceEntityId, predicate.amount)
                 ?.let { manaValue == it } ?: false
+            is CardPredicate.HasEnchantAbility ->
+                (cardDef.script.auraTarget as? TargetObject)?.filter == TargetFilter(predicate.host)
             is CardPredicate.CouldAttachTo -> false
             // A printed card's power never exceeds its own base power statically (they're equal).
             CardPredicate.PowerGreaterThanBase -> false
@@ -2610,8 +2629,9 @@ class CostCalculator(
 
     /**
      * Calculate the effective cost of casting a face-down creature spell (morph).
-     * The base cost is {3}, reduced by any [ModifySpellCost] with target
-     * [SpellCostTarget.FaceDownYouCast] on permanents the caster controls.
+     * The base cost is {3}, reduced by any [ModifySpellCost] of the caster's with target
+     * [SpellCostTarget.FaceDownYouCast], or [SpellCostTarget.YouCast] for creature spells or any
+     * spell: a face-down spell is a creature spell (CR 708.4).
      */
     fun calculateFaceDownCost(state: GameState, casterId: EntityId): ManaCost {
         val baseMorphCost = ManaCost.parse("{3}")
@@ -2625,7 +2645,11 @@ class CostCalculator(
                     (ability.target == SpellCostTarget.FaceDownYouCast && modifierController(state, sourceId) == casterId)) &&
                 gatingApplies(state, casterId, ability, declaredCostSlot = null, sourceId)
             ) minimumMana = maxOf(minimumMana, minimum.amount)
-            if (ability.target != SpellCostTarget.FaceDownYouCast) continue
+            val target = ability.target
+            val covered = target == SpellCostTarget.FaceDownYouCast || target is SpellCostTarget.YouCast &&
+                (target.filter == GameObjectFilter.Creature || target.filter == GameObjectFilter.Any) &&
+                ability.optionalLifePayment == null && modifiesCastCost(ability, castUsing = null)
+            if (!covered) continue
             if (!gatingApplies(state, casterId, ability, declaredCostSlot = null, sourceId)) continue
             if (modifierController(state, sourceId) != casterId) continue
             when (val mod = ability.modification) {
@@ -2740,8 +2764,14 @@ class CostCalculator(
         val spellFilter: GameObjectFilter = GameObjectFilter.Any,
         val asThoughFlash: Boolean = false,
         val oncePerTurn: Boolean = false,
-        val asEvokeFromHand: Boolean = false
-    )
+        val asEvokeFromHand: Boolean = false,
+        val payManaValue: Boolean = false,
+    ) {
+        /** A prescribed X (Kentaro) is fixed before reductions and is never a player choice. */
+        fun forSpell(spell: CardDefinition): AlternativeCastingCostGrant =
+            if (payManaValue) copy(manaCost = ManaCost.parse("{${spell.manaCost.cmc}}"), payManaValue = false)
+            else this
+    }
 
     /**
      * Whether [grant] covers a spell with definition [spellCardDef] (Primal Prayers: "creature
@@ -2779,7 +2809,7 @@ class CostCalculator(
         findAlternativeCastingCosts(state, casterId).filter {
             (!it.asEvokeFromHand || spellId in state.getHand(casterId)) &&
                 alternativeCastingCostCovers(state, it, spellCardDef)
-        }
+        }.map { it.forSpell(spellCardDef) }
 
     /**
      * Find alternative casting costs available to the caster from battlefield permanents.
@@ -2813,7 +2843,8 @@ class CostCalculator(
                             spellFilter = ability.spellFilter,
                             asThoughFlash = ability.asThoughFlash,
                             oncePerTurn = ability.oncePerTurn,
-                            asEvokeFromHand = ability.asEvokeFromHand
+                            asEvokeFromHand = ability.asEvokeFromHand,
+                            payManaValue = ability.payManaValue
                         )
                     )
                 }
@@ -2853,7 +2884,7 @@ class CostCalculator(
             val container = state.getEntity(entityId) ?: continue
             val permanentDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
             // Fold in unlocked Room-face statics (CR 709.5) so a face-level Warped Space is seen.
-            for (ability in com.wingedsheep.engine.state.components.identity.RoomFaceStatics.activeStaticAbilities(container, permanentDef)) {
+            for (ability in com.wingedsheep.engine.state.components.identity.RoomFaceStatics.activeStaticAbilities(state, entityId, container, permanentDef)) {
                 if (ability !is MayCastWithoutPayingManaCost) continue
                 // `fromZones` scopes the cast zone: Warped Space frees only exile casts, Omnipresence
                 // only hand casts, One with the Multiverse hand or library-top casts. The coarse probe
@@ -2999,7 +3030,7 @@ class CostCalculator(
             val container = state.getEntity(entityId) ?: continue
             val permanentDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
             // Fold in unlocked Room-face statics (CR 709.5) so a face-level Warped Space is seen.
-            for (ability in com.wingedsheep.engine.state.components.identity.RoomFaceStatics.activeStaticAbilities(container, permanentDef)) {
+            for (ability in com.wingedsheep.engine.state.components.identity.RoomFaceStatics.activeStaticAbilities(state, entityId, container, permanentDef)) {
                 if (ability !is MayCastWithoutPayingManaCost) continue
                 // A zone-scoped source (Warped Space: exile only) is only a candidate for a cast from
                 // one of its zones, so it isn't burned by a free cast granted by a different source.

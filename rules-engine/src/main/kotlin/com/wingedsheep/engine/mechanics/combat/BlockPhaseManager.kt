@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.mechanics.mana.pickOptions
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.core.*
@@ -150,12 +151,6 @@ internal class BlockPhaseManager(
             val mustBeBlockedValidation = validateMustBeBlockedRequirements(state, blockingPlayer, blockers)
             if (mustBeBlockedValidation != null) {
                 return ExecutionResult.error(state, mustBeBlockedValidation)
-            }
-
-            // Check provoke "must block specific attacker" requirements
-            val provokeValidation = validateProvokeRequirements(state, blockingPlayer, blockers)
-            if (provokeValidation != null) {
-                return ExecutionResult.error(state, provokeValidation)
             }
 
             // Check projected must-block requirements (Grand Melee)
@@ -575,27 +570,6 @@ internal class BlockPhaseManager(
         val potentialBlockers = findPotentialBlockers(state, blockingPlayer)
         val result = mutableMapOf<EntityId, MutableList<EntityId>>()
 
-        // 1. MustBlockSpecificAttacker (Provoke)
-        val provokeConstraints = state.floatingEffects
-            .filter { it.effect.modification is SerializableModification.MustBlockSpecificAttacker }
-            .flatMap { floatingEffect ->
-                val modification = floatingEffect.effect.modification as SerializableModification.MustBlockSpecificAttacker
-                floatingEffect.effect.affectedEntities.map { blockerId ->
-                    blockerId to modification.attackerId
-                }
-            }
-
-        for ((blockerId, attackerId) in provokeConstraints) {
-            if (blockerId !in potentialBlockers) continue
-            val controller = projected.getController(blockerId)
-            if (controller !in state.sharedTurnTeam(blockingPlayer)) continue
-            val attackerContainer = state.getEntity(attackerId) ?: continue
-            if (!attackerContainer.has<AttackingComponent>()) continue
-            if (!canCreatureBlockAttacker(state, blockerId, attackerId, blockingPlayer, projected)) continue
-            result.getOrPut(blockerId) { mutableListOf() }.add(attackerId)
-        }
-
-        // 2. MustBeBlockedByAll (Taunting Elf, Alluring Scent)
         val mustBeBlockedByAll = findMustBeBlockedByAll(state)
         for ((attackerId, requirement) in mustBeBlockedByAll) {
             for (blockerId in potentialBlockers) {
@@ -611,7 +585,8 @@ internal class BlockPhaseManager(
 
     /**
      * Why [submitted] obeys too few requirements, given a [better] declaration. Names the attacker
-     * when what it misses is "blocked by exactly one creature", since adding blockers is not the fix.
+     * when what it misses is "blocked by exactly one creature", since adding blockers is not the fix,
+     * and both creatures when one has to block the other (provoke).
      */
     private fun unmetRequirementMessage(
         state: GameState,
@@ -622,8 +597,16 @@ internal class BlockPhaseManager(
         val exact = findMustBeBlockedIfAble(state).firstOrNull {
             it.quota == BlockerQuota.EXACTLY_ONE &&
                 blockerCount(submitted, it.attacker) != 1 && blockerCount(better, it.attacker) == 1
+        }
+        if (exact != null) return "${publicName(state, exact.attacker)} must be blocked by exactly one creature if able"
+        val provoked = state.floatingEffects.firstNotNullOfOrNull { floating ->
+            val attacker = (floating.effect.modification as? SerializableModification.MustBlockSpecificAttacker)?.attackerId
+                ?: return@firstNotNullOfOrNull null
+            floating.effect.affectedEntities.firstOrNull {
+                attacker in better[it].orEmpty() && attacker !in submitted[it].orEmpty()
+            }?.let { it to attacker }
         } ?: return "Creatures must obey the maximum possible blocking requirements"
-        return "${publicName(state, exact.attacker)} must be blocked by exactly one creature if able"
+        return "${publicName(state, provoked.first)} must block ${publicName(state, provoked.second)} if able"
     }
 
     /** A separate requirement per attacker, maximized together with the existing combat demands. */
@@ -641,8 +624,10 @@ internal class BlockPhaseManager(
         // matching blocker, and one blocker can obey several requirements on the same attacker at
         // once — beyond the attacker↔blocker matching the simple validator computes, so it takes
         // this exact search instead. So does "blocked by exactly one creature", which a second blocker breaks.
+        // Two specific attackers can require the same blocker. A single block may be the maximum.
         if (each.isEmpty() && state.sharedTurnTeam(blockingPlayer).size == 1 &&
-            mustBeBlockedIfAble.none { it.blockers != null || it.quota == BlockerQuota.EXACTLY_ONE } &&
+            state.floatingEffects.none { it.effect.modification is SerializableModification.MustBlockSpecificAttacker } &&
+            mustBeBlockedIfAble.none { it.blockers != null || it.quota != BlockerQuota.AT_LEAST_ONE } &&
             !CombatTapCosts.taxesBlocks(state, cardRegistry, predicateEvaluator) &&
             // Only the search below excludes optional costs from the maximum (CR 509.1c).
             taxes.isEmpty()) return null
@@ -651,7 +636,7 @@ internal class BlockPhaseManager(
             val blocker: EntityId? = null,
             val attacker: EntityId? = null,
             val gate: BlockerGate? = null,
-            val exactlyOne: Boolean = false,
+            val quota: BlockerQuota = BlockerQuota.AT_LEAST_ONE,
         )
         val demands = mutableListOf<Demand>()
         for (blocker in each) repeat(rules.eachRequirementCount(blocker)) {
@@ -664,7 +649,7 @@ internal class BlockPhaseManager(
             if (requirement.binds(state, blocker)) demands.add(Demand(blocker, attacker))
         }
         for (hit in mustBeBlockedIfAble) {
-            demands.add(Demand(attacker = hit.attacker, gate = hit.blockers, exactlyOne = hit.quota == BlockerQuota.EXACTLY_ONE))
+            demands.add(Demand(attacker = hit.attacker, gate = hit.blockers, quota = hit.quota))
         }
         for (floating in state.floatingEffects) {
             val modification = floating.effect.modification as? SerializableModification.MustBlockSpecificAttacker ?: continue
@@ -679,8 +664,10 @@ internal class BlockPhaseManager(
         fun admits(gate: BlockerGate?, blocker: EntityId): Boolean =
             gate == null || gateVerdicts.getOrPut(gate to blocker) { gate.binds(state, blocker) }
         fun obeyed(demand: Demand, blocks: Map<EntityId, List<EntityId>>): Boolean = when {
-            demand.blocker == null && demand.exactlyOne ->
+            demand.blocker == null && demand.quota == BlockerQuota.EXACTLY_ONE ->
                 blocks.filterValues { demand.attacker in it }.keys.singleOrNull()?.let { admits(demand.gate, it) } == true
+            demand.blocker == null && demand.quota == BlockerQuota.AT_LEAST_TWO ->
+                blocks.count { (blocker, targets) -> demand.attacker in targets && admits(demand.gate, blocker) } >= 2
             demand.blocker == null -> blocks.any { (blocker, targets) ->
                 demand.attacker in targets && admits(demand.gate, blocker)
             }
@@ -734,8 +721,12 @@ internal class BlockPhaseManager(
         // Whether the blockers still to come could make this unmet attacker requirement obeyed.
         fun attainable(demand: Demand, blocks: Map<EntityId, List<EntityId>>, remaining: List<EntityId>): Boolean {
             val attacker = demand.attacker!!
-            if (demand.exactlyOne &&
+            if (demand.quota == BlockerQuota.EXACTLY_ONE &&
                 (minimumBlockers[attacker] != 1 || blocks.values.any { attacker in it })) return false
+            if (demand.quota == BlockerQuota.AT_LEAST_TWO) {
+                val assigned = blocks.count { (blocker, targets) -> attacker in targets && admits(demand.gate, blocker) }
+                return assigned + remaining.count { attacker in candidates.getValue(it) && admits(demand.gate, it) } >= 2
+            }
             return remaining.any { attacker in candidates.getValue(it) && admits(demand.gate, it) }
         }
         // Relax only declaration-wide restrictions. Each remaining blocker still has its actual
@@ -746,7 +737,7 @@ internal class BlockPhaseManager(
             // Demands on [brokenAttacker] for exactly one blocker count as given up; [room] caps how
             // many more blockers each attacker takes.
             fun bound(brokenAttacker: EntityId?, room: (EntityId) -> Int): Int {
-                fun givenUp(demand: Demand) = demand.exactlyOne && demand.attacker == brokenAttacker
+                fun givenUp(demand: Demand) = demand.quota == BlockerQuota.EXACTLY_ONE && demand.attacker == brokenAttacker
                 val attackerGain = byAttacker
                     .filter { !givenUp(it) && !obeyed(it, blocks) && attainable(it, blocks, remaining) }
                     .groupingBy { it.attacker!! }.eachCount()
@@ -770,7 +761,7 @@ internal class BlockPhaseManager(
             // blocker, or at least one of them is given up; without this, 14 creatures that must
             // block 10 such attackers would be tried in every arrangement.
             val blockersOn = blocks.values.flatten().groupingBy { it }.eachCount()
-            val open = byAttacker.filter { it.exactlyOne }.map { it.attacker!! }.distinct()
+            val open = byAttacker.filter { it.quota == BlockerQuota.EXACTLY_ONE }.map { it.attacker!! }.distinct()
                 .filter { minimumBlockers[it] == 1 && (blockersOn[it] ?: 0) <= 1 }
             if (open.isEmpty()) return relaxed
             var best = bound(null) { if (it in open) 1 - (blockersOn[it] ?: 0) else remaining.size }
@@ -1154,7 +1145,7 @@ internal class BlockPhaseManager(
             // may be null for tokens/copies without a registered definition — the granted forms
             // below still apply.
             val attackerController = state.projectedState.getController(attackerId)
-            val staticLimit = cardDef?.staticAbilities
+            val staticLimit = cardDef?.staticAbilities?.withTextChangesOf(state, attackerId)
                 ?.mapNotNull { ability ->
                     val unwrapped = if (ability is ConditionalStaticAbility) ability.ability else ability
                     if (unwrapped !is CantBeBlockedByMoreThan) return@mapNotNull null
@@ -1222,7 +1213,7 @@ internal class BlockPhaseManager(
             val container = state.getEntity(hostId) ?: continue
             if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(hostId)) continue
             val cardId = container.get<CardComponent>()?.cardDefinitionId ?: continue
-            for (ability in cardRegistry.getCard(cardId)?.staticAbilities.orEmpty()) {
+            for (ability in cardRegistry.getCard(cardId)?.staticAbilities.orEmpty().withTextChangesOf(state, hostId)) {
                 val unwrapped = if (ability is ConditionalStaticAbility) ability.ability else ability
                 if (unwrapped !is T) continue
                 val filter = blockerCountFilter(unwrapped) ?: continue
@@ -1396,28 +1387,15 @@ internal class BlockPhaseManager(
         // Rule 509.1c: the declaration is illegal if the number of requirements being obeyed is
         // fewer than the maximum number that could be obeyed. That maximum is a maximum bipartite
         // matching between the must-be-blocked attackers and the blockers hypothetically free to
-        // cover them: a provoke-pinned blocker is only free for its pinned attacker, and a blocker
-        // that can block a Lure-style attacker is claimed by that requirement (section 1 forces it
-        // there). Per-pair blocking restrictions go through canCreatureBlockAttacker; declaration-
-        // wide restrictions (e.g. can't-block-alone) are not modelled, so the computed maximum can
-        // only over-count in those corners — never rejecting more than 509.1c would.
-        // Blocker-filtered requirements never reach here: eachAttackerRequirements takes them.
+        // cover them. A blocker that can block a Lure-style attacker is claimed by that
+        // requirement. The exact search already handled specific attacker assignments
+        // and requirements with blocker filters. This matching considers pairwise restrictions.
         val mustBeBlockedIfAbleAttackers = findMustBeBlockedIfAble(state).map { it.attacker }.distinct()
         if (mustBeBlockedIfAbleAttackers.isNotEmpty()) {
-            val provokePinnedAttackers = state.floatingEffects
-                .filter { it.effect.modification is SerializableModification.MustBlockSpecificAttacker }
-                .flatMap { floatingEffect ->
-                    val modification =
-                        floatingEffect.effect.modification as SerializableModification.MustBlockSpecificAttacker
-                    floatingEffect.effect.affectedEntities.map { it to modification.attackerId }
-                }
-                .groupBy({ it.first }, { it.second })
-                .mapValues { it.value.toSet() }
             val lureClaimedBlockers = potentialBlockers.filter { lureAttackersBinding(it).isNotEmpty() }.toSet()
 
             fun canHypotheticallyBlock(blockerId: EntityId, attackerId: EntityId): Boolean {
                 if (blockerId in lureClaimedBlockers) return false
-                provokePinnedAttackers[blockerId]?.let { pins -> if (attackerId !in pins) return false }
                 return canCreatureBlockAttacker(state, blockerId, attackerId, blockingPlayer, projected)
             }
 
@@ -1437,49 +1415,6 @@ internal class BlockPhaseManager(
                 }
                 val attackerName = publicName(state, culpritId)
                 return "$attackerName must be blocked if able"
-            }
-        }
-
-        return null
-    }
-
-    /**
-     * Validate provoke "must block specific attacker" requirements.
-     */
-    private fun validateProvokeRequirements(
-        state: GameState,
-        blockingPlayer: EntityId,
-        blockers: Map<EntityId, List<EntityId>>
-    ): String? {
-        val projected = state.projectedState
-
-        val provokeConstraints = state.floatingEffects
-            .filter { it.effect.modification is SerializableModification.MustBlockSpecificAttacker }
-            .flatMap { floatingEffect ->
-                val modification = floatingEffect.effect.modification as SerializableModification.MustBlockSpecificAttacker
-                floatingEffect.effect.affectedEntities.map { blockerId ->
-                    blockerId to modification.attackerId
-                }
-            }
-
-        for ((blockerId, attackerId) in provokeConstraints) {
-            val controller = projected.getController(blockerId)
-            if (controller !in state.sharedTurnTeam(blockingPlayer)) continue
-
-            val blockerContainer = state.getEntity(blockerId) ?: continue
-            if (blockerId !in state.getBattlefield()) continue
-            if (TappedBlockBypass.tappedPreventsBlocking(state, blockerId, cardRegistry, predicateEvaluator)) continue
-
-            val attackerContainer = state.getEntity(attackerId) ?: continue
-            if (!attackerContainer.has<AttackingComponent>()) continue
-
-            if (!canCreatureBlockAttacker(state, blockerId, attackerId, blockingPlayer, projected)) continue
-
-            val actuallyBlocking = blockers[blockerId] ?: emptyList()
-            if (attackerId !in actuallyBlocking) {
-                val blockerName = publicName(state, blockerId)
-                val attackerName = publicName(state, attackerId)
-                return "$blockerName must block $attackerName (provoke)"
             }
         }
 
@@ -1618,7 +1553,7 @@ internal class BlockPhaseManager(
             val container = state.getEntity(holder) ?: continue
             if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(holder)) continue
             val cardName = container.get<CardComponent>()?.cardDefinitionId ?: continue
-            cardRegistry.getCard(cardName)?.staticAbilities.orEmpty().forEach { apply(holder, it) }
+            cardRegistry.getCard(cardName)?.staticAbilities.orEmpty().withTextChangesOf(state, holder).forEach { apply(holder, it) }
         }
         for (grant in projected.liveStaticGrants) {
             if (grant.entityId !in battlefield) continue
@@ -1706,7 +1641,7 @@ internal class BlockPhaseManager(
         val cardComponent = container.get<CardComponent>() ?: return null
         val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId) ?: return null
 
-        val restriction = cardDef.staticAbilities
+        val restriction = cardDef.staticAbilities.withTextChangesOf(state, blockerId)
             .filterIsInstance<CantBlockUnless>()
             .firstOrNull { it.filter.scope is com.wingedsheep.sdk.scripting.filters.unified.Scope.Self } ?: return null
 

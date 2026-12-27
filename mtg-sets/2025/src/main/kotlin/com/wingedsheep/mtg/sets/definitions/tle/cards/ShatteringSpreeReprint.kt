@@ -13,7 +13,7 @@ val ShatteringSpreeReprint = Printing(
     collectorNumber = "36",
     scryfallId = "dd5d1ae1-2168-429e-a205-787b722f2637",
     artist = "Viacom",
-    imageUri = "https://cards.scryfall.io/normal/front/d/d/dd5d1ae1-2168-429e-a205-787b722f2637.jpg?1783904850",
+    imageUri = "https://cards.scryfall.io/normal/front/d/d/dd5d1ae1-2168-429e-a205-787b722f2637.jpg",
     releaseDate = "2025-11-21",
     rarity = Rarity.MYTHIC,
 )

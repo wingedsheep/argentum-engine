@@ -69,6 +69,7 @@ class SpectralSnatcherScenarioTest : FunSpec({
 
         driver.getGraveyardCardNames(me) shouldContain "Spectral Snatcher"
 
+        driver.bothPass()
         val decision = driver.pendingDecision
         decision.shouldBeInstanceOf<SelectCardsDecision>()
         decision.options shouldContain swamp

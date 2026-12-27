@@ -2957,188 +2957,6 @@
                                     "type": "Exists",
                                     "player": "You",
                                     "zone": "Battlefield",
-                                    "filter": "creature kw:swampwalk"
-                                }
-                            },
-                            "then": {
-                                "type": "ForEach",
-                                "space": {
-                                    "type": "IterationSpace.Group",
-                                    "filter": {
-                                        "baseFilter": "creature ctrl:you"
-                                    }
-                                },
-                                "body": {
-                                    "type": "GrantKeyword",
-                                    "keyword": "SWAMPWALK",
-                                    "target": "IterationEntity"
-                                }
-                            }
-                        },
-                        {
-                            "type": "Gated",
-                            "gate": {
-                                "type": "Gate.WhenCondition",
-                                "condition": {
-                                    "type": "Exists",
-                                    "player": "You",
-                                    "zone": "Battlefield",
-                                    "filter": "creature kw:forestwalk"
-                                }
-                            },
-                            "then": {
-                                "type": "ForEach",
-                                "space": {
-                                    "type": "IterationSpace.Group",
-                                    "filter": {
-                                        "baseFilter": "creature ctrl:you"
-                                    }
-                                },
-                                "body": {
-                                    "type": "GrantKeyword",
-                                    "keyword": "FORESTWALK",
-                                    "target": "IterationEntity"
-                                }
-                            }
-                        },
-                        {
-                            "type": "Gated",
-                            "gate": {
-                                "type": "Gate.WhenCondition",
-                                "condition": {
-                                    "type": "Exists",
-                                    "player": "You",
-                                    "zone": "Battlefield",
-                                    "filter": "creature kw:islandwalk"
-                                }
-                            },
-                            "then": {
-                                "type": "ForEach",
-                                "space": {
-                                    "type": "IterationSpace.Group",
-                                    "filter": {
-                                        "baseFilter": "creature ctrl:you"
-                                    }
-                                },
-                                "body": {
-                                    "type": "GrantKeyword",
-                                    "keyword": "ISLANDWALK",
-                                    "target": "IterationEntity"
-                                }
-                            }
-                        },
-                        {
-                            "type": "Gated",
-                            "gate": {
-                                "type": "Gate.WhenCondition",
-                                "condition": {
-                                    "type": "Exists",
-                                    "player": "You",
-                                    "zone": "Battlefield",
-                                    "filter": "creature kw:mountainwalk"
-                                }
-                            },
-                            "then": {
-                                "type": "ForEach",
-                                "space": {
-                                    "type": "IterationSpace.Group",
-                                    "filter": {
-                                        "baseFilter": "creature ctrl:you"
-                                    }
-                                },
-                                "body": {
-                                    "type": "GrantKeyword",
-                                    "keyword": "MOUNTAINWALK",
-                                    "target": "IterationEntity"
-                                }
-                            }
-                        },
-                        {
-                            "type": "Gated",
-                            "gate": {
-                                "type": "Gate.WhenCondition",
-                                "condition": {
-                                    "type": "Exists",
-                                    "player": "You",
-                                    "zone": "Battlefield",
-                                    "filter": "creature kw:plainswalk"
-                                }
-                            },
-                            "then": {
-                                "type": "ForEach",
-                                "space": {
-                                    "type": "IterationSpace.Group",
-                                    "filter": {
-                                        "baseFilter": "creature ctrl:you"
-                                    }
-                                },
-                                "body": {
-                                    "type": "GrantKeyword",
-                                    "keyword": "PLAINSWALK",
-                                    "target": "IterationEntity"
-                                }
-                            }
-                        },
-                        {
-                            "type": "Gated",
-                            "gate": {
-                                "type": "Gate.WhenCondition",
-                                "condition": {
-                                    "type": "Exists",
-                                    "player": "You",
-                                    "zone": "Battlefield",
-                                    "filter": "creature kw:desertwalk"
-                                }
-                            },
-                            "then": {
-                                "type": "ForEach",
-                                "space": {
-                                    "type": "IterationSpace.Group",
-                                    "filter": {
-                                        "baseFilter": "creature ctrl:you"
-                                    }
-                                },
-                                "body": {
-                                    "type": "GrantKeyword",
-                                    "keyword": "DESERTWALK",
-                                    "target": "IterationEntity"
-                                }
-                            }
-                        },
-                        {
-                            "type": "Gated",
-                            "gate": {
-                                "type": "Gate.WhenCondition",
-                                "condition": {
-                                    "type": "Exists",
-                                    "player": "You",
-                                    "zone": "Battlefield",
-                                    "filter": "creature kw:nonbasic_landwalk"
-                                }
-                            },
-                            "then": {
-                                "type": "ForEach",
-                                "space": {
-                                    "type": "IterationSpace.Group",
-                                    "filter": {
-                                        "baseFilter": "creature ctrl:you"
-                                    }
-                                },
-                                "body": {
-                                    "type": "GrantKeyword",
-                                    "keyword": "NONBASIC_LANDWALK",
-                                    "target": "IterationEntity"
-                                }
-                            }
-                        },
-                        {
-                            "type": "Gated",
-                            "gate": {
-                                "type": "Gate.WhenCondition",
-                                "condition": {
-                                    "type": "Exists",
-                                    "player": "You",
-                                    "zone": "Battlefield",
                                     "filter": "creature kw:trample"
                                 }
                             },
@@ -3180,6 +2998,474 @@
                                     "type": "GrantKeyword",
                                     "keyword": "VIGILANCE",
                                     "target": "IterationEntity"
+                                }
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Exists",
+                                    "player": "You",
+                                    "zone": "Battlefield",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "HasKeyword",
+                                                "keyword": "SWAMPWALK",
+                                                "fixedWord": true
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature ctrl:you"
+                                    }
+                                },
+                                "body": {
+                                    "type": "GrantKeyword",
+                                    "keyword": "SWAMPWALK",
+                                    "target": "IterationEntity",
+                                    "fixedWord": true
+                                }
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Exists",
+                                    "player": "You",
+                                    "zone": "Battlefield",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "HasKeyword",
+                                                "keyword": "FORESTWALK",
+                                                "fixedWord": true
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature ctrl:you"
+                                    }
+                                },
+                                "body": {
+                                    "type": "GrantKeyword",
+                                    "keyword": "FORESTWALK",
+                                    "target": "IterationEntity",
+                                    "fixedWord": true
+                                }
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Exists",
+                                    "player": "You",
+                                    "zone": "Battlefield",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "HasKeyword",
+                                                "keyword": "ISLANDWALK",
+                                                "fixedWord": true
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature ctrl:you"
+                                    }
+                                },
+                                "body": {
+                                    "type": "GrantKeyword",
+                                    "keyword": "ISLANDWALK",
+                                    "target": "IterationEntity",
+                                    "fixedWord": true
+                                }
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Exists",
+                                    "player": "You",
+                                    "zone": "Battlefield",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "HasKeyword",
+                                                "keyword": "MOUNTAINWALK",
+                                                "fixedWord": true
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature ctrl:you"
+                                    }
+                                },
+                                "body": {
+                                    "type": "GrantKeyword",
+                                    "keyword": "MOUNTAINWALK",
+                                    "target": "IterationEntity",
+                                    "fixedWord": true
+                                }
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Exists",
+                                    "player": "You",
+                                    "zone": "Battlefield",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "HasKeyword",
+                                                "keyword": "PLAINSWALK",
+                                                "fixedWord": true
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature ctrl:you"
+                                    }
+                                },
+                                "body": {
+                                    "type": "GrantKeyword",
+                                    "keyword": "PLAINSWALK",
+                                    "target": "IterationEntity",
+                                    "fixedWord": true
+                                }
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Exists",
+                                    "player": "You",
+                                    "zone": "Battlefield",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "HasKeyword",
+                                                "keyword": "DESERTWALK",
+                                                "fixedWord": true
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature ctrl:you"
+                                    }
+                                },
+                                "body": {
+                                    "type": "GrantKeyword",
+                                    "keyword": "DESERTWALK",
+                                    "target": "IterationEntity",
+                                    "fixedWord": true
+                                }
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Exists",
+                                    "player": "You",
+                                    "zone": "Battlefield",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "HasKeyword",
+                                                "keyword": "NONBASIC_LANDWALK",
+                                                "fixedWord": true
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature ctrl:you"
+                                    }
+                                },
+                                "body": {
+                                    "type": "GrantKeyword",
+                                    "keyword": "NONBASIC_LANDWALK",
+                                    "target": "IterationEntity",
+                                    "fixedWord": true
+                                }
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Exists",
+                                    "player": "You",
+                                    "zone": "Battlefield",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "HasKeyword",
+                                                "keyword": "LEGENDARY_LANDWALK",
+                                                "fixedWord": true
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature ctrl:you"
+                                    }
+                                },
+                                "body": {
+                                    "type": "GrantKeyword",
+                                    "keyword": "LEGENDARY_LANDWALK",
+                                    "target": "IterationEntity",
+                                    "fixedWord": true
+                                }
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Exists",
+                                    "player": "You",
+                                    "zone": "Battlefield",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "HasKeyword",
+                                                "keyword": "SNOW_PLAINSWALK",
+                                                "fixedWord": true
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature ctrl:you"
+                                    }
+                                },
+                                "body": {
+                                    "type": "GrantKeyword",
+                                    "keyword": "SNOW_PLAINSWALK",
+                                    "target": "IterationEntity",
+                                    "fixedWord": true
+                                }
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Exists",
+                                    "player": "You",
+                                    "zone": "Battlefield",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "HasKeyword",
+                                                "keyword": "SNOW_ISLANDWALK",
+                                                "fixedWord": true
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature ctrl:you"
+                                    }
+                                },
+                                "body": {
+                                    "type": "GrantKeyword",
+                                    "keyword": "SNOW_ISLANDWALK",
+                                    "target": "IterationEntity",
+                                    "fixedWord": true
+                                }
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Exists",
+                                    "player": "You",
+                                    "zone": "Battlefield",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "HasKeyword",
+                                                "keyword": "SNOW_SWAMPWALK",
+                                                "fixedWord": true
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature ctrl:you"
+                                    }
+                                },
+                                "body": {
+                                    "type": "GrantKeyword",
+                                    "keyword": "SNOW_SWAMPWALK",
+                                    "target": "IterationEntity",
+                                    "fixedWord": true
+                                }
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Exists",
+                                    "player": "You",
+                                    "zone": "Battlefield",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "HasKeyword",
+                                                "keyword": "SNOW_MOUNTAINWALK",
+                                                "fixedWord": true
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature ctrl:you"
+                                    }
+                                },
+                                "body": {
+                                    "type": "GrantKeyword",
+                                    "keyword": "SNOW_MOUNTAINWALK",
+                                    "target": "IterationEntity",
+                                    "fixedWord": true
+                                }
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Exists",
+                                    "player": "You",
+                                    "zone": "Battlefield",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "HasKeyword",
+                                                "keyword": "SNOW_FORESTWALK",
+                                                "fixedWord": true
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature ctrl:you"
+                                    }
+                                },
+                                "body": {
+                                    "type": "GrantKeyword",
+                                    "keyword": "SNOW_FORESTWALK",
+                                    "target": "IterationEntity",
+                                    "fixedWord": true
                                 }
                             }
                         },
@@ -9609,19 +9895,10 @@
             "type": "Composite",
             "effects": [
                 {
-                    "type": "MoveToZone",
-                    "target": {
-                        "type": "BoundVariable",
-                        "name": "t0"
-                    },
-                    "destination": "Graveyard",
-                    "byDestruction": true
-                },
-                {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Group",
-                        "filter": {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "BattlefieldMatching",
+                        "group": {
                             "baseFilter": {
                                 "cardPredicates": [
                                     "IsEnchantment",
@@ -9633,16 +9910,29 @@
                                         }
                                     }
                                 ]
-                            },
-                            "excludeTarget": true
-                        }
+                            }
+                        },
+                        "excludeChosenTargets": true
                     },
-                    "body": {
-                        "type": "MoveToZone",
-                        "target": "IterationEntity",
-                        "destination": "Graveyard",
-                        "byDestruction": true
-                    }
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard"
+                    },
+                    "moveType": "Destroy"
                 }
             ]
         },
@@ -11800,7 +12090,36 @@
                             "source": {
                                 "type": "FromZone",
                                 "zone": "Library",
-                                "filter": "land Plains|Island|Swamp|Mountain|Forest"
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsLand",
+                                        {
+                                            "type": "Or",
+                                            "predicates": [
+                                                {
+                                                    "type": "HasBasicLandType",
+                                                    "landType": "Plains"
+                                                },
+                                                {
+                                                    "type": "HasBasicLandType",
+                                                    "landType": "Island"
+                                                },
+                                                {
+                                                    "type": "HasBasicLandType",
+                                                    "landType": "Swamp"
+                                                },
+                                                {
+                                                    "type": "HasBasicLandType",
+                                                    "landType": "Mountain"
+                                                },
+                                                {
+                                                    "type": "HasBasicLandType",
+                                                    "landType": "Forest"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
                             },
                             "storeAs": "searchable",
                             "search": true

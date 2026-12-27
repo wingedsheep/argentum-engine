@@ -52,7 +52,10 @@ data class AddDynamicCountersEffect(
     val counterType: CounterType,
     val amount: DynamicAmount,
     val target: EffectTarget,
-    val asCost: Boolean = false
+    val asCost: Boolean = false,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val fromKeyword: com.wingedsheep.sdk.core.Keyword? = null
 ) : Effect {
     override val description: String =
         "Put ${amount.description} ${counterType.printed} counters on ${target.description}"
@@ -647,6 +650,11 @@ data class MoveChosenCountersToTargetEffect(
         val from = (source as? EffectTarget.GroupRef)?.filter?.description?.removePrefix("all ") ?: source.description
         append("Move $what from $from onto ${destination.description}")
         if (drawCardOnMove) append(". If you do, draw a card")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newSource = source.applyTextReplacement(replacer)
+        return if (newSource !== source) copy(source = newSource) else this
     }
 }
 

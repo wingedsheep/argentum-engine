@@ -48,6 +48,7 @@ class UnpredictableCycloneScenarioTest : ScenarioTestBase() {
                 val handBefore = game.handSize(1)
 
                 game.cycleCard(1, "Lava Serpent").error shouldBe null
+                game.resolveStack()
                 withClue("the free cast is offered as part of the replacement") {
                     game.answerYesNo(true).error shouldBe null
                 }
@@ -64,6 +65,7 @@ class UnpredictableCycloneScenarioTest : ScenarioTestBase() {
                 val game = setup("Lava Serpent")
 
                 game.cycleCard(1, "Lava Serpent").error shouldBe null
+                game.resolveStack()
                 game.answerYesNo(false).error shouldBe null
                 game.resolveStack()
 

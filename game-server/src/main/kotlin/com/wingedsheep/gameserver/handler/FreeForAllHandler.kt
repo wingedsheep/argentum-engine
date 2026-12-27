@@ -139,8 +139,9 @@ class FreeForAllHandler(
             // A brought deck's own printings win over the lobby's land art.
             val pins = playerState.printings
             val landArt = lobby.basicLands - pins.keys
+            val submitted = lobby.getSubmittedDeck(identity.playerId) ?: return false
             val baseDeck = BoosterGenerator.withBasicLandArt(
-                lobby.getSubmittedDeck(identity.playerId) ?: return false,
+                submitted,
                 landArt
             )
             val deckWithEgg = EasterEggDeckInjector.maybeInjectEasterEggs(
@@ -157,8 +158,9 @@ class FreeForAllHandler(
             gameSession.addPlayer(
                 playerSession, deck, commanderCardNames = commanders, commanderPrintings = pins,
                 sideboard = DeckPrintings.apply(
-                    BoosterGenerator.withCardArt(lobby.getSubmittedSideboard(identity.playerId), poolPrintings), pins,
+                    BoosterGenerator.withCardArt(lobby.sideboardFor(identity.playerId, submitted), poolPrintings), pins,
                 ),
+                draftSetup = lobby.draftSetupFor(identity.playerId, submitted),
                 companion = lobby.getSubmittedCompanion(identity.playerId),
             )
             gameSession.setPlayerPersistenceInfo(

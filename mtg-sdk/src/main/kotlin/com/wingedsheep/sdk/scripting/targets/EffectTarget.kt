@@ -5,6 +5,8 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
+import com.wingedsheep.sdk.scripting.text.TextReplacer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -20,7 +22,7 @@ import kotlinx.serialization.Serializable
  * (CR 400.7), while a value read of it falls back to last-known information (CR 608.2h).
  */
 @Serializable
-sealed interface EffectTarget {
+sealed interface EffectTarget : TextReplaceable<EffectTarget> {
     val description: String
 
     /**
@@ -256,6 +258,11 @@ sealed interface EffectTarget {
     @Serializable
     data class GroupRef(val filter: GroupFilter) : EffectTarget {
         override val description: String = filter.description
+
+        override fun applyTextReplacement(replacer: TextReplacer): EffectTarget {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
     }
 
     /**
@@ -372,7 +379,8 @@ sealed interface EffectTarget {
      * this is fixed when the trigger fires, so it still names the creature that dealt the damage
      * after the Equipment moved or left in response. Read live: once that creature has left the
      * battlefield, an effect on it does nothing, even if it came back as a new object (CR 400.7). Its controller ("that creature's controller")
-     * is [ControllerOfDamageSource], which keeps last-known information.
+     * is [ControllerOfDamageSource], which keeps last-known information. In what replaces or follows
+     * damage dealt all at once, it names a source only when one source dealt it all.
      */
     @SerialName("DamageSource")
     @Serializable
@@ -511,7 +519,9 @@ sealed interface EffectTarget {
      * SACRIFICED AS COST: a permanent sacrificed to pay this spell/ability's cost, by index —
      * "the sacrificed creature". A value read of it ("damage equal to the sacrificed creature's
      * power") uses the snapshot taken as the cost was paid (CR 608.2h), since the permanent is
-     * gone by resolution.
+     * gone by resolution. What the resolution itself sacrifices is appended to the same list, after
+     * every permanent sacrificed as a cost, a casualty creature included: a spell reads the one its
+     * own instruction sacrifices through `PipelineBuilder.sacrificing`.
      */
     @SerialName("SacrificedAsCost")
     @Serializable
@@ -678,6 +688,11 @@ sealed interface EffectTarget {
     data class LastDamageSourceController(val filter: GameObjectFilter) : EffectTarget {
         override val description: String =
             "the controller of the last ${filter.description} that dealt noncombat damage to you this turn"
+
+        override fun applyTextReplacement(replacer: TextReplacer): EffectTarget {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
     }
 }
 

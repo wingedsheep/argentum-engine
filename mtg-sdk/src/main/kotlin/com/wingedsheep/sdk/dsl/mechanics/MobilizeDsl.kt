@@ -66,7 +66,7 @@ private fun CardBuilder.addMobilizeTrigger(
         TriggeredAbility.create(
             trigger = Triggers.self.attacks(),
             effect = CreateTokenEffect(
-                templateSource = TokenTemplateSource.KEYWORD,
+                templateSource = TokenTemplateSource.NOT_PRINTED,
                 count = amount,
                 power = 1,
                 toughness = 1,

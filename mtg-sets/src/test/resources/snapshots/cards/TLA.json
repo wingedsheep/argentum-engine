@@ -7454,27 +7454,32 @@
                             {
                                 "type": "AddSubtype",
                                 "subtype": "Plains",
-                                "target": "IterationEntity"
+                                "target": "IterationEntity",
+                                "fixedWord": true
                             },
                             {
                                 "type": "AddSubtype",
                                 "subtype": "Island",
-                                "target": "IterationEntity"
+                                "target": "IterationEntity",
+                                "fixedWord": true
                             },
                             {
                                 "type": "AddSubtype",
                                 "subtype": "Swamp",
-                                "target": "IterationEntity"
+                                "target": "IterationEntity",
+                                "fixedWord": true
                             },
                             {
                                 "type": "AddSubtype",
                                 "subtype": "Mountain",
-                                "target": "IterationEntity"
+                                "target": "IterationEntity",
+                                "fixedWord": true
                             },
                             {
                                 "type": "AddSubtype",
                                 "subtype": "Forest",
-                                "target": "IterationEntity"
+                                "target": "IterationEntity",
+                                "fixedWord": true
                             }
                         ]
                     }

@@ -12,6 +12,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
+import com.wingedsheep.sdk.scripting.text.replaceKeywordText
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -111,7 +113,10 @@ data class PayAnyAmountOfLifeAsEntersEffect(
     override val description: String =
         "pay any amount of life, no more than ${maxAmount.description}"
 
-    override fun applyTextReplacement(replacer: TextReplacer): Effect = this
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newMaxAmount = maxAmount.applyTextReplacement(replacer)
+        return if (newMaxAmount !== maxAmount) copy(maxAmount = newMaxAmount) else this
+    }
 }
 
 /**
@@ -546,15 +551,15 @@ data object ReverseTurnOrderEffect : Effect {
 }
 
 /**
- * Restart the game (CR 727). The game ends with no winner, loser or draw, and every player still in
+ * Restart the game (CR 728). The game ends with no winner, loser or draw, and every player still in
  * it starts a new game by the usual procedure (CR 103) — shuffled libraries, starting life totals,
  * seven-card hands, mulligans, opening-hand actions — except that the player who controlled this
- * effect is the starting player (CR 727.1a). Ownership never changes (CR 727.2).
+ * effect is the starting player (CR 728.1a). Ownership never changes (CR 728.2).
  *
  * [exempt] names a pipeline collection whose cards sit the procedure out: they are left in exile
- * instead of joining their owners' decks (CR 727.5). [afterRestart] is the rest of the resolving
+ * instead of joining their owners' decks (CR 728.5). [afterRestart] is the rest of the resolving
  * spell or ability's text: the restarting effect finishes resolving just before the new game's first
- * untap step, and those instructions are followed then (CR 727.4). It runs with the effect's
+ * untap step, and those instructions are followed then (CR 728.4). It runs with the effect's
  * controller as its controller and the [exempt] collection under the same name.
  *
  * Like [EndTurnOrPhaseEffect], the engine performs the restart once the current resolution completes, so
@@ -875,6 +880,7 @@ enum class HijackScope {
  *   Single Combat), UntilYourNextTurn, DuringAffectedPlayersNextTurn (only during each banned
  *   player's own next turn — Sphinx's Decree), or Permanent
  * @param spellFilter Which announced spells are prohibited; Any preserves the blanket ban.
+ * @param includesLandPlays For "can't play" restrictions, apply the same filter to land plays too.
  * @param moreAllowed How many more spells each target may still cast before the ban takes hold,
  *   counted from resolution — "You can cast only one more spell this turn" (Irencrag Feat) is
  *   `moreAllowed = 1`. 0 (the default) bans at once. The allowance counts every spell against the
@@ -886,10 +892,12 @@ data class CantCastSpellsEffect(
     val target: EffectTarget,
     val duration: Duration = Duration.EndOfTurn,
     val spellFilter: GameObjectFilter = GameObjectFilter.Any,
-    val moreAllowed: Int = 0
+    val moreAllowed: Int = 0,
+    val includesLandPlays: Boolean = false
 ) : Effect {
     init {
         require(moreAllowed >= 0)
+        require(!includesLandPlays || moreAllowed == 0) { "A spell count can't limit land plays" }
         require(moreAllowed == 0 || (spellFilter == GameObjectFilter.Any && duration == Duration.EndOfTurn)) {
             "moreAllowed counts every spell this turn: it needs spellFilter = Any and duration = EndOfTurn"
         }
@@ -902,9 +910,11 @@ data class CantCastSpellsEffect(
             append(duration.description)
             return@buildString
         }
-        append("${target.description.replaceFirstChar { it.uppercase() }} can't cast ")
+        append("${target.description.replaceFirstChar { it.uppercase() }} can't ")
+        append(if (includesLandPlays) "play " else "cast ")
         if (spellFilter != GameObjectFilter.Any) append("${spellFilter.description} ")
-        append("spells ${duration.description}")
+        append(if (includesLandPlays) "cards " else "spells ")
+        append(duration.description)
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect =
@@ -1173,7 +1183,9 @@ data class TapForManaPermanentsYouDontControlEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newFilter = permanentFilter.applyTextReplacement(replacer)
-        return if (newFilter !== permanentFilter) copy(permanentFilter = newFilter) else this
+        val newRestriction = restriction?.applyTextReplacement(replacer)
+        return if (newFilter !== permanentFilter || newRestriction !== restriction)
+            copy(permanentFilter = newFilter, restriction = newRestriction) else this
     }
 }
 
@@ -1272,6 +1284,11 @@ data class GrantEvasionKeywordEffect(
         append("${target.description.replaceFirstChar { it.uppercase() }} $verb ${keyword.displayName.lowercase()}")
         if (from != null) append(" from ${from.protectionDescription()}")
         append(" ${duration.description}")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newFrom = from?.applyTextReplacement(replacer)
+        return if (newFrom !== from) copy(from = newFrom) else this
     }
 }
 
@@ -1561,7 +1578,20 @@ data class CreatePermanentEmblemEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newGroupFilter = groupFilter.applyTextReplacement(replacer)
-        return if (newGroupFilter === groupFilter) this else copy(groupFilter = newGroupFilter)
+        val newGrantedKeywords = grantedKeywords.map { replaceKeywordText(it, replacer) }
+        val newGrantedActivatedAbilities = grantedActivatedAbilities.applyTextReplacement(replacer)
+        val newOwnedStaticAbilities = ownedStaticAbilities.applyTextReplacement(replacer)
+        val newOwnedActivatedAbilities = ownedActivatedAbilities.applyTextReplacement(replacer)
+        val newOwnedReplacementEffects = ownedReplacementEffects.applyTextReplacement(replacer)
+        return if (newGroupFilter === groupFilter && newGrantedKeywords == grantedKeywords &&
+            newGrantedActivatedAbilities === grantedActivatedAbilities &&
+            newOwnedStaticAbilities === ownedStaticAbilities &&
+            newOwnedActivatedAbilities === ownedActivatedAbilities &&
+            newOwnedReplacementEffects === ownedReplacementEffects) this
+        else copy(groupFilter = newGroupFilter, grantedKeywords = newGrantedKeywords,
+            grantedActivatedAbilities = newGrantedActivatedAbilities, ownedStaticAbilities = newOwnedStaticAbilities,
+            ownedActivatedAbilities = newOwnedActivatedAbilities,
+            ownedReplacementEffects = newOwnedReplacementEffects)
     }
 }
 

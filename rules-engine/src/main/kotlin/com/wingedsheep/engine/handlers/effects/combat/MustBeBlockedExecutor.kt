@@ -7,7 +7,6 @@ import com.wingedsheep.engine.mechanics.layers.Layer
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.mechanics.layers.addFloatingEffect
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.effects.MustBeBlockedEffect
 import kotlin.reflect.KClass
 
@@ -29,7 +28,7 @@ class MustBeBlockedExecutor : EffectExecutor<MustBeBlockedEffect> {
         context: EffectContext
     ): EffectResult {
         // Resolve the target creature
-        val targetId = context.resolveTarget(effect.target)
+        val targetId = context.resolveTarget(effect.target, state)
             ?: return EffectResult.error(state, "No valid target for must-be-blocked effect")
 
         // Verify target exists and is a creature. Must use the projection, not the base type
@@ -53,7 +52,7 @@ class MustBeBlockedExecutor : EffectExecutor<MustBeBlockedEffect> {
             layer = Layer.ABILITY,
             modification = modification,
             affectedEntities = setOf(targetId),
-            duration = Duration.EndOfTurn,
+            duration = effect.duration,
             context = context
         )
 

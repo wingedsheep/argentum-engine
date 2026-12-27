@@ -63,6 +63,27 @@ class TriggeredAbilitiesTest : RulesTest({
             you.resolves(artifact())
             you.life shouldBe 21
         }
+        rule("603.8", "a state trigger chooses its targets before the sacrifice on resolution") {
+            val source = you.controls(enchantment {
+                stateTriggeredAbility {
+                    condition = Conditions.YouControl(Filter.Artifact)
+                    targets(TargetFilter.Creature, count = 2, optional = true)
+                    effect = Effects.IfYouDo(
+                        Effects.SacrificeTarget(EffectTarget.Self),
+                        Effects.Pipeline { destroy(gather(CardSource.ChosenTargets)) },
+                        successCriterion = SuccessCriterion.PermanentsSacrificed
+                    )
+                }
+            })
+            val first = opponent.controls(bear)
+            val second = opponent.controls(bear)
+            you.casts(artifact())
+            resolveTop()
+            chooseTargets(first, second)
+            source.onBattlefield shouldBe true
+            resolve()
+            listOf(first, second, source).map { it.zone } shouldBe List(3) { Zone.GRAVEYARD }
+        }
         rule("603.8", "a state trigger goes off as soon as the state is true, and again only once it has left the stack") {
             val fish = you.controls(creature(3, 3) {
                 stateTriggeredAbility { condition = Conditions.YouControl(Filter.Artifact); effect = gainLife() then Effects.SacrificeTarget(EffectTarget.Self) }
@@ -122,6 +143,36 @@ class TriggeredAbilitiesTest : RulesTest({
             }
             resolve()
             you.life shouldBe 23
+        }
+        rule("603.8", "a creature controlled by someone other than its owner, for whoever that is; if it has moved on, nothing, but then for them", players = 3) {
+            fun bomb() = you.controls(creature(4, 1) {
+                stateTriggeredAbility {
+                    condition = Conditions.SourceMatches(Filter.Any.youDontOwn())
+                    effect = Effects.IfYouDo(
+                        Effects.SacrificeTarget(EffectTarget.Self), Effects.DealDamage(7, EffectTarget.Controller),
+                        successCriterion = SuccessCriterion.PermanentsSacrificed
+                    )
+                }
+            })
+            fun gives(bomb: Obj, to: Seat) {
+                you.casts(instant { effect = Effects.GiveControl(target(TargetFilter.Permanent), target(Targets.Player)) }, bomb, to)
+                resolveTop()
+            }
+            val first = bomb()
+            gives(first, opponent)
+            stackSize shouldBe 1
+            resolve()
+            (first.zone to seats.map { it.life }) shouldBe (Zone.GRAVEYARD to listOf(20, 13, 20))
+            val second = bomb()
+            gives(second, opponent)
+            gives(second, thirdPlayer)
+            resolve()
+            (second.zone to seats.map { it.life }) shouldBe (Zone.GRAVEYARD to listOf(20, 13, 13))
+            val third = bomb()
+            gives(third, opponent)
+            gives(third, you)
+            resolve()
+            (third.controller to seats.map { it.life }) shouldBe (you to listOf(20, 13, 13))
         }
         rule("603.10a", "leaving the battlefield looks back at what left together, being put into a graveyard from anywhere doesn't") {
             fun both(watching: TriggerSpec) {
@@ -189,6 +240,34 @@ class TriggeredAbilitiesTest : RulesTest({
             resolve()
             (you.life to opponent.life) shouldBe (20 to 21)
         }
+        for (declared in listOf("together", "one by one")) for (last in listOf("Aura", "creature")) rule("603.10a", "a creature's is yours though the Aura that gave you control of it is destroyed with it, declared $declared, the $last last") {
+            val stolen = opponent.controls(creature(2, 2) { triggeredAbility { trigger = Triggers.self.dies(); effect = gainLife() } })
+            val charm = you.resolves(aura { staticAbility { ability = ControlEnchantedPermanent } }, stolen)
+            stolen.controller shouldBe you
+            val pair = listOf(charm, stolen).let { if (last == "Aura") it.reversed() else it }
+            you.resolves(instant {
+                effect = if (declared == "together") {
+                    targets(TargetFilter.Permanent, count = 2)
+                    Effects.Pipeline { destroy(gather(CardSource.ChosenTargets)) }
+                } else Effects.Destroy(target(TargetFilter.Permanent)) then Effects.Destroy(target(TargetFilter.Permanent))
+            }, *pair.toTypedArray())
+            pair.all { it.inGraveyard } shouldBe true
+            (you.life to opponent.life) shouldBe (21 to 20)
+        }
+        rule("603.10a", "a creature's is yours if you controlled it last, though its owner orders it into a library") {
+            val stolen = opponent.controls(creature(2, 2) { triggeredAbility { trigger = Triggers.self.leaves(); effect = gainLife() } })
+            val other = opponent.controls(creature(1, 1))
+            you.resolves(aura { staticAbility { ability = ControlEnchantedPermanent } }, stolen)
+            stolen.controller shouldBe you
+            you.does(Effects.ForEachPlayer(Player.Each, Effects.Pipeline {
+                toLibraryBottom(gather(CardSource.BattlefieldMatching(Filter.Creature.ownedByYou())), order = CardOrder.OwnerChooses)
+            }))
+            decision?.playerId shouldBe opponent.id
+            choose(stolen, other)
+            resolve()
+            opponent.library.takeLast(2) shouldBe listOf(stolen, other)
+            (you.life to opponent.life) shouldBe (21 to 20)
+        }
         rule("603.3b", "a player puts their own simultaneous triggers on the stack in the order they like") {
             driver.replaceState(state.withManualTriggerOrdering(you.id, true))
             wheneverAnArtifactEnters { effect = Effects.SetLifeTotal(10) }
@@ -205,6 +284,21 @@ class TriggeredAbilitiesTest : RulesTest({
     }
 
     section("Targets") {
+        rule("702.124j", "partner with lets the target search their own library for the named card") {
+            val friend = creature(1, 1, name = "Friend")
+            val theirs = opponent.hasOnTopOfLibrary(friend)
+            val mine = you.hasOnTopOfLibrary(friend)
+            you.resolves(creature(1, 1) { partnerWith("Friend") })
+            chooseTargets(opponent)
+            resolve()
+            pending<YesNoDecision>().playerId shouldBe opponent.id
+            yes()
+            pending<SelectCardsDecision>().playerId shouldBe opponent.id
+            choose(theirs)
+            resolve()
+            theirs.zone shouldBe Zone.HAND
+            mine.zone shouldBe Zone.LIBRARY
+        }
         rule("603.3d", "are chosen as it goes on the stack") {
             val target = opponent.controls(bear)
             wheneverAnArtifactEnters { val it = target(TargetFilter.Creature); effect = Effects.Destroy(it) }

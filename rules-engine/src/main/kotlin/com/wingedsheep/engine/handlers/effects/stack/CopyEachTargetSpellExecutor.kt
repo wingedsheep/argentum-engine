@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.stack
 
+import com.wingedsheep.engine.handlers.effects.stack.SpellCopyTargets.asCopied
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.TargetFinder
@@ -117,8 +118,9 @@ class CopyEachTargetSpellExecutor(
                 }
 
                 // Targeted spell — offer new targets for the copy.
+                val worded = targetReqs.asCopied(currentState)
                 val legalTargetsMap = mutableMapOf<Int, List<EntityId>>()
-                for ((index, requirement) in targetReqs.withIndex()) {
+                for ((index, requirement) in worded.withIndex()) {
                     legalTargetsMap[index] = targetFinder.findLegalTargets(
                         currentState, requirement, controllerId, spellId
                     )
@@ -158,7 +160,7 @@ class CopyEachTargetSpellExecutor(
                         sourceName = spellName,
                         effectHint = "Copy of $spellName"
                     ),
-                    targetRequirements = targetReqs.mapIndexed { index, req ->
+                    targetRequirements = worded.mapIndexed { index, req ->
                         TargetRequirementInfo(index = index, description = req.description)
                     },
                     legalTargets = legalTargetsMap

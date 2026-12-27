@@ -14,6 +14,15 @@ class CommanderAbilityIntentTest : ScenarioTestBase() {
     }
 
     init {
+        test("plane changes, chaos and schemes have distinct payoffs") {
+            ability("Spatial Merging") shouldContain IntentTag.PLANESWALK
+            ability("Chaotic Aether") shouldContain IntentTag.PLANAR_RULE
+            ability("The Fertile Lands of Saulvinia") shouldContain IntentTag.CHAOS
+            ability("Plots That Span Centuries") shouldContain IntentTag.SCHEME_MOTION
+            ability("My Laughter Echoes") shouldContain IntentTag.ABANDON_SCHEME
+            ability("The Cheetah Planet", 1) shouldContain IntentTag.COMBAT_ENHANCEMENT
+        }
+
         test("claiming the crown differs from a draw or giving an opponent the crown") {
             val admiral = ability("Azure Fleet Admiral")
             admiral shouldContain IntentTag.BECOME_MONARCH

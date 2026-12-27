@@ -115,7 +115,7 @@ class LegalActionEnricher(
                 // isn't on the printed script, so the lookup can miss and the equip fact reads
                 // false — the client then under-reports spendable mana rather than over-reporting
                 // it, and the server's own payment check (which always has the ability) decides.
-                val ability = com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(card, cardRegistry.getCard(card.cardDefinitionId), classLevel = null)
+                val ability = com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(state, gameAction.sourceId, card, cardRegistry.getCard(card.cardDefinitionId), classLevel = null)
                     .find { it.id == gameAction.abilityId }
                 buildAbilityPaymentContext(card, state.projectedState, gameAction.sourceId, ability, gameAction.playerId)
             }
@@ -147,6 +147,7 @@ class LegalActionEnricher(
             xConstrainsTargetManaValue = action.xConstrainsTargetManaValue,
             xConstrainsTargetManaValueExactly = action.xConstrainsTargetManaValueExactly,
             xConstrainsTargetPower = action.xConstrainsTargetPower,
+            xConstrainsTargetPowerAtMost = action.xConstrainsTargetPowerAtMost,
             xConstrainsTargetCount = action.xConstrainsTargetCount,
             xConstrainsTargetCountExactly = action.xConstrainsTargetCountExactly,
             validAttackers = action.validAttackers,
@@ -161,6 +162,7 @@ class LegalActionEnricher(
             mandatoryBlockerAssignments = action.mandatoryBlockerAssignments,
             hasXCost = action.hasXCost,
             maxAffordableX = action.maxAffordableX,
+            xAlsoPaidInLife = action.xAlsoPaidInLife,
             maxAdditionalManaForCounters = action.maxAdditionalManaForCounters,
             minX = action.minX,
             isManaAbility = action.isManaAbility,
@@ -331,6 +333,7 @@ class LegalActionEnricher(
         xConstrainsManaValue = xConstrainsManaValue,
         xConstrainsManaValueExactly = xConstrainsManaValueExactly,
         xConstrainsPower = xConstrainsPower,
+        xConstrainsPowerAtMost = xConstrainsPowerAtMost,
         xConstrainsCount = xConstrainsCount,
         xConstrainsCountExactly = xConstrainsCountExactly,
         mustDifferFromEarlier = mustDifferFromEarlier
@@ -351,6 +354,7 @@ class LegalActionEnricher(
         discardCount = discardCount,
         discardMaxCount = discardMaxCount,
         discardSelectionGroups = discardSelectionGroups,
+        discardDistinctNames = discardDistinctNames,
         validBounceTargets = validBounceTargets,
         bounceCount = bounceCount,
         validExileTargets = validExileTargets,

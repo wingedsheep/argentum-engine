@@ -285,6 +285,17 @@ sealed interface DamagePredicate {
     data object RecipientInChosenPair : DamagePredicate {
         override val description = "and the recipient is one of the two chosen players"
     }
+
+    /**
+     * The source had not dealt damage to any player earlier this turn: "deals damage to one or more
+     * players for the first time each turn" (Stensia). Damage dealt before the ability existed counts,
+     * and simultaneous damage to several players is one first time.
+     */
+    @SerialName("DamageSourcesFirstToPlayersThisTurn")
+    @Serializable
+    data object SourcesFirstToPlayersThisTurn : DamagePredicate {
+        override val description = "for the first time this turn"
+    }
 }
 
 // =============================================================================

@@ -375,7 +375,8 @@
                         "target": {
                             "type": "BoundVariable",
                             "name": "t0"
-                        }
+                        },
+                        "fromKeyword": "MODULAR"
                     },
                     "descriptionOverride": "When this creature dies, you may put its +1/+1 counters on target artifact creature."
                 },
@@ -470,7 +471,8 @@
                         "target": {
                             "type": "BoundVariable",
                             "name": "t0"
-                        }
+                        },
+                        "fromKeyword": "MODULAR"
                     },
                     "descriptionOverride": "When this creature dies, you may put its +1/+1 counters on target artifact creature."
                 },
@@ -582,7 +584,8 @@
                         "target": {
                             "type": "BoundVariable",
                             "name": "t1"
-                        }
+                        },
+                        "fromKeyword": "MODULAR"
                     },
                     "descriptionOverride": "When this creature dies, you may put its +1/+1 counters on target artifact creature."
                 },
@@ -666,7 +669,8 @@
                         "target": {
                             "type": "BoundVariable",
                             "name": "t0"
-                        }
+                        },
+                        "fromKeyword": "MODULAR"
                     },
                     "descriptionOverride": "When this creature dies, you may put its +1/+1 counters on target artifact creature."
                 },
@@ -745,7 +749,8 @@
                         "target": {
                             "type": "BoundVariable",
                             "name": "t0"
-                        }
+                        },
+                        "fromKeyword": "MODULAR"
                     },
                     "descriptionOverride": "When this creature dies, you may put its +1/+1 counters on target artifact creature."
                 },
@@ -847,7 +852,8 @@
                         "target": {
                             "type": "BoundVariable",
                             "name": "t0"
-                        }
+                        },
+                        "fromKeyword": "MODULAR"
                     },
                     "descriptionOverride": "When this creature dies, you may put its +1/+1 counters on target artifact creature."
                 },
@@ -926,7 +932,8 @@
                         "target": {
                             "type": "BoundVariable",
                             "name": "t0"
-                        }
+                        },
+                        "fromKeyword": "MODULAR"
                     },
                     "descriptionOverride": "When this creature dies, you may put its +1/+1 counters on target artifact creature."
                 },
@@ -1023,7 +1030,8 @@
                         "target": {
                             "type": "BoundVariable",
                             "name": "t1"
-                        }
+                        },
+                        "fromKeyword": "MODULAR"
                     },
                     "descriptionOverride": "When this creature dies, you may put its +1/+1 counters on target artifact creature."
                 },
@@ -1151,7 +1159,8 @@
                         "target": {
                             "type": "BoundVariable",
                             "name": "t0"
-                        }
+                        },
+                        "fromKeyword": "MODULAR"
                     },
                     "descriptionOverride": "When this creature dies, you may put its +1/+1 counters on target artifact creature."
                 },
@@ -1231,7 +1240,8 @@
                         "target": {
                             "type": "BoundVariable",
                             "name": "t0"
-                        }
+                        },
+                        "fromKeyword": "MODULAR"
                     },
                     "descriptionOverride": "When this creature dies, you may put its +1/+1 counters on target artifact creature."
                 },
@@ -1309,7 +1319,8 @@
                         "target": {
                             "type": "BoundVariable",
                             "name": "t0"
-                        }
+                        },
+                        "fromKeyword": "MODULAR"
                     },
                     "descriptionOverride": "When this creature dies, you may put its +1/+1 counters on target artifact creature."
                 },
@@ -6238,72 +6249,17 @@
             {
                 "type": "ConditionalStaticAbility",
                 "ability": {
-                    "type": "GrantProtection",
-                    "color": "WHITE",
-                    "filter": {
-                        "baseFilter": "permanent",
-                        "scope": "Self"
-                    }
-                },
-                "condition": {
-                    "type": "EntityMatches",
-                    "entity": "Self",
-                    "filter": "untapped"
-                }
-            },
-            {
-                "type": "ConditionalStaticAbility",
-                "ability": {
-                    "type": "GrantProtection",
-                    "color": "BLUE",
-                    "filter": {
-                        "baseFilter": "permanent",
-                        "scope": "Self"
-                    }
-                },
-                "condition": {
-                    "type": "EntityMatches",
-                    "entity": "Self",
-                    "filter": "untapped"
-                }
-            },
-            {
-                "type": "ConditionalStaticAbility",
-                "ability": {
-                    "type": "GrantProtection",
-                    "color": "BLACK",
-                    "filter": {
-                        "baseFilter": "permanent",
-                        "scope": "Self"
-                    }
-                },
-                "condition": {
-                    "type": "EntityMatches",
-                    "entity": "Self",
-                    "filter": "untapped"
-                }
-            },
-            {
-                "type": "ConditionalStaticAbility",
-                "ability": {
-                    "type": "GrantProtection",
-                    "color": "RED",
-                    "filter": {
-                        "baseFilter": "permanent",
-                        "scope": "Self"
-                    }
-                },
-                "condition": {
-                    "type": "EntityMatches",
-                    "entity": "Self",
-                    "filter": "untapped"
-                }
-            },
-            {
-                "type": "ConditionalStaticAbility",
-                "ability": {
-                    "type": "GrantProtection",
-                    "color": "GREEN",
+                    "type": "GrantProtectionFromToGroup",
+                    "scope": {
+                        "type": "ProtectionScope.Colors",
+                        "colors": [
+                            "WHITE",
+                            "BLUE",
+                            "BLACK",
+                            "RED",
+                            "GREEN"
+                        ]
+                    },
                     "filter": {
                         "baseFilter": "permanent",
                         "scope": "Self"

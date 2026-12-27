@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.view
 
+import com.wingedsheep.sdk.scripting.VariantEventKind
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.core.*
@@ -792,6 +793,14 @@ sealed interface ClientEvent {
     // =========================================================================
 
     @Serializable
+    @SerialName("variantDeck")
+    data class VariantDeck(
+        val playerId: EntityId,
+        val cardId: EntityId?,
+        override val description: String
+    ) : ClientEvent
+
+    @Serializable
     @SerialName("dieRolled")
     data class DieRolled(
         val playerId: EntityId,
@@ -1523,7 +1532,8 @@ object ClientEventTransformer {
             // engine now emits AbilityActivatedEvent for them too (so "whenever you activate an
             // ability" triggers can see them — Elrond, Moon-Reader), but they stay out of the log.
             // A line whose description is empty says nothing the ManaAddedEvent doesn't already.
-            is AbilityActivatedEvent -> if (event.isManaAbility) null else ClientEvent.AbilityActivated(
+            // A cycling activation is narrated by its CardCycledEvent.
+            is AbilityActivatedEvent -> if (event.isManaAbility || event.keyword == com.wingedsheep.sdk.core.Keyword.CYCLING) null else ClientEvent.AbilityActivated(
                 sourceId = event.sourceId,
                 sourceName = event.sourceName,
                 abilityDescription = "", // Description not available
@@ -2117,6 +2127,20 @@ is PermanentsSacrificedEvent -> {
             is TargetsChosenEvent,
             is PlayerActionPermissionsChangedEvent,
             is PlayerActionTakenEvent -> null
+
+            is VariantDeckEvent -> {
+                val player = playerName(state, event.playerId)
+                val text = when (event.kind) {
+                    VariantEventKind.ARRIVE -> "$player planeswalks to ${event.cardName}"
+                    VariantEventKind.ENCOUNTER -> "$player encounters ${event.cardName}"
+                    VariantEventKind.MOTION -> "$player sets ${event.cardName} in motion"
+                    VariantEventKind.CHAOS -> "Chaos ensues on ${event.cardName}"
+                    VariantEventKind.BLANK -> "$player rolled a blank"
+                    VariantEventKind.PLANESWALK_SYMBOL -> "$player rolled the Planeswalker symbol"
+                    else -> null
+                }
+                text?.let { ClientEvent.VariantDeck(event.playerId, event.cardId, it) }
+            }
         }
     }
 }

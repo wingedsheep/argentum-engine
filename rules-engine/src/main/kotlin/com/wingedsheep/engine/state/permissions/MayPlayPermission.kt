@@ -66,6 +66,10 @@ data class MayPlayPermission(
     val entersTapped: com.wingedsheep.sdk.scripting.GameObjectFilter? = null,
     val permanent: Boolean = false,
     val expiresAfterTurn: Int? = null,
+    /** The qualifying turn is also when permission first becomes available. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val onlyOnClosingTurn: Boolean = false,
     /**
      * When set together with [expiresAfterTurn], the window closes as this step *begins* on the
      * first qualifying turn — the same floor plus active-player guard cleanup uses — rather than
@@ -278,7 +282,11 @@ data class MayPlayPermission(
      * for the rest of the turn. See [oncePerTurnGranterToSpend].
      */
     val oncePerTurn: Boolean = false,
-    val timestamp: Long
+    val timestamp: Long,
+    /** Additional cards covered while the grant remains live, sharing its play budget. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val includeMatchingExiledCards: com.wingedsheep.sdk.scripting.GameObjectFilter? = null,
 ) {
     /**
      * Whether this permission's spell riders ([castColorRestriction], [castColorCount],

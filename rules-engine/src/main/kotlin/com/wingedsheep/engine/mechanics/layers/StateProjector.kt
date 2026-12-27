@@ -5,6 +5,7 @@ import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.state.components.battlefield.chosenColor
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.CantBeBlockedWhilePropertyAtMostComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
@@ -32,6 +33,9 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.model.CharacteristicValue
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
+import com.wingedsheep.sdk.scripting.text.replaceKeywordText
+import com.wingedsheep.sdk.scripting.text.replaceKeywordTexts
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 /**
@@ -105,9 +109,6 @@ class StateProjector {
 
         initializeBaseValues(state, projectedValues, dynamicStatEntities)
 
-        // Apply Layer 3 text-changing effects (TextReplacementComponent)
-        applyTextReplacements(state, projectedValues)
-
         val permanents = projectedValues.size
 
         // Collect all active continuous effects
@@ -117,19 +118,16 @@ class StateProjector {
         // Sort effects by layer and dependency
         val sortedEffects = effectSorter.sortByLayerAndDependency(effects)
 
-        // CR 613.6 group locking. A single multi-layer static ability lowers to several effects
-        // that share a groupId (within one source permanent). Such an effect must affect the *same
-        // set of objects* in every layer it applies in, with that set locked in when it first
-        // starts to apply. [lockAffected] records the affected set the first time a group is
-        // resolved (bands run in ascending layer order, so that's the group's earliest layer) and
-        // returns that frozen set for every later layer, ignoring per-layer re-resolution. Keyed by
-        // (sourceId, groupId) so the same groupId on two permanents never merges. A no-op (returns
-        // the freshly-resolved set) for ungrouped single-layer effects.
-        val lockedGroups = HashMap<Pair<EntityId, String>, Set<EntityId>>()
-        fun lockAffected(effect: ContinuousEffect, resolved: Set<EntityId>): Set<EntityId> {
-            val groupId = effect.groupId ?: return resolved
-            return lockedGroups.getOrPut(effect.sourceId to groupId) { resolved }
-        }
+        // CR 613.6 locking. A single multi-layer static ability lowers to several effects that share
+        // a groupId (within one source permanent). Such an effect must affect the *same set of
+        // objects* in every layer it applies in, with that set locked in when it first starts to
+        // apply. [AffectedSets] records a set the first time it is resolved (bands run in ascending
+        // layer order, so that's its earliest layer) and returns it for every later layer, ignoring
+        // per-layer re-resolution. Parts that name different objects ("this creature gets +2/+2 and
+        // creatures you control have vigilance") each have their own set. A no-op (returns the
+        // freshly-resolved set) for ungrouped single-layer effects.
+        val affectedSets = AffectedSets()
+        val lockAffected = affectedSets::lock
 
         // Which groups started applying before Layer 6. Those keep applying their later parts "even
         // if the ability generating the effect is removed during this process" (CR 613.6), so the
@@ -173,7 +171,7 @@ class StateProjector {
             effectApplicator.applyEffect(
                 effect.copy(affectedEntities = lockAffected(effect, effect.affectedEntities)), state, projectedValues)
         }
-        typeLayerPass.apply(nonControlNonPTEffects.filter { it.layer == Layer.TYPE }, state, projectedValues, lockedGroups) {
+        typeLayerPass.apply(nonControlNonPTEffects.filter { it.layer == Layer.TYPE }, state, projectedValues, affectedSets) {
             applyControllerGate(it, projectedValues)
         }
 
@@ -226,7 +224,7 @@ class StateProjector {
                 val settlesLater = effect.modification.isRulesEffect() ||
                     effect.affectsFilter?.let(::readsColorsOrAbilities) == true
                 val affected = if (settlesLater) {
-                    effect.groupId?.let { lockedGroups[effect.sourceId to it] } ?: resolved
+                    affectedSets[effect] ?: resolved
                 } else {
                     lockAffected(effect, resolved)
                 }
@@ -581,7 +579,7 @@ class StateProjector {
                     !com.wingedsheep.engine.mechanics.durations.GrantDurationGate.survivesAbilityLoss(grant.layerTimestamp, strippedAt))) continue
             if (!com.wingedsheep.engine.mechanics.durations.GrantDurationGate.holds(
                     state, grant.entityId, grant.sourceId, grant.duration)) continue
-            applyGrantedAttackPermission(grant.ability, grant.entityId)
+            applyGrantedAttackPermission(grant.asItReads(state).ability, grant.entityId)
         }
 
         val finalValues = projectedValues.mapValues { (_, v) -> v.snapshot() }
@@ -614,15 +612,17 @@ class StateProjector {
     // Stages of [project], kept out of its body so it stays below HotSpot's 8000-byte limit for JIT
     // compilation (see MethodSizeTest).
 
-    /** Seeds [projectedValues] with every permanent's printed (or face-down) characteristics. */
+    /** Seeds [projectedValues] with every permanent's printed (or face-down) characteristics, as its text now reads. */
     private fun initializeBaseValues(
         state: GameState,
         projectedValues: MutableMap<EntityId, MutableProjectedValues>,
         dynamicStatEntities: MutableList<Pair<EntityId, CardComponent>>,
     ) {
-        for (entityId in state.getBattlefield()) {
+        val globalText = state.globalTextChanges
+        for (entityId in state.abilitySources()) {
             val container = state.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
+            val text = TextChanges.merge(globalText, container.get<TextReplacementComponent>())
 
             if (container.has<FaceDownComponent>()) {
                 // CR 708.2 / 708.2a: a face-down permanent has no characteristics beyond those the
@@ -645,7 +645,7 @@ class StateProjector {
                     subtypes = CopyOnWriteSet(faceDownCard?.printedNames?.subtypes ?: emptySet()),
                     controllerId = container.get<ControllerComponent>()?.playerId,
                     isFaceDown = true
-                )
+                ).also { if (text != null) applyTextChanges(it, text, container) }
             } else {
                 val baseStats = cardComponent.baseStats
                 val printed = cardComponent.printedNames
@@ -666,7 +666,7 @@ class StateProjector {
                     subtypes = CopyOnWriteSet(printed.subtypesWithChangeling),
                     controllerId = container.get<ControllerComponent>()?.playerId,
                     isFaceDown = false
-                )
+                ).also { if (text != null) applyTextChanges(it, text, container) }
 
                 // Rule 122.1b: Keyword counters grant their keyword
                 val countersComponent = container.get<CountersComponent>()
@@ -726,8 +726,15 @@ class StateProjector {
                 else -> return@mapNotNull null
             }
             val controllerId = projectedValues[effect.sourceId]?.controllerId ?: return@mapNotNull null
+            val chosen = effect.modification as? Modification.AddChosenSubtype
             CrossZoneSubtypeGrant(
-                replacesCreatureTypes = (effect.modification as? Modification.AddChosenSubtype)?.replacesCreatureTypes == true,
+                replacesCreatureTypes = chosen?.replacesCreatureTypes == true,
+                eligible = chosen?.cardZone?.let { zone ->
+                    { snapshot, id ->
+                        snapshot.logicalZone(id)?.zoneType == zone &&
+                            snapshot.getEntity(id)?.get<CardComponent>()?.typeLine?.isCreature == true
+                    }
+                },
                 controllerId = controllerId,
                 subtypes = subtypes,
                 includeControlledSpells = spells,
@@ -950,62 +957,29 @@ class StateProjector {
         return projected.hasKeyword(entityId, keyword)
     }
 
-    private fun applyTextReplacements(
-        state: GameState,
-        projectedValues: MutableMap<EntityId, MutableProjectedValues>
-    ) {
-        val globalText = state.globalTextChanges
-        for (entityId in state.getBattlefield()) {
-            val container = state.getEntity(entityId) ?: continue
-            val textReplacement = TextChanges.merge(globalText, container.get<TextReplacementComponent>()) ?: continue
-            val values = projectedValues[entityId] ?: continue
+    /**
+     * Applies the Layer 3 text changes of a permanent to its own printed values: its subtypes and the
+     * words in its keywords. Runs before the counters give their keywords: a "hexproof from" counter's
+     * is not in this object's text, so it stays (CR 612.3).
+     */
+    private fun applyTextChanges(values: MutableProjectedValues, text: TextReplacementComponent, container: ComponentContainer) {
+        val transformedSubtypes = values.subtypes.map { text.applyToCreatureType(it) }.toMutableSet()
+        values.subtypes.clear()
+        values.subtypes.addAll(transformedSubtypes)
 
-            val transformedSubtypes = values.subtypes.map { textReplacement.applyToCreatureType(it) }.toMutableSet()
-            values.subtypes.clear()
-            values.subtypes.addAll(transformedSubtypes)
+        val oldSubtypesInTypes = values.types.filter { type ->
+            container.get<CardComponent>()?.typeLine?.subtypes?.any { it.value == type } == true
+        }.toSet()
+        values.types.removeAll(oldSubtypesInTypes)
+        values.types.addAll(transformedSubtypes)
 
-            val oldSubtypesInTypes = values.types.filter { type ->
-                container.get<CardComponent>()?.typeLine?.subtypes?.any { it.value == type } == true
-            }.toSet()
-            values.types.removeAll(oldSubtypesInTypes)
-            values.types.addAll(transformedSubtypes)
-
-            // Rewrite the original set together: Forestwalk -> Islandwalk must not consume
-            // a separate printed Islandwalk before its own replacement is applied.
-            val landwalkKeywords = values.keywords.filter { keyword ->
-                com.wingedsheep.sdk.core.Subtype.ALL_BASIC_LAND_TYPES.any { "${it.uppercase()}WALK" == keyword }
-            }
-            values.keywords.removeAll(landwalkKeywords.toSet())
-            landwalkKeywords.forEach { keyword ->
-                val landType = com.wingedsheep.sdk.core.Subtype.ALL_BASIC_LAND_TYPES.first { "${it.uppercase()}WALK" == keyword }
-                values.keywords.add("${textReplacement.replaceCreatureType(landType).uppercase()}WALK")
-            }
-
-            val protectionSubtypePrefix = TypeQualityProtection.SUBTYPE_PREFIX
-            val protectionKeywords = values.keywords.filter { it.startsWith(protectionSubtypePrefix) }
-            values.keywords.removeAll(protectionKeywords.toSet())
-            for (keyword in protectionKeywords) {
-                val (originalSubtype, cardType, negated) = TypeQualityProtection.split(keyword.removePrefix(protectionSubtypePrefix))
-                val transformed = textReplacement.applyToCreatureType(originalSubtype)
-                values.keywords.add(TypeQualityProtection.subtypeKeyword(transformed, cardType, negated))
-            }
-
-            // Rewrite protection-from-color keywords for color-word changes (Crystal Spray:
-            // "protection from red" -> "protection from blue"). Color protection keywords are
-            // "PROTECTION_FROM_<COLOR.name>"; skip the SUBTYPE_/SUPERTYPE_ variants by only
-            // matching suffixes that name an actual Color.
-            val colorPrefix = "PROTECTION_FROM_"
-            val colorProtectionKeywords = values.keywords.filter { kw ->
-                kw.startsWith(colorPrefix) &&
-                    com.wingedsheep.sdk.core.Color.entries.any { it.name == kw.removePrefix(colorPrefix) }
-            }
-            values.keywords.removeAll(colorProtectionKeywords.toSet())
-            for (keyword in colorProtectionKeywords) {
-                val originalColor = com.wingedsheep.sdk.core.Color.valueOf(keyword.removePrefix(colorPrefix))
-                val transformed = textReplacement.replaceColor(originalColor)
-                values.keywords.add("$colorPrefix${transformed.name}")
-            }
-        }
+        // Rewrite the original set together: Forestwalk -> Islandwalk must not consume a separate
+        // printed Islandwalk.
+        val printed = values.keywords.toSet()
+        val changed = printed.replaceKeywordTexts { replaceKeywordText(it, text) }
+        if (changed === printed) return
+        values.keywords.clear()
+        values.keywords.addAll(changed)
     }
 
     /** Whether [filter] reads what Layers 5-6 change, so a set resolved before them can be stale. */
@@ -1055,7 +1029,7 @@ class StateProjector {
         val globalText = state.globalTextChanges
 
         // 1. Collect effects from static abilities on permanents
-        for (entityId in state.getBattlefield()) {
+        for (entityId in state.abilitySources()) {
             val container = state.getEntity(entityId) ?: continue
             val continuousEffectComponent = container.get<ContinuousEffectSourceComponent>()
             if (continuousEffectComponent != null) {
@@ -1063,20 +1037,17 @@ class StateProjector {
                 val sourceTimestamp = container.get<com.wingedsheep.engine.state.components.battlefield.TimestampComponent>()?.timestamp
                     ?: state.timestamp
                 // A permanent turned face down has none of its card's abilities (CR 708.2).
-                val ownEffects = if (container.has<FaceDownComponent>()) emptyList() else continuousEffectComponent.effects
+                // The rest read as its text now does (CR 613.1c), what they grant to others included.
+                val ownEffects = if (container.has<FaceDownComponent>()) emptyList()
+                else continuousEffectComponent.effects.applyTextReplacement(textReplacement)
                 for (effect in ownEffects) {
-                    val effectiveFilter = if (textReplacement != null && effect.affectsFilter != null) {
-                        effect.affectsFilter.applyTextReplacement(textReplacement)
-                    } else {
-                        effect.affectsFilter
-                    }
                     val collected = ContinuousEffect(
                         sourceId = entityId,
                         timestamp = effect.modification.collectionTimestamp(sourceTimestamp),
                         modification = effect.modification,
-                        affectedEntities = filterResolver.resolveAffectedEntities(state, entityId, effectiveFilter, projectedValues),
+                        affectedEntities = filterResolver.resolveAffectedEntities(state, entityId, effect.affectsFilter, projectedValues),
                         sourceCondition = effect.sourceCondition,
-                        affectsFilter = effectiveFilter,
+                        affectsFilter = effect.affectsFilter,
                         groupId = effect.groupId
                     )
                     effects.add(collected)
@@ -1608,7 +1579,7 @@ class StateProjector {
                 ?.get<CantBeBlockedWhilePropertyAtMostComponent>() ?: continue
             if (projectedValues[sourceId]?.let { it.lostAllAbilities || it.isFaceDown } == true) continue
             val affected = filterResolver.resolveAffectedEntities(
-                state, sourceId, grant.affects, projectedValues
+                state, sourceId, TextChanges.of(state, sourceId)?.let(grant.affects::applyTextReplacement) ?: grant.affects, projectedValues
             )
             for (entityId in affected) {
                 val values = projectedValues[entityId] ?: continue

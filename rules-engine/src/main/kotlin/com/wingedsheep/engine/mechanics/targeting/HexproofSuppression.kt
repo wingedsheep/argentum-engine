@@ -7,6 +7,7 @@ import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.SuppressesHexproofForGroupComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.SuppressTargetingKeywordForGroup
@@ -87,8 +88,8 @@ object HexproofSuppression {
                 projected.hasNoPrintedAbilities(suppressorId)) return@mapNotNull null
             val component = state.getEntity(suppressorId)
                 ?.get<SuppressesHexproofForGroupComponent>() ?: return@mapNotNull null
-            if (keyword == Keyword.SHROUD) Suppressor(suppressorId, casterId, component.shroudFilters, emptyList())
-            else Suppressor(suppressorId, casterId, component.filters, component.players)
+            if (keyword == Keyword.SHROUD) Suppressor(suppressorId, casterId, component.shroudFilters.withTextChangesOf(state, suppressorId), emptyList())
+            else Suppressor(suppressorId, casterId, component.filters.withTextChangesOf(state, suppressorId), component.players)
         }
         if (projected.liveStaticGrants.isEmpty()) return printed
         val granted = projected.liveStaticGrants.asSequence().mapNotNull { grant ->

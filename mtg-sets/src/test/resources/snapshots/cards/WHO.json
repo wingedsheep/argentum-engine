@@ -1040,6 +1040,235 @@
     ]
 }
 
+// Amy's Home
+{
+    "name": "Amy's Home",
+    "manaCost": "",
+    "typeLine": "Plane — Earth",
+    "oracleText": "When you planeswalk to Amy's Home and at the beginning of your upkeep, you may exile a nonland card from your hand with a number of time counters on it equal to its mana value. If it doesn't have suspend, it gains suspend.\nWhenever chaos ensues, time travel. (For each suspended card you own and each permanent you control with a time counter on it, you may add or remove a time counter.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Amy's Home:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        {
+                            "type": "VariantEvent",
+                            "kind": "ARRIVE"
+                        },
+                        {
+                            "type": "StepEvent",
+                            "step": "UPKEEP"
+                        }
+                    ],
+                    "bindings": [
+                        "SELF",
+                        "ANY"
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "filter": "nonland",
+                            "storeSelected": "selected1"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            }
+                        },
+                        {
+                            "type": "ConditionalOnCollection",
+                            "collection": "selected1",
+                            "ifNotEmpty": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "AddDynamicCounters",
+                                        "counterType": "TIME",
+                                        "amount": {
+                                            "type": "StoredCardManaValue",
+                                            "collectionName": "selected1"
+                                        },
+                                        "target": {
+                                            "type": "PipelineTarget",
+                                            "collectionName": "selected1"
+                                        }
+                                    },
+                                    {
+                                        "type": "GrantSuspend",
+                                        "target": {
+                                            "type": "PipelineTarget",
+                                            "collectionName": "selected1"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "Amy's Home:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Exile",
+                                "filter": {
+                                    "statePredicates": [
+                                        "IsSuspended"
+                                    ]
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsPermanent"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "HasCounter",
+                                                "counterType": "TIME"
+                                            }
+                                        ],
+                                        "controllerPredicate": "ControlledByYou"
+                                    }
+                                }
+                            },
+                            "storeAs": "gathered1"
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Collection",
+                                "collection": "gathered0"
+                            },
+                            "body": {
+                                "type": "ChooseAction",
+                                "choices": [
+                                    {
+                                        "label": "Add a time counter",
+                                        "effect": {
+                                            "type": "AddCounters",
+                                            "counterType": "TIME",
+                                            "count": 1,
+                                            "target": "IterationEntity"
+                                        }
+                                    },
+                                    {
+                                        "label": "Remove a time counter",
+                                        "effect": {
+                                            "type": "RemoveCounters",
+                                            "counterType": "TIME",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            },
+                                            "target": "IterationEntity"
+                                        }
+                                    },
+                                    {
+                                        "label": "Leave unchanged",
+                                        "effect": {
+                                            "type": "Composite",
+                                            "effects": []
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Collection",
+                                "collection": "gathered1"
+                            },
+                            "body": {
+                                "type": "ChooseAction",
+                                "choices": [
+                                    {
+                                        "label": "Add a time counter",
+                                        "effect": {
+                                            "type": "AddCounters",
+                                            "counterType": "TIME",
+                                            "count": 1,
+                                            "target": "IterationEntity"
+                                        }
+                                    },
+                                    {
+                                        "label": "Remove a time counter",
+                                        "effect": {
+                                            "type": "RemoveCounters",
+                                            "counterType": "TIME",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            },
+                                            "target": "IterationEntity"
+                                        }
+                                    },
+                                    {
+                                        "label": "Leave unchanged",
+                                        "effect": {
+                                            "type": "Composite",
+                                            "effects": []
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ],
+                    "descriptionOverride": "Time travel"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "566",
+        "artist": "Filipe Pagliuso",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/c/ac0615cc-860a-4fed-9e9c-4377ba8ed22a.jpg?1783914487"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // An Unearthly Child
 {
     "name": "An Unearthly Child",
@@ -1269,6 +1498,206 @@
     "colorIdentityOverride": [
         "BLUE"
     ]
+}
+
+// Antarctic Research Base
+{
+    "name": "Antarctic Research Base",
+    "manaCost": "",
+    "typeLine": "Plane — Earth",
+    "oracleText": "When you planeswalk to Antarctic Research Base and at the beginning of your upkeep, investigate.\nWhenever chaos ensues, put X +1/+1 counters on target creature you control, where X is the number of artifacts you control. It becomes a Plant in addition to its other types.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Antarctic Research Base:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        {
+                            "type": "VariantEvent",
+                            "kind": "ARRIVE"
+                        },
+                        {
+                            "type": "StepEvent",
+                            "step": "UPKEEP"
+                        }
+                    ],
+                    "bindings": [
+                        "SELF",
+                        "ANY"
+                    ]
+                },
+                "binding": "ANY",
+                "effect": "Investigate"
+            },
+            {
+                "id": "Antarctic Research Base:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddDynamicCounters",
+                            "counterType": "PLUS_ONE_PLUS_ONE",
+                            "amount": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": "artifact"
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "AddCreatureType",
+                            "subtype": "Plant",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature ctrl:you"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "567",
+        "artist": "Erikas Perl",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/c/3cc61f60-2f9d-4f67-8390-62873b4b8ddb.jpg?1783914487",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "If you control no artifacts for the chaos ability, you will still choose a target creature you control, and it will still become a Plant in addition to its other types."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// Aplan Mortarium
+{
+    "name": "Aplan Mortarium",
+    "manaCost": "",
+    "typeLine": "Plane — Alfava Metraxis",
+    "oracleText": "Byzantium Radiation — At the beginning of your upkeep, put an exposure counter on Aplan Mortarium. Then you lose life equal to the number of exposure counters on it.\nWhenever chaos ensues, create two 2/2 black Alien Angel artifact creature tokens with first strike, vigilance, and \"Whenever an opponent casts a creature spell, this token isn't a creature until end of turn.\"",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Aplan Mortarium:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "EXPOSURE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "LoseLife",
+                            "amount": {
+                                "type": "EntityProperty",
+                                "entity": "Self",
+                                "numericProperty": {
+                                    "type": "CounterCount",
+                                    "counterType": "EXPOSURE"
+                                }
+                            },
+                            "target": "Controller"
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "Aplan Mortarium:3",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "power": 2,
+                    "toughness": 2,
+                    "colors": [
+                        "BLACK"
+                    ],
+                    "creatureTypes": [
+                        "Alien",
+                        "Angel"
+                    ],
+                    "keywords": [
+                        "FIRST_STRIKE",
+                        "VIGILANCE"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/d/9/d928b9e7-2b21-4fd3-bb33-d69c0e91b415.jpg?1783914704",
+                    "artifactToken": true,
+                    "triggeredAbilities": [
+                        {
+                            "id": "Aplan Mortarium:2",
+                            "trigger": {
+                                "type": "SpellCastEvent",
+                                "spellFilter": {
+                                    "cardPredicates": [
+                                        "IsCreature"
+                                    ]
+                                },
+                                "player": "EachOpponent"
+                            },
+                            "binding": "ANY",
+                            "effect": {
+                                "type": "GrantStaticAbility",
+                                "ability": {
+                                    "type": "RemoveCardType",
+                                    "cardType": "CREATURE"
+                                },
+                                "target": "Self",
+                                "gainsAbility": false
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "568",
+        "artist": "Helge C. Balzer",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/5/855978a6-c81c-4e5e-a34f-41a54fef0c10.jpg?1783914485",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "As the triggered ability of the Alien Angel token resolves, it continues to be an artifact but will stop being both an Alien and an Angel until it becomes a creature again."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If an opponent casts a creature spell with flash while the token is attacking or blocking, the token is removed from combat because it stops being a creature. However, any creatures that it was blocking are still considered blocked."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
 }
 
 // Ashad, the Lone Cyberman
@@ -1620,6 +2049,99 @@
     ]
 }
 
+// Bad Wolf Bay
+{
+    "name": "Bad Wolf Bay",
+    "manaCost": "",
+    "typeLine": "Plane — Earth",
+    "oracleText": "At the beginning of combat on your turn, exile up to one target creature. Return it to the battlefield under its owner's control at the beginning of the next end step.\nWhen chaos ensues, cards can't enter from exile this turn. Then planeswalk.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Bad Wolf Bay:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "BEGIN_COMBAT"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "destination": "Exile"
+                        },
+                        {
+                            "type": "CreateDelayedTrigger",
+                            "step": "END",
+                            "effect": {
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "destination": "Battlefield",
+                                "fromZone": "Exile"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "optional": true,
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "Bad Wolf Bay:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GrantStaticAbility",
+                            "ability": {
+                                "type": "CantEnterTheBattlefield",
+                                "fromZones": [
+                                    "Exile"
+                                ]
+                            },
+                            "target": "Controller"
+                        },
+                        {
+                            "type": "VariantDeckEffect",
+                            "operation": "PLANESWALK"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "569",
+        "artist": "Kamila Szutenberg",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/0/a068875e-9294-403d-a6db-15092b6c42d3.jpg?1783914485",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "You planeswalk immediately as the chaos ability resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Banish to Another Universe
 {
     "name": "Banish to Another Universe",
@@ -1826,6 +2348,96 @@
     "colorIdentityOverride": [
         "BLUE"
     ]
+}
+
+// Besieged Viking Village
+{
+    "name": "Besieged Viking Village",
+    "manaCost": "",
+    "typeLine": "Plane — Earth",
+    "oracleText": "All creatures have \"Boast — {1}: Put a +1/+1 counter on this creature.\" (Activate only if that creature attacked this turn and only once each turn.)\nWhenever chaos ensues, put an indestructible counter on target creature you control that attacked this turn.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Besieged Viking Village:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "INDESTRUCTIBLE",
+                    "count": 1,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "statePredicates": [
+                                "AttackedThisTurn"
+                            ],
+                            "controllerPredicate": "ControlledByYou"
+                        }
+                    },
+                    "id": "t0"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantActivatedAbility",
+                "ability": {
+                    "id": "Besieged Viking Village:1",
+                    "cost": {
+                        "type": "CostAtomWrapper",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{1}"
+                        }
+                    },
+                    "effect": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "Self"
+                    },
+                    "restrictions": [
+                        "OncePerTurn",
+                        {
+                            "type": "ActivationOnlyIfCondition",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        "AttackedThisTurn"
+                                    ]
+                                }
+                            }
+                        }
+                    ],
+                    "isBoast": true
+                },
+                "filter": {
+                    "baseFilter": "creature"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "570",
+        "artist": "Randy Gallegos",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/b/8bb62bd5-79e5-4af0-aafd-c1bd53765c67.jpg?1783914485"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
 }
 
 // Bessie, the Doctor's Roadster
@@ -2314,6 +2926,187 @@
     ]
 }
 
+// Bowie Base One
+{
+    "name": "Bowie Base One",
+    "manaCost": "",
+    "typeLine": "Plane — Mars",
+    "oracleText": "At the beginning of your end step, goad target creature controlled by the player to your left. (Until your next turn, that creature attacks each combat if able and attacks a player other than you if able.)\nWhenever chaos ensues, target creature gains islandwalk until end of turn. (It can't be blocked as long as defending player controls an Island.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Bowie Base One:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Goad",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "controllerPredicate": {
+                                "type": "ControlledByReferencedPlayer",
+                                "target": {
+                                    "type": "PlayerRef",
+                                    "player": {
+                                        "type": "Neighbor",
+                                        "direction": "LEFT"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "Bowie Base One:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "ISLANDWALK",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t1"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "571",
+        "artist": "Calder Moore",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/2/22e3ec5a-4bd5-452f-873a-3801253754dd.jpg?1783914484"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// Caught in a Parallel Universe
+{
+    "name": "Caught in a Parallel Universe",
+    "manaCost": "",
+    "typeLine": "Phenomenon",
+    "oracleText": "When you encounter Caught in a Parallel Universe, each player chooses a creature controlled by the player to their left. Each player creates a token that's a copy of the creature they chose, except it has menace. (Then planeswalk away from this phenomenon.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Caught in a Parallel Universe:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "ENCOUNTER"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "BattlefieldMatching",
+                                            "group": {
+                                                "baseFilter": {
+                                                    "cardPredicates": [
+                                                        "IsCreature"
+                                                    ],
+                                                    "controllerPredicate": {
+                                                        "type": "ControlledByReferencedPlayer",
+                                                        "target": {
+                                                            "type": "PlayerRef",
+                                                            "player": {
+                                                                "type": "Neighbor",
+                                                                "direction": "LEFT"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "storeAs": "gathered1"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered1",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "selected2"
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "selected2": "collected3"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Collection",
+                                "collection": "collected3"
+                            },
+                            "body": {
+                                "type": "CreateTokenCopyOfTarget",
+                                "target": "IterationEntity",
+                                "addedKeywords": [
+                                    "MENACE"
+                                ],
+                                "controller": {
+                                    "type": "PlayerRef",
+                                    "player": {
+                                        "type": "Neighbor",
+                                        "direction": "RIGHT",
+                                        "from": "ControllerOfIterationEntity"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "572",
+        "artist": "Jake Murray",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/8/d8ddc6d0-50cc-4914-a6f2-00fb93d4402a.jpg?1783914484"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // City of Death
 {
     "name": "City of Death",
@@ -2495,6 +3288,113 @@
     ]
 }
 
+// City of the Daleks
+{
+    "name": "City of the Daleks",
+    "manaCost": "",
+    "typeLine": "Plane — Skaro",
+    "oracleText": "Whenever you attack, target opponent loses X life, where X is the number of artifacts you control.\nWhenever chaos ensues, for each opponent, you create a 3/3 black Dalek artifact creature token with menace that attacks that opponent this turn if able. Those tokens gain haste. Sacrifice them at the beginning of the next end step.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "City of the Daleks:1",
+                "trigger": "YouAttackEvent",
+                "binding": "ANY",
+                "effect": {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "artifact"
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetOpponent",
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "City of the Daleks:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "CreateToken",
+                                        "power": 3,
+                                        "toughness": 3,
+                                        "colors": [
+                                            "BLACK"
+                                        ],
+                                        "creatureTypes": [
+                                            "Dalek"
+                                        ],
+                                        "keywords": [
+                                            "MENACE"
+                                        ],
+                                        "controller": {
+                                            "type": "PlayerRef",
+                                            "player": "ControllerOfSource"
+                                        },
+                                        "artifactToken": true,
+                                        "sacrificeAtStep": "END"
+                                    },
+                                    {
+                                        "type": "ForEach",
+                                        "space": {
+                                            "type": "IterationSpace.Collection",
+                                            "collection": "createdTokens"
+                                        },
+                                        "body": {
+                                            "type": "Composite",
+                                            "effects": [
+                                                {
+                                                    "type": "GrantKeyword",
+                                                    "keyword": "HASTE",
+                                                    "target": "IterationEntity",
+                                                    "duration": "Permanent"
+                                                },
+                                                {
+                                                    "type": "MarkMustAttack",
+                                                    "target": "IterationEntity",
+                                                    "defender": "Controller"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "575",
+        "artist": "Pavel Kolomeyets",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/f/4f82f5b7-b4b9-489a-bbd7-98faaa566515.jpg?1783914470"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Clara Oswald
 {
     "name": "Clara Oswald",
@@ -2627,6 +3527,98 @@
         ]
     },
     "colorIdentityOverride": []
+}
+
+// Coal Hill School
+{
+    "name": "Coal Hill School",
+    "manaCost": "",
+    "typeLine": "Plane — Earth",
+    "oracleText": "Whenever a player casts a historic spell, that player draws a card. (Artifacts, legendaries, and Sagas are historic.)\nWhenever chaos ensues, return target historic card from your graveyard to your hand.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Coal Hill School:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    "IsArtifact",
+                                    "IsLegendary",
+                                    {
+                                        "type": "HasSubtype",
+                                        "subtype": "Saga"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "TriggeringPlayer"
+                    }
+                }
+            },
+            {
+                "id": "Coal Hill School:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Hand",
+                    "fromZone": "Graveyard"
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                {
+                                    "type": "Or",
+                                    "predicates": [
+                                        "IsArtifact",
+                                        "IsLegendary",
+                                        {
+                                            "type": "HasSubtype",
+                                            "subtype": "Saga"
+                                        }
+                                    ]
+                                }
+                            ],
+                            "controllerPredicate": "OwnedByYou"
+                        },
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "576",
+        "artist": "Lixin Yin",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/2/82e09673-c7f0-4377-abbd-b1ea4922d4b3.jpg?1783914470"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
 }
 
 // Confession Dial
@@ -3634,6 +4626,177 @@
     "colorIdentityOverride": [
         "BLACK"
     ]
+}
+
+// Dalek Intensive Care
+{
+    "name": "Dalek Intensive Care",
+    "manaCost": "",
+    "typeLine": "Plane — The Dalek Asylum",
+    "oracleText": "When you planeswalk to Dalek Intensive Care and at the beginning of your upkeep, exile a non-Dalek creature you control. If you do, create a 3/3 black Dalek artifact creature token with menace. It gains haste until end of turn.\nWhenever chaos ensues, target Dalek you control deals damage equal to its power to target creature you don't control.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Dalek Intensive Care:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        {
+                            "type": "VariantEvent",
+                            "kind": "ARRIVE"
+                        },
+                        {
+                            "type": "StepEvent",
+                            "step": "UPKEEP"
+                        }
+                    ],
+                    "bindings": [
+                        "SELF",
+                        "ANY"
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "NotSubtype",
+                                                "subtype": "Dalek"
+                                            }
+                                        ],
+                                        "controllerPredicate": "ControlledByYou"
+                                    }
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            },
+                            "storeMovedAs": "moved2"
+                        },
+                        {
+                            "type": "ConditionalOnCollection",
+                            "collection": "moved2",
+                            "ifNotEmpty": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "CreateToken",
+                                        "power": 3,
+                                        "toughness": 3,
+                                        "colors": [
+                                            "BLACK"
+                                        ],
+                                        "creatureTypes": [
+                                            "Dalek"
+                                        ],
+                                        "keywords": [
+                                            "MENACE"
+                                        ],
+                                        "artifactToken": true
+                                    },
+                                    {
+                                        "type": "ForEach",
+                                        "space": {
+                                            "type": "IterationSpace.Collection",
+                                            "collection": "createdTokens"
+                                        },
+                                        "body": {
+                                            "type": "GrantKeyword",
+                                            "keyword": "HASTE",
+                                            "target": "IterationEntity"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "Dalek Intensive Care:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "numericProperty": "Power"
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    },
+                    "damageSource": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "permanent Dalek ctrl:you"
+                    },
+                    "id": "t0"
+                },
+                "additionalTargetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControllerNot",
+                                    "predicate": "ControlledByYou"
+                                }
+                            }
+                        },
+                        "id": "t1"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "577",
+        "artist": "Simon Dominic",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/3/13dd9d2c-f1d3-4dbf-8101-e4fab9f42e40.jpg?1783914470"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
 }
 
 // Dalek Squadron
@@ -6048,6 +7211,36 @@
     ]
 }
 
+// Fixed Point in Time
+{
+    "name": "Fixed Point in Time",
+    "manaCost": "",
+    "typeLine": "Phenomenon",
+    "oracleText": "When you encounter Fixed Point in Time, until your next turn, if a player would planeswalk as a result of rolling the planar die, chaos ensues instead. (Then planeswalk away from this phenomenon.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Fixed Point in Time:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "ENCOUNTER"
+                },
+                "effect": {
+                    "type": "VariantDeckEffect",
+                    "operation": "WALK_CHAOS"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "582",
+        "artist": "Syd Mills",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/0/a05478f9-3a9a-4887-a8e7-63550eaa6030.jpg?1783914469"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Flaming Tyrannosaurus
 {
     "name": "Flaming Tyrannosaurus",
@@ -6913,6 +8106,126 @@
     ]
 }
 
+// Gardens of Tranquil Repose
+{
+    "name": "Gardens of Tranquil Repose",
+    "manaCost": "",
+    "typeLine": "Plane — Necros",
+    "oracleText": "Suspended Animation — Whenever a creature dies, exile it. Its controller scries 1.\nWhenever chaos ensues, create X 3/3 black Dalek artifact creature tokens with menace, where X is one plus the number of cards exiled with Gardens of Tranquil Repose.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Gardens of Tranquil Repose:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": "TriggeringEntity",
+                            "destination": "Exile",
+                            "linkToSource": true
+                        },
+                        {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "TopOfLibrary",
+                                        "count": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        },
+                                        "isScry": true
+                                    },
+                                    "storeAs": "scried"
+                                },
+                                {
+                                    "type": "SelectFromCollection",
+                                    "from": "scried",
+                                    "selection": "ChooseAnyNumber",
+                                    "storeSelected": "toBottom",
+                                    "storeRemainder": "toTop",
+                                    "prompt": "Scry 1: choose cards to put on the bottom of your library",
+                                    "selectedLabel": "Put on bottom",
+                                    "remainderLabel": "Put on top"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "toBottom",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Library",
+                                        "placement": "Bottom"
+                                    }
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "toTop",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Library",
+                                        "placement": "Top"
+                                    },
+                                    "order": "ControllerChooses"
+                                },
+                                "EmitScriedEvent"
+                            ]
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "Gardens of Tranquil Repose:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "Add",
+                        "left": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "right": {
+                            "type": "ContextProperty",
+                            "key": "LINKED_EXILE_CARD_COUNT"
+                        }
+                    },
+                    "power": 3,
+                    "toughness": 3,
+                    "colors": [
+                        "BLACK"
+                    ],
+                    "creatureTypes": [
+                        "Dalek"
+                    ],
+                    "keywords": [
+                        "MENACE"
+                    ],
+                    "artifactToken": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "583",
+        "artist": "Álvaro Calvo Escudero",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/b/eb753c00-303d-49f3-ad98-b7772cc4a274.jpg?1783914468"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Genesis of the Daleks
 {
     "name": "Genesis of the Daleks",
@@ -7477,6 +8790,281 @@
         "BLUE",
         "RED"
     ]
+}
+
+// Hotel of Fears
+{
+    "name": "Hotel of Fears",
+    "manaCost": "",
+    "typeLine": "Plane — Spacecraft",
+    "oracleText": "At the beginning of your upkeep, exile the top card of your library. You lose life equal to its mana value. You may play that card this turn.\nPraise Him — Whenever chaos ensues, choose a color. Put X +1/+1 counters on target creature you control, where X is your devotion to that color. Then sacrifice another creature. (Your devotion to a color is the number of mana symbols of that color in the mana costs of permanents you control.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Hotel of Fears:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            }
+                        },
+                        {
+                            "type": "LoseLife",
+                            "amount": {
+                                "type": "StoredCardManaValue",
+                                "collectionName": "gathered0"
+                            },
+                            "target": "Controller"
+                        },
+                        {
+                            "type": "GrantMayPlayFromExile",
+                            "from": "gathered0"
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "Hotel of Fears:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ChooseColorThen",
+                            "then": {
+                                "type": "AddDynamicCounters",
+                                "counterType": "PLUS_ONE_PLUS_ONE",
+                                "amount": {
+                                    "type": "DevotionTo",
+                                    "colors": [],
+                                    "ofChosenColor": true
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        },
+                        {
+                            "type": "Sacrifice",
+                            "filter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    {
+                                        "type": "StateNot",
+                                        "predicate": {
+                                            "type": "IsEntity",
+                                            "reference": {
+                                                "type": "BoundVariable",
+                                                "name": "t0"
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature ctrl:you"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "584",
+        "artist": "Slawomir Maniak",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/b/8b164271-6438-4135-b7a9-8573c3921052.jpg?1783914469"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// Human—Time Lord Meta-Crisis
+{
+    "name": "Human—Time Lord Meta-Crisis",
+    "manaCost": "",
+    "typeLine": "Phenomenon",
+    "oracleText": "When you encounter Human—Time Lord Meta-Crisis, each player chooses one or two creatures they control. Each player creates a token that's a copy of the first creature they chose, except it isn't legendary. Then each player who chose a second creature puts a number of +1/+1 counters on the token they created equal to the power of the second creature they chose. (Then planeswalk away from this phenomenon.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Human—Time Lord Meta-Crisis:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "ENCOUNTER"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "BattlefieldMatching",
+                                            "group": {
+                                                "baseFilter": "creature ctrl:you"
+                                            }
+                                        },
+                                        "storeAs": "gathered1"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered1",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "selected2",
+                                        "prompt": "Choose a creature to copy"
+                                    },
+                                    {
+                                        "type": "FilterCollection",
+                                        "from": "gathered1",
+                                        "collectionFilter": {
+                                            "type": "ExcludeOtherCollection",
+                                            "otherCollectionName": "selected2"
+                                        },
+                                        "storeMatching": "matching3"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "matching3",
+                                        "selection": {
+                                            "type": "ChooseUpTo",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "selected4",
+                                        "prompt": "Choose another creature for counters"
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "selected2": "collected5",
+                                "selected4": "collected6"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst",
+                                "readsCollections": [
+                                    "gathered1",
+                                    "selected2",
+                                    "matching3",
+                                    "selected4",
+                                    "collected5",
+                                    "collected6"
+                                ]
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "FilterCollection",
+                                        "from": "collected5",
+                                        "filter": "creature ctrl:you",
+                                        "storeMatching": "matching8"
+                                    },
+                                    {
+                                        "type": "FilterCollection",
+                                        "from": "collected6",
+                                        "filter": "creature ctrl:you",
+                                        "storeMatching": "matching9"
+                                    },
+                                    {
+                                        "type": "ConditionalOnCollection",
+                                        "collection": "matching8",
+                                        "ifNotEmpty": {
+                                            "type": "Composite",
+                                            "effects": [
+                                                {
+                                                    "type": "CreateTokenCopyOfTarget",
+                                                    "target": {
+                                                        "type": "PipelineTarget",
+                                                        "collectionName": "matching8"
+                                                    },
+                                                    "removedSupertypes": [
+                                                        "LEGENDARY"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "ConditionalOnCollection",
+                                                    "collection": "matching9",
+                                                    "ifNotEmpty": {
+                                                        "type": "AddCountersToCollection",
+                                                        "collectionName": "createdTokens",
+                                                        "counterType": "PLUS_ONE_PLUS_ONE",
+                                                        "amount": {
+                                                            "type": "SumOfCollection",
+                                                            "collectionName": "matching9",
+                                                            "measure": "MeasurePower"
+                                                        }
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "585",
+        "artist": "Elizabeth Peiró",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/5/f5def75a-f511-42e8-a652-7de4abfbd968.jpg?1783914468"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
 }
 
 // Hunted by The Family
@@ -8976,6 +10564,195 @@
     ]
 }
 
+// Kerblam! Warehouse
+{
+    "name": "Kerblam! Warehouse",
+    "manaCost": "",
+    "typeLine": "Plane — Kandoka",
+    "oracleText": "Whenever one or more creatures you control deal combat damage to a player, create a Treasure token.\nWhenever chaos ensues, until your next turn, noncreature artifacts you control gain \"{T}, Sacrifice this artifact: Flip a coin. If you win the flip, this artifact deals 3 damage to any target.\"",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kerblam! Warehouse:1",
+                "trigger": {
+                    "type": "OneOrMoreDealCombatDamageToPlayerEvent",
+                    "sourceFilter": "creature ctrl:you"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreatePredefinedToken",
+                    "tokenType": "Treasure"
+                }
+            },
+            {
+                "id": "Kerblam! Warehouse:3",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "GrantActivatedAbilityToGroup",
+                    "ability": {
+                        "id": "Kerblam! Warehouse:2",
+                        "cost": {
+                            "type": "CostComposite",
+                            "costs": [
+                                "CostTap",
+                                "CostSacrificeSelf"
+                            ]
+                        },
+                        "effect": {
+                            "type": "FlipCoin",
+                            "wonEffect": {
+                                "type": "DealDamage",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        },
+                        "targetRequirements": [
+                            {
+                                "type": "AnyTarget",
+                                "id": "t0"
+                            }
+                        ]
+                    },
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsArtifact",
+                                {
+                                    "type": "Not",
+                                    "predicate": "IsCreature"
+                                }
+                            ],
+                            "controllerPredicate": "ControlledByYou"
+                        }
+                    },
+                    "duration": "UntilYourNextTurn"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "586",
+        "artist": "David Auden Nash",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/c/4c46b6c1-0c84-4bd3-b317-9b8191ad937e.jpg?1783914469",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "You choose a target for the activated ability before flipping a coin. Opponents will know what or who you are targeting before you flip, and can respond with spells and abilities at that point. They can't respond once the ability has begun to resolve and they see what the result of the coin flip is."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// Lake Silencio
+{
+    "name": "Lake Silencio",
+    "manaCost": "",
+    "typeLine": "Plane — Earth",
+    "oracleText": "Still Point in Time — All spells have split second. (As long as a spell with split second is on the stack, players can't cast spells or activate abilities that aren't mana abilities.)\nWhenever chaos ensues, Lake Silencio deals 6 damage to target creature an opponent controls. If a creature dealt damage this way would die this turn, exile it instead.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Lake Silencio:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 6
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "storeDamagedAs": "damaged"
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Collection",
+                                "collection": "damaged"
+                            },
+                            "body": {
+                                "type": "MarkExileOnDeath",
+                                "target": "IterationEntity"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature ctrl:opponent"
+                    },
+                    "id": "t0"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeywordToOwnSpells",
+                "keyword": "SPLIT_SECOND",
+                "spellFilter": {},
+                "player": "Each"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "587",
+        "artist": "John Di Giovanni",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/5/45091d2b-d872-4beb-af87-7675aaf0c2c8.jpg?1783914467",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "After a spell with split second resolves (or otherwise leaves the stack), players may again cast spells and activate abilities before the next object on the stack resolves."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Players may turn face-down creatures face up while a spell with split second is on the stack."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If a triggered ability causes the planar controller to planeswalk away from Lake Silencio, its ability no longer gives spells split second and players can respond to spells and abilities as normal."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If the resolution of a triggered ability involves casting a spell, that spell can't be cast if a spell with split second is on the stack."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Casting a spell with split second won't affect spells and abilities that are already on the stack."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Players still get priority while a spell with split second is on the stack; their options are just limited to mana abilities and certain special actions."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Split second doesn't stop triggered abilities from triggering, such as that of Chalice of the Void. If one does, its controller puts it on the stack and chooses targets for it, if any. Those abilities will resolve as normal."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Laser Screwdriver
 {
     "name": "Laser Screwdriver",
@@ -10183,15 +11960,24 @@
                             {
                                 "label": "Missy’s controller draws a card and chaos ensues",
                                 "effect": {
-                                    "type": "DrawCards",
-                                    "count": {
-                                        "type": "Fixed",
-                                        "amount": 1
-                                    },
-                                    "target": {
-                                        "type": "PlayerRef",
-                                        "player": "ControllerOfSource"
-                                    }
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "DrawCards",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            },
+                                            "target": {
+                                                "type": "PlayerRef",
+                                                "player": "ControllerOfSource"
+                                            }
+                                        },
+                                        {
+                                            "type": "VariantDeckEffect",
+                                            "operation": "CHAOS"
+                                        }
+                                    ]
                                 }
                             }
                         ],
@@ -10258,6 +12044,126 @@
         "BLACK",
         "RED"
     ]
+}
+
+// Mondassian Colony Ship
+{
+    "name": "Mondassian Colony Ship",
+    "manaCost": "",
+    "typeLine": "Plane — Spacecraft",
+    "oracleText": "Whenever a creature attacks, it gets +1/+1 until end of turn for each other creature its controller controls that shares a creature type with it.\nWhenever chaos ensues, turn target creature face down. It becomes a 2/2 Cyberman artifact creature.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Mondassian Colony Ship:1",
+                "trigger": {
+                    "type": "AttackEvent",
+                    "filter": "creature"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "AggregateBattlefield",
+                        "player": "ControllerOfTriggeringEntity",
+                        "filter": {
+                            "cardPredicates": [
+                                "IsCreature",
+                                {
+                                    "type": "SharesCreatureTypeWith",
+                                    "entity": "TriggeringEntity"
+                                }
+                            ],
+                            "statePredicates": [
+                                {
+                                    "type": "StateNot",
+                                    "predicate": "IsTriggeringEntity"
+                                }
+                            ]
+                        }
+                    },
+                    "toughnessModifier": {
+                        "type": "AggregateBattlefield",
+                        "player": "ControllerOfTriggeringEntity",
+                        "filter": {
+                            "cardPredicates": [
+                                "IsCreature",
+                                {
+                                    "type": "SharesCreatureTypeWith",
+                                    "entity": "TriggeringEntity"
+                                }
+                            ],
+                            "statePredicates": [
+                                {
+                                    "type": "StateNot",
+                                    "predicate": "IsTriggeringEntity"
+                                }
+                            ]
+                        }
+                    },
+                    "target": "TriggeringEntity"
+                }
+            },
+            {
+                "id": "Mondassian Colony Ship:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "TurnFaceDown",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "characteristics": {
+                        "addedCardTypes": [
+                            "ARTIFACT"
+                        ],
+                        "addedSubtypes": [
+                            "Cyberman"
+                        ]
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "590",
+        "artist": "Drew Tucker",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/a/ba6728e1-12f0-40a7-90f9-520f3572b190.jpg?1783914452",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "The player who controls a face-down permanent may look at it at any time. Notably, if the cards were put on the battlefield face down from another player's library, the player that owns them does not get to look at those cards."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If, for any reason, the face-down creature is turned face up, the effect making it a Cyberman ends. It will be whatever is printed on the card."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If the face-down card has a morph ability, its controller may turn it face up by paying the associated morph cost."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Double-faced permanents that are already on the battlefield can't be turned face down this way. However, a double-faced card can be put onto the battlefield face down from another zone this way."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Each creature turned face down this way or put onto the battlefield this way is a 2/2 Cyberman artifact creature with no name and no color."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
 }
 
 // Nanogene Conversion
@@ -10418,6 +12324,223 @@
     "colorIdentityOverride": [
         "BLUE"
     ]
+}
+
+// New New York
+{
+    "name": "New New York",
+    "manaCost": "",
+    "typeLine": "Plane — New Earth",
+    "oracleText": "At the beginning of combat on your turn, until end of turn, noncreature artifacts you control become 3/3 Vehicles in addition to their other types and gain flying, haste, and crew 1.\nWhenever chaos ensues, create a Treasure token and a 2/2 white Alien creature token.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "New New York:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "BEGIN_COMBAT"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsArtifact",
+                                    {
+                                        "type": "Not",
+                                        "predicate": "IsCreature"
+                                    }
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "AddSubtype",
+                                "subtype": "Vehicle",
+                                "target": "IterationEntity"
+                            },
+                            {
+                                "type": "SetBaseStats",
+                                "target": "IterationEntity",
+                                "power": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                },
+                                "toughness": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                },
+                                "duration": "EndOfTurn"
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "FLYING",
+                                "target": "IterationEntity"
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "HASTE",
+                                "target": "IterationEntity"
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "CREW_1",
+                                "target": "IterationEntity"
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "id": "New New York:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "CreateTokenBatch",
+                    "groups": [
+                        {
+                            "type": "CreatePredefinedToken",
+                            "tokenType": "Treasure"
+                        },
+                        {
+                            "type": "CreateToken",
+                            "power": 2,
+                            "toughness": 2,
+                            "colors": [
+                                "WHITE"
+                            ],
+                            "creatureTypes": [
+                                "Alien"
+                            ]
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "592",
+        "artist": "Sean Vo",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/1/5185dfce-d3ad-4509-b356-f6750d7c6a09.jpg?1783914452"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// North Pole Research Base
+{
+    "name": "North Pole Research Base",
+    "manaCost": "",
+    "typeLine": "Plane — Earth",
+    "oracleText": "At the beginning of your upkeep, target opponent draws a card and creates a Treasure token.\nWhenever chaos ensues, create a 2/2 white Alien creature token. When you do, tap target nontoken creature an opponent controls. Put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "North Pole Research Base:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "CreatePredefinedToken",
+                            "tokenType": "Treasure",
+                            "controller": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetOpponent",
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "North Pole Research Base:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "ReflexiveTrigger",
+                    "action": {
+                        "type": "CreateToken",
+                        "power": 2,
+                        "toughness": 2,
+                        "colors": [
+                            "WHITE"
+                        ],
+                        "creatureTypes": [
+                            "Alien"
+                        ]
+                    },
+                    "optional": false,
+                    "reflexiveEffect": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "TapUntap",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
+                            },
+                            {
+                                "type": "AddCounters",
+                                "counterType": "STUN",
+                                "count": 1,
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
+                            }
+                        ]
+                    },
+                    "reflexiveTargetRequirements": [
+                        {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": "creature nontoken ctrl:opponent"
+                            },
+                            "id": "t1"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "593",
+        "artist": "Jeremy Paillotin",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/4/6489955c-1571-41dd-9419-5c071a8b3e30.jpg?1783914452"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
 }
 
 // Nyssa of Traken
@@ -10604,6 +12727,78 @@
         "imageUri": "https://cards.scryfall.io/normal/front/2/e/2e843c57-fae3-4127-94e7-cad8c8bb9486.jpg?1783914610"
     },
     "colorIdentityOverride": []
+}
+
+// Ood Sphere
+{
+    "name": "Ood Sphere",
+    "manaCost": "",
+    "typeLine": "Plane — Horsehead Nebula",
+    "oracleText": "Song of the Ood — Noncreature spells have convoke. (A player's creatures can help cast those spells. Each creature they tap while casting a noncreature spell pays for {1} or one mana of that creature's color.)\nRed-Eye — Whenever chaos ensues, for each opponent, goad up to one target creature that opponent controls. Until your next turn, those creatures can't become tapped unless they're being declared as attackers.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ood Sphere:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": "IterationSpace.Targets",
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            "Goad",
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "CANT_TAP_EXCEPT_TO_ATTACK",
+                                "target": {
+                                    "type": "ContextTarget",
+                                    "index": 0
+                                },
+                                "duration": "UntilYourNextTurn"
+                            }
+                        ]
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature ctrl:opponent"
+                    },
+                    "id": "t0",
+                    "ownerDistribution": "UP_TO_ONE",
+                    "distributeByController": true
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeywordToOwnSpells",
+                "keyword": "CONVOKE",
+                "spellFilter": {
+                    "cardPredicates": [
+                        "IsNoncreature"
+                    ]
+                },
+                "player": "Each"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "594",
+        "artist": "Evan Shipard",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/4/642c9e68-4d5f-4e7f-894b-56dec4081fc7.jpg?1783914452",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "The creatures goaded by the Red-Eye ability can't be tapped by effects or tapped to pay any costs of abilities."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
 }
 
 // Osgood, Operation Double
@@ -10803,6 +12998,295 @@
     "colorIdentityOverride": [
         "WHITE"
     ]
+}
+
+// Pompeii
+{
+    "name": "Pompeii",
+    "manaCost": "",
+    "typeLine": "Plane — Earth",
+    "oracleText": "When you planeswalk to Pompeii and at the beginning of your upkeep, put an eruption counter on it.\nWhenever you roll a blank on the planar die, scry 2. Then put an eruption counter on Pompeii.\nWhen chaos ensues, Pompeii deals damage to each creature and each player equal to the number of eruption counters on Pompeii. Each player sacrifices a land of their choice. Then planeswalk.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Pompeii:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        {
+                            "type": "VariantEvent",
+                            "kind": "ARRIVE"
+                        },
+                        {
+                            "type": "StepEvent",
+                            "step": "UPKEEP"
+                        }
+                    ],
+                    "bindings": [
+                        "SELF",
+                        "ANY"
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "ERUPTION",
+                    "count": 1,
+                    "target": "Self"
+                }
+            },
+            {
+                "id": "Pompeii:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "BLANK"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "Scry",
+                            "count": 2
+                        },
+                        {
+                            "type": "AddCounters",
+                            "counterType": "ERUPTION",
+                            "count": 1,
+                            "target": "Self"
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "Pompeii:3",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Group",
+                                "filter": {
+                                    "baseFilter": "creature"
+                                }
+                            },
+                            "body": {
+                                "type": "DealDamage",
+                                "amount": {
+                                    "type": "EntityProperty",
+                                    "entity": "Self",
+                                    "numericProperty": {
+                                        "type": "CounterCount",
+                                        "counterType": "ERUPTION"
+                                    }
+                                },
+                                "target": "IterationEntity"
+                            }
+                        },
+                        {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "EntityProperty",
+                                "entity": "Self",
+                                "numericProperty": {
+                                    "type": "CounterCount",
+                                    "counterType": "ERUPTION"
+                                }
+                            },
+                            "target": {
+                                "type": "PlayerRef",
+                                "player": "Each"
+                            }
+                        },
+                        {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "ForEach",
+                                    "space": {
+                                        "type": "IterationSpace.Players",
+                                        "players": "ActivePlayerFirst"
+                                    },
+                                    "body": {
+                                        "type": "Composite",
+                                        "effects": [
+                                            {
+                                                "type": "GatherCards",
+                                                "source": {
+                                                    "type": "BattlefieldMatching",
+                                                    "group": {
+                                                        "baseFilter": "land ctrl:you"
+                                                    }
+                                                },
+                                                "storeAs": "gathered1"
+                                            },
+                                            {
+                                                "type": "SelectFromCollection",
+                                                "from": "gathered1",
+                                                "selection": {
+                                                    "type": "ChooseExactly",
+                                                    "count": {
+                                                        "type": "Fixed",
+                                                        "amount": 1
+                                                    }
+                                                },
+                                                "storeSelected": "selected2",
+                                                "prompt": "Sacrifice a land"
+                                            }
+                                        ]
+                                    },
+                                    "collectCollections": {
+                                        "selected2": "collected3"
+                                    }
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "collected3",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Graveyard"
+                                    },
+                                    "moveType": "Sacrifice"
+                                },
+                                {
+                                    "type": "VariantDeckEffect",
+                                    "operation": "PLANESWALK"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "595",
+        "artist": "Logan Feliciano",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/5/a549ee7a-276b-45eb-a2c7-f74c85dc6a0d.jpg?1783914452"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// Prime Minister's Cabinet Room
+{
+    "name": "Prime Minister's Cabinet Room",
+    "manaCost": "",
+    "typeLine": "Plane — Earth",
+    "oracleText": "At the beginning of combat on your turn, up to one target creature you control becomes a copy of target creature an opponent controls.\nWill of the council — Whenever chaos ensues, starting with you, each player votes for a creature you don't control. Exile each creature with the most votes or tied for most votes.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Prime Minister's Cabinet Room:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "BEGIN_COMBAT"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "EachPermanentBecomesCopyOfTarget",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    },
+                    "affected": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "optional": true,
+                    "filter": {
+                        "baseFilter": "creature ctrl:you"
+                    },
+                    "id": "t0"
+                },
+                "additionalTargetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:opponent"
+                        },
+                        "id": "t1"
+                    }
+                ]
+            },
+            {
+                "id": "Prime Minister's Cabinet Room:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "controllerPredicate": {
+                                            "type": "ControllerNot",
+                                            "predicate": "ControlledByYou"
+                                        }
+                                    }
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "Vote",
+                            "choices": [],
+                            "from": "gathered0",
+                            "storeWinnersAs": "stored1"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "stored1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "596",
+        "artist": "Anthony Devine",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/9/291478b8-a8f6-4449-8cd8-9d70484d3398.jpg?1783914452",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "If it becomes a copy of a token creature, it copies the original characteristics of that token as defined by the effect that created the token. It won't become a token creature."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If the creature an opponent controls is an illegal target as the ability resolves, nothing happens and the creature you control remains as it was."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "The target creature you control copies the printed values of the other creature plus any copy effects that have been applied to it. It won't copy any other effects that have changed that creature's power, toughness, color, and so on. It also won't copy any counters on the creature, but it will retain any counters it already had on it."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "When a creature becomes a copy of another creature, it's neither entering nor leaving the battlefield. Any enters-the-battlefield or leaves-the-battlefield abilities won't trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
 }
 
 // Psychic Paper
@@ -12955,6 +15439,93 @@
     ]
 }
 
+// Singing Towers of Darillium
+{
+    "name": "Singing Towers of Darillium",
+    "manaCost": "",
+    "typeLine": "Plane — Darillium",
+    "oracleText": "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}. (During your turn, you may pay {2} and exile it from your hand face down. Cast it on a later turn for its foretell cost.)\nWhenever chaos ensues, you may cast a foretold card you own from exile without paying its mana cost this turn.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Singing Towers of Darillium:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Exile",
+                                "filter": {
+                                    "statePredicates": [
+                                        "IsForetold"
+                                    ],
+                                    "controllerPredicate": "OwnedByYou"
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "GrantMayPlayFromExile",
+                            "from": "gathered0",
+                            "nonLandOnly": true,
+                            "maxPlays": 1,
+                            "withoutPayingManaCost": true,
+                            "includeMatchingExiledCards": {
+                                "statePredicates": [
+                                    "IsForetold"
+                                ],
+                                "controllerPredicate": "OwnedByYou"
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantForetellToCardsInHand",
+                "filter": "nonland",
+                "costReduction": 2
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "598",
+        "artist": "Evan Shipard",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/3/b30f88bd-426a-48fb-a921-c7c5831120bd.jpg?1783914451",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "Casting a foretold card from exile follows the timing rules for that card. If you foretell an instant card, you can cast it as soon as the next player's turn. In most cases, if you foretell a card that isn't an instant (or doesn't have flash), you'll have to wait until your next turn to cast it."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If you're casting a foretold card from exile for its foretell cost, you can't choose to cast it for any other alternative costs. You can, however, pay additional costs, such as kicker costs. If the card has any mandatory additional costs, those must be paid to cast the spell."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "The reduction of the foretell cost applies only to generic mana in the foretell cost. It can't reduce requirements of specific colors of mana. For example, if you foretell a card in your hand with mana cost {1}{G}{G}, its foretell cost will be {G}{G}."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Because exiling a card with foretell from your hand is a special action, you can do so any time you have priority during your turn, including in response to spells and abilities. Once you announce you're taking the action, no other player can respond by trying to remove the card from your hand."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Cards that are foretold by virtue of Singing Towers of Darillium's ability won't continue to have the foretell ability once they leave your hand, but you can still cast them from exile on a later turn for the foretell costs they were given by Singing Towers of Darillium."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Sisterhood of Karn
 {
     "name": "Sisterhood of Karn",
@@ -13201,6 +15772,91 @@
     ]
 }
 
+// Spectrox Mines
+{
+    "name": "Spectrox Mines",
+    "manaCost": "",
+    "typeLine": "Plane — Androzani Minor",
+    "oracleText": "When you planeswalk to Spectrox Mines and at the beginning of your upkeep, you lose 3 life and create a Treasure token.\nWhenever chaos ensues, create a Food token and a 2/2 black Human Rogue creature token.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Spectrox Mines:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        {
+                            "type": "VariantEvent",
+                            "kind": "ARRIVE"
+                        },
+                        {
+                            "type": "StepEvent",
+                            "step": "UPKEEP"
+                        }
+                    ],
+                    "bindings": [
+                        "SELF",
+                        "ANY"
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "LoseLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 3
+                            },
+                            "target": "Controller"
+                        },
+                        {
+                            "type": "CreatePredefinedToken",
+                            "tokenType": "Treasure"
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "Spectrox Mines:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "CreateTokenBatch",
+                    "groups": [
+                        {
+                            "type": "CreatePredefinedToken",
+                            "tokenType": "Food"
+                        },
+                        {
+                            "type": "CreateToken",
+                            "power": 2,
+                            "toughness": 2,
+                            "colors": [
+                                "BLACK"
+                            ],
+                            "creatureTypes": [
+                                "Human",
+                                "Rogue"
+                            ]
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "599",
+        "artist": "Álvaro Calvo Escudero",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/4/84933e48-8b10-4ccf-a7e8-140fbb9c0c9b.jpg?1783914451"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Star Whale
 {
     "name": "Star Whale",
@@ -13323,6 +15979,17 @@
                         "type": "Fixed",
                         "amount": 1
                     }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "prompt": "Planeswalk?"
+                    },
+                    "then": {
+                        "type": "VariantDeckEffect",
+                        "operation": "PLANESWALK"
+                    }
                 }
             ]
         },
@@ -13379,6 +16046,157 @@
     "colorIdentityOverride": [
         "BLUE"
     ]
+}
+
+// Stormcage Containment Facility
+{
+    "name": "Stormcage Containment Facility",
+    "manaCost": "",
+    "typeLine": "Plane — Unknown Planet",
+    "oracleText": "Each creature card in your graveyard has escape. The escape cost is equal to the card's mana cost plus exile three other cards from your graveyard. (You may cast cards from your graveyard for their escape cost.)\nWhenever chaos ensues, detain target creature an opponent controls. (Until your next turn, that creature can't attack or block and its activated abilities can't be activated.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Stormcage Containment Facility:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "CantAttack",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "duration": "UntilYourNextTurn"
+                        },
+                        {
+                            "type": "CantBlockTargetCreatures",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "duration": "UntilYourNextTurn"
+                        },
+                        {
+                            "type": "GrantStaticAbility",
+                            "ability": {
+                                "type": "PreventActivatedAbilities",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsPermanent"
+                                    ],
+                                    "statePredicates": [
+                                        "IsSource"
+                                    ]
+                                }
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "duration": "UntilYourNextTurn",
+                            "gainsAbility": false
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature ctrl:opponent"
+                    },
+                    "id": "t0"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GraveyardCardsHaveEscape",
+                "filter": "creature",
+                "additionalCost": {
+                    "type": "AdditionalAtom",
+                    "atom": {
+                        "type": "AtomExileFrom",
+                        "zone": "Graveyard",
+                        "count": 3,
+                        "excludeSelf": true
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "600",
+        "artist": "Calder Moore",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/6/5665c85f-f564-47fe-a123-4e5a70e179d9.jpg?1783914451",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "If you cast a spell with its escape permission, you can't choose to apply any other alternative costs or to cast it without paying its mana cost. If it has any additional costs, you must pay those."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If you're casting a modal double-faced card with escape, you choose how you wish to cast it, then pay the appropriate cost (for the face you're casting) plus exiling three other cards."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If a card has no mana cost, its escape cost is an unpayable cost, so you can't cast it for that cost."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "The static abilities of a detained permanent still apply. The triggered abilities of a detained permanent can still trigger."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Once you begin casting a spell with escape, it immediately moves to the stack. Players can't take any other actions until you're done casting the spell."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Activated abilities include a colon and are written in the form \"[cost]: [effect].\" No one can activate any activated abilities, including mana abilities, of a detained permanent."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "When a player leaves a multiplayer game, any continuous effects with durations that last until that player's next turn or until a specific point in that turn will last until that turn would have begun. They neither expire immediately nor last indefinitely."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "After an escaped spell resolves, it returns to its owner's graveyard if it's not a permanent spell. If it is a permanent spell, it enters the battlefield and will return to its owner's graveyard if it dies later. Perhaps it will escape again."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If a spell you're casting with escape has an additional cost of discarding cards or sacrificing permanents, you may exile cards discarded or sacrificed this way to pay that part of its escape cost."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If a permanent's activated ability is on the stack when that permanent is detained, the ability will be unaffected."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If a creature is already attacking or blocking when it's detained, it won't be removed from combat. It will continue to attack or block."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If a card has multiple abilities giving you permission to cast it, such as two escape abilities or an escape ability and a flashback ability, you choose which one to apply. The others have no effect."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "To determine the total cost of a spell, start with the mana cost or alternative cost you're paying (such as an escape cost), add any cost increases, then apply any cost reductions. The mana value of the spell remains unchanged, no matter what the total cost to cast it was and no matter whether an alternative cost was paid."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If a card with escape is put into your graveyard during your turn, you'll be able to cast it right away if it's legal to do so, before an opponent can take any actions."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Escape's permission doesn't change when you may cast the spell from your graveyard."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
 }
 
 // Strax, Sontaran Nurse
@@ -13876,6 +16694,108 @@
     "colorIdentityOverride": []
 }
 
+// TARDIS Bay
+{
+    "name": "TARDIS Bay",
+    "manaCost": "",
+    "typeLine": "Plane — Gallifrey",
+    "oracleText": "The first spell you cast during each of your turns with mana value 2 or greater has cascade. (When you cast that spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)\nWhen chaos ensues, gain control of target artifact. Then planeswalk.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "TARDIS Bay:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GainControl",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "VariantDeckEffect",
+                            "operation": "PLANESWALK"
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "artifact"
+                    },
+                    "id": "t0"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeywordToOwnSpells",
+                "keyword": "CASCADE",
+                "spellFilter": {
+                    "cardPredicates": [
+                        {
+                            "type": "ManaValueAtLeast",
+                            "min": 2
+                        }
+                    ]
+                },
+                "firstEachTurn": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "601",
+        "artist": "Erikas Perl",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/e/0e2d8456-6e3c-42ee-8bd4-215db5fbda98.jpg?1783914451",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "Cascade triggers when you cast the spell, meaning that it resolves before that spell. If you end up casting the exiled card, it will go on the stack above the spell with cascade."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If the card has {X} in its mana cost, you must choose 0 as the value of X when casting it without paying its mana cost."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If a spell has multiple instances of cascade, each one triggers separately."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Due to a 2021 rules change to cascade, not only do you stop exiling cards if you exile a nonland card with lesser mana value than the spell with cascade, but the resulting spell you cast must also have lesser mana value. Previously, in cases where a card's mana value differed from the resulting spell, such as with some modal double-faced cards or cards with an Adventure, you could cast a spell with a higher mana value than the exiled card."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "You exile the cards face up. All players will be able to see them."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If a spell with cascade is countered, the cascade ability will still resolve normally."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "When the cascade ability resolves, you must exile cards. The only optional part of the ability is whether or not you cast the last card exiled."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If you cast a card \"without paying its mana cost,\" you can't choose to cast it for any alternative costs. You can, however, pay additional costs. If the card has any mandatory additional costs, you must pay those to cast the card."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "A spell's mana value is determined only by its mana cost. Ignore any alternative costs, additional costs, cost increases, or cost reductions."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Tegan Jovanka
 {
     "name": "Tegan Jovanka",
@@ -13999,6 +16919,97 @@
     ]
 }
 
+// Temple of Atropos
+{
+    "name": "Temple of Atropos",
+    "manaCost": "",
+    "typeLine": "Plane — Time",
+    "oracleText": "At the beginning of each of your postcombat main phases, there is an additional beginning phase after this phase. (The beginning phase includes the untap, upkeep, and draw steps.)\nWhen chaos ensues, reverse the game's turn order. Then planeswalk. (For example, if play had proceeded clockwise around the table, it now goes counterclockwise.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Temple of Atropos:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "POSTCOMBAT_MAIN"
+                },
+                "binding": "ANY",
+                "effect": "AddBeginningPhase"
+            },
+            {
+                "id": "Temple of Atropos:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        "ReverseTurnOrder",
+                        {
+                            "type": "VariantDeckEffect",
+                            "operation": "PLANESWALK"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "602",
+        "artist": "Daniel Correia",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/5/75481e04-ab27-4fdd-b789-4a53ffc92430.jpg?1783914450",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "If multiple phases are added to the same point in your turn, the most recently created phase happens first. For example, say the current plane is Temple of Atropos and its ability triggers during your postcombat main phase. Later during that same main phase, another effect gives you an additional combat phase after this main phase. The additional combat will happen first, followed by the additional beginning phase."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "The effect of the chaos ability reverses the turn order for players established at the beginning of the game. While the order is reversed, anything that cares about this order (such as determining in what order choices are made) will use the new order."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If the turn order is reversed during an extra turn, the next non-extra turn will be taken by the next player in turn order from the last player who took a non-extra turn. The order of any pending extra turns isn't affected."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "After the additional beginning phase, the game proceeds to the ending phase (unless something has added even more phases; see below)."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If you somehow have more than two main phases in a turn, each main phase other than the first one is a postcombat main phase, and Temple of Atropos's ability triggers at the beginning of each of them."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Even if you don't attack with any creatures during combat, you'll still get a postcombat main phase and Temple of Atropos's ability will still trigger."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If the turn order is reversed during a two-player game, or during a multiplayer game that only has two players left, it has no noticeable effect on the game."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "The additional beginning phase all happens during the current turn. Any effects that last \"until your next turn\" or similar won't expire just because you'll go through an additional beginning phase."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Reversing the turn order has no effect on the order of steps and phases in each turn. Those steps and phases still happen normally (along with the additional beginning phase)."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "The additional beginning phase will be a lot like your normal beginning phase. During the untap step, permanents will phase in or out as appropriate and you'll untap your tapped permanents. Anything that triggers \"at the beginning of your upkeep\" or similar will trigger during the upkeep step, and you'll eventually draw a card for your draw step."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If the game's turn order is reversed again, it will return to the default order used at the beginning of the game."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // The Beast, Deathless Prince
 {
     "name": "The Beast, Deathless Prince",
@@ -14117,6 +17128,91 @@
         "BLACK",
         "RED"
     ]
+}
+
+// The Cave of Skulls
+{
+    "name": "The Cave of Skulls",
+    "manaCost": "",
+    "typeLine": "Plane — Earth",
+    "oracleText": "Each creature card in your graveyard has scavenge. The scavenge cost is equal to its mana cost. (Exile a creature card from your graveyard and pay its mana cost: Put a number of +1/+1 counters equal to that card's power on target creature. Scavenge only as a sorcery.)\nWhenever chaos ensues, create two 1/1 white Warrior creature tokens.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Cave of Skulls:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "WHITE"
+                    ],
+                    "creatureTypes": [
+                        "Warrior"
+                    ]
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantActivatedAbility",
+                "ability": {
+                    "id": "scavenge_own",
+                    "cost": {
+                        "type": "CostComposite",
+                        "costs": [
+                            "OwnManaCost",
+                            "CostExileSelf"
+                        ]
+                    },
+                    "effect": {
+                        "type": "AddDynamicCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "amount": {
+                            "type": "EntityProperty",
+                            "entity": "Self",
+                            "numericProperty": "Power"
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "targetRequirements": [
+                        {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": "creature"
+                            },
+                            "id": "t0"
+                        }
+                    ],
+                    "timing": "SorcerySpeed",
+                    "activateFromZone": "Graveyard",
+                    "descriptionOverride": "Scavenge — its mana cost (Exile this card from your graveyard and pay its mana cost: Put a number of +1/+1 counters equal to this card's power on target creature. Scavenge only as a sorcery.)"
+                },
+                "filter": {
+                    "baseFilter": "creature own:you"
+                },
+                "recipientZone": "Graveyard"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "573",
+        "artist": "Nino Is",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/4/74560139-0870-4184-887b-72d67c57b6ed.jpg?1783914483"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
 }
 
 // The Caves of Androzani
@@ -14274,6 +17370,141 @@
     "colorIdentityOverride": [
         "WHITE"
     ]
+}
+
+// The Cheetah Planet
+{
+    "name": "The Cheetah Planet",
+    "manaCost": "",
+    "typeLine": "Plane — Outside Mutter's Spiral",
+    "oracleText": "When you planeswalk to The Cheetah Planet and at the beginning of your upkeep, put two +1/+1 counters on target non-Cat creature you control. It becomes a Cat in addition to its other types.\nWhenever chaos ensues, all Cats gain provoke until end of turn. (Whenever a Cat attacks, its controller may have target creature defending player controls untap and block it if able.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Cheetah Planet:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        {
+                            "type": "VariantEvent",
+                            "kind": "ARRIVE"
+                        },
+                        {
+                            "type": "StepEvent",
+                            "step": "UPKEEP"
+                        }
+                    ],
+                    "bindings": [
+                        "SELF",
+                        "ANY"
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "PLUS_ONE_PLUS_ONE",
+                            "count": 2,
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "AddCreatureType",
+                            "subtype": "Cat",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature",
+                                {
+                                    "type": "NotSubtype",
+                                    "subtype": "Cat"
+                                }
+                            ],
+                            "controllerPredicate": "ControlledByYou"
+                        }
+                    },
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "The Cheetah Planet:3",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "permanent Cat"
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "PROVOKE",
+                                "target": "IterationEntity"
+                            },
+                            {
+                                "type": "GrantTriggeredAbility",
+                                "ability": {
+                                    "id": "The Cheetah Planet:2",
+                                    "trigger": "AttackEvent",
+                                    "effect": {
+                                        "type": "Gated",
+                                        "gate": "Gate.MayDecide",
+                                        "then": {
+                                            "type": "Provoke",
+                                            "target": {
+                                                "type": "BoundVariable",
+                                                "name": "t1"
+                                            }
+                                        }
+                                    },
+                                    "targetRequirement": {
+                                        "type": "TargetObject",
+                                        "filter": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsCreature"
+                                                ],
+                                                "controllerPredicate": "ControlledByDefendingPlayer"
+                                            }
+                                        },
+                                        "id": "t1"
+                                    }
+                                },
+                                "target": "IterationEntity"
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "574",
+        "artist": "Andreas Rocha",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/b/4b6bd680-18c6-46d9-b747-825fb0fee6dd.jpg?1783914475"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
 }
 
 // The Curse of Fenric
@@ -14928,6 +18159,360 @@
         "WHITE",
         "RED"
     ]
+}
+
+// The Dining Car
+{
+    "name": "The Dining Car",
+    "manaCost": "",
+    "typeLine": "Plane — Spacecraft",
+    "oracleText": "When you planeswalk to The Dining Car, each player creates a Food token.\nSixty-Six Seconds — At the beginning of your upkeep, sacrifice a creature with the least toughness among creatures you control. Then investigate.\nWhenever chaos ensues, activated abilities of artifact tokens you control cost {2} less to activate this turn.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Dining Car:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "ARRIVE"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "Each"
+                    },
+                    "body": {
+                        "type": "CreatePredefinedToken",
+                        "tokenType": "Food"
+                    }
+                }
+            },
+            {
+                "id": "The Dining Car:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": "creature ctrl:you"
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "gathered0",
+                            "collectionFilter": "LeastToughness",
+                            "storeMatching": "matching1"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "matching1",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected2",
+                            "prompt": "Sacrifice a creature with the least toughness"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected2",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Sacrifice"
+                        },
+                        "Investigate"
+                    ]
+                }
+            },
+            {
+                "id": "The Dining Car:3",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "GrantStaticAbility",
+                    "ability": {
+                        "type": "ReduceActivatedAbilityCost",
+                        "filter": {
+                            "baseFilter": "artifact token ctrl:you"
+                        },
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 2
+                        }
+                    },
+                    "target": "Controller"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "578",
+        "artist": "Pablo Mendoza",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/f/bf6193ea-4906-4097-8e30-431220f9e35c.jpg?1783914470"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// The Doctor's Childhood Barn
+{
+    "name": "The Doctor's Childhood Barn",
+    "manaCost": "",
+    "typeLine": "Plane — Gallifrey",
+    "oracleText": "Creatures enter tapped.\nWhenever chaos ensues, for each opponent, choose up to one target nonland permanent that opponent controls. Untap those permanents. They phase out. They can't phase in for as long as The Doctor's Childhood Barn remains face up. When a player planeswalks, those permanents phase in.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Doctor's Childhood Barn:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": "IterationSpace.Targets",
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "TapUntap",
+                                "target": {
+                                    "type": "ContextTarget",
+                                    "index": 0
+                                },
+                                "tap": false
+                            },
+                            {
+                                "type": "PhaseOutUntilLeaves",
+                                "returnsByAbility": true
+                            }
+                        ]
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "nonland permanent ctrl:opponent"
+                    },
+                    "id": "t0",
+                    "ownerDistribution": "UP_TO_ONE",
+                    "distributeByController": true
+                }
+            },
+            {
+                "id": "The Doctor's Childhood Barn:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "DEPART"
+                },
+                "effect": "PhaseInLinkedToSource"
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "PermanentsEnterTapped",
+                "appliesTo": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature",
+                    "to": "Battlefield"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "579",
+        "artist": "John Di Giovanni",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/4/f4c583ab-ad15-436b-9151-8b4d212cbeda.jpg?1783914469",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "While a permanent is phased out, it's treated as though it doesn't exist. It can't be the target of spells or abilities, its static abilities have no effect on the game, its triggered abilities can't trigger, it can't attack or block, and so on."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "A permanent phased out by The Doctor's Childhood Barn phases in during its controller's untap step as normal only if The Doctor's Childhood Barn is no longer face up. (This situation may occur in rare instances if the delayed triggered ability that would normally cause those permanents to phase in immediately is countered.)"
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Any continuous effects with a \"for as long as\" duration ignore phased-out objects. Any such effects will expire if their conditions are no longer met after ignoring the phased-out objects."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Phasing out doesn't cause any \"leaves the battlefield\" abilities to trigger. Similarly, phasing in won't cause any \"enters the battlefield\" abilities to trigger."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Choices made for permanents as they entered the battlefield are remembered when they phase in."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Each Aura and Equipment attached to a permanent that's phasing out also phases out. They will phase in with that permanent and still be attached to it. Similarly, permanents that phase out with counters phase in with those counters."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Any one-shot effects that are waiting \"until [this] leaves the battlefield,\" won't happen when a permanent phases out."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// The Doctor's Tomb
+{
+    "name": "The Doctor's Tomb",
+    "manaCost": "",
+    "typeLine": "Plane — Trenzalore",
+    "oracleText": "If a creature would die, instead exile it and that creature's controller loses 2 life.\nWhenever chaos ensues, redistribute any number of players' life totals. (Each of those players gets one life total back.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Doctor's Tomb:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": "RedistributeLifeTotals"
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "RedirectZoneChangeWithEffect",
+                "newDestination": "Exile",
+                "additionalEffect": {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": "ControllerOfTriggeringEntity"
+                },
+                "appliesTo": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "580",
+        "artist": "Anato Finnstark",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/4/2456bb33-6380-4b4d-bf23-7b071fc22be2.jpg?1783914470",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "You can't split up a life total when you redistribute it. For example, suppose that in a two-player game your life total is 5 and your opponent's life total is 15 when the chaos ability starts to resolve. You can choose to (a) leave the life totals as they are or (b) make your life total 15 and your opponent's 5. You can't choose to make your life total 20 and your opponent's 0."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "You choose which player gets which life total when the chaos ability resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// The Drum, Mining Facility
+{
+    "name": "The Drum, Mining Facility",
+    "manaCost": "",
+    "typeLine": "Plane — Earth",
+    "oracleText": "Whenever you roll the planar die, creatures you control get +1/+1 and gain haste until end of turn.\nWhenever chaos ensues, end the turn. (Exile all spells and abilities from the stack. The player whose turn it is discards down to their maximum hand size. Damage wears off, and \"this turn\" and \"until end of turn\" effects end.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Drum, Mining Facility:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "ROLL"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ModifyStats",
+                                "powerModifier": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "toughnessModifier": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": "IterationEntity"
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "HASTE",
+                                "target": "IterationEntity"
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "id": "The Drum, Mining Facility:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": "EndTurnOrPhase"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "581",
+        "artist": "Piotr Dura",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/f/9fdb7dca-017a-49a7-b8de-4a8ccf7ac679.jpg?1783914468",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "Any \"at the beginning of the next end step\" triggered abilities won't get the chance to trigger that turn because the end step is skipped. Those abilities will trigger at the beginning of the end step of the next turn."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Ending the turn this way means the following things happen in order: 1) All spells and abilities on the stack are exiled. This includes spells and abilities that can't be countered. 2) If there are any attacking and blocking creatures, they're removed from combat. 3) State-based actions are checked. No player gets priority, and no triggered abilities are put onto the stack. 4) The current phase and/or step ends. The game skips straight to the cleanup step. 5) The cleanup step happens in its entirety."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Though other spells and abilities that are exiled won't get a chance to resolve, they don't count as being countered."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If any triggered abilities do trigger during this process, they're put onto the stack during the cleanup step. If this happens, players will have a chance to cast spells and activate abilities, then there will be another cleanup step before the turn is over."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
 }
 
 // The Eighth Doctor
@@ -16984,6 +20569,78 @@
     ]
 }
 
+// The Lux Foundation Library
+{
+    "name": "The Lux Foundation Library",
+    "manaCost": "",
+    "typeLine": "Plane — The Library",
+    "oracleText": "Players have no maximum hand size.\nWhenever a creature you control deals combat damage to a player, you may draw a card.\nWhenever chaos ensues, put a shadow counter on target creature. (A creature with shadow can block or be blocked by only creatures with shadow.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Lux Foundation Library:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    },
+                    "sourceFilter": "creature ctrl:you"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            },
+            {
+                "id": "The Lux Foundation Library:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "SHADOW",
+                    "count": 1,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "NoMaximumHandSize",
+                "player": "Each"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "588",
+        "artist": "Wei Guan",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/3/c3cd9db0-b417-42e8-b3be-00fdc9330014.jpg?1783914467"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // The Master, Formed Anew
 {
     "name": "The Master, Formed Anew",
@@ -17450,6 +21107,144 @@
     ]
 }
 
+// The Matrix of Time
+{
+    "name": "The Matrix of Time",
+    "manaCost": "",
+    "typeLine": "Plane — Gallifrey",
+    "oracleText": "When you planeswalk to The Matrix of Time, each player exiles the top card of their library.\nDuring your turn, you may play lands and cast spells from among cards exiled with The Matrix of Time.\nWhenever you play a land or cast a spell from among cards exiled with The Matrix of Time, that card's owner loses 3 life and exiles the top card of their library.\nWhenever chaos ensues, create two Treasure tokens.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Matrix of Time:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "ARRIVE"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "TopOfLibrary",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeAs": "gathered1"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "gathered1",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Exile"
+                                        },
+                                        "linkToSource": true
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "The Matrix of Time:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "CreatePredefinedToken",
+                    "tokenType": "Treasure",
+                    "count": 2
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantMayCastFromLinkedExile",
+                "filter": {},
+                "duringYourTurnOnly": true,
+                "onPlayRider": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "LoseLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 3
+                            },
+                            "target": {
+                                "type": "PlayerRef",
+                                "player": {
+                                    "type": "OwnerOf",
+                                    "targetDescription": "that creature",
+                                    "entity": "TriggeringEntity"
+                                }
+                            }
+                        },
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "player": {
+                                    "type": "OwnerOf",
+                                    "targetDescription": "that creature",
+                                    "entity": "TriggeringEntity"
+                                }
+                            },
+                            "storeAs": "gathered1"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile",
+                                "player": {
+                                    "type": "OwnerOf",
+                                    "targetDescription": "that creature",
+                                    "entity": "TriggeringEntity"
+                                }
+                            },
+                            "linkToSource": true
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "589",
+        "artist": "Alexander Mokhov",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/3/c343b9dd-edce-46ee-bdd6-f240cf061d59.jpg?1783914466",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "You must pay all costs and follow all normal timing rules to play cards exiled with The Matrix of Time. For example, you may play a land this way only during your main phase while the stack is empty."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // The Moment
 {
     "name": "The Moment",
@@ -17635,6 +21430,115 @@
         ]
     },
     "colorIdentityOverride": []
+}
+
+// The Moonbase
+{
+    "name": "The Moonbase",
+    "manaCost": "",
+    "typeLine": "Plane — Moon",
+    "oracleText": "Low Gravity — All creatures have \"{2}: This creature gains flying until end of turn. Activate only as a sorcery.\"\nWhenever chaos ensues, for each opponent, choose up to one target creature card in that player's graveyard. Put those cards onto the battlefield face down under your control. They're 2/2 Cyberman artifact creatures.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Moonbase:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "ChosenTargets",
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            },
+                            "faceDown": "MORPH",
+                            "entersWith": {
+                                "addedSubtypes": [
+                                    "Cyberman"
+                                ],
+                                "faceDownCardTypes": [
+                                    "ARTIFACT",
+                                    "CREATURE"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature own:opponent",
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0",
+                    "ownerDistribution": "UP_TO_ONE"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantActivatedAbility",
+                "ability": {
+                    "id": "The Moonbase:1",
+                    "cost": {
+                        "type": "CostAtomWrapper",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{2}"
+                        }
+                    },
+                    "effect": {
+                        "type": "GrantKeyword",
+                        "keyword": "FLYING",
+                        "target": "Self"
+                    },
+                    "timing": "SorcerySpeed"
+                },
+                "filter": {
+                    "baseFilter": "creature"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "591",
+        "artist": "Calder Moore",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/7/b715df92-e504-4844-9d74-6f4965fd32ee.jpg?1783914454",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "If the face-down card has a morph ability, its controller may turn it face up by paying the associated morph cost."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Double-faced permanents that are already on the battlefield can't be turned face down this way. However, a double-faced card can be put onto the battlefield face down from another zone this way."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Each creature turned face down this way or put onto the battlefield this way is a 2/2 Cyberman artifact creature with no name and no color."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "The player who controls a face-down permanent may look at it at any time. Notably, if the cards were put on the battlefield face down from another player's library, the player that owns them does not get to look at those cards."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If, for any reason, the face-down creature is turned face up, the effect making it a Cyberman ends. It will be whatever is printed on the card."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
 }
 
 // The Night of the Doctor
@@ -18372,6 +22276,74 @@
     "colorIdentityOverride": [
         "RED"
     ]
+}
+
+// The Pyramid of Mars
+{
+    "name": "The Pyramid of Mars",
+    "manaCost": "",
+    "typeLine": "Plane — Mars",
+    "oracleText": "When you planeswalk to The Pyramid of Mars and at the beginning of your upkeep, surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)\nWhenever chaos ensues, return target creature card from your graveyard to the battlefield.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Pyramid of Mars:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        {
+                            "type": "VariantEvent",
+                            "kind": "ARRIVE"
+                        },
+                        {
+                            "type": "StepEvent",
+                            "step": "UPKEEP"
+                        }
+                    ],
+                    "bindings": [
+                        "SELF",
+                        "ANY"
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Surveil",
+                    "count": 2
+                }
+            },
+            {
+                "id": "The Pyramid of Mars:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Battlefield",
+                    "fromZone": "Graveyard"
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature own:you",
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "597",
+        "artist": "Andreas Rocha",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/a/8aec22c6-4986-45aa-9b6b-8517bbbaed4e.jpg?1783914451"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
 }
 
 // The Rani
@@ -19835,54 +23807,6 @@
         "triggeredAbilities": [
             {
                 "id": "The Twelfth Doctor:1",
-                "trigger": {
-                    "type": "SpellCastEvent",
-                    "requires": [
-                        {
-                            "type": "SpellCastFromZoneOtherThan",
-                            "zone": "Hand"
-                        }
-                    ]
-                },
-                "binding": "ANY",
-                "effect": {
-                    "type": "Gated",
-                    "gate": "Gate.MayDecide",
-                    "then": {
-                        "type": "Composite",
-                        "effects": [
-                            {
-                                "type": "CopyTargetSpell",
-                                "target": "TriggeringEntity"
-                            },
-                            "ChooseOpponentForSource",
-                            {
-                                "type": "CopyTargetSpell",
-                                "target": "TriggeringEntity",
-                                "copier": "ChosenOpponent"
-                            }
-                        ]
-                    }
-                },
-                "triggerRestriction": {
-                    "type": "Compare",
-                    "left": {
-                        "type": "Subtract",
-                        "left": "SpellsCastThisTurn",
-                        "right": {
-                            "type": "SpellsCastThisTurn",
-                            "fromZone": "Hand"
-                        }
-                    },
-                    "operator": "EQ",
-                    "right": {
-                        "type": "Fixed",
-                        "amount": 1
-                    }
-                }
-            },
-            {
-                "id": "The Twelfth Doctor:2",
                 "trigger": "SpellCopiedEvent",
                 "binding": "ANY",
                 "effect": {
@@ -19891,6 +23815,15 @@
                     "count": 1,
                     "target": "Self"
                 }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeywordToOwnSpells",
+                "keyword": "DEMONSTRATE",
+                "spellFilter": {},
+                "firstEachTurn": true,
+                "fromZoneOtherThan": "Hand"
             }
         ]
     },
@@ -21759,6 +25692,354 @@
             }
         }
     ]
+}
+
+// Two Streams Facility
+{
+    "name": "Two Streams Facility",
+    "manaCost": "",
+    "typeLine": "Plane — Apalapucia",
+    "oracleText": "Whenever you planeswalk to Two Streams Facility and at the beginning of the first upkeep of the game, each player chooses green anchor or red waterfall.\nEach player who last chose green anchor may play an additional land during each of their turns.\nCreatures controlled by players who last chose red waterfall get +2/+0 and have haste.\nWhenever chaos ensues, each player who last chose green anchor chooses red waterfall, and vice versa.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Two Streams Facility:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        {
+                            "type": "VariantEvent",
+                            "kind": "ARRIVE"
+                        },
+                        {
+                            "type": "StepEvent",
+                            "step": "UPKEEP",
+                            "player": "Each",
+                            "firstUpkeepOfGame": true
+                        }
+                    ],
+                    "bindings": [
+                        "SELF",
+                        "ANY"
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
+                    },
+                    "body": {
+                        "type": "ChooseAction",
+                        "choices": [
+                            {
+                                "label": "Green anchor — play one additional land",
+                                "effect": {
+                                    "type": "VariantDeckEffect",
+                                    "operation": "RECORD_MODE",
+                                    "modeId": "Green anchor"
+                                }
+                            },
+                            {
+                                "label": "Red waterfall — creatures get +2/+0 and have haste",
+                                "effect": {
+                                    "type": "VariantDeckEffect",
+                                    "operation": "RECORD_MODE",
+                                    "modeId": "Red waterfall"
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "id": "Two Streams Facility:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "Each"
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.WhenCondition",
+                            "condition": {
+                                "type": "SourceChosenModeIs",
+                                "modeId": "Green anchor",
+                                "player": "You"
+                            }
+                        },
+                        "then": {
+                            "type": "VariantDeckEffect",
+                            "operation": "RECORD_MODE",
+                            "modeId": "Red waterfall"
+                        },
+                        "otherwise": {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "SourceChosenModeIs",
+                                    "modeId": "Red waterfall",
+                                    "player": "You"
+                                }
+                            },
+                            "then": {
+                                "type": "VariantDeckEffect",
+                                "operation": "RECORD_MODE",
+                                "modeId": "Green anchor"
+                            }
+                        }
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": "GrantAdditionalLandDrop",
+                "condition": {
+                    "type": "SourceChosenModeIs",
+                    "modeId": "Green anchor",
+                    "player": "You"
+                }
+            },
+            {
+                "type": "ModifyStats",
+                "powerBonus": 2,
+                "toughnessBonus": 0,
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            {
+                                "type": "ControllerMeets",
+                                "condition": {
+                                    "type": "SourceChosenModeIs",
+                                    "modeId": "Red waterfall",
+                                    "player": "You"
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "HASTE",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            {
+                                "type": "ControllerMeets",
+                                "condition": {
+                                    "type": "SourceChosenModeIs",
+                                    "modeId": "Red waterfall",
+                                    "player": "You"
+                                }
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "603",
+        "artist": "Stephen Stark",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/0/40732207-291c-4cea-be87-dd4dbb8b6259.jpg?1783914449"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// UNIT Headquarters
+{
+    "name": "UNIT Headquarters",
+    "manaCost": "",
+    "typeLine": "Plane — Earth",
+    "oracleText": "When you planeswalk to UNIT Headquarters and at the beginning of your upkeep, create a tapped 1/1 white Soldier creature token.\nWhenever chaos ensues, put a +1/+1 counter on each creature you control.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "UNIT Headquarters:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        {
+                            "type": "VariantEvent",
+                            "kind": "ARRIVE"
+                        },
+                        {
+                            "type": "StepEvent",
+                            "step": "UPKEEP"
+                        }
+                    ],
+                    "bindings": [
+                        "SELF",
+                        "ANY"
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "WHITE"
+                    ],
+                    "creatureTypes": [
+                        "Soldier"
+                    ],
+                    "tapped": true
+                }
+            },
+            {
+                "id": "UNIT Headquarters:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        }
+                    },
+                    "body": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "604",
+        "artist": "Hristo D. Chukov",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/f/9f7ec46f-1499-4c75-8568-d9266a3d1e69.jpg?1783914447"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// Unleash the Flux
+{
+    "name": "Unleash the Flux",
+    "manaCost": "",
+    "typeLine": "Phenomenon",
+    "oracleText": "When you encounter Unleash the Flux, each player sacrifices a nonland permanent of their choice, then you flip a coin. If you lose the flip, repeat this process. (Then planeswalk away from this phenomenon.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Unleash the Flux:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "ENCOUNTER"
+                },
+                "effect": {
+                    "type": "RepeatWhile",
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Players",
+                                    "players": "ActivePlayerFirst"
+                                },
+                                "body": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "GatherCards",
+                                            "source": {
+                                                "type": "BattlefieldMatching",
+                                                "group": {
+                                                    "baseFilter": "nonland permanent ctrl:you"
+                                                }
+                                            },
+                                            "storeAs": "gathered1"
+                                        },
+                                        {
+                                            "type": "SelectFromCollection",
+                                            "from": "gathered1",
+                                            "selection": {
+                                                "type": "ChooseExactly",
+                                                "count": {
+                                                    "type": "Fixed",
+                                                    "amount": 1
+                                                }
+                                            },
+                                            "storeSelected": "selected2",
+                                            "prompt": "Sacrifice a nonland permanent"
+                                        }
+                                    ]
+                                },
+                                "collectCollections": {
+                                    "selected2": "collected3"
+                                }
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "collected3",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard"
+                                },
+                                "moveType": "Sacrifice"
+                            },
+                            {
+                                "type": "FlipCoinsUntilLoss",
+                                "mayStop": false,
+                                "maxFlips": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            }
+                        ]
+                    },
+                    "repeatCondition": {
+                        "type": "WhileCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "VariableReference",
+                                "variableName": "wins"
+                            },
+                            "operator": "EQ",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 0
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "605",
+        "artist": "Shahab Alizadeh",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/e/8e3c04ad-a8b5-453a-aff4-dce743b1c693.jpg?1783914450"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
 }
 
 // Vashta Nerada

@@ -2,6 +2,7 @@ package com.wingedsheep.engine.handlers.effects.permanent.abilities
 
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.event.GrantedReplacementEffect
+import com.wingedsheep.engine.event.concernsHolderAlone
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.registry.CardRegistry
@@ -50,8 +51,7 @@ class GrantReplacementEffectExecutor(
         // controllerId + filter alone, so a source that died in response (a new object, CR 400.7,
         // or a token that ceased to exist) still leaves the rider in force. Only a self-scoped grant
         // is an ability of the object itself and lapses with it.
-        val floatingFromSource = effect.target == EffectTarget.Self &&
-            (effect.replacement as? com.wingedsheep.sdk.scripting.RedirectZoneChange)?.selfOnly != true
+        val floatingFromSource = effect.target == EffectTarget.Self && !effect.replacement.concernsHolderAlone()
         val targetId = context.resolveTarget(effect.target)
             ?: context.sourceId?.takeIf { floatingFromSource }
             ?: return EffectResult.error(state, "No valid target for replacement effect grant")
@@ -126,6 +126,7 @@ class GrantReplacementEffectExecutor(
             replacement = replacement,
             duration = effect.duration,
             referenceSnapshot = referenceSnapshot,
+            holderRef = state.objectRef(targetId),
         )
 
         val newState = state.copy(
@@ -140,5 +141,6 @@ class GrantReplacementEffectExecutor(
      * play. A non-self one granted while resolving is the floating global rider handled below.
      */
     private fun isSelfEntryReplacement(replacement: com.wingedsheep.sdk.scripting.ReplacementEffect): Boolean =
-        replacement is EntersWithCounters && replacement.selfOnly && !replacement.otherOnly
+        replacement is com.wingedsheep.sdk.scripting.EntersWithDevour ||
+            replacement is EntersWithCounters && replacement.selfOnly && !replacement.otherOnly
 }

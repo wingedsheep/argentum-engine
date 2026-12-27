@@ -71,11 +71,17 @@ internal object SplitFaceCastOffers {
         val effectiveCost = pricing?.min ?: context.costCalculator.calculateFreeCastCost(state,
             faceDef, playerId, fromZone = com.wingedsheep.sdk.core.Zone.HAND, card = cardDef, spellId = cardId)
         val costByTargetCount = pricing?.byCountStrings()
-        if (!context.canPayForSpell(state, effectiveCost, context.paymentForFace(cardId, faceDef))) return
+        val proposed = CastSpell(playerId, cardId, faceIndex = faceIndex, castFused = castFused, useWithoutPayingManaCost = useWithoutPayingManaCost)
+        // Relaxed for payment only: the offer keeps showing the printed cost.
+        val payableCost = if (free) effectiveCost else
+            context.castPermissionUtils.relaxSpellCostColorsIfAny(state, playerId, cardId, effectiveCost, proposed)
+        val payment = context.paymentForFace(cardId, faceDef)
+        if (!context.canPayForSpell(state, effectiveCost, payment) &&
+            (payableCost == effectiveCost || !context.canPayForSpell(state, payableCost, payment))) return
 
         val autoTapPreview = if (context.skipAutoTapPreview) null else {
             context.manaSolver
-                .solve(state, playerId, effectiveCost, spellContext = context.paymentForFace(cardId, faceDef), precomputedSources = cachedSources)
+                .solve(state, playerId, payableCost, spellContext = payment, precomputedSources = cachedSources)
                 ?.sources?.map { it.entityId }
         }
         val manaCostString = effectiveCost.toString()
@@ -95,7 +101,7 @@ internal object SplitFaceCastOffers {
                 LegalAction(
                     actionType = "CastSpell",
                     description = description,
-                    action = CastSpell(playerId, cardId, faceIndex = faceIndex, castFused = castFused, useWithoutPayingManaCost = useWithoutPayingManaCost),
+                    action = proposed,
                     manaCostString = manaCostString,
                     manaCostByTargetCount = costByTargetCount,
                     autoTapPreview = autoTapPreview,
@@ -123,7 +129,7 @@ internal object SplitFaceCastOffers {
                 LegalAction(
                     actionType = "CastSpell",
                     description = description,
-                    action = CastSpell(playerId, cardId, faceIndex = faceIndex, targets = listOf(autoTarget), castFused = castFused, useWithoutPayingManaCost = useWithoutPayingManaCost),
+                    action = proposed.copy(targets = listOf(autoTarget)),
                     manaCostString = manaCostString,
                     manaCostByTargetCount = costByTargetCount,
                     autoTapPreview = autoTapPreview,
@@ -151,7 +157,7 @@ internal object SplitFaceCastOffers {
             LegalAction(
                 actionType = "CastSpell",
                 description = description,
-                action = CastSpell(playerId, cardId, faceIndex = faceIndex, castFused = castFused, useWithoutPayingManaCost = useWithoutPayingManaCost),
+                action = proposed,
                 validTargets = firstInfo.validTargets,
                 requiresDamageDistribution = announced != null,
                 totalDamageToDistribute = total,

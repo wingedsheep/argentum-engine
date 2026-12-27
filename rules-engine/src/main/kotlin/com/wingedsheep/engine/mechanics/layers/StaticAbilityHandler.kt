@@ -3,6 +3,7 @@ package com.wingedsheep.engine.mechanics.layers
 import com.wingedsheep.engine.state.components.battlefield.GrantsDamageAsThoughSourceHadComponent
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.DamageAsThoughSourceHad
 import com.wingedsheep.sdk.scripting.RevealChosenOpponentDraws
 import com.wingedsheep.sdk.scripting.SpendManaAsColor
@@ -32,6 +33,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.GrantsDredgeToGraveyardCardsComponent
 import com.wingedsheep.engine.state.components.identity.GrantsMadnessToOwnedCardsComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.DoubleDamage
 import com.wingedsheep.sdk.scripting.ModifyDamageAmount
@@ -79,6 +81,7 @@ import com.wingedsheep.sdk.scripting.GrantChosenColor
 import com.wingedsheep.sdk.scripting.CantBeTurnedFaceUp
 import com.wingedsheep.sdk.scripting.LoseAllAbilities
 import com.wingedsheep.sdk.scripting.SetName
+import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.TransformPermanent
 import com.wingedsheep.sdk.scripting.SetBasePowerToughnessDynamicStatic
 import com.wingedsheep.sdk.scripting.SetBasePowerToughnessStatic
@@ -219,8 +222,8 @@ class StaticAbilityHandler(
     private val cardRegistry: CardRegistry
 ) {
     companion object {
-        // Lowering never reads the registry (only the definition lookups above it do), so a
-        // registry-free instance serves callers that have none — the projector.
+        // Lowering reads the registry only to classify the card names an ability mentions
+        // ([nameClassifier]), so a registry-free instance serves callers that have none — the projector.
         private val lowering by lazy { StaticAbilityHandler(CardRegistry()) }
 
         /**
@@ -235,11 +238,12 @@ class StaticAbilityHandler(
          * than the battlefield (CR 113.6b) — into the card-intrinsic [ZoneStaticEffectsComponent],
          * keyed by the zone they function from. Null when the card has none (the common case).
          *
-         * A wrapped ability is one of the two kinds the zone readers understand: a spell-cost
-         * modifier ([ModifySpellCost], read by the cost calculator) or a layer-projected static
+         * A wrapped ability is one of the kinds the zone readers understand: a spell-cost
+         * modifier ([ModifySpellCost], read by the cost calculator), a layer-projected static
          * (read by the projector; each zone's are grouped exactly as battlefield statics are,
-         * CR 613.6, [lowerToContinuousEffectData]). Fails loudly on anything else: those are the
-         * only readers, so such an ability would otherwise sit silently inert.
+         * CR 613.6, [lowerToContinuousEffectData]), or, in the command zone only, a casting rule
+         * ([PlayersCantCastSpells], [SpendAnyManaTypeForSpells], read by the cast permissions).
+         * Fails loudly on anything else: those are the only readers, so such an ability would otherwise sit silently inert.
          */
         fun lowerZoneScoped(staticAbilities: List<StaticAbility>): ZoneStaticEffectsComponent? {
             val scoped = staticAbilities.filterIsInstance<ZoneScopedStaticAbility>()
@@ -249,8 +253,14 @@ class StaticAbilityHandler(
             if (zones.isEmpty()) return null
             val effects = LinkedHashMap<com.wingedsheep.sdk.core.Zone, List<ContinuousEffectData>>()
             val costModifiers = LinkedHashMap<com.wingedsheep.sdk.core.Zone, List<ModifySpellCost>>()
+            var commandZoneRules = emptyList<StaticAbility>()
             for (zone in zones) {
-                val inZone = scoped.filter { zone in it.activeZones }.map { it.ability }
+                val (rules, inZone) = scoped.filter { zone in it.activeZones }.map { it.ability }
+                    .partition { it is PlayersCantCastSpells || it is com.wingedsheep.sdk.scripting.SpendAnyManaTypeForSpells }
+                if (zone == com.wingedsheep.sdk.core.Zone.COMMAND) commandZoneRules = rules
+                else check(rules.isEmpty()) {
+                    "ZoneScopedStaticAbility wraps '${rules.first().description}', which is only read from the command zone, not $zone"
+                }
                 val cost = inZone.filterIsInstance<ModifySpellCost>()
                 val layered = inZone.filterNot { it is ModifySpellCost }
                 cost.forEach { ability ->
@@ -271,7 +281,7 @@ class StaticAbilityHandler(
                 if (layered.isNotEmpty()) effects[zone] = lowering.lowerToContinuousEffectData(layered)
                 if (cost.isNotEmpty()) costModifiers[zone] = cost
             }
-            return ZoneStaticEffectsComponent(effects, costModifiers)
+            return ZoneStaticEffectsComponent(effects, costModifiers, commandZoneRules)
         }
     }
 
@@ -319,7 +329,7 @@ class StaticAbilityHandler(
         // would wrongly override an older "all creatures are black" (CR 613.3: CDAs apply first).
         val foldedCdas = cardDefinition.selfDefinedSubtypes
         val foldsColorCda = cardDefinition.selfDefinedColors != null
-        val allStaticAbilities = RoomFaceStatics.activeStaticAbilities(container, cardDefinition)
+        val allStaticAbilities = RoomFaceStatics.printedStaticAbilities(container, cardDefinition)
             .filterNot { it is GrantSubtype && it.filter == GroupFilter.source() && com.wingedsheep.sdk.core.Subtype(it.subtype) in foldedCdas }
             .filterNot { foldsColorCda && it is com.wingedsheep.sdk.scripting.SetColors && it.isSelfColorShape } +
             container.get<CardComponent>()?.copyStaticAbilities.orEmpty() +
@@ -621,8 +631,8 @@ class StaticAbilityHandler(
      *
      * An ability that lowers to more than one effect (an animate/transform ability, a
      * [com.wingedsheep.sdk.scripting.CompositeStaticAbility], Blood Moon's type+ability pair, ...)
-     * is one continuous effect spanning multiple layers: its affected-object set must be locked in
-     * at the first layer and reused in the rest, and it keeps applying even if the ability is
+     * is one continuous effect spanning multiple layers: each affected-object set it names must be
+     * locked in at the first layer that uses it and reused in the rest, and it keeps applying even if the ability is
      * removed mid-sequence. The shared groupId lets [StateProjector] enforce that. Single-effect
      * abilities need no grouping and keep a null groupId. The id is the ability's index in this
      * list — stable and unique per source permanent (the lock key also includes the source id, so
@@ -630,9 +640,20 @@ class StaticAbilityHandler(
      */
     private fun List<StaticAbility>.toGroupedEffectData(): List<ContinuousEffectData> =
         flatMapIndexed { index, ability ->
-            val effects = convertStaticAbilities(ability)
+            val effects = convertStaticAbilities(ability.applyTextReplacement(nameClassifier))
             if (effects.size > 1) effects.map { it.copy(groupId = "g$index") } else effects
         }
+
+    /** Marks the names of nonlegendary creature cards, which the registry-free projector can't look up. */
+    private val nameClassifier = object : com.wingedsheep.sdk.scripting.text.TextReplacer {
+        override fun replaceCreatureType(subtype: String) = subtype
+        override fun replaceSubtype(subtype: com.wingedsheep.sdk.core.Subtype) = subtype
+        override fun replaceColor(color: com.wingedsheep.sdk.core.Color) = color
+        override fun replaceName(predicate: CardPredicate.NameEquals): CardPredicate.NameEquals {
+            val type = cardRegistry.getCard(predicate.name)?.typeLine ?: return predicate
+            return if (type.isCreature && !type.isLegendary) predicate.copy(nonlegendaryCreatureName = true) else predicate
+        }
+    }
 
     /**
      * Convert a static ability to a list of ContinuousEffectData.
@@ -651,7 +672,7 @@ class StaticAbilityHandler(
             is TransformPermanent -> convertTransformPermanent(ability)
             // A CompositeStaticAbility is one printed ability whose single effect spans several
             // layers (CR 613.6): flatten its component abilities. The shared groupId is stamped by
-            // toGroupedEffectData at the call site, so the whole bundle locks one affected set.
+            // toGroupedEffectData at the call site, so parts with the same filter lock one affected set.
             is CompositeStaticAbility -> ability.abilities.flatMap { convertStaticAbilities(it) }
             // A ConditionalStaticAbility wrapping a multi-effect ability (e.g. TransformPermanent)
             // must lower through the plural converter too, then gate every resulting effect on the
@@ -721,9 +742,11 @@ class StaticAbilityHandler(
             ))
         }
 
+        // All five together are "every basic land type", which prints none of them.
+        val unprinted = Subtype.ALL_BASIC_LAND_TYPES.takeIf(ability.addSubtypes::containsAll).orEmpty()
         for (subtype in ability.addSubtypes) {
             effects.add(ContinuousEffectData(
-                modification = Modification.AddSubtype(subtype),
+                modification = Modification.AddSubtype(subtype, fixedWord = subtype in unprinted),
                 affectsFilter = filter
             ))
         }
@@ -757,7 +780,7 @@ class StaticAbilityHandler(
         val filter = convertGroupFilter(ability.filter)
         return listOf(
             ContinuousEffectData(
-                modification = Modification.SetBasicLandTypes(ability.landTypes),
+                modification = Modification.SetBasicLandTypes(ability.landTypes, ability.fixedWord),
                 affectsFilter = filter
             ),
             // Setting basic land types strips only rules-text abilities (CR 305.7); the empty set
@@ -933,7 +956,7 @@ class StaticAbilityHandler(
             }
             is GrantKeyword -> when (ability.reach) {
                 KeywordGrantReach.PERMANENTS -> ContinuousEffectData(
-                    modification = Modification.GrantKeyword(ability.keyword),
+                    modification = Modification.GrantKeyword(ability.keyword, ability.fixedWord),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
                 // No affectsFilter: the effect marks its own source, and the readers of a card off
@@ -941,7 +964,8 @@ class StaticAbilityHandler(
                 KeywordGrantReach.OWNED_CARDS_OFF_BATTLEFIELD -> ContinuousEffectData(
                     modification = Modification.GrantKeywordOffBattlefield(
                         ability.keyword,
-                        com.wingedsheep.sdk.scripting.GameObjectFilter(cardPredicates = ability.filter.baseFilter.cardPredicates)
+                        com.wingedsheep.sdk.scripting.GameObjectFilter(cardPredicates = ability.filter.baseFilter.cardPredicates),
+                        ability.fixedWord
                     )
                 )
             }
@@ -978,10 +1002,11 @@ class StaticAbilityHandler(
                 ContinuousEffectData(
                     // A chosen card type or subtype is bound to this permanent's entry choice, read at apply time.
                     modification = if (com.wingedsheep.engine.mechanics.targeting.ProtectionKeywords.isSourceBound(scope)) {
-                        Modification.GrantProtectionFromChosen(scope)
+                        Modification.GrantProtectionFromChosen(scope, ability.spares)
                     } else {
                         Modification.GrantProtectionFrom(
-                            com.wingedsheep.engine.mechanics.targeting.ProtectionKeywords.keywordsFor(scope)
+                            com.wingedsheep.engine.mechanics.targeting.ProtectionKeywords.keywordsFor(scope),
+                            ability.spares
                         )
                     },
                     affectsFilter = convertGroupFilter(ability.filter)
@@ -1120,6 +1145,7 @@ class StaticAbilityHandler(
                 )
                 // Whether it binds a creature depends on who is declaring attackers, so it is
                 // enforced at declaration (DirectedAttackRequirements), never projected.
+                MustAttackDefender.NotedPlayer,
                 MustAttackDefender.OpponentWithMostLife,
                 MustAttackDefender.EnchantedCreatureController -> null
                 // Rejected by MustAttack's init: only a resolved group effect names its source.
@@ -1161,7 +1187,9 @@ class StaticAbilityHandler(
                     modification = Modification.AddChosenSubtype(
                         includeControlledSpells = ability.includeControlledSpells,
                         includeOwnedCardsOutsideBattlefield = ability.includeOwnedCardsOutsideBattlefield,
-                        replacesCreatureTypes = ability.replacesCreatureTypes
+                        replacesCreatureTypes = ability.replacesCreatureTypes,
+                        cardZone = ability.filter.baseFilter.statePredicates.filterIsInstance<StatePredicate.InZone>()
+                            .singleOrNull()?.zone
                     ),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
@@ -1204,7 +1232,7 @@ class StaticAbilityHandler(
             }
             is GrantProtection -> {
                 ContinuousEffectData(
-                    modification = Modification.GrantProtectionFromColor(ability.color.name, ability.spares),
+                    modification = Modification.GrantProtectionFromColor(ability.color.name, ability.spares, ability.fixedColor),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
             }
@@ -1258,7 +1286,8 @@ class StaticAbilityHandler(
                                     cardPredicates = ability.filter.baseFilter.cardPredicates
                                 )
                             )
-                        }
+                        },
+                        ability.fixedColor
                     ),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
@@ -1318,7 +1347,7 @@ class StaticAbilityHandler(
             is SetName -> {
                 // "named X" — Layer 3 (TEXT) name override (CR 612 / 613.1c).
                 ContinuousEffectData(
-                    modification = Modification.SetName(ability.name),
+                    modification = Modification.SetName(ability.name, ability.addNonlegendaryCreatureNames),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
             }

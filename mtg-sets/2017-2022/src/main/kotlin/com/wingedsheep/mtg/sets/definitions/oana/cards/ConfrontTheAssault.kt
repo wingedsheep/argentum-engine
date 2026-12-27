@@ -3,11 +3,11 @@ package com.wingedsheep.mtg.sets.definitions.oana.cards
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Conditions
-import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val ConfrontTheAssault = card("Confront the Assault") {
     manaCost = "{4}{W}"
@@ -17,8 +17,15 @@ val ConfrontTheAssault = card("Confront the Assault") {
         "Create three 1/1 white Spirit creature tokens with flying."
 
     spell {
-        castOnlyIf(Conditions.CompareAmounts(DynamicAmounts.creaturesAttackingYou(), ComparisonOperator.GT, 0))
-        effect = Effects.CreateToken(1, 1, setOf(Color.WHITE), setOf("Spirit"), count = 3, keywords = setOf(Keyword.FLYING))
+        castOnlyIf(Conditions.AnyPlayerControls(GameObjectFilter.Creature.attackingPlayer(EffectTarget.Controller)))
+        effect = Effects.CreateToken(
+            count = 3,
+            power = 1,
+            toughness = 1,
+            colors = setOf(Color.WHITE),
+            creatureTypes = setOf("Spirit"),
+            keywords = setOf(Keyword.FLYING)
+        )
     }
 
     metadata {

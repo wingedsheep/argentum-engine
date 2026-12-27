@@ -47,7 +47,9 @@ class FightEffectExecutor(private val zones: ZoneTransitionService) : EffectExec
         var marked = state
         fun announce(fighter: EntityId, opponent: EntityId) {
             marked = marked.updateEntity(fighter) { it.with(com.wingedsheep.engine.state.components.combat.FoughtThisTurnComponent) }
-            projected.getController(fighter)?.let { fought += CreatureFoughtEvent(fighter, opponent, it) }
+            projected.getController(fighter)?.let {
+                fought += CreatureFoughtEvent(fighter, opponent, it, continuesInstruction = fought.isNotEmpty())
+            }
             damage += DamageReplacementChain.Instance(fighter, opponent, projected.getPower(fighter) ?: 0)
         }
         for ((first, second) in pairs) {
@@ -57,7 +59,7 @@ class FightEffectExecutor(private val zones: ZoneTransitionService) : EffectExec
             if (first == second) damage += damage.last() else announce(second, first)
         }
         val dealt = if (damage.isEmpty()) EffectResult.success(state)
-            else DamageReplacementChain.deal(zones, marked, damage, effect, context)
+            else DamageReplacementChain.deal(zones, marked, damage, context.causeControllerId, effect, context)
         val result = dealt.copy(events = fought + dealt.events)
         if (result.outcome is com.wingedsheep.engine.core.Outcome.Paused) return result
         val variable = effect.excessDamageVariable ?: return result

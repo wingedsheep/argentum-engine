@@ -172,9 +172,9 @@ class ReplacementTeamAwarenessTest : FunSpec({
             source, "Opposing Lifegain Doubler",
             ModifyLifeGain(multiplier = 2, appliesTo = EventPattern.LifeGainEvent(player = Player.EachOpponent))
         )
-        com.wingedsheep.engine.handlers.effects.LifeGainModifiers.apply(state, opponent, 3, predicateEvaluator = PredicateEvaluator(cardRegistry = null)) shouldBe 6
-        com.wingedsheep.engine.handlers.effects.LifeGainModifiers.apply(state, teammate, 3, predicateEvaluator = PredicateEvaluator(cardRegistry = null)) shouldBe 3
-        com.wingedsheep.engine.handlers.effects.LifeGainModifiers.apply(state, source, 3, predicateEvaluator = PredicateEvaluator(cardRegistry = null)) shouldBe 3
+        com.wingedsheep.engine.handlers.effects.LifeGainModifiers.apply(state, opponent, 3, causeControllerId = null, predicateEvaluator = PredicateEvaluator(cardRegistry = null)) shouldBe 6
+        com.wingedsheep.engine.handlers.effects.LifeGainModifiers.apply(state, teammate, 3, causeControllerId = null, predicateEvaluator = PredicateEvaluator(cardRegistry = null)) shouldBe 3
+        com.wingedsheep.engine.handlers.effects.LifeGainModifiers.apply(state, source, 3, causeControllerId = null, predicateEvaluator = PredicateEvaluator(cardRegistry = null)) shouldBe 3
     }
 
     test("'whenever an opponent gains life' does not trigger off a teammate's gain") {

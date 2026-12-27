@@ -13,7 +13,7 @@ val AngelicRewardReprint = Printing(
     collectorNumber = "3",
     scryfallId = "a05a2131-d367-483a-bada-54a484bfe75e",
     artist = "Denman Rooke",
-    imageUri = "https://cards.scryfall.io/normal/front/a/0/a05a2131-d367-483a-bada-54a484bfe75e.jpg?1783929850",
+    imageUri = "https://cards.scryfall.io/normal/front/a/0/a05a2131-d367-483a-bada-54a484bfe75e.jpg",
     releaseDate = "2020-08-13",
     rarity = Rarity.UNCOMMON,
 )

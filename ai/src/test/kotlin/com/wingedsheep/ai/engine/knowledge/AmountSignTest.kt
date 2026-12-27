@@ -2,6 +2,7 @@ package com.wingedsheep.ai.engine.knowledge
 
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.DynamicAmounts
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.ContextPropertyKey
@@ -28,6 +29,12 @@ class AmountSignTest : FunSpec({
     test("a difference of two counts could go either way") {
         AmountSign.of(DynamicAmount.Subtract(count, count)) shouldBe AmountSign.UNKNOWN
         AmountSign.of(DynamicAmounts.nonNegative(DynamicAmount.Subtract(count, count))) shouldBe AmountSign.GAIN
+    }
+
+    test("a count of permanents less one is 'for each other', a gain") {
+        val attackers = DynamicAmount.AggregateBattlefield(Player.Each, GameObjectFilter.Creature.attacking())
+        AmountSign.of(DynamicAmount.Subtract(attackers, DynamicAmount.Fixed(1))) shouldBe AmountSign.GAIN
+        AmountSign.of(DynamicAmount.Subtract(attackers, DynamicAmount.Fixed(2))) shouldBe AmountSign.UNKNOWN
     }
 
     test("zero floors an unknown value in either order and a loss becomes exactly zero") {

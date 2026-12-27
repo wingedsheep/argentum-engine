@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 /**
@@ -22,17 +23,13 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  *  other types."
  *
  * Resolution (CR 608.2) — a sequential composite, all as part of the spell resolving:
- *  1. [Effects.PutOntoBattlefield] moves the targeted card from the controller's graveyard to the
- *     battlefield. The target reference [t] is a `BoundVariable` whose entity ID is stable across the
- *     zone change (same pattern as Defossilize), so every later effect identifies the same permanent.
- *  2. [Effects.BecomeCreature] makes it a **1/1** creature with **flying**, permanently
- *     (`Duration.Permanent`). BecomeCreature always adds the CREATURE card type (Layer 4) and sets
- *     base P/T 1/1 (Layer 7b), leaving the reanimated card's printed artifact/enchantment types
- *     intact — "in addition to its other types."
- *  3. [Effects.AddSubtype] grants the **Spirit** subtype additively. BecomeCreature's `creatureTypes`
- *     parameter *replaces* all subtypes (SetCreatureSubtypes), which would strip the card's printed
- *     subtypes, so Spirit is added with a separate AddSubtype modification (same split as Relic's Roar).
- *  4. [Effects.AddDynamicCounters] puts **X** +1/+1 counters on it, where X is the spell's chosen
+ *  1. [Effects.PutOntoBattlefieldFromGraveyard] moves the targeted card from the controller's
+ *     graveyard to the battlefield, already a **1/1 Spirit creature** in addition to its other types
+ *     as it enters ([EntersWithCharacteristics], CR 611.2e). The target reference [t] is a
+ *     `BoundVariable` whose entity ID is stable across the zone change (same pattern as Defossilize),
+ *     so every later effect identifies the same permanent.
+ *  2. [Effects.GrantKeyword] gives it **flying** permanently (`Duration.Permanent`).
+ *  3. [Effects.AddDynamicCounters] puts **X** +1/+1 counters on it, where X is the spell's chosen
  *     {X} ([DynamicAmount.XValue]). Applied after it is already a creature so the counters count
  *     toward its power/toughness. Final stats: (1 + X) / (1 + X).
  *
@@ -56,15 +53,11 @@ val AbuelosAwakening = card("Abuelo's Awakening") {
                 zone = Zone.GRAVEYARD
             ),
         )
-        effect = Effects.PutOntoBattlefield(t) then
-            Effects.BecomeCreature(
-                target = t,
-                power = 1,
-                toughness = 1,
-                keywords = setOf(Keyword.FLYING),
-                duration = Duration.Permanent
-            ) then
-            Effects.AddSubtype("Spirit", target = t, duration = Duration.Permanent) then
+        effect = Effects.PutOntoBattlefieldFromGraveyard(
+            t,
+            entersWith = EntersWithCharacteristics.creature(1, 1, "Spirit")
+        ) then
+            Effects.GrantKeyword(Keyword.FLYING, t, Duration.Permanent) then
             Effects.AddDynamicCounters(CounterType.PLUS_ONE_PLUS_ONE, DynamicAmounts.xValue(), t)
     }
 

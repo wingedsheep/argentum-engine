@@ -1,0 +1,1 @@
+- #5472 The AI pays life to Treasonous Ogre as often as a spell needs, and renames its hidden agendas after a restart to a creature it plays most of.

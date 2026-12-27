@@ -12,8 +12,8 @@ val FeralRoar = card("Feral Roar") {
     oracleText = "Target creature gets +4/+4 until end of turn."
 
     spell {
-        val t = target(TargetFilter.Creature)
-        effect = Effects.ModifyStats(4, 4, t)
+        val creature = target(TargetFilter.Creature)
+        effect = Effects.ModifyStats(4, 4, creature)
     }
 
     metadata {

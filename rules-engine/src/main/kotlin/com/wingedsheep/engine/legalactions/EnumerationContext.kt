@@ -1,6 +1,9 @@
 package com.wingedsheep.engine.legalactions
 
+import com.wingedsheep.engine.handlers.actions.spell.CastAdditionalCosts
+import com.wingedsheep.engine.handlers.actions.spell.CastZoneResolver
 import com.wingedsheep.engine.mechanics.GraveyardPlay
+import com.wingedsheep.engine.handlers.actions.spell.Assist
 import com.wingedsheep.engine.legalactions.enumerators.asFace
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Zone
@@ -91,18 +94,16 @@ class EnumerationContext(
     val castPermissionUtils by lazy { CastPermissionUtils(cardRegistry, predicateEvaluator, conditionEvaluator) }
     // The one legality kernel the handlers' `validate` also asks, so what is offered is what is accepted.
     val legality by lazy { LegalityKernel(cardRegistry, conditionEvaluator) }
+    /** The additional costs a cast owes, as its handler will charge them. */
+    val additionalCosts by lazy {
+        CastAdditionalCosts(cardRegistry, costCalculator, CastZoneResolver(cardRegistry, conditionEvaluator, legality), predicateEvaluator)
+    }
     // Special-action (CR 116.2) cost modification — plot, unlock, foretell ("plotting cards costs
     // {N} less"). Kept in lockstep with each action handler's own reducer.
     val specialActionCostReducer by lazy { com.wingedsheep.engine.mechanics.mana.SpecialActionCostReducer(cardRegistry) }
 
     // Projected state
     val projected: ProjectedState by lazy { state.projectedState }
-
-    // Global Layer 3 color-word changes (Swirl the Mists), computed once per pass; merge with a
-    // permanent's own rules via TextChanges.merge.
-    val globalTextChanges: List<com.wingedsheep.engine.state.components.identity.TextReplacement> by lazy {
-        state.globalTextChanges
-    }
 
     // Battlefield permanents controlled by player (via projected state)
     val battlefieldPermanents: List<EntityId> by lazy {
@@ -182,8 +183,8 @@ class EnumerationContext(
     // [perSpellCastRestrictionPresent], and it matters more here: land enumeration reaches every
     // card in hand on every priority pass and every AI/MCTS node.
     private val filteredLandLockPresent: Boolean by lazy {
-        com.wingedsheep.engine.legalactions.utils.LandDropUtils
-            .anyFilteredLandLockPresent(state, cardRegistry)
+        state.bindingCastBans(playerId).any { it.includesLandPlays } ||
+            com.wingedsheep.engine.legalactions.utils.LandDropUtils.anyFilteredLandLockPresent(state, cardRegistry)
     }
 
     /**
@@ -196,12 +197,12 @@ class EnumerationContext(
      * removes the lands the lock actually names. Consulted by every PlayLand enumeration branch,
      * and mirrored in `PlayLandHandler` so the offered list and the handler agree.
      */
-    fun cantPlayLand(cardId: EntityId): Boolean =
+    fun cantPlayLand(cardId: EntityId, asBackFace: Boolean = false): Boolean =
         GraveyardPlay.prohibited(state, playerId, cardId) ||
-        com.wingedsheep.engine.mechanics.HandObjectRestrictions.isCantBePlayed(state, cardId) ||
+            com.wingedsheep.engine.mechanics.HandObjectRestrictions.isCantBePlayed(state, cardId) ||
             (filteredLandLockPresent &&
                 com.wingedsheep.engine.legalactions.utils.LandDropUtils
-                    .playerCantPlayLands(state, playerId, cardRegistry, landCardId = cardId, conditionEvaluator = conditionEvaluator))
+                    .playerCantPlayLands(state, playerId, cardRegistry, conditionEvaluator, cardId, asBackFace))
 
     // Cast restrictions — blanket, spell-independent locks (a Silence-style CantCastSpellsComponent
     // or a RestrictSpellsCastPerTurn per-turn limit). Cached once per enumeration pass.
@@ -355,21 +356,30 @@ class EnumerationContext(
         )
     }
 
-    /** Generic mana another player could pay toward this player's next spell (assist, CR 702.132). */
-    val assistReach: Int by lazy {
-        com.wingedsheep.engine.handlers.actions.spell.Assist.reach(state, playerId, cardRegistry, manaSolver)
-    }
+    private val grantsAssist by lazy { Assist.grants(state, playerId, cardRegistry).isNotEmpty() }
+    private val helperMana by lazy { Assist.reach(state, playerId, manaSolver) }
+
+    /** Only the spell being priced can contribute its printed assist to the offer. */
+    fun assistReach(payment: SpellPaymentContext?): Int =
+        if (payment?.keywords?.contains(Keyword.ASSIST) == true || grantsAssist) helperMana else 0
 
     /**
      * Whether the player, helped by one other player if the spell has assist, can pay [cost] for a spell.
      * [payingIn] is the state the caster pays in, which can allow fewer mana sources than [state]
      * ("Spend only mana produced by creatures to cast this spell").
      */
-    fun canPayForSpell(payingIn: GameState, cost: com.wingedsheep.sdk.core.ManaCost, payment: SpellPaymentContext?): Boolean =
-        manaSolver.canPay(payingIn, playerId, cost, spellContext = payment, precomputedSources = availableManaSources) ||
-            (cost.genericAmount > 0 && assistReach > 0 && manaSolver.canPay(
-                payingIn, playerId, cost.reduceGeneric(assistReach), spellContext = payment, precomputedSources = availableManaSources
-            ))
+    fun canPayForSpell(
+        payingIn: GameState,
+        cost: com.wingedsheep.sdk.core.ManaCost,
+        payment: SpellPaymentContext?,
+        assistLimit: Int = cost.genericAmount,
+    ): Boolean {
+        fun canPay(price: com.wingedsheep.sdk.core.ManaCost) =
+            manaSolver.canPay(payingIn, playerId, price, spellContext = payment, precomputedSources = availableManaSources)
+        if (canPay(cost)) return true
+        val help = if (assistLimit > 0) minOf(assistReach(payment), assistLimit) else 0
+        return help > 0 && canPay(cost.reduceGeneric(help))
+    }
 
     /** Whether the player can pay [cost] from their available sources — trivially true for {0}. */
     fun canPayMana(

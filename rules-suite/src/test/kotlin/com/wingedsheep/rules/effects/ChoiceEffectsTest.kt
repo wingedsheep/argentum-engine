@@ -24,7 +24,39 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 /** Effects that ask a player, or several, or a coin. */
 class ChoiceEffectsTest : RulesTest({
 
+    section("Each player reveals") {
+        rule("701.20a", "count the revealed cards before each player draws", players = 3) {
+            val revealed = listOf(
+                you.hasOnTopOfLibrary(artifact()),
+                opponent.hasOnTopOfLibrary(land()),
+                thirdPlayer.hasOnTopOfLibrary(creature(1, 1))
+            )
+            you.does(Effects.Pipeline {
+                val top = collectFrom(Player.Each) { gather(CardSource.TopOfLibrary(1), revealed = true) }
+                run(Effects.GainLife(filter(top, Filter.Nonland).count))
+                run(Effects.DrawCards(1, EffectTarget.PlayerRef(Player.Each)))
+            })
+            you.life shouldBe 22
+            seats.zip(revealed).forEach { (player, card) -> player.hand shouldContain card }
+        }
+    }
+
     section("Coins") {
+        rule("705.2", "a batch of called flips triggers once per win and stores the total") {
+            you.controls(static(WinCoinFlips()))
+            you.controls(creature(1, 1) {
+                triggeredAbility {
+                    trigger = Triggers.you.flipsCoin(won = true)
+                    effect = Effects.GainLife(1)
+                }
+            })
+            you.resolves(instant {
+                effect = Effects.FlipCoins(DynamicAmounts.fixed(3), "wins", hasWinner = true) then
+                    Effects.GainLife(DynamicAmounts.storedNumber("wins"))
+            })
+            resolve()
+            you.life shouldBe 26
+        }
         rule("705.2", "flipping several, counting the wins") {
             you.controls(static(WinCoinFlips()))
             you.does(Effects.FlipCoins(3, storeHeadsAs = "heads") then Effects.GainLife(DynamicAmounts.storedNumber("heads")))
@@ -76,6 +108,21 @@ class ChoiceEffectsTest : RulesTest({
             you.controls(static(WinCoinFlips()))
             you.does(Effects.FlipTwoCoins(bothHeadsEffect = gainLife(1), bothTailsEffect = gainLife(5)))
             you.life shouldBe 21
+        }
+        rule("705.2", "heads counters the target spell, tails copies it") {
+            val odds = targeting(TargetFilter.InstantOrSorcerySpellOnStack) {
+                Effects.FlipCoinHeadsOrTails(headsEffect = Effects.CounterSpell(), tailsEffect = Effects.CopyTargetSpell(it))
+            }
+            val seen = mutableSetOf<Boolean>()
+            while (seen.size < 2) {
+                for (seat in seats) seat.life = 20
+                you.resolves(odds, opponent.casts(damageSpell(1), you))
+                val heads = driver.events.filterIsInstance<CoinFlipEvent>().last().heads
+                if (!heads) chooseTargets(opponent)
+                resolve()
+                (you.life to opponent.life) shouldBe if (heads) (20 to 20) else (19 to 19)
+                seen += heads
+            }
         }
         fact("until you lose, like it or not") {
             you.does(Effects.FlipCoinsUntilLoss(storeWinsAs = "wins", mayStop = false) then Effects.GainLife(DynamicAmounts.storedNumber("wins")))
@@ -166,6 +213,17 @@ class ChoiceEffectsTest : RulesTest({
             chooseOption("Nonland")
             you.life shouldBe 21
         }
+        for (bid in listOf(0, 4)) fact("the opening bidder chooses $bid and wins when nobody raises") {
+            you.does(Effects.OpenLifeBid(
+                onWin = Effects.GainLife(1), participant = Player.Each, openingBid = null, anyWinner = true
+            ))
+            decision!!.playerId shouldBe you.id
+            chooseNumber(bid)
+            decision!!.playerId shouldBe opponent.id
+            no()
+            resolve()
+            you.life shouldBe 21 - bid
+        }
         fact("life bid for something, by everyone, whoever wins") {
             val creature = you.controls(creature(2, 2))
             you.does(creature) { Effects.OpenLifeBid(onWin = Effects.GainControl(it), participant = Player.Each, openingBid = 0, anyWinner = true) }
@@ -207,6 +265,116 @@ class ChoiceEffectsTest : RulesTest({
             chooseOption("life")
             chooseOption("pain")
             you.life shouldBe 16
+        }
+        rule("701.38b", "a public ballot can identify the owner of a permanent to choose") {
+            val first = opponent.controls(artifact())
+            val second = opponent.controls(artifact())
+            val yours = you.controls(artifact())
+            you.does(Effects.Pipeline {
+                val (life, control) = recordVotes("life", "control")
+                run(Effects.GainLife(life.count))
+                run(Effects.ForEachInCollection(control, Effects.Pipeline {
+                    val owned = gather(Filter.Permanent.ownedBy(EffectTarget.IterationEntity))
+                    val pick = chooseExactly(1, owned)
+                    run(Effects.GainControl(pick.asTarget(0)))
+                }))
+            })
+            chooseOption("life")
+            chooseOption("control")
+            decision!!.playerId shouldBe you.id
+            choose(second)
+            listOf(first.controller, second.controller, yours.controller) shouldBe listOf(opponent, you, you)
+            you.life shouldBe 21
+        }
+        rule("701.38d", "mandatory extra ballots precede any optional vote, preserving repeated voters") {
+            you.controls(creature(1, 1) { flags(AbilityFlag.ADDITIONAL_VOTE, AbilityFlag.MAY_VOTE_AGAIN) })
+            you.does(Effects.Pipeline {
+                val (life, pain) = recordVotes("life", "pain")
+                run(Effects.GainLife(life.count))
+                run(Effects.LoseLife(pain.count, EffectTarget.Controller))
+            })
+            repeat(2) {
+                decision!!.playerId shouldBe you.id
+                pending<ChooseOptionDecision>().options.size shouldBe 2
+                chooseOption("life")
+            }
+            chooseOption(2)
+            decision!!.playerId shouldBe opponent.id
+            chooseOption("pain")
+            (decision to you.life) shouldBe (null to 21)
+        }
+        rule("701.38a", "choosing how another player votes leaves them as the voter") {
+            you.does(Effects.GrantStaticAbility(
+                com.wingedsheep.sdk.scripting.GrantKeyword(AbilityFlag.CONTROL_VOTES.name, Group.source()),
+                EffectTarget.Controller
+            ))
+            opponent.does(Effects.Pipeline {
+                val (life, pain) = recordVotes("life", "pain")
+                run(Effects.LoseLife(1, EffectTarget.PlayerRef(life.asPlayers)))
+                run(Effects.LoseLife(3, EffectTarget.PlayerRef(pain.asPlayers)))
+            })
+            decision!!.playerId shouldBe you.id
+            chooseOption("life")
+            decision!!.playerId shouldBe you.id
+            chooseOption("pain")
+            (you.life to opponent.life) shouldBe (17 to 19)
+        }
+        rule("701.38d", "the voter still decides whether to vote again when another player chooses the result") {
+            opponent.controls(creature(1, 1) { flags(AbilityFlag.MAY_VOTE_AGAIN) })
+            you.does(Effects.GrantStaticAbility(
+                com.wingedsheep.sdk.scripting.GrantKeyword(AbilityFlag.CONTROL_VOTES.name, Group.source()),
+                EffectTarget.Controller
+            ))
+            for (accept in listOf(true, false)) {
+                val before = you.life
+                opponent.does(Effects.Pipeline {
+                    val (life, pain) = vote("life", "pain")
+                    run(Effects.GainLife(life.amount))
+                    run(Effects.LoseLife(pain.amount, EffectTarget.PlayerRef(Player.EachOpponent)))
+                })
+                chooseOption("pain")
+                pending<YesNoDecision>().playerId shouldBe opponent.id
+                if (accept) {
+                    yes()
+                    pending<ChooseOptionDecision>().options.size shouldBe 2
+                    decision!!.playerId shouldBe you.id
+                    chooseOption("pain")
+                } else no()
+                decision!!.playerId shouldBe you.id
+                chooseOption("life")
+                decision shouldBe null
+                you.life shouldBe before - (if (accept) 2 else 1)
+            }
+        }
+        rule("701.38d", "voting both with and against another player counts that opponent once per group") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.votingFinished()
+                    val same = CollectionSlot(IterationSpace.VOTED_TOGETHER)
+                    val different = CollectionSlot(IterationSpace.VOTED_DIFFERENTLY)
+                    effect = Effects.GainLife(same.count) then Effects.LoseLife(2, EffectTarget.PlayerRef(different.asPlayers))
+                }
+            })
+            repeat(2) { opponent.controls(creature(1, 1) { flags(AbilityFlag.ADDITIONAL_VOTE) }) }
+            you.does(Effects.Pipeline { vote("first", "second") })
+            chooseOption("first")
+            chooseOption("first")
+            repeat(2) { chooseOption("second") }
+            resolve()
+            (you.life to opponent.life) shouldBe (21 to 18)
+        }
+        rule("603.10", "a permanent removed by the vote still saw the players finish voting") {
+            val keeper = opponent.controls(creature(2, 1) {
+                triggeredAbility {
+                    trigger = Triggers.votingFinished()
+                    effect = Effects.GainLife(3)
+                }
+            })
+            you.does(Effects.Pipeline { exile(vote(gather(Filter.Creature))) })
+            repeat(2) { choose(keeper) }
+            resolve()
+            keeper.zone shouldBe Zone.EXILE
+            (you.life to opponent.life) shouldBe (20 to 23)
         }
         rule("701.38d", "a player who may vote an additional time does so right after their first vote, or passes") {
             you.controls(creature(1, 1) { flags(AbilityFlag.MAY_VOTE_AGAIN) })
@@ -347,6 +515,19 @@ class ChoiceEffectsTest : RulesTest({
     }
 
     section("Choosing something") {
+        fact("the caster labels everyone before friends and foes act, regardless of team") {
+            you.resolves(instant {
+                effect = Effects.Pipeline {
+                    val (friends, foes) = chooseFriendsAndFoes()
+                    forEachPlayer(friends) { run(Effects.GainLife(2)) }
+                    forEachPlayer(foes) { run(Effects.LoseLife(1, EffectTarget.Controller)) }
+                }
+            })
+            chooseOption(1)
+            listOf(you.life, opponent.life) shouldBe listOf(20, 20)
+            chooseOption(0)
+            listOf(you.life, opponent.life) shouldBe listOf(19, 22)
+        }
         fact("a creature type") {
             val (elf, orc) = listOf("Elf", "Orc").map { opponent.controls(creature(1, 1, type = "Creature — $it")) }
             you.does(Effects.Pipeline {
@@ -472,6 +653,29 @@ class ChoiceEffectsTest : RulesTest({
             })
             if (decision != null) choose(sage)
             sage.inGraveyard shouldBe true
+        }
+        for (shield in listOf(Keyword.HEXPROOF, Keyword.SHROUD)) rule("115.10a", "a creature its own controller picks to take the damage instead, ${shield.name.lowercase()} or not") {
+            val sage = opponent.controls(creature(1, 9, shield))
+            you.controls(creature(1, 9))
+            fun gambit() = you.casts(instant {
+                val victim = target(Targets.PlayerOrPlaneswalker)
+                effect = Effects.Pipeline {
+                    val chosen = chooseUpTo(1, from = gather(Filter.Creature, player = Player.ControllerOf("the target", victim)),
+                        chooser = Chooser.ControllerOfSelection, useTargetingUI = true)
+                    ifNotEmpty(chosen) { run(Effects.DealDamage(3, chosen.asTarget)) } orElse { run(Effects.DealDamage(3, victim)) }
+                }
+            }, opponent)
+            gambit()
+            resolve()
+            decision!!.playerId shouldBe opponent.id
+            choose(sage)
+            resolve()
+            (sage.damage to opponent.life) shouldBe (3 to 20)
+            gambit()
+            resolve()
+            choose()
+            resolve()
+            (sage.damage to opponent.life) shouldBe (3 to 17)
         }
         fact("a spell cast earlier in the turn, and how much damage it did") {
             opponent.life = 20
@@ -638,6 +842,25 @@ class ChoiceEffectsTest : RulesTest({
     }
 
     section("Paying as it resolves") {
+        rule("702.26b", "a phased-out blocker cannot be returned to hand to pay for its trigger") {
+            val attacker = you.controls(creature(2, 2))
+            val blocker = opponent.controls(creature(1, 1) {
+                triggeredAbility {
+                    trigger = Triggers.self.blocks(Filter.Creature)
+                    effect = Effects.May(
+                        Effects.ReturnToHand(EffectTarget.Self) then gainLife(),
+                        sourceRequiredZone = Zone.BATTLEFIELD,
+                    )
+                }
+            })
+            attack(attacker)
+            block(blocker to attacker)
+            stackSize shouldBe 1
+            you.does(blocker) { Effects.PhaseOut(it) }
+            decision shouldBe null
+            stackSize shouldBe 0
+            opponent.life shouldBe 20
+        }
         fact("anyone may pay to stop it, in turn order") {
             val beast = you.controls(creature(5, 5) {
                 activatedAbility {
@@ -652,6 +875,36 @@ class ChoiceEffectsTest : RulesTest({
             yes()
             opponent.life shouldBe 17
             beast.inGraveyard shouldBe true
+        }
+        rule("101.4", "any player may exile a card, each asked in turn order, and one who does stops its combat damage for good", players = 3) {
+            val rat = opponent.controls(creature(2, 9) {
+                triggeredAbility {
+                    trigger = Triggers.self.blocks()
+                    effect = Effects.ForEachPlayer(Player.ActivePlayerFirst, Effects.May(Effects.IfYouDo(
+                        action = Effects.Pipeline { exile(chooseExactly(1, from = gather(Zone.GRAVEYARD), name = "toExile")) },
+                        then = Effects.GrantKeyword(AbilityFlag.ASSIGNS_NO_COMBAT_DAMAGE, EffectTarget.Self),
+                        successCriterion = SuccessCriterion.CollectionNonEmpty("toExile", min = 1),
+                    )))
+                }
+            })
+            val cards = seats.map { seat -> List(2) { seat.hasInGraveyard(land()) } }
+            val attacker = you.controls(creature(1, 9))
+            attack(attacker)
+            block(rat to attacker)
+            resolve()
+            decision!!.playerId shouldBe you.id
+            no()
+            decision!!.playerId shouldBe opponent.id
+            no()
+            decision!!.playerId shouldBe thirdPlayer.id
+            yes()
+            choose(cards[2][0])
+            resolve()
+            decision shouldBe null
+            seats.map { it.exile } shouldBe listOf(emptyList(), emptyList(), listOf(cards[2][0]))
+            you.does(rat) { Effects.RemoveAllAbilities(it) }
+            combatDamage()
+            (attacker.damage to rat.damage) shouldBe (0 to 1)
         }
         fact("a mana cost as often as you like") {
             you.addMana("{R}{R}")

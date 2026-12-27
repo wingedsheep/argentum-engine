@@ -4642,6 +4642,7 @@
     "name": "Flashfires",
     "manaCost": "{3}{R}",
     "typeLine": "Sorcery",
+    "oracleText": "Destroy all Plains.",
     "script": {
         "spellEffect": {
             "type": "ForEach",
@@ -10086,6 +10087,7 @@
     "name": "Raise Dead",
     "manaCost": "{B}",
     "typeLine": "Sorcery",
+    "oracleText": "Return target creature card from your graveyard to your hand.",
     "script": {
         "spellEffect": {
             "type": "MoveToZone",

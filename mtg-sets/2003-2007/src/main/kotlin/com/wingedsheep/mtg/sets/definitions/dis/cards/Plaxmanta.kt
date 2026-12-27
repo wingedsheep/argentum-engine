@@ -29,8 +29,7 @@ val Plaxmanta = card("Plaxmanta") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.Not(Conditions.ManaSpentToCastIncludes(requiredGreen = 1))
-        effect = Effects.SacrificeTarget(EffectTarget.Self)
+        effect = Effects.If(Conditions.Not(Conditions.ManaSpentToCastIncludes(requiredGreen = 1)), Effects.SacrificeTarget(EffectTarget.Self))
     }
 
     metadata {

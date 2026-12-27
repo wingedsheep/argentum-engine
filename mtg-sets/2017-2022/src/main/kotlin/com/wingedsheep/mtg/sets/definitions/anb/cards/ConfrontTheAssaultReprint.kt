@@ -13,7 +13,7 @@ val ConfrontTheAssaultReprint = Printing(
     collectorNumber = "6",
     scryfallId = "87673b63-cacb-43b3-8723-924a7d5aed0c",
     artist = "J.P. Targete",
-    imageUri = "https://cards.scryfall.io/normal/front/8/7/87673b63-cacb-43b3-8723-924a7d5aed0c.jpg?1783929847",
+    imageUri = "https://cards.scryfall.io/normal/front/8/7/87673b63-cacb-43b3-8723-924a7d5aed0c.jpg",
     releaseDate = "2020-08-13",
     rarity = Rarity.UNCOMMON,
 )

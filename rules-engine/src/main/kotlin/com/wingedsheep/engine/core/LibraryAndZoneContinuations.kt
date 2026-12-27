@@ -78,6 +78,9 @@ data class SelectFromCollectionContinuation(
  *   who keeps knowing the cards once they are in the library
  * @property storeMovedAs The move's `MoveCollectionEffect.storeMovedAs`: the ordered cards are
  *   handed to the frame beneath under this name once placed, as the unpaused move would store them
+ * @property effectContext What the paused move ran in: whose effect it is, and what the permanents
+ *   among [cards] were before the event they leave in (CR 603.10a). Its references are superseded by
+ *   [objectReferences], which follows moves made meanwhile.
  */
 @Serializable
 data class MoveCollectionOrderContinuation(
@@ -91,6 +94,7 @@ data class MoveCollectionOrderContinuation(
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
     val revealed: Boolean = false,
     val storeMovedAs: String? = null,
+    val effectContext: com.wingedsheep.engine.handlers.EffectContext? = null,
 ) : AnswerContinuation
 
 /**
@@ -140,6 +144,9 @@ data class ChooseOptionPipelineContinuation(
     val storeAs: String,
     val options: List<String>,
     val recordSlot: com.wingedsheep.sdk.scripting.ChoiceSlot? = null,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val noteCardName: Boolean = false,
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
 ) : AnswerContinuation
 

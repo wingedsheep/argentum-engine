@@ -140,7 +140,8 @@ class DamageCalculator(
             return DamageDistribution(emptyMap(), 0, 0)
         }
 
-        val hasTrample = projected.hasKeyword(attackerId, Keyword.TRAMPLE)
+        val hasTrample = projected.hasKeyword(attackerId, Keyword.TRAMPLE) ||
+            projected.hasKeyword(attackerId, Keyword.TRAMPLE_OVER_PLANESWALKERS)
 
         // Get blockers in damage assignment order, filtering out dead blockers
         val blockedComponent = attackerContainer.get<BlockedComponent>()
@@ -184,7 +185,9 @@ class DamageCalculator(
             // Get the defending player from AttackingComponent
             val attackingComponent = attackerContainer.get<com.wingedsheep.engine.state.components.combat.AttackingComponent>()
             if (attackingComponent != null) {
-                assignments[attackingComponent.defenderId] = remainingPower
+                // The same permanent can be both the attacked planeswalker and a blocker.
+                val target = attackingComponent.defenderId
+                assignments[target] = assignments.getOrDefault(target, 0) + remainingPower
                 remainingPower = 0
             }
         }
@@ -287,7 +290,7 @@ class DamageCalculator(
     ): Int {
         var totalPrevention = AbsorbInstances.total(state, projected, targetId)
 
-        for (entityId in state.getBattlefield()) {
+        for (entityId in state.abilitySources()) {
             val container = state.getEntity(entityId) ?: continue
             val replacementComponent = state.activeReplacementSource(entityId) ?: continue
             val sourceControllerId = projected.getController(entityId) ?: container.get<ControllerComponent>()?.playerId ?: continue

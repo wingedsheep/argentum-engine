@@ -12,7 +12,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
-import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CompositeStaticAbility
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
@@ -34,6 +33,7 @@ internal object CombatStaticScan {
         state: GameState,
         registry: CardRegistry,
         predicates: PredicateEvaluator,
+        includePlayerGrants: Boolean = false,
         pick: (StaticAbility) -> T?,
     ): List<Entry<T>> = buildList {
         val projected = state.projectedState
@@ -54,12 +54,17 @@ internal object CombatStaticScan {
             val card = container.get<CardComponent>() ?: continue
             val definition = registry.getCard(card.cardDefinitionId) ?: continue
             val controller = projected.getController(holder) ?: continue
-            val text = TextChanges.of(state, holder)
-            for (ability in RoomFaceStatics.activeStaticAbilities(container, definition)) {
-                visit(holder, controller, if (text == null) ability else ability.applyTextReplacement(text))
+            for (ability in RoomFaceStatics.activeStaticAbilities(state, holder, container, definition)) {
+                visit(holder, controller, ability)
             }
         }
         for (grant in projected.liveStaticGrants) {
+            // Some spells give a player a rule for a changing group of attackers.
+            // A player holds that rule even when its source has left the stack.
+            if (includePlayerGrants && grant.entityId in state.turnOrder) {
+                visit(grant.entityId, grant.entityId, grant.ability)
+                continue
+            }
             if (grant.entityId !in battlefield) continue
             val controller = grant.controllerId ?: projected.getController(grant.entityId) ?: continue
             visit(grant.entityId, controller, grant.ability)

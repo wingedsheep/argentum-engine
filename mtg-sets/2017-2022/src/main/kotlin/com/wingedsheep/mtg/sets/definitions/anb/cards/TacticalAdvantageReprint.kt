@@ -13,7 +13,7 @@ val TacticalAdvantageReprint = Printing(
     collectorNumber = "22",
     scryfallId = "1274d0f3-2b5c-45f6-827f-3548e63f3692",
     artist = "Lie Setiawan",
-    imageUri = "https://cards.scryfall.io/normal/front/1/2/1274d0f3-2b5c-45f6-827f-3548e63f3692.jpg?1783929838",
+    imageUri = "https://cards.scryfall.io/normal/front/1/2/1274d0f3-2b5c-45f6-827f-3548e63f3692.jpg",
     releaseDate = "2020-08-13",
     rarity = Rarity.COMMON,
 )

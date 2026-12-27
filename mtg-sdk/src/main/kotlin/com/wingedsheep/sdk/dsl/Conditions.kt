@@ -522,10 +522,10 @@ object Conditions {
         )
 
     /**
-     * If you control a creature with a specific keyword.
+     * If you control a creature with a specific keyword. [fixedWord]: the card doesn't print the word in it.
      */
-    fun ControlCreatureWithKeyword(keyword: Keyword): ConditionInterface =
-        Exists(Player.You, Zone.BATTLEFIELD, GameObjectFilter.Creature.withKeyword(keyword))
+    fun ControlCreatureWithKeyword(keyword: Keyword, fixedWord: Boolean = false): ConditionInterface =
+        Exists(Player.You, Zone.BATTLEFIELD, GameObjectFilter.Creature.withKeyword(keyword, fixedWord))
 
     /**
      * If you control a creature of a specific type.
@@ -735,10 +735,10 @@ object Conditions {
     /**
      * If [color] is the most common color among all permanents on the battlefield, or is tied
      * for most common. Board-derived, so it works as a `ConditionalStaticAbility` gate. Used by
-     * the Invasion djinn cycle (Goham/Halam/Ruham/Sulam/Zanam).
+     * the Invasion djinn cycle (Goham/Halam/Ruham/Sulam/Zanam). [fixedColor]: the card doesn't print [color].
      */
-    fun ColorIsMostCommon(color: Color): ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.ColorIsMostCommon(color)
+    fun ColorIsMostCommon(color: Color, fixedColor: Boolean = false): ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.ColorIsMostCommon(color, fixedColor = fixedColor)
 
     /**
      * If the permanent enchanted by the source Aura matches [filter] (color, type, etc.).
@@ -1798,11 +1798,29 @@ object Conditions {
         )
 
     /**
-     * If a permanent with the given subtype was sacrificed as part of the cost.
-     * Used for cards like Thallid Omnivore: "If a Saproling was sacrificed this way, you gain 2 life."
+     * If the permanent sacrificed to pay this spell's or ability's cost — or by an earlier instruction
+     * of the same resolution ("sacrifice a land. If you sacrifice an Island this way, …") — matched
+     * [filter] as it was sacrificed: "if the sacrificed creature was red".
+     *
+     * The filter is checked against last-known information (CR 608.2h), so a color or type the
+     * permanent had only through an effect counts, and a sacrificed token is read like a card.
+     * Resolution-only; false when nothing was sacrificed at [index]. The `CardLinter` rejects a
+     * filter predicate that information can't answer.
+     *
+     * Permanents sacrificed to cast the spell come first, a casualty creature included. For the one a
+     * spell's own instruction sacrifices, use [PipelineBuilder.sacrificing] instead of an index.
+     *
+     * @param index Which sacrificed permanent to test (defaults to the first/only one).
      */
-    fun SacrificedHadSubtype(subtype: String): ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.SacrificedPermanentHadSubtype(subtype)
+    fun SacrificedPermanentMatches(
+        filter: com.wingedsheep.sdk.scripting.GameObjectFilter,
+        index: Int = 0
+    ): ConditionInterface =
+        EntityMatches(EffectTarget.SacrificedAsCost(index), filter)
+
+    /** [SacrificedPermanentMatches] for a subtype: "if the sacrificed creature was a Human", "if a Saproling was sacrificed this way". */
+    fun SacrificedHadSubtype(subtype: String, fixedWord: Boolean = false): ConditionInterface =
+        SacrificedPermanentMatches(com.wingedsheep.sdk.scripting.GameObjectFilter.Any.withSubtype(subtype, fixedWord))
 
     /**
      * A permanent exiled to pay this spell or ability's cost had [subtype] — the exile counterpart
@@ -1818,19 +1836,13 @@ object Conditions {
     fun ThisAbilityActivatedThisTurnAtLeast(count: Int): ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.ThisAbilityActivatedThisTurnAtLeast(count)
 
-    /**
-     * If at least one permanent sacrificed as part of the cost was legendary at the
-     * moment of sacrifice. Used by LTR cards like Nasty End and Gríma Wormtongue.
-     */
+    /** [SacrificedPermanentMatches]: "if the sacrificed creature was legendary" (Nasty End, Gríma Wormtongue). */
     val SacrificedWasLegendary: ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.SacrificedPermanentWasLegendary
+        SacrificedPermanentMatches(com.wingedsheep.sdk.scripting.GameObjectFilter.Any.legendary())
 
-    /**
-     * If at least one permanent sacrificed as part of the cost was suspected (CR 701.60a) at the
-     * moment of sacrifice. Used by MKM's Agency Coroner.
-     */
+    /** [SacrificedPermanentMatches]: "if the sacrificed creature was suspected" (CR 701.60a; Agency Coroner). */
     val SacrificedWasSuspected: ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.SacrificedPermanentWasSuspected
+        SacrificedPermanentMatches(com.wingedsheep.sdk.scripting.GameObjectFilter.Any.suspected())
 
     /**
      * If at least one permanent sacrificed "this way" was controlled by the source's
@@ -3105,6 +3117,10 @@ object Conditions {
      */
     val TriggeringEntityWasNotPutByThisSource: ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.TriggeringEntityWasNotPutByThisSource
+
+    /** Whether this source exploited the creature whose death or departure triggered this ability. */
+    val TriggeringEntityWasExploitedBySource: ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.TriggeringEntityWasExploitedBySource
 
     /** If the triggering card was played using a permission this ability's source granted. */
     val TriggeringCardPlayedWithSourcePermission: ConditionInterface =

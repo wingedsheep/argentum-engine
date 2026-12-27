@@ -85,7 +85,7 @@ class LibraryExecutors(
             LibrarySearchCasts(cardRegistry, zones.predicateEvaluator.conditions, recursion),
         ),
         RecordSourceObjectsExecutor(),
-        CopyCardIntoCollectionExecutor(),
+        CopyCardIntoCollectionExecutor(cardRegistry),
         CopyCollectionIntoCollectionExecutor(),
         GrantSuspendExecutor(),
         SelectFromCollectionExecutor(

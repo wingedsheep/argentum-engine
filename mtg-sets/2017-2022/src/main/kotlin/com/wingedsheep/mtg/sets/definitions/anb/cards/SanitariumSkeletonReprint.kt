@@ -13,7 +13,7 @@ val SanitariumSkeletonReprint = Printing(
     collectorNumber = "57",
     scryfallId = "580ed607-2338-4119-b24c-7657133dc6be",
     artist = "Kev Walker",
-    imageUri = "https://cards.scryfall.io/normal/front/5/8/580ed607-2338-4119-b24c-7657133dc6be.jpg?1783929817",
+    imageUri = "https://cards.scryfall.io/normal/front/5/8/580ed607-2338-4119-b24c-7657133dc6be.jpg",
     releaseDate = "2020-08-13",
     rarity = Rarity.COMMON,
 )

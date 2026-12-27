@@ -370,6 +370,7 @@
                             }
                         }
                     ],
+                    "templateSource": "KEYWORD",
                     "manaCost": "{1}"
                 },
                 "interveningIf": {

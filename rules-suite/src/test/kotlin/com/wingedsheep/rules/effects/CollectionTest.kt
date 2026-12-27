@@ -150,6 +150,21 @@ class CollectionTest : RulesTest({
             you.does(Effects.Pipeline { exile(gather(CardSource.ControlledPermanents(Player.You))) })
             listOf(bear.zone, theirs.zone) shouldBe listOf(Zone.EXILE, Zone.BATTLEFIELD)
         }
+        fact("a multi-zone gather counts a creature spell on the shared stack only once") {
+            you.hasInGraveyard(creature(1, 1))
+            opponent.hasInGraveyard(creature(1, 1))
+            you.controls(enchantment { triggeredAbility {
+                trigger = Triggers.you.casts(Filter.Creature)
+                effect = Effects.Pipeline {
+                    val creatures = gather(CardSource.FromMultipleZones(
+                        listOf(Zone.STACK, Zone.GRAVEYARD), Player.Each, Filter.Creature
+                    ))
+                    run(Effects.GainLife(creatures.count))
+                }
+            } })
+            you.resolves(creature(2, 2))
+            you.life shouldBe 23
+        }
         fact("several zones at once") {
             val cards = listOf(you.holds(creature(1, 1)), you.hasInGraveyard(creature(1, 1)))
             val land = you.hasInGraveyard(land())
@@ -485,6 +500,25 @@ class CollectionTest : RulesTest({
             choose(theirs)
             listOf(mine, theirs, extra).map { it.zone } shouldBe listOf(Zone.BATTLEFIELD, Zone.BATTLEFIELD, Zone.HAND)
         }
+        rule("101.4", "one from each graveyard, chosen in turn order, all entering together", players = 3) {
+            fun watcher() = creature(2, 2, cost = "{3}") { countsEach(Triggers.another(Filter.Creature).enters()) }
+            val (mine, theirs) = listOf(you, opponent).map { seat -> List(2) { seat.hasInGraveyard(watcher()) } }
+            thirdPlayer.hasInGraveyard(creature(1, 1, cost = "{4}"))
+            you.does(Effects.Pipeline {
+                val chosen = collectFrom(Player.ActivePlayerFirst) {
+                    chooseExactly(1, gather(Zone.GRAVEYARD, filter = Filter.Creature.manaValueAtMost(3)))
+                }
+                move(chosen, CardDestination.ToZone(Zone.BATTLEFIELD), underOwnersControl = true)
+            })
+            for ((player, cards) in listOf(you to mine, opponent to theirs)) {
+                seat(decision!!.playerId) shouldBe player
+                battlefield shouldBe emptyList()
+                choose(cards[1])
+            }
+            resolve()
+            seats.map { it.battlefield } shouldBe listOf(listOf(mine[1]), listOf(theirs[1]), emptyList())
+            seats.map { it.counters(CounterType.ENERGY) } shouldBe listOf(1, 1, 0)
+        }
     }
 
     section("Choosing") {
@@ -527,6 +561,45 @@ class CollectionTest : RulesTest({
             repeat(3) { you.hasInGraveyard(land()) }
             you.does(Effects.Pipeline { exile(chooseRandom(2, gather(Zone.GRAVEYARD, filter = Filter.Land))) })
             you.exile.size shouldBe 2
+        }
+        fact("at random from another player's hand, all of them revealed but only some discarded") {
+            val fall = instant {
+                val player = target(Targets.Player)
+                effect = Effects.Pipeline {
+                    val revealed = chooseRandom(2, from = gather(Zone.HAND, player.asPlayer))
+                    reveal(revealed)
+                    discard(filter(revealed, Filter.Nonland), player.asPlayer)
+                }
+            }
+            val (swamp, bear) = opponent.holds(land()) to opponent.holds(creature(1, 1))
+            fun revealed(): List<Obj> {
+                you.resolves(fall, opponent)
+                return driver.events.filterIsInstance<CardsRevealedEvent>().last().cardIds.map(::obj)
+            }
+            revealed().toSet() shouldBe setOf(swamp, bear)
+            (swamp.zone to bear.zone) shouldBe (Zone.HAND to Zone.GRAVEYARD)
+            repeat(3) { opponent.holds(creature(1, 1)) }
+            val pair = revealed()
+            pair.size shouldBe 2
+            opponent.graveyard.toSet() shouldBe (pair + bear - swamp).toSet()
+        }
+        rule("701.24d", "up to so many from outside the game, shuffled into a library that is shuffled even for none") {
+            val research = spell(Effects.Pipeline {
+                move(chooseUpTo(2, from = gather(Zone.SIDEBOARD)), CardDestination.ToZone(Zone.LIBRARY, Player.You, ZonePlacement.Shuffled))
+            })
+            val card = creature(1, 1).also(::register)
+            val outside = List(3) { obj(driver.putCardInSideboard(you.id, card.name)) }
+            driver.putCardInSideboard(opponent.id, card.name)
+            fun shuffles() = driver.events.count { it is LibraryShuffledEvent && it.playerId == you.id }
+            val before = shuffles()
+            you.resolves(research)
+            pending<SelectCardsDecision>().let { it.options.toSet() to it.maxSelections } shouldBe (outside.map { it.id }.toSet() to 2)
+            choose(outside[0], outside[2])
+            shuffles() - before shouldBe 1
+            you.resolves(research)
+            choose()
+            shuffles() - before shouldBe 2
+            outside.map { it.zone } shouldBe listOf(Zone.LIBRARY, Zone.SIDEBOARD, Zone.LIBRARY)
         }
         fact("one player can choose the same land for two basic land types before destruction") {
             val island = you.controls(land("Basic Land — Island", name = "Island"))
@@ -642,6 +715,90 @@ class CollectionTest : RulesTest({
             look.options shouldBe emptyList()
             look.nonSelectableOptions.size shouldBe you.library.size
             (look.librarySearch to look.declineLabel) shouldBe (false to null)
+            choose()
+        }
+        /** "Search target opponent's library for a card and exile it. You gain life equal to its mana value. Then that player shuffles." */
+        val seek = instant {
+            val player = target(Targets.Opponent)
+            effect = Effects.Pipeline {
+                val library = gather(CardSource.FromZone(Zone.LIBRARY, player.asPlayer), search = true)
+                val found = chooseExactly(1, from = library)
+                move(found, CardDestination.ToZone(Zone.EXILE, player.asPlayer))
+                run(Effects.GainLife(DynamicAmounts.manaValueOf(found)))
+                run(Effects.ShuffleLibrary(player))
+            }
+        }
+        rule("701.23d", "a search for just a card has to find one, whichever it is") {
+            val card = opponent.hasOnTopOfLibrary(artifact("{3}"))
+            you.resolves(seek, opponent)
+            val search = pending<SelectCardsDecision>()
+            search.playerId shouldBe you.id
+            search.options.toSet() shouldBe opponent.library.map { it.id }.toSet()
+            Triple(search.minSelections, search.maxSelections, search.declineLabel) shouldBe Triple(1, 1, null)
+            illegal { choose() }
+            choose(card)
+            (card.zone to you.life) shouldBe (Zone.EXILE to 23)
+        }
+        rule("709.4b", "a split card that is found has the mana value of both halves") {
+            val split = opponent.hasOnTopOfLibrary(card("Near // Far") {
+                layout = CardLayout.SPLIT
+                for ((half, cost) in listOf("Near" to "{1}{U}", "Far" to "{2}{R}{R}")) {
+                    face(half) { manaCost = cost; typeLine = "Instant"; spell { effect = gainLife() } }
+                }
+            })
+            you.resolves(seek, opponent)
+            choose(split)
+            (split.zone to you.life) shouldBe (Zone.EXILE to 26)
+        }
+        rule("701.23b", "a search for a card with a stated quality may find none, though one is there") {
+            val card = you.hasOnTopOfLibrary(artifact())
+            you.does(Patterns.Library.searchLibrary(Filter.Artifact))
+            val search = pending<SelectCardsDecision>()
+            (search.options to search.minSelections) shouldBe (listOf(card.id) to 0)
+            choose()
+            card.zone shouldBe Zone.LIBRARY
+        }
+        rule("709.4a", "a card with the chosen name, or the name of a revealed card, by either half of a split card") {
+            val split = card("Near // Far") {
+                layout = CardLayout.SPLIT
+                for (half in listOf("Near", "Far")) face(half) { manaCost = "{0}"; typeLine = "Instant"; spell { effect = gainLife() } }
+            }
+            val pry = instant {
+                val player = target(Targets.Player)
+                effect = Effects.Pipeline {
+                    val name = chooseCardName(pool = CardNamePool.NONLAND)
+                    discard(gather(Zone.HAND, player.asPlayer, Filter.Any.namedFromVariable(name)), player.asPlayer)
+                }
+            }
+            opponent.holds(creature(1, 1))
+            for (half in listOf("Near", "Far")) {
+                val held = opponent.holds(split)
+                you.resolves(pry, opponent)
+                pending<ChooseOptionDecision>().options.contains("Near // Far") shouldBe false
+                chooseOption(half)
+                (held.zone to opponent.hand.size) shouldBe (Zone.GRAVEYARD to 1)
+            }
+            you.holds(split)
+            val twin = you.hasOnTopOfLibrary(split)
+            you.does(Effects.Pipeline {
+                val name = storeCardName(gather(Zone.HAND))
+                val named = gather(CardSource.FromZone(Zone.LIBRARY, Player.You, Filter.Any.namedFromVariable(name)), search = true)
+                toHand(chooseUpTo(1, from = named), revealed = true)
+            })
+            pending<SelectCardsDecision>().options shouldBe listOf(twin.id)
+            choose(twin)
+            twin.zone shouldBe Zone.HAND
+        }
+        fact("a search showing an opposing library still shows the cards when none match") {
+            opponent.hasOnTopOfLibrary(creature(1, 1))
+            you.does(Effects.Pipeline {
+                val cards = gather(CardSource.FromZone(Zone.LIBRARY, Player.AnOpponent), search = true)
+                chooseUpTo(1, cards, filter = Filter.Artifact, showAllCards = true)
+            })
+            val look = pending<SelectCardsDecision>()
+            look.options shouldBe emptyList()
+            look.nonSelectableOptions.size shouldBe opponent.library.size
+            look.librarySearch shouldBe true
             choose()
         }
         fact("one of each kind asked for, or none of a kind you don't care for") {
@@ -859,6 +1016,31 @@ class CollectionTest : RulesTest({
             listOf(hybrid.zone, elf.zone) shouldBe listOf(Zone.BATTLEFIELD, Zone.HAND)
             crew.all { it.onBattlefield } shouldBe true
         }
+        rule("701.23i", "controllers choose in turn order before any chosen lands enter") {
+            you.controls(creature(1, 1))
+            repeat(2) { opponent.controls(creature(1, 1)) }
+            val ours = you.hasOnTopOfLibrary(land("Basic Land — Forest"))
+            val theirs = List(2) { opponent.hasOnTopOfLibrary(land("Basic Land — Island")) }
+            you.does(Effects.Pipeline {
+                val all = gather(Filter.Creature)
+                val controllers = captureControllers(all)
+                val exiled = moveTracked(all, CardDestination.ToZone(Zone.EXILE))
+                val (lands, searchers) = forEachCapturedCollecting(exiled, all, controllers) { count ->
+                    val basics = gather(CardSource.FromZone(Zone.LIBRARY, filter = Filter.BasicLand), search = true)
+                    listOf(chooseUpTo(count.amount, basics), storePlayer())
+                }
+                move(lands, CardDestination.ToZone(Zone.BATTLEFIELD, placement = ZonePlacement.Tapped), underOwnersControl = true)
+                forEachPlayer(searchers.asPlayers) { run(Effects.GainLife(1)) }
+            })
+            choose(ours)
+            ours.zone shouldBe Zone.LIBRARY
+            choose(theirs[0], theirs[1])
+            ours.controller shouldBe you
+            theirs.map { it.controller } shouldBe listOf(opponent, opponent)
+            listOf(you.life, opponent.life) shouldBe listOf(21, 21)
+            (theirs + ours).all { it.onBattlefield && it.isTapped } shouldBe true
+        }
+
         fact("exiled, with a count and a total of power for each controller") {
             you.controls(creature(2, 2)); you.controls(creature(3, 3))
             opponent.controls(creature(0, 1))

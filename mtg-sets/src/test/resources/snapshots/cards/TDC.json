@@ -136,18 +136,10 @@
                         "type": "ToZone",
                         "zone": "Battlefield"
                     },
-                    "storeMovedAs": "moved1"
-                },
-                {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Collection",
-                        "collection": "moved1"
-                    },
-                    "body": {
-                        "type": "AddCreatureType",
-                        "subtype": "Zombie",
-                        "target": "IterationEntity"
+                    "entersWith": {
+                        "addedSubtypes": [
+                            "Zombie"
+                        ]
                     }
                 }
             ]
@@ -1733,7 +1725,8 @@
                         "imageUri": "https://cards.scryfall.io/normal/front/7/e/7edc0515-a130-45a7-aa09-0e23bba41587.jpg?1742506712",
                         "tapped": true,
                         "attacking": true,
-                        "sacrificeAtStep": "END"
+                        "sacrificeAtStep": "END",
+                        "templateSource": "KEYWORD"
                     },
                     "descriptionOverride": "Mobilize X, where X is this creature's power (Whenever this creature attacks, create X tapped and attacking 1/1 red Warrior creature tokens. Sacrifice them at the beginning of the next end step.)"
                 }
@@ -3363,6 +3356,9 @@
     "manaCost": "{2}{R}",
     "typeLine": "Instant",
     "oracleText": "Demonstrate (When you cast this spell, you may copy it. If you do, choose an opponent to also copy it. Players may choose new targets for their copies.)\nDestroy target artifact or creature you don't control. If that permanent is destroyed this way, its controller exiles cards from the top of their library until they exile a nonland card, then they may cast that card without paying its mana cost.",
+    "keywords": [
+        "DEMONSTRATE"
+    ],
     "script": {
         "spellEffect": {
             "type": "Composite",
@@ -3460,15 +3456,33 @@
                                 "type": "CopyTargetSpell",
                                 "target": "TriggeringEntity"
                             },
-                            "ChooseOpponentForSource",
                             {
-                                "type": "CopyTargetSpell",
-                                "target": "TriggeringEntity",
-                                "copier": "ChosenOpponent"
+                                "type": "SelectTarget",
+                                "requirement": "TargetOpponent",
+                                "storeAs": "demonstrate_opponent",
+                                "nonTargeting": true,
+                                "prompt": "Choose an opponent to copy this spell."
+                            },
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Players",
+                                    "players": {
+                                        "type": "InCollection",
+                                        "collection": "demonstrate_opponent"
+                                    }
+                                },
+                                "body": {
+                                    "type": "CopyTargetSpell",
+                                    "target": "TriggeringEntity"
+                                }
                             }
-                        ]
-                    }
-                }
+                        ],
+                        "descriptionOverride": "Copy this spell. Choose an opponent to also copy it."
+                    },
+                    "descriptionOverride": "You may copy this spell. If you do, choose an opponent to also copy it."
+                },
+                "descriptionOverride": "Demonstrate"
             }
         ]
     },

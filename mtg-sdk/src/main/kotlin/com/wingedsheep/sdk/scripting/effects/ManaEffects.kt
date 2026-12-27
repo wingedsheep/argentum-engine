@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.replaceColorWords
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.values.ManaColorSet
 import kotlinx.serialization.SerialName
@@ -202,7 +203,7 @@ data class AddManaEffect(
     override val description: String = buildString {
         append(when (val a = amount) {
             is DynamicAmount.Fixed -> "Add ${"{${color.symbol}}".repeat(a.amount)}"
-            else -> "Add {${color.symbol}} for each ${a.description}"
+            else -> "Add an amount of {${color.symbol}} equal to ${a.description}"
         })
         if (restriction != null) append(". ${restriction.description}")
         when (expiry) {
@@ -215,7 +216,10 @@ data class AddManaEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newAmount = amount.applyTextReplacement(replacer)
-        return if (newAmount === amount) this else copy(amount = newAmount)
+        val newRestriction = restriction?.applyTextReplacement(replacer)
+        val newRiders = riders.mapTo(linkedSetOf()) { it.applyTextReplacement(replacer) }
+        return if (newAmount === amount && newRestriction === restriction && newRiders == riders) this
+        else copy(amount = newAmount, restriction = newRestriction, riders = newRiders)
     }
 }
 
@@ -261,7 +265,10 @@ data class AddColorlessManaEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newAmount = amount.applyTextReplacement(replacer)
-        return if (newAmount === amount) this else copy(amount = newAmount)
+        val newRestriction = restriction?.applyTextReplacement(replacer)
+        val newRiders = riders.mapTo(linkedSetOf()) { it.applyTextReplacement(replacer) }
+        return if (newAmount === amount && newRestriction === restriction && newRiders == riders) this
+        else copy(amount = newAmount, restriction = newRestriction, riders = newRiders)
     }
 }
 
@@ -352,7 +359,12 @@ data class AddManaOfChoiceEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newAmount = amount.applyTextReplacement(replacer)
-        return if (newAmount === amount) this else copy(amount = newAmount)
+        val newColorSet = colorSet.applyTextReplacement(replacer)
+        val newRestriction = restriction?.applyTextReplacement(replacer)
+        val newRiders = riders.mapTo(linkedSetOf()) { it.applyTextReplacement(replacer) }
+        return if (newAmount === amount && newColorSet === colorSet && newRestriction === restriction &&
+            newRiders == riders) this
+        else copy(amount = newAmount, colorSet = newColorSet, restriction = newRestriction, riders = newRiders)
     }
 }
 
@@ -409,7 +421,9 @@ data class AddDynamicManaEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newAmount = amountSource.applyTextReplacement(replacer)
-        return if (newAmount !== amountSource) copy(amountSource = newAmount) else this
+        val newRestriction = restriction?.applyTextReplacement(replacer)
+        return if (newAmount !== amountSource || newRestriction !== restriction)
+            copy(amountSource = newAmount, restriction = newRestriction) else this
     }
 }
 
@@ -427,7 +441,9 @@ data class AddDynamicManaEffect(
  * retention manifests there: the retained colours survive that emptying once, then the turn-scoped
  * marker is cleared.
  *
- * @property colors Mana colours the controller keeps through mana-pool emptying this turn.
+ * "You don't lose *this* mana" is the added mana's own [ManaExpiry.KEPT_UNTIL_END_OF_TURN] instead.
+ *
+ * @property colors Mana colours the controller keeps through mana-pool emptying this turn. They are color words.
  */
 @SerialName("RetainUnspentMana")
 @Serializable
@@ -436,8 +452,13 @@ data class RetainUnspentManaEffect(
 ) : Effect {
     override val description: String = buildString {
         append("Until end of turn, you don't lose unspent ")
-        append(colors.joinToString(" and ") { "{${it.symbol}}" })
+        append(colors.joinToString(" and ") { it.displayName.lowercase() })
         append(" mana as steps and phases end")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newColors = colors.replaceColorWords(replacer)
+        return if (newColors != colors) copy(colors = newColors) else this
     }
 }
 
@@ -477,7 +498,9 @@ data class AddOneManaOfEachColorAmongEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter === filter) this else copy(filter = newFilter)
+        val newRestriction = restriction?.applyTextReplacement(replacer)
+        return if (newFilter === filter && newRestriction === restriction) this
+        else copy(filter = newFilter, restriction = newRestriction)
     }
 }
 
@@ -549,4 +572,29 @@ data class AddNotedManaEffect(val onlyToCastLinkedCard: Boolean = false, val jus
     override val description: String = (if (justOne) "Add one mana of this permanent's last noted type"
         else "Add this permanent's last noted type and amount of mana") +
         if (onlyToCastLinkedCard) ". Spend this mana only to cast the card exiled with it" else ""
+}
+
+/**
+ * "Add mana equal to [of]'s mana cost" (Elemental Resonance): one unit of mana for everything in that
+ * object's mana cost, colors included.
+ *
+ * Each symbol adds what the rules say it adds: a colored symbol its color, {C} one colorless, a generic
+ * symbol that much colorless (CR 106.10), {S} one colorless (CR 106.11), a Phyrexian symbol its color
+ * (CR 106.9). The effect's controller picks one half of each hybrid symbol as this resolves (CR 106.8), so
+ * {2/W} is {W} or two colorless and {W/U}{W/U} any split of white and blue. {X} is 0 except on a spell on
+ * the stack, where it is the announced number (CR 107.3a, 107.3g). An object without a mana cost — a land,
+ * most tokens, a face-down permanent, the back of a transformed card — adds nothing.
+ *
+ * [of] is read as the object is when this resolves, copy effects included, or as it last existed if it has
+ * left (CR 608.2h).
+ *
+ * Its own type because one resolution makes several kinds of mana in amounts, and with choices, that only
+ * the object's cost knows: [AddManaEffect] and [AddManaOfChoiceEffect] each make one kind, and
+ * [AddOneManaOfEachColorAmongEffect] adds only colored mana: its milled-symbols form reads repeated and
+ * hybrid symbols, but drops generic, {C} and {S}, and reads the mill payment rather than an object.
+ */
+@SerialName("AddManaEqualToManaCost")
+@Serializable
+data class AddManaEqualToManaCostEffect(val of: EffectTarget.SingleEntity) : Effect {
+    override val description: String = "Add mana equal to ${of.description}'s mana cost"
 }

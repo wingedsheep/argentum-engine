@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.scripting.DrawStepFirstCard
 import com.wingedsheep.sdk.scripting.AttackedDefenders
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.EventPattern.*
+import com.wingedsheep.sdk.scripting.LifeChangeCause
 import com.wingedsheep.sdk.scripting.ExploreReveal
 import com.wingedsheep.sdk.scripting.OnceOnlyAbilityKind
 import com.wingedsheep.sdk.scripting.AbilityTriggerCause
@@ -708,7 +709,7 @@ class ObjectTriggerSubject internal constructor(
     fun connives(): TriggerSpec = spec(ConnivedEvent(filter = filter))
 
     /** "fights" (CR 701.14) — once per creature that fights; the fighter is the triggering entity. */
-    fun fights(): TriggerSpec = spec(FoughtEvent(filter = filterOrAny))
+    fun fights(batch: Boolean = false): TriggerSpec = spec(FoughtEvent(filter = filterOrAny, batch = batch))
 
     /**
      * The subject (an Aura or Equipment) "becomes attached to" a permanent matching [to] (CR 603.2f).
@@ -1075,7 +1076,10 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
      */
     fun beginningOf(step: Step): TriggerSpec = spec(StepEvent(step, player))
 
-    /** "At the beginning of your first upkeep" (The Noble Serpent). */
+    /**
+     * "At the beginning of your first upkeep" (The Noble Serpent). For [Triggers.anyPlayer] it is "the
+     * first upkeep of the game": one upkeep, not each player's own first (Two Streams Facility).
+     */
     fun beginningOfFirstUpkeep(): TriggerSpec = spec(StepEvent(Step.UPKEEP, player, firstUpkeepOfGame = true))
 
     // ---- Spells and abilities ----------------------------------------------------------------
@@ -1419,7 +1423,6 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
 
     // ---- Life and the game -------------------------------------------------------------------
 
-    /** "gains life [for the first time each turn]". */
     /**
      * "<player> get(s) one or more [type] counters" ([type] null = any kind) — counters placed on
      * the *player*, whoever put them: `Triggers.you.getsCounters(CounterType.ENERGY)` is "Whenever
@@ -1431,24 +1434,26 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
         return spec(CountersPlacedEvent(counterType = type, recipient = player))
     }
 
-    fun gainsLife(firstTimeEachTurn: Boolean = false): TriggerSpec =
-        spec(LifeGainEvent(player, firstTimeEachTurn = firstTimeEachTurn))
+    /** "gains life [for the first time each turn]"; [cause] narrows it by what makes them gain it. */
+    fun gainsLife(firstTimeEachTurn: Boolean = false, cause: LifeChangeCause = LifeChangeCause.Any): TriggerSpec =
+        spec(LifeGainEvent(player, firstTimeEachTurn = firstTimeEachTurn, cause = cause))
 
     /**
      * "loses life" — once per life-loss event; the amount is `TRIGGER_LIFE_LOST`. [batch] is "one or
      * more [players] lose life", once per simultaneous batch; [exactly] is "one or more [players]
      * each lose exactly N life" (Ob Nixilis, Captive Kingpin), summed per player over the batch and
-     * always batched. [firstTimeEachTurn] is "loses life for the first time each turn" — only the
+     * always batched, unless a [cause] makes it one loss at a time ("a spell or ability you control
+     * causes you to lose exactly 1 life", Sahir). [firstTimeEachTurn] is "loses life for the first time each turn" — only the
      * losing player's first life-loss event this turn, per-event only. See [LifeLossEvent].
      */
     fun losesLife(
         batch: Boolean = false,
         exactly: Int? = null,
         firstTimeEachTurn: Boolean = false,
-        causedByYourEffectOnly: Boolean = false,
+        cause: LifeChangeCause = LifeChangeCause.Any,
     ): TriggerSpec = spec(LifeLossEvent(
-        player, batch = batch || (exactly != null && !causedByYourEffectOnly), exactAmount = exactly,
-        firstTimeEachTurn = firstTimeEachTurn, causedByYourEffectOnly = causedByYourEffectOnly
+        player, batch = batch || (exactly != null && cause == LifeChangeCause.Any), exactAmount = exactly,
+        firstTimeEachTurn = firstTimeEachTurn, cause = cause
     ))
 
     /**

@@ -32,7 +32,7 @@ object LinkedExilePlayUtils {
 
     /** Queue the same "when they do" trigger for a spell or a land played from this pile. */
     fun afterPlay(
-        state: GameState, source: EntityId, player: EntityId, grant: GrantMayCastFromLinkedExile
+        state: GameState, source: EntityId, player: EntityId, grant: GrantMayCastFromLinkedExile, cardId: EntityId
     ): GameState {
         val rider = grant.onPlayRider ?: return state
         val controller = state.projectedState.getController(source) ?: return state
@@ -42,9 +42,9 @@ object LinkedExilePlayUtils {
             sourceName = state.getEntity(source)?.get<CardComponent>()?.name ?: "Ability",
             controllerId = controller,
             objectReferences = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(
-                captured = true, origin = ref, source = ref
+                captured = true, origin = ref, source = ref, triggering = state.objectRef(cardId)
             ),
-            triggerContext = com.wingedsheep.engine.event.TriggerContext(triggeringPlayerId = player),
+            triggerContext = com.wingedsheep.engine.event.TriggerContext(triggeringPlayerId = player, triggeringEntityId = cardId),
             ability = com.wingedsheep.sdk.scripting.TriggeredAbility.create(
                 trigger = com.wingedsheep.sdk.scripting.EventPattern.CardPlayedFromPermissionEvent,
                 id = com.wingedsheep.sdk.scripting.AbilityId("linked-exile-play:${source.value}"),

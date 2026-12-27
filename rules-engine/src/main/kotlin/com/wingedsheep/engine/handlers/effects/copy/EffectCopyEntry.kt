@@ -1,11 +1,13 @@
 package com.wingedsheep.engine.handlers.effects.copy
 
+import com.wingedsheep.engine.state.components.identity.entryReplacements
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.event.TriggerContext
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
+import com.wingedsheep.engine.handlers.effects.permanent.types.withIntrinsicComponentsOf
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
@@ -46,8 +48,8 @@ object EffectCopyEntry {
             // choice; the transition installs it, asking for an order between grants by replay.
             if (GrantedEntryCopy.find(state, id, evaluator, controller) != null) continue
             val card = state.getEntity(id)?.get<CardComponent>() ?: continue
-            val replacement = registry.getCard(card.cardDefinitionId)?.script?.replacementEffects
-                ?.filterIsInstance<EntersAsCopy>()?.firstOrNull { it.copyOf == null }
+            val replacement = registry.getCard(card.cardDefinitionId).entryReplacements(state, id)
+                .filterIsInstance<EntersAsCopy>().firstOrNull { it.copyOf == null }
                 ?.let { PermanentEntryReplacements.withConditionalExceptions(state, id, controller, it, evaluator) }
                 ?: continue
             val candidates = PermanentEntryReplacements.entersAsCopyCandidates(
@@ -86,9 +88,9 @@ object EffectCopyEntry {
      * of a Clone *card* (Vizier of Many Faces embalmed from the graveyard) has the Clone's
      * as-enters replacement among its copiable values, so it gets the choice as it enters.
      */
-    fun mintedReplacement(card: CardComponent, registry: CardRegistry?): EntersAsCopy? =
-        registry?.getCard(card.cardDefinitionId)?.script?.replacementEffects
-            ?.filterIsInstance<EntersAsCopy>()?.firstOrNull { it.copyOf == null }
+    fun mintedReplacement(state: GameState, card: CardComponent, registry: CardRegistry?): EntersAsCopy? =
+        registry?.getCard(card.cardDefinitionId).entryReplacements(state, entrantId = null)
+            .filterIsInstance<EntersAsCopy>().firstOrNull { it.copyOf == null }
 
     /**
      * Ask, before any token exists, what the next unanswered one of [count] minted copies enters as
@@ -133,11 +135,11 @@ object EffectCopyEntry {
     }
 
     /** Install the selected identity only when the zone transition actually reaches the battlefield. */
-    fun apply(state: GameState, id: EntityId, choice: EntryCopyChoice): GameState {
+    fun apply(state: GameState, id: EntityId, choice: EntryCopyChoice, registry: CardRegistry): GameState {
         val target = choice.copiedCard ?: return state
         val original = state.getEntity(id)?.get<CardComponent>() ?: return state
         val copied = copiedIdentity(original, choice) ?: return state
-        return state.updateEntity(id) { tagCopyDuration(it.with(copied).with(CopyOfComponent(
+        return state.updateEntity(id) { tagCopyDuration(it.with(copied).withIntrinsicComponentsOf(copied, registry).with(CopyOfComponent(
             originalCardDefinitionId = original.cardDefinitionId,
             copiedCardDefinitionId = target.cardDefinitionId, originalCardComponent = original)), choice.replacement.duration) }
     }

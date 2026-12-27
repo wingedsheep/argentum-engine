@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.mana
 
+import com.wingedsheep.engine.mechanics.commandZoneActivatedGrants
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
@@ -11,10 +12,10 @@ import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.chosenColor
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
-import com.wingedsheep.engine.state.components.identity.EmblemActivatedAbilityComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
 import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
@@ -84,7 +85,7 @@ internal fun ProjectedState.selfGrantedManaAbilities(holder: EntityId): List<Act
  * rules disagree with each other:
  *
  * - [manaAbilityGrantors] skips face-down permanents (CR 708.2) and reads
- *   [RoomFaceStatics.activeStaticAbilities], so an unlocked Room face's grant counts (CR 709.5).
+ *   [RoomFaceStatics.printedStaticAbilities], so an unlocked Room face's grant counts (CR 709.5).
  *   A grant wrapped in a [ConditionalStaticAbility] ("as long as you control six or more lands,
  *   lands you control have …" — The World Tree; Nature's Embrace's "as long as enchanted permanent
  *   is a land") is unwrapped and kept only while its condition holds, evaluated once per build
@@ -211,7 +212,7 @@ class ManaStaticsIndex private constructor(
 
             val projected = state.projectedState
 
-            for (permanentId in state.getBattlefield()) {
+            for (permanentId in state.abilitySources()) {
                 val container = state.getEntity(permanentId) ?: continue
                 val card = container.get<CardComponent>() ?: continue
                 val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
@@ -223,10 +224,10 @@ class ManaStaticsIndex private constructor(
                 // permanents have no abilities (CR 708.2), nor do ones that lost them; an unlocked
                 // Room face's statics do count (CR 709.5).
                 if (!faceDown && !projected.hasLostAllAbilities(permanentId)) {
-                    val printed = RoomFaceStatics.activeStaticAbilities(container, cardDef)
+                    val printed = RoomFaceStatics.printedStaticAbilities(container, cardDef)
                     // Copiable rules text can add an activated mana ability as a self grant.
                     val statics = if (card.copyStaticAbilities.isEmpty()) printed else printed + card.copyStaticAbilities
-                    for (rawAbility in statics) {
+                    for (rawAbility in statics.withTextChangesOf(state, permanentId)) {
                         val ability = if (rawAbility is ConditionalStaticAbility) {
                             val inner = rawAbility.ability
                             if (inner !is GrantActivatedAbility && inner !is HasAllActivatedAbilitiesOfCards) continue
@@ -354,19 +355,17 @@ class ManaStaticsIndex private constructor(
                 }
             }
 
-            // Emblem grants — Liliana of the Dark Realms' "Swamps you control have '{T}: Add
-            // {B}{B}{B}{B}.'" An emblem is a synthetic, non-zoned entity the battlefield walk above
-            // never visits, but its grant reads exactly like a battlefield-scope static of a
-            // permanent its owner controls, so it joins the same bucket the mana-ability
-            // enumerator's `getEmblemGrantedActivatedAbilities` mirrors.
-            for (emblemId in state.emblems) {
-                val container = state.getEntity(emblemId) ?: continue
-                val grant = container.get<EmblemActivatedAbilityComponent>() ?: continue
-                val controller = container.get<ControllerComponent>()?.playerId ?: continue
+            // Emblem and conspiracy grants — Liliana of the Dark Realms' "Swamps you control have
+            // '{T}: Add {B}{B}{B}{B}.'" The battlefield walk above never visits their sources, but such
+            // a grant reads exactly like a battlefield-scope static of a permanent its owner controls,
+            // so it joins the same bucket the mana-ability enumerator's
+            // `getEmblemGrantedActivatedAbilities` mirrors.
+            for (grant in state.commandZoneActivatedGrants()) {
                 for (ability in grant.abilities) {
                     if (!ability.isManaAbility || ability.activateFromZone != com.wingedsheep.sdk.core.Zone.BATTLEFIELD) continue
-                    (grantors ?: mutableListOf<ManaAbilityGrantor>().also { grantors = it })
-                        .add(ManaAbilityGrantor(emblemId, GrantActivatedAbility(ability, grant.filter), controller))
+                    (grantors ?: mutableListOf<ManaAbilityGrantor>().also { grantors = it }).add(
+                        ManaAbilityGrantor(grant.sourceId, GrantActivatedAbility(ability, grant.filter), grant.controllerId)
+                    )
                 }
             }
 

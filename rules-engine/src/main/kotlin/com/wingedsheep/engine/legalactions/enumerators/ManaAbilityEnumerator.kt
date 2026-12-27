@@ -26,12 +26,9 @@ import com.wingedsheep.engine.mechanics.mana.ManaColorSetResolver
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
-import com.wingedsheep.engine.state.components.identity.TextChanges
-import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
@@ -110,7 +107,7 @@ class ManaAbilityEnumerator(
             // Include granted activated abilities that are mana abilities (both temporary and static)
             val grantedManaAbilities = state.grantedActivatedAbilities
                 .filter { it.entityId == entityId && !GrantDurationGate.activatedGrantLost(projected, it) }
-                .map { it.ability }
+                .map { it.abilityIn(state) }
                 .filter { it.isManaAbility && it.activateFromZone == Zone.BATTLEFIELD }
             // …including those an emblem grants (Liliana of the Dark Realms' Swamps), the same
             // grants `ManaStaticsIndex` hands the auto-payer.
@@ -123,7 +120,7 @@ class ManaAbilityEnumerator(
             val intrinsic = if (IntrinsicManaAbilities.retainsIntrinsic(projected, entityId))
                 IntrinsicManaAbilities.forEntity(state, projected, entityId) else emptyList()
             val printed = if (isFaceDown) emptyList() else
-                com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(cardComponent, cardDef, classLevel).filter {
+                com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(state, entityId, cardComponent, cardDef, classLevel).filter {
                     IntrinsicManaAbilities.printedManaAbility(it, projected, entityId)
                 }
             if (intrinsic.isEmpty() && printed.isEmpty() && grantedManaAbilities.isEmpty() && staticManaAbilities.isEmpty()) continue
@@ -137,9 +134,6 @@ class ManaAbilityEnumerator(
                 // Thran Portal: every mana ability of this permanent costs additional life.
                 com.wingedsheep.engine.mechanics.mana.ManaAbilityLifeCost.withTax(state, entityId, all)
             }
-
-            // Apply text-changing effects to mana ability costs
-            val manaTextReplacement = TextChanges.merge(context.globalTextChanges, container.get<TextReplacementComponent>())
 
             // "Activated abilities with {T} in their costs can't be activated" (Katabatic Winds).
             val tapAbilitiesPrevented by lazy(LazyThreadSafetyMode.NONE) {
@@ -163,25 +157,19 @@ class ManaAbilityEnumerator(
                     !context.turnManager.canPlaySorcerySpeed(state, playerId)
                 ) continue
 
-                // Apply text replacement to cost filters
-                val printedCost = if (manaTextReplacement != null) {
-                    ability.cost.applyTextReplacement(manaTextReplacement)
-                } else {
-                    ability.cost
-                }
                 // A mana ability is an activated ability (CR 605.1a), so a cost static that
                 // reaches it is part of its total cost — Oppressive Rays' "{3} more" makes a
                 // Llanowar Elves' {T} cost {3}, {T}. The same totalling ActivateAbilityHandler
                 // charges, so the offer and the payment agree.
                 val effectiveCost = if (manaCostsMayChange) {
                     context.castPermissionUtils.applyActivatedAbilityCostReduction(
-                        printedCost, state, entityId, playerId, ability.onceOnlyKind,
+                        ability.cost, state, entityId, playerId, ability.onceOnlyKind,
                         isManaAbility = true,
                         abilityKeyword = ability.keyword,
                         isLoyaltyAbility = ability.isPlaneswalkerAbility,
                     )
                 } else {
-                    printedCost
+                    ability.cost
                 }
 
                 // A copied mana ability can itself have a colored cost and a spending permission.
@@ -219,6 +207,7 @@ class ManaAbilityEnumerator(
                                 costType = "DiscardCard",
                                 validDiscardTargets = targets,
                                 discardCount = atom.count,
+                                discardDistinctNames = atom.distinctNames,
                                 discardSameName = atom.sameName
                             )
                         )
@@ -304,7 +293,7 @@ class ManaAbilityEnumerator(
                         for (subCost in compositeCost.costs) {
                             when (subCost) {
                                 is AbilityCost.Tap -> {
-                                    if (container.has<TappedComponent>()) {
+                                    if (!state.canTapForCost(entityId, container)) {
                                         affordable = false; break
                                     }
                                     if (projected.isCreature(entityId) &&
@@ -433,8 +422,8 @@ class ManaAbilityEnumerator(
                 // Compute runtime description for abilities with dynamic mana amounts
                 // A re-priced ability (Oppressive Rays' tax) names the cost the player will pay —
                 // "{3}, {T}: Add {G}" — the same splice the non-mana enumerator makes.
-                val description = if (effectiveCost != printedCost) {
-                    com.wingedsheep.engine.legalactions.utils.AbilityCostReduction.describe(ability, effectiveCost, printedCost)
+                val description = if (effectiveCost != ability.cost) {
+                    com.wingedsheep.engine.legalactions.utils.AbilityCostReduction.describe(ability, effectiveCost, ability.cost)
                 } else {
                     runtimeDescription(ability, state, entityId, playerId, context)
                 }

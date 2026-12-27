@@ -1,9 +1,12 @@
 package com.wingedsheep.engine.event
 
+import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ObjectRef
+import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.text.TextReplacer
 import kotlinx.serialization.Serializable
 
 /**
@@ -51,4 +54,15 @@ data class GrantedActivatedAbility(
     val restrictedActivatorId: EntityId? = null,
     /** Only [controllerId] may spend this color as any color on this particular grant. */
     val substituteColor: com.wingedsheep.sdk.core.Color? = null,
-)
+) {
+    /**
+     * [ability] as the entity now has it, whose text [ownText] changes. That reaches only an ability
+     * of the entity itself ([timestamp] is null, CR 612.4), never one it gained (CR 612.3).
+     */
+    fun abilityWith(ownText: TextReplacer?): ActivatedAbility =
+        if (timestamp != null || ownText == null) ability else ability.applyTextReplacement(ownText)
+
+    /** [abilityWith] the entity's text changes in [state]. */
+    fun abilityIn(state: GameState): ActivatedAbility =
+        if (timestamp != null) ability else abilityWith(TextChanges.of(state, entityId))
+}

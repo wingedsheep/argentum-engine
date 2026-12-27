@@ -149,7 +149,7 @@ class CostHandler(
                 else canPayAtom(state, atom, sourceId, controllerId, manaPool, lifePurpose, abilityContext)
             }
             is AbilityCost.Tap -> {
-                !state.getEntity(sourceId)!!.has<TappedComponent>()
+                state.canTapForCost(sourceId)
             }
             is AbilityCost.Untap -> {
                 state.getEntity(sourceId)!!.has<TappedComponent>()
@@ -234,7 +234,7 @@ class CostHandler(
                 if (granterId == null) true
                 else {
                     val granter = state.getEntity(granterId)
-                    granter != null && granterId in state.getBattlefield() && !granter.has<TappedComponent>()
+                    granter != null && granterId in state.getBattlefield() && state.canTapForCost(granterId, granter)
                 }
             }
             is AbilityCost.RemoveAllCounters -> {
@@ -253,7 +253,7 @@ class CostHandler(
                 val attachedId = state.getEntity(sourceId)?.get<AttachedToComponent>()?.targetId
                     ?: return false
                 val attachedEntity = state.getEntity(attachedId) ?: return false
-                if (attachedEntity.has<TappedComponent>()) return false
+                if (!state.canTapForCost(attachedId, attachedEntity)) return false
                 // "Tap enchanted creature" is a written cost on the Aura. The creature
                 // is not activating an ability with the tap symbol.
                 true
@@ -340,6 +340,9 @@ class CostHandler(
                 // Route through the tap atom so the "{T}:" cost emits its TappedEvent — every
                 // payAbilityCost caller gets the event for free (ActivateAbilityHandler used to
                 // re-derive it by hand, silently dropping it on any other payment path).
+                if (!state.canTapForCost(sourceId)) {
+                    return CostPaymentResult.failure(state.tapCostError(sourceId, "Permanent is already tapped"))
+                }
                 val (newState, event) = tap(state, sourceId)
                 CostPaymentResult.success(newState, manaPool, event)
             }
@@ -606,8 +609,8 @@ class CostHandler(
                 if (granterId !in state.getBattlefield()) {
                     return CostPaymentResult.failure("Granting permanent is not on the battlefield")
                 }
-                if (granter.has<TappedComponent>()) {
-                    return CostPaymentResult.failure("Granting permanent is already tapped")
+                if (!state.canTapForCost(granterId, granter)) {
+                    return CostPaymentResult.failure(state.tapCostError(granterId, "Granting permanent is already tapped"))
                 }
                 // Through the shared tap helper so the TappedEvent fires — a "whenever this becomes
                 // tapped" trigger must see an Equipment tapped to pay a granted ability's cost.
@@ -676,6 +679,9 @@ class CostHandler(
             is AbilityCost.TapAttachedCreature -> {
                 val attachedId = state.getEntity(sourceId)?.get<AttachedToComponent>()?.targetId
                     ?: return CostPaymentResult.failure("Source is not attached to a creature")
+                if (!state.canTapForCost(attachedId)) {
+                    return CostPaymentResult.failure(state.tapCostError(attachedId, "Permanent is already tapped"))
+                }
                 val (newState, event) = tap(state, attachedId)
                 CostPaymentResult.success(newState, manaPool, event)
             }
@@ -1082,7 +1088,10 @@ class CostHandler(
                     return CostPaymentResult.failure("Must choose ${atom.count} matching card(s) in hand to discard")
                 }
                 if (!SameNameDiscardCost.satisfiedBy(state, atom, chosen)) {
-                    return CostPaymentResult.failure("The discarded cards must have the same name")
+                    return CostPaymentResult.failure(
+                        if (atom.distinctNames) "The discarded cards must have different names"
+                        else "The discarded cards must have the same name"
+                    )
                 }
                 chosen
             }
@@ -1182,11 +1191,14 @@ class CostHandler(
             // (ActivationChoicePauses asks for the choice otherwise). The cards stay in hand
             // (CR 701.20b): paying publishes them and changes no zone.
             val chosen = when {
+                atom.entireHand -> state.getHand(controllerId)
                 choices.revealChoices.isNotEmpty() -> choices.revealChoices
                 eligible.size == atom.count -> eligible
                 else -> return CostPaymentResult.failure("Must choose ${atom.count} card(s) to reveal")
             }
-            if (chosen.size != atom.count || chosen.toSet().size != chosen.size || chosen.any { it !in eligible }) {
+            if ((!atom.entireHand && chosen.size != atom.count) ||
+                chosen.toSet().size != chosen.size || chosen.any { it !in eligible }
+            ) {
                 return CostPaymentResult.failure("Invalid choice of cards to reveal")
             }
             if (!SharedColorRevealCost.satisfiedBy(state, atom, chosen)) {
@@ -1427,6 +1439,9 @@ class CostHandler(
         // the ability's own source, exactly as it was enumerated.
         val context = PredicateContext(controllerId = controllerId, sourceId = sourceId)
         val projected = state.projectedState
+        // All permanents sacrificed for this one cost leave together, even if a watcher moves first:
+        // each is remembered as it was before any left.
+        val lookBack = zones.freezeLookBack(state, toSacrificeList)
         var newState = state
         val events = mutableListOf<GameEvent>()
         for (toSacrifice in toSacrificeList) {
@@ -1459,7 +1474,7 @@ class CostHandler(
 
             // Delegate zone movement to ZoneTransitionService for full cleanup
             val transitionResult = zones.moveToZone(
-                newState, toSacrifice, Zone.GRAVEYARD
+                newState, toSacrifice, Zone.GRAVEYARD, ZoneEntryOptions(lookBackGrants = lookBack[toSacrifice])
             )
             newState = transitionResult.state
 
@@ -1509,7 +1524,7 @@ class CostHandler(
             val candidates = findMatchingCardsUnified(
                 state, state.controlledBattlefield(controllerId), filter, controllerId, sourceId
             ).let { if (excludeSelf) it.filter { id -> id != sourceId } else it }
-                .let { if (atom.action == PermanentCostAction.TAP) it.filter { id -> state.getEntity(id)?.has<TappedComponent>() != true } else it }
+                .let { if (atom.action == PermanentCostAction.TAP) it.filter { id -> state.canTapForCost(id) } else it }
                 .let { if (atom.action == PermanentCostAction.SACRIFICE) SacrificeCostLegality.sacrificeableForCost(state, it) else it }
             if (candidates.size < minCount) {
                 return CostPaymentResult.failure("Not enough permanents to $verb (need $minCount, got ${candidates.size})")
@@ -1571,8 +1586,8 @@ class CostHandler(
                 if (projected.getController(id) != controllerId) {
                     return CostPaymentResult.failure("Can only tap permanents you control")
                 }
-                if (container.has<TappedComponent>()) {
-                    return CostPaymentResult.failure("Permanent to tap is already tapped")
+                if (!state.canTapForCost(id, container)) {
+                    return CostPaymentResult.failure(state.tapCostError(id, "Permanent to tap is already tapped"))
                 }
                 if (!predicateEvaluator.matches(state, projected, id, filter, context)) {
                     return CostPaymentResult.failure("Permanent to tap does not match the required filter")
@@ -1600,6 +1615,7 @@ class CostHandler(
         val projected = state.projectedState
         var newState = state
         val events = mutableListOf<GameEvent>()
+        val lookBack = zones.freezeLookBack(state, toPay)
         for (id in toPay) {
             val container = newState.getEntity(id)
                 ?: return CostPaymentResult.failure("Permanent to exile not found")
@@ -1614,7 +1630,7 @@ class CostHandler(
             if (excludeSelf && id == sourceId) {
                 return CostPaymentResult.failure("Cannot exile the source permanent for this cost")
             }
-            val transitionResult = zones.moveToZone(newState, id, Zone.EXILE)
+            val transitionResult = zones.moveToZone(newState, id, Zone.EXILE, ZoneEntryOptions(lookBackGrants = lookBack[id]))
             newState = transitionResult.state
             events.addAll(transitionResult.events)
         }
@@ -1665,8 +1681,8 @@ class CostHandler(
                 if (!canBecomeUntappedForCost(state, permanentId)) {
                     return CostPaymentResult.failure("Permanent to untap can't become untapped")
                 }
-            } else if (entity.has<TappedComponent>()) {
-                return CostPaymentResult.failure("Permanent to tap is already tapped")
+            } else if (!state.canTapForCost(permanentId, entity)) {
+                return CostPaymentResult.failure(state.tapCostError(permanentId, "Permanent to tap is already tapped"))
             }
             if (!predicateEvaluator.matches(state, projected, permanentId, atom.filter, context)) {
                 return CostPaymentResult.failure("Permanent to $verb does not match ${atom.filter.description}")
@@ -1717,6 +1733,7 @@ class CostHandler(
         var newState = state
         val allEvents = mutableListOf<GameEvent>()
 
+        val lookBack = zones.freezeLookBack(state, toBounceList)
         for (toBounce in toBounceList) {
             newState.getEntity(toBounce)
                 ?: return CostPaymentResult.failure("Bounce target not found")
@@ -1730,7 +1747,7 @@ class CostHandler(
 
             // Delegate zone movement to ZoneTransitionService for full cleanup
             val transitionResult = zones.moveToZone(
-                newState, toBounce, Zone.HAND
+                newState, toBounce, Zone.HAND, ZoneEntryOptions(lookBackGrants = lookBack[toBounce])
             )
             newState = transitionResult.state
             allEvents.addAll(transitionResult.events)
@@ -1852,6 +1869,7 @@ class CostHandler(
         var newState = state
         val events = mutableListOf<GameEvent>()
 
+        val lookBack = if (fromZone == Zone.BATTLEFIELD) zones.freezeLookBack(state, toExile) else emptyMap()
         for (cardId in toExile) {
             val owner = ownerOf.getValue(cardId)
             if (fromZone == Zone.STACK) {
@@ -1869,7 +1887,7 @@ class CostHandler(
                 // last-known snapshot the resolving ability reads "the exiled creature" from.
                 // A processor cost's card goes to its owner's graveyard the same way, so a
                 // graveyard replacement (Rest in Peace) still applies to it.
-                val transition = zones.moveToZone(newState, cardId, atom.destination)
+                val transition = zones.moveToZone(newState, cardId, atom.destination, ZoneEntryOptions(lookBackGrants = lookBack[cardId]))
                 newState = transition.state
                 events.addAll(transition.events)
                 continue
@@ -2153,7 +2171,7 @@ class CostHandler(
         val context = PredicateContext(controllerId = controllerId, sourceId = sourceId)
         val projected = state.projectedState
         return state.controlledBattlefield(controllerId).filter { entityId ->
-            state.getEntity(entityId)?.has<TappedComponent>() != true &&
+            state.canTapForCost(entityId) &&
                 predicateEvaluator.matches(state, projected, entityId, filter, context)
         }
     }

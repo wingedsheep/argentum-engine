@@ -427,8 +427,12 @@ data class EntryCounter(
  * counters gated on being a creature, and "whenever a creature enters" triggers all see it as a
  * creature. The change lasts for as long as the permanent stays on the battlefield.
  *
- * [creatureSubtypes] is the one axis that *replaces* rather than adds: the card's creature types
- * become exactly that set (assimilate's "loses all other creature types").
+ * This is what a resolving effect means when it puts a card onto the battlefield and says the
+ * permanent "is" something (CR 611.2e); one that says it "becomes" something is a following effect.
+ *
+ * [creatureSubtypes] and [overrideColors] are the axes that *replace* rather than add: the card's
+ * creature types become exactly that set (assimilate's "loses all other creature types"), or its
+ * colors do ("That creature is black", Chainer, Dementia Master).
  *
  * For a face-down entry these are instead the face-down characteristics the effect specifies
  * (CR 708.2a): added types/subtypes/colors join the face-down creature's and [power]/[toughness]
@@ -457,6 +461,13 @@ data class EntersWithCharacteristics(
      */
     val creatureSubtypes: Set<Subtype>? = null,
     /**
+     * When set, the card's colors are *replaced* by these as it enters — "That creature is black"
+     * (Chainer, Dementia Master), with no "in addition to its other colors" (CR 105.3). The empty set
+     * is colorless; `null` (the default) leaves its colors alone. [addedColors] still add on top.
+     * Named as on [CopyExceptions.overrideColors], which does the same to a copy.
+     */
+    val overrideColors: Set<Color>? = null,
+    /**
      * When set, the card gets these characteristics only if it matches this filter as it enters —
      * "If it's a creature, it's a Zombie in addition to its other creature types" (Lim-Dûl the
      * Necromancer), where the returned card may be a land that was only animated when it died. Asked
@@ -479,9 +490,10 @@ data class EntersWithCharacteristics(
     fun applyTextReplacement(replacer: TextReplacer): EntersWithCharacteristics {
         val colors = addedColors.replaceColorWords(replacer)
         val types = if (addedSubtypes.isEmpty()) addedSubtypes else addedSubtypes.mapTo(linkedSetOf(), replacer::replaceSubtype)
+        val overrides = overrideColors?.replaceColorWords(replacer)
         val gate = onlyIf?.applyTextReplacement(replacer)
-        return if (colors == addedColors && types == addedSubtypes && gate == onlyIf) this
-        else copy(addedColors = colors, addedSubtypes = types, onlyIf = gate)
+        return if (colors == addedColors && overrides == overrideColors && types == addedSubtypes && gate == onlyIf) this
+        else copy(addedColors = colors, overrideColors = overrides, addedSubtypes = types, onlyIf = gate)
     }
 
     companion object {
@@ -1025,4 +1037,9 @@ data class MoveUntilSourceLeavesEffect(
         "Move ${target.description} to ${destination.name.lowercase()} until " +
             if (untilOpponentIsMonarch) "an opponent becomes the monarch"
             else (if (anchor == EffectTarget.Self) "this permanent" else anchor.description) + " leaves the battlefield"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newTarget = target.applyTextReplacement(replacer)
+        return if (newTarget !== target) copy(target = newTarget) else this
+    }
 }

@@ -41,7 +41,7 @@ class ReplacementContinuationResumer(
         val result = if (continuation.effect != null && continuation.context != null)
             services.effectExecutorRegistry.execute(replay, continuation.effect, continuation.context)
         else com.wingedsheep.engine.handlers.effects.damage.DamageReplacementChain.deal(
-            services.zones, replay, continuation.instances, excessToController = continuation.excessToController)
+            services.zones, replay, continuation.instances, continuation.causeControllerId, excessToController = continuation.excessToController)
         if (result.outcome is Outcome.Paused) return ExecutionResult.propagatePause(result.state, result.events)
         return checkForMore(result.stateWithOutputsHandedOn(), result.events)
     }
@@ -61,7 +61,7 @@ class ReplacementContinuationResumer(
         },
         autoResumer(PerformLifeGainContinuation::class) { state, continuation, events, checkForMore ->
             val (gained, event) = com.wingedsheep.engine.handlers.effects.DamageUtils.gainLifePrimitive(
-                state, continuation.playerId, continuation.amount)
+                state, continuation.playerId, continuation.amount, continuation.causeControllerId)
             checkForMore(gained, events + listOfNotNull(event))
         },
         autoResumer(RestoreReplacementChainContinuation::class) { state, continuation, events, checkForMore ->

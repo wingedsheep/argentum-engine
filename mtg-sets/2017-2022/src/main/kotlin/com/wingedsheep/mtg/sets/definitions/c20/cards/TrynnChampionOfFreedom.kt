@@ -4,14 +4,11 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Patterns
-import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.partnerWith
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.effects.SearchDestination
 
 val TrynnChampionOfFreedom = card("Trynn, Champion of Freedom") {
     manaCost = "{3}{W}"
@@ -24,24 +21,7 @@ val TrynnChampionOfFreedom = card("Trynn, Champion of Freedom") {
         "At the beginning of your end step, if you attacked this turn, create a 1/1 white Human Soldier " +
         "creature token."
 
-    keywordAbility(KeywordAbility.partnerWith("Silvar, Devourer of the Free"))
-
-    triggeredAbility {
-        trigger = Triggers.self.enters()
-        val player = target(Targets.Player)
-        effect = Effects.ForEachPlayer(
-            player.asPlayer,
-            Effects.May(
-                Patterns.Library.searchLibrary(
-                    filter = GameObjectFilter.Any.named("Silvar, Devourer of the Free"),
-                    count = 1,
-                    destination = SearchDestination.HAND,
-                    reveal = true,
-                    shuffleAfter = true,
-                )
-            ),
-        )
-    }
+    partnerWith("Silvar, Devourer of the Free")
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.END)

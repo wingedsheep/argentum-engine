@@ -121,6 +121,7 @@ value class CounterType(val name: String) {
         val POISON = CounterType("POISON")
         val SILVER = CounterType("SILVER")
         val GOLD = CounterType("GOLD")
+        val PLOT = CounterType("PLOT")
         val PLAGUE = CounterType("PLAGUE")
         val FURY = CounterType("FURY")
         val SPITE = CounterType("SPITE")
@@ -216,6 +217,10 @@ value class CounterType(val name: String) {
          * draws a card, and removing eight of them pays for an 8/8 Kraken token.
          */
         val FORESHADOW = CounterType("FORESHADOW")
+
+        /** Plane counters track exposure and eruption while the plane remains face up. */
+        val EXPOSURE = CounterType("EXPOSURE")
+        val ERUPTION = CounterType("ERUPTION")
 
         /**
          * Luck counter (TSP — Gemstone Caverns). A marker: the land begins the game with one when put
@@ -377,6 +382,9 @@ value class CounterType(val name: String) {
          * own static and activated abilities check for or remove it.
          */
         val DIVINITY = CounterType("DIVINITY")
+
+        /** Marks a permanent for Geyadrone Dihada's protection and control effects. */
+        val CORRUPTION = CounterType("CORRUPTION")
 
         /**
          * Doom counter (ATQ — Armageddon Clock). Passive counter accumulated one-per-upkeep; the card
@@ -1024,6 +1032,9 @@ value class CounterType(val name: String) {
          */
         val KNOWLEDGE = CounterType("KNOWLEDGE")
 
+        /** Accumulated by the Baku and the Kamigawa flip creatures. */
+        val KI = CounterType("KI")
+
         /**
          * Phylactery counter (M19 — Phylactery Lich). A pure marker with no inherent rule: the Lich
          * puts one on an artifact you control as it enters, and its state trigger sacrifices it when
@@ -1199,6 +1210,7 @@ value class CounterType(val name: String) {
             POISON,
             SILVER,
             GOLD,
+            PLOT,
             PLAGUE,
             FURY,
             SPITE,
@@ -1235,6 +1247,8 @@ value class CounterType(val name: String) {
             FUSE,
             MINE,
             FORESHADOW,
+            EXPOSURE,
+            ERUPTION,
             LUCK,
             CHORUS,
             DREAM,
@@ -1271,6 +1285,7 @@ value class CounterType(val name: String) {
             CELL,
             FETCH,
             DIVINITY,
+            CORRUPTION,
             DOOM,
             DESPAIR,
             POSSESSION,
@@ -1361,6 +1376,7 @@ value class CounterType(val name: String) {
             TASK,
             HOUR,
             KNOWLEDGE,
+            KI,
             PHYLACTERY,
             PEACE,
             PROMOTION,

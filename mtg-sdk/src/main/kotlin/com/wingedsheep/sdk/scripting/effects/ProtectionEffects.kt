@@ -1,5 +1,6 @@
 package com.wingedsheep.sdk.scripting.effects
 
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.ProtectionScope
@@ -213,6 +214,11 @@ data class GrantPlayerProtectionEffect(
         append(fromPlayer?.description ?: scope.protectionDescription())
         if (duration.description.isNotEmpty()) append(" ${duration.description}")
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newScope = scope.applyTextReplacement(replacer)
+        return if (newScope !== scope) copy(scope = newScope) else this
+    }
 }
 
 /**
@@ -230,13 +236,13 @@ fun ProtectionScope.protectsPlayers(): Boolean = when (this) {
     ProtectionScope.Everything, ProtectionScope.EachOpponent,
     ProtectionScope.Spells, ProtectionScope.ColoredSpells,
     ProtectionScope.PermanentsCastThisTurn, ProtectionScope.RingBearers,
-    is ProtectionScope.ManaValueParity, is ProtectionScope.ManaValue -> true
+    is ProtectionScope.WithCounter, is ProtectionScope.ManaValueParity, is ProtectionScope.ManaValue -> true
 }
 
 /** Human-readable "from X" phrase for a [ProtectionScope], reused in effect descriptions. */
 fun ProtectionScope.protectionDescription(): String = when (this) {
     is ProtectionScope.Color -> color.name.lowercase()
-    is ProtectionScope.Colors -> colors.joinToString(" and ") { it.name.lowercase() }
+    is ProtectionScope.Colors -> if (colors.size == Color.entries.size) "each color" else colors.joinToString(" and ") { it.name.lowercase() }
     is ProtectionScope.NonColor -> "non" + color.name.lowercase()
     ProtectionScope.Multicolored -> "multicolored"
     ProtectionScope.Monocolored -> "monocolored"
@@ -255,6 +261,7 @@ fun ProtectionScope.protectionDescription(): String = when (this) {
     ProtectionScope.ActivatedAbilities -> "activated abilities"
     ProtectionScope.TriggeredAbilities -> "triggered abilities"
     is ProtectionScope.ManaValueParity -> "each ${parity.displayName} mana value"
+    is ProtectionScope.WithCounter -> describe()
     is ProtectionScope.ManaValue -> describe()
 }
 

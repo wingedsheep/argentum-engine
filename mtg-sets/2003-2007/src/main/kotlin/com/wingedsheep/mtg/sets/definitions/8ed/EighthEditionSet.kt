@@ -1,6 +1,8 @@
 package com.wingedsheep.mtg.sets.definitions.`8ed`
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.sdk.limited.BoosterStrategy
+import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
@@ -21,7 +23,13 @@ object EighthEditionSet : MtgSet {
     override val code = "8ED"
     override val displayName = "Eighth Edition"
     override val releaseDate = "2003-07-28"
-    override val incomplete = true
+
+    /**
+     * Eighth Edition packs (mtg.wtf/pack/8ed): 10 commons, 3 uncommons, a rare and a basic land
+     * (supplied at deck building). There are no mythics; foils replacing a card of the same rarity
+     * are cosmetic. The seven Core Game cards (S1-S7) never open in a pack.
+     */
+    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 10, mythicChance = 0.0)
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

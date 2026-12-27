@@ -13,7 +13,7 @@ val FeralRoarReprint = Printing(
     collectorNumber = "94",
     scryfallId = "8f39c3fd-8ada-46e5-b247-428f7f2fe60c",
     artist = "Jonathan Kuo",
-    imageUri = "https://cards.scryfall.io/normal/front/8/f/8f39c3fd-8ada-46e5-b247-428f7f2fe60c.jpg?1783929795",
+    imageUri = "https://cards.scryfall.io/normal/front/8/f/8f39c3fd-8ada-46e5-b247-428f7f2fe60c.jpg",
     releaseDate = "2020-08-13",
     rarity = Rarity.COMMON,
 )

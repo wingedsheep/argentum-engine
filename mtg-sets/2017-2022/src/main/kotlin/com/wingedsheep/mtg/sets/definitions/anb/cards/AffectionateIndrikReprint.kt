@@ -13,7 +13,7 @@ val AffectionateIndrikReprint = Printing(
     collectorNumber = "89",
     scryfallId = "123bc3aa-d959-47e8-b160-1443b2cd41ce",
     artist = "Steve Prescott",
-    imageUri = "https://cards.scryfall.io/normal/front/1/2/123bc3aa-d959-47e8-b160-1443b2cd41ce.jpg?1783929794",
+    imageUri = "https://cards.scryfall.io/normal/front/1/2/123bc3aa-d959-47e8-b160-1443b2cd41ce.jpg",
     releaseDate = "2020-08-13",
     rarity = Rarity.UNCOMMON,
 )

@@ -84,7 +84,7 @@ class GiveControlToTargetPlayerExecutor : EffectExecutor<GiveControlToTargetPlay
         val newState = if (controlChanges) {
             withControl
                 .updateEntity(targetId) { it.with(SummoningSicknessComponent) }
-                .let { clearRingBearerOnControlChange(it, targetId, newControllerId) }
+                .let { afterControlChange(it, targetId, newControllerId) }
         } else {
             withControl
         }

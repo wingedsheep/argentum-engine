@@ -154,6 +154,15 @@ class GameSimulator(
     fun accepts(state: GameState, action: GameAction): Boolean =
         state.pendingDecision == null && process(state, action).error == null
 
+    /**
+     * Whether [action] stops to ask [playerId] for mana that automatic payment can't find: they
+     * have to make it by hand (Treasonous Ogre's "Pay 3 life: Add {R}").
+     */
+    fun asksForManaByHand(state: GameState, action: GameAction, playerId: EntityId): Boolean {
+        val asked = process(state, action).pendingDecision as? SelectManaSourcesDecision ?: return false
+        return asked.playerId == playerId && !asked.autoPayable
+    }
+
     /** Whether [response] ends the announcement of [cardId] without casting it. */
     fun undoesCast(state: GameState, response: DecisionResponse, cardId: EntityId): Boolean {
         val pending = state.pendingDecision ?: return false

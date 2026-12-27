@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.costs.PayCost
 import com.wingedsheep.sdk.scripting.effects.WardCost
+import com.wingedsheep.sdk.scripting.text.replaceWords
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.dsl.Effects
@@ -25,6 +26,8 @@ import com.wingedsheep.sdk.dsl.impending
 import com.wingedsheep.sdk.dsl.mobilize
 import com.wingedsheep.sdk.dsl.sneak
 import com.wingedsheep.sdk.dsl.webSlinging
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
+import com.wingedsheep.sdk.scripting.text.TextReplacer
 
 /** How mana may be spent on an optional cost's {X}, independently of the rest of the spell. */
 @Serializable
@@ -52,7 +55,7 @@ enum class XManaPayment {
  * ```
  */
 @Serializable
-sealed interface KeywordAbility {
+sealed interface KeywordAbility : TextReplaceable<KeywordAbility> {
     val description: String
 
     /**
@@ -70,6 +73,10 @@ sealed interface KeywordAbility {
     @Serializable
     data class Simple(override val keyword: Keyword) : KeywordAbility {
         override val description: String = keyword.displayName
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val new = keyword.replaceWords(replacer)
+            return if (new == keyword) this else Simple(new)
+        }
     }
 
     // =========================================================================
@@ -109,6 +116,11 @@ sealed interface KeywordAbility {
             // (see WardCost.clause) rather than a prefix this branch supplies.
             is WardCost.Choice -> "Ward—${cost.clause.replaceFirstChar { it.uppercase() }}"
             is WardCost.Composite -> "Ward—${cost.description}"
+        }
+
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val newCost = cost.applyTextReplacement(replacer)
+            return if (newCost !== cost) copy(cost = newCost) else this
         }
     }
 
@@ -173,7 +185,13 @@ sealed interface KeywordAbility {
             is ProtectionScope.ActivatedAbilities -> "Protection from activated abilities"
             is ProtectionScope.TriggeredAbilities -> "Protection from triggered abilities"
             is ProtectionScope.ManaValueParity -> "Protection from each ${scope.parity.displayName} mana value"
+            is ProtectionScope.WithCounter -> "Protection from ${scope.describe()}"
             is ProtectionScope.ManaValue -> "Protection from ${scope.describe()}"
+        }
+
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val newScope = scope.applyTextReplacement(replacer)
+            return if (newScope !== scope) copy(scope = newScope) else this
         }
     }
 
@@ -219,7 +237,13 @@ sealed interface KeywordAbility {
             is ProtectionScope.ActivatedAbilities -> "Hexproof from activated abilities"
             is ProtectionScope.TriggeredAbilities -> "Hexproof from triggered abilities"
             is ProtectionScope.ManaValueParity -> "Hexproof from each ${scope.parity.displayName} mana value"
+            is ProtectionScope.WithCounter -> "Hexproof from ${scope.describe()}"
             is ProtectionScope.ManaValue -> "Hexproof from ${scope.describe()}"
+        }
+
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val newScope = scope.applyTextReplacement(replacer)
+            return if (newScope !== scope) copy(scope = newScope) else this
         }
     }
 
@@ -284,6 +308,11 @@ sealed interface KeywordAbility {
                 subtype != null -> "${subtype.value}s"
                 else -> "creatures named $name"
             }
+
+        override fun applyTextReplacement(replacer: TextReplacer): BandsWithOther {
+            val newSubtype = subtype?.let(replacer::replaceSubtype)
+            return if (newSubtype != subtype) copy(subtype = newSubtype) else this
+        }
 
         companion object {
             /**
@@ -352,6 +381,11 @@ sealed interface KeywordAbility {
             append(if (amount == null) "${keyword.displayName} $n" else "${keyword.displayName} X, where X is ${amount.description}")
             if (onceEachTurn) append(". Activate only once each turn.")
         }
+
+        override fun applyTextReplacement(replacer: TextReplacer): Numeric {
+            val newAmount = amount?.applyTextReplacement(replacer)
+            return if (newAmount !== amount) copy(amount = newAmount) else this
+        }
     }
 
     /**
@@ -402,6 +436,11 @@ sealed interface KeywordAbility {
     data class AffinityForSubtype(val forSubtype: Subtype) : KeywordAbility {
         override val keyword: Keyword = Keyword.AFFINITY
         override val description: String = "Affinity for ${forSubtype.value}s"
+
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val newForSubtype = replacer.replaceSubtype(forSubtype)
+            return if (newForSubtype != forSubtype) copy(forSubtype = newForSubtype) else this
+        }
     }
 
     // =========================================================================
@@ -453,6 +492,13 @@ sealed interface KeywordAbility {
                 val clause = nonManaCost.description.replaceFirstChar { it.uppercase() }
                 if (cost.isEmpty()) "$displayPrefix—$clause" else "$displayPrefix—$cost, $clause"
             }
+        }
+
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val newSearchFilter = searchFilter?.applyTextReplacement(replacer)
+            val newNonManaCost = nonManaCost?.applyTextReplacement(replacer)
+            return if (newSearchFilter !== searchFilter || newNonManaCost !== nonManaCost)
+                copy(searchFilter = newSearchFilter, nonManaCost = newNonManaCost) else this
         }
     }
 
@@ -647,6 +693,11 @@ sealed interface KeywordAbility {
             additionalCost != null -> "$displayPrefix—${additionalCost.description}"
             else -> "$displayPrefix $manaCost"
         }
+
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val newAdditionalCost = additionalCost?.applyTextReplacement(replacer)
+            return if (newAdditionalCost !== additionalCost) copy(additionalCost = newAdditionalCost) else this
+        }
     }
 
     // =========================================================================
@@ -670,6 +721,13 @@ sealed interface KeywordAbility {
         constructor(cost: ManaCost) : this(PayCost.Atom(CostAtom.Mana(cost)))
 
         override val description: String = "Morph ${morphCost.description}"
+
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val newMorphCost = morphCost.applyTextReplacement(replacer)
+            val newFaceUpEffect = faceUpEffect?.applyTextReplacement(replacer)
+            return if (newMorphCost !== morphCost || newFaceUpEffect !== faceUpEffect)
+                copy(morphCost = newMorphCost, faceUpEffect = newFaceUpEffect) else this
+        }
     }
 
     // =========================================================================
@@ -718,6 +776,16 @@ sealed interface KeywordAbility {
         constructor(cost: ManaCost) : this(PayCost.Atom(CostAtom.Mana(cost)))
 
         override val description: String = "Disguise ${disguiseCost.description}"
+
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val newDisguiseCost = disguiseCost.applyTextReplacement(replacer)
+            val newFaceUpEffect = faceUpEffect?.applyTextReplacement(replacer)
+            val newCostReduction = costReduction?.applyTextReplacement(replacer)
+            return if (newDisguiseCost !== disguiseCost || newFaceUpEffect !== faceUpEffect ||
+                newCostReduction !== costReduction)
+                copy(disguiseCost = newDisguiseCost, faceUpEffect = newFaceUpEffect,
+                    costReduction = newCostReduction) else this
+        }
     }
 
     // =========================================================================
@@ -757,6 +825,13 @@ sealed interface KeywordAbility {
         override val description: String =
             if (additionalCost == null) "Flashback $cost"
             else "Flashback—$cost, ${additionalCost.description}"
+
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val newAdditionalCost = additionalCost?.applyTextReplacement(replacer)
+            val newCondition = condition?.applyTextReplacement(replacer)
+            return if (newAdditionalCost !== additionalCost || newCondition !== condition)
+                copy(additionalCost = newAdditionalCost, condition = newCondition) else this
+        }
     }
 
     // =========================================================================
@@ -862,6 +937,11 @@ sealed interface KeywordAbility {
         override val description: String =
             if (additionalCost == null) "Escape—$cost"
             else "Escape—$cost, ${additionalCost.description}"
+
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val newAdditionalCost = additionalCost?.applyTextReplacement(replacer)
+            return if (newAdditionalCost !== additionalCost) copy(additionalCost = newAdditionalCost) else this
+        }
     }
 
     // =========================================================================
@@ -966,6 +1046,11 @@ sealed interface KeywordAbility {
         override val description: String =
             if (additionalCost == null) "Warp $cost"
             else "Warp—$cost, ${additionalCost.description}"
+
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val newAdditionalCost = additionalCost?.applyTextReplacement(replacer)
+            return if (newAdditionalCost !== additionalCost) copy(additionalCost = newAdditionalCost) else this
+        }
     }
 
     // =========================================================================
@@ -1067,6 +1152,11 @@ sealed interface KeywordAbility {
         override val description: String =
             if (additionalCost == null) "Blitz $cost"
             else "Blitz—$cost, ${additionalCost.description}"
+
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val newAdditionalCost = additionalCost?.applyTextReplacement(replacer)
+            return if (newAdditionalCost !== additionalCost) copy(additionalCost = newAdditionalCost) else this
+        }
     }
 
     // =========================================================================
@@ -1282,6 +1372,13 @@ sealed interface KeywordAbility {
 
         /** True when the copy carries a printed rider (an exception or a starting loyalty). */
         val hasCopyRiders: Boolean get() = !copyExceptions.isEmpty || copyStartingLoyalty != null
+
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val newCopyExceptions = copyExceptions.applyTextReplacement(replacer)
+            val newCopyStartingLoyalty = copyStartingLoyalty?.applyTextReplacement(replacer)
+            return if (newCopyExceptions !== copyExceptions || newCopyStartingLoyalty !== copyStartingLoyalty)
+                copy(copyExceptions = newCopyExceptions, copyStartingLoyalty = newCopyStartingLoyalty) else this
+        }
     }
 
     // =========================================================================
@@ -1313,6 +1410,11 @@ sealed interface KeywordAbility {
     data class Bestow(val cost: ManaCost, val additionalCost: AdditionalCost? = null) : KeywordAbility {
         override val keyword: Keyword = Keyword.BESTOW
         override val description: String = "Bestow $cost" + (additionalCost?.let { ", ${it.description}" } ?: "")
+
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val newAdditionalCost = additionalCost?.applyTextReplacement(replacer)
+            return if (newAdditionalCost !== additionalCost) copy(additionalCost = newAdditionalCost) else this
+        }
     }
 
     // =========================================================================
@@ -1376,6 +1478,11 @@ sealed interface KeywordAbility {
             cost.cmc == 0 && !cost.hasX -> "Evoke—${additionalCost.description}"
             else -> "Evoke—$cost, ${additionalCost.description}"
         }
+
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val newAdditionalCost = additionalCost?.applyTextReplacement(replacer)
+            return if (newAdditionalCost !== additionalCost) copy(additionalCost = newAdditionalCost) else this
+        }
     }
 
     // =========================================================================
@@ -1416,6 +1523,11 @@ sealed interface KeywordAbility {
 
         /** What may be sacrificed to pay this emerge cost (CR 702.119a/b). */
         val sacrificeFilter: GameObjectFilter get() = from ?: GameObjectFilter.Creature
+
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val newFrom = from?.applyTextReplacement(replacer)
+            return if (newFrom !== from) copy(from = newFrom) else this
+        }
     }
 
     /**
@@ -1434,6 +1546,11 @@ sealed interface KeywordAbility {
         val sacrificeFilter: GameObjectFilter get() =
             if (quality.equals(CardType.ARTIFACT.displayName, ignoreCase = true)) GameObjectFilter.Artifact
             else GameObjectFilter.Permanent.withSubtype(quality)
+
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val newQuality = replacer.replaceCreatureType(quality)
+            return if (newQuality == quality) this else copy(quality = newQuality)
+        }
     }
 
     // =========================================================================
@@ -1551,10 +1668,19 @@ sealed interface KeywordAbility {
         val cost: ManaCost,
         /** A null subtype selects the printed "instant or sorcery" quality. */
         val onto: Subtype? = Subtype.ARCANE,
+        /** Nonmana payment owed only by the spell this card is spliced onto. */
+        val additionalCost: AdditionalCost? = null,
     ) : KeywordAbility {
         override val keyword: Keyword = Keyword.SPLICE
         val quality: String get() = onto?.value ?: "instant or sorcery"
-        override val description: String = "Splice onto $quality $cost"
+        override val description: String
+            get() = if (additionalCost == null) "Splice onto $quality $cost"
+                else "Splice onto $quality—" + (if (cost.isEmpty()) "" else "$cost, ") + additionalCost.description
+
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val newAdditionalCost = additionalCost?.applyTextReplacement(replacer)
+            return if (newAdditionalCost === additionalCost) this else copy(additionalCost = newAdditionalCost)
+        }
     }
 
     // =========================================================================
@@ -1759,6 +1885,11 @@ sealed interface KeywordAbility {
             "Devour $multiplier"
         } else {
             "Devour $variant $multiplier"
+        }
+
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val newSacrificeFilter = sacrificeFilter.applyTextReplacement(replacer)
+            return if (newSacrificeFilter !== sacrificeFilter) copy(sacrificeFilter = newSacrificeFilter) else this
         }
     }
 

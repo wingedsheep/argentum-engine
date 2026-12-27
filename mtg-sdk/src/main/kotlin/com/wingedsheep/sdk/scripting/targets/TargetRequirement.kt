@@ -30,9 +30,14 @@ import kotlinx.serialization.Serializable
  * over the same [CardNumericProperty] axis.
  */
 @Serializable
-data class TotalCap(val property: CardNumericProperty, val amount: DynamicAmount) {
+data class TotalCap(val property: CardNumericProperty, val amount: DynamicAmount) : TextReplaceable<TotalCap> {
     /** "total power 10 or less". */
     val description: String get() = "total ${property.description} ${amount.description} or less"
+
+    override fun applyTextReplacement(replacer: TextReplacer): TotalCap {
+        val newAmount = amount.applyTextReplacement(replacer)
+        return if (newAmount !== amount) copy(amount = newAmount) else this
+    }
 
     companion object {
         /** "… with total mana value [amount] or less". */
@@ -317,7 +322,12 @@ data class AnyTarget(
 ) : TargetRequirement {
     override fun applyTextReplacement(replacer: TextReplacer): TargetRequirement {
         val replaced = filter.applyTextReplacement(replacer)
-        return if (replaced !== filter) copy(filter = replaced) else this
+        val newDynamicMaxCount = dynamicMaxCount?.applyTextReplacement(replacer)
+        val newDynamicMinCount = dynamicMinCount?.applyTextReplacement(replacer)
+        return if (replaced !== filter || newDynamicMaxCount !== dynamicMaxCount ||
+            newDynamicMinCount !== dynamicMinCount)
+            copy(filter = replaced, dynamicMaxCount = newDynamicMaxCount,
+                dynamicMinCount = newDynamicMinCount) else this
     }
 
     /** A [dynamicMinCount] is unknown until read and may resolve to 0, so the static floor is 0. */
@@ -825,8 +835,14 @@ data class TargetObject(
     override fun applyTextReplacement(replacer: TextReplacer): TargetRequirement {
         val newFilter = filter.applyTextReplacement(replacer)
         val newOwnerCondition = otherOwnerCondition?.applyTextReplacement(replacer)
-        return if (newFilter === filter && newOwnerCondition === otherOwnerCondition) this
-        else copy(filter = newFilter, otherOwnerCondition = newOwnerCondition)
+        val newDynamicMaxCount = dynamicMaxCount?.applyTextReplacement(replacer)
+        val newDynamicMinCount = dynamicMinCount?.applyTextReplacement(replacer)
+        val newTotalAtMost = totalAtMost?.applyTextReplacement(replacer)
+        return if (newFilter === filter && newOwnerCondition === otherOwnerCondition &&
+            newDynamicMaxCount === dynamicMaxCount && newDynamicMinCount === dynamicMinCount &&
+            newTotalAtMost === totalAtMost) this
+        else copy(filter = newFilter, otherOwnerCondition = newOwnerCondition, dynamicMaxCount = newDynamicMaxCount,
+            dynamicMinCount = newDynamicMinCount, totalAtMost = newTotalAtMost)
     }
 }
 

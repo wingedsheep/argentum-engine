@@ -35,6 +35,7 @@ val WildCantor = card("Wild Cantor") {
         rarity = Rarity.COMMON
         collectorNumber = "149"
         artist = "Glenn Fabry"
+        flavorText = "They are the voice of the wild, crying out with nature's fury and bringing forth its primeval might."
         imageUri = "https://cards.scryfall.io/normal/front/2/4/242dc29e-d8f5-4207-abbf-cf5425f08551.jpg?1593272918"
     }
 }

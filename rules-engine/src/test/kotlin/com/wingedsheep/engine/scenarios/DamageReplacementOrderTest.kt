@@ -114,7 +114,7 @@ class DamageReplacementOrderTest : FunSpec({
         power = 0
         toughness = 10
         replacementEffect(PreventDamageByRemovingCounter(removalAmount = CounterRemovalAmount.EqualToDamage,
-            requiresCounter = true, onRemoved = Effects.GainLife(DynamicAmounts.triggerCountersRemoved())))
+            requiresCounter = true, andThen = Effects.GainLife(DynamicAmounts.triggerCountersRemoved())))
     }
 
     val spill = card("Order Excess Damage") {

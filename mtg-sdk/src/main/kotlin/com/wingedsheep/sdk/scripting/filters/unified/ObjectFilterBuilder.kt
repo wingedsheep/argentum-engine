@@ -49,21 +49,24 @@ interface ObjectFilterBuilder<out Self> {
     // Fluent Builder Methods - Card Predicates
     // =============================================================================
 
-    /** Add a color requirement */
-    fun withColor(color: Color) = withCardPredicate(CardPredicate.HasColor(color))
+    /** Add a color requirement. [fixedColor]: the card prints no word for it ([CardPredicate.HasColor.fixedColor]). */
+    fun withColor(color: Color, fixedColor: Boolean = false) = withCardPredicate(CardPredicate.HasColor(color, fixedColor))
 
     /** Match any of the specified colors (OR logic) */
-    fun withAnyColor(vararg colors: Color) =
-        withCardPredicate(CardPredicate.Or(colors.map { CardPredicate.HasColor(it) }))
+    fun withAnyColor(vararg colors: Color, fixedColor: Boolean = false) =
+        withCardPredicate(CardPredicate.Or(colors.map { CardPredicate.HasColor(it, fixedColor) }))
 
-    /** Exclude a color */
-    fun notColor(color: Color) = withCardPredicate(CardPredicate.NotColor(color))
+    /** Exclude a color. [fixedColor]: as for [withColor]. */
+    fun notColor(color: Color, fixedColor: Boolean = false) = withCardPredicate(CardPredicate.NotColor(color, fixedColor))
 
     /**
      * Match the color chosen during the current effect's resolution (e.g. via ChooseColorThen); in a
      * static ability or a prevention shield's source filter, the color the source chose as it entered.
      */
     fun withChosenColor() = withCardPredicate(CardPredicate.HasChosenColor)
+
+    fun inDraftRecord(ability: com.wingedsheep.sdk.model.DraftAbility, field: com.wingedsheep.sdk.model.DraftField) =
+        withCardPredicate(CardPredicate.InDraftRecord(ability, field))
 
     /** Restrict to monocolored objects (exactly one color). Colorless objects do not match. */
     fun monocolored() = withCardPredicate(CardPredicate.IsMonocolored)
@@ -99,11 +102,11 @@ interface ObjectFilterBuilder<out Self> {
         tapInCost: TapSymbolInCost? = null,
     ) = withStatePredicate(StatePredicate.HasActivatedAbilities(atLeast, excludeManaAbilities, tapInCost))
 
-    /** Add a subtype requirement */
-    fun withSubtype(subtype: Subtype) = withCardPredicate(CardPredicate.HasSubtype(subtype))
+    /** Add a subtype requirement. [fixedWord]: the card doesn't print it ([CardPredicate.HasSubtype.fixedWord]). */
+    fun withSubtype(subtype: Subtype, fixedWord: Boolean = false) = withCardPredicate(CardPredicate.HasSubtype(subtype, fixedWord))
 
     /** Add a subtype requirement by string */
-    fun withSubtype(subtype: String) = withSubtype(Subtype(subtype))
+    fun withSubtype(subtype: String, fixedWord: Boolean = false) = withSubtype(Subtype(subtype), fixedWord)
 
     /** Match any of the specified subtypes (OR logic). */
     fun withAnySubtype(vararg subtypes: String) =
@@ -176,8 +179,8 @@ interface ObjectFilterBuilder<out Self> {
     /** Restrict to lands that could produce colorless mana ("a land you control could produce {C}"). */
     fun couldProduceColorlessMana() = withCardPredicate(CardPredicate.CouldProduceColorlessMana)
 
-    /** Add a keyword requirement */
-    fun withKeyword(keyword: Keyword) = withCardPredicate(CardPredicate.HasKeyword(keyword))
+    /** Add a keyword requirement. [fixedWord]: as for [withSubtype]. */
+    fun withKeyword(keyword: Keyword, fixedWord: Boolean = false) = withCardPredicate(CardPredicate.HasKeyword(keyword, fixedWord))
 
     /** Exclude a keyword */
     fun withoutKeyword(keyword: Keyword) = withCardPredicate(CardPredicate.NotKeyword(keyword))
@@ -399,6 +402,10 @@ interface ObjectFilterBuilder<out Self> {
     fun couldAttachTo(reference: EffectTarget.SingleEntity) =
         withCardPredicate(CardPredicate.CouldAttachTo(reference))
 
+    /** The exact enchant ability, as opposed to the legality of a specific attachment. */
+    fun withEnchantAbility(host: GameObjectFilter) =
+        withCardPredicate(CardPredicate.HasEnchantAbility(host))
+
     /** Legal hosts for an attachment entering the battlefield without targeting (Infectious Rage). */
     fun couldHost(attachment: EffectTarget.SingleEntity) =
         withCardPredicate(CardPredicate.CouldAttachTo(attachment, candidateIsHost = true))
@@ -553,6 +560,10 @@ interface ObjectFilterBuilder<out Self> {
      */
     fun sharingNameWith(entity: EffectTarget.SingleEntity) =
         withCardPredicate(CardPredicate.SharesNameWith(entity))
+
+    /** "With the same name as a card spliced onto that spell." */
+    fun sharingNameWithCardSplicedOnto(spell: EffectTarget.SingleEntity) =
+        withCardPredicate(CardPredicate.SharesNameWith(spell, splicedOnto = true))
 
     /** Must have the same mana value as the referenced entity */
     fun sharingManaValueWith(entity: EffectTarget.SingleEntity) =
@@ -1449,6 +1460,9 @@ interface ObjectFilterBuilder<out Self> {
      * team game. Use whichever of the two the card prints.
      */
     fun youDontControl() = withControllerPredicate(ControllerPredicate.Not(ControllerPredicate.ControlledByYou))
+
+    /** "Your team controls" includes you and all your teammates (CR 102.3). */
+    fun yourTeamControls() = withControllerPredicate(ControllerPredicate.Not(ControllerPredicate.ControlledByOpponent))
 
     /** Controlled by any player (no controller scope) */
     fun anyController() = withControllerPredicate(ControllerPredicate.ControlledByAny)

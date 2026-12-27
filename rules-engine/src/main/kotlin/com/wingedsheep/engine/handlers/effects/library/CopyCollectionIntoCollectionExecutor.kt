@@ -3,6 +3,7 @@ package com.wingedsheep.engine.handlers.effects.library
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.handlers.effects.copy.CopyExceptionApplier
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
@@ -12,6 +13,7 @@ import com.wingedsheep.engine.state.components.identity.CopyOfComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.CopyCollectionIntoCollectionEffect
+import com.wingedsheep.sdk.scripting.effects.CopyExceptions
 import kotlin.reflect.KClass
 
 /**
@@ -47,11 +49,12 @@ class CopyCollectionIntoCollectionExecutor : EffectExecutor<CopyCollectionIntoCo
         val copyIds = mutableListOf<EntityId>()
 
         for (sourceId in sources) {
-            val sourceCard = newState.getEntity(sourceId)?.get<CardComponent>() ?: continue
+            val source = newState.getEntity(sourceId) ?: continue
+            val sourceCard = source.get<CardComponent>() ?: continue
             val sourceZone = findEntityZone(newState, sourceId) ?: continue
 
             val copyCard = sourceCard.copy(ownerId = controllerId)
-            val container = ComponentContainer.of(
+            val container = CopyExceptionApplier.withKeywordComponents(ComponentContainer.of(
                 copyCard,
                 OwnerComponent(controllerId),
                 ControllerComponent(controllerId),
@@ -59,12 +62,12 @@ class CopyCollectionIntoCollectionExecutor : EffectExecutor<CopyCollectionIntoCo
                     originalCardDefinitionId = sourceCard.cardDefinitionId,
                     copiedCardDefinitionId = sourceCard.cardDefinitionId,
                 ),
-            )
+            ), source, CopyExceptions.None)
 
             val (copyId, stateWithId) = newState.newEntity()
             newState = stateWithId
                 .withEntity(copyId, container)
-                .addToZone(ZoneKey(controllerId, sourceZone.zoneType), copyId)
+                .addToZone(sourceZone.copyZoneFor(controllerId), copyId)
             copyIds += copyId
         }
 

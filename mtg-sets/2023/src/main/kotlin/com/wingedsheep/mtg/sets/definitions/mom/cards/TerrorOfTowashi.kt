@@ -1,11 +1,12 @@
 package com.wingedsheep.mtg.sets.definitions.mom.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 /**
@@ -18,8 +19,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * from your graveyard to the battlefield. It's a Phyrexian in addition to its other types.
  *
  * "You may pay {3}{B}. When you do, …" is a genuine reflexive trigger (CR 603.12): the target is
- * chosen only after the payment, when the reflexive ability goes on the stack. The Phyrexian type
- * is permanent — it has no duration on the card.
+ * chosen only after the payment, when the reflexive ability goes on the stack. The creature
+ * enters as a Phyrexian and stays one — the type has no duration on the card.
  */
 val TerrorOfTowashi = card("Terror of Towashi") {
     manaCost = "{2}{B}{B}"
@@ -41,8 +42,10 @@ val TerrorOfTowashi = card("Terror of Towashi") {
                 "your graveyard to the battlefield. It's a Phyrexian in addition to its other types."
         ) {
             val creatureCard = target(TargetFilter.CreatureInYourGraveyard)
-            effect = Effects.PutOntoBattlefield(creatureCard) then
-                Effects.AddCreatureType("Phyrexian", creatureCard, Duration.Permanent)
+            effect = Effects.PutOntoBattlefieldFromGraveyard(
+                creatureCard,
+                entersWith = EntersWithCharacteristics.adding(Subtype.PHYREXIAN)
+            )
         }
     }
 

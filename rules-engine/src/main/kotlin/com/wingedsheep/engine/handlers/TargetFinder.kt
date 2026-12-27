@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.handlers
 
 import com.wingedsheep.engine.mechanics.targeting.PlayerProtectionRules
+import com.wingedsheep.engine.mechanics.targeting.departedTargetingSource
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
@@ -103,9 +104,7 @@ class TargetFinder(
         pipelineContext: PredicateContext? = null
     ): List<EntityId> {
         val candidates = when (requirement) {
-            is TargetPlayer -> findPlayerTargets(state, requirement, controllerId, sourceId, ignoreTargetingRestrictions,
-                triggeringEntityId ?: pipelineContext?.triggeringEntityId, pipelineContext?.triggeringPlayerId)
-            is TargetOpponent -> findOpponentTargets(state, requirement, controllerId, sourceId, ignoreTargetingRestrictions,
+            is TargetPlayer, is TargetOpponent -> findPlayerTargets(state, requirement, controllerId, sourceId, ignoreTargetingRestrictions,
                 triggeringEntityId ?: pipelineContext?.triggeringEntityId, pipelineContext?.triggeringPlayerId)
             is AnyTarget -> {
                 val candidates = findAnyTargets(state, controllerId, sourceId, targetingSourceType)
@@ -146,7 +145,10 @@ class TargetFinder(
         // CardsInZonesCantBeTargeted (Ground Seal; Tomik): read once, on the first non-player candidate.
         val zoneLocks by lazy(LazyThreadSafetyMode.NONE) { UntargetableByRules.zoneLocks(state) }
         val prohibited = UntargetableByRules.targetingProhibited(state, targetingSourceType, sourceId)
-        return restrictions.targetable(state, candidates, requirement, controllerId, sourceId, targetingSourceType).filter { id ->
+        return restrictions.targetable(
+            state, candidates, requirement, controllerId, sourceId, targetingSourceType, xValue = pipelineContext?.xValue,
+            sourceSnapshot = pipelineContext?.departedTargetingSource(state, sourceId, targetingSourceType)
+        ).filter { id ->
             if (owners != null && state.getEntity(id)
                     ?.get<com.wingedsheep.engine.state.components.identity.OwnerComponent>()?.playerId !in owners
             ) return@filter false
@@ -164,7 +166,7 @@ class TargetFinder(
 
     private fun findPlayerTargets(
         state: GameState,
-        requirement: TargetPlayer,
+        requirement: TargetRequirement,
         controllerId: EntityId,
         sourceId: EntityId?,
         ignoreTargetingRestrictions: Boolean = false,
@@ -175,24 +177,9 @@ class TargetFinder(
             state.hasEntity(playerId) &&
                 (ignoreTargetingRestrictions ||
                     (!playerHasShroud(state, playerId) && !playerHasHexproofAgainst(state, playerId, controllerId))) &&
-                PlayerTargetRestriction.isSatisfied(state, requirement.restriction, playerId, controllerId, sourceId,
+                PlayerTargetRestriction.admits(state, requirement, playerId, controllerId, sourceId,
                     triggeringEntityId, triggeringPlayerId, predicateEvaluator = predicateEvaluator)
         }
-    }
-
-    private fun findOpponentTargets(
-        state: GameState,
-        requirement: TargetOpponent,
-        controllerId: EntityId,
-        sourceId: EntityId?,
-        ignoreTargetingRestrictions: Boolean = false,
-        triggeringEntityId: EntityId? = null,
-        triggeringPlayerId: EntityId? = null
-    ): List<EntityId> {
-        return state.turnOrder.filter { state.isOpponentOf(it, controllerId) && state.hasEntity(it) &&
-            (ignoreTargetingRestrictions || (!playerHasShroud(state, it) && !playerHasHexproofAgainst(state, it, controllerId))) &&
-            PlayerTargetRestriction.isSatisfied(state, requirement.restriction, it, controllerId, sourceId,
-                triggeringEntityId, triggeringPlayerId, predicateEvaluator = predicateEvaluator) }
     }
 
     private fun findOpponentOrPlaneswalkerTargets(

@@ -63,16 +63,19 @@
             {
                 "type": "CastOnlyIfCondition",
                 "condition": {
-                    "type": "Compare",
-                    "left": {
-                        "type": "AggregateBattlefield",
-                        "player": "EachOpponent",
-                        "filter": "creature attacking"
-                    },
-                    "operator": "GT",
-                    "right": {
-                        "type": "Fixed",
-                        "amount": 0
+                    "type": "Exists",
+                    "player": "Each",
+                    "zone": "Battlefield",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            {
+                                "type": "IsAttackingPlayer",
+                                "player": "Controller"
+                            }
+                        ]
                     }
                 }
             }

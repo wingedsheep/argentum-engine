@@ -4,6 +4,8 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.scripting.effects.WardCost
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.replaceKeywordText
+import com.wingedsheep.sdk.scripting.text.replaceWords
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -23,19 +25,24 @@ import kotlinx.serialization.Serializable
  * battlefield have flash" (Teferi, Mage of Zhalfir), where only [filter]'s card predicates count.
  * The cards *have* the keyword, unlike [GrantFlashToSpellType]'s "as though they had flash", so
  * "a spell with flash" sees it.
+ *
+ * @property fixedWord The text doesn't print the word in [keyword], as "landwalk of that type" given type by type
+ *   (Magnigoth Treefolk), so a text change leaves it (CR 612.2).
  */
 @SerialName("GrantKeyword")
 @Serializable
 data class GrantKeyword(
     val keyword: String,
     val filter: GroupFilter = GroupFilter.attachedCreature(),
-    val reach: KeywordGrantReach = KeywordGrantReach.PERMANENTS
+    val reach: KeywordGrantReach = KeywordGrantReach.PERMANENTS,
+    val fixedWord: Boolean = false
 ) : StaticAbility {
     constructor(
         keyword: Keyword,
         filter: GroupFilter = GroupFilter.attachedCreature(),
-        reach: KeywordGrantReach = KeywordGrantReach.PERMANENTS
-    ) : this(keyword.name, filter, reach)
+        reach: KeywordGrantReach = KeywordGrantReach.PERMANENTS,
+        fixedWord: Boolean = false
+    ) : this(keyword.name, filter, reach, fixedWord)
 
     init {
         require(
@@ -60,7 +67,9 @@ data class GrantKeyword(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newKeyword = if (fixedWord) keyword else replaceKeywordText(keyword, replacer)
+        return if (newFilter !== filter || newKeyword != keyword)
+            copy(filter = newFilter, keyword = newKeyword) else this
     }
 }
 
@@ -127,6 +136,8 @@ data class GainKeywordsOfCards(
                 append("As long as a card exiled with this permanent has $first, ")
             KeywordCardPool.CREATURE_CARDS_EXILED_WITH_DELVE ->
                 append("If a creature card with $first was exiled with this permanent's delve ability, ")
+            KeywordCardPool.CREATURE_CARDS_REMOVED_FROM_DRAFT ->
+                append("If you removed a creature card with $first from the draft, ")
         }
         append("${filter.description} has ${names.firstOrNull() ?: "it"}")
         if (names.size > 1) {
@@ -138,7 +149,8 @@ data class GainKeywordsOfCards(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newKeywords = keywords.replaceWords(replacer)
+        return if (newFilter !== filter || newKeywords != keywords) copy(keywords = newKeywords, filter = newFilter) else this
     }
 }
 
@@ -170,7 +182,15 @@ enum class KeywordCardPool {
      * that later leaves exile still counts, and a permanent that wasn't cast (or was cast without
      * delving, or re-entered the battlefield since — CR 400.7) has an empty pool.
      */
-    CREATURE_CARDS_EXILED_WITH_DELVE
+    CREATURE_CARDS_EXILED_WITH_DELVE,
+
+    /**
+     * The creature cards the source's controller removed from the draft face up — "if you removed a
+     * creature card with flying from the draft with cards named Animus of Predation". Their keywords
+     * are read from that player's [com.wingedsheep.sdk.model.DraftNotes], as those cards aren't in
+     * the game; the only families noted are [KeywordFamily.HEXPROOF]'s.
+     */
+    CREATURE_CARDS_REMOVED_FROM_DRAFT
 }
 
 /** A printed word naming every keyword of a family, qualities and all — see [GainKeywordsOfCards]. */
@@ -216,7 +236,9 @@ data class RemoveKeywordStatic(
     }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newKeyword = replaceKeywordText(keyword, replacer)
+        return if (newFilter !== filter || newKeyword != keyword)
+            copy(filter = newFilter, keyword = newKeyword) else this
     }
 }
 
@@ -260,7 +282,8 @@ data class GrantWard(
     }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newCost = cost.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newCost !== cost) copy(filter = newFilter, cost = newCost) else this
     }
 }
 

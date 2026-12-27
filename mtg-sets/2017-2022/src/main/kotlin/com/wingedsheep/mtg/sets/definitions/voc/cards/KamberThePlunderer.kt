@@ -2,14 +2,11 @@ package com.wingedsheep.mtg.sets.definitions.voc.cards
 
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Patterns
-import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.partnerWith
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.effects.SearchDestination
 
 val KamberThePlunderer = card("Kamber, the Plunderer") {
     manaCost = "{3}{B}"
@@ -23,24 +20,7 @@ val KamberThePlunderer = card("Kamber, the Plunderer") {
         "Whenever a creature an opponent controls dies, you gain 1 life and create a Blood token. (It's an " +
         "artifact with \"{1}, {T}, Discard a card, Sacrifice this token: Draw a card.\")"
 
-    keywordAbility(KeywordAbility.partnerWith("Laurine, the Diversion"))
-
-    triggeredAbility {
-        trigger = Triggers.self.enters()
-        val player = target(Targets.Player)
-        effect = Effects.ForEachPlayer(
-            player.asPlayer,
-            Effects.May(
-                Patterns.Library.searchLibrary(
-                    filter = GameObjectFilter.Any.named("Laurine, the Diversion"),
-                    count = 1,
-                    destination = SearchDestination.HAND,
-                    reveal = true,
-                    shuffleAfter = true
-                )
-            )
-        )
-    }
+    partnerWith("Laurine, the Diversion")
 
     keywords(Keyword.LIFELINK)
 

@@ -28,6 +28,57 @@ class ObjectEffectsTest : RulesTest({
     val creatures = Filter.Creature
 
     section("Control") {
+        val teams = Format.TwoHeadedGiant()
+        fun Game.teammateTakes(attacker: Obj, take: (Seat) -> Unit) {
+            attack(attacker, defender = seats[2])
+            matching(creatures.attacking()) shouldBe setOf(attacker)
+            take(seats[1])
+            attacker.controller shouldBe seats[1]
+            matching(creatures.attacking()) shouldBe emptySet()
+        }
+        rule("506.4", "an attacker given to a teammate leaves combat", players = 4, format = teams) {
+            val attacker = you.controls(creature(1, 1))
+            teammateTakes(attacker) { mate -> you.does(attacker, mate) { it, recipient -> Effects.GiveControl(it, recipient) } }
+        }
+        rule("506.4", "and so does one a teammate takes", players = 4, format = teams) {
+            val attacker = you.controls(creature(1, 1))
+            teammateTakes(attacker) { mate -> mate.does(attacker) { Effects.GainControl(it) } }
+        }
+        rule("506.4", "or swaps for something of theirs", players = 4, format = teams) {
+            val attacker = you.controls(creature(1, 1))
+            val theirs = seats[1].controls(creature(2, 2))
+            teammateTakes(attacker) { you.does(attacker, theirs) { a, b -> Effects.ExchangeControl(a, b) } }
+        }
+        rule("506.4", "or takes with an Aura", players = 4, format = teams) {
+            val attacker = you.controls(creature(1, 1))
+            teammateTakes(attacker) { mate ->
+                mate.resolves(aura { keywords(Keyword.FLASH); staticAbility { ability = ControlEnchantedPermanent } }, attacker)
+            }
+        }
+        rule("506.4", "or gets back when what took it ends", players = 4, format = teams) {
+            val attacker = seats[1].controls(creature(1, 1))
+            val thief = you.controls(creature(2, 2) {
+                activatedAbility {
+                    cost = Costs.Free
+                    val it = target(TargetFilter.Creature)
+                    effect = Effects.GainControl(it, Duration.WhileYouControlSource("Thief")) then
+                        Effects.GrantKeyword(Keyword.HASTE, it)
+                }
+            })
+            you.activates(thief, attacker)
+            resolve()
+            attacker.controller shouldBe you
+            teammateTakes(attacker) { you.does(thief) { Effects.Destroy(it) } }
+        }
+        rule("506.4", "and a blocker a teammate takes stops blocking", players = 4, format = teams) {
+            val attacker = you.controls(creature(3, 3))
+            val blocker = seats[2].controls(creature(2, 2))
+            attack(attacker, defender = seats[2])
+            block(blocker to attacker)
+            seats[3].does(blocker) { Effects.GainControl(it) }
+            matching(creatures.blocking()) shouldBe emptySet()
+            matching(StatePredicate.IsBlocked) shouldBe setOf(attacker)
+        }
         fact("given, exchanged, or taken by whoever's turn it is") {
             val mine = you.controls(creature(1, 1))
             val theirs = opponent.controls(creature(2, 2))
@@ -186,6 +237,52 @@ class ObjectEffectsTest : RulesTest({
             you.does(Effects.Sacrifice(Filter.Artifact, DynamicAmounts.battlefield(Player.You, Filter.Artifact.tapped()).count(), EffectTarget.PlayerRef(Player.ActivePlayerFirst), countPerPlayer = true))
             listOf(you, opponent).map { seat -> seat.battlefield.count { !it.isCreature } } shouldBe listOf(2, 2)
         }
+        rule("609.3", "sacrificed: so many attacking creatures, or as many as there are") {
+            val ends = instant {
+                val player = target(Targets.Player)
+                effect = Effects.Sacrifice(Filter.Creature.attacking(), 2, player)
+            }
+            val creatures = List(4) { you.controls(creature(1, 1)) }
+            val (one, two, three, home) = creatures
+            opponent.resolves(ends, you)
+            you.creatures.toSet() shouldBe creatures.toSet()
+            attack(one, two, three)
+            opponent.resolves(ends, you)
+            pending<SelectCardsDecision>().let { seat(it.playerId) to it.options.toSet() } shouldBe (you to setOf(one.id, two.id, three.id))
+            choose(one, three)
+            you.creatures.toSet() shouldBe setOf(two, home)
+            opponent.resolves(ends, you)
+            you.creatures shouldBe listOf(home)
+        }
+        rule("107.1a", "sacrificed: half of what each player controls, rounded up, of all but one type") {
+            val nonDemon = Filter.Permanent.notSubtype(Subtype.DEMON)
+            for (seat in seats) seat.controls(creature(7, 6, type = "Creature — Demon"))
+            val lands = List(3) { you.controls(land()) }
+            val relic = opponent.controls(artifact())
+            you.does(Effects.Sacrifice(
+                nonDemon, DynamicAmounts.battlefield(Player.You, nonDemon).count() divRoundedUp 2, EffectTarget.PlayerRef(Player.Each), countPerPlayer = true
+            ))
+            pending<SelectCardsDecision>().options.toSet() shouldBe lands.map { it.id }.toSet()
+            choose(lands[0], lands[2])
+            (lands + relic).map { it.onBattlefield } shouldBe listOf(false, true, false, false)
+            seats.map { it.creatures.size } shouldBe listOf(1, 1)
+        }
+        rule("701.19a", "a regeneration shield outlasts the ability that made it") {
+            val troll = you.controls(creature(2, 2) {
+                staticAbility {
+                    condition = Conditions.EmptyHand
+                    ability = GrantActivatedAbility(grantedActivatedAbility { cost = Costs.Free; effect = Effects.Regenerate(EffectTarget.Self) }, Group.source())
+                }
+            })
+            you.activates(troll)
+            resolve()
+            you.holds(land())
+            illegal { you.activates(troll) }
+            opponent.resolves(destroySpell, troll)
+            (troll.onBattlefield to troll.isTapped) shouldBe (true to true)
+            opponent.resolves(destroySpell, troll)
+            troll.inGraveyard shouldBe true
+        }
         rule("701.19c", "destroyed without regeneration") {
             fun troll() = you.controls(creature(2, 2)).also { troll -> you.does(troll) { Effects.Regenerate(it) } }
             val first = troll()
@@ -231,6 +328,23 @@ class ObjectEffectsTest : RulesTest({
             you.does(Effects.DestroyAll(Filter.Creature))
             listOf(captain, before, after).map { it.onBattlefield } shouldBe listOf(false, true, true)
         }
+        fun destroyBoth() = instant { targets(TargetFilter.Creature, count = 2); effect = Effects.Pipeline { destroy(gather(CardSource.ChosenTargets)) } }
+        rule("608.2f", "two targets at once, whichever of them makes the other indestructible") {
+            for (captainFirst in listOf(true, false)) {
+                val captain = opponent.controls(creature(2, 2) { staticAbility { ability = GrantKeyword(Keyword.INDESTRUCTIBLE, Group(Filter.Creature.youControl()).other()) } })
+                val bear = opponent.controls(creature(1, 1))
+                val both = listOf(captain, bear).let { if (captainFirst) it else it.reversed() }
+                you.resolves(destroyBoth(), *both.toTypedArray())
+                (captain.zone to bear.zone) shouldBe (Zone.GRAVEYARD to Zone.BATTLEFIELD)
+            }
+        }
+        rule("608.2b", "of two targets, only the one that is still legal") {
+            val (warded, bear) = List(2) { opponent.controls(creature(2, 2)) }
+            you.casts(destroyBoth(), warded, bear)
+            opponent.does(warded) { Effects.GrantKeyword(Keyword.HEXPROOF, it) }
+            resolve()
+            (warded.zone to bear.zone) shouldBe (Zone.BATTLEFIELD to Zone.GRAVEYARD)
+        }
         fact("destroyed, but not the target, or not the one that triggered it") {
             val bears = List(3) { opponent.controls(creature(2, 2)) }
             you.does(bears[0]) { Patterns.Group.destroyAll(Group(Filter.Creature).otherThanTarget()) }
@@ -247,6 +361,30 @@ class ObjectEffectsTest : RulesTest({
             opponent.does(jailer) { Effects.Destroy(it) }
             resolve()
             bear.onBattlefield shouldBe true
+        }
+        rule("400.3", "destroyed, and the cards that went to your graveyard returned: those you own, whoever controlled them") {
+            val (mine, lent) = List(2) { you.controls(enchantment()) }
+            val (theirs, borrowed) = List(2) { opponent.controls(enchantment()) }
+            opponent.does(lent) { Effects.GainControl(it) }
+            you.does(borrowed) { Effects.GainControl(it) }
+            (lent.controller to borrowed.controller) shouldBe (opponent to you)
+            you.does(Effects.Pipeline {
+                val destroyed = moveTracked(gather(Filter.Enchantment, player = Player.Each), CardDestination.ToZone(Zone.GRAVEYARD), moveType = MoveType.Destroy)
+                move(filter(destroyed, Filter.Permanent.nontoken().ownedByYou().currentlyIn(Zone.GRAVEYARD)), CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))
+            })
+            you.battlefield.toSet() shouldBe setOf(mine, lent)
+            opponent.battlefield shouldBe emptyList()
+            opponent.graveyard.toSet().containsAll(listOf(theirs, borrowed)) shouldBe true
+        }
+        rule("111.6", "a token put on top of a library does not count as its top card") {
+            val card = you.hasOnTopOfLibrary(land())
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf")))
+            you.does(Effects.Pipeline {
+                val tokens = gather(CardSource.BattlefieldMatching(Filter.Token, Player.You))
+                toLibraryTop(tokens, order = CardOrder.Preserve)
+                toHand(gather(CardSource.TopOfLibrary(tokens.count)))
+            })
+            card.zone shouldBe Zone.HAND
         }
         rule("111.8", "destroyed together and returned, except the token") {
             val bear = opponent.controls(creature(2, 2))
@@ -309,6 +447,38 @@ class ObjectEffectsTest : RulesTest({
     }
 
     section("Attaching") {
+        fun moveAttachments(host: EffectTarget) = Effects.Pipeline {
+            val attachments = gather(CardSource.AttachedTo(host, Filter.Permanent.withAnySubtype("Aura", "Equipment")))
+            run(Effects.ReturnToHand(host))
+            run(Effects.ForEachInCollection(attachments, Effects.GainControl(EffectTarget.IterationEntity)))
+            run(Effects.AttachAllToChosenHost(attachments))
+        }
+        rule("701.3a", "choose one legal host for every attachment before state-based actions") {
+            val original = you.controls(creature(1, 1))
+            val other = opponent.controls(creature(1, 1, Keyword.HEXPROOF))
+            val mantle = you.resolves(aura { staticAbility { ability = ModifyStats(0, 2) } }, original)
+            val sword = opponent.controls(equipment { staticAbility { ability = ModifyStats(2, 0) } })
+            you.does(sword, original) { e, c -> Effects.AttachTargetEquipmentToCreature(e, c) }
+            you.does(original) { moveAttachments(it) }
+            choose(other)
+            resolve()
+            original.zone shouldBe Zone.HAND
+            sword.controller shouldBe you
+            mantle.onBattlefield shouldBe true
+            other.stats shouldBe (3 to 3)
+        }
+        rule("701.3b", "without a common legal host even the unrestricted attachment stays unattached") {
+            val original = you.controls(creature(1, 1))
+            val other = opponent.controls(creature(1, 1))
+            val mantle = you.resolves(aura(enchants = TargetFilter.CreatureYouControl), original)
+            val sword = opponent.controls(equipment { staticAbility { ability = ModifyStats(2, 0) } })
+            you.does(sword, original) { e, c -> Effects.AttachTargetEquipmentToCreature(e, c) }
+            you.does(original) { moveAttachments(it) }
+            decision shouldBe null
+            sword.controller shouldBe you
+            mantle.inGraveyard shouldBe true
+            other.power shouldBe 1
+        }
         rule("701.3a", "an Equipment moves onto a creature") {
             val (one, other) = List(2) { you.controls(creature(1, 1)) }
             val sword = you.controls(equipment { staticAbility { ability = ModifyStats(2, 0) } })
@@ -374,6 +544,30 @@ class ObjectEffectsTest : RulesTest({
             you.does(Effects.CreateTokensTogether(
                 Effects.CreateToken(1, 1, creatureTypes = setOf("Soldier")), Effects.CreateToken(2, 2, creatureTypes = setOf("Knight"))))
             you.tokens.map { it.stats }.toSet() shouldBe setOf(1 to 1, 2 to 2)
+        }
+        rule("101.4", "of different kinds that players choose: all choose first, then the tokens enter together") {
+            you.resolves(instant {
+                val greeting = grantedTriggeredAbility { trigger = Triggers.another(Filter.Creature).enters(); effect = gainLife() }
+                fun token(type: String, count: Amount) =
+                    Effects.CreateToken(count, 1, 1, creatureTypes = setOf(type), triggeredAbilities = listOf(greeting))
+                effect = Effects.Pipeline {
+                    val elves = collectFrom(Player.ActivePlayerFirst) {
+                        runStoringCollection { Effects.ChooseAction(listOf(
+                            EffectChoice("Elf", Effects.StorePlayerIn(it)), EffectChoice("Goblin", Effects.Nothing))) }
+                    }
+                    forEachPlayer(Player.ActivePlayerFirst) {
+                        val elf = DynamicAmounts.tallyIn(elves)
+                        run(Effects.CreateTokensTogether(token("Elf", elf), token("Goblin", 1 - elf)))
+                    }
+                }
+            })
+            chooseOption(1)
+            seats.flatMap { it.tokens }.shouldBeEmpty()
+            chooseOption(0)
+            resolve()
+            seats.map { it.tokens.single().name } shouldBe listOf("Goblin Token", "Elf Token")
+            // Each token saw the other enter.
+            seats.map { it.life } shouldBe listOf(21, 21)
         }
         fact("a creature with as many counters as something counts") {
             repeat(2) { you.controls(creature(1, 1)) }

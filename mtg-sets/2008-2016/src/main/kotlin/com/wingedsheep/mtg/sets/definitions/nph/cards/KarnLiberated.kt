@@ -26,7 +26,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * Both exiling abilities link what they exile to Karn, and the −14 reads that pile — so only cards
  * this Karn exiled stay in exile, not cards another Karn did. The pile survives Karn leaving the
  * battlefield, which matters: paying −14 from 14 loyalty puts Karn in the graveyard before the
- * ability resolves. The restart and its "then" are one effect (CR 727.4): the cards are put onto
+ * ability resolves. The restart and its "then" are one effect (CR 728.4): the cards are put onto
  * the battlefield once the new game's mulligans are over, just before its first untap step.
  */
 val KarnLiberated = card("Karn Liberated") {

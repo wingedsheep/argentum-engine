@@ -23,7 +23,7 @@ object JudgmentSet : MtgSet {
     override val displayName = "Judgment"
     override val releaseDate = "2002-05-27"
     override val block = "Odyssey"
-    override val basicLandsFallbackCode = "POR"
+    override val basicLandsFallbackCode = "ODY"
 
     // Each foil takes a slot of its own rarity (mtg.wtf/pack/jud).
     override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 11, mythicChance = 0.0)

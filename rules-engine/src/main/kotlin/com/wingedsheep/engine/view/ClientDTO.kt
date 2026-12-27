@@ -413,7 +413,7 @@ data class ClientCard(
     /** What's attached to this card (auras, equipment on this permanent) */
     val attachments: List<EntityId>,
 
-    /** Cards exiled by this permanent via linked exile (e.g., Suspension Field, Oblivion Ring) */
+    /** Exiled cards displayed with this permanent, including cards haunting it. */
     val linkedExile: List<EntityId> = emptyList(),
 
     /** Whether this card is face-down (for morph, manifest, hidden info) */
@@ -958,6 +958,7 @@ data class ClientZone(
 @Serializable
 data class ClientPlayer(
     val playerId: EntityId,
+    val draftNotes: List<String> = emptyList(),
     val name: String,
     val life: Int,
     val poisonCounters: Int,

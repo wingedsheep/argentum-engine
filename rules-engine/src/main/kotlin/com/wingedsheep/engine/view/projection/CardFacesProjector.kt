@@ -9,6 +9,7 @@ import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.DoubleFacedComponent
 import com.wingedsheep.engine.state.components.identity.RoomComponent
+import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.view.ClientCardFace
 import com.wingedsheep.engine.view.ClientPlaneswalkerAbility
 import com.wingedsheep.sdk.core.CardType
@@ -141,7 +142,7 @@ internal class CardFacesProjector(
         val granted = (
             state.grantedActivatedAbilities
                 .filter { it.entityId == entityId && !GrantDurationGate.activatedGrantLost(state.projectedState, it) }
-                .map { it.ability } +
+                .map { it.abilityIn(state) } +
                 grantedAbilityUtils.getStaticGrantedAbilitiesWithGranter(entityId, state).map { it.ability }
             ).filter { it.isPlaneswalkerAbility }
         val abilities = printed + granted
@@ -156,6 +157,7 @@ internal class CardFacesProjector(
         // its X picker carries the raised bound.
         val surcharge = state.projectedState.getController(entityId)
             ?.let { grantedAbilityUtils.loyaltyCostSurcharge(state, it) } ?: 0
+        val textChanges = TextChanges.of(state, entityId)
         return abilities.mapNotNull { ability ->
             val loyaltyX = ability.cost == AbilityCost.LoyaltyX
             val loyalty = (ability.cost as? AbilityCost.Loyalty)?.change
@@ -165,11 +167,13 @@ internal class CardFacesProjector(
                 ?.substringAfter(":")?.trim() else oracleDescriptions[loyalty]?.removeFirstOrNull())
                 ?: ability.descriptionOverride
                 ?: StackTextRenderer.effectDisplayText(ability.effect, "this planeswalker")
+            // A granted ability keeps the words of whatever granted it (CR 612.3).
+            val text = if (ability.id in grantedIds) description else textChanges?.applyToText(description, cardDef.name) ?: description
             ClientPlaneswalkerAbility(
                 abilityId = ability.id.value,
                 loyaltyChange = if (loyaltyX) loyalty else loyalty + surcharge,
                 loyaltyX = loyaltyX,
-                description = description
+                description = text
             )
         }
     }

@@ -48,7 +48,137 @@ class ObjectReferenceTest : RulesTest({
                 resolve()
                 you.life shouldBe 23
             }
+        rule("608.2h", "the type of the permanent sacrificed to cast the spell") {
+            val reward = instant(text = { additionalCost(Costs.additional.SacrificePermanent(Filter.Permanent)) }) {
+                effect = Effects.If(
+                    Conditions.EntityMatches(EffectTarget.SacrificedAsCost(), Filter.Artifact),
+                    Effects.GainLife(4)
+                )
+            }
+            for (payment in listOf(you.controls(artifact()), you.controls(creature(2, 2)))) {
+                you.resolves(reward) { copy(additionalCostPayment = costs(sacrificing = listOf(payment))) }
+                you.life shouldBe 24
+            }
+        }
         paid("the sacrificed creature", Costs.Sacrifice(Filter.Creature), EffectTarget.SacrificedAsCost(), Zone.BATTLEFIELD) { costs(sacrificing = listOf(it)) }
+        rule("608.2h", "a creature sacrificed by the effect itself: how many colors it last was") {
+            fun Game.gains(): Int {
+                val before = you.life
+                you.does(Effects.SacrificeOwn(Filter.Creature) then Effects.GainLife(DynamicAmounts.colorCountOf(EffectTarget.SacrificedAsCost())))
+                you.creatures shouldBe emptyList()
+                return you.life - before
+            }
+            for ((cost, colors) in listOf("{R}{G}" to 2, "{3}" to 0)) {
+                you.controls(creature(1, 1, cost = cost))
+                gains() shouldBe colors
+            }
+            val painted = you.controls(creature(1, 1, cost = "{G}"))
+            you.does(painted) { Effects.ChangeColor(it, setOf(Color.WHITE, Color.BLUE, Color.RED)) }
+            gains() shouldBe 3
+            you.does(Effects.CreateToken(1, 1, colors = setOf(Color.RED, Color.GREEN), creatureTypes = setOf("Goblin")))
+            gains() shouldBe 2
+        }
+        for ((casualty, victim) in listOf("Elf" to "Goblin", "Goblin" to "Elf")) {
+            rule("707.10", "whether a Goblin is sacrificed this way, for the spell's copy too: $victim sacrificed, $casualty for casualty") {
+                val paid = you.controls(creature(1, 1, type = "Creature — $casualty"))
+                val victims = List(2) { you.controls(creature(1, 1, type = "Creature — $victim")) }
+                you.casts(sorcery(text = { keywordAbility(KeywordAbility.casualty(1)) }) {
+                    effect = Effects.Pipeline {
+                        val sacrificed = sacrificing(Effects.SacrificeOwn(Filter.Creature))
+                        run(Effects.If(sacrificed.matches(Filter.Any.withSubtype("Goblin")), gainLife()))
+                    }
+                }) { copy(casualtyCreature = paid.id) }
+                resolve()
+                choose(victims[0])
+                resolve()
+                you.creatures shouldBe emptyList()
+                you.life shouldBe if (victim == "Goblin") 22 else 20
+            }
+        }
+        rule("707.10", "a creature sacrificed by the effect comes after the casualty, for the spell's copy too") {
+            val casualty = you.controls(creature(1, 1, cost = "{G}"))
+            val victims = List(2) { you.controls(creature(1, 1, cost = "{W}{U}{B}")) }
+            you.casts(sorcery(text = { keywordAbility(KeywordAbility.casualty(1)) }) {
+                effect = Effects.SacrificeOwn(Filter.Creature) then Effects.GainLife(DynamicAmounts.colorCountOf(EffectTarget.SacrificedAsCost(1)))
+            }) { copy(casualtyCreature = casualty.id) }
+            resolve()
+            choose(victims[0])
+            you.life shouldBe 23
+            resolve()
+            you.life shouldBe 26
+            victims.map { it.inGraveyard } shouldBe listOf(true, true)
+        }
+        rule("608.2h", "a permanent another player chose to sacrifice: its mana value, a copy's too, and 0 for a token or for nothing") {
+            val hit = instant {
+                val player = target(Targets.Player)
+                effect = Effects.Pipeline {
+                    val permanent = sacrificing(Effects.Sacrifice(Filter.CreatureOrArtifact, 1, player))
+                    run(Effects.DealDamage(permanent.amount { DynamicAmounts.manaValueOf(it) }, player))
+                }
+            }
+            fun hits(chosen: Obj? = null): Int {
+                val before = opponent.life
+                you.resolves(hit, opponent)
+                if (chosen != null) {
+                    seat(decision!!.playerId) shouldBe opponent
+                    choose(chosen)
+                }
+                (decision to chosen?.onBattlefield) shouldBe (null to chosen?.let { false })
+                return before - opponent.life
+            }
+            hits() shouldBe 0
+            driver.events.filterIsInstance<DamageDealtEvent>() shouldBe emptyList()
+            val (three, five) = opponent.controls(creature(1, 1, cost = "{3}")) to opponent.controls(artifact("{5}"))
+            hits(five) shouldBe 5
+            opponent.does(three) { Effects.CreateTokenCopyOfTarget(it) }
+            hits(opponent.tokens.single()) shouldBe 3
+            hits() shouldBe 3
+            opponent.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Goblin")))
+            hits() shouldBe 0
+            opponent.battlefield shouldBe emptyList()
+        }
+        rule("608.2h", "nothing sacrificed by the effect isn't the casualty, for the spell or its copy") {
+            val casualty = you.controls(creature(1, 1, cost = "{4}"))
+            you.casts(instant(text = { keywordAbility(KeywordAbility.casualty(1)) }) {
+                val player = target(Targets.Player)
+                effect = Effects.Pipeline {
+                    val permanent = sacrificing(Effects.Sacrifice(Filter.CreatureOrArtifact, 1, player))
+                    run(Effects.DealDamage(permanent.amount { DynamicAmounts.manaValueOf(it) }, player))
+                }
+            }, opponent) { copy(casualtyCreature = casualty.id) }
+            resolve()
+            if (decision != null) chooseTargets(opponent)
+            resolve()
+            (casualty.inGraveyard to opponent.life) shouldBe (true to 20)
+        }
+        rule("608.2h", "a permanent sacrificed by the effect, after two sacrificed as a tax on the spell") {
+            you.controls(static(SacrificePerManaSymbol(Color.BLACK, Filter.Creature)))
+            val tax = List(2) { you.controls(creature(1, 1, cost = "{4}", type = "Creature — Goblin")) }
+            val victim = you.controls(creature(1, 1, cost = "{3}", type = "Creature — Elf"))
+            val spell = sorcery("{B}{B}") {
+                effect = Effects.Pipeline {
+                    val sacrificed = sacrificing(Effects.SacrificeOwn(Filter.Creature))
+                    run(Effects.GainLife(sacrificed.amount { DynamicAmounts.manaValueOf(it) }))
+                    run(Effects.If(sacrificed.matches(Filter.Any.withSubtype("Goblin")), gainLife()))
+                }
+            }
+            you.casts(spell, paying = "{B}{B}", with = { copy(additionalCostPayment = costs(sacrificing = tax)) })
+            resolve()
+            (victim.inGraveyard to you.life) shouldBe (true to 23)
+        }
+        rule("608.2h", "a card another player chose to discard: its mana value, or 0 if there was none") {
+            val rats = instant {
+                val player = target(Targets.Player)
+                effect = Effects.Discard(1, player) then Effects.DealDamage(DynamicAmounts.manaValueOf(Patterns.Hand.discarded), player)
+            }
+            you.resolves(rats, opponent)
+            driver.events.filterIsInstance<DamageDealtEvent>() shouldBe emptyList()
+            val (two, five) = opponent.holds(artifact("{2}")) to opponent.holds(artifact("{5}"))
+            you.resolves(rats, opponent)
+            seat(decision!!.playerId) shouldBe opponent
+            choose(five)
+            listOf(two.zone, five.zone, opponent.life) shouldBe listOf(Zone.HAND, Zone.GRAVEYARD, 15)
+        }
         paid("the discarded card", Costs.Discard(), EffectTarget.DiscardedAsCost(), Zone.HAND) { costs(discarding = listOf(it)) }
         paid("the exiled card", Costs.ExileFromGraveyard(1), EffectTarget.ExiledAsCost(), Zone.GRAVEYARD) { costs(exiling = listOf(it)) }
         paid("the card put from exile into a graveyard", Costs.PutFromExileIntoGraveyard(filter = Filter.Any.ownedByYou()), EffectTarget.PutIntoGraveyardAsCost(), Zone.EXILE) { costs(exiling = listOf(it)) }
@@ -170,6 +300,40 @@ class ObjectReferenceTest : RulesTest({
             resolve()
             bear.isTapped shouldBe true
         }
+        fact("an unattach trigger cannot sacrifice a new object after the old host returns") {
+            val first = you.controls(creature(1, 1))
+            val second = you.controls(creature(2, 2))
+            val blade = you.controls(equipment {
+                triggeredAbility {
+                    trigger = Triggers.self.becomesUnattached()
+                    effect = Effects.SacrificeTarget(EffectTarget.AttachedToTriggeringPermanent)
+                }
+            })
+            you.activates(blade, first)
+            resolve()
+            you.activates(blade, second)
+            resolveTop()
+            you.does(first) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }
+            resolve()
+            first.onBattlefield shouldBe true
+            you.activates(blade, first)
+            resolve()
+            second.inGraveyard shouldBe true
+        }
+        fact("an unattach trigger cannot sacrifice a host that left and returned within one resolution") {
+            val host = you.controls(creature(1, 1))
+            val blade = you.controls(equipment {
+                triggeredAbility {
+                    trigger = Triggers.self.becomesUnattached()
+                    effect = Effects.SacrificeTarget(EffectTarget.AttachedToTriggeringPermanent)
+                }
+            })
+            you.activates(blade, host)
+            resolve()
+            you.does(host) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }
+            resolve()
+            host.onBattlefield shouldBe true
+        }
         fact("the permanent that granted the ability") {
             val bear = you.controls(creature(1, 1))
             val sword = you.controls(equipment {
@@ -184,6 +348,67 @@ class ObjectReferenceTest : RulesTest({
             you.activates(bear)
             resolve()
             sword.zone shouldBe Zone.EXILE
+        }
+        /** "Equipped creature gets +1/+0 for each blood counter on this Equipment and has '{0}: Put a blood counter on [this Equipment].'" */
+        val bloodKnife = equipment {
+            staticAbility {
+                ability = GrantDynamicStats(Group.attachedCreature(), DynamicAmounts.countersOnSelf(CounterType.BLOOD), Amount.Fixed(0))
+            }
+            staticAbility {
+                ability = GrantActivatedAbility(
+                    ActivatedAbility(AbilityId("granted"), Costs.Free, Effects.AddCounters(CounterType.BLOOD, 1, EffectTarget.GrantingSource)),
+                    Group.attachedCreature(),
+                )
+            }
+        }
+        rule("113.7a", "the Equipment that granted the ability, though another creature holds it by now") {
+            val knife = you.controls(bloodKnife)
+            val (first, second) = List(2) { you.controls(creature(1, 1)).withCounters(CounterType.BLOOD, 3) }
+            you.activates(knife, first)
+            resolve()
+            you.activates(first)
+            you.does(knife, second) { it, holder -> Effects.AttachTargetEquipmentToCreature(it, holder) }
+            listOf(knife, first, second).map { it.counters(CounterType.BLOOD) } shouldBe listOf(1, 3, 3)
+            (first.stats to second.stats) shouldBe ((1 to 1) to (2 to 1))
+        }
+        rule("113.2c", "each of two Equipment by the ability it granted itself") {
+            val (older, newer) = List(2) { you.controls(bloodKnife) }
+            val bear = you.controls(creature(1, 1))
+            for (knife in listOf(older, newer)) { you.activates(knife, bear); resolve() }
+            you.activates(bear, index = 0)
+            you.activates(bear, index = 1)
+            you.activates(bear, index = 1)
+            resolve()
+            (older.counters(CounterType.BLOOD) to newer.counters(CounterType.BLOOD)) shouldBe (2 to 1)
+            driver.legalActions(you.id).filter { (it.action as? ActivateAbility)?.sourceId == bear.id }
+                .map { it.description.substringAfterLast(" (") } shouldBe
+                listOf("${newer.name} #2, 1 blood counter)", "${older.name} #1, 2 blood counters)")
+        }
+        fact("one of two Equipment, while the other can't pay") {
+            val pole = equipment {
+                staticAbility {
+                    ability = GrantActivatedAbility(
+                        ActivatedAbility(AbilityId("granted"), Costs.TapGrantingPermanent, gainLife()), Group.attachedCreature(),
+                    )
+                }
+            }
+            val (first, second) = List(2) { you.controls(pole) }
+            val bear = you.controls(creature(1, 1))
+            for (each in listOf(first, second)) { you.activates(each, bear); resolve() }
+            you.does(second) { Effects.Tap(it) }
+            you.activates(bear)
+            resolve()
+            (first.isTapped to you.life) shouldBe (true to 21)
+        }
+        rule("400.7", "but not that Equipment come back as a new object") {
+            val knife = you.controls(bloodKnife)
+            val bear = you.controls(creature(1, 1))
+            you.activates(knife, bear)
+            resolve()
+            you.activates(bear)
+            you.does(knife) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }
+            (stackSize to knife.zone) shouldBe (0 to Zone.BATTLEFIELD)
+            (knife.counters(CounterType.BLOOD) to bear.counters(CounterType.BLOOD)) shouldBe (0 to 0)
         }
     }
 
@@ -244,6 +469,18 @@ class ObjectReferenceTest : RulesTest({
             }, obj(state.stack.last()))
             (relic.zone to opponent.life) shouldBe (Zone.EXILE to 20)
         }
+        rule("400.7", "not the permanent that card became after its ability was activated in a graveyard") {
+            val relic = opponent.hasInGraveyard(artifact { activatedAbility { cost = Costs.Free; activateFromZone = Zone.GRAVEYARD; effect = gainLife() } })
+            opponent.activates(relic)
+            val ability = obj(state.stack.last())
+            you.casts(instant {
+                target(TargetFilter.ActivatedOrTriggeredAbilityOnStack)
+                effect = Effects.Exile(EffectTarget.SourceOfAbility()) then Effects.CounterAbility()
+            }, ability)
+            opponent.casts(targeting(TargetFilter.CardInGraveyard) { Effects.PutOntoBattlefield(it) }, relic)
+            resolve()
+            (relic.onBattlefield to opponent.life) shouldBe (true to 20)
+        }
         fact("the controller of the target, or of what triggered the ability") {
             opponent.casts(instant { effect = gainLife() }).let { spell ->
                 you.does(spell) { Effects.DealDamage(2, EffectTarget.TargetController) then Effects.CounterSpell() }
@@ -254,6 +491,26 @@ class ObjectReferenceTest : RulesTest({
             })
             you.does(opponent.controls(creature(1, 1))) { Effects.Destroy(it) }
             opponent.life shouldBe 17
+        }
+        rule("608.2h", "exiling a creature uses its last power and controller for life gain") {
+            val stolen = you.controls(creature(2, 2))
+            opponent.does(stolen) { Effects.GainControl(it) }
+            you.does(stolen) { Effects.ModifyStats(3, 0, it) }
+            you.resolves(instant {
+                val creature = target(TargetFilter.Creature)
+                effect = Effects.Exile(creature) then Effects.GainLife(
+                    DynamicAmounts.powerOf(creature),
+                    EffectTarget.PlayerRef(Player.ControllerOf("that creature", creature))
+                )
+            }, stolen)
+            listOf(you.life, opponent.life) shouldBe listOf(20, 25)
+        }
+        rule("608.2h", "whoever controls the target by the time this resolves, after damage that didn't kill it", players = 3) {
+            val bear = opponent.controls(creature(2, 2))
+            you.casts(targeting(TargetFilter.Creature) { Effects.DealDamage(1, it) then Effects.LoseLife(1, EffectTarget.TargetController) }, bear)
+            thirdPlayer.casts(targeting(TargetFilter.Creature) { Effects.GainControl(it) }, bear)
+            resolve()
+            (bear.damage to seats.map { it.life }) shouldBe (1 to listOf(20, 20, 19))
         }
         rule("608.2h", "the last controller of a target that is gone, not its owner") {
             val stolen = you.controls(creature(2, 2))

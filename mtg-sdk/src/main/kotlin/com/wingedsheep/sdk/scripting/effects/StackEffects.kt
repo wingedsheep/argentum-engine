@@ -11,8 +11,11 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
+import com.wingedsheep.sdk.scripting.text.replaceKeywordText
+import com.wingedsheep.sdk.scripting.text.replaceWords
 import com.wingedsheep.sdk.scripting.util.numberToWord
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
@@ -157,7 +160,7 @@ sealed interface CounterDestination {
  * Optional condition that allows the spell's controller to prevent countering.
  */
 @Serializable
-sealed interface CounterCondition {
+sealed interface CounterCondition : TextReplaceable<CounterCondition> {
     /** No condition — always counter. */
     @SerialName("CounterCondition.Always")
     @Serializable
@@ -177,7 +180,12 @@ sealed interface CounterCondition {
     data class UnlessPaysMana(
         val cost: ManaCost,
         val onPaid: Effect? = null
-    ) : CounterCondition
+    ) : CounterCondition {
+        override fun applyTextReplacement(replacer: TextReplacer): CounterCondition {
+            val newOnPaid = onPaid?.applyTextReplacement(replacer)
+            return if (newOnPaid !== onPaid) copy(onPaid = newOnPaid) else this
+        }
+    }
 
     /**
      * Counter unless controller pays a dynamic generic mana cost. An amount of 0 or less is a {0}
@@ -190,7 +198,14 @@ sealed interface CounterCondition {
     data class UnlessPaysDynamic(
         val amount: DynamicAmount,
         val onPaid: Effect? = null
-    ) : CounterCondition
+    ) : CounterCondition {
+        override fun applyTextReplacement(replacer: TextReplacer): CounterCondition {
+            val newAmount = amount.applyTextReplacement(replacer)
+            val newOnPaid = onPaid?.applyTextReplacement(replacer)
+            return if (newAmount !== amount || newOnPaid !== onPaid)
+                copy(amount = newAmount, onPaid = newOnPaid) else this
+        }
+    }
 }
 
 /**
@@ -355,19 +370,7 @@ data class CounterEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newFilter = filter?.applyTextReplacement(replacer)
-        val newCondition = when (condition) {
-            is CounterCondition.UnlessPaysMana -> {
-                val newOnPaid = condition.onPaid?.applyTextReplacement(replacer)
-                if (newOnPaid !== condition.onPaid) condition.copy(onPaid = newOnPaid) else condition
-            }
-            is CounterCondition.UnlessPaysDynamic -> {
-                val newAmount = condition.amount.applyTextReplacement(replacer)
-                val newOnPaid = condition.onPaid?.applyTextReplacement(replacer)
-                if (newAmount !== condition.amount || newOnPaid !== condition.onPaid)
-                    condition.copy(amount = newAmount, onPaid = newOnPaid) else condition
-            }
-            else -> condition
-        }
+        val newCondition = condition.applyTextReplacement(replacer)
         return if (newFilter !== filter || newCondition !== condition)
             copy(filter = newFilter, condition = newCondition) else this
     }
@@ -529,7 +532,7 @@ data class CounterAllOnStackEffect(
  * variants so static-granted ward and intrinsic ward share a single cost shape.
  */
 @Serializable
-sealed interface WardCost {
+sealed interface WardCost : TextReplaceable<WardCost> {
     /** Display string for prompts and oracle text generation. */
     val description: String
 
@@ -588,6 +591,11 @@ sealed interface WardCost {
     data class DynamicLife(val amount: DynamicAmount) : WardCost {
         override val description: String = "pay life equal to ${amount.description}"
         override val clause: String = description
+
+        override fun applyTextReplacement(replacer: TextReplacer): WardCost {
+            val newAmount = amount.applyTextReplacement(replacer)
+            return if (newAmount !== amount) copy(amount = newAmount) else this
+        }
     }
 
     /**
@@ -615,6 +623,11 @@ sealed interface WardCost {
             if (random) append(" at random")
         }
         override val clause: String = "discard $description"
+
+        override fun applyTextReplacement(replacer: TextReplacer): WardCost {
+            val newFilter = filter?.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
     }
 
     /** Blight is paid on one creature the payer controls, regardless of the number of counters. */
@@ -636,6 +649,11 @@ sealed interface WardCost {
         override val description: String =
             if (count == 1) "a ${filter.description}" else "$count ${filter.description}s"
         override val clause: String = "sacrifice $description"
+
+        override fun applyTextReplacement(replacer: TextReplacer): WardCost {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
     }
 
     /**
@@ -701,6 +719,11 @@ sealed interface WardCost {
     data class Composite(val parts: List<WardCost>) : WardCost {
         override val description: String = parts.joinToString(", ") { it.description }
         override val clause: String = parts.joinToString(", ") { it.clause }
+
+        override fun applyTextReplacement(replacer: TextReplacer): WardCost {
+            val newParts = parts.applyTextReplacement(replacer)
+            return if (newParts !== parts) copy(parts = newParts) else this
+        }
     }
 
     /**
@@ -727,6 +750,11 @@ sealed interface WardCost {
     data class Choice(val options: List<WardCost>) : WardCost {
         override val clause: String = options.joinToString(" or ") { it.clause }
         override val description: String = clause
+
+        override fun applyTextReplacement(replacer: TextReplacer): WardCost {
+            val newOptions = options.applyTextReplacement(replacer)
+            return if (newOptions !== options) copy(options = newOptions) else this
+        }
     }
 }
 
@@ -744,6 +772,11 @@ data class WardCounterEffect(
     val cost: WardCost
 ) : Effect {
     override val description: String = "Counter it unless its controller ${wardPaymentVerbPhrase(cost)}"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newCost = cost.applyTextReplacement(replacer)
+        return if (newCost !== cost) copy(cost = newCost) else this
+    }
 }
 
 /**
@@ -890,17 +923,40 @@ data class ChangeTargetEffect(
 }
 
 /**
- * Reselect the target of the triggering spell or ability at random.
- * "If it has a single target, reselect its target at random."
+ * Reselect the target of [spell] at random. By default that is the triggering spell or ability, and
+ * only "if it has a single target" (Grip of Chaos): with zero or several targets it does nothing.
  *
- * Uses context.triggeringEntityId to find the spell/ability on the stack.
- * If it has exactly one target, finds all legal targets and randomly picks one.
- * If it has zero or multiple targets, does nothing.
+ * @property everyTarget Reselect each instance of the word "target" separately, however many the
+ *   spell has ("reselect the targets at random", Chef's Kiss). An instance with no eligible
+ *   replacement keeps its target. Spells only.
+ * @property excluding The new targets can't be this player or a permanent they control. Read only
+ *   with [everyTarget].
  */
 @SerialName("ReselectTargetRandomly")
 @Serializable
-data object ReselectTargetRandomlyEffect : Effect {
-    override val description: String = "Reselect its target at random"
+data class ReselectTargetRandomlyEffect(
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val spell: EffectTarget = EffectTarget.TriggeringEntity,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val everyTarget: Boolean = false,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val excluding: Player? = null,
+) : Effect {
+    init {
+        require(excluding == null || everyTarget) { "excluding applies only with everyTarget" }
+    }
+
+    override val description: String = if (!everyTarget) "Reselect its target at random"
+        else "Reselect the targets of ${spell.description} at random" +
+            excluding?.let { ". The new targets can't be ${it.description} or a permanent that player controls" }.orEmpty()
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newSpell = spell.applyTextReplacement(replacer)
+        return if (newSpell !== spell) copy(spell = newSpell) else this
+    }
 }
 
 /**
@@ -944,14 +1000,16 @@ sealed interface RetargetChooser {
 @Serializable
 data class ChangeTriggeringObjectTargetsEffect(
     val chooser: RetargetChooser = RetargetChooser.Controller,
-    val spell: EffectTarget = EffectTarget.TriggeringEntity
+    val spell: EffectTarget = EffectTarget.TriggeringEntity,
+    /** "Change the targets" requires a different legal choice for every slot, or no change. */
+    val allOrNone: Boolean = false
 ) : Effect {
     override val description: String = "${
         when (chooser) {
             is RetargetChooser.Controller -> "You"
             is RetargetChooser.OwnerOfStored -> "The chosen player"
         }
-    } may change the target or targets of ${
+    } may change ${if (allOrNone) "all the targets" else "the target or targets"} of ${
         if (spell == EffectTarget.TriggeringEntity) "the triggering spell or ability"
         else spell.description
     }"
@@ -1029,6 +1087,11 @@ data class GrantKeywordToSpellEffect(
     override val description: String =
         com.wingedsheep.sdk.scripting.util.describeKeywordGrant(target.description, keyword) +
             (duration.description.takeIf { it.isNotEmpty() }?.let { " $it" } ?: "")
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newKeyword = replaceKeywordText(keyword, replacer)
+        return if (newKeyword != keyword) copy(keyword = newKeyword) else this
+    }
 }
 
 /**
@@ -1138,8 +1201,20 @@ data class CopyTargetSpellEffect(
      */
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-    val copier: Player = Player.You
+    val copier: Player = Player.You,
+    /**
+     * Pipeline collection the copies are stored under, for a later step to act on them. Needs
+     * `mayChooseNewTargets = false`: only copies made without a decision are recorded, so an extra copy
+     * a replacement adds with its own "you may choose new targets" (Twinning Staff) is left out.
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val storeCopiesAs: String? = null
 ) : Effect {
+    init {
+        require(storeCopiesAs == null || !mayChooseNewTargets) { "storeCopiesAs needs mayChooseNewTargets = false" }
+    }
+
     override val description: String = run {
         // "that spell" when the copied spell is the trigger's own ("copy it"), not a chosen target.
         val spell = if (target == EffectTarget.TriggeringEntity) "that spell" else "target spell"
@@ -1155,8 +1230,13 @@ data class CopyTargetSpellEffect(
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val rewritten = exceptions.applyTextReplacement(replacer)
         val newCopies = copies.applyTextReplacement(replacer)
-        return if (rewritten === exceptions && newCopies === copies) this
-        else copy(exceptions = rewritten, copies = newCopies)
+        val newKeywordsForCopy = keywordsForCopy.map { replaceKeywordText(it, replacer) }
+        val newTokenKeywords = addedTokenKeywords.replaceWords(replacer)
+        val newTokenStartingLoyalty = tokenStartingLoyalty?.applyTextReplacement(replacer)
+        return if (rewritten === exceptions && newCopies === copies && newKeywordsForCopy == keywordsForCopy &&
+            newTokenStartingLoyalty === tokenStartingLoyalty && newTokenKeywords === addedTokenKeywords) this
+        else copy(exceptions = rewritten, copies = newCopies, keywordsForCopy = newKeywordsForCopy,
+            tokenStartingLoyalty = newTokenStartingLoyalty, addedTokenKeywords = newTokenKeywords)
     }
 
 }
@@ -1196,8 +1276,9 @@ enum class PossibleTargetCopies {
  * original keeps its chosen modes (700.2g). An "up to one target" the original left out stays left
  * out, and isn't an instance a candidate has to be legal for (707.10).
  *
- * [copier] is the player who copies — who controls every copy, and who [candidates] and the legality
- * of each candidate are read relative to. "You copy" (Zada, Agrus Kos — whose rulings give Agrus's
+ * [copier] controls every copy and is the reference player for [candidates]. [targetingPlayer]
+ * can independently specify whose targeting restrictions to check when determining the set of
+ * legal alternatives. "You copy" (Zada, Agrus Kos — whose rulings give Agrus's
  * controller the copies "no matter which player controlled the original ability") is [Player.You];
  * Mirrorwing Dragon's "**that player** copies … each other creature **they** control" watches every
  * seat and is [Player.TriggeringPlayer], the caster. Either way `GameObjectFilter.Creature.youControl()`
@@ -1243,6 +1324,10 @@ data class CopyForOtherPossibleTargetsEffect(
     /** Store the legal alternatives for a selection or payment before making copies. */
     val storeCandidatesAs: String? = null,
     val differentController: Boolean = false,
+    /** Whose targeting permissions determine which copies are made. Defaults to [copier]. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val targetingPlayer: Player? = null,
 ) : Effect {
     override val description: String = buildString {
         if (storeCandidatesAs != null) {
@@ -1311,6 +1396,11 @@ data class CopyEachTargetSpellEffect(
     val removeLegendary: Boolean = false
 ) : Effect {
     override val description: String = "Copy each target spell"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newKeywordsForCopy = keywordsForCopy.map { replaceKeywordText(it, replacer) }
+        return if (newKeywordsForCopy != keywordsForCopy) copy(keywordsForCopy = newKeywordsForCopy) else this
+    }
 }
 
 /**
@@ -1460,8 +1550,12 @@ data class GrantNextSpellRiderEffect(
         }
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): Effect =
-        copy(spellFilter = spellFilter.applyTextReplacement(replacer))
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newSpellFilter = spellFilter.applyTextReplacement(replacer)
+        val newRider = rider.applyTextReplacement(replacer)
+        return if (newSpellFilter !== spellFilter || newRider !== rider)
+            copy(spellFilter = newSpellFilter, rider = newRider) else this
+    }
 }
 
 /**
@@ -1580,8 +1674,12 @@ data class GrantAlternativeCastThisTurnEffect(
         }
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): Effect =
-        copy(spellFilter = spellFilter.applyTextReplacement(replacer))
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newSpellFilter = spellFilter.applyTextReplacement(replacer)
+        val newAlternativeCost = alternativeCost?.applyTextReplacement(replacer)
+        return if (newSpellFilter !== spellFilter || newAlternativeCost !== alternativeCost)
+            copy(spellFilter = newSpellFilter, alternativeCost = newAlternativeCost) else this
+    }
 }
 
 /**
@@ -1769,8 +1867,12 @@ data class ModifySpellCostsEffect(
         else append("{X} $direction to cast, where X is ${amount.description}")
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): Effect =
-        copy(spellFilter = spellFilter.applyTextReplacement(replacer))
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newSpellFilter = spellFilter.applyTextReplacement(replacer)
+        val newAmount = amount.applyTextReplacement(replacer)
+        return if (newSpellFilter !== spellFilter || newAmount !== amount)
+            copy(spellFilter = newSpellFilter, amount = newAmount) else this
+    }
 }
 
 // =============================================================================

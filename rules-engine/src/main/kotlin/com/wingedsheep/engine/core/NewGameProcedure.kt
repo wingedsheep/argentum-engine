@@ -19,6 +19,7 @@ import com.wingedsheep.engine.state.components.identity.TeamComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.state.components.identity.VanguardAvatarComponent
 import com.wingedsheep.engine.state.components.player.AttemptedDrawFromEmptyLibraryComponent
+import com.wingedsheep.engine.state.components.player.DraftNotesComponent
 import com.wingedsheep.engine.state.components.player.HotseatControlComponent
 import com.wingedsheep.engine.state.components.player.LandDropsComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
@@ -31,7 +32,7 @@ import com.wingedsheep.sdk.model.EntityId
 
 /**
  * The steps shared by every game that begins from cards already in play rather than from deck
- * lists: a restarted game (CR 727, [GameRestarter]) and a subgame (CR 729, [Subgames]). The cards
+ * lists: a restarted game (CR 728, [GameRestarter]) and a subgame (CR 729, [Subgames]). The cards
  * become their printed selves under fresh ids, the players start over, and opening hands are dealt
  * by the CR 103 procedure.
  */
@@ -85,6 +86,7 @@ internal class NewGameProcedure(private val cardRegistry: CardRegistry) {
             .values.flatten() + state.stack + meldPartners
         return candidates.distinct().mapNotNull { id ->
             val container = state.getEntity(id) ?: return@mapNotNull null
+            if (id in state.faceUpVariants) return@mapNotNull null
             if (container.has<VanguardAvatarComponent>()) return@mapNotNull null
             val card = container.get<CardComponent>() ?: return@mapNotNull null
             if (container.has<TokenComponent>() || container.has<EmblemSourceComponent>()) return@mapNotNull null
@@ -183,6 +185,9 @@ internal class NewGameProcedure(private val cardRegistry: CardRegistry) {
             ),
         )
         old.get<TeamComponent>()?.let { container = container.with(it) }
+        // What a player noted while drafting still counts. The cards they exiled before the last game
+        // were not exiled before this one.
+        old.get<DraftNotesComponent>()?.let { container = container.with(it.copy(exiled = emptyMap(), revealedBeforeShuffle = emptyList())) }
         old.get<HotseatControlComponent>()?.let { container = container.with(it) }
         old.get<CommanderRegistryComponent>()?.let { registry ->
             container = container.with(CommanderRegistryComponent(registry.commanderIds.mapNotNull { idMap[it] }))
@@ -217,7 +222,7 @@ internal class NewGameProcedure(private val cardRegistry: CardRegistry) {
     /**
      * Shuffle each of [players]' libraries and draw their opening hands. A player whose deck can't
      * supply seven cards loses when state-based actions are first checked, in the first upkeep,
-     * whatever mulligans they take (CR 727.3, 729.3).
+     * whatever mulligans they take (CR 728.3, 729.3).
      */
     fun dealOpeningHands(state: GameState, players: List<EntityId>): Pair<GameState, List<GameEvent>> {
         var current = state
@@ -229,7 +234,16 @@ internal class NewGameProcedure(private val cardRegistry: CardRegistry) {
             events += LibraryShuffledEvent(playerId, ShuffleCause.GAME_SETUP)
         }
         for (playerId in players) {
-            val (drawn, drawEvents) = GameInitializer.drawCards(current, playerId, MulliganStateComponent.STARTING_HAND_SIZE)
+            val rules = current.conspiraciesOf(playerId).map { it.rules }
+            val size = rules.mapNotNull { it.startingHand }.minOrNull() ?: MulliganStateComponent.STARTING_HAND_SIZE
+            val mulligans = current.getEntity(playerId)?.get<MulliganStateComponent>()
+            val extras = if (mulligans?.skipped == false) rules.sumOf { it.additionalHands } else 0
+            if (rules.isNotEmpty() && mulligans != null) {
+                current = current.updateEntity(playerId) {
+                    it.with(mulligans.copy(startingHandSize = size, extraHands = extras))
+                }
+            }
+            val (drawn, drawEvents) = GameInitializer.drawCards(current, playerId, size + 7 * extras)
             current = drawn
             events += drawEvents
             if (drawEvents.any { it is DrawFailedEvent }) {

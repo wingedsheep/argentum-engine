@@ -1,13 +1,17 @@
 package com.wingedsheep.sdk.scripting.effects
 
 import com.wingedsheep.sdk.core.AbilityFlag
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.Costs
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.shouldBe
@@ -44,6 +48,17 @@ class AbilityMenuWordingTest : DescribeSpec({
         it("a flag that isn't a predicate is quoted as a granted ability") {
             Effects.GrantKeyword(AbilityFlag.MAY_NOT_UNTAP, creature).description shouldBe
                 "target creature you control gains \"You may choose not to untap\" until end of turn"
+        }
+    }
+
+    describe("adding a counted amount of mana") {
+        it("is an amount equal to the count, whatever its color") {
+            val swamps = DynamicAmounts.battlefield(Player.You, GameObjectFilter.Land.withSubtype(Subtype.SWAMP)).count()
+            Effects.AddMana(Color.BLACK, swamps).description shouldBe
+                "Add an amount of {B} equal to the number of Swamp lands you control"
+            Effects.AddColorlessMana(swamps).description shouldBe
+                "Add an amount of {C} equal to the number of Swamp lands you control"
+            Effects.AddMana(Color.BLACK, 3).description shouldBe "Add {B}{B}{B}"
         }
     }
 

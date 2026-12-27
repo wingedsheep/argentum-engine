@@ -37,6 +37,7 @@ import com.wingedsheep.sdk.scripting.conditions.PlayerCastSpellsThisTurn
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AddDynamicCountersEffect
+import com.wingedsheep.sdk.scripting.effects.DealDamageEffect
 import com.wingedsheep.sdk.scripting.effects.DoubleCountersEffect
 import com.wingedsheep.sdk.scripting.effects.MoveAllCountersEffect
 import com.wingedsheep.sdk.scripting.effects.PutSameCountersEffect
@@ -75,6 +76,8 @@ import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.SurveilEffect
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
+import com.wingedsheep.sdk.scripting.targets.AnyTarget
+import com.wingedsheep.sdk.scripting.targets.TargetChooser
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.sdk.scripting.targets.TargetOpponent
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
@@ -214,7 +217,11 @@ data class SynergyProfile(
     val isPunisher: Boolean get() = punishes.isNotEmpty()
 
     /** Whether this card is one of the cards [ask] wants. */
-    fun answers(ask: CardAsk): Boolean = card != null && !card.typeLine.isLand && SynergyAxes.matches(card, ask.filter)
+    fun answers(ask: CardAsk): Boolean = ask.kinds.any(::isKind)
+
+    /** Whether this card is of the kind [filter] names. A land only counts where a kind of land is named. */
+    fun isKind(filter: GameObjectFilter): Boolean =
+        card != null && SynergyAxes.matches(card, filter) && (!card.typeLine.isLand || PrintedFilter.namesLandKind(filter))
 
     fun feedsTribe(tribe: Subtype): Boolean = everyTribe || tribe in tribes
 
@@ -258,11 +265,32 @@ object SynergyAxes {
 
     fun of(card: CardDefinition): SynergyProfile = cache.getOrPut(card.name) { compute(card) }
 
+    /**
+     * [card] as a deck list counts it beside its spells: [of], except that a land is read only for the
+     * kinds of land it is and asks for. What else a land's abilities feed is left out — a land takes no
+     * spell slot, so a land that gains 1 life would make every deck look like it feeds lifegain.
+     */
+    fun inDeck(card: CardDefinition): SynergyProfile {
+        val read = of(card)
+        if (!card.typeLine.isLand) return read
+        return SynergyProfile(emptySet(), emptySet(), asks = read.asks.filter { it.namesLandKinds }, card = card)
+    }
+
     private fun compute(card: CardDefinition): SynergyProfile {
         val scripts = listOf(card.script) + card.cardFaces.map { it.script }
         val rewards = buildSet {
             scripts.flatMap { it.triggeredAbilities }.forEach { ability ->
                 addAll(rewardsOf(ability.trigger, ability.binding))
+                // A trigger watching every caster also pays for our own spells when we aim
+                // the damage (Sentinel Tower). A penalty aimed at the caster does not.
+                val cast = ability.trigger as? EventPattern.SpellCastEvent
+                if (cast?.player == Player.Each && rewardsSpells(cast.spellFilter)) {
+                    val damage = ability.effect as? DealDamageEffect
+                    val target = damage?.target as? EffectTarget.BoundVariable
+                    if (target != null && ability.allTargetRequirements.any {
+                            it is AnyTarget && it.chooser == TargetChooser.Controller && it.id == target.name
+                        }) add(SynergyAxis.SPELLS)
+                }
                 // Revolt — "if a permanent you controlled left the battlefield this turn" (Call for
                 // Unity, Countless Gears Renegade): it pays off what the death axis feeds — a sac
                 // outlet, a Servo or Clue to cash in, a creature traded in combat.

@@ -1,19 +1,14 @@
 package com.wingedsheep.mtg.sets.definitions.fic.cards
 
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Patterns
-import com.wingedsheep.sdk.dsl.Targets
-import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.partnerWith
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.CostGating
 import com.wingedsheep.sdk.scripting.CostModification
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.ModifySpellCost
 import com.wingedsheep.sdk.scripting.SpellCostTarget
-import com.wingedsheep.sdk.scripting.effects.SearchDestination
 
 /**
  * Alisaie Leveilleur (FIC #9)
@@ -41,26 +36,7 @@ val AlisaieLeveilleur = card("Alisaie Leveilleur") {
         "First strike\n" +
         "Dualcast — The second spell you cast each turn costs {2} less to cast."
 
-    keywordAbility(KeywordAbility.partnerWith("Alphinaud Leveilleur"))
-
-    triggeredAbility {
-        trigger = Triggers.self.enters()
-        val player = target(Targets.Player)
-        effect = Effects.ForEachPlayer(
-            player.asPlayer,
-            listOf(
-                Effects.May(
-                    Patterns.Library.searchLibrary(
-                        filter = GameObjectFilter.Any.named("Alphinaud Leveilleur"),
-                        count = 1,
-                        destination = SearchDestination.HAND,
-                        reveal = true,
-                        shuffleAfter = true
-                    )
-                )
-            )
-        )
-    }
+    partnerWith("Alphinaud Leveilleur")
 
     keywords(Keyword.FIRST_STRIKE)
 

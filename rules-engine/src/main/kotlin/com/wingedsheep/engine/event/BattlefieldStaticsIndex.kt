@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.event
 
+import com.wingedsheep.engine.mechanics.forEachConspiracyTriggeredGrant
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
@@ -12,11 +13,14 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.EmblemStaticAbilityComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.engine.state.components.identity.TextChanges
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.GrantWard
 import com.wingedsheep.sdk.scripting.StaticAbility
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 
 /**
@@ -72,7 +76,7 @@ class BattlefieldStaticsIndex private constructor(
 
     data class WardSuppressor(
         val sourceId: EntityId,
-        val component: SuppressesWardForGroupComponent,
+        val filters: List<GroupFilter>,
         val sourceControllerId: EntityId,
     )
 
@@ -118,7 +122,7 @@ class BattlefieldStaticsIndex private constructor(
                     val controller = projected.getController(permanentId)
                     if (controller != null) {
                         (suppressors ?: mutableListOf<WardSuppressor>().also { suppressors = it })
-                            .add(WardSuppressor(permanentId, suppressComponent, controller))
+                            .add(WardSuppressor(permanentId, suppressComponent.filters.withTextChangesOf(state, permanentId), controller))
                     }
                 }
             }
@@ -135,6 +139,11 @@ class BattlefieldStaticsIndex private constructor(
                         else -> Unit
                     }
                 }
+            }
+
+            state.forEachConspiracyTriggeredGrant { source, controller, grant ->
+                (triggerGrants ?: mutableListOf<TriggerIndex.GrantProviderEntry>().also { triggerGrants = it })
+                    .add(TriggerIndex.GrantProviderEntry(grant, controller, source))
             }
 
             // "Knights you control have ward {1}" on an emblem (Teferi Akosa of Zhalfir). The
@@ -202,7 +211,7 @@ class BattlefieldStaticsIndex private constructor(
         /**
          * Each battlefield-scope [GrantTriggeredAbility] / [GrantWard] static [permanentId] has in
          * effect — not face down (CR 708.2), not stripped of its abilities, its condition holding —
-         * with its projected controller. Self and attachment grants have dedicated readers in
+         * with its projected controller, and reading as the permanent's text now does. Self and attachment grants have dedicated readers in
          * [TriggerAbilityResolver].
          */
         private inline fun forEachActiveGroupGrant(
@@ -220,15 +229,16 @@ class BattlefieldStaticsIndex private constructor(
             val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: return
             val classLevel = container.get<ClassLevelComponent>()?.currentLevel
             for (printed in cardDef.script.effectiveStaticAbilities(classLevel)) {
-                val grant = if (printed is ConditionalStaticAbility) printed.ability else printed
-                val scope = when (grant) {
+                val scope = when (val grant = if (printed is ConditionalStaticAbility) printed.ability else printed) {
                     is GrantTriggeredAbility -> grant.filter.scope
                     is GrantWard -> grant.filter.scope
                     else -> continue
                 }
                 if (!scope.usesProviderIndex()) continue
-                if (printed is ConditionalStaticAbility && !conditionEvaluator.evaluate(
-                        state, printed.condition, EffectContext(sourceId = permanentId, controllerId = sourceControllerId)
+                val static = TextChanges.of(state, permanentId)?.let(printed::applyTextReplacement) ?: printed
+                val grant = if (static is ConditionalStaticAbility) static.ability else static
+                if (static is ConditionalStaticAbility && !conditionEvaluator.evaluate(
+                        state, static.condition, EffectContext(sourceId = permanentId, controllerId = sourceControllerId)
                     )) continue
                 action(grant, sourceControllerId)
             }

@@ -4,14 +4,11 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
-import com.wingedsheep.sdk.dsl.Targets
-import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.partnerWith
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.TimingRule
-import com.wingedsheep.sdk.scripting.effects.SearchDestination
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 val PippinWardenOfIsengard = card("Pippin, Warden of Isengard") {
@@ -26,19 +23,7 @@ val PippinWardenOfIsengard = card("Pippin, Warden of Isengard") {
         "{T}, Sacrifice four Foods: Other creatures you control get +3/+3 and gain haste until end of " +
         "turn. Activate only as a sorcery."
 
-    keywordAbility(KeywordAbility.partnerWith("Merry, Warden of Isengard"))
-
-    triggeredAbility {
-        trigger = Triggers.self.enters()
-        val t = target(Targets.Player)
-        effect = Effects.ForEachPlayer(
-            t.asPlayer, Effects.May(Patterns.Library.searchLibrary(
-                filter = GameObjectFilter.Any.named("Merry, Warden of Isengard"),
-                destination = SearchDestination.HAND,
-                reveal = true
-            ))
-        )
-    }
+    partnerWith("Merry, Warden of Isengard")
 
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{1}"), Costs.Tap)

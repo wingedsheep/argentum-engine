@@ -3,6 +3,7 @@ package com.wingedsheep.rules.support
 import com.wingedsheep.rules.coverage.Removal
 import com.wingedsheep.sdk.core.Format
 import com.wingedsheep.sdk.model.CardDefinition
+import com.wingedsheep.sdk.model.DraftSetup
 import com.wingedsheep.sdk.core.Keyword
 import io.kotest.core.spec.style.FunSpec
 
@@ -71,9 +72,11 @@ abstract class RulesTest(body: RulesTest.() -> Unit) : FunSpec() {
             commander: CardDefinition? = null,
             companion: CardDefinition? = null,
             openingHands: Boolean = false,
+            alsoExisting: List<CardDefinition> = emptyList(),
+            draft: DraftSetup = DraftSetup(),
             body: Game.() -> Unit,
         ) {
-            rules += Rule(cr, behaviour, { Game(players, format, commander, companion, openingHands = openingHands, without = it) }, body)
+            rules += Rule(cr, behaviour, { Game(players, format, commander, companion, alsoExisting, openingHands, draft, without = it) }, body)
         }
 
         /** Something the engine's vocabulary means that no single rule states. */

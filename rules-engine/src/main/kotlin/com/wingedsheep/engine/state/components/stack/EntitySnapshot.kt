@@ -386,10 +386,13 @@ data class EntitySnapshot(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val colorChoices: List<com.wingedsheep.sdk.core.Color> = emptyList(),
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val notedCardNames: Set<String> = emptySet(),
     /**
      * True if this permanent was face down (CR 708) when it left the battlefield.
      *
-     * Frozen because a card put into a graveyard is always turned face up (CR 708.4), so by the
+     * Frozen because a card put into a graveyard is always turned face up (CR 708.9), so by the
      * time a dies trigger is gated the `FaceDownComponent` is gone along with the battlefield
      * entity — "whenever a face-down creature you control dies" (Yarus, Roar of the Old Gods) can
      * only be answered from last-known information (CR 608.2h). Backs the last-known leg of
@@ -531,6 +534,7 @@ data class EntitySnapshot(
                 numberChoices = numberChoicesOf(state, entityId),
                 textChoices = textChoicesOf(state, entityId),
                 colorChoices = colorChoicesOf(state, entityId),
+                notedCardNames = notedCardNamesOf(state, entityId),
             )
         }
     }
@@ -549,6 +553,11 @@ internal fun textChoicesOf(state: GameState, entityId: EntityId): Map<com.winged
         ?.chosen.orEmpty().mapNotNull { (slot, value) ->
             (value as? com.wingedsheep.engine.state.components.battlefield.ChoiceValue.TextChoice)?.let { slot to it.text }
         }.toMap()
+
+/** Names chosen by this object's abilities as of the snapshot. */
+fun notedCardNamesOf(state: GameState, entityId: EntityId): Set<String> =
+    state.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent>()
+        ?.notedCardNames.orEmpty()
 
 /** The colors in [entityId]'s cast-choices bag (WUBRG order), empty when none was chosen. */
 fun colorChoicesOf(state: GameState, entityId: EntityId): List<com.wingedsheep.sdk.core.Color> =
@@ -638,12 +647,14 @@ internal fun lastKnownName(container: ComponentContainer?, projected: ProjectedS
 /**
  * [captureEntitySnapshots] overload that also records the facts only [GameState] carries, not
  * [ProjectedState]: each permanent's **token-ness** ([EntitySnapshot.wasToken], via [TokenComponent])
- * and its **name** ([EntitySnapshot.name]). Use at a sacrifice site when a
- * following sibling needs either — Exploit's `ExploitedEvent.sacrificedWasToken` (read by Skull
- * Skaab's "exploits a nontoken creature" clause) for the first, naming what an alternative cost ate
- * for the second. It also freezes the permanent's battlefield visit and copiable values, so a
- * token copy of a sacrificed permanent is made from them (Three Dog, Galaxy News DJ). Caller must invoke this BEFORE the zone change so projected values, the token
- * component and the card component all still resolve.
+ * and its **name** ([EntitySnapshot.name]), plus its battlefield visit and copiable values.
+ *
+ * Not for what a spell or ability sacrifices (`EffectContext.sacrificedPermanents`): this record lacks
+ * keywords, counters and status, so "if the sacrificed creature was …" would read "no" off it. Such a
+ * site records [com.wingedsheep.engine.handlers.PredicateEvaluator.lastKnownInformation].
+ *
+ * Caller must invoke this BEFORE the zone change so projected values, the token component and the card
+ * component all still resolve.
  */
 fun captureEntitySnapshots(
     ids: List<EntityId>,
@@ -749,6 +760,7 @@ fun captureLastKnown(state: GameState, entityId: EntityId): EntitySnapshot {
         numberChoices = numberChoicesOf(state, entityId),
         textChoices = textChoicesOf(state, entityId),
         colorChoices = colorChoicesOf(state, entityId),
+        notedCardNames = notedCardNamesOf(state, entityId),
     )
 }
 

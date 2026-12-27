@@ -18,6 +18,12 @@ class MassUntapReadingAiTest : ScenarioTestBase() {
     private fun card(name: String) = cardRegistry.getCard(name) ?: error("$name is not registered")
 
     init {
+        test("untapping all artifacts refreshes both boards") {
+            val tags = CardIntentAnalyzer.analyze(card("Blinkmoth Infusion")).tags
+            tags shouldContain IntentTag.SYMMETRIC_RULE
+            tags shouldNotContain IntentTag.RAMP
+        }
+
         test("untapping our own creatures is a combat enhancement; untapping everyone's is not") {
             withClue("Jace, Ingenious Mind-Mage: '+1: Untap all creatures you control'") {
                 val untap = card("Jace, Ingenious Mind-Mage").script.activatedAbilities[1]

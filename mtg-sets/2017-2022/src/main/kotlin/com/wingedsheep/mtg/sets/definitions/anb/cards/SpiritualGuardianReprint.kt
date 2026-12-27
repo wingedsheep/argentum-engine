@@ -13,7 +13,7 @@ val SpiritualGuardianReprint = Printing(
     collectorNumber = "21",
     scryfallId = "7dadcfcf-f093-44e9-a632-fcc719c570d7",
     artist = "J.P. Targete",
-    imageUri = "https://cards.scryfall.io/normal/front/7/d/7dadcfcf-f093-44e9-a632-fcc719c570d7.jpg?1783929839",
+    imageUri = "https://cards.scryfall.io/normal/front/7/d/7dadcfcf-f093-44e9-a632-fcc719c570d7.jpg",
     releaseDate = "2020-08-13",
     rarity = Rarity.COMMON,
 )

@@ -48,7 +48,7 @@ class OwnerGainsLifeExecutor(
         }
 
         // PreventLifeGain / ModifyLifeGain replacements are applied by the shared primitive.
-        val (newState, event) = DamageUtils.gainLife(state, ownerId, effect.amount, predicateEvaluator = predicateEvaluator)
+        val (newState, event) = DamageUtils.gainLife(state, ownerId, effect.amount, context.causeControllerId, predicateEvaluator = predicateEvaluator)
         return EffectResult.success(newState, listOfNotNull(event))
     }
 }

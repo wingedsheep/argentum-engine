@@ -2,6 +2,8 @@ package com.wingedsheep.engine.mechanics.stack
 
 import com.wingedsheep.engine.mechanics.targeting.ControllerProtection
 import com.wingedsheep.engine.mechanics.targeting.TypeQualityProtection
+import com.wingedsheep.engine.mechanics.targeting.TargetingRestrictions
+import com.wingedsheep.engine.mechanics.targeting.departedTargetingSource
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.toEntityId
 
 import com.wingedsheep.engine.mechanics.targeting.HexproofFromRules
@@ -39,6 +41,8 @@ import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
 internal class ResolutionTargetValidator(
     private val predicateEvaluator: PredicateEvaluator
 ) {
+    private val restrictions = TargetingRestrictions(predicateEvaluator)
+
     /**
      * Validate targets and return only valid ones.
      *
@@ -326,16 +330,10 @@ internal class ResolutionTargetValidator(
         // gained life above the threshold, or whose "lost life this turn" never
         // happened, is removed at resolution.
         val requirement = getRequirementForTargetIndex(index, targetRequirements)
-        if ((requirement is TargetOpponent || requirement is TargetOpponentOrPlaneswalker) &&
-            !state.isOpponentOf(target.playerId, controllerId)) return false
-        val restriction = when (requirement) {
-            is TargetPlayer -> requirement.restriction
-            is TargetOpponent -> requirement.restriction.takeUnless { requirement.restrictionOnlyWhenChosen }
-            else -> null
-        }
         // A trigger's restriction may read Player.TriggeringPlayer ("another target player", The Lord of Pain).
-        return PlayerTargetRestriction.isSatisfied(state, restriction, target.playerId, controllerId, sourceId,
-            predicateContext.triggeringEntityId, predicateContext.triggeringPlayerId, predicateEvaluator = predicateEvaluator)
+        return PlayerTargetRestriction.admits(state, requirement, target.playerId, controllerId, sourceId,
+            predicateContext.triggeringEntityId, predicateContext.triggeringPlayerId, alreadyChosen = true,
+            predicateEvaluator = predicateEvaluator)
     }
 
     private fun isPermanentTargetLegal(
@@ -366,6 +364,17 @@ internal class ResolutionTargetValidator(
             return false
         }
 
+        // Use the same departed source as at selection, checking the target as it is now.
+        val snapshot = predicateContext.departedTargetingSource(state, sourceId, targetingSourceType)
+        if (snapshot != null) {
+            return restrictions.error(
+                state, target, getRequirementForTargetIndex(index, targetRequirements), controllerId, sourceId,
+                targetingSourceType, sourceColors, snapshot.subtypes, predicateContext.xValue, snapshot
+            ) == null && stillMatchesRequirementFilter(
+                state, projected, index, target.entityId, Zone.BATTLEFIELD, targetRequirements, predicateContext
+            )
+        }
+
         // CardsInZonesCantBeTargeted over the battlefield (Tomik) arriving after targeting (CR 608.2b).
         if (UntargetableByRules.zoneLockError(
                 state, target.entityId, controllerId, predicateEvaluator, sourceId, targetingSourceType
@@ -375,7 +384,7 @@ internal class ResolutionTargetValidator(
             ?: state.getEntity(target.entityId)?.get<ControllerComponent>()?.playerId
         return passesTargetingRestrictions(
             state, projected, target, entityController, controllerId, sourceId, sourceColors, targetingSourceType,
-            getRequirementForTargetIndex(index, targetRequirements), sourceSubtypes
+            getRequirementForTargetIndex(index, targetRequirements), sourceSubtypes, predicateContext.lastKnownSourceSnapshot
         ) &&
             passesProtection(state, projected, target, controllerId, sourceId, sourceColors, sourceSubtypes) &&
             stillMatchesRequirementFilter(
@@ -394,7 +403,8 @@ internal class ResolutionTargetValidator(
         sourceColors: Set<Color>,
         targetingSourceType: TargetingSourceType,
         requirement: TargetRequirement?,
-        sourceSubtypes: Set<String>
+        sourceSubtypes: Set<String>,
+        sourceSnapshot: EntitySnapshot?
     ): Boolean {
         if (HexproofSuppression.shroudStops(state, projected, target.entityId, controllerId, predicateEvaluator)) return false
 
@@ -436,7 +446,8 @@ internal class ResolutionTargetValidator(
         // Protection / hexproof from a kind of source (spells, permanents cast this turn,
         // activated or triggered abilities) — the same reading as at targeting.
         if (SourceKindProtection.targetingError(
-                state, target.entityId, sourceId, controllerId, targetingSourceType, predicateEvaluator
+                state, target.entityId, sourceId, controllerId, targetingSourceType, predicateEvaluator,
+                sourceSnapshot = sourceSnapshot
             ) != null
         ) {
             return false

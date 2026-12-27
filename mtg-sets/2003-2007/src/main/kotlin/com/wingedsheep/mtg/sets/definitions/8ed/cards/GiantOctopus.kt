@@ -20,4 +20,6 @@ val GiantOctopusReprint = Printing(
     imageUri = "https://cards.scryfall.io/normal/front/e/5/e5131c74-a81b-4927-a1b9-98d2c714ab71.jpg",
     releaseDate = "2003-07-28",
     rarity = Rarity.COMMON,
+    // Core Game box only; never in a booster.
+    inBooster = false,
 )

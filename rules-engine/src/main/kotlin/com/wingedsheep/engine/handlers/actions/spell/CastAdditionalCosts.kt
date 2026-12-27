@@ -5,6 +5,7 @@ import com.wingedsheep.engine.mechanics.cost.spell.SpellCosts
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.engine.mechanics.BeamMeUp
+import com.wingedsheep.engine.mechanics.SpliceCasts
 import com.wingedsheep.engine.core.AlternativeCostType
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -62,7 +63,7 @@ class CastAdditionalCosts(
                     state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator, action.faceIndex
                 )
             ),
-            action.declaredCostTimes
+            action.declaredCostTimes, action.declaredSecondCostTimes, action.additionalCostPayment?.replicatePayments.orEmpty()
         )
 
     /**
@@ -97,6 +98,9 @@ class CastAdditionalCosts(
                 add(Costs.additional.PayLife(madnessLife))
             }
             addAll(SpellCosts.resolveCounts(additionalCostsForModes(costDefinition, action), state, action.playerId, predicateEvaluator))
+            for (id in action.splicedCardIds) {
+                SpliceCasts.spliceOf(state, id, cardRegistry)?.additionalCost?.let { add(it) }
+            }
             if (!action.castFaceDown) addAll(ManaSymbolCosts.spell(state, costDefinition.manaCost))
         }
         val slotDefinition = if (action.alternativeCostType == AlternativeCostType.ESCAPE) costDefinition else cardDef
@@ -165,7 +169,8 @@ class CastAdditionalCosts(
             if (action.altAllows(AlternativeCostType.BLITZ) &&
                 zoneResolver.hasBlitzPermission(state, action.playerId, action.cardId)
             ) {
-                cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Blitz>().firstOrNull()
+                com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry)
+                    .blitz(state, action.playerId, cardDef, action.cardId, action.alternativeCostSource)
                     ?.additionalCost
                     ?.let { add(it) }
             }

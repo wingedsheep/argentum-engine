@@ -33,7 +33,7 @@ enum class ProtectionSpares(val clause: String?) {
     NONE(null),
     /** "This effect doesn't remove this Aura" — the Ward cycle, Pledge of Loyalty. */
     SELF("This effect doesn't remove this Aura."),
-    /** "This effect doesn't remove Auras" — Spectra Ward (one [GrantProtection] per color). */
+    /** "This effect doesn't remove Auras" — Spectra Ward ([GrantProtectionFromToGroup]). */
     AURAS("This effect doesn't remove Auras."),
     CONTROLLED_ATTACHMENTS("This effect doesn't remove Auras and Equipment you control that are already attached to it.");
 
@@ -48,19 +48,23 @@ enum class ProtectionSpares(val clause: String?) {
  * @property color The color to grant protection from
  * @property filter What this ability applies to (typically AttachedCreature for auras)
  * @property spares Which attachments this protection doesn't remove (the Ward cycle's [ProtectionSpares.SELF])
+ * @property fixedColor The text prints no word for [color], as "protection from each of its colors" given color by
+ *   color (Earnest Fellowship), so a text change leaves it (CR 612.2). "From each color" is [GrantProtectionFromToGroup].
  */
 @SerialName("GrantProtection")
 @Serializable
 data class GrantProtection(
     val color: Color,
     val filter: GroupFilter = GroupFilter.attachedCreature(),
-    val spares: ProtectionSpares = ProtectionSpares.NONE
+    val spares: ProtectionSpares = ProtectionSpares.NONE,
+    val fixedColor: Boolean = false
 ) : StaticAbility {
     override val description: String =
         spares.describe("${filter.description} have protection from ${color.displayName.lowercase()}")
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newColor = if (fixedColor) color else replacer.replaceColor(color)
+        return if (newFilter !== filter || newColor != color) copy(filter = newFilter, color = newColor) else this
     }
 }
 
@@ -177,7 +181,8 @@ data class GrantHexproofFromToGroup(
     override val description: String = "${filter.description} have hexproof from ${scope.protectionDescription()}"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newScope = scope.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newScope !== scope) copy(filter = newFilter, scope = newScope) else this
     }
 
     companion object {
@@ -192,6 +197,7 @@ data class GrantHexproofFromToGroup(
             is ProtectionScope.Subtype, is ProtectionScope.Supertype, is ProtectionScope.ChosenCardType,
             is ProtectionScope.ChosenSubtype,
             is ProtectionScope.ChosenCardName, ProtectionScope.Everything, ProtectionScope.EachOpponent,
+            is ProtectionScope.WithCounter -> false
             is ProtectionScope.ManaValue -> false
         }
     }
@@ -203,6 +209,8 @@ data class GrantHexproofFromToGroup(
  *
  * - `ProtectionScope.RingBearers` — Lord of the Nazgûl ("Wraiths you control have protection from
  *   Ring-bearers").
+ * - `ProtectionScope.Colors(Color.entries.toSet())` — "protection from each color" (Pristine Angel, Spectra
+ *   Ward). It prints no color word, so a text change leaves it (CR 612.2).
  *
  * Realized as the same projected `PROTECTION_FROM_*` keyword a printed [KeywordAbility.Protection]
  * with that scope projects, so every leg that enforces printed protection (targeting, damage,
@@ -213,21 +221,25 @@ data class GrantHexproofFromToGroup(
  * @property scope The quality the protection is from
  * @property filter The group of permanents that gain the protection (default: the equipped or
  *   enchanted creature)
+ * @property spares Which attachments this protection doesn't remove (Spectra Ward's [ProtectionSpares.AURAS])
  */
 @SerialName("GrantProtectionFromToGroup")
 @Serializable
 data class GrantProtectionFromToGroup(
     val scope: ProtectionScope,
-    val filter: GroupFilter = GroupFilter.attachedCreature()
+    val filter: GroupFilter = GroupFilter.attachedCreature(),
+    val spares: ProtectionSpares = ProtectionSpares.NONE
 ) : StaticAbility {
     init {
         require(isSupported(scope)) { "GrantProtectionFromToGroup has no protection keyword for $scope" }
     }
 
-    override val description: String = "${filter.description} have protection from ${scope.protectionDescription()}"
+    override val description: String =
+        spares.describe("${filter.description} have protection from ${scope.protectionDescription()}")
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newScope = scope.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newScope !== scope) copy(filter = newFilter, scope = newScope) else this
     }
 
     companion object {
@@ -242,7 +254,7 @@ data class GrantProtectionFromToGroup(
             ProtectionScope.EachOpponent, is ProtectionScope.ChosenCardType, is ProtectionScope.ChosenSubtype,
             ProtectionScope.Spells, ProtectionScope.ColoredSpells, ProtectionScope.PermanentsCastThisTurn, ProtectionScope.RingBearers,
             ProtectionScope.ActivatedAbilities, ProtectionScope.TriggeredAbilities, ProtectionScope.Everything,
-            is ProtectionScope.ManaValueParity, is ProtectionScope.ManaValue -> true
+            is ProtectionScope.WithCounter, is ProtectionScope.ManaValueParity, is ProtectionScope.ManaValue -> true
             // A plain card type keeps its older spelling; one scoped to opponents has none.
             is ProtectionScope.CardType -> scope.controller != null
             is ProtectionScope.Color,
@@ -620,8 +632,14 @@ data class GrantProtectionToController(
             ProtectionScope.ActivatedAbilities -> "activated abilities"
             ProtectionScope.TriggeredAbilities -> "triggered abilities"
             is ProtectionScope.ManaValueParity -> "each ${s.parity.displayName} mana value"
+            is ProtectionScope.WithCounter -> s.describe()
             is ProtectionScope.ManaValue -> s.describe()
         }
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newScope = scope.applyTextReplacement(replacer)
+        return if (newScope !== scope) copy(scope = newScope) else this
+    }
 }
 
 /**

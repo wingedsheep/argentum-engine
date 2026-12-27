@@ -12939,7 +12939,7 @@
     "name": "Screaming Seahawk",
     "manaCost": "{4}{U}",
     "typeLine": "Creature — Bird",
-    "oracleText": "Flying\nWhen Screaming Seahawk enters the battlefield, you may search your library for a card named Screaming Seahawk, reveal it, put it into your hand, then shuffle.",
+    "oracleText": "Flying\nWhen this creature enters, you may search your library for a card named Screaming Seahawk, reveal it, put it into your hand, then shuffle.",
     "creatureStats": {
         "power": 2,
         "toughness": 2
@@ -13358,6 +13358,7 @@
     "name": "Shade's Breath",
     "manaCost": "{1}{B}",
     "typeLine": "Instant",
+    "oracleText": "Until end of turn, each creature you control becomes a black Shade and gains \"{B}: This creature gets +1/+1 until end of turn.\"",
     "script": {
         "spellEffect": {
             "type": "Composite",

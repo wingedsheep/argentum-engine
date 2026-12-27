@@ -214,6 +214,27 @@ class StackTest : RulesTest({
             resolve()
             cat.onBattlefield shouldBe true
         }
+        rule("608.2b", "nothing, if its power is no longer less than the source's, which is asked for its last if it has left") {
+            fun assassin() = you.controls(creature(1, 1) {
+                activatedAbility {
+                    cost = Costs.Tap
+                    val victim = target(TargetFilter(Filter.Creature.powerLessThanEntity(EffectTarget.Self)))
+                    effect = Effects.Destroy(victim)
+                }
+            }).also { you.does(it) { assassin -> Effects.ModifyStats(2, 2, assassin) } }
+            val (bear, equal) = opponent.controls(creature(2, 2)) to opponent.controls(creature(3, 3))
+            val shrunk = assassin()
+            illegal { you.activates(shrunk, equal) }
+            you.activates(shrunk, bear)
+            opponent.does(shrunk) { Effects.ModifyStats(-1, 0, it) }
+            resolve()
+            bear.onBattlefield shouldBe true
+            val dead = assassin()
+            you.activates(dead, bear)
+            opponent.does(dead) { Effects.Destroy(it) }
+            resolve()
+            (dead.zone to bear.zone) shouldBe (Zone.GRAVEYARD to Zone.GRAVEYARD)
+        }
         rule("115.1", "on the battlefield or in a graveyard, both from the same words") {
             val either = TargetFilter.Creature.or(TargetFilter.CreatureInGraveyard)
             val (bear, corpse, rock) = Triple(opponent.controls(creature(2, 2)), opponent.hasInGraveyard(creature(1, 1)), opponent.controls(artifact()))
@@ -257,6 +278,25 @@ class StackTest : RulesTest({
             resolve()
             you.life shouldBe 20
         }
+        rule("603.4", "an intervening \"if\" of a creature that dies is asked as it dies and again as its ability resolves") {
+            fun emptyHanded(yes: Boolean) {
+                you.hand.forEach { it.putInto(Zone.LIBRARY) }
+                if (!yes) you.holds(land())
+            }
+            for ((asItDies, asItResolves) in listOf(false to true, true to false, true to true)) {
+                val before = you.life
+                val bear = you.controls(creature(2, 2) {
+                    triggeredAbility { trigger = Triggers.self.dies(); interveningIf = Conditions.EmptyHand; effect = gainLife() }
+                })
+                emptyHanded(asItDies)
+                you.casts(destroySpell, bear)
+                resolveTop()
+                stackSize shouldBe if (asItDies) 1 else 0
+                emptyHanded(asItResolves)
+                resolve()
+                you.life - before shouldBe if (asItDies && asItResolves) 1 else 0
+            }
+        }
         rule("603.6a", "a permanent sees itself and what enters with it") {
             you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf"), count = 1))
             you.hasInGraveyard(Filter.Permanent.gains())
@@ -277,6 +317,25 @@ class StackTest : RulesTest({
             opponent.does(bear) { Effects.Destroy(it) }
             resolve()
             you.life shouldBe 20
+        }
+        fact("a bonus shared by attackers uses the source's power just before it left") {
+            val leader = you.controls(creature(1, 1) {
+                activatedAbility {
+                    cost = Costs.Tap
+                    effect = Effects.Pipeline {
+                        val x = storeNumber(DynamicAmounts.nonNegative(DynamicAmounts.sourcePower()))
+                        run(Patterns.Group.modifyStatsForAll(x.amount, DynamicAmounts.fixed(0), Group.AttackingCreatures))
+                    }
+                }
+            })
+            val attacker = you.controls(creature(2, 2))
+            advanceTo(Step.DECLARE_ATTACKERS)
+            attack(attacker)
+            you.activates(leader)
+            opponent.casts(destroySpell, leader)
+            you.does(leader) { Effects.ModifyStats(2, 0, it) }
+            leader.zone shouldBe Zone.GRAVEYARD
+            attacker.power shouldBe 5
         }
         rule("608.2h", "of a creature that no longer is one deal no damage by its power") {
             val giant = you.controls(creature(4, 4) { activatedAbility {

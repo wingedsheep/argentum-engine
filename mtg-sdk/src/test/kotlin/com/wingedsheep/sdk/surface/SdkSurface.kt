@@ -39,6 +39,13 @@ internal object SdkSurface {
         val key: String get() = "$name — $family"
     }
 
+    /** Every concrete class compiled into `mtg-sdk` main. */
+    val classes: List<Class<*>> by lazy {
+        sdkClassNames()
+            .mapNotNull { runCatching { Class.forName(it, false, Effect::class.java.classLoader) }.getOrNull() }
+            .filterNot { it.isInterface || Modifier.isAbstract(it.modifiers) }
+    }
+
     val leaves: List<Leaf> by lazy { discover() }
 
     val byFamily: Map<String, List<Leaf>> by lazy { leaves.groupBy { it.family } }

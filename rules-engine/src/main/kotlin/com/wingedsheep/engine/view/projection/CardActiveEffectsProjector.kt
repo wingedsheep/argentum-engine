@@ -36,6 +36,7 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CantBeBlockedByMoreThan
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.ReplaceDamageWith
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.sdk.scripting.effects.RedirectScope
@@ -78,6 +79,7 @@ internal class CardActiveEffectsProjector(
             effects += sourceShieldBadges(state, entityId)
             effects += redirectRecipientBadges(state, entityId)
         }
+        effects += nextDamageReplacedBadges(state, entityId)
         effects += combatRequirementBadges(state, entityId)
         // Check for triggered ability condition indicators (intervening-if progress)
         if (!state.projectedState.hasLostAbilitiesInGraveyard(entityId)) {
@@ -262,7 +264,8 @@ internal class CardActiveEffectsProjector(
     private fun wordReplacementBadges(state: GameState, entityId: EntityId): List<ClientCardEffect> {
         val all = TextChanges.of(state, entityId)?.replacements ?: return emptyList()
         val own = state.getEntity(entityId)?.get<TextReplacementComponent>()?.replacements.orEmpty()
-        val globalBadges = all.dropLast(own.size).map { it.toWord }.distinct().map { toWord ->
+        val global = if (all.size > own.size) state.globalTextChanges else emptyList()
+        val globalBadges = global.map { it.toWord }.distinct().map { toWord ->
             ClientCardEffect(
                 effectId = "text_modified_all_colors_$toWord",
                 name = "Text Modified",
@@ -765,6 +768,25 @@ internal class CardActiveEffectsProjector(
     }
 
     /**
+     * "The next time damage would be dealt to target creature this turn, destroy that creature
+     * instead" (Kill-Suit Cultist): nothing about the creature changes until it would be dealt damage,
+     * so badge it. Several alike each wait for a damage event of their own, and share one badge.
+     */
+    private fun nextDamageReplacedBadges(state: GameState, entityId: EntityId): List<ClientCardEffect> =
+        state.grantedReplacementEffects
+            .filter { it.duration is Duration.NextUse && it.replacement is ReplaceDamageWith && it.isSelfScopedTo(entityId) }
+            .groupBy { it.replacement as ReplaceDamageWith }.entries.mapIndexed { index, (replacement, grants) ->
+                val outcome = replacement.replacementEffect.description.replaceFirstChar { it.lowercase() }
+                val times = if (grants.size > 1) "Each of the next ${grants.size} times" else "The next time"
+                ClientCardEffect(
+                    effectId = "next_damage_replaced_$index",
+                    name = if (grants.size > 1) "Next damage replaced x${grants.size}" else "Next damage replaced",
+                    description = "$times damage would be dealt to this permanent, $outcome instead",
+                    icon = "redirect"
+                ).lasting(Duration.EndOfTurn.description)
+            }
+
+    /**
      * A one-shot source shield ("the next time target creature would deal damage this turn, prevent
      * that damage" — Dazzling Reflection; with a reaction, Awe Strike and Deflecting Palm) is keyed
      * to the damage *source*, not to anything it protects, so badge the source: it is the permanent
@@ -781,6 +803,16 @@ internal class CardActiveEffectsProjector(
                     effectId = "double_next_${floating.id}",
                     name = "Double next damage",
                     description = "The next time this would deal $dealt, it deals double that damage",
+                    icon = "double-damage"
+                ).lasting(durationPhrase(state, floating))
+            }
+            if (change is SerializableModification.AmplifyDamage && change.onlyFromSource != null &&
+                change.onlyFromSource == state.objectRef(entityId) && change.multiplier == 2
+            ) {
+                return@mapNotNull ClientCardEffect(
+                    effectId = "double_each_${floating.id}",
+                    name = "Double damage",
+                    description = "Each time this would deal damage this turn, it deals double that damage",
                     icon = "double-damage"
                 ).lasting(durationPhrase(state, floating))
             }
@@ -1277,7 +1309,7 @@ internal class CardActiveEffectsProjector(
         val cardDefForRestrictions = state.functioningCardDefinition(entityId, cardRegistry) ?: return emptyList()
         val restrictionController = state.projectedState.getController(entityId) ?: return emptyList()
         val effects = mutableListOf<ClientCardEffect>()
-        for (ability in cardDefForRestrictions.script.staticAbilities) {
+        for (ability in cardDefForRestrictions.script.staticAbilities.withTextChangesOf(state, entityId)) {
             val active = visibility.activeStaticAbility(state, ability, entityId, restrictionController)
             if (active is CantBeBlockedByMoreThan && active.filter.scope is Scope.Self) {
                 val description = active.description.replaceFirstChar { it.uppercase() }

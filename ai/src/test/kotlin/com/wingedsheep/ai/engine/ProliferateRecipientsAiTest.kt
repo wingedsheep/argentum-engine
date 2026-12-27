@@ -72,4 +72,27 @@ class ProliferateRecipientsAiTest : FunSpec({
         d.count(theirsShrunk, CounterType.MINUS_ONE_MINUS_ONE) shouldBe 2
         d.count(human, CounterType.POISON) shouldBe 4
     }
+
+    test("AI proliferates an opponent's rad counters and leaves its own alone") {
+        val d = GameTestDriver().apply {
+            registerCards(TestCards.all + proliferate)
+            initMirrorMatch(Deck.of("Island" to 40))
+            passPriorityUntil(Step.PRECOMBAT_MAIN)
+        }
+        val ai = d.activePlayer!!
+        val human = d.getOpponent(ai)
+        d.counters(ai, CounterType.RAD, 2)
+        d.counters(human, CounterType.RAD, 3)
+
+        val spell = d.putCardInHand(ai, proliferate.name)
+        d.giveMana(ai, Color.BLUE, 1)
+        d.castSpell(ai, spell).error shouldBe null
+        d.bothPass()
+
+        val decision = d.pendingDecision as SelectCardsDecision
+        decision.options shouldContainExactlyInAnyOrder listOf(ai, human)
+        val answer = DecisionResponder(GameSimulator(d.cardRegistry), AIPlayer.defaultEvaluator())
+            .respond(d.state, decision, ai) as CardsSelectedResponse
+        answer.selectedCards shouldBe listOf(human)
+    }
 })

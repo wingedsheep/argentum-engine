@@ -1091,13 +1091,15 @@
                             "reflexiveEffect": {
                                 "type": "DividedDamage",
                                 "totalDamage": 8,
+                                "minTargets": 0,
                                 "maxTargets": 8
                             },
                             "reflexiveTargetRequirements": [
                                 {
                                     "type": "AnyTarget",
                                     "count": 8,
-                                    "minCount": 1
+                                    "minCount": 0,
+                                    "optional": true
                                 }
                             ]
                         }
@@ -2172,6 +2174,7 @@
                     ],
                     "name": "Tarmogoyf",
                     "imageUri": "https://cards.scryfall.io/normal/front/f/2/f26e1f55-284c-4540-bf5c-ebc7ab9687ab.jpg?1783911122",
+                    "templateSource": "KEYWORD",
                     "manaCost": "{1}{G}",
                     "characteristicStats": {
                         "power": {
@@ -2387,7 +2390,8 @@
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "fixedWord": true
                 },
                 {
                     "type": "GrantKeyword",
@@ -2395,7 +2399,8 @@
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "fixedWord": true
                 },
                 {
                     "type": "GrantKeyword",
@@ -2403,7 +2408,8 @@
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "fixedWord": true
                 },
                 {
                     "type": "GrantKeyword",
@@ -2411,7 +2417,8 @@
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "fixedWord": true
                 },
                 {
                     "type": "GrantKeyword",
@@ -2419,7 +2426,8 @@
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "fixedWord": true
                 }
             ]
         },
@@ -2446,27 +2454,32 @@
                     {
                         "type": "GrantKeyword",
                         "keyword": "PROTECTION_FROM_WHITE",
-                        "target": "IterationEntity"
+                        "target": "IterationEntity",
+                        "fixedWord": true
                     },
                     {
                         "type": "GrantKeyword",
                         "keyword": "PROTECTION_FROM_BLUE",
-                        "target": "IterationEntity"
+                        "target": "IterationEntity",
+                        "fixedWord": true
                     },
                     {
                         "type": "GrantKeyword",
                         "keyword": "PROTECTION_FROM_BLACK",
-                        "target": "IterationEntity"
+                        "target": "IterationEntity",
+                        "fixedWord": true
                     },
                     {
                         "type": "GrantKeyword",
                         "keyword": "PROTECTION_FROM_RED",
-                        "target": "IterationEntity"
+                        "target": "IterationEntity",
+                        "fixedWord": true
                     },
                     {
                         "type": "GrantKeyword",
                         "keyword": "PROTECTION_FROM_GREEN",
-                        "target": "IterationEntity"
+                        "target": "IterationEntity",
+                        "fixedWord": true
                     }
                 ]
             }
@@ -6227,7 +6240,8 @@
                                                                 "IsPermanent",
                                                                 {
                                                                     "type": "NotColor",
-                                                                    "color": "WHITE"
+                                                                    "color": "WHITE",
+                                                                    "fixedColor": true
                                                                 }
                                                             ]
                                                         }
@@ -6277,7 +6291,8 @@
                                                                 "IsPermanent",
                                                                 {
                                                                     "type": "NotColor",
-                                                                    "color": "BLUE"
+                                                                    "color": "BLUE",
+                                                                    "fixedColor": true
                                                                 }
                                                             ]
                                                         }
@@ -6327,7 +6342,8 @@
                                                                 "IsPermanent",
                                                                 {
                                                                     "type": "NotColor",
-                                                                    "color": "BLACK"
+                                                                    "color": "BLACK",
+                                                                    "fixedColor": true
                                                                 }
                                                             ]
                                                         }
@@ -6377,7 +6393,8 @@
                                                                 "IsPermanent",
                                                                 {
                                                                     "type": "NotColor",
-                                                                    "color": "RED"
+                                                                    "color": "RED",
+                                                                    "fixedColor": true
                                                                 }
                                                             ]
                                                         }
@@ -6427,7 +6444,8 @@
                                                                 "IsPermanent",
                                                                 {
                                                                     "type": "NotColor",
-                                                                    "color": "GREEN"
+                                                                    "color": "GREEN",
+                                                                    "fixedColor": true
                                                                 }
                                                             ]
                                                         }
@@ -6632,43 +6650,10 @@
         "toughness": 3
     },
     "script": {
-        "triggeredAbilities": [
+        "staticAbilities": [
             {
-                "id": "Silverquill Lecturer:1",
-                "trigger": {
-                    "type": "SpellCastEvent",
-                    "spellFilter": {
-                        "cardPredicates": [
-                            "IsCreature"
-                        ]
-                    }
-                },
-                "binding": "ANY",
-                "effect": {
-                    "type": "Gated",
-                    "gate": {
-                        "type": "Gate.MayDecide",
-                        "prompt": "Copy the creature spell and let an opponent copy it too?"
-                    },
-                    "then": {
-                        "type": "Composite",
-                        "effects": [
-                            {
-                                "type": "CopyTargetSpell",
-                                "target": "TriggeringEntity"
-                            },
-                            {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to copy the creature spell"
-                            },
-                            {
-                                "type": "CopyTargetSpell",
-                                "target": "TriggeringEntity",
-                                "copier": "ChosenOpponent"
-                            }
-                        ]
-                    }
-                }
+                "type": "GrantKeywordToOwnSpells",
+                "keyword": "DEMONSTRATE"
             }
         ]
     },
@@ -7307,6 +7292,7 @@
                         ],
                         "name": "Tarmogoyf",
                         "imageUri": "https://cards.scryfall.io/normal/front/f/2/f26e1f55-284c-4540-bf5c-ebc7ab9687ab.jpg?1783911122",
+                        "templateSource": "KEYWORD",
                         "manaCost": "{1}{G}",
                         "characteristicStats": {
                             "power": {

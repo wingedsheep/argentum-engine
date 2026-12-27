@@ -101,6 +101,7 @@ data class ProjectedValues(
     /** The toughness sibling of [basePower]. */
     val baseToughness: Int? = null,
     val name: String? = null,
+    val hasNonlegendaryCreatureNames: Boolean = false,
     val keywords: Set<String> = emptySet(),
     /**
      * How many continuous effects granted each `RENOWN_<n>` / `ABSORB_<n>` (or bare `EXALTED` / `VANISHING`) string in [keywords] since the last "loses all abilities" or removal of that
@@ -864,8 +865,9 @@ class ProjectedState(
      * graveyards lose all abilities" takes a graveyard card's; a record mirroring a token's own
      * static goes with any removal and while the token is face down. What an effect only states about
      * the object ("can't be blocked this turn") is no ability of it (CR 113.12) and stays, and so
-     * does a rule a player holds. Every point-of-use reader of granted statics asks this, never the
-     * raw store.
+     * does a rule a player holds. A token's own static reads as its text now does (CR 612.4), any other
+     * as it was given (CR 612.3), so a reader changes no word. Every point-of-use reader of granted
+     * statics asks this, never the raw store.
      */
     val liveStaticGrants: List<GrantedStaticAbility> by lazy(LazyThreadSafetyMode.NONE) {
         val grants = baseState.grantedStaticAbilities
@@ -876,7 +878,7 @@ class ProjectedState(
             GrantDurationGate.holds(baseState, grant.entityId, grant.sourceId, grant.duration) &&
                 (!grant.isAbility || !abilityGrantLost(grant.entityId, grant.layerTimestamp) &&
                     !graveyardGrantLost(grant.entityId, grant.layerTimestamp))
-        }
+        }.map { it.asItReads(baseState) }
     }
 
     /** A production replacement follows the ability's controller, even when it adds mana to
@@ -1002,7 +1004,7 @@ class ProjectedState(
      */
     internal fun staticAbilityHolders(state: GameState, cardRegistry: com.wingedsheep.engine.registry.CardRegistry): List<EntityId> {
         knownStaticHolders?.let { if (it.state === state && it.cardRegistry === cardRegistry) return it.holders }
-        val holders = state.getBattlefield().filter { id ->
+        val holders = state.abilitySources().filter { id ->
             val definition = state.faceUpCardDefinition(id, cardRegistry) ?: return@filter false
             definition.script.mayHaveStatics() || definition.cardFaces.any { it.script.mayHaveStatics() } ||
                 getStaticAbilities(id).isNotEmpty() ||

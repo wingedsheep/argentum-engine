@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.handlers.effects.library
 
+import com.wingedsheep.engine.state.components.identity.TextChanges
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.engine.mechanics.targeting.withTargetConstraints
 import com.wingedsheep.engine.core.suspendForDecision
 import com.wingedsheep.engine.core.AlternativeCostType
@@ -192,7 +194,11 @@ class CastFromCollectionWithoutPayingCostExecutor(
             sourceId = context.sourceId,
             withoutPayingCost = !effect.payManaCost && effect.alternativeManaCost == null,
             castTransformed = castTransformed,
-            insteadOfGraveyard = effect.insteadOfGraveyard,
+            insteadOfGraveyard = effect.insteadOfGraveyard?.takeIf {
+                effect.redirectSpellTypes.isEmpty() || matchesRedirectType(
+                    state, cardId, effect, faceIndex, castTransformed, castFused
+                )
+            },
             faceIndex = faceIndex,
             alternativeCost = alternativeCost,
             additionalManaCost = effect.additionalManaCost,
@@ -223,6 +229,23 @@ class CastFromCollectionWithoutPayingCostExecutor(
         // No targets needed (or modal — CastSpellHandler will handle per-mode targets).
         return invokeCast(newState, controllerId, cardId, permId, emptyList(), effect.storeCastTo, faceIndex, effect.castFaceDown, castFused, castUsing,
             stampedAlternativeManaCost = effect.alternativeManaCost != null)
+    }
+
+    /** An Adventure or modal back face can have a different type from the targeted card. */
+    private fun matchesRedirectType(
+        state: GameState, cardId: EntityId, effect: CastFromCollectionWithoutPayingCostEffect,
+        faceIndex: Int?, castTransformed: Boolean, castFused: Boolean
+    ): Boolean {
+        if (effect.castFaceDown) return com.wingedsheep.sdk.core.CardType.CREATURE in effect.redirectSpellTypes
+        val card = state.getEntity(cardId)?.get<CardComponent>() ?: return false
+        val definition = cardRegistry.getCard(card.cardDefinitionId) ?: return false
+        val types = when {
+            castFused -> com.wingedsheep.engine.mechanics.SplitSpellCasts.fusedDefinition(definition).typeLine
+            castTransformed -> definition.backFace?.typeLine
+            faceIndex != null -> definition.cardFaces.getOrNull(faceIndex)?.typeLine
+            else -> definition.typeLine
+        }
+        return types?.cardTypes?.any { it in effect.redirectSpellTypes } == true
     }
 
     /** True when [cardId]'s definition has a back face to be cast transformed as. */
@@ -569,7 +592,8 @@ class CastFromCollectionWithoutPayingCostExecutor(
             val (opponentChosen, targetRequirements) = buildList {
                 addAll(script?.targetRequirements.orEmpty())
                 script?.castAuraTarget?.let { add(it) }
-            }.partition(com.wingedsheep.engine.mechanics.targeting.ControllingOpponentTargets::isOpponentChosen)
+            }.applyTextReplacement(TextChanges.forSpell(state, cardId))
+                .partition(com.wingedsheep.engine.mechanics.targeting.ControllingOpponentTargets::isOpponentChosen)
             val opponentCannotChoose = opponentChosen.any { requirement ->
                 val legal = targetFinder.findLegalTargets(
                     state, requirement, casterId, cardId, targetingSourceType = TargetingSourceType.SPELL, pipelineContext = announced,

@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.replacement
 
+import com.wingedsheep.engine.core.ChooseOptionDecision
+import com.wingedsheep.engine.core.OptionChosenResponse
 import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.state.components.player.PlayerLostComponent
@@ -160,9 +162,16 @@ class GameLossReplacementTest : FunSpec({
 
     test("two Archangels: one loss spends one of them") {
         val d = driver()
-        d.putCreatureOnBattlefield(d.player1, "Lossward Archangel")
-        d.putCreatureOnBattlefield(d.player1, "Lossward Archangel")
+        val keep = d.putCreatureOnBattlefield(d.player1, "Lossward Archangel")
+        val spend = d.putCreatureOnBattlefield(d.player1, "Lossward Archangel")
         d.cast(d.player1, "Lossward Lifeloss")
+
+        val decision = d.pendingDecision as ChooseOptionDecision
+        decision.playerId shouldBe d.player1
+        decision.options.size shouldBe 2
+        val index = decision.optionCardIds!!.entries.single { it.value == listOf(spend) }.key
+        d.submitDecision(d.player1, OptionChosenResponse(decision.id, index)).outcome shouldBe Outcome.Done
+        d.findPermanent(d.player1, "Lossward Archangel") shouldBe keep
 
         d.state.gameOver.shouldBeFalse()
         d.getLifeTotal(d.player1) shouldBe 20

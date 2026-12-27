@@ -235,6 +235,22 @@ class ActivationCostsTest : RulesTest({
             you.activates(you.controls(engine(Costs.PutFromHandOnTopOfLibrary()))) { copy(costPayment = costs(puttingOnLibrary = listOf(card))) }
             you.library.first() shouldBe card
         }
+        rule("602.1b", "\"activate only if\" is asked as the ability is activated, and not again as it resolves") {
+            val source = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Free
+                    restrictions = listOf(ActivationRestriction.OnlyIfCondition(Conditions.EmptyHand))
+                    effect = gainLife()
+                }
+            })
+            you.holds(land())
+            illegal { you.activates(source) }
+            you.does(Effects.Discard(1))
+            you.activates(source)
+            you.holds(land())
+            resolve()
+            you.life shouldBe 21
+        }
         fact("threshold is checked before paying, and the payer privately orders the cards before the ability resolves") {
             val source = you.controls(creature(1, 1) {
                 activatedAbility {
@@ -273,6 +289,23 @@ class ActivationCostsTest : RulesTest({
             source.stats shouldBe (1 to 1)
             you.activates(source) { copy(costPayment = costs(puttingOnLibrary = you.graveyard.take(3))) }
             you.graveyard.size shouldBe 4
+        }
+        rule("608.2b", "exiling the very card the ability targets is legal, and then the ability does nothing") {
+            val surgeon = you.controls(artifact { activatedAbility {
+                cost = Costs.ExileFromGraveyard(2)
+                val card = target(TargetFilter.CreatureInYourGraveyard)
+                effect = Effects.ReturnToHand(card) then gainLife()
+            } })
+            val (kept, other, corpse) = List(3) { you.hasInGraveyard(creature(1, 1)) }
+            you.activates(surgeon, corpse) { copy(costPayment = costs(exiling = listOf(corpse, other))) }
+            stackSize shouldBe 1
+            resolve()
+            (you.life to corpse.zone) shouldBe (20 to Zone.EXILE)
+            you.hand shouldBe emptyList()
+            repeat(2) { you.hasInGraveyard(land()) }
+            you.activates(surgeon, kept) { copy(costPayment = costs(exiling = you.graveyard.filter { it != kept })) }
+            gained()
+            kept.zone shouldBe Zone.HAND
         }
         fact("a filtered library cost needs enough matching cards and still asks for order when all must move") {
             val source = you.controls(engine(Costs.PutFromGraveyardOnBottomOfLibrary(2, creatures)))
@@ -367,6 +400,22 @@ class ActivationCostsTest : RulesTest({
     }
 
     section("Other permanents") {
+        for (position in listOf("first", "last")) {
+            fact("a watcher sacrificed $position sees both other creatures sacrificed for the same cost die") {
+                val watcher = you.controls(creature(2, 3, cost = "{W}{B}") {
+                    gainsLifeFor(Costs.SacrificeMultiple(3, creatures.withColor(Color.WHITE)))
+                    triggeredAbility {
+                        trigger = Triggers.another(creatures.withColor(Color.BLACK).youControl()).dies()
+                        effect = Effects.CreateToken(1, 1, creatureTypes = setOf("Spirit"))
+                    }
+                })
+                val others = List(2) { you.controls(creature(2, 2, cost = "{W}{B}")) }
+                val chosen = if (position == "first") listOf(watcher) + others else others + watcher
+                you.activates(watcher) { copy(costPayment = costs(sacrificing = chosen)) }
+                gained()
+                you.tokens.size shouldBe 2
+            }
+        }
         fact("tapping creatures, even summoning sick ones") {
             val crew = List(3) { you.controls(creature(1, 1), summoningSick = true) }
             you.activates(you.controls(engine(Costs.TapPermanents(2)))) { copy(costPayment = costs(tapping = crew.take(2))) }

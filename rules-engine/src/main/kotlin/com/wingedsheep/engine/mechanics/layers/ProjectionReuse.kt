@@ -62,7 +62,7 @@ internal object ProjectionReuse {
     fun projectionOf(state: GameState): ProjectedState {
         val entities = state.entities as? EntityMap ?: return StateProjector().project(state)
         val last = entities.lastProjection
-        val projection = if (last != null && last.readsOnlyPermanents && stillHolds(last.baseState, state)) {
+        val projection = if (last != null && last.readsOnlyPermanents && state.variants == null && stillHolds(last.baseState, state)) {
             last.carriedTo(state).also { if (verify) check(it, StateProjector().project(state)) }
         } else {
             StateProjector().project(state)
@@ -83,7 +83,9 @@ internal object ProjectionReuse {
      * that aren't effects.
      */
     fun readsOnlyPermanents(state: GameState, effects: List<ContinuousEffect>): Boolean =
-        state.grantedStaticAbilities.isEmpty() &&
+        // Planes and schemes are projected from the command zone, outside the permanent cache key.
+        state.variants == null &&
+            state.grantedStaticAbilities.isEmpty() &&
             !hasZoneStatics(state) &&
             state.floatingEffects.all { floating ->
                 isPlain(floating.duration) && floating.effect.affectedEntities.none { it in state.stack } &&

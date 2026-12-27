@@ -68,7 +68,14 @@ data class PhasedOutComponent(
      */
     val phaseInLock: PhaseInLock? = null,
     /** CR 702.26g — an indirectly phased attachment returns only with this host. */
-    val indirectHost: EntityId? = null
+    val indirectHost: EntityId? = null,
+    /**
+     * A plane forbids phasing in only while face up. Keep the source link for its departure
+     * trigger, but allow the next untap to phase this in even if that trigger is countered.
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val heldByPlane: Boolean = false,
 ) : Component
 
 /** A window during which a [PhasedOutComponent]'s permanent can't phase in. */
@@ -1190,9 +1197,20 @@ data class DamageSourceLki(
      * snapshot holds only controller, creature-ness, instant/sorcery-ness, legendary-ness, subtypes and name, so a
      * filter asking for anything else fails closed rather than matching every source.
      */
-    fun matches(filter: com.wingedsheep.sdk.scripting.GameObjectFilter, youId: EntityId, state: com.wingedsheep.engine.state.GameState): Boolean {
-        if (filter.statePredicates.isNotEmpty()) return false
-        if (filter.anyOf.isNotEmpty() && filter.anyOf.none { matches(it, youId, state) }) return false
+    fun matches(
+        filter: com.wingedsheep.sdk.scripting.GameObjectFilter,
+        youId: EntityId,
+        state: com.wingedsheep.engine.state.GameState,
+        filterSourceId: EntityId? = null,
+    ): Boolean {
+        for (predicate in filter.statePredicates) {
+            // "By enchanted creature" identifies the current host, even for hits before the
+            // Aura was attached. Compare object references to exclude earlier battlefield visits.
+            if (predicate != com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttachedToBySource) return false
+            val host = state.getEntity(filterSourceId ?: return false)?.get<AttachedToComponent>()?.targetId ?: return false
+            if (!dealtBy(host, state.objectRef(host))) return false
+        }
+        if (filter.anyOf.isNotEmpty() && filter.anyOf.none { matches(it, youId, state, filterSourceId) }) return false
         if (!filter.cardPredicates.all(::matchesCard)) return false
         return when (filter.controllerPredicate) {
             null -> true
@@ -1243,8 +1261,12 @@ data class DamagedBySourcesThisTurnComponent(
     }
 
     /** Whether any recorded source matches [filter], "you" being [youId]. See [DamageSourceLki.matches]. */
-    fun matchesAny(filter: com.wingedsheep.sdk.scripting.GameObjectFilter, youId: EntityId, state: com.wingedsheep.engine.state.GameState): Boolean =
-        sources.any { it.matches(filter, youId, state) }
+    fun matchesAny(
+        filter: com.wingedsheep.sdk.scripting.GameObjectFilter,
+        youId: EntityId,
+        state: com.wingedsheep.engine.state.GameState,
+        filterSourceId: EntityId? = null,
+    ): Boolean = sources.any { it.matches(filter, youId, state, filterSourceId) }
 }
 
 /**

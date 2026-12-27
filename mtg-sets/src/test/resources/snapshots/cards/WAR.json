@@ -12101,11 +12101,13 @@
                                 "cardPredicates": [
                                     {
                                         "type": "HasColor",
-                                        "color": "WHITE"
+                                        "color": "WHITE",
+                                        "fixedColor": true
                                     },
                                     {
                                         "type": "HasColor",
-                                        "color": "BLUE"
+                                        "color": "BLUE",
+                                        "fixedColor": true
                                     },
                                     {
                                         "type": "HasExactlyColors",
@@ -12133,11 +12135,13 @@
                                 "cardPredicates": [
                                     {
                                         "type": "HasColor",
-                                        "color": "WHITE"
+                                        "color": "WHITE",
+                                        "fixedColor": true
                                     },
                                     {
                                         "type": "HasColor",
-                                        "color": "BLACK"
+                                        "color": "BLACK",
+                                        "fixedColor": true
                                     },
                                     {
                                         "type": "HasExactlyColors",
@@ -12165,11 +12169,13 @@
                                 "cardPredicates": [
                                     {
                                         "type": "HasColor",
-                                        "color": "BLUE"
+                                        "color": "BLUE",
+                                        "fixedColor": true
                                     },
                                     {
                                         "type": "HasColor",
-                                        "color": "BLACK"
+                                        "color": "BLACK",
+                                        "fixedColor": true
                                     },
                                     {
                                         "type": "HasExactlyColors",
@@ -12197,11 +12203,13 @@
                                 "cardPredicates": [
                                     {
                                         "type": "HasColor",
-                                        "color": "BLUE"
+                                        "color": "BLUE",
+                                        "fixedColor": true
                                     },
                                     {
                                         "type": "HasColor",
-                                        "color": "RED"
+                                        "color": "RED",
+                                        "fixedColor": true
                                     },
                                     {
                                         "type": "HasExactlyColors",
@@ -12229,11 +12237,13 @@
                                 "cardPredicates": [
                                     {
                                         "type": "HasColor",
-                                        "color": "BLACK"
+                                        "color": "BLACK",
+                                        "fixedColor": true
                                     },
                                     {
                                         "type": "HasColor",
-                                        "color": "RED"
+                                        "color": "RED",
+                                        "fixedColor": true
                                     },
                                     {
                                         "type": "HasExactlyColors",
@@ -12261,11 +12271,13 @@
                                 "cardPredicates": [
                                     {
                                         "type": "HasColor",
-                                        "color": "BLACK"
+                                        "color": "BLACK",
+                                        "fixedColor": true
                                     },
                                     {
                                         "type": "HasColor",
-                                        "color": "GREEN"
+                                        "color": "GREEN",
+                                        "fixedColor": true
                                     },
                                     {
                                         "type": "HasExactlyColors",
@@ -12293,11 +12305,13 @@
                                 "cardPredicates": [
                                     {
                                         "type": "HasColor",
-                                        "color": "RED"
+                                        "color": "RED",
+                                        "fixedColor": true
                                     },
                                     {
                                         "type": "HasColor",
-                                        "color": "GREEN"
+                                        "color": "GREEN",
+                                        "fixedColor": true
                                     },
                                     {
                                         "type": "HasExactlyColors",
@@ -12325,11 +12339,13 @@
                                 "cardPredicates": [
                                     {
                                         "type": "HasColor",
-                                        "color": "RED"
+                                        "color": "RED",
+                                        "fixedColor": true
                                     },
                                     {
                                         "type": "HasColor",
-                                        "color": "WHITE"
+                                        "color": "WHITE",
+                                        "fixedColor": true
                                     },
                                     {
                                         "type": "HasExactlyColors",
@@ -12357,11 +12373,13 @@
                                 "cardPredicates": [
                                     {
                                         "type": "HasColor",
-                                        "color": "GREEN"
+                                        "color": "GREEN",
+                                        "fixedColor": true
                                     },
                                     {
                                         "type": "HasColor",
-                                        "color": "WHITE"
+                                        "color": "WHITE",
+                                        "fixedColor": true
                                     },
                                     {
                                         "type": "HasExactlyColors",
@@ -12389,11 +12407,13 @@
                                 "cardPredicates": [
                                     {
                                         "type": "HasColor",
-                                        "color": "GREEN"
+                                        "color": "GREEN",
+                                        "fixedColor": true
                                     },
                                     {
                                         "type": "HasColor",
-                                        "color": "BLUE"
+                                        "color": "BLUE",
+                                        "fixedColor": true
                                     },
                                     {
                                         "type": "HasExactlyColors",
@@ -14976,25 +14996,18 @@
                 "id": "Sorin, Vengeful Bloodlord:2",
                 "cost": "CostLoyaltyX",
                 "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "MoveToZone",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t1"
-                            },
-                            "destination": "Battlefield"
-                        },
-                        {
-                            "type": "AddCreatureType",
-                            "subtype": "Vampire",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t1"
-                            }
-                        }
-                    ]
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    },
+                    "destination": "Battlefield",
+                    "fromZone": "Graveyard",
+                    "entersWith": {
+                        "addedSubtypes": [
+                            "Vampire"
+                        ]
+                    }
                 },
                 "targetRequirements": [
                     {

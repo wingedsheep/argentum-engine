@@ -30,19 +30,19 @@ import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.mechanics.mana.spellPaymentContextFor
 import com.wingedsheep.engine.mechanics.mana.spellSubtypesOf
 import com.wingedsheep.engine.mechanics.mana.withSpendingColors
+import com.wingedsheep.engine.mechanics.withCastingCostsOf
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.LifePaymentPurpose
 import com.wingedsheep.engine.state.PendingOneSpellAnyManaType
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.activeManaSpendingScope
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
+import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.player.ManaSpentOnSpellsThisTurnComponent
-import com.wingedsheep.engine.state.components.stack.captureEntitySnapshots
 import com.wingedsheep.engine.state.permissions.activeMayPlayFor
 import com.wingedsheep.sdk.core.BendType
 import com.wingedsheep.sdk.core.Color
@@ -54,6 +54,7 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AdditionalCost
 import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.text.replaceColorWords
 
 /** What paying a cast's costs produced, for the stages after it. */
 internal class CastPayment(
@@ -183,7 +184,7 @@ internal class CastCostPayer(
         val restricted = manaSourceRestriction(ledger.state, action, cardDef)
         val paymentState = restricted?.state ?: ledger.state
         val spellCtx = spellPaymentContext(ledger.state, action, cardComponent)
-        val restriction = xManaRestriction(action, cardDef)
+        val restriction = xManaRestriction(ledger.state, action, cardDef)
         val distinct = DistinctColorX.amountOwed(action, cardDef, cost)
         if (distinct > 0) {
             cost = DistinctColorX.payment(cost, distinct) {
@@ -282,7 +283,7 @@ internal class CastCostPayer(
         if (variable) {
             ledger.costDefinedX = ledger.action.xValue ?: (ledger.state.projectedState.getPower(permId) ?: 0)
         }
-        ledger.sacrificedSnapshots.addAll(captureEntitySnapshots(listOf(permId), ledger.state))
+        ledger.sacrificedSnapshots.addAll(ledger.zones.predicateEvaluator.lastKnownInformation(ledger.state, listOf(permId)))
         if (ledger.state.getEntity(permId) != null) {
             ledger.sacrifice(permId)
         }
@@ -369,11 +370,11 @@ internal class CastCostPayer(
         val action = ledger.action
         val emergeSacrifice = action.additionalCostPayment?.sacrificedPermanents?.firstOrNull() ?: return
         if (ledger.state.getEntity(emergeSacrifice) == null) return
-        // The [GameState] overload: besides last-known P/T it freezes the creature's *name*, which is
+        // Besides last-known P/T this freezes the creature's *name*, which is
         // what lets the stack card and the game log say which body paid for this cast once it is
         // gone (a sacrificed token leaves no entity to read a name off). The snapshot feeds "as it
         // last existed on the battlefield" reads (CR 608.2h) exactly like a scripted sacrifice cost.
-        ledger.sacrificedSnapshots.addAll(captureEntitySnapshots(listOf(emergeSacrifice), ledger.state))
+        ledger.sacrificedSnapshots.addAll(ledger.zones.predicateEvaluator.lastKnownInformation(ledger.state, listOf(emergeSacrifice)))
         // Stamped so "when you sacrifice this while casting a spell with emerge" (Foul Emissary)
         // can tell this sacrifice from any other.
         ledger.sacrifice(emergeSacrifice, ZoneEntryOptions(emergeSacrifice = !offering))
@@ -532,11 +533,15 @@ internal class CastCostPayer(
 
     /**
      * "Spend only [colors] on X" (Soul Burn). Uses the cast face's script for split/adventure cards,
-     * otherwise the card's own.
+     * otherwise the card's own. The card is a spell by the time it is paid for, so its text changes reach
+     * these color words.
      */
-    fun xManaRestriction(action: CastSpell, cardDef: CardDefinition?): Set<Color> =
-        (action.faceIndex?.let { cardDef?.cardFaces?.getOrNull(it)?.script } ?: cardDef?.script)
-            ?.xManaRestriction ?: emptySet()
+    fun xManaRestriction(state: GameState, action: CastSpell, cardDef: CardDefinition?): Set<Color> {
+        val printed = (action.faceIndex?.let { cardDef?.cardFaces?.getOrNull(it)?.script } ?: cardDef?.script)
+            ?.xManaRestriction ?: return emptySet()
+        if (printed.isEmpty()) return printed
+        return TextChanges.forSpell(state, action.cardId)?.let(printed::replaceColorWords) ?: printed
+    }
 
     /**
      * True if mana of any type may be spent on this spell's mana cost (CR 118.14 / 609.4b). Two
@@ -556,8 +561,7 @@ internal class CastCostPayer(
      *    gate open, and the `withAnyManaType` flag must be set on at least one of them.
      */
     fun isCastWithAnyManaType(state: GameState, action: CastSpell): Boolean {
-        if (castPermissionUtils.staticSpellManaRelaxation(state, action.playerId, action.cardId) ==
-            com.wingedsheep.engine.legalactions.utils.SpellManaRelaxation.ANY_TYPE
+        if (staticRelaxation(state, action) == com.wingedsheep.engine.legalactions.utils.SpellManaRelaxation.ANY_TYPE
         ) {
             return true
         }
@@ -574,6 +578,11 @@ internal class CastCostPayer(
             zoneResolver.findLinkedExileGranter(state, action.playerId, action.cardId)?.withAnyManaType == true
     }
 
+    /** By now X is chosen, so a cast that names none has X = 0. */
+    private fun staticRelaxation(state: GameState, action: CastSpell) = castPermissionUtils.staticSpellManaRelaxation(
+        state, action.playerId, action.cardId, if (action.xValue == null) action.copy(xValue = 0) else action
+    )
+
     /**
      * True if mana may be spent **as though it were mana of any color** on this spell (CR 609.4b):
      * a [com.wingedsheep.sdk.scripting.SpendAnyManaTypeForSpells] static with `asThoughAnyColor`
@@ -584,8 +593,7 @@ internal class CastCostPayer(
     fun isCastWithAnyManaColor(state: GameState, action: CastSpell): Boolean {
         // A blanket static (Oath of Nissa: "you may spend mana as though it were mana of any color
         // to cast planeswalker spells") — zone-agnostic, like the any-type one.
-        if (castPermissionUtils.staticSpellManaRelaxation(state, action.playerId, action.cardId) ==
-            com.wingedsheep.engine.legalactions.utils.SpellManaRelaxation.ANY_COLOR
+        if (staticRelaxation(state, action) == com.wingedsheep.engine.legalactions.utils.SpellManaRelaxation.ANY_COLOR
         ) {
             return true
         }
@@ -717,7 +725,7 @@ internal class CastCostPayer(
         paymentXValue: Int = action.xValue ?: 0,
         allowOneSpellRider: Boolean = true,
     ): String? {
-        val cardDef = state.getEntity(action.cardId)?.get<CardComponent>()?.let { cardRegistry.getCard(it.cardDefinitionId) }
+        val cardDef = state.getEntity(action.cardId)?.get<CardComponent>()?.let { cardRegistry.getCard(it.cardDefinitionId)?.withCastingCostsOf(state, action.cardId) }
         val restricted = manaSourceRestriction(state, action, cardDef)
         return validateManaPaymentIn(restricted?.state ?: state, action, cost, paymentXValue, allowOneSpellRider)
     }
@@ -735,8 +743,8 @@ internal class CastCostPayer(
         )
 
         // "Spend only [colors] on X" restriction (Soul Burn) — limits which mana can pay X.
-        val cardDef = cardComponent?.let { cardRegistry.getCard(it.cardDefinitionId) }
-        val xManaRestriction = xManaRestriction(action, cardDef)
+        val cardDef = cardComponent?.let { cardRegistry.getCard(it.cardDefinitionId)?.withCastingCostsOf(state, action.cardId) }
+        val xManaRestriction = xManaRestriction(state, action, cardDef)
 
         val distinct = DistinctColorX.amountOwed(action, cardDef, effectiveCost)
         if (distinct > 0) {
@@ -776,8 +784,8 @@ internal class CastCostPayer(
                 for (sourceId in action.paymentStrategy.manaAbilitiesToActivate) {
                     val sourceContainer = state.getEntity(sourceId)
                         ?: return "Mana source not found: $sourceId"
-                    if (sourceContainer.has<TappedComponent>()) {
-                        return "Mana source is already tapped: $sourceId"
+                    if (!state.canTapForCost(sourceId, sourceContainer)) {
+                        return state.tapCostError(sourceId, "Mana source is already tapped: $sourceId")
                     }
                 }
                 if (state.activeManaSpendingScope(action.playerId) != null) {

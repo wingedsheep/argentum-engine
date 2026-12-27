@@ -7,6 +7,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.ControllerGrantMarker
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.EmblemStaticAbilityComponent
+import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.ProjectedStaticAbility
@@ -35,7 +36,8 @@ object ControllerGrants {
      *
      * The condition is evaluated with [entityId] as the source and its *projected* controller as
      * "you", so a control-change effect (Layer 2) correctly re-points a "you control …" gate at
-     * the permanent's current controller.
+     * the permanent's current controller. It reads as [entityId]'s text now does (CR 612.1), so
+     * pass the condition as printed.
      */
     fun isActive(state: GameState, entityId: EntityId, condition: Condition?, predicateEvaluator: PredicateEvaluator): Boolean {
         if (condition == null) return true
@@ -44,7 +46,7 @@ object ControllerGrants {
             ?: return false
         return predicateEvaluator.conditions.evaluate(
             state,
-            condition,
+            TextChanges.of(state, entityId)?.let(condition::applyTextReplacement) ?: condition,
             EffectContext(sourceId = entityId, controllerId = controllerId),
         )
     }
@@ -94,20 +96,20 @@ object ControllerGrants {
         predicateEvaluator: PredicateEvaluator,
         crossinline matches: (marker: M, controllerId: EntityId) -> Boolean
     ): Boolean where M : Component, M : ControllerGrantMarker =
-        state.getBattlefield().any { entityId ->
+        state.abilitySources().any { entityId ->
             val container = state.getEntity(entityId) ?: return@any false
             val marker = container.get<M>() ?: return@any false
             val controllerId = granterController(state, entityId) ?: return@any false
             matches(marker, controllerId) && isGrantingNow(state, entityId, marker, predicateEvaluator = predicateEvaluator)
         }
 
-    /** Whether a permanent holds an [A] in projected state, granted or printed, that [matches] — see [anyGrantingWhere]. */
+    /** Whether a battlefield or face-up command-zone source holds an [A] in projected state, granted or printed, that [matches] — see [anyGrantingWhere]. */
     inline fun <reified A : ProjectedStaticAbility> anyHoldingProjectedWhere(
         state: GameState,
         crossinline matches: (ability: A, controllerId: EntityId) -> Boolean
     ): Boolean {
         val projected = state.projectedState
-        return state.getBattlefield().any { entityId ->
+        return state.abilitySources().any { entityId ->
             val held = projected.getStaticAbilities(entityId).filterIsInstance<A>()
             if (held.isEmpty()) return@any false
             val controllerId = granterController(state, entityId) ?: return@any false

@@ -55,6 +55,19 @@ class CounterTest : RulesTest({
     }
 
     section("Putting them on") {
+        fact("a source sacrificed to pay for its own counters gets none in the graveyard") {
+            val source = you.controls(creature(1, 1) {
+                activatedAbility {
+                    cost = Costs.SacrificeSelf
+                    effect = Effects.AddDynamicCounters(CounterType.PLUS_ONE_PLUS_ONE, Amount.Fixed(2), EffectTarget.Self) then gainLife()
+                }
+            })
+            you.activates(source)
+            resolve()
+            you.life shouldBe 21
+            source.zone shouldBe Zone.GRAVEYARD
+            source.counters() shouldBe 0
+        }
         rule("701.46a", "adapt does nothing to a creature that already has a +1/+1 counter") {
             val frog = you.controls(creature(1, 1))
             you.does(frog) { Effects.Adapt(2, it) }
@@ -280,6 +293,15 @@ class CounterTest : RulesTest({
             you.does(Effects.ForEachInGroup(Group(Filter.Creature), Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.IterationEntity)))
             (bear.counters() to sealed.counters()) shouldBe (1 to 0)
             you.life shouldBe 21
+        }
+        fact("entry counters apply to negative printed toughness before checking for lethal toughness") {
+            val alive = you.resolves(creature(-1, -1) {
+                replacementEffect(EntersWithCounters(count = 2, selfOnly = true))
+            })
+            val dead = you.resolves(creature(-1, -1) {
+                replacementEffect(EntersWithCounters(count = 1, selfOnly = true))
+            })
+            (alive.zone to dead.zone) shouldBe (Zone.BATTLEFIELD to Zone.GRAVEYARD)
         }
         rule("614.12", "one more on this creature, but not on others, or as it enters itself") {
             val mowu = you.resolves(creature(1, 1) {

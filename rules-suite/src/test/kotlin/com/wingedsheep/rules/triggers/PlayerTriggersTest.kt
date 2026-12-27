@@ -37,6 +37,25 @@ class PlayerTriggersTest : RulesTest({
             resolve()
             you.counters(CounterType.ENERGY) shouldBe 1
         }
+        rule("603.2c", "enchanted player draws, once for each card, which may set off their own Aura in turn") {
+            val possession = aura {
+                keywords(Keyword.FLASH)
+                auraTarget = Targets.Opponent
+                triggeredAbility { trigger = Triggers.player(Player.EnchantedPlayer).draws(); effect = Effects.May(Effects.DrawCards(1)) }
+            }
+            you.resolves(possession, opponent)
+            opponent.resolves(possession, you)
+            val before = seats.map { it.hand.size }
+            opponent.does(Effects.DrawCards(2))
+            for ((seat, draws) in listOf(you to true, opponent to true, you to false, you to false)) {
+                resolve()
+                decision!!.playerId shouldBe seat.id
+                if (draws) yes() else no()
+            }
+            resolve()
+            decision shouldBe null
+            seats.map { it.hand.size }.zip(before) { now, then -> now - then } shouldBe listOf(1, 3)
+        }
         fires("you cycle a card", Triggers.you.cycles()) {
             val card = you.holds(creature(1, 1) { keywordAbility(KeywordAbility.cycling("{0}")) })
             you.takes { CycleCard(it, card.id, PaymentStrategy.FromPool) }
@@ -88,6 +107,12 @@ class PlayerTriggersTest : RulesTest({
             you.resolves(creature(2, 2) { gift(GiftKind.CARD) }) { copy(giftRecipient = opponent.id) }
         }
         fires("your first upkeep of the game begins", Triggers.you.beginningOfFirstUpkeep(), times = 0, theirs = 1) {
+            repeat(4) { advanceToNextTurn() }
+        }
+    }
+
+    section("The first upkeep of the game") {
+        fires("only one, not each player's own", Triggers.anyPlayer.beginningOfFirstUpkeep(), times = 0, theirs = 0) {
             repeat(4) { advanceToNextTurn() }
         }
     }

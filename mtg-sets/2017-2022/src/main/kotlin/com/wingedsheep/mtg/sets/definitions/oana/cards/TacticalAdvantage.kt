@@ -13,8 +13,10 @@ val TacticalAdvantage = card("Tactical Advantage") {
     oracleText = "Target blocking or blocked creature you control gets +2/+2 until end of turn."
 
     spell {
-        val t = target(TargetFilter(GameObjectFilter.Creature.youControl().blocking() or GameObjectFilter.Creature.youControl().blocked()))
-        effect = Effects.ModifyStats(2, 2, t)
+        val fighter = target(TargetFilter(
+            GameObjectFilter.Creature.blocking().youControl() or GameObjectFilter.Creature.blocked().youControl()
+        ))
+        effect = Effects.ModifyStats(2, 2, fighter)
     }
 
     metadata {

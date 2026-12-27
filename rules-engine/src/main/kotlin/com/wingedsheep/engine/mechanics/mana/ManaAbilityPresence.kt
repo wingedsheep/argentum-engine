@@ -66,7 +66,7 @@ object ManaAbilityPresence {
                     }) return true
                 // These data types represent triggered mana abilities on their source, rather than
                 // abilities granted to the tapped land (e.g. Wild Growth belongs to its Aura).
-                if (RoomFaceStatics.activeStaticAbilities(container, definition).any(::isTriggeredManaAbility)) return true
+                if (RoomFaceStatics.activeStaticAbilities(state, entityId, container, definition).any(::isTriggeredManaAbility)) return true
             }
         }
         if (state.grantedActivatedAbilities.any {

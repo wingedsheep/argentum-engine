@@ -8276,8 +8276,9 @@
                     "gate": {
                         "type": "Gate.WhenCondition",
                         "condition": {
-                            "type": "SacrificedPermanentHadSubtype",
-                            "subtype": "Vehicle"
+                            "type": "EntityMatches",
+                            "entity": "SacrificedAsCost",
+                            "filter": "Vehicle"
                         }
                     },
                     "then": {
@@ -8582,7 +8583,7 @@
                     }
                 ],
                 "isManaAbility": true,
-                "descriptionOverride": "Max speed — {T}: Add {R} for each the number of Goblin creatures you control"
+                "descriptionOverride": "Max speed — {T}: Add an amount of {R} equal to the number of Goblin creatures you control"
             }
         ],
         "staticAbilities": [

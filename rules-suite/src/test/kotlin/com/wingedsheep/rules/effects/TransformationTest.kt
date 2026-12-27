@@ -1,6 +1,7 @@
 package com.wingedsheep.rules.effects
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.view.Visibility
 import com.wingedsheep.engine.state.components.identity.RoomFaceId
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
@@ -43,6 +44,96 @@ class TransformationTest : RulesTest({
             resolve()
             student.stats shouldBe (5 to 5)
         }
+        rule("710.2", "returning flipped uses the enchantment half on entry and the upright half on leaving") {
+            val ally = you.controls(creature(1, 1))
+            val monk = you.controls(CardDefinition.flipCard(
+                creatureThatOnDeath(Effects.ReturnSelfFromGraveyardFlipped),
+                static(GrantKeyword(Keyword.FLYING, Group(Filter.Creature.youControl())))
+            ))
+            you.does(monk) { Effects.Destroy(it) }
+            monk.onBattlefield shouldBe true
+            monk.isCreature shouldBe false
+            (ally has Keyword.FLYING) shouldBe true
+            you.does(monk) { Effects.Destroy(it) }
+            monk.inGraveyard shouldBe true
+            monk.printed.isCreature shouldBe true
+            (ally has Keyword.FLYING) shouldBe false
+        }
+        rule("110.2a", "a card returned flipped enters under the control of the player whose trigger returned it") {
+            val monk = opponent.controls(CardDefinition.flipCard(
+                creatureThatOnDeath(Effects.ReturnSelfFromGraveyardFlipped),
+                static(GrantKeyword(Keyword.FLYING, Group(Filter.Creature.youControl())))
+            ))
+            val (ally, theirs) = you.controls(creature(1, 1)) to opponent.controls(creature(1, 1))
+            you.does(monk) { Effects.GainControl(it) }
+            you.does(monk) { Effects.Destroy(it) }
+            monk.onBattlefield shouldBe true
+            (ally has Keyword.FLYING) shouldBe true
+            (theirs has Keyword.FLYING) shouldBe false
+        }
+        fact("a card kept out of the battlefield is judged as it lies in the graveyard, and isn't flipped there") {
+            you.controls(static(CantEnterTheBattlefield(Filter.Creature, setOf(Zone.GRAVEYARD))))
+            val monk = you.controls(CardDefinition.flipCard(creatureThatOnDeath(Effects.ReturnSelfFromGraveyardFlipped), enchantment()))
+            you.does(monk) { Effects.Destroy(it) }
+            monk.inGraveyard shouldBe true
+            monk.printed.isCreature shouldBe true
+        }
+        rule("701.20a", "reveal the hand at activation and count lands on resolution") {
+            val monk = you.controls(CardDefinition.flipCard(
+                creature(2, 3) {
+                    activatedAbility {
+                        cost = Costs.RevealHand
+                        effect = Effects.If(
+                            Conditions.CompareAmounts(
+                                DynamicAmounts.zone(Player.You, Zone.HAND, Filter.Land).count(),
+                                ComparisonOperator.GTE, 7
+                            ),
+                            Effects.Flip()
+                        )
+                    }
+                }, enchantment()
+            ))
+            you.activates(monk)
+            resolve()
+            monk.isCreature shouldBe true
+            // A spectator sees the public reveal, but has no private memory of known hand cards.
+            val visibility = Visibility(driver.cardRegistry, conditionEvaluator = driver.services.conditionEvaluator)
+            fun publiclyVisible(card: Obj) = visibility.isCardIdentityVisibleTo(state, Zone.HAND, card.id, opponent.id, isSpectator = true)
+            val lands = List(6) { you.holds(land()) }
+            you.activates(monk)
+            lands.all(::publiclyVisible) shouldBe true
+            val last = you.holds(land())
+            opponent.sees(last) shouldBe false
+            resolve()
+            monk.isCreature shouldBe false
+            lands.none(::publiclyVisible) shouldBe true
+        }
+        fact("a tap adds one mana of a produced type per other land of the same name you control") {
+            val pair = land {
+                activatedAbility {
+                    cost = Costs.Tap
+                    manaAbility = true
+                    effect = Effects.AddMana(Color.RED) then Effects.AddMana(Color.GREEN)
+                }
+            }
+            val source = you.controls(pair)
+            repeat(2) { you.controls(pair, tapped = true) }
+            you.controls(land())
+            opponent.controls(pair)
+            you.controls(static(AdditionalManaOnSourceTap(
+                sourceFilter = Filter.Land.youControl(),
+                amount = DynamicAmounts.battlefield(
+                    Player.You, Filter.Land.sharingNameWith(EffectTarget.TriggeringEntity)
+                        .otherThan(EffectTarget.TriggeringEntity)
+                ).count()
+            )))
+            you.canCast(you.holds(spell(Effects.GainLife(1), "{R}{R}{G}{G}"))) shouldBe true
+            you.activates(source)
+            chooseColor(Color.RED)
+            chooseColor(Color.GREEN)
+            decision shouldBe null
+            (you.pool.red to you.pool.green) shouldBe (2 to 2)
+        }
         rule("701.42a", "a pair of cards you own and control melds into one permanent") {
             register(creature(9, 9, name = "Whole") { meldOf("Left Half", "Right Half") })
             val right = you.controls(creature(1, 1, name = "Right Half"))
@@ -54,6 +145,18 @@ class TransformationTest : RulesTest({
             you.creatures.map { it.name to it.stats } shouldBe listOf("Whole" to (9 to 9))
             you.does(you.creatures.single()) { Effects.Destroy(it) }
             you.graveyard.filter { it == left || it == right }.toSet() shouldBe setOf(left, right)
+        }
+        rule("712.6d", "with protection and hexproof from what the face that is up says") {
+            fun face(protection: Color, hexproof: Color) = creature(1, 1) {
+                keywordAbility(KeywordAbility.protectionFrom(protection))
+                keywordAbility(KeywordAbility.hexproofFrom(hexproof))
+            }
+            val shifter = you.controls(CardDefinition.doubleFacedCreature(face(Color.BLACK, Color.RED), face(Color.GREEN, Color.BLUE)))
+            for ((barred, allowed) in listOf(listOf("{B}", "{R}") to listOf("{G}", "{U}"), listOf("{G}", "{U}") to listOf("{B}", "{R}"))) {
+                barred.forEach { illegal { opponent.casts(damageSpell(0, it), shifter) } }
+                allowed.forEach { opponent.resolves(damageSpell(0, it), shifter) }
+                you.does(shifter) { Effects.Transform(it) }
+            }
         }
         rule("701.28a", "exiled and returned with the other face up") {
             fun werewolf(front: CardBuilder.() -> Unit) =

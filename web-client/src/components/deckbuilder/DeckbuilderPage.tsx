@@ -10,7 +10,7 @@
  * (localStorage). Server validation reuses POST /api/decks/validate.
  */
 import { memo, startTransition, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import {
   useDeckLibrary,
   commandersOf,

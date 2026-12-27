@@ -7352,11 +7352,28 @@
                                                     "type": "Exists",
                                                     "player": "You",
                                                     "zone": "Battlefield",
-                                                    "filter": "permanent white"
+                                                    "filter": {
+                                                        "cardPredicates": [
+                                                            "IsPermanent",
+                                                            {
+                                                                "type": "HasColor",
+                                                                "color": "WHITE",
+                                                                "fixedColor": true
+                                                            }
+                                                        ]
+                                                    }
                                                 },
                                                 {
                                                     "type": "PlayerCastSpellsThisTurn",
-                                                    "filter": "white",
+                                                    "filter": {
+                                                        "cardPredicates": [
+                                                            {
+                                                                "type": "HasColor",
+                                                                "color": "WHITE",
+                                                                "fixedColor": true
+                                                            }
+                                                        ]
+                                                    },
                                                     "atLeast": 1
                                                 }
                                             ]
@@ -7379,11 +7396,28 @@
                                                     "type": "Exists",
                                                     "player": "You",
                                                     "zone": "Battlefield",
-                                                    "filter": "permanent blue"
+                                                    "filter": {
+                                                        "cardPredicates": [
+                                                            "IsPermanent",
+                                                            {
+                                                                "type": "HasColor",
+                                                                "color": "BLUE",
+                                                                "fixedColor": true
+                                                            }
+                                                        ]
+                                                    }
                                                 },
                                                 {
                                                     "type": "PlayerCastSpellsThisTurn",
-                                                    "filter": "blue",
+                                                    "filter": {
+                                                        "cardPredicates": [
+                                                            {
+                                                                "type": "HasColor",
+                                                                "color": "BLUE",
+                                                                "fixedColor": true
+                                                            }
+                                                        ]
+                                                    },
                                                     "atLeast": 1
                                                 }
                                             ]
@@ -7407,11 +7441,28 @@
                                                 "type": "Exists",
                                                 "player": "You",
                                                 "zone": "Battlefield",
-                                                "filter": "permanent black"
+                                                "filter": {
+                                                    "cardPredicates": [
+                                                        "IsPermanent",
+                                                        {
+                                                            "type": "HasColor",
+                                                            "color": "BLACK",
+                                                            "fixedColor": true
+                                                        }
+                                                    ]
+                                                }
                                             },
                                             {
                                                 "type": "PlayerCastSpellsThisTurn",
-                                                "filter": "black",
+                                                "filter": {
+                                                    "cardPredicates": [
+                                                        {
+                                                            "type": "HasColor",
+                                                            "color": "BLACK",
+                                                            "fixedColor": true
+                                                        }
+                                                    ]
+                                                },
                                                 "atLeast": 1
                                             }
                                         ]
@@ -7435,11 +7486,28 @@
                                             "type": "Exists",
                                             "player": "You",
                                             "zone": "Battlefield",
-                                            "filter": "permanent red"
+                                            "filter": {
+                                                "cardPredicates": [
+                                                    "IsPermanent",
+                                                    {
+                                                        "type": "HasColor",
+                                                        "color": "RED",
+                                                        "fixedColor": true
+                                                    }
+                                                ]
+                                            }
                                         },
                                         {
                                             "type": "PlayerCastSpellsThisTurn",
-                                            "filter": "red",
+                                            "filter": {
+                                                "cardPredicates": [
+                                                    {
+                                                        "type": "HasColor",
+                                                        "color": "RED",
+                                                        "fixedColor": true
+                                                    }
+                                                ]
+                                            },
                                             "atLeast": 1
                                         }
                                     ]
@@ -7463,11 +7531,28 @@
                                         "type": "Exists",
                                         "player": "You",
                                         "zone": "Battlefield",
-                                        "filter": "permanent green"
+                                        "filter": {
+                                            "cardPredicates": [
+                                                "IsPermanent",
+                                                {
+                                                    "type": "HasColor",
+                                                    "color": "GREEN",
+                                                    "fixedColor": true
+                                                }
+                                            ]
+                                        }
                                     },
                                     {
                                         "type": "PlayerCastSpellsThisTurn",
-                                        "filter": "green",
+                                        "filter": {
+                                            "cardPredicates": [
+                                                {
+                                                    "type": "HasColor",
+                                                    "color": "GREEN",
+                                                    "fixedColor": true
+                                                }
+                                            ]
+                                        },
                                         "atLeast": 1
                                     }
                                 ]
@@ -7502,11 +7587,28 @@
                                                     "type": "Exists",
                                                     "player": "You",
                                                     "zone": "Battlefield",
-                                                    "filter": "permanent white"
+                                                    "filter": {
+                                                        "cardPredicates": [
+                                                            "IsPermanent",
+                                                            {
+                                                                "type": "HasColor",
+                                                                "color": "WHITE",
+                                                                "fixedColor": true
+                                                            }
+                                                        ]
+                                                    }
                                                 },
                                                 {
                                                     "type": "PlayerCastSpellsThisTurn",
-                                                    "filter": "white",
+                                                    "filter": {
+                                                        "cardPredicates": [
+                                                            {
+                                                                "type": "HasColor",
+                                                                "color": "WHITE",
+                                                                "fixedColor": true
+                                                            }
+                                                        ]
+                                                    },
                                                     "atLeast": 1
                                                 }
                                             ]
@@ -7529,11 +7631,28 @@
                                                     "type": "Exists",
                                                     "player": "You",
                                                     "zone": "Battlefield",
-                                                    "filter": "permanent blue"
+                                                    "filter": {
+                                                        "cardPredicates": [
+                                                            "IsPermanent",
+                                                            {
+                                                                "type": "HasColor",
+                                                                "color": "BLUE",
+                                                                "fixedColor": true
+                                                            }
+                                                        ]
+                                                    }
                                                 },
                                                 {
                                                     "type": "PlayerCastSpellsThisTurn",
-                                                    "filter": "blue",
+                                                    "filter": {
+                                                        "cardPredicates": [
+                                                            {
+                                                                "type": "HasColor",
+                                                                "color": "BLUE",
+                                                                "fixedColor": true
+                                                            }
+                                                        ]
+                                                    },
                                                     "atLeast": 1
                                                 }
                                             ]
@@ -7557,11 +7676,28 @@
                                                 "type": "Exists",
                                                 "player": "You",
                                                 "zone": "Battlefield",
-                                                "filter": "permanent black"
+                                                "filter": {
+                                                    "cardPredicates": [
+                                                        "IsPermanent",
+                                                        {
+                                                            "type": "HasColor",
+                                                            "color": "BLACK",
+                                                            "fixedColor": true
+                                                        }
+                                                    ]
+                                                }
                                             },
                                             {
                                                 "type": "PlayerCastSpellsThisTurn",
-                                                "filter": "black",
+                                                "filter": {
+                                                    "cardPredicates": [
+                                                        {
+                                                            "type": "HasColor",
+                                                            "color": "BLACK",
+                                                            "fixedColor": true
+                                                        }
+                                                    ]
+                                                },
                                                 "atLeast": 1
                                             }
                                         ]
@@ -7585,11 +7721,28 @@
                                             "type": "Exists",
                                             "player": "You",
                                             "zone": "Battlefield",
-                                            "filter": "permanent red"
+                                            "filter": {
+                                                "cardPredicates": [
+                                                    "IsPermanent",
+                                                    {
+                                                        "type": "HasColor",
+                                                        "color": "RED",
+                                                        "fixedColor": true
+                                                    }
+                                                ]
+                                            }
                                         },
                                         {
                                             "type": "PlayerCastSpellsThisTurn",
-                                            "filter": "red",
+                                            "filter": {
+                                                "cardPredicates": [
+                                                    {
+                                                        "type": "HasColor",
+                                                        "color": "RED",
+                                                        "fixedColor": true
+                                                    }
+                                                ]
+                                            },
                                             "atLeast": 1
                                         }
                                     ]
@@ -7613,11 +7766,28 @@
                                         "type": "Exists",
                                         "player": "You",
                                         "zone": "Battlefield",
-                                        "filter": "permanent green"
+                                        "filter": {
+                                            "cardPredicates": [
+                                                "IsPermanent",
+                                                {
+                                                    "type": "HasColor",
+                                                    "color": "GREEN",
+                                                    "fixedColor": true
+                                                }
+                                            ]
+                                        }
                                     },
                                     {
                                         "type": "PlayerCastSpellsThisTurn",
-                                        "filter": "green",
+                                        "filter": {
+                                            "cardPredicates": [
+                                                {
+                                                    "type": "HasColor",
+                                                    "color": "GREEN",
+                                                    "fixedColor": true
+                                                }
+                                            ]
+                                        },
                                         "atLeast": 1
                                     }
                                 ]

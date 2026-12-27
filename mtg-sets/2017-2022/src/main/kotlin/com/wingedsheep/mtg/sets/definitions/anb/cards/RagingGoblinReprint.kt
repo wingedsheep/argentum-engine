@@ -13,7 +13,7 @@ val RagingGoblinReprint = Printing(
     collectorNumber = "81",
     scryfallId = "c73ae1f0-60b6-4c4a-975b-13e659a33f50",
     artist = "Jakub Kasper",
-    imageUri = "https://cards.scryfall.io/normal/front/c/7/c73ae1f0-60b6-4c4a-975b-13e659a33f50.jpg?1783929802",
+    imageUri = "https://cards.scryfall.io/normal/front/c/7/c73ae1f0-60b6-4c4a-975b-13e659a33f50.jpg",
     releaseDate = "2020-08-13",
     rarity = Rarity.COMMON,
 )

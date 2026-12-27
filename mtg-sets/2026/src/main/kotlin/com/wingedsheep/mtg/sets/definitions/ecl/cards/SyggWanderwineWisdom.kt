@@ -1,6 +1,5 @@
 package com.wingedsheep.mtg.sets.definitions.ecl.cards
 
-import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -10,7 +9,6 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.CantBeBlocked
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.TriggeredAbility
-import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.core.Step
@@ -38,14 +36,6 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 private val drawOnCombatDamageSpec = Triggers.self.dealsCombatDamage(Recipient.AnyPlayerOrPlaneswalker)
 
-// Protection from each color until your next turn — compose five keyword grants so each
-// color is independently tracked by the floating-effect cleanup system.
-private fun protectionFromEachColor(target: EffectTarget): Effect = Effects.Composite(
-    Color.entries.map { color ->
-        Effects.GrantProtectionFromColor(color, target, Duration.UntilYourNextTurn)
-    }
-)
-
 private val SyggWanderbrineShield = card("Sygg, Wanderbrine Shield") {
     manaCost = ""
     typeLine = "Legendary Creature — Merfolk Rogue"
@@ -63,7 +53,7 @@ private val SyggWanderbrineShield = card("Sygg, Wanderbrine Shield") {
     triggeredAbility {
         trigger = Triggers.self.transforms(true)
         val t = target(TargetFilter.CreatureYouControl)
-        effect = protectionFromEachColor(t)
+        effect = Effects.GrantProtectionFromEachColor(t, Duration.UntilYourNextTurn)
     }
 
     triggeredAbility {

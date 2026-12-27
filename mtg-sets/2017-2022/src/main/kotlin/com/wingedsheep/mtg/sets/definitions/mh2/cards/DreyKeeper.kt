@@ -48,7 +48,8 @@ val DreyKeeper = card("Drey Keeper") {
             toughness = 1,
             colors = setOf(Color.GREEN),
             creatureTypes = setOf("Squirrel"),
-            count = 2
+            count = 2,
+            imageUri = "https://cards.scryfall.io/normal/front/9/7/977ddd05-1aae-46fc-95ce-866710d1c5c6.jpg?1783926589"
         )
     }
 

@@ -57,6 +57,7 @@ class EdgeOfAutumnScenarioTest : ScenarioTestBase() {
             result.events.any { it is CardCycledEvent } shouldBe true
             game.findPermanent("Island") shouldBe null
             game.findPermanent("Forest") shouldNotBe null
+            game.resolveStack()
             game.isInHand(1, "Plains") shouldBe true
         }
 
@@ -68,6 +69,7 @@ class EdgeOfAutumnScenarioTest : ScenarioTestBase() {
             choice.selectCards(listOf(choice.findPermanent("Forest")!!)).error shouldBe null
             choice.findPermanent("Forest") shouldBe null
             choice.isInGraveyard(1, "Edge of Autumn") shouldBe true
+            choice.resolveStack()
             choice.isInHand(1, "Plains") shouldBe true
 
             val forced = board(forests = 1).build()

@@ -36,7 +36,7 @@ fun ComponentContainer.copiableCardComponent(): CardComponent? {
             manaCost = ManaCost.ZERO,
             typeLine = typeLine,
             baseStats = if (typeLine.isCreature) CreatureStats(specified?.power ?: 2, specified?.toughness ?: 2) else null,
-            colors = specified?.addedColors.orEmpty(),
+            colors = specified?.overrideColors.orEmpty() + specified?.addedColors.orEmpty(),
             baseKeywords = if (ward == null) emptySet() else setOf(Keyword.WARD),
             copyWardCosts = listOfNotNull(ward),
             ownerId = card.ownerId,

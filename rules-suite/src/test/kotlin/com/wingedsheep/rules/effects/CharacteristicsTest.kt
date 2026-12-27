@@ -30,6 +30,20 @@ class CharacteristicsTest : RulesTest({
 
     fun elf(text: CardBuilder.() -> Unit = {}) = creature(1, 2, cost = "{G}", type = "Creature — Elf", text = text)
 
+    fun of(color: Color) = Filter.Creature.withColor(color)
+    /** Changes a color word in the text of [of], for the turn unless told otherwise. */
+    fun Game.recolor(of: Obj, from: String, to: String, duration: Duration = Duration.EndOfTurn) {
+        you.does(of) { Effects.ChangeWordInText(setOf(TextWordCategory.COLOR_WORD), it, duration) }
+        changeWord(from, to)
+    }
+    /** The life you gain as [act] happens and everything resolves. */
+    fun Game.gained(act: () -> Unit): Int {
+        val before = you.life
+        act()
+        resolve()
+        return you.life - before
+    }
+
     section("Colors") {
         rule("105.3", "becoming a color replaces the old ones, unless it's in addition") {
             val elf = you.controls(elf())
@@ -105,6 +119,26 @@ class CharacteristicsTest : RulesTest({
             you.legalActions.filterIsInstance<ActivateAbility>().count { it.sourceId == vault.id } shouldBe 1
             you.activates(vault, index = 1)
             you.pool.blue shouldBe 1
+        }
+        rule("305.7", "a land creature set to a basic type is still a creature, with what other effects gave it") {
+            val vault = you.controls(land())
+            you.does(vault) {
+                Effects.BecomeCreature(it, Amount.Fixed(3), Amount.Fixed(3), keywords = setOf(Keyword.FLYING), creatureTypes = setOf("Elemental"))
+            }
+            you.does(vault) { Effects.SetLandType("Swamp", it) }
+            vault.isCreature shouldBe true
+            vault.subtypes shouldBe setOf("Swamp", "Elemental")
+            vault.stats shouldBe (3 to 3)
+            vault has Keyword.FLYING shouldBe true
+        }
+        rule("611.2c", "a whole group's new color or land type doesn't reach what enters later") {
+            fun bearAndLand() = you.controls(creature(2, 2, cost = "{G}")) to you.controls(land())
+            val (bear, land) = bearAndLand()
+            you.does(Effects.ChangeGroupColor(setOf(Color.BLACK), Group.AllCreatures) then
+                Effects.ForEachInGroup(Group.AllLands) { Effects.SetLandType("Swamp", it) })
+            val (lateBear, lateLand) = bearAndLand()
+            (bear.colors to land.subtypes) shouldBe (setOf("BLACK") to setOf("Swamp"))
+            (lateBear.colors to lateLand.subtypes) shouldBe (setOf("GREEN") to emptySet())
         }
         fact("a land type choice changes the named options, even when encoded as exclusions") {
             val source = you.controls(artifact {
@@ -197,6 +231,668 @@ class CharacteristicsTest : RulesTest({
         }
     }
 
+    section("Words changed in an ability") {
+        fun red() = creature(1, 1, cost = "{R}")
+        fun blue() = creature(1, 1, cost = "{U}")
+        fun lifePer(color: Color) = Effects.GainLife(DynamicAmounts.battlefield(Player.You, of(color)).count())
+        fun caster(color: Color) = TriggeredAbility.create(Triggers.you.casts(Filter.Any.withColor(color)), gainLife())
+        fun altar(color: Color) = grantedActivatedAbility { cost = Costs.Sacrifice(of(color)); effect = gainLife() }
+        fun Game.casting(cost: String) = gained { you.casts(spell(Effects.Nothing, cost)) }
+        /** The life sacrificing [fodder] to [source]'s ability gains, 0 if that is illegal. */
+        fun Game.sacrificing(source: Obj, fodder: CardDefinition): Int {
+            val creature = you.controls(fodder)
+            val sacrifice = { you.activates(source) { copy(costPayment = costs(sacrificing = listOf(creature))) } }
+            if (runCatching { gained(sacrifice) }.getOrDefault(0) == 1) return 1
+            illegal(sacrifice)
+            you.does(creature) { Effects.Exile(it) }
+            return 0
+        }
+
+        rule("612.2", "in its cost, its restriction, its target or its effect") {
+            val sage = you.controls(creature(1, 1) {
+                activatedAbility { cost = Costs.Sacrifice(of(Color.RED)); effect = gainLife() }
+                activatedAbility {
+                    cost = Costs.Free
+                    restrictions = listOf(ActivationRestriction.OnlyIfCondition(Conditions.YouControl(of(Color.RED))))
+                    effect = gainLife()
+                }
+                activatedAbility { cost = Costs.Free; target(TargetFilter(of(Color.RED))); effect = lifePer(Color.RED) }
+            })
+            val mage = you.controls(blue())
+            illegal { you.activates(sage, index = 1) }
+            illegal { you.activates(sage, mage, index = 2) }
+            recolor(sage, "Red", "Blue")
+            gained { you.activates(sage, index = 1) } shouldBe 1
+            gained { you.activates(sage, mage, index = 2) } shouldBe 1
+            sacrificing(sage, red()) shouldBe 0
+            sacrificing(sage, blue()) shouldBe 1
+        }
+        rule("612.2", "once, even when the new word is one an earlier change replaces") {
+            val sage = you.controls(creature(1, 1) {
+                activatedAbility { cost = Costs.Sacrifice(of(Color.GREEN)); effect = gainLife() }
+                triggeredAbility { trigger = Triggers.you.casts(Filter.Any.withColor(Color.GREEN)); effect = gainLife() }
+            })
+            recolor(sage, "Red", "Blue")
+            recolor(sage, "Green", "Red")
+            listOf("{R}", "{U}", "{G}").map { casting(it) } shouldBe listOf(1, 0, 0)
+            sacrificing(sage, blue()) shouldBe 0
+            sacrificing(sage, red()) shouldBe 1
+        }
+        rule("612.2", "in the color or the protection its effect gives, once") {
+            val sage = you.controls(creature(1, 1, cost = "{G}") {
+                activatedAbility { cost = Costs.Free; effect = Effects.GrantProtectionFromColor(Color.GREEN, EffectTarget.Self) }
+                activatedAbility { cost = Costs.Free; effect = Effects.ChangeColor(EffectTarget.Self, setOf(Color.GREEN, Color.WHITE)) }
+                activatedAbility { cost = Costs.Free; effect = Effects.ChangeColor(EffectTarget.Self, Color.entries.toSet()) }
+            })
+            recolor(sage, "Red", "Blue")
+            recolor(sage, "Green", "Red")
+            for (index in 0..1) { you.activates(sage, index = index); resolve() }
+            sage.colors shouldBe setOf("RED", "WHITE")
+            illegal { you.casts(damageSpell(0, "{R}"), sage) }
+            for (cost in listOf("{G}", "{U}")) { you.casts(damageSpell(0, cost), sage); resolve() }
+            you.activates(sage, index = 2)
+            resolve()
+            sage.colors shouldBe Color.entries.map { it.name }.toSet()
+        }
+        rule("612.3", "not in a protection a resolved effect gave") {
+            val sage = you.controls(creature(1, 1) {
+                activatedAbility { cost = Costs.Free; effect = Effects.GrantProtectionFromColor(Color.RED, EffectTarget.Self) }
+            })
+            you.activates(sage)
+            resolve()
+            recolor(sage, "Red", "Blue")
+            illegal { you.casts(damageSpell(0, "{R}"), sage) }
+            you.casts(damageSpell(0, "{U}"), sage)
+        }
+        rule("612.2", "in the color of the token it creates, but not the token's mana symbols") {
+            val maker = you.controls(creature(1, 1) {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.CreateToken(1, 1, colors = setOf(Color.RED), creatureTypes = setOf("Elf"), activatedAbilities = listOf(
+                        grantedActivatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddMana(Color.RED) }))
+                }
+            })
+            recolor(maker, "Red", "Blue")
+            you.activates(maker)
+            resolve()
+            val token = you.tokens.single()
+            token.colors shouldBe setOf("BLUE")
+            advanceToNextTurn()
+            advanceToNextTurn()
+            you.activates(token)
+            (you.pool.red to you.pool.blue) shouldBe (1 to 0)
+        }
+        rule("612.2", "in the color its devotion counts, but not a mana symbol") {
+            val oracle = you.controls(creature(1, 1, cost = "{U}{U}") {
+                activatedAbility { cost = Costs.Free; effect = Effects.GainLife(DynamicAmounts.devotionTo(Color.RED)) }
+                activatedAbility { cost = Costs.Mana("{R}"); effect = gainLife() }
+            })
+            recolor(oracle, "Red", "Blue")
+            gained { you.activates(oracle) } shouldBe 2
+            you.addMana("{R}")
+            gained { you.activates(oracle, index = 1) } shouldBe 1
+        }
+        rule("612.2", "in the color of mana it asks was spent, but not when it shows a mana symbol") {
+            for ((symbol, life) in listOf(false to 2, true to 1)) {
+                val spell = you.casts(instant("{3}") { effect = Effects.GainLife(DynamicAmounts.manaOfColorSpent(Color.RED, fixedColor = symbol)) }, paying = "{R}{U}{U}")
+                recolor(spell, "Red", "Blue")
+                gained { } shouldBe life
+            }
+        }
+        rule("612.2", "in the color of mana its {X} may be paid with") {
+            val drain = you.holds(instant("{X}{G}") { xManaRestriction = setOf(Color.RED); effect = Effects.Nothing })
+            you.casts(enchantment { replacementEffect(EntersWithChoice(ChoiceType.COLOR)); staticAbility { ability = ChangeAllColorWordsToChosenColor } })
+            resolve()
+            chooseColor(Color.BLUE)
+            illegal { you.casts(drain, x = 2, paying = "{R}{R}{G}") }
+            you.does(Effects.LoseUnspentMana(EffectTarget.Controller))
+            you.casts(drain, x = 2, paying = "{U}{U}{G}")
+        }
+        rule("612.2", "in the chapter of a Saga") {
+            val saga = you.resolves(permanent("Enchantment — Saga") {
+                sagaChapter(1) { effect = Effects.Nothing }
+                sagaChapter(2) { effect = lifePer(Color.RED) }
+                sagaChapter(3) { effect = Effects.Nothing }
+            })
+            recolor(saga, "Red", "Blue")
+            you.controls(blue())
+            gained { you.does(saga) { Effects.AddCounters(CounterType.LORE, 1, it) } } shouldBe 1
+        }
+        rule("612.2", "in what a ward cost asks for") {
+            val guarded = opponent.controls(creature(2, 2) { keywordAbility(KeywordAbility.Ward(WardCost.Sacrifice(of(Color.RED)))) })
+            opponent.does(guarded) { Effects.ChangeWordInText(setOf(TextWordCategory.COLOR_WORD), it) }
+            changeWord("Red", "Blue")
+            val (kept, fodder) = you.controls(red()) to you.controls(blue())
+            val bolt = you.casts(damageSpell(0), guarded)
+            resolveTop()
+            if (decision is YesNoDecision) yes()
+            if (decision is SelectCardsDecision) choose(fodder)
+            fodder.inGraveyard shouldBe true
+            kept.inGraveyard shouldBe false
+            bolt.inGraveyard shouldBe false
+        }
+        for ((how, group) in listOf("an Aura" to false, "every creature" to true)) {
+            rule("612.3", "not in a trigger gained from $how: only a change to what grants it counts") {
+                val bear = you.controls(creature(2, 9))
+                val source = if (group) you.controls(enchantment { staticAbility { ability = GrantTriggeredAbility(caster(Color.BLUE), Group(Filter.Creature)) } })
+                    else you.casts(aura { staticAbility { ability = GrantTriggeredAbility(caster(Color.BLUE)) } }, bear).also { resolve() }
+                recolor(bear, "Blue", "Red")
+                (casting("{U}") to casting("{R}")) shouldBe (1 to 0)
+                recolor(source, "Blue", "Red")
+                (casting("{U}") to casting("{R}")) shouldBe (0 to 1)
+            }
+            rule("612.3", "not in an activated ability gained from $how: only a change to what grants it counts") {
+                val bear = you.controls(creature(2, 9, cost = "{G}"))
+                val green = Group(of(Color.GREEN))
+                val source = if (group) you.controls(enchantment { staticAbility { ability = GrantActivatedAbility(altar(Color.BLUE), green) } })
+                    else you.casts(aura { staticAbility { ability = GrantActivatedAbility(altar(Color.BLUE)) } }, bear).also { resolve() }
+                recolor(bear, "Blue", "Red")
+                (sacrificing(bear, blue()) to sacrificing(bear, red())) shouldBe (1 to 0)
+                recolor(source, "Blue", "Red")
+                (sacrificing(bear, blue()) to sacrificing(bear, red())) shouldBe (0 to 1)
+            }
+        }
+        rule("612.3", "not in one a resolved effect gave, before or after") {
+            val bear = you.controls(creature(2, 2))
+            recolor(bear, "Blue", "Red")
+            you.does(bear) { Effects.GrantTriggeredAbility(caster(Color.BLUE), it) }
+            you.does(bear) { Effects.GrantActivatedAbility(altar(Color.BLUE), it) }
+            recolor(bear, "Blue", "Green")
+            (casting("{U}") to casting("{R}")) shouldBe (1 to 0)
+            sacrificing(bear, red()) shouldBe 0
+            sacrificing(bear, blue()) shouldBe 1
+        }
+        rule("612.2", "in the condition of one it has only for as long as something is true") {
+            val watcher = you.controls(creature(2, 2) {
+                staticAbility {
+                    condition = Conditions.YouControl(of(Color.RED))
+                    ability = GrantTriggeredAbility(caster(Color.RED), Group.source())
+                }
+            })
+            you.controls(blue())
+            casting("{R}") shouldBe 0
+            recolor(watcher, "Red", "Blue")
+            (casting("{R}") to casting("{U}")) shouldBe (0 to 1)
+        }
+        rule("603.10a", "as it read when the creature left: its own words, or those of the Aura") {
+            fun dies(color: Color) = TriggeredAbility.create(Triggers.self.dies(), lifePer(color))
+            fun Game.death(creature: Obj) = gained { you.does(creature) { Effects.Destroy(it) } }
+            you.controls(blue())
+            val printed = you.controls(creature(2, 2) { triggeredAbility { trigger = Triggers.self.dies(); effect = lifePer(Color.RED) } })
+            recolor(printed, "Red", "Blue")
+            death(printed) shouldBe 1
+            val conditional = you.controls(creature(2, 2) {
+                staticAbility { condition = Conditions.YouControl(of(Color.RED)); ability = GrantTriggeredAbility(dies(Color.RED), Group.source()) }
+            })
+            recolor(conditional, "Red", "Blue")
+            death(conditional) shouldBe 1
+            for (changed in listOf("the host", "the Aura")) {
+                val bear = you.controls(creature(2, 2))
+                val aura = you.casts(aura { staticAbility { ability = GrantTriggeredAbility(dies(Color.RED)) } }, bear).also { resolve() }
+                recolor(if (changed == "the host") bear else aura, "Red", "Blue")
+                death(bear) shouldBe if (changed == "the host") 0 else 1
+            }
+        }
+        rule("612.4", "in a token's own, a mana ability included") {
+            you.resolves(instant { effect = Effects.CreateToken(1, 1, creatureTypes = setOf("Elf"), activatedAbilities = listOf(
+                grantedActivatedAbility { cost = Costs.Sacrifice(of(Color.RED)); manaAbility = true; effect = Effects.AddMana(Color.GREEN) },
+                altar(Color.RED))) })
+            val token = you.tokens.single()
+            recolor(token, "Red", "Blue")
+            for (index in 0..1) {
+                val (kept, fodder) = you.controls(red()) to you.controls(blue())
+                illegal { you.activates(token, index = index) { copy(costPayment = costs(sacrificing = listOf(kept))) } }
+                you.activates(token, index = index) { copy(costPayment = costs(sacrificing = listOf(fodder))) }
+                resolve()
+                fodder.inGraveyard shouldBe true
+            }
+        }
+        rule("612.3", "in one gained from another creature as that creature's text reads") {
+            val donor = you.controls(creature(1, 1) { activatedAbility { cost = Costs.Sacrifice(of(Color.RED)); effect = gainLife() } })
+            val mimic = you.controls(creature(2, 2) { staticAbility { ability = GainActivatedAbilitiesOfPermanents(Group.source(), Filter.Creature) } })
+            recolor(mimic, "Red", "Green")
+            sacrificing(mimic, red()) shouldBe 1
+            recolor(donor, "Red", "Blue")
+            (sacrificing(mimic, red()) to sacrificing(mimic, blue())) shouldBe (0 to 1)
+            val thief = you.controls(creature(2, 2))
+            you.does(thief, donor) { gainer, from -> Effects.GainAllActivatedAbilitiesOf(from, target = gainer) }
+            recolor(thief, "Blue", "Green")
+            sacrificing(thief, blue()) shouldBe 1
+        }
+        rule("707.2", "once, in the ability a copy keeps: a changed word is not copied") {
+            val stage = you.controls(creature(1, 1) {
+                activatedAbility {
+                    cost = Costs.Free
+                    val model = target(TargetFilter(of(Color.GREEN)))
+                    effect = Effects.EachPermanentBecomesCopyOfTarget(model, affected = EffectTarget.Self, retainActivatingAbility = true)
+                }
+            })
+            recolor(stage, "Red", "Blue")
+            recolor(stage, "Green", "Red")
+            val models = List(2) { you.controls(creature(3 + it, 3, cost = "{R}")) }
+            val mage = you.controls(blue())
+            for (model in models) {
+                illegal { you.activates(stage, mage) }
+                you.activates(stage, model)
+                resolve()
+                stage.stats shouldBe model.stats
+            }
+        }
+        rule("709.5", "in what a Room does when its door is unlocked") {
+            val room = you.controls(card("Color Rooms") {
+                layout = CardLayout.SPLIT
+                face("Hall") { manaCost = "{1}"; typeLine = "Enchantment — Room" }
+                face("Pit") {
+                    manaCost = "{1}"; typeLine = "Enchantment — Room"
+                    triggeredAbility { trigger = Triggers.self.doorUnlocked(); effect = lifePer(Color.RED) }
+                }
+            })
+            you.controls(blue())
+            recolor(room, "Red", "Blue")
+            gained { you.takes(paying = "{1}") { UnlockRoomDoor(it, room.id, com.wingedsheep.engine.state.components.identity.RoomFaceId("Pit"), PaymentStrategy.FromPool) } } shouldBe 1
+        }
+    }
+
+    section("Words changed in a static ability") {
+        /**
+         * With [ability] naming green, and that word changed to red after red was changed to blue, [reaches]
+         * holds for red alone: not for the old word, and not for blue, which it would if a word changed twice.
+         */
+        fun Section.reads(words: String, ability: StaticAbility, theirs: Boolean = false, reaches: Game.(Color) -> Boolean) = rule("612.2", words) {
+            val source = (if (theirs) opponent else you).controls(static(ability))
+            recolor(source, "Red", "Blue")
+            recolor(source, "Green", "Red")
+            listOf(Color.RED, Color.BLUE, Color.GREEN).filter { reaches(it) } shouldBe listOf(Color.RED)
+        }
+        fun cost(color: Color) = "{${color.symbol}}"
+        fun bear(color: Color, vararg keywords: Keyword, text: CardBuilder.() -> Unit = {}) = creature(2, 2, *keywords, cost = cost(color), text = text)
+        fun group(color: Color) = Group(of(color))
+        fun spells(color: Color) = Filter.Any.withColor(color)
+        /** Whether [move] is illegal; either way the game is as it was. */
+        fun Game.refuses(move: () -> Unit): Boolean {
+            val before = state
+            return try { move(); false } catch (_: IllegalMove) { true } finally { driver.replaceState(before) }
+        }
+        fun whenever(trigger: TriggerSpec) = enchantment { triggeredAbility { this.trigger = trigger; effect = gainLife() } }
+        val green = Color.GREEN
+
+        reads("which spells can't be cast", PlayersCantCastSpells(Player.EachOpponent, of(green)), theirs = true) {
+            refuses { you.casts(creature(1, 1, cost = cost(it))) }
+        }
+        reads("which spells can't be countered", GrantCantBeCountered(of(green))) { color ->
+            val spell = you.casts(creature(1, 1, cost = cost(color)))
+            you.casts(counterSpell, spell)
+            resolve()
+            spell.onBattlefield
+        }
+        reads("which spells are free", MayCastWithoutPayingManaCost(controllerOnly = true, spellFilter = of(green))) {
+            you.canCast(you.holds(creature(1, 1, cost = "{9}" + cost(it))))
+        }
+        reads("which spells cost less", ModifySpellCost(SpellCostTarget.YouCast(spells(green)), CostModification.ReduceGeneric(1))) {
+            !refuses { you.casts(spell(Effects.Nothing, "{1}" + cost(it)), paying = cost(it)) }
+        }
+        reads("which spells have a keyword", GrantKeywordToOwnSpells(Keyword.CONVOKE, of(green))) {
+            you.controls(bear(it))
+            you.canCast(you.holds(creature(1, 1, cost = cost(it))))
+        }
+        reads("which cards have warp", GrantWarpToCardsInHand(of(green), ManaCost.parse("{0}"))) {
+            you.canCast(you.holds(creature(1, 1, cost = "{9}" + cost(it))))
+        }
+        reads("which cards can be plotted", PlotFromTopOfLibrary(spells(green))) {
+            val top = you.hasOnTopOfLibrary(creature(1, 1, cost = cost(it)))
+            !refuses { you.takes(cost(it)) { player -> PlotCard(player, top.id, PaymentStrategy.FromPool) } }
+        }
+        reads("which cards can't enter", CantEnterTheBattlefield(of(green), setOf(Zone.GRAVEYARD))) { color ->
+            val card = you.hasInGraveyard(creature(1, 1, cost = cost(color)))
+            you.does(card) { Effects.PutOntoBattlefieldFromGraveyard(it) }
+            card.inGraveyard
+        }
+        reads("what the legend rule spares", LegendRuleDoesNotApplyTo(of(green))) { color ->
+            val legend = creature(1, 1, cost = cost(color), type = "Legendary Creature — Bear")
+            repeat(2) { you.resolves(legend) }
+            (decision == null).also { spared -> if (!spared) choose(you.creatures.last()) }
+        }
+        rule("612.2", "what an Equipment can be attached to, once") {
+            val sword = you.controls(equipment {
+                staticAbility { ability = EquipmentAttachRestriction(of(green)) }
+                staticAbility { ability = ModifyStats(1, 1) }
+            })
+            recolor(sword, "Red", "Blue")
+            recolor(sword, "Green", "Red")
+            listOf(Color.RED, Color.BLUE, green).filter {
+                val bear = you.controls(bear(it))
+                you.activates(sword, bear)
+                resolve()
+                bear.stats == (3 to 3)
+            } shouldBe listOf(Color.RED)
+        }
+        rule("612.2", "what stays tapped, once") {
+            val lock = you.controls(static(UntapLimitPerStep(of(green), 0)))
+            recolor(lock, "Red", "Blue", permanently)
+            recolor(lock, "Green", "Red", permanently)
+            val bears = listOf(Color.RED, Color.BLUE, green).map { you.controls(bear(it), tapped = true) }
+            advanceTo(Step.UPKEEP, opponent)
+            advanceTo(Step.UPKEEP, you)
+            bears.map { it.isTapped } shouldBe listOf(true, false, false)
+        }
+
+        reads("what can't attack you", CantAttackYou(group(green)), theirs = true) { refuses { attack(you.controls(bear(it))) } }
+        reads("what you can't be attacked by", CantBeAttackedBy(of(green)), theirs = true) { refuses { attack(you.controls(bear(it))) } }
+        reads("what attacks despite defender", CanAttackDespiteDefender(filter = group(green))) {
+            !refuses { attack(you.controls(bear(it, Keyword.DEFENDER))) }
+        }
+        reads("what can block any number of creatures", CanBlockAnyNumber(group(green))) { color ->
+            val (one, other) = List(2) { you.controls(bear(Color.WHITE)) }
+            val wall = opponent.controls(bear(color))
+            !refuses { attack(one, other); block(wall to one, wall to other) }
+        }
+        reads("what blocks though tapped", CanBlockAsThoughUntapped(group(green))) {
+            val (attacker, wall) = you.controls(bear(Color.WHITE)) to opponent.controls(bear(it), tapped = true)
+            !refuses { attack(attacker); block(wall to attacker) }
+        }
+        reads("what one creature at most can block", CantBeBlockedByMoreThan(1, group(green))) {
+            val attacker = you.controls(bear(it))
+            val (one, other) = List(2) { opponent.controls(bear(Color.WHITE)) }
+            refuses { attack(attacker); block(one to attacker, other to attacker) }
+        }
+        reads("what must be blocked", MustBeBlocked(filter = group(green))) {
+            val attacker = you.controls(bear(it))
+            opponent.controls(bear(Color.WHITE))
+            refuses { attack(attacker); block() }
+        }
+        rule("612.2", "what can't block the creature it is on, once") {
+            val stalker = you.controls(creature(1, 1) { staticAbility { ability = CantBeBlockedBy(of(green)) } })
+            recolor(stalker, "Red", "Blue")
+            recolor(stalker, "Green", "Red")
+            listOf(Color.RED, Color.BLUE, green).filter {
+                val wall = opponent.controls(bear(it))
+                refuses { attack(stalker); block(wall to stalker) }
+            } shouldBe listOf(Color.RED)
+        }
+        rule("612.2", "what lets the creature it is on block or attack, and the price for it") {
+            fun counting(color: Color) = DynamicAmounts.battlefield(Player.Each, of(color)).count()
+            val sentry = you.controls(bear(Color.WHITE) { staticAbility { ability = CantAttackOrBlockUnlessPay(counting(Color.RED)) } })
+            val gate = opponent.controls(static(AttackTax(counting(Color.RED))))
+            val guard = opponent.controls(bear(Color.WHITE) { staticAbility { ability = CantBlockUnless(Conditions.YouControl(of(Color.RED))) } })
+            you.controls(bear(Color.RED))
+            opponent.controls(bear(Color.RED))
+            for (source in listOf(sentry, gate, guard)) recolor(source, "Red", "Blue")
+            attack(sentry)
+            illegal { block(guard to sentry) }
+        }
+
+        fun Section.doubles(words: String, doubler: StaticAbility, trigger: TriggerSpec, event: Game.(Color) -> Unit) = reads(words, doubler) {
+            val watcher = you.controls(whenever(trigger))
+            val life = gained { event(it) }
+            you.does(watcher) { Effects.Exile(it) }
+            life == 2
+        }
+        val creatures = Filter.Creature
+        doubles("what makes a trigger fire twice as it enters", AdditionalETBOrLTBTriggers(of(green)), Triggers.a(creatures).enters()) {
+            you.casts(creature(1, 1, cost = cost(it)))
+        }
+        doubles("or as it is cast", AdditionalCastOrCopyTriggers(spells(green)), Triggers.you.casts(creatures)) {
+            you.casts(creature(1, 1, cost = cost(it)))
+        }
+        reads("whose abilities trigger twice", AdditionalSourceTriggers(of(green))) { color ->
+            val watcher = you.controls(bear(color) { triggeredAbility { trigger = Triggers.you.casts(Filter.Instant); effect = gainLife() } })
+            val life = gained { you.casts(spell(Effects.Nothing)) }
+            you.does(watcher) { Effects.Exile(it) }
+            life == 2
+        }
+        reads("whose entering causes no trigger", SuppressZoneChangeTriggers(of(green))) {
+            val watcher = you.controls(whenever(Triggers.a(creatures).enters()))
+            val life = gained { you.casts(creature(1, 1, cost = cost(it))) }
+            you.does(watcher) { Effects.Exile(it) }
+            life == 0
+        }
+        rule("603.10a", "as it read when it left, for what dies or enters with it") {
+            val twice = you.controls(creature(1, 1, cost = "{G}") {
+                staticAbility { ability = AdditionalDeathTriggers(permanentsYouControl = of(Color.RED)) }
+                staticAbility { ability = SuppressZoneChangeTriggers(of(Color.RED), causes = setOf(ZoneChangeTriggerCause.DYING)) }
+            })
+            recolor(twice, "Red", "Blue")
+            for (color in listOf(Color.RED, Color.BLUE)) you.controls(bear(color) { triggeredAbility { trigger = Triggers.self.dies(); effect = gainLife() } })
+            gained { you.does(Effects.DestroyAll(creatures)) } shouldBe 1
+        }
+
+        rule("612.2", "the color of mana it keeps or makes of what you would lose") {
+            val keeper = you.controls(static(RetainUnspentColoredMana(green)))
+            val maker = you.controls(static(ConvertEmptyingMana(green)))
+            for (source in listOf(keeper, maker)) {
+                recolor(source, "Red", "Blue")
+                recolor(source, "Green", "Red")
+            }
+            you.addMana("{R}{G}{U}")
+            advanceTo(Step.BEGIN_COMBAT)
+            listOf(you.pool.red, you.pool.blue, you.pool.green) shouldBe listOf(3, 0, 0)
+        }
+        rule("612.2", "how much mana it adds, but not the mana symbol it shows") {
+            val grove = you.controls(land("Basic Land — Forest"))
+            val growth = you.resolves(aura(enchants = TargetFilter.Land) {
+                staticAbility { ability = AdditionalManaOnTap(Color.RED, DynamicAmounts.battlefield(Player.You, of(Color.RED)).count()) }
+            }, grove)
+            you.controls(bear(Color.BLUE))
+            recolor(growth, "Red", "Blue")
+            you.activates(grove)
+            listOf(you.pool.green, you.pool.red, you.pool.blue) shouldBe listOf(1, 1, 0)
+        }
+        rule("612.2", "how many cards you may keep") {
+            val tower = you.controls(static(SetMaximumHandSize(amount = DynamicAmounts.battlefield(Player.You, of(Color.RED)).count())))
+            you.controls(bear(Color.BLUE))
+            repeat(2) { you.holds(instant { effect = Effects.Nothing }) }
+            recolor(tower, "Red", "Blue")
+            advanceTo(Step.CLEANUP)
+            choose(you.hand.first())
+            you.hand.size shouldBe 1
+        }
+        rule("612.2", "what it is about, as long as its condition holds") {
+            val gate = opponent.controls(enchantment {
+                staticAbility { ability = PlayersCantCastSpells(Player.EachOpponent, of(Color.RED), condition = Conditions.YouControl(of(Color.RED))) }
+            })
+            recolor(gate, "Red", "Blue")
+            opponent.controls(bear(Color.RED))
+            you.casts(creature(1, 1, cost = "{U}"))
+            resolve()
+            opponent.controls(bear(Color.BLUE))
+            illegal { you.casts(creature(1, 1, cost = "{U}")) }
+            you.casts(creature(1, 1, cost = "{R}"))
+        }
+        rule("612.2", "what a spell costs, and when it can't be countered") {
+            val discounted = you.holds(instant("{1}", text = {
+                staticAbility { ability = ModifySpellCost(SpellCostTarget.SelfCast, CostModification.ReduceGenericBy(CostReductionSource.Dynamic(DynamicAmounts.battlefield(Player.You, of(Color.RED)).count()))) }
+            }) { effect = Effects.Nothing })
+            you.controls(bear(Color.BLUE))
+            you.canCast(discounted) shouldBe false
+            val stubborn = you.casts(instant(text = { cantBeCounteredIf = Conditions.YouControl(of(Color.RED)) }) { effect = gainLife() })
+            recolor(stubborn, "Red", "Blue")
+            you.casts(counterSpell, stubborn)
+            gained { } shouldBe 1
+            you.casts(enchantment { replacementEffect(EntersWithChoice(ChoiceType.COLOR)); staticAbility { ability = ChangeAllColorWordsToChosenColor } })
+            resolve()
+            chooseColor(Color.BLUE)
+            you.casts(discounted, paying = "")
+        }
+        rule("709.5", "what an unlocked door does") {
+            val room = you.controls(card("Guarded Rooms") {
+                layout = CardLayout.SPLIT
+                face("Hall") { manaCost = "{1}"; typeLine = "Enchantment — Room" }
+                face("Vault") {
+                    manaCost = "{1}"; typeLine = "Enchantment — Room"
+                    staticAbility { ability = CantAttackYou(group(Color.RED)) }
+                }
+            })
+            recolor(room, "Red", "Blue", permanently)
+            you.takes(paying = "{1}") { UnlockRoomDoor(it, room.id, com.wingedsheep.engine.state.components.identity.RoomFaceId("Vault"), PaymentStrategy.FromPool) }
+            val (red, blue) = opponent.controls(bear(Color.RED)) to opponent.controls(bear(Color.BLUE))
+            advanceTo(Step.BEGIN_COMBAT, opponent)
+            illegal { attack(blue) }
+            attack(red)
+        }
+
+        val anyCreature = Group(creatures)
+        fun forEach(color: Color) = DynamicAmounts.battlefield(Player.You, of(color)).count()
+        /** Whether [asked] of the game, which is left as it was. */
+        fun Game.wouldBe(asked: () -> Boolean): Boolean {
+            val before = state
+            return try { asked() } finally { driver.replaceState(before) }
+        }
+        fun Game.cantBeHitBy(color: Color, target: com.wingedsheep.rules.support.Target, by: Seat = opponent) = refuses { by.casts(damageSpell(0, cost(color)), target) }
+
+        reads("what protection it gives", GrantProtection(green, anyCreature)) { cantBeHitBy(it, you.controls(creature(2, 2))) }
+        reads("what protection it gives, by its quality", GrantProtectionFromToGroup(ProtectionScope.Colors(setOf(green)), anyCreature)) {
+            cantBeHitBy(it, you.controls(creature(2, 2)))
+        }
+        reads("what hexproof it gives", GrantHexproofFromToGroup(ProtectionScope.Color(green), anyCreature)) {
+            cantBeHitBy(it, you.controls(creature(2, 2)))
+        }
+        reads("what can't target the others", CantBeTargetedBy(UntargetableBy.SourcesOfColor(ProtectionScope.Color(green)), anyCreature)) {
+            cantBeHitBy(it, you.controls(creature(2, 2)))
+        }
+        reads("what alone can target the others", CantBeTargetedBy(UntargetableBy.SourcesOfColor(ProtectionScope.NonColor(green)), anyCreature)) {
+            !cantBeHitBy(it, you.controls(creature(2, 2)))
+        }
+        reads("the color it makes others", SetColors(setOf(green), anyCreature)) { you.controls(creature(2, 2)).colors == setOf(it.name) }
+        reads("the color it adds", GrantColor(green, anyCreature)) { it.name in you.controls(creature(2, 2)).colors }
+        fact("but \"all colors\" names none") {
+            val source = you.controls(static(SetColors(Color.entries.toSet(), anyCreature)))
+            recolor(source, "Red", "Blue")
+            you.controls(creature(2, 2)).colors shouldBe Color.entries.map { it.name }.toSet()
+        }
+        reads("what it counts for a bonus", GrantDynamicStats(anyCreature, forEach(green), Amount.Fixed(0))) {
+            wouldBe { you.controls(bear(it)).stats == (3 to 2) }
+        }
+        reads("its condition", ConditionalStaticAbility(ModifyStats(1, 1, anyCreature), Conditions.YouControl(of(green)))) {
+            wouldBe { you.controls(bear(it)).stats == (3 to 3) }
+        }
+        reads("what alone can block", CantBeBlockedExceptBy(of(green), yours)) {
+            val (attacker, wall) = you.controls(bear(Color.WHITE)) to opponent.controls(bear(it))
+            !refuses { attack(attacker); block(wall to attacker) }
+        }
+        reads("what alone can be blocked", CanOnlyBlockCreaturesWith(of(green), anyCreature)) {
+            val (attacker, wall) = you.controls(bear(it)) to opponent.controls(bear(Color.WHITE))
+            !refuses { attack(attacker); block(wall to attacker) }
+        }
+        reads("how many more it lets each block", CanBlockAdditionalForCreatureGroup(filter = anyCreature, dynamicCount = forEach(green))) { color ->
+            wouldBe {
+                val (one, other) = you.controls(bear(color)) to you.controls(bear(Color.WHITE))
+                val wall = opponent.controls(bear(Color.WHITE))
+                !refuses { attack(one, other); block(wall to one, wall to other) }
+            }
+        }
+        reads("which Auras can't enchant", PreventEnchantment(Filter.Enchantment.withSubtype("Aura").withColor(green), filter = anyCreature)) {
+            refuses { you.casts(aura(cost(it)), you.controls(creature(2, 2))) }
+        }
+        reads("what is unblockable while small", CantBeBlockedWhilePropertyAtMost(2, filter = group(green))) {
+            val (attacker, wall) = you.controls(bear(it)) to opponent.controls(bear(Color.WHITE))
+            refuses { attack(attacker); block(wall to attacker) }
+        }
+        reads("what protection you have", GrantProtectionToController(ProtectionScope.Color(green))) { cantBeHitBy(it, you) }
+        reads("when you have it", ConditionalStaticAbility(GrantProtectionToController(ProtectionScope.Color(Color.WHITE)), Conditions.YouControl(of(green)))) {
+            wouldBe { you.controls(bear(it)); cantBeHitBy(Color.WHITE, you) }
+        }
+        reads("when you have hexproof", ConditionalStaticAbility(GrantHexproofToController, Conditions.YouControl(of(green)))) {
+            wouldBe { you.controls(bear(it)); cantBeHitBy(Color.WHITE, you) }
+        }
+        reads("whose hexproof you may ignore", SuppressTargetingKeywordForGroup(group(green))) {
+            !cantBeHitBy(Color.WHITE, opponent.controls(bear(it, Keyword.HEXPROOF)), by = you)
+        }
+        reads("whose ward doesn't trigger", SuppressWardForGroup(group(green))) {
+            val warded = opponent.controls(bear(it) { keywordAbility(KeywordAbility.Ward(WardCost.Mana("{1}"))) })
+            wouldBe { you.casts(damageSpell(0), warded); stackSize == 1 }
+        }
+        reads("which cards have madness", GrantMadnessToOwnedCards(of(green))) {
+            val card = you.holds(bear(it))
+            wouldBe {
+                you.does(Effects.Discard(1))
+                if (decision is SelectCardsDecision) { choose(card); resolve() }
+                !card.inGraveyard
+            }
+        }
+        reads("which cards have dredge", GraveyardCardsHaveDredge(of(green), 1)) {
+            wouldBe {
+                you.hasInGraveyard(bear(it))
+                you.does(Effects.DrawCards(1))
+                decision != null
+            }
+        }
+        reads("what it gives others in turn", GrantStaticAbility(ModifyStats(1, 1, group(green)), Group(Filter.Artifact))) {
+            you.controls(artifact())
+            wouldBe { you.controls(bear(it)).power!! > 2 }
+        }
+        reads("what damage it lets others prevent", GrantReplacementEffect(
+            PreventDamage(appliesTo = EventPattern.DamageEvent(Recipient.Self, Filter.Any.withColor(green))), anyCreature,
+        )) {
+            val bear = you.controls(creature(2, 2))
+            you.resolves(damageSpell(1, cost(it)), bear)
+            bear.damage == 0
+        }
+        rule("612.2", "which land type it makes others, and which landwalk it gives") {
+            val source = you.controls(enchantment {
+                staticAbility { ability = SetLandTypesForGroup(Group(Filter.Land), setOf("Forest")) }
+                staticAbility { ability = GrantKeyword(Keyword.FORESTWALK, anyCreature) }
+            })
+            val (field, walker) = you.controls(land()) to you.controls(creature(1, 1))
+            fun reworded(from: String, to: String) {
+                you.does(source) { Effects.ChangeWordInText(setOf(TextWordCategory.BASIC_LAND_TYPE), it, Duration.EndOfTurn) }
+                changeWord(from, to)
+            }
+            reworded("Island", "Swamp")
+            reworded("Forest", "Island")
+            field.subtypes shouldBe setOf("Island")
+            listOf(Keyword.ISLANDWALK, Keyword.SWAMPWALK, Keyword.FORESTWALK).filter { walker has it } shouldBe listOf(Keyword.ISLANDWALK)
+        }
+        rule("702.11d", "the quality of its own hexproof") {
+            val bear = you.controls(creature(2, 2) { keywordAbility(KeywordAbility.hexproofFrom(green)) })
+            val picky = you.controls(creature(2, 2) { keywordAbility(KeywordAbility.hexproofFromNon(green)) })
+            for (source in listOf(bear, picky)) {
+                recolor(source, "Red", "Blue")
+                recolor(source, "Green", "Red")
+            }
+            val colors = listOf(Color.RED, Color.BLUE, green)
+            colors.filter { cantBeHitBy(it, bear) } shouldBe listOf(Color.RED)
+            colors.filter { cantBeHitBy(it, picky) } shouldBe listOf(Color.BLUE, green)
+        }
+        rule("612.3", "but not of a keyword a counter gives") {
+            val bear = you.controls(creature(2, 2)).withCounters(CounterType("HEXPROOF_FROM_RED"), 1)
+            recolor(bear, "Red", "Blue")
+            listOf(Color.RED, Color.BLUE).filter { cantBeHitBy(it, bear) } shouldBe listOf(Color.RED)
+        }
+        rule("612.3", "or of anything else given to it") {
+            val bear = you.controls(creature(2, 2))
+            you.controls(enchantment {
+                staticAbility { ability = GrantProtection(Color.RED, anyCreature) }
+                staticAbility { ability = GrantStaticAbility(ModifyStats(1, 0, group(Color.RED)), anyCreature) }
+                staticAbility {
+                    ability = GrantReplacementEffect(
+                        PreventDamage(appliesTo = EventPattern.DamageEvent(Recipient.Self, Filter.Any.withColor(Color.WHITE))), anyCreature,
+                    )
+                }
+            })
+            recolor(bear, "Red", "Blue")
+            recolor(bear, "White", "Blue")
+            listOf(Color.RED, Color.BLUE).filter { cantBeHitBy(it, bear) } shouldBe listOf(Color.RED)
+            you.resolves(damageSpell(1, "{W}"), bear)
+            bear.damage shouldBe 0
+            you.controls(bear(Color.BLUE)).power shouldBe 2
+            you.controls(bear(Color.RED)).power shouldBe 5
+        }
+        rule("612.4", "what a token was made with") {
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Bear"), keywords = setOf(Keyword.HASTE), staticAbilities = listOf(
+                GrantProtection(green, Group.source()), CantBeBlockedBy(of(green)),
+            )))
+            val token = you.tokens.single()
+            recolor(token, "Red", "Blue")
+            recolor(token, "Green", "Red")
+            val colors = listOf(Color.RED, Color.BLUE, green)
+            colors.filter { cantBeHitBy(it, token) } shouldBe listOf(Color.RED)
+            colors.filter {
+                val wall = opponent.controls(bear(it))
+                refuses { attack(token); block(wall to token) }
+            } shouldBe listOf(Color.RED)
+        }
+    }
+
     section("Becoming something else") {
         fact("a creature") {
             val rock = you.controls(artifact())
@@ -206,6 +902,29 @@ class CharacteristicsTest : RulesTest({
             (rock has Keyword.FLYING) shouldBe true
             advanceToNextTurn()
             rock.isCreature shouldBe false
+        }
+        fact("an Aura can animate the enchanted land and give it abilities") {
+            val land = you.controls(land())
+            val aura = you.resolves(aura(enchants = TargetFilter.Land) {
+                activatedAbility {
+                    cost = Costs.Free
+                    val host = EffectTarget.EnchantedPermanent
+                    effect = Effects.BecomeCreature(host, 2, 5) then
+                        Effects.GrantActivatedAbility(grantedActivatedAbility {
+                            cost = Costs.Free
+                            effect = Effects.DealDamage(2, EffectTarget.Controller)
+                        }, host) then Effects.GrantTriggeredAbility(grantedTriggeredAbility {
+                            trigger = Triggers.self.dealsDamage()
+                            effect = gainLife(1)
+                        }, host)
+                }
+            }, land)
+            you.activates(aura)
+            resolve()
+            land.stats shouldBe (2 to 5)
+            you.activates(land)
+            resolve()
+            you.life shouldBe 19
         }
         fact("an animated land, which stays a land") {
             val forest = you.controls(land("Basic Land — Forest"))
@@ -244,6 +963,19 @@ class CharacteristicsTest : RulesTest({
             resolve()
             bear.inGraveyard shouldBe true
             form.inGraveyard shouldBe true
+        }
+        fact("an attached Aura counts toward a stat bonus only while phased in") {
+            val host = you.controls(creature(1, 2) {
+                val count = DynamicAmounts.aurasAttachedToSelf()
+                staticAbility { ability = GrantDynamicStats(filter = Group.source(), powerBonus = count, toughnessBonus = count) }
+            })
+            val charm = you.resolves(aura(), host)
+            host.stats shouldBe (2 to 3)
+            opponent.does(charm) { Effects.PhaseOut(it) }
+            host.stats shouldBe (1 to 2)
+            advanceToNextTurn()
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            host.stats shouldBe (2 to 3)
         }
         fact("a permanent stops being enchanted when its only Aura phases out") {
             val bear = you.controls(creature(2, 2))
@@ -365,6 +1097,45 @@ class CharacteristicsTest : RulesTest({
             resolve()
             you.life shouldBe 7
             giant.power shouldBe 20
+        }
+        rule("608.2h", "+1/+0 for each other attacking creature, a teammate's too, counted once as it resolves", players = 4, format = Format.TwoHeadedGiant()) {
+            val attackers = Filter.Creature.attacking()
+            val run = spell(Effects.ForEachInGroup(
+                Group(attackers.youControl()),
+                Effects.ModifyStats(DynamicAmounts.battlefield(Player.Each, attackers).count() - 1, Amount.Fixed(0), EffectTarget.IterationEntity)
+            ))
+            val (one, two, home) = List(3) { you.controls(creature(1, 1)) }
+            val ally = seats[1].controls(creature(1, 1))
+            attack(one, two, ally, defender = seats[2])
+            you.resolves(run)
+            listOf(one, two, home, ally).map { it.power } shouldBe listOf(3, 3, 1, 1)
+            for (gone in listOf(two, ally)) you.does(gone) { Effects.Destroy(it) }
+            one.power shouldBe 3
+            you.resolves(run)
+            one.power shouldBe 3
+        }
+        rule("107.3f", "+X/+0 for an {X} paid as the ability resolves, to the creature targeted before that") {
+            fun devil() = creature(2, 1) {
+                triggeredAbility {
+                    trigger = Triggers.self.enters()
+                    val creature = target(TargetFilter.Creature)
+                    effect = Effects.MayPayX(then = Effects.ModifyStats(DynamicAmounts.xValue(), Amount.Fixed(0), creature))
+                }
+            }
+            val bear = you.controls(creature(2, 2))
+            you.addMana("{3}")
+            you.casts(devil())
+            resolveTop()
+            chooseTargets(bear)
+            resolve()
+            yes()
+            chooseNumber(2)
+            (bear.stats to you.floatingMana) shouldBe ((4 to 2) to 1)
+            you.casts(devil())
+            resolveTop()
+            chooseTargets(bear)
+            opponent.does(bear) { Effects.Destroy(it) }
+            (decision to you.floatingMana) shouldBe (null to 1)
         }
         fact("as big as something keeps being, this turn") {
             val marvel = you.controls(creature(1, 1))

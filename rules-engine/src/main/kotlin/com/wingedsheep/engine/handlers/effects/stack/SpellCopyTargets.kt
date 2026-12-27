@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.handlers.effects.stack
 
+import com.wingedsheep.engine.state.components.identity.TextChanges
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.state.components.stack.*
 import com.wingedsheep.engine.handlers.continuations.entityIdToChosenTarget
@@ -45,11 +47,12 @@ internal object SpellCopyTargets {
     fun prompt(state: GameState, finder: TargetFinder, sourceId: EntityId, controllerId: EntityId,
                requirements: List<TargetRequirement>, exceptions: CopyExceptions, ordinal: Int? = null): Prompt {
         val originals = originals(state, sourceId, ordinal)
-        val aligned = alignedRequirements(requirements, originals.size)
-        val tables = if (DependentTargetSelection.isRequired(requirements) && aligned.dropLast(1).all { it.count == 1 }) {
+        val worded = requirements.asCopied(state)
+        val aligned = alignedRequirements(worded, originals.size)
+        val tables = if (DependentTargetSelection.isRequired(worded) && aligned.dropLast(1).all { it.count == 1 }) {
             preview(state, sourceId, controllerId, exceptions)?.let { dependentTables(it, finder, aligned, originals) }
         } else null
-        val byRequirement = if (tables == null) legalTargets(state, finder, sourceId, controllerId, requirements, exceptions)
+        val byRequirement = if (tables == null) legalTargets(state, finder, sourceId, controllerId, worded, exceptions)
             else tables.mapIndexed { index, table -> index to table.values.flatten().distinct() }.toMap()
         val distribution = state.spellOrLastKnown(sourceId)?.get<SpellOnStackComponent>()?.damageDistribution.orEmpty()
         val infos = mutableListOf<TargetRequirementInfo>()
@@ -101,6 +104,45 @@ internal object SpellCopyTargets {
         }
         visit(0, emptyList(), emptyList())
         return tables
+    }
+
+    /**
+     * Reselect each occurrence of "target" of [spellId] at random, except [excluded] and their permanents.
+     * The same permanent or player may have been chosen more than once (CR 115.3). A slot with no
+     * eligible replacement keeps its old target, even if control changed and that target is illegal.
+     */
+    fun reselectRandomly(state: GameState, finder: TargetFinder, spellId: EntityId, excluded: EntityId?): EffectResult {
+        val entity = state.getEntity(spellId) ?: return EffectResult.success(state)
+        val card = entity.get<CardComponent>() ?: return EffectResult.success(state)
+        val spell = entity.get<SpellOnStackComponent>() ?: return EffectResult.success(state)
+        val current = entity.get<TargetsComponent>() ?: return EffectResult.success(state)
+        val slots = alignedRequirements(current.targetRequirements, current.targets.size)
+            .flatMap { requirement -> List(requirement.count) { requirement.withCount(1) } }
+        val source = Preview(state, spellId, card, spell.casterId, spell.xValue)
+        val selected = mutableListOf<ChosenTarget>()
+        val retained = mutableSetOf<Int>()
+        var next = state
+        current.targets.forEachIndexed { index, target ->
+            val legal = slots.getOrNull(index)?.let { requirement ->
+                val named = EffectContext.buildNamedTargets(slots.take(index), selected)
+                source.legal(finder, requirement, selected, named).filter { id ->
+                    id != spellId && (excluded == null ||
+                        id != excluded && state.projectedState.getController(id) != excluded)
+                }
+            }.orEmpty()
+            if (legal.isEmpty()) {
+                retained.add(index)
+                selected.add(target)
+            } else {
+                val (id, after) = next.nextRandom { pick(legal) }
+                next = after
+                selected.add(entityIdToChosenTarget(state, id))
+            }
+        }
+        if (retained.size == selected.size) return EffectResult.success(state)
+        val result = StackRetargeting.replaceTargets(next, spellId, selected, retained)
+        return EffectResult.success(result.state, result.events +
+            PlayerActionTakenEvent(spell.casterId, "Selected targets at random", randomChoice = true))
     }
 
     /** The prospective copy, on a scratch state, so legality reads its colors and controller. */
@@ -163,7 +205,7 @@ internal object SpellCopyTargets {
         val selection = selection(state, sourceId, response, ordinal)
         if (selection.retained.size == selection.targets.size) return null
         val preview = preview(state, sourceId, controller, exceptions) ?: return "Source spell missing"
-        val aligned = alignedRequirements(requirements, selection.targets.size)
+        val aligned = alignedRequirements(requirements.asCopied(state), selection.targets.size)
         return finder.validator.validateTargets(preview.state, selection.targets, aligned, controller,
             preview.colors, preview.subtypes, preview.copyId, preview.xValue,
             TargetingSourceType.SPELL, retainedTargetIndices = selection.retained)
@@ -201,6 +243,13 @@ internal object SpellCopyTargets {
     private fun slotRequirement(aligned: List<TargetRequirement>, slot: Int): TargetRequirement? =
         aligned.flatMap { req -> List(req.count) { req } }.getOrNull(slot)
 
+    /**
+     * What the original was printed to target, in the copy's words: a change to the original's text isn't
+     * copied (CR 707.2), but one that reaches every spell reaches the copy.
+     */
+    fun List<TargetRequirement>.asCopied(state: GameState): List<TargetRequirement> =
+        applyTextReplacement(TextChanges.forNewObject(state))
+
     // The last requirement owns the remaining targets, including an unbounded/X group.
     // Earlier groups use the recorded counts, as do stack resolution and named-target binding.
     fun alignedRequirements(requirements: List<TargetRequirement>, size: Int): List<TargetRequirement> {
@@ -219,7 +268,7 @@ internal object SpellCopyTargets {
         is ChosenTarget.Card -> cardId
     }
 
-    fun legalTargets(
+    private fun legalTargets(
         state: GameState,
         finder: TargetFinder,
         sourceId: EntityId,

@@ -109,9 +109,6 @@ import com.wingedsheep.engine.state.components.battlefield.CastForImpendingCompo
 import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.conditions.WasCast
 import com.wingedsheep.sdk.scripting.conditions.SourceInZone
-import com.wingedsheep.sdk.scripting.conditions.SacrificedPermanentHadSubtype
-import com.wingedsheep.sdk.scripting.conditions.SacrificedPermanentWasLegendary
-import com.wingedsheep.sdk.scripting.conditions.SacrificedPermanentWasSuspected
 import com.wingedsheep.sdk.scripting.conditions.YouSacrificedPermanentThisWay
 import com.wingedsheep.sdk.scripting.conditions.AnotherPermanentWithSameNameAsTarget
 import com.wingedsheep.sdk.scripting.conditions.TargetMarkedDamageExceedsToughness
@@ -125,6 +122,7 @@ import com.wingedsheep.sdk.scripting.conditions.ColorIsMostCommon
 import com.wingedsheep.engine.mechanics.ManaValues
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.sdk.scripting.conditions.TriggeringEntityEnteredOrWasCastFrom
+import com.wingedsheep.sdk.scripting.conditions.TriggeringEntityWasExploitedBySource
 import com.wingedsheep.sdk.scripting.conditions.TriggeringEntityHadCounters
 import com.wingedsheep.sdk.scripting.conditions.TriggeringEntityHadMinusOneMinusOneCounter
 import com.wingedsheep.sdk.scripting.conditions.TriggeringEntityWasHistoric
@@ -358,9 +356,6 @@ class ConditionEvaluator(
             is com.wingedsheep.sdk.scripting.conditions.CounterRemovedFromPermanentYouControlledThisTurn,
             is com.wingedsheep.sdk.scripting.conditions.PermanentWithCounterPutIntoGraveyardThisTurn,
             is RingHasTemptedPlayerAtLeast,
-            is SacrificedPermanentHadSubtype,
-            SacrificedPermanentWasLegendary,
-            SacrificedPermanentWasSuspected,
             SneakCostWasPaid,
             SourceCastForImpending,
             is SourceChosenModeIs,
@@ -382,6 +377,7 @@ class ConditionEvaluator(
             is TargetSharesMostCommonColor,
             is ThisAbilityActivatedThisTurnAtLeast,
             is TriggeringEntityEnteredOrWasCastFrom,
+            TriggeringEntityWasExploitedBySource,
             TriggeringEntityHadCounters,
             TriggeringEntityHadMinusOneMinusOneCounter,
             is TriggeringEntityWas,
@@ -907,12 +903,9 @@ class ConditionEvaluator(
             }
             is CastChoiceMade -> evaluateCastChoiceMade(state, condition, ctx)
             is CastChoiceIs -> evaluateCastChoiceIs(state, condition, ctx)
-            is SacrificedPermanentHadSubtype -> ifResolution { evaluateSacrificedPermanentHadSubtype(condition, it) }
             is ExiledAsCostHadSubtype -> ifResolution { evaluateExiledAsCostHadSubtype(state, condition, it) }
             is ThisAbilityActivatedThisTurnAtLeast ->
                 ifResolution { evaluateThisAbilityActivatedThisTurnAtLeast(state, condition, it) }
-            is SacrificedPermanentWasLegendary -> ifResolution { evaluateSacrificedPermanentWasLegendary(it) }
-            is SacrificedPermanentWasSuspected -> ifResolution { evaluateSacrificedPermanentWasSuspected(it) }
             is YouSacrificedPermanentThisWay -> ifResolution { evaluateYouSacrificedPermanentThisWay(it) }
             is TriggeringEntityWasHistoric -> ifResolution { evaluateTriggeringEntityWasHistoric(state, it) }
             is TriggeringEntityWasCast -> ifResolution { evaluateTriggeringEntityWasCast(state, it, condition, ctx) }
@@ -924,6 +917,9 @@ class ConditionEvaluator(
                 ifResolution { evaluateTriggeringEntityEnteredOrWasCastFrom(state, condition.zone, it) }
             is TriggeringEntityHadMinusOneMinusOneCounter ->
                 ifResolution { (it.triggerContext?.minusOneMinusOneCounterCount ?: 0) > 0 }
+            is TriggeringEntityWasExploitedBySource -> ifResolution {
+                it.sourceId != null && it.sourceId == it.triggerContext?.exploiterId
+            }
             is TriggeringEntityHadCounters ->
                 ifResolution { (it.triggerContext?.totalCounterCount ?: 0) > 0 }
             // "If it was …" against the departure-time type line the trigger carries (CR 603.10),
@@ -1193,6 +1189,8 @@ class ConditionEvaluator(
      *   match live.
      * - [EffectTarget.TriggeringEntity]: resolution-only; match the triggering spell by its static
      *   cast characteristics so the answer survives the spell leaving the stack (CR 603.4).
+     * - [EffectTarget.SacrificedAsCost]: resolution-only; match the snapshot taken as the permanent was
+     *   sacrificed.
      *
      * Other entity roles are unsupported: the `CardLinter` rejects them at card load
      * (`UnsupportedEntityMatchesRole` — its supported-role set must extend in lockstep with this
@@ -1270,6 +1268,18 @@ class ConditionEvaluator(
         is EffectTarget.DiscardedAsCost ->
             (ctx as? Resolution)?.let {
                 evaluateDiscardedCardFilterMatch(state, condition.filter, entity.index, it.effectContext)
+            } ?: false
+        // The permanent is gone, and may have been a token: only what it was as it was sacrificed
+        // answers (CR 608.2h). Predicates that record can't answer never get here — the CardLinter
+        // rejects them (`predicatesAnsweredByLastKnownInformation`).
+        is EffectTarget.SacrificedAsCost ->
+            (ctx as? Resolution)?.let {
+                val sacrificed = it.effectContext.sacrificedPermanents.getOrNull(entity.index)
+                sacrificed != null && predicates.matchesSnapshot(
+                    state, sacrificed, condition.filter,
+                    PredicateContext.fromEffectContext(it.effectContext),
+                    zone = com.wingedsheep.sdk.core.Zone.BATTLEFIELD
+                )
             } ?: false
         is EffectTarget.RevealedAsCost ->
             (ctx as? Resolution)?.let {
@@ -1362,7 +1372,6 @@ class ConditionEvaluator(
         is EffectTarget.PipelineTarget,
         is EffectTarget.PlayerRef,
         is EffectTarget.RingBearer,
-        is EffectTarget.SacrificedAsCost,
         is EffectTarget.TappedAsCost,
         is EffectTarget.ExiledAsCost,
         is EffectTarget.PutIntoGraveyardAsCost,
@@ -1428,8 +1437,8 @@ class ConditionEvaluator(
         val projected = ctx.projectedStateFor(state)
         val predicateContext = when (ctx) {
             is Resolution -> PredicateContext.fromEffectContext(ctx.effectContext)
-            is Projection -> ctx.controllerId?.let { PredicateContext(controllerId = it) }
-                ?: PredicateContext(controllerId = sourceId)
+            is Projection -> ctx.controllerId?.let { PredicateContext(controllerId = it, sourceId = sourceId) }
+                ?: PredicateContext(controllerId = sourceId, sourceId = sourceId)
         }
         // Once the permanent has left, "it" is that permanent as it last existed (CR 608.2h): a Totem
         // killed by the damage was still a creature. An ability that functions only off the
@@ -1677,7 +1686,7 @@ class ConditionEvaluator(
                 // Fall back to the source's projected controller rather than miscasting the
                 // source entity id as a player id; if even that is unknown, we can't evaluate.
                 val controller = ctx.controllerId ?: projected.getController(sourceId) ?: return false
-                PredicateContext(controllerId = controller)
+                PredicateContext(controllerId = controller, sourceId = sourceId)
             }
         }
         return predicates.matches(state, projected, permanentId, filter, predicateContext)
@@ -2111,7 +2120,8 @@ class ConditionEvaluator(
      * the stack is a new object (CR 400.7), so finding its card in one of the zones again — blinked
      * back onto the battlefield, or an Edgar Markov that went from the battlefield to the command
      * zone — answers no. Moves this same resolution made are followed ([EffectContext]'s object
-     * references), so an ability that returns its own source still finds it.
+     * references), so an ability that returns its own source still finds it. A phased-out source is
+     * treated as though it doesn't exist (CR 702.26b), so it isn't on the battlefield.
      */
     private fun evaluateSourceInZone(
         state: GameState,
@@ -2121,6 +2131,7 @@ class ConditionEvaluator(
         val sourceId = ctx.sourceId ?: return false
         if ((ctx as? Resolution)?.effectContext?.sourceReferenceLost == true) return false
         if (Zone.STACK in condition.zones && sourceId in state.stack) return true
+        if (state.getEntity(sourceId)?.has<com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent>() == true) return false
         val filter = condition.directlyAbove
             ?: return state.zones.any { (key, ids) -> key.zoneType in condition.zones && sourceId in ids }
         // GameState.addToZone appends, so newer cards are at higher indices.
@@ -2341,15 +2352,6 @@ class ConditionEvaluator(
         return state.phase in condition.phases
     }
 
-    private fun evaluateSacrificedPermanentHadSubtype(
-        condition: SacrificedPermanentHadSubtype,
-        context: EffectContext
-    ): Boolean {
-        return context.sacrificedPermanents.any { snapshot ->
-            snapshot.subtypes.contains(condition.subtype)
-        }
-    }
-
     /**
      * Soul Exchange's "if the exiled creature was a Thrull". The additional cost is fully paid
      * before the spell resolves (CR 601.2h), so by resolution the exiled object is either a card
@@ -2398,16 +2400,6 @@ class ConditionEvaluator(
             ?.get<AbilityActivatedThisTurnComponent>()
             ?: return false
         return tracker.activationCount(abilityId) >= condition.count
-    }
-
-    private fun evaluateSacrificedPermanentWasLegendary(context: EffectContext): Boolean {
-        return context.sacrificedPermanents.any { snapshot ->
-            "LEGENDARY" in snapshot.supertypes
-        }
-    }
-
-    private fun evaluateSacrificedPermanentWasSuspected(context: EffectContext): Boolean {
-        return context.sacrificedPermanents.any { snapshot -> snapshot.wasSuspected }
     }
 
     private fun evaluateYouSacrificedPermanentThisWay(context: EffectContext): Boolean {
@@ -2737,19 +2729,22 @@ class ConditionEvaluator(
         // even after the spell has left the stack. Composes with PlayerCastSpellsThisTurn (via
         // Conditions.YouCastFirstSpellOfTypeThisTurn) to express "first X spell this turn" — this
         // guard is what stops a non-matching cast from satisfying that count-based payoff.
-        val triggeringId = context.triggeringEntityId ?: return false
-        val entity = state.getEntity(triggeringId) ?: return false
+        val ref = context.objectReferences.triggering
+        val departed = ref?.let(state::departedSpell)
+        val triggeringId = context.triggeringEntityId ?: ref?.takeIf { departed != null }?.entityId ?: return false
+        val spell = departed ?: state.spellOrLastKnown(triggeringId)
+        val entity = spell ?: state.getEntity(triggeringId) ?: return false
         val card = entity.get<CardComponent>() ?: return false
         val triggeringRecord = CastSpellRecord(
             manaCost = card.manaCost,
             typeLine = card.typeLine,
             // On the stack an {X} counts as its chosen X (CR 202.3e), matching the SpellCastEvent.
-            manaValue = ManaValues.of(state, triggeringId, card),
-            colors = state.projectedState.colorSetOf(triggeringId),
+            manaValue = spell?.let(ManaValues::ofStackSpell) ?: ManaValues.of(state, triggeringId, card),
+            colors = if (departed != null) card.colors else state.projectedState.colorSetOf(triggeringId),
             isFaceDown = entity.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>(),
             name = com.wingedsheep.engine.mechanics.ObjectNames.of(entity)
         )
-        return predicates.matchesFilter(triggeringRecord, filter, PredicateContext.fromEffectContext(context), state)
+        return predicates.matchesFilter(triggeringRecord, filter, PredicateContext.fromEffectContext(context), state, spell)
     }
 
     private fun evaluateFirstSpellPaidWithTreasureMana(

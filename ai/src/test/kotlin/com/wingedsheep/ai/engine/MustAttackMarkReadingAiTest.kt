@@ -44,6 +44,15 @@ class MustAttackMarkReadingAiTest : ScenarioTestBase() {
             CardIntentAnalyzer.analyzeEffect(effect).tags shouldContain IntentTag.FORCED_ATTACK
         }
 
+        test("an Aura's mark on the creature it enchants reads the same, and the Aura as harmful") {
+            val effect = Effects.MarkMustAttackThisTurn(EffectTarget.EnchantedCreature)
+            CardIntentAnalyzer.analyzeEffect(effect).tags shouldContain IntentTag.FORCED_ATTACK
+            val curse = card("Nettling Curse")
+            TargetPolarityAnalyzer.forSpell(curse) shouldBe listOf(TargetPolarity.HARMFUL)
+            val reading = AiReadingAudit.read(curse)
+            withClue("$reading") { reading.flags.isEmpty() shouldBe true }
+        }
+
         test("marking each of the opponents' creatures is a forced attack; marking our own token is not") {
             val bident = card("Bident of Thassa").script.activatedAbilities.single()
             CardIntentAnalyzer.analyzeEffect(bident.effect, bident.targetRequirements).tags shouldContain IntentTag.FORCED_ATTACK

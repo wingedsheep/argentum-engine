@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.continuations
 
+import com.wingedsheep.engine.state.components.identity.entryChoices
 import com.wingedsheep.engine.core.playerChoice
 import com.wingedsheep.engine.core.playerPairs
 import com.wingedsheep.engine.mechanics.targeting.withTargetConstraints
@@ -11,6 +12,7 @@ import com.wingedsheep.engine.handlers.PipelineState
 import com.wingedsheep.engine.handlers.effects.EntersWithReplacements
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.effects.copy.CopyExceptionApplier
+import com.wingedsheep.engine.handlers.effects.permanent.types.withIntrinsicComponentsOf
 import com.wingedsheep.engine.handlers.effects.copy.EffectCopyEntry
 import com.wingedsheep.engine.handlers.effects.life.LifePaymentService
 import com.wingedsheep.engine.mechanics.modal.ChosenModeMemory
@@ -658,6 +660,7 @@ class ModalAndCloneContinuationResumer(
         )
         return state.updateEntity(entityId) { c ->
             c.with(copiedCardComponent)
+                .withIntrinsicComponentsOf(copiedCardComponent, services.cardRegistry)
                 .with(com.wingedsheep.engine.state.components.identity.CopyOfComponent(
                     originalCardDefinitionId = originalCardComponent.cardDefinitionId,
                     copiedCardDefinitionId = targetCardComponent.cardDefinitionId,
@@ -964,10 +967,8 @@ class ModalAndCloneContinuationResumer(
         // can't be presented is skipped for the next one.
         if (copyApplied) {
             val choices = services.cardRegistry.getCard(finalCardComponent.cardDefinitionId)
-                ?.script?.replacementEffects
-                ?.filterIsInstance<com.wingedsheep.sdk.scripting.EntersWithChoice>()
-                ?.sortedBy { it.choiceType.ordinal }
-                .orEmpty()
+                .entryChoices(newState, entityId, continuation.controllerId, services.predicateEvaluator.conditions)
+                .sortedBy { it.choiceType.ordinal }
             for (choice in choices) {
                 com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements.pauseForEntersWithChoice(
                     newState, entityId, continuation.controllerId, finalCardComponent, choice,
@@ -1188,8 +1189,7 @@ class ModalAndCloneContinuationResumer(
 
         // A granted read-ahead choice isn't printed, so it is synthesized here too in case an
         // earlier choice (a printed one, or granted riot) paused first.
-        val nextChoice = (cardDef?.script?.replacementEffects
-            ?.filterIsInstance<com.wingedsheep.sdk.scripting.EntersWithChoice>().orEmpty() +
+        val nextChoice = (cardDef.entryChoices(newState, spellId, continuation.controllerId, services.predicateEvaluator.conditions) +
             listOfNotNull(com.wingedsheep.engine.mechanics.ReadAheadSynthesis.grantedChoice(
                 newState, spellId, cardDef, services.cardRegistry, services.predicateEvaluator
             )))
@@ -1354,8 +1354,7 @@ class ModalAndCloneContinuationResumer(
         val cardComponent = entityContainer?.get<CardComponent>()
         val cardDef = cardComponent?.let { services.cardRegistry.getCard(it.cardDefinitionId) }
 
-        val nextChoices = (cardDef?.script?.replacementEffects
-            ?.filterIsInstance<com.wingedsheep.sdk.scripting.EntersWithChoice>().orEmpty() +
+        val nextChoices = (cardDef.entryChoices(newState, entityId, continuation.controllerId, services.predicateEvaluator.conditions) +
             listOfNotNull(com.wingedsheep.engine.mechanics.ReadAheadSynthesis.grantedChoice(
                 newState, entityId, cardDef, services.cardRegistry, services.predicateEvaluator
             )))
@@ -1738,7 +1737,13 @@ class ModalAndCloneContinuationResumer(
         val spellId = continuation.spellId
         val controllerId = continuation.controllerId
         val ownerId = continuation.ownerId
-        val sacrificed = response.selectedCards
+        val name = state.getEntity(spellId)?.get<CardComponent>()?.name ?: ""
+        val choices = continuation.chosen + DevourChoice(continuation.instances.first(), response.selectedCards)
+        com.wingedsheep.engine.mechanics.stack.DevourChoices.askNext(
+            state, continuation.copy(instances = continuation.instances.drop(1), chosen = choices),
+            name, services.predicateEvaluator
+        )?.let { return it }
+        val sacrificed = choices.flatMap { it.permanents }
 
         var newState = state
         val events = mutableListOf<GameEvent>()
@@ -1752,12 +1757,12 @@ class ModalAndCloneContinuationResumer(
         // *as it enters* the battlefield (CR 702.82a), a placement under CR 122.6 — so the shared
         // entry-counter path applies the counter-placement replacements (Hardened Scales, Corpsejack
         // Menace) and CR 122.6a makes the entering permanent's controller the placer.
-        val counterCount = sacrificed.size * continuation.multiplier
-        if (counterCount > 0) {
+        for ((counterType, counted) in choices.groupBy { it.devour.counterType }) {
+            val counterCount = counted.sumOf { it.permanents.size * it.devour.multiplier }
+            if (counterCount == 0) continue
             val (placedState, placedEvents) = com.wingedsheep.engine.handlers.effects.EntersWithReplacements
                 .placeEntryCounters(
-                    newState, spellId, continuation.counterType, counterCount, controllerId,
-                    newState.getEntity(spellId)?.get<CardComponent>()?.name ?: "",
+                    newState, spellId, counterType, counterCount, controllerId, name,
                     predicateEvaluator = services.predicateEvaluator
                 )
             newState = placedState
@@ -1952,8 +1957,9 @@ class ModalAndCloneContinuationResumer(
             return ExecutionResult.error(state, "Expected targets response for Aura token host selection")
         }
 
+        // The host is a permanent, or a player for a copy of a Curse (CR 303.4f).
         val hostId = response.selectedTargets[0]?.firstOrNull()
-        if (hostId == null || hostId !in state.getBattlefield()) {
+        if (hostId == null || (hostId !in state.getBattlefield() && hostId !in state.activePlayers)) {
             return checkForMore(state, emptyList())
         }
 

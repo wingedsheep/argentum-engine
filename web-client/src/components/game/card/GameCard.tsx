@@ -125,6 +125,8 @@ interface GameCardProps {
   small?: boolean
   battlefield?: boolean
   overrideWidth?: number
+  /** Use the face’s printed orientation for cards beside the battlefield. */
+  inCommandZone?: boolean
   isOpponentCard?: boolean
   inHand?: boolean
   /** Force tapped visual (e.g. for attachments of tapped permanents) */
@@ -249,6 +251,7 @@ function GameCardImpl({
   small = false,
   battlefield = false,
   overrideWidth,
+  inCommandZone = false,
   isOpponentCard = false,
   inHand = false,
   forceTapped = false,
@@ -423,7 +426,7 @@ function GameCardImpl({
   // the standard "tap = +90° from current" semantic. One flag decides it for every such family
   // (server-side `CardDefinition.isLandscapePrint`), and it's per *face*, so a Siege recast as its
   // portrait back face stops being rotated.
-  const isLandscapePrint = !faceDown && !!battlefield && card.isLandscapeFace === true
+  const isLandscapePrint = !faceDown && (!!battlefield || inCommandZone) && card.isLandscapeFace === true
   const totalRotateDeg = (isLandscapePrint ? 90 : 0) + (isTapped ? 90 : 0)
   // Applied wherever a chip counter-rotates by `-totalRotateDeg`: it has to ease alongside the
   // card's own turn instead of snapping to its final angle the instant the permanent taps.
@@ -913,6 +916,9 @@ function GameCardImpl({
           for (const sel of convokeSelectionState.selectedCreatures) convoked[sel.entityId] = { color: sel.payingColor }
           const remaining = getRemainingCostAfterConvoke(parseManaCost(convokeSelectionState.manaCost), convoked)
           const payingColor = pickConvokeColor(remaining, creatureInfo?.colors ?? [])
+          // Nothing left for this creature to pay: the server refuses a tap that pays for nothing. A cost
+          // that grows with the number of targets is shown at its cheapest, so it can't be judged here.
+          if (!payingColor && !remaining.some((s) => /^\d+$/.test(s)) && !convokeSelectionState.actionInfo.manaCostByTargetCount) return
           store.toggleConvokeCreature(card.id, card.name, payingColor)
         }
       }
@@ -1247,7 +1253,7 @@ function GameCardImpl({
 
   // Container dimensions - expand width when the card sits sideways (tapped permanents
   // and Rooms always-landscape) to prevent overlap with neighbours.
-  const containerWidth = needsLandscapeContainer && battlefield ? height + 8 : width
+  const containerWidth = needsLandscapeContainer && (battlefield || inCommandZone) ? height + 8 : width
   const containerHeight = height
 
   // A sideways card rotates about its center, so its visible band is only `width` tall and
@@ -1255,7 +1261,7 @@ function GameCardImpl({
   // permanent shares no edge with its upright neighbours in a bottom-aligned row. Drop it so
   // the band's lower edge rests on the container bottom — the line upright cards sit on — and
   // tapping reads as the card lying down in place rather than shrinking toward its middle.
-  const landscapeDrop = needsLandscapeContainer && battlefield ? (height - width) / 2 : 0
+  const landscapeDrop = needsLandscapeContainer && (battlefield || inCommandZone) ? (height - width) / 2 : 0
   // Top edge of the visible band relative to the container, after the drop. The commander
   // crown and non-legendary chip hang off this rather than the box, so they keep hugging the
   // card instead of drifting above it when it turns sideways.
@@ -2534,8 +2540,9 @@ function GameCardImpl({
         </div>
       )}
 
-      {/* Chosen creature type / color / mode / card name / card type / number badge (e.g., Doom Cannon, Riptide Replicator, Outpost Siege, Petrified Hamlet, Arachne, Haktos) */}
-      {!faceDown && (card.chosenCreatureType ?? card.chosenColor ?? card.chosenMode ?? card.chosenCardName ?? card.chosenCardType ?? card.chosenNumber) != null && (
+      {/* Chosen creature type / color / mode / card name / card type / number badge (e.g., Doom Cannon, Riptide Replicator, Outpost Siege, Petrified Hamlet, Arachne, Haktos).
+          A conspiracy's choice is captioned under the card by CommandZone instead. */}
+      {!faceDown && card.typeLine !== 'Conspiracy' && (card.chosenCreatureType ?? card.chosenColor ?? card.chosenMode ?? card.chosenCardName ?? card.chosenCardType ?? card.chosenNumber) != null && (
         <div style={{
           position: 'absolute',
           bottom: card.power != null ? 22 : 4,
@@ -2621,8 +2628,8 @@ function GameCardImpl({
             sizing={{
               fontSize: effFont,
               padding: `1px ${Math.max(2, Math.round(effFont / 2))}px`,
-              // Tie the column's lift to the (also-scaled) P/T overlay so it stays just above it.
-              bottom: Math.round(responsive.badges.ptFontSize * 2.2),
+              // Just above the P/T box, whose 16px line keeps it 30px off the card's edge at any font size.
+              bottom: 32,
               gap: 1,
               borderRadius: Math.max(2, Math.round(effFont / 2.5)),
             }}
@@ -3133,7 +3140,7 @@ function GameCardImpl({
   // paints already rotated, so the `transform` transition below has nothing to animate from and
   // the card snaps. With the wrapper always present the card's DOM node survives the tap and
   // eases through the 90deg turn; the wrapper's own width transition slides the neighbours over.
-  if (battlefield) {
+  if (battlefield || (inCommandZone && isLandscapePrint)) {
     return (
       <RenderProfiler id={profilerId}>
       <div style={{

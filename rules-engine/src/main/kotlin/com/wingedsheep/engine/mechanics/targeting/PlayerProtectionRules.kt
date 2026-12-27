@@ -9,6 +9,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.GrantsControllerProtectionComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.player.PlayerHexproofFromComponent
 import com.wingedsheep.engine.state.components.player.PlayerProtectionComponent
 import com.wingedsheep.sdk.model.EntityId
@@ -58,14 +59,17 @@ object PlayerProtectionRules {
             // was taken from — see [ControllerGrants.granterController].
             if (ControllerGrants.granterController(state, entityId) != playerId ||
                 state.projectedState.hasNoPrintedAbilities(entityId)) return@any false
-            container.get<GrantsControllerProtectionComponent>()?.grants
+            val grants = container.get<GrantsControllerProtectionComponent>()?.grants ?: return@any false
+            val text = TextChanges.of(state, entityId)
+            grants
                 // Each scope carries its own "as long as …" gate, re-evaluated here on every read
                 // because the marker was stamped once, on entry — see [ControllerGrantMarker].
-                ?.any {
-                    val scope = ProtectionKeywords.resolveChosen(it.scope, container) ?: return@any false
+                .any {
+                    val printed = text?.let(it.scope::applyTextReplacement) ?: it.scope
+                    val scope = ProtectionKeywords.resolveChosen(printed, container) ?: return@any false
                     ControllerGrants.isActive(state, entityId, it.condition, predicateEvaluator = predicateEvaluator) &&
                         scopeMatchesSource(state, playerId, scope, sourceId, casterId, granter = container, sourceSnapshot = sourceSnapshot)
-                } == true
+                }
         }
     }
 
@@ -161,6 +165,9 @@ object PlayerProtectionRules {
             ProtectionScope.Spells -> sourceSnapshot == null && SourceKindProtection.isSpell(state, sourceId)
             ProtectionScope.ColoredSpells -> sourceSnapshot == null && SourceKindProtection.isColoredSpell(state, sourceId)
             ProtectionScope.PermanentsCastThisTurn -> if (sourceSnapshot != null) sourceSnapshot.wasCast && sourceSnapshot.enteredOnTurn == state.turnNumber else SourceKindProtection.isPermanentCastThisTurn(state, sourceId)
+            is ProtectionScope.WithCounter ->
+                (sourceSnapshot?.counters ?: SourceKindProtection.permanentCounters(state, sourceId))
+                    .getOrDefault(scope.counterType, 0) > 0
             ProtectionScope.RingBearers -> if (sourceSnapshot != null) sourceSnapshot.wasRingBearer else SourceKindProtection.isRingBearer(state, sourceId)
             is ProtectionScope.ManaValueParity ->
                 (if (sourceSnapshot != null) sourceSnapshot.manaValue else SourceKindProtection.manaValue(state, sourceId))?.let(scope.parity::matches) == true

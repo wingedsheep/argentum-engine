@@ -1,0 +1,1 @@
+- #5454 The AI treats untapping all artifacts as a benefit to both players and aims optional theft followed by haste at opposing creatures.

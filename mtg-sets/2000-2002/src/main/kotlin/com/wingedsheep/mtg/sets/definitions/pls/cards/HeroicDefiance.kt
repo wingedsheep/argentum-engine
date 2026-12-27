@@ -21,8 +21,8 @@ val HeroicDefiance = card("Heroic Defiance") {
 
     val sharedLeaders = Color.entries.map { color ->
         Conditions.All(
-            Conditions.EnchantedPermanentMatches(GameObjectFilter.Any.withColor(color)),
-            Conditions.ColorIsMostCommon(color)
+            Conditions.EnchantedPermanentMatches(GameObjectFilter.Any.withColor(color, fixedColor = true)),
+            Conditions.ColorIsMostCommon(color, fixedColor = true)
         )
     }
 

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.zones
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
@@ -9,6 +10,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.copiableCardComponent
+import com.wingedsheep.engine.state.components.player.PlayerLeftGameComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.CantEnterTheBattlefield
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
@@ -25,6 +27,13 @@ import com.wingedsheep.sdk.model.EntityId
  * host or an "as this enters" choice it will not use.
  */
 object EntryLocks {
+
+    /**
+     * True if [controllerId] has left the game: an object that would be put onto the battlefield
+     * under their control remains in its current zone (CR 800.4b).
+     */
+    fun controllerHasLeft(state: GameState, controllerId: EntityId): Boolean =
+        state.getEntity(controllerId)?.has<PlayerLeftGameComponent>() == true
 
     /**
      * True if a permanent on the battlefield forbids [entityId] from entering the battlefield out
@@ -52,10 +61,22 @@ object EntryLocks {
             val faceDownCard = container.with(FaceDownComponent).copiableCardComponent()
             if (faceDownCard == null) container else container.with(faceDownCard)
         }
-        for (sourceId in state.getBattlefield()) {
-            val container = state.getEntity(sourceId) ?: continue
+        // A resolving effect can leave an entry prohibition with a player. It remains
+        // in force for its own duration even if its original source has gone.
+        val projected = state.projectedState
+        for (grant in projected.liveStaticGrants) {
+            val lock = grant.ability as? CantEnterTheBattlefield ?: continue
+            if (lock.fromZones?.contains(fromZone) == false) continue
+            val holder = projected.getController(grant.entityId) ?: grant.controllerId ?: grant.entityId
+            if (predicateEvaluator.matches(
+                    probe, projected, entityId, lock.filter,
+                    PredicateContext(controllerId = holder, sourceId = grant.sourceId ?: grant.entityId)
+                )
+            ) return true
+        }
+        for (sourceId in state.abilitySources()) {
             val cardDef = state.functioningCardDefinition(sourceId, cardRegistry) ?: continue
-            for (ability in cardDef.script.staticAbilities) {
+            for (ability in cardDef.script.staticAbilities.withTextChangesOf(state, sourceId)) {
                 val lock = when (ability) {
                     is CantEnterTheBattlefield -> ability
                     is ConditionalStaticAbility -> {

@@ -173,76 +173,24 @@ class IntimidateRule : BlockEvasionRule {
 }
 
 /**
- * Landwalk (CR 702.14): cannot be blocked if the defending player controls a land of that type —
- * unless a [com.wingedsheep.sdk.scripting.SuppressLandwalkForGroup] lets the attacker be blocked
- * as though it didn't have that landwalk ([LandwalkSuppression]).
+ * Landwalk (CR 702.14c): can't be blocked while the defending player controls a land of the kind it
+ * names — unless this blocker may block as though the attacker didn't have that landwalk
+ * ([LandwalkSuppression]). Landwalk abilities don't cancel or cover one another (CR 702.14d), so each
+ * one still in force stops the block on its own.
  */
 class LandwalkRule(
     private val predicateEvaluator: PredicateEvaluator
 ) : BlockEvasionRule {
-    private val landwalkToSubtype = mapOf(
-        Keyword.SNOW_PLAINSWALK to Subtype.PLAINS,
-        Keyword.SNOW_ISLANDWALK to Subtype.ISLAND,
-        Keyword.SNOW_SWAMPWALK to Subtype.SWAMP,
-        Keyword.SNOW_MOUNTAINWALK to Subtype.MOUNTAIN,
-        Keyword.SNOW_FORESTWALK to Subtype.FOREST,
-        Keyword.FORESTWALK to Subtype.FOREST,
-        Keyword.SWAMPWALK to Subtype.SWAMP,
-        Keyword.ISLANDWALK to Subtype.ISLAND,
-        Keyword.MOUNTAINWALK to Subtype.MOUNTAIN,
-        Keyword.PLAINSWALK to Subtype.PLAINS,
-        Keyword.DESERTWALK to Subtype.DESERT
-    )
-
     override fun check(ctx: BlockCheckContext): String? {
+        val active = LandwalkSuppression.activeLandwalks(ctx.projected, ctx.attackerId, ctx.defendingPlayer)
+        if (active.isEmpty()) return null
         // The suppression scan runs only once a landwalk would actually apply.
-        val suppressed by lazy(LazyThreadSafetyMode.NONE) {
-            LandwalkSuppression.suppressedLandwalks(ctx.state, ctx.attackerId, ctx.cardRegistry, predicateEvaluator)
-        }
-        val attackerName = { ctx.publicName(ctx.attackerId) }
-        for ((landwalkKeyword, landSubtype) in landwalkToSubtype) {
-            if (ctx.projected.hasKeyword(ctx.attackerId, landwalkKeyword) &&
-                playerControlsLandWithSubtype(ctx, landSubtype, landwalkKeyword.name.startsWith("SNOW_")) &&
-                landwalkKeyword !in suppressed
-            ) {
-                return "${attackerName()} has ${landwalkKeyword.displayName} and cannot be blocked"
-            }
-        }
-        // Nonbasic landwalk (CR 702.14 family): unblockable while the defending player controls any
-        // land that isn't a basic land.
-        if (ctx.projected.hasKeyword(ctx.attackerId, Keyword.NONBASIC_LANDWALK) &&
-            playerControlsNonbasicLand(ctx) &&
-            Keyword.NONBASIC_LANDWALK !in suppressed
-        ) {
-            return "${attackerName()} has ${Keyword.NONBASIC_LANDWALK.displayName} and cannot be blocked"
-        }
-        // Legendary landwalk (CR 702.14c): unblockable while the defending player controls a
-        // legendary land. Supertypes are read off the projection so a granted "legendary" counts.
-        if (ctx.projected.hasKeyword(ctx.attackerId, Keyword.LEGENDARY_LANDWALK) &&
-            playerControlsLegendaryLand(ctx) &&
-            Keyword.LEGENDARY_LANDWALK !in suppressed
-        ) {
-            return "${attackerName()} has ${Keyword.LEGENDARY_LANDWALK.displayName} and cannot be blocked"
-        }
-        return null
+        val suppressed = LandwalkSuppression.suppressedLandwalks(
+            ctx.state, ctx.attackerId, ctx.blockerId, ctx.cardRegistry, predicateEvaluator
+        )
+        val walk = active.firstOrNull { it !in suppressed } ?: return null
+        return "${ctx.publicName(ctx.attackerId)} has ${walk.displayName} and cannot be blocked"
     }
-
-    private fun playerControlsLegendaryLand(ctx: BlockCheckContext): Boolean =
-        ctx.projected.getBattlefieldControlledBy(ctx.defendingPlayer).any { entityId ->
-            ctx.projected.hasType(entityId, "LAND") && ctx.projected.isLegendary(entityId)
-        }
-
-    private fun playerControlsNonbasicLand(ctx: BlockCheckContext): Boolean =
-        ctx.projected.getBattlefieldControlledBy(ctx.defendingPlayer).any { entityId ->
-            ctx.projected.hasType(entityId, "LAND") && !ctx.projected.hasType(entityId, "BASIC")
-        }
-
-    private fun playerControlsLandWithSubtype(ctx: BlockCheckContext, landSubtype: Subtype, snow: Boolean): Boolean =
-        ctx.projected.getBattlefieldControlledBy(ctx.defendingPlayer).any { entityId ->
-            ctx.projected.hasType(entityId, "LAND") && ctx.projected.hasSubtype(entityId, landSubtype.value) &&
-                (!snow || ctx.projected.isSnow(entityId))
-        }
-
 }
 
 /**
@@ -503,7 +451,7 @@ class CantBeBlockedIfDefenderControlsRule(
         for ((sourceId, ability) in abilities) {
             val predicateContext = PredicateContext(controllerId = ctx.defendingPlayer, sourceId = sourceId)
             if (ability.landwalk && LandwalkSuppression.suppressedLandwalks(
-                    ctx.state, ctx.attackerId, ctx.cardRegistry, predicateEvaluator
+                    ctx.state, ctx.attackerId, ctx.blockerId, ctx.cardRegistry, predicateEvaluator
                 ).containsAll(Keyword.LANDWALK)
             ) continue
             val matches = ctx.projected.getBattlefieldControlledBy(ctx.defendingPlayer).count { entityId ->

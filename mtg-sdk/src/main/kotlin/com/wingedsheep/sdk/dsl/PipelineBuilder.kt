@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.conditions.CollectionContainsMatch
+import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.effects.AfterResolveDestination
 import com.wingedsheep.sdk.scripting.effects.CaptureControllersEffect
@@ -127,6 +128,35 @@ value class NumberSlot(val key: String) {
     /** Stage the value read by the repeat condition and the next pass of repeatProcess. */
     fun nextIteration(value: DynamicAmount): Effect =
         StoreNumberEffect(name = RepeatWhileEffect.nextValueKey(key), amount = value)
+}
+
+/**
+ * The permanent an instruction of this pipeline sacrificed ([PipelineBuilder.sacrificing]), or nothing
+ * when it sacrificed none. [paid] is how many were sacrificed to cast the spell, listed ahead of it.
+ */
+class SacrificedHere internal constructor(paid: NumberSlot) {
+    /** Its place in the list, by how many were sacrificed to cast the spell. */
+    private val places = (0..MAX_PAID).map { place ->
+        Conditions.CompareAmounts(paid.amount, ComparisonOperator.EQ, place) to place
+    }
+
+    /** A value read of it as it last existed: `amount { DynamicAmounts.manaValueOf(it) }`. 0 when nothing was sacrificed. */
+    fun amount(read: (EffectTarget.SacrificedAsCost) -> DynamicAmount): DynamicAmount =
+        places.foldRight(DynamicAmounts.fixed(0)) { (here, place), otherwise ->
+            DynamicAmounts.conditional(here, read(EffectTarget.SacrificedAsCost(place)), otherwise)
+        }
+
+    /** "If a Goblin is sacrificed this way" ([Conditions.SacrificedPermanentMatches]). False when nothing was sacrificed. */
+    fun matches(filter: GameObjectFilter): Condition = Conditions.Any(
+        *places.map { (here, place) ->
+            Conditions.All(here, Conditions.SacrificedPermanentMatches(filter, place))
+        }.toTypedArray()
+    )
+
+    private companion object {
+        /** A casualty creature and a Swamp to each of two Droughts, for the one black symbol these spells have. */
+        const val MAX_PAID = 3
+    }
 }
 
 /** Handle to a named entry in `EffectContext.chosenValues` (a chosen name/type/color). */
@@ -1069,6 +1099,22 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     }
 
     /**
+     * Run [sacrifice] — an instruction to sacrifice one permanent — and return what it sacrificed:
+     * "Sacrifice a creature. … that creature …", "if a Goblin is sacrificed this way". Permanents
+     * sacrificed to cast the spell are listed first, so a creature sacrificed for casualty would
+     * otherwise be read in its place.
+     *
+     * For a spell, with up to three permanents sacrificed to cast it (casualty, Drought); past that it
+     * reads nothing. Not for an ability: the count would include what was sacrificed to cast its source.
+     * Give the pipeline a `descriptionOverride`; the choice of index doesn't read as a sentence.
+     */
+    fun sacrificing(sacrifice: Effect): SacrificedHere {
+        val paid = storeNumber(DynamicAmounts.permanentsSacrificedThisWay())
+        run(sacrifice)
+        return SacrificedHere(paid)
+    }
+
+    /**
      * Player names a card ([ChooseOptionEffect] over [OptionType.CARD_NAME]); with
      * [excludeBasicLandNames], "choose a card name other than a basic land card name"; with
      * [pool] = [CardNamePool.NONLAND], "choose a nonland card name"; with [chooser] =
@@ -1106,6 +1152,19 @@ class PipelineBuilder private constructor(private val shared: Shared) {
             prompt = prompt,
             excludedOptions = excludedOptions,
             recordOnSource = recordOnSource
+        )
+        return slot
+    }
+
+    /** Choose and remember a name for this permanent. No choice is made once the list is exhausted. */
+    fun chooseUnusedCardName(names: List<String>, name: String? = null): ChosenSlot {
+        require(names.isNotEmpty())
+        val slot = ChosenSlot(slotKey("chosen", nextIndex(), name))
+        steps += ChooseOptionEffect(
+            optionType = OptionType.CARD_NAME,
+            storeAs = slot.key,
+            prompt = "Choose a card name that hasn't been chosen",
+            unusedCardNames = names.distinct()
         )
         return slot
     }
@@ -1176,6 +1235,20 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     fun copyCard(source: EffectTarget, name: String? = null): CollectionSlot {
         val slot = CollectionSlot(slotKey("copy", nextIndex(), name))
         steps += CopyCardIntoCollectionEffect(source = source, storeAs = slot.key)
+        return slot
+    }
+
+    /** Copy [spell] on the stack, keeping its targets, and store the copy ([CopyTargetSpellEffect.storeCopiesAs]). */
+    fun copySpell(spell: EffectTarget, name: String? = null): CollectionSlot {
+        val slot = CollectionSlot(slotKey("spellCopy", nextIndex(), name))
+        steps += Effects.CopyTargetSpell(spell, mayChooseNewTargets = false, storeCopiesAs = slot.key)
+        return slot
+    }
+
+    /** Create the named card's copy outside the game (CR 707.13), ready to cast. */
+    fun copyCardNamed(choice: ChosenSlot, name: String? = null): CollectionSlot {
+        val slot = CollectionSlot(slotKey("copy", nextIndex(), name))
+        steps += CopyCardIntoCollectionEffect(source = EffectTarget.Self, namedBy = choice.key, storeAs = slot.key)
         return slot
     }
 
@@ -1488,6 +1561,29 @@ class PipelineBuilder private constructor(private val shared: Shared) {
             includeEmpty = includeEmpty,
             effects = PipelineBuilder(shared).apply { block(count) }.steps.toList()
         )
+    }
+
+    /**
+     * Like [forEachCaptured], collecting one or more lists in controller order. All choices
+     * finish before a subsequent move acts on the cards together.
+     */
+    fun forEachCapturedCollecting(
+        collection: CollectionSlot,
+        original: CollectionSlot,
+        controllers: CollectionSlot,
+        block: PipelineBuilder.(count: NumberSlot) -> List<CollectionSlot>
+    ): List<CollectionSlot> {
+        val count = NumberSlot(slotKey("count", nextIndex(), null))
+        return collecting("forEachCapturedCollecting", { block(count) }) { body, outputs, _ ->
+            ForEachCapturedControllerEffect(
+                collection = collection.key,
+                originalCollection = original.key,
+                controllerSnapshot = controllers.key,
+                countVariable = count.key,
+                effects = listOf(body),
+                collectCollections = outputs,
+            )
+        }
     }
 
     /**
@@ -1887,6 +1983,13 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     fun vote(vararg choices: String): List<NumberSlot> {
         val slots = choices.map { NumberSlot(slotKey("votes", nextIndex(), null)) }
         steps += Effects.Vote(choices.toList(), slots.zip(choices).associate { (slot, choice) -> slot.key to choice })
+        return slots
+    }
+
+    /** Public vote retaining every voter (in voting order, including duplicates) for each choice. */
+    fun recordVotes(vararg choices: String): List<CollectionSlot> {
+        val slots = choices.map { CollectionSlot(slotKey("voters", nextIndex(), null)) }
+        steps += Effects.Vote(choices.toList(), storeVoters = slots.zip(choices).associate { (slot, choice) -> slot.key to choice })
         return slots
     }
 

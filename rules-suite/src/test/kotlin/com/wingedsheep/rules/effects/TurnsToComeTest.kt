@@ -238,14 +238,54 @@ class TurnsToComeTest : RulesTest({
             resolve()
             you.life shouldBe if (leaves == "never") 21 else 20
         }
+        rule("603.7c", "returns only the exiled cards still in exile as it resolves") {
+            val (kept, lost) = you.holds(bear) to you.holds(bear)
+            you.does(Effects.Pipeline {
+                val exiled = gather(Zone.HAND)
+                exile(exiled)
+                run(Effects.CreateDelayedTrigger(step = Step.END, carry = listOf(exiled), effect = Effects.Pipeline { toHand(exiled) }))
+            })
+            listOf(kept, lost).map { it.zone } shouldBe listOf(Zone.EXILE, Zone.EXILE)
+            advanceTo(Step.END)
+            you.does(lost) { Effects.Move(it, Zone.GRAVEYARD) }
+            resolve()
+            listOf(kept, lost).map { it.zone } shouldBe listOf(Zone.HAND, Zone.GRAVEYARD)
+        }
         /** The life you have at the end of this turn and of each turn after it, when every time [trigger] goes off is worth 1. */
         fun Section.waits(words: String, vararg lives: Int, trigger: () -> Effect) = rule("603.7b", words) {
             you.does(trigger())
             lives.map { advanceTo(Step.END); resolve(); you.life.also { advanceTo(Step.UPKEEP); resolve() } } shouldBe lives.toList()
         }
         waits("the next end step", 21, 21) { Effects.CreateDelayedTrigger(step = Step.END, timing = DelayedTriggerTiming.NEXT_END_STEP, effect = gainLife()) }
+        for (timing in listOf(DelayedTriggerTiming.CURRENT_TURN_OR_LATER, DelayedTriggerTiming.NEXT_END_STEP)) {
+            rule("513.2", "the next turn's end step, if this turn's has begun: $timing") {
+                advanceTo(Step.END)
+                you.does(Effects.CreateDelayedTrigger(step = Step.END, timing = timing, effect = gainLife()))
+                advanceTo(Step.UPKEEP)
+                you.life shouldBe 20
+                advanceTo(Step.END)
+                resolve()
+                you.life shouldBe 21
+            }
+        }
         waits("the next turn's upkeep", 20, 21, 21) { Effects.CreateDelayedTrigger(step = Step.UPKEEP, timing = DelayedTriggerTiming.NEXT_TURN, effect = gainLife()) }
         waits("the end of combat, this turn only", 21, 21) { Effects.CreateDelayedTrigger(step = Step.END_COMBAT, timing = DelayedTriggerTiming.THIS_TURN_ONLY, effect = gainLife()) }
+        rule("603.7b", "one trigger sacrifices the created tokens together at your own next upkeep") {
+            you.does(Effects.CreateToken(power = 1, toughness = 1, count = 2, creatureTypes = setOf("Bear")) then
+                Effects.CreateDelayedTrigger(
+                    step = Step.UPKEEP, fireOnPlayer = EffectTarget.Controller,
+                    expiry = DelayedTriggerExpiry.Never, fireOnce = true,
+                    carry = listOf(CollectionSlot.CreatedTokens),
+                    effect = Effects.Pipeline { sacrifice(filter(CollectionSlot.CreatedTokens, Filter.Permanent.youControl())) }
+                ))
+            advanceTo(Step.UPKEEP, opponent)
+            resolve()
+            you.tokens.size shouldBe 2
+            advanceTo(Step.UPKEEP, you)
+            state.stack.size shouldBe 1
+            resolve()
+            you.tokens.size shouldBe 0
+        }
         rule("603.7b", "your next main phase, whichever of the two") {
             advanceTo(Step.BEGIN_COMBAT)
             you.does(Effects.CreateDelayedTrigger(step = Step.PRECOMBAT_MAIN, stepScope = DelayedTriggerStepScope.ANY_MAIN_PHASE, fireOnPlayer = EffectTarget.PlayerRef(Player.You), effect = gainLife()))

@@ -35,7 +35,6 @@ import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.AbilityActivatedThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.engine.state.components.battlefield.GainedEnchantRestrictionComponent
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.EmblemOwnedActivatedAbilityComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
@@ -54,7 +53,6 @@ import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.costs.manaCostOrNull
 import com.wingedsheep.sdk.scripting.targets.TargetChooser
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
-import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 
 /**
  * The authoritative legality check for an [ActivateAbility] (CR 602.5 and the activation
@@ -106,6 +104,9 @@ internal class ActivationValidator(
         val abilityLookup = abilityResolver.lookup(state, action.sourceId, action.abilityId)
             ?: return "Ability not found on this card"
         val ability = abilityLookup.ability
+        if (action.xCardId != null && action.xCardId !in castPermissionUtils.cardsDefiningX(state, ability, action.playerId)) {
+            return "Invalid exiled card choice for X"
+        }
         if (action.xPlayerId != null || ability.xPlayerChoices != null) {
             val candidates = castPermissionUtils.playersDefiningX(state, ability, action.playerId)
             if (candidates.isEmpty() || (action.xPlayerId != null && action.xPlayerId !in candidates)) {
@@ -125,20 +126,17 @@ internal class ActivationValidator(
         ) return "X must be zero when paying {0} instead of the ${ability.onceOnlyKind?.displayName} cost"
         checkSourceZoneAndController(state, action, container, cardComponent, ability)?.let { return it }
 
-        // Apply text-changing effects to cost and target filters
-        val textReplacement = com.wingedsheep.engine.state.components.identity.TextChanges.of(state, action.sourceId)
-        val effectiveCost = costTotaller.total(state, action, ability, textReplacement)
+        val effectiveCost = costTotaller.total(state, action, ability)
             ?: return PAY_ONLY_WITH_MANA_OF_UNPAYABLE
         modalChoices.validate(state, action, ability.effect)?.let { return it }
         val modal = (ability.effect as? com.wingedsheep.sdk.scripting.effects.ModalEffect)
-        val allRequirements = ability.targetRequirements + action.chosenModes.orEmpty().flatMap {
+        val effectiveTargetReqs = ability.targetRequirements + action.chosenModes.orEmpty().flatMap {
             modal?.modes?.getOrNull(it)?.targetRequirements.orEmpty()
         }
-        val effectiveTargetReqs = allRequirements.applyTextReplacement(textReplacement)
 
         val targetAction = if (modal != null && action.chosenModes != null) {
             val outerCount = action.targets.size - action.modeTargetsOrdered.sumOf { it.size }
-            val outer = ability.targetRequirements.applyTextReplacement(textReplacement)
+            val outer = ability.targetRequirements
             val boundOuter = targetValidator.bindTargetGroups(state, action.targets.take(outerCount), outer,
                 action.playerId, sourceColors = modalChoices.sourceColors(state, action),
                 sourceSubtypes = modalChoices.sourceSubtypes(state, action), sourceId = action.sourceId,
@@ -326,7 +324,7 @@ internal class ActivationValidator(
         // creature face up …'"). Same own-vs-granted split as the lost-all-abilities check below.
         if (container.has<FaceDownComponent>()) {
             val isOwnAbility =
-                com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(cardComponent, cardDef, classLevel).any { it.id == action.abilityId } ||
+                com.wingedsheep.engine.state.components.identity.ownActivatedAbilitiesAsPrinted(cardComponent, cardDef, classLevel).any { it.id == action.abilityId } ||
                     action.abilityId.value.startsWith("class_level_up_")
             if (isOwnAbility) {
                 return "Face-down creatures have no abilities"
@@ -370,7 +368,7 @@ internal class ActivationValidator(
             val isIntrinsicMana = IntrinsicManaAbilities.lookup(action.abilityId) != null
             val intrinsicSurvives = isIntrinsicMana &&
                 IntrinsicManaAbilities.retainsIntrinsic(state.projectedState, action.sourceId)
-            val isOwnAbility = (com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(cardComponent, cardDef, classLevel).any { it.id == action.abilityId })
+            val isOwnAbility = (com.wingedsheep.engine.state.components.identity.ownActivatedAbilitiesAsPrinted(cardComponent, cardDef, classLevel).any { it.id == action.abilityId })
                 || action.abilityId.value.startsWith("class_level_up_")
                 || isIntrinsicMana
             // "Except mana abilities" (Blood Sun) spares the permanent's own mana abilities.
@@ -534,8 +532,8 @@ internal class ActivationValidator(
         for (sourceId in action.paymentStrategy.manaAbilitiesToActivate) {
             val sourceContainer = state.getEntity(sourceId)
                 ?: return "Mana source not found: $sourceId"
-            if (sourceContainer.has<TappedComponent>()) {
-                return "Mana source is already tapped: $sourceId"
+            if (!state.canTapForCost(sourceId, sourceContainer)) {
+                return state.tapCostError(sourceId, "Mana source is already tapped: $sourceId")
             }
         }
         return null
@@ -737,17 +735,15 @@ internal class ActivationValidator(
         return null
     }
 
-    /**
-     * Validate a client-supplied division — damage (Chandra, Flameshaper's −4) or counters (Ajani,
-     * Sleeper Agent's −3). The division is chosen as the ability is activated (CR 601.2d), so it
-     * arrives on the action rather than being asked for at resolution. Absence is legal — the
-     * executor then raises a resolution-time DistributeDecision, which is how non-interactive
-     * controllers divide — but anything present must be a well-formed division of exactly the total
-     * as activated — the printed number, or a dynamic total evaluated now (Lukka, Bound to Ruin's
-     * defined X).
-     */
+    /** A damage pool defined by the ability is fixed on activation, including each target's share. */
     private fun checkDamageDistribution(state: GameState, action: ActivateAbility, ability: ActivatedAbility): String? {
-        val distribution = action.damageDistribution ?: return null
+        val distribution = action.damageDistribution
+        if (distribution == null) {
+            if (ability.xDefinedAs != null && action.targets.size > 1 &&
+                AnnouncedDivision.ofActivation(ability.effect)?.let(AnnouncedDivision::dealsDamage) == true
+            ) return "Divide the damage among the chosen targets as you activate the ability"
+            return null
+        }
         val division = AnnouncedDivision.ofActivation(ability.effect)
             ?: return "This ability does not divide anything among its targets"
         val chosenTargetIds = action.targets.map { it.toEntityId() }.toSet()

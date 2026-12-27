@@ -32,7 +32,6 @@ import com.wingedsheep.engine.state.components.battlefield.LastKnownPermanentCom
 import com.wingedsheep.engine.state.components.stack.snapshotFor
 import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
-import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
@@ -417,7 +416,7 @@ class CreateTokenCopyOfTargetExecutor(
         // "you may have it enter as a copy of …" among its copiable values, so each token gets that
         // choice as it enters (CR 707.9 / 614.1c) — asked before any token exists, one per token.
         val selfCopy = if (auraHostId == null && effect.attachedTo == null) {
-            EffectCopyEntry.mintedReplacement(tokenCard, cardRegistry)
+            EffectCopyEntry.mintedReplacement(state, tokenCard, cardRegistry)
         } else null
         if (selfCopy != null) {
             EffectCopyEntry.prepareMinted(
@@ -528,7 +527,7 @@ class CreateTokenCopyOfTargetExecutor(
                     com.wingedsheep.engine.mechanics.combat.CombatDefenders.isAttackingPlayer(newState, controllerId)
                 }
                 if (defenderId != null) {
-                    components.add(AttackingComponent(defenderId, defendingPlayerId = com.wingedsheep.engine.mechanics.combat.CombatDefenders.defendingPlayerOf(newState, defenderId)))
+                    components.add(com.wingedsheep.engine.mechanics.combat.CombatDefenders.attackAt(newState, defenderId))
                 }
             }
             // CR 707.8a: a token copy of a double-faced permanent has both faces and enters
@@ -546,11 +545,11 @@ class CreateTokenCopyOfTargetExecutor(
             container = if (enteredAsCopy) {
                 val copied = entryChoice!!.copiedEntity?.let { newState.getEntity(it) }
                 val withKeywords = copied?.let {
-                    CopyExceptionApplier.withNumericKeywords(container, it, entryChoice.replacement.exceptions, cardRegistry)
+                    CopyExceptionApplier.withKeywordComponents(container, it, entryChoice.replacement.exceptions, cardRegistry)
                 } ?: container
                 EffectCopyEntry.tagCopyDuration(withKeywords, entryChoice.replacement.duration)
             } else {
-                CopyExceptionApplier.withNumericKeywords(container, targetContainer, exceptions, cardRegistry)
+                CopyExceptionApplier.withKeywordComponents(container, targetContainer, exceptions, cardRegistry)
             }
 
             if (staticAbilityHandler != null) {

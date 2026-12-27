@@ -5,6 +5,8 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.text.replaceColorWords
+import com.wingedsheep.sdk.scripting.text.replaceTypeWords
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -185,7 +187,7 @@ data class HasCreatureTypesOf(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        val newRetained = retainedTypes.map { replacer.replaceCreatureType(it) }.toSet()
+        val newRetained = retainedTypes.replaceTypeWords(replacer)
         return if (newFilter !== filter || newRetained != retainedTypes)
             copy(filter = newFilter, retainedTypes = newRetained) else this
     }
@@ -313,7 +315,9 @@ data class GrantColor(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter === filter) this else copy(filter = newFilter)
+        val newColor = replacer.replaceColor(color)
+        return if (newFilter === filter && newColor == color) this
+        else copy(filter = newFilter, color = newColor)
     }
 }
 
@@ -337,13 +341,17 @@ data class GrantColor(
  * characteristic-defining ability — "Sphinx of the Guildpact is all colors" (CR 604.3a). Such an
  * ability is folded into `CardDefinition.colors` (`selfDefinedColors`), so the card has those colors
  * in every zone, and is not projected again as a timestamped layer-5 effect (CR 613.3).
+ *
+ * @property fixedColor The text prints no word for [colors], as "the chosen color" asked about color by color
+ *   (Shifting Sky), so a text change leaves it (CR 612.2).
  */
 @SerialName("SetColors")
 @Serializable
 data class SetColors(
     val colors: Set<Color>,
     val filter: GroupFilter,
-    val offBattlefield: Player? = null
+    val offBattlefield: Player? = null,
+    val fixedColor: Boolean = false
 ) : StaticAbility {
     init {
         require(offBattlefield == null || offBattlefield == Player.You || offBattlefield == Player.Each || offBattlefield == Player.EachOpponent) {
@@ -372,7 +380,7 @@ data class SetColors(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        val newColors = colors.mapTo(linkedSetOf()) { replacer.replaceColor(it) }
+        val newColors = if (fixedColor) colors else colors.replaceColorWords(replacer)
         return if (newFilter === filter && newColors == colors) this else copy(colors = newColors, filter = newFilter)
     }
 }
@@ -513,11 +521,25 @@ data class LoseAllAbilities(
 @SerialName("SetName")
 @Serializable
 data class SetName(
-    /** No fixed name means the last card name chosen for the source. */
+    /** No fixed name means the last card name chosen for the source, unless names are only added. */
     val name: String? = null,
-    val filter: GroupFilter = GroupFilter.attachedCreature()
+    val filter: GroupFilter = GroupFilter.attachedCreature(),
+    /** Also has the names of all nonlegendary creature cards, retaining its previous names. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val addNonlegendaryCreatureNames: Boolean = false
 ) : StaticAbility {
-    override val description: String = if (name == null) "has the chosen name" else "is named $name"
+    init {
+        require(name == null || !addNonlegendaryCreatureNames) {
+            "SetName either replaces the name or adds to it, not both"
+        }
+    }
+
+    override val description: String = when {
+        addNonlegendaryCreatureNames -> "has all names of nonlegendary creature cards in addition to its name"
+        name == null -> "has the chosen name"
+        else -> "is named $name"
+    }
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
@@ -565,6 +587,11 @@ data class SetEnchantedLandType(
     override val description: String = "Enchanted land is ${
         if (landType.first().lowercaseChar() in "aeiou") "an" else "a"
     } $landType"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newLandType = replacer.replaceCreatureType(landType)
+        return if (newLandType != landType) copy(landType = newLandType) else this
+    }
 }
 
 /**
@@ -591,7 +618,8 @@ data object SetEnchantedLandTypeFromChosen : StaticAbility {
  *
  * @property filter Which permanents are affected (e.g., other creatures)
  * @property addCardTypes Card types to add (e.g., ["ARTIFACT"])
- * @property addSubtypes Subtypes to add (e.g., ["Food"])
+ * @property addSubtypes Subtypes to add (e.g., ["Food"]). Pass all of `Subtype.ALL_BASIC_LAND_TYPES` for "every basic
+ *   land type" (Prismatic Omen): it prints none of the five, so a text change leaves them (CR 612.2).
  */
 @SerialName("GrantAdditionalTypesToGroup")
 @Serializable
@@ -610,7 +638,9 @@ data class GrantAdditionalTypesToGroup(
     }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newAddSubtypes = addSubtypes.replaceTypeWords(replacer)
+        return if (newFilter !== filter || newAddSubtypes != addSubtypes)
+            copy(filter = newFilter, addSubtypes = newAddSubtypes) else this
     }
 }
 
@@ -643,12 +673,15 @@ data class GrantAdditionalTypesToGroup(
  *
  * @property landTypes The basic land type(s) to set (e.g. {"Mountain"}), replacing every land type
  *   the lands had (basic or not, CR 205.3i); empty to remove them all.
+ * @property fixedWord The text prints no word for [landTypes], as "the second chosen type" asked about type by
+ *   type (Illusionary Terrain), so a text change leaves them (CR 612.2).
  */
 @SerialName("SetLandTypesForGroup")
 @Serializable
 data class SetLandTypesForGroup(
     val filter: GroupFilter,
-    val landTypes: Set<String>
+    val landTypes: Set<String>,
+    val fixedWord: Boolean = false
 ) : StaticAbility {
     override val description: String = buildString {
         append(filter.description)
@@ -663,7 +696,9 @@ data class SetLandTypesForGroup(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newLandTypes = if (fixedWord) landTypes else landTypes.replaceTypeWords(replacer)
+        return if (newFilter !== filter || newLandTypes != landTypes)
+            copy(filter = newFilter, landTypes = newLandTypes) else this
     }
 }
 
@@ -700,7 +735,9 @@ data class AnimateLandGroup(
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
         val newSubtypes = creatureSubtypes.map { replacer.replaceCreatureType(it) }
-        return if (newFilter !== filter || newSubtypes != creatureSubtypes) copy(filter = newFilter, creatureSubtypes = newSubtypes) else this
+        val newColors = colors.replaceColorWords(replacer)
+        return if (newFilter !== filter || newSubtypes != creatureSubtypes || newColors != colors)
+            copy(filter = newFilter, creatureSubtypes = newSubtypes, colors = newColors) else this
     }
 }
 
@@ -770,8 +807,12 @@ data class TransformPermanent(
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
         val newCreatureSubtypes = setCreatureSubtypes.map { replacer.replaceCreatureType(it) }.toSet()
-        return if (newFilter !== filter || newCreatureSubtypes != setCreatureSubtypes)
-            copy(filter = newFilter, setCreatureSubtypes = newCreatureSubtypes) else this
+        val newSetSubtypes = setSubtypes.mapTo(linkedSetOf(), replacer::replaceCreatureType)
+        val newSetColors = setColors?.replaceColorWords(replacer)
+        return if (newFilter !== filter || newCreatureSubtypes != setCreatureSubtypes ||
+            newSetSubtypes != setSubtypes || newSetColors != setColors)
+            copy(filter = newFilter, setCreatureSubtypes = newCreatureSubtypes, setSubtypes = newSetSubtypes,
+                setColors = newSetColors) else this
     }
 }
 

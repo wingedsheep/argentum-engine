@@ -491,6 +491,10 @@ data class CardScript(
      */
     val openingHandReveal: Effect? = null,
 
+    /** Draft-table and deck preparation instructions are not battlefield abilities. */
+    val conspiracy: Conspiracy? = null,
+    val draftAbility: DraftAbility? = null,
+
     /**
      * "As you cast this spell" captures (CR 601.2i). Each is a named amount the engine evaluates
      * the moment this spell finishes being cast; the numbers are frozen onto the spell on the stack
@@ -530,7 +534,7 @@ data class CardScript(
      * Vanilla creatures and basic lands return false.
      */
     val hasBehavior: Boolean
-        get() = spellEffect != null ||
+        get() = conspiracy != null || draftAbility != null || spellEffect != null ||
                 targetRequirements.isNotEmpty() ||
                 triggeredAbilities.isNotEmpty() ||
                 stateTriggeredAbilities.isNotEmpty() ||

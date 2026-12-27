@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="980" viewBox="0 0 700 980">
+  <title>Kaldra — 4/4 Legendary Token Creature — Avatar</title>
+  <defs>
+    <linearGradient id="steel" x2="0.4" y2="1">
+      <stop stop-color="#f7ffee"/><stop offset=".28" stop-color="#587388"/>
+      <stop offset=".55" stop-color="#d7e4dc"/><stop offset=".7" stop-color="#8ca0ae"/><stop offset="1" stop-color="#334354"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#5adfff"/><stop offset=".55" stop-color="#224054"/><stop offset="1" stop-color="#09111f"/>
+    </radialGradient>
+    <g id="half">
+      <path d="M36 77L187 -172 199 -189 198 -120 78 104Z"/>
+      <path d="M3 72L126 46 124 73 68 83 46 164 22 146Z"/>
+      <path d="M0 28L178 -45 223 45 155 38 147 126 0 233 -6 93Z"/>
+      <path d="M3 81L113 54 115 103 0 195Z" fill="#194c6d"/>
+      <path d="M0 -193L64 -132 88 -65 80 17 0 108 -8 -111Z"/>
+      <path d="M13 -110Q99 -117 103 -221L138 -100 64 -41 21 33Z"/>
+      <path d="M12 -62L70 -90 32 -28 19 26Z" fill="#70fffd"/>
+      <path d="M0 -187L25 -130 0 -36 -9 -103Z" fill="#e5faff"/>
+    </g>
+  </defs>
+  <rect width="700" height="980" rx="38" fill="#09111f"/>
+  <rect x="24" y="24" width="652" height="932" rx="28" stroke="url(#steel)" stroke-width="9" fill="url(#glow)"/>
+  <g transform="translate(350 444)" stroke-linejoin="round">
+    <g fill="none" stroke="#5adfff" opacity=".53">
+      <circle r="271" stroke-width="2"/><circle r="260" stroke-width="12" stroke-dasharray="2 9"/>
+      <circle r="206" stroke-width="2"/><circle r="195" stroke-width="3" stroke-dasharray="83 19"/>
+    </g>
+    <g fill="url(#steel)" stroke="#0b1525" stroke-width="7">
+      <use href="#half"/><use href="#half" transform="scale(-1 1)"/>
+    </g>
+  </g>
+  <g text-anchor="middle" font-family="Georgia,serif" fill="#f9f5dc">
+    <text x="350" y="115" font-size="67" font-weight="bold">Kaldra</text>
+    <text x="350" y="793" font-size="30">Legendary Token Creature — Avatar</text>
+    <path d="M110 827H590" stroke="#5adfff" stroke-width="3"/>
+    <text x="350" y="899" font-size="47" font-weight="bold">4/4</text>
+  </g>
+</svg>

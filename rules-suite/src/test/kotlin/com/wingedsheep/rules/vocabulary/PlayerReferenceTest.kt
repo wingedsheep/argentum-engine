@@ -47,12 +47,55 @@ class PlayerReferenceTest : RulesTest({
             you.does(Effects.ForEachPlayer(Player.EachTeammate, Effects.DrawCards(1)))
             seats.map { it.hand.size }.zip(hands) { now, before -> now - before } shouldBe listOf(0, 1, 0, 0)
         }
+        rule("102.3", "your team controls", players = 4, format = Format.TwoHeadedGiant()) {
+            val creatures = seats.map { it.controls(creature(1, 1)) }
+            you.controls(creature(1, 1) {
+                staticAbility { ability = GrantKeyword(Keyword.FLYING, Group(Filter.Creature.yourTeamControls())) }
+            })
+            creatures.map { it has Keyword.FLYING } shouldBe listOf(true, true, false, false)
+        }
         fact("the player on either side, and the nearest opponent on that side", players = 3) {
             fun hit(player: Player) = you.does(Effects.LoseLife(1, EffectTarget.PlayerRef(player)))
             hit(Player.Neighbor(SeatDirection.LEFT))
             (opponent.life to thirdPlayer.life) shouldBe (19 to 20)
             hit(Player.Neighbor(SeatDirection.RIGHT, opponentsOnly = true))
             (opponent.life to thirdPlayer.life) shouldBe (19 to 19)
+        }
+    }
+
+    section("A neighbor's permanents") {
+        fact("can be the only legal targets, and the only ones gathered", players = 3) {
+            val left = EffectTarget.PlayerRef(Player.Neighbor(SeatDirection.LEFT))
+            val theirs = Filter.Creature.targetPlayerControls(left)
+            val (mine, next, last) = seats.map { it.controls(creature(2, 2)) }
+            val tapper = targeting(TargetFilter(theirs)) { Effects.Tap(it) }
+            illegal { you.casts(tapper, last) }
+            illegal { you.casts(tapper, mine) }
+            you.resolves(tapper, next)
+            you.does(Effects.Pipeline {
+                run(Effects.ForEachInCollection(gather(theirs), Effects.Destroy(EffectTarget.IterationEntity)))
+            })
+            listOf(mine, next, last).map { it.onBattlefield } shouldBe listOf(true, false, true)
+        }
+    }
+
+    section("The player an attacker attacked") {
+        fact("is remembered by an observer's trigger after the attacking token is gone", players = 3) {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.a(Filter.Creature.youControl()).attacks()
+                    effect = Effects.ForEachPlayer(
+                        Player.EachOpponent,
+                        Effects.If(Conditions.Not(Conditions.PlayerIs(Player.You, Player.DefendingPlayer)), gainLife())
+                    )
+                }
+            })
+            you.does(Effects.CreateToken(2, 2, creatureTypes = setOf("Bear"), keywords = setOf(Keyword.HASTE)))
+            val token = you.battlefield.last()
+            attack(token, defender = opponent)
+            you.resolves(targeting(TargetFilter.Creature) { Effects.Destroy(it) }, token)
+            resolve()
+            seats.map { it.life } shouldBe listOf(20, 20, 21)
         }
     }
 
@@ -74,6 +117,16 @@ class PlayerReferenceTest : RulesTest({
             you.does(stolen) { gain(Player.ControllerOf("target creature")) }
             you.does(stolen) { gain(Player.OwnerOf("target creature")) }
             gained() shouldBe listOf(thirdPlayer, opponent)
+        }
+        rule("608.2h", "as many as the target's controller has, whoever owns it", players = 3) {
+            val stolen = opponent.controls(creature(0, 9))
+            you.does(stolen, thirdPlayer) { it, player -> Effects.GiveControl(it, player) }
+            for ((player, count) in listOf(you to 4, opponent to 1, thirdPlayer to 2)) repeat(count) { player.controls(land()) }
+            thirdPlayer.controls(land("Basic Land — Forest"))
+            you.does(stolen) {
+                Effects.DealDamage(DynamicAmounts.count(Player.ControllerOf("target creature"), Zone.BATTLEFIELD, Filter.NonbasicLand), it)
+            }
+            stolen.damage shouldBe 2
         }
         fact("only a player who fits the description") {
             val attacker = you.controls(creature(1, 1))

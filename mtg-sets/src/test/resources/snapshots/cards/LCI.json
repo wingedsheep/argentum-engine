@@ -14,30 +14,22 @@
                         "type": "BoundVariable",
                         "name": "t0"
                     },
-                    "destination": "Battlefield"
+                    "destination": "Battlefield",
+                    "fromZone": "Graveyard",
+                    "entersWith": {
+                        "addedCardTypes": [
+                            "CREATURE"
+                        ],
+                        "addedSubtypes": [
+                            "Spirit"
+                        ],
+                        "power": 1,
+                        "toughness": 1
+                    }
                 },
                 {
-                    "type": "BecomeCreature",
-                    "target": {
-                        "type": "BoundVariable",
-                        "name": "t0"
-                    },
-                    "power": {
-                        "type": "Fixed",
-                        "amount": 1
-                    },
-                    "toughness": {
-                        "type": "Fixed",
-                        "amount": 1
-                    },
-                    "keywords": [
-                        "FLYING"
-                    ],
-                    "duration": "Permanent"
-                },
-                {
-                    "type": "AddSubtype",
-                    "subtype": "Spirit",
+                    "type": "GrantKeyword",
+                    "keyword": "FLYING",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"

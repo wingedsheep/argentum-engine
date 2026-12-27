@@ -7,6 +7,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.DredgeComponent
 import com.wingedsheep.engine.state.components.identity.GrantsDredgeToGraveyardCardsComponent
+import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.EventPattern
@@ -61,8 +62,10 @@ internal object DredgeReplacements {
             }
             for ((granterId, grant) in grants) {
                 if (projected.graveyardGrantFromLost(id, granterId)) continue
+                val text = TextChanges.of(state, granterId)
                 grant.grants.forEachIndexed { i, ability ->
-                    if (predicateEvaluator.matches(state, projected, id, ability.filter, predicateContext)) {
+                    val filter = text?.let(ability.filter::applyTextReplacement) ?: ability.filter
+                    if (predicateEvaluator.matches(state, projected, id, filter, predicateContext)) {
                         offer(ability.amount, grant.replacements[i])
                     }
                 }

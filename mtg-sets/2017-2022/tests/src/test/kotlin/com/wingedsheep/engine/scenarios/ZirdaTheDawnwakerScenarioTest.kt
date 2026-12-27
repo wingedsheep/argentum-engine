@@ -133,6 +133,7 @@ class ZirdaTheDawnwakerScenarioTest : ScenarioTestBase() {
 
                 game.cycleCard(1, "Hush").error shouldBe null
                 game.isInGraveyard(1, "Hush") shouldBe true
+                game.resolveStack()
                 game.handSize(1) shouldBe 1
             }
 

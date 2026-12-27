@@ -13,7 +13,7 @@ val SerraAngelReprint = Printing(
     collectorNumber = "18",
     scryfallId = "d97ae05c-4186-4b76-b674-d1aebd25ba46",
     artist = "Donato Giancola",
-    imageUri = "https://cards.scryfall.io/normal/front/d/9/d97ae05c-4186-4b76-b674-d1aebd25ba46.jpg?1783929841",
+    imageUri = "https://cards.scryfall.io/normal/front/d/9/d97ae05c-4186-4b76-b674-d1aebd25ba46.jpg",
     releaseDate = "2020-08-13",
     rarity = Rarity.UNCOMMON,
 )

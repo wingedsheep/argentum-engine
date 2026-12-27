@@ -9,6 +9,7 @@ import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.TargetRequirementInfo
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.TargetFinder
+import com.wingedsheep.engine.handlers.effects.copy.CopyAuraEntry
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ComponentContainer
@@ -70,7 +71,7 @@ internal object AuraTokenHostChooser {
             targetRequirements = listOf(
                 TargetRequirementInfo(
                     index = 0,
-                    description = "permanent for the $auraName token to enchant",
+                    description = "what the $auraName token enchants",
                     minTargets = 1,
                     maxTargets = 1,
                 )
@@ -105,21 +106,14 @@ internal object AuraTokenHostChooser {
         cardRegistry: CardRegistry?,
         targetFinder: TargetFinder
     ): List<EntityId> {
-        val auraTarget = cardRegistry?.getCard(prospective.cardDefinitionId)?.script?.auraTarget
-            ?: return emptyList()
-        // An Aura that's also a creature can't enchant anything (CR 303.4d), so a copy whose
-        // exceptions make it a creature ("except they're 3/3 Dragon creatures" — Astral Dragon)
-        // has no legal host and isn't created at all (CR 303.4g).
-        if (prospective.typeLine.isCreature) return emptyList()
-        // A copy is a different object: it never inherits the original Aura's source exception.
+        if (cardRegistry == null) return emptyList()
+        // A copy is a different object: it never inherits the original Aura's source exception. One
+        // whose exceptions make it a creature ("except they're 3/3 Dragon creatures" — Astral Dragon)
+        // has no legal host and isn't created at all (CR 303.4d, 303.4g).
         val (previewId, allocated) = state.newEntity()
         val preview = allocated.withEntity(previewId, ComponentContainer.of(prospective, ControllerComponent(controllerId)))
-        return targetFinder.findLegalTargets(
-            state = preview,
-            requirement = auraTarget,
-            controllerId = controllerId,
-            sourceId = previewId,
-            ignoreTargetingRestrictions = true,
+        return CopyAuraEntry.legalHosts(
+            preview, previewId, prospective, controllerId, cardRegistry, targetFinder, targetFinder.predicateEvaluator
         )
     }
 }

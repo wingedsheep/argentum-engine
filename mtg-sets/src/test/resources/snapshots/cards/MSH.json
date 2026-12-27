@@ -11066,11 +11066,13 @@
                                         "predicates": [
                                             {
                                                 "type": "HasColor",
-                                                "color": "RED"
+                                                "color": "RED",
+                                                "fixedColor": true
                                             },
                                             {
                                                 "type": "HasColor",
-                                                "color": "WHITE"
+                                                "color": "WHITE",
+                                                "fixedColor": true
                                             }
                                         ]
                                     }
@@ -19016,24 +19018,19 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "Composite",
-                    "effects": [
+                    "type": "MoveToZone",
+                    "target": "TriggeringEntity",
+                    "destination": "Battlefield",
+                    "entryCounters": [
                         {
-                            "type": "MoveToZone",
-                            "target": "TriggeringEntity",
-                            "destination": "Battlefield",
-                            "entryCounters": [
-                                {
-                                    "counterType": "FINALITY"
-                                }
-                            ]
-                        },
-                        {
-                            "type": "AddCreatureType",
-                            "subtype": "Hero",
-                            "target": "TriggeringEntity"
+                            "counterType": "FINALITY"
                         }
-                    ]
+                    ],
+                    "entersWith": {
+                        "addedSubtypes": [
+                            "Hero"
+                        ]
+                    }
                 }
             }
         ]

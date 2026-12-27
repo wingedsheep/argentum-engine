@@ -30,7 +30,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ExiledFromZoneComponent
 import com.wingedsheep.engine.state.components.stack.captureCardSnapshots
@@ -204,7 +203,7 @@ internal object SacrificeCostKind : SpellCostKind<CostAtom.Sacrifice> {
         // Snapshot projected subtypes and P/T before zone change
         // (Rule 113.7a / 608.2h — "as it last existed on the battlefield")
         val sacrificed = ledger.payment.sacrificedPermanents
-        ledger.sacrificedSnapshots.addAll(captureEntitySnapshots(sacrificed, ledger.state))
+        ledger.sacrificedSnapshots.addAll(ledger.zones.predicateEvaluator.lastKnownInformation(ledger.state, sacrificed))
         ledger.sacrificeEach(sacrificed)
         return null
     }
@@ -234,7 +233,7 @@ internal object SacrificeAllCostKind : SpellCostKind<CostAtom.SacrificeAll> {
     override fun pay(ledger: SpellCostLedger, cost: CostAtom.SacrificeAll): String? {
         val all = ledger.costHandler.sacrificeAllCandidates(ledger.state, cost, ledger.playerId)
         // Snapshot before any of them leaves (CR 608.2h) — "the sacrificed creatures' total power".
-        ledger.sacrificedSnapshots.addAll(captureEntitySnapshots(all, ledger.state))
+        ledger.sacrificedSnapshots.addAll(ledger.zones.predicateEvaluator.lastKnownInformation(ledger.state, all))
         ledger.sacrificeEach(all)
         return null
     }
@@ -295,12 +294,12 @@ internal object DiscardCostKind : SpellCostKind<CostAtom.Discard> {
     // A same-name discard (Sphinx of the Chimes) is wired for activated-ability costs only; no
     // printed spell asks for it, so it is unpayable here rather than paid without the constraint.
     override fun canPay(state: GameState, payerId: EntityId, cost: CostAtom.Discard, costHandler: CostHandler) =
-        !cost.sameName &&
+        !cost.sameName && !cost.distinctNames &&
             costHandler.findMatchingCardsUnified(state, state.getZone(ZoneKey(payerId, Zone.HAND)), cost.filter, payerId)
                 .size >= cost.count
 
     override fun enumerate(env: SpellCostEnumeration, cost: CostAtom.Discard, offer: SpellCostOffer): Boolean {
-        if (cost.sameName) return false
+        if (cost.sameName || cost.distinctNames) return false
         val validDiscards = candidates(env, cost)
         if (cost.random) return validDiscards.size >= cost.count
         offer.discardTargets = validDiscards
@@ -426,7 +425,10 @@ internal object ExileFromCostKind : SpellCostKind<CostAtom.ExileFrom> {
 
     override fun selection(announcement: SpellCostAnnouncement, cost: CostAtom.ExileFrom) = SpellCostSelection(
         AdditionalCostSelectionKind.EXILE, cost.count,
-        announcement.unspent(candidates(announcement.env, cost)),
+        announcement.unspent(candidates(announcement.env, cost)).filter { id ->
+            !TargetEnumerationUtils.filterUsesManaValueEqualsX(cost.filter) ||
+                announcement.env.state.getEntity(id)?.get<CardComponent>()?.manaValue == (announcement.action.xValue ?: 0)
+        },
         SpellCostSelection.prompt(cost.count, if (cost.exiles) "exile" else "put into its owner's graveyard"),
         hiddenPoolSize = if (!cost.zone.isHidden) null
             else announcement.unspent(announcement.env.state.getZone(ZoneKey(announcement.env.playerId, cost.zone))).size,
@@ -470,7 +472,7 @@ internal object ExileFromCostKind : SpellCostKind<CostAtom.ExileFrom> {
         if (cost.singleZone && zonesByOwner.none { cards -> exiled.all { it in cards } }) {
             return "All ${cost.count} cards must come from a single $zoneDesc"
         }
-        val context = PredicateContext(controllerId = check.playerId)
+        val context = PredicateContext(controllerId = check.playerId, xValue = check.action.xValue ?: 0)
         if (cost.topOnly) {
             // Each graveyard is oldest first. Filter first, then take the top matching cards.
             val required = zonesByOwner.single().asReversed().asSequence()
@@ -781,8 +783,8 @@ internal object TapPermanentsCostKind : SpellCostKind<CostAtom.TapPermanents> {
             if (projected.getController(permId) != check.playerId) {
                 return "You can only tap permanents you control"
             }
-            if (permContainer.has<TappedComponent>()) {
-                return "${permCard.name} is already tapped"
+            if (!state.canTapForCost(permId, permContainer)) {
+                return state.tapCostError(permId, "${permCard.name} is already tapped")
             }
             if (permId !in state.getBattlefield()) {
                 return "Tapped permanent is not on the battlefield: $permId"
@@ -1039,8 +1041,8 @@ internal object VariablePermanentsCostKind : SpellCostKind<CostAtom.VariablePerm
             // CR 701.26a — only untapped permanents can be tapped. Summoning sickness (CR 302.6)
             // governs the {T} symbol, not a tap paid as a cost, so a creature that entered this
             // turn may still pay (as with crew, CR 702.122b).
-            if (cost.action == PermanentCostAction.TAP && permContainer.has<TappedComponent>()) {
-                return "${permCard.name} is already tapped"
+            if (cost.action == PermanentCostAction.TAP && !state.canTapForCost(permId, permContainer)) {
+                return state.tapCostError(permId, "${permCard.name} is already tapped")
             }
             if (cost.action == PermanentCostAction.SACRIFICE && !SacrificeCostLegality.canSacrificeForCost(state, permId)) {
                 return "${permCard.name} can't be sacrificed to cast this spell"
@@ -1093,7 +1095,7 @@ internal object VariablePermanentsCostKind : SpellCostKind<CostAtom.VariablePerm
                 // A mana ability may have used one up or changed whether it matches the filter.
                 val check = SpellCostCheck(ledger.state, ledger.action, ledger.costHandler, ledger.costHandler.predicateEvaluator, ledger.share)
                 validate(check, cost)?.let { return it }
-                ledger.sacrificedSnapshots.addAll(captureEntitySnapshots(chosen, ledger.state))
+                ledger.sacrificedSnapshots.addAll(ledger.zones.predicateEvaluator.lastKnownInformation(ledger.state, chosen))
                 ledger.sacrificeEach(chosen)
             }
             PermanentCostAction.EXILE -> {

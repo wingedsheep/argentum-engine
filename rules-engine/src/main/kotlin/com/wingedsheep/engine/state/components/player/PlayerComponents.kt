@@ -476,6 +476,8 @@ data class LandDropsComponent(
 data class MulliganStateComponent(
     /** Number of mulligans taken so far */
     val mulligansTaken: Int = 0,
+    val startingHandSize: Int = STARTING_HAND_SIZE,
+    val extraHands: Int = 0,
     /** Whether the player has decided to keep their current hand */
     val hasKept: Boolean = false,
     /**
@@ -504,7 +506,7 @@ data class MulliganStateComponent(
     val freeMulligan: Boolean = false,
     /**
      * The game was set up without a mulligan phase (`GameConfig.skipMulligans` — training and
-     * self-play drivers that can't answer one). A restarted game (CR 727) skips it too.
+     * self-play drivers that can't answer one). A restarted game (CR 728) skips it too.
      */
     val skipped: Boolean = false,
     /** This hand has already paid its London mulligan before a pre-keep action. */
@@ -526,17 +528,17 @@ data class MulliganStateComponent(
      * them to bottom their whole hand — so the cap is on [countedMulligans], not the raw mulligan
      * count. With [freeMulligan] the free first mulligan grants one extra mulligan before that cap.
      */
-    val canMulligan: Boolean get() = !hasKept && countedMulligans < STARTING_HAND_SIZE
+    val canMulligan: Boolean get() = !hasKept && countedMulligans < startingHandSize
 
     /**
      * Record a mulligan taken.
      */
-    fun takeMulligan(): MulliganStateComponent = copy(mulligansTaken = mulligansTaken + 1, bottomedBeforeDecision = false)
+    fun takeMulligan(): MulliganStateComponent = copy(extraHands = 0, mulligansTaken = mulligansTaken + 1, bottomedBeforeDecision = false)
 
     /**
      * Record that the player keeps their hand.
      */
-    fun keep(): MulliganStateComponent = copy(hasKept = true)
+    fun keep(): MulliganStateComponent = copy(hasKept = true, extraHands = 0)
 
     /**
      * Whether this player still has leyline cards awaiting a yes/no choice.
@@ -1382,7 +1384,8 @@ data class SpellCastRestriction(
     val sourceId: EntityId? = null,
     val controllerId: EntityId? = null,
     val expiresAfterTurn: Int? = null,
-    val activeFromSpellCount: Int? = null
+    val activeFromSpellCount: Int? = null,
+    val includesLandPlays: Boolean = false
 ) {
     fun bindsNow(state: GameState, playerId: EntityId): Boolean =
         (activeFromSpellCount == null || (state.playerSpellsCastThisTurn[playerId] ?: 0) >= activeFromSpellCount) &&
@@ -1556,7 +1559,9 @@ data class MayCastCreaturesFromGraveyardWithForageComponent(
 data class CardsDrawnThisTurnComponent(
     val count: Int = 0,
     /** Excludes the first card actually drawn in each of this player's draw steps. */
-    val outsideNormalDrawCount: Int = 0
+    val outsideNormalDrawCount: Int = 0,
+    /** Snapshot from the immediately preceding turn, irrespective of whose turn it was. */
+    val lastTurnCount: Int = 0
 ) : Component
 
 /**

@@ -986,7 +986,8 @@
             {
                 "type": "TargetObject",
                 "count": 4,
-                "minCount": 1,
+                "minCount": 0,
+                "optional": true,
                 "filter": {
                     "baseFilter": "creature"
                 },
@@ -3637,43 +3638,17 @@
                 "id": "Dread Slaver:1",
                 "trigger": "CreatureDealtDamageBySourceDiesEvent",
                 "effect": {
-                    "type": "Gated",
-                    "gate": {
-                        "type": "Gate.WhenCondition",
-                        "condition": {
-                            "type": "EntityMatches",
-                            "entity": "TriggeringEntity",
-                            "filter": {
-                                "statePredicates": [
-                                    {
-                                        "type": "InZone",
-                                        "zone": "Graveyard"
-                                    }
-                                ]
-                            }
-                        }
-                    },
-                    "then": {
-                        "type": "Composite",
-                        "effects": [
-                            {
-                                "type": "MoveToZone",
-                                "target": "TriggeringEntity",
-                                "destination": "Battlefield",
-                                "controllerOverride": "Controller"
-                            },
-                            {
-                                "type": "AddColor",
-                                "colors": [
-                                    "BLACK"
-                                ],
-                                "target": "TriggeringEntity"
-                            },
-                            {
-                                "type": "AddCreatureType",
-                                "subtype": "Zombie",
-                                "target": "TriggeringEntity"
-                            }
+                    "type": "MoveToZone",
+                    "target": "TriggeringEntity",
+                    "destination": "Battlefield",
+                    "controllerOverride": "Controller",
+                    "fromZone": "Graveyard",
+                    "entersWith": {
+                        "addedSubtypes": [
+                            "Zombie"
+                        ],
+                        "addedColors": [
+                            "BLACK"
                         ]
                     }
                 }
@@ -6305,7 +6280,7 @@
     "name": "Harvester of Souls",
     "manaCost": "{4}{B}{B}",
     "typeLine": "Creature — Demon",
-    "oracleText": "Deathtouch\nWhenever another nontoken creature dies, you may draw a card.",
+    "oracleText": "Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)\nWhenever another nontoken creature dies, you may draw a card.",
     "creatureStats": {
         "power": 5,
         "toughness": 5

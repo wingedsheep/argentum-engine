@@ -75,7 +75,8 @@ object ReplacementEffectUtils {
         placerId: EntityId? = null,
         predicateEvaluator: PredicateEvaluator,
         replacementSourceState: GameState? = null,
-        byEffect: Boolean
+        byEffect: Boolean,
+        fromKeyword: com.wingedsheep.sdk.core.Keyword? = null
     ): Int {
         if (count <= 0) return count
         // A capped recipient can't get more of this kind this turn: the placement doesn't happen.
@@ -86,6 +87,9 @@ object ReplacementEffectUtils {
         // Every one of these speaks of a permanent or a player, never of a spell with counters
         // (Lightning Storm), even where its recipient is spelled "any" (Vorinclex).
         if (targetId in state.stack) return count
+        // Nor of a card in exile (a suspended card's time counters). An entrant is read before it is
+        // placed, so [replacementSourceState] marks the one case where the zone isn't there yet.
+        if (replacementSourceState == null && state.logicalZone(targetId)?.zoneType == Zone.EXILE) return count
 
         val additions = mutableListOf<Int>()
         var doublings = 0
@@ -93,7 +97,7 @@ object ReplacementEffectUtils {
 
         val sources = replacementSourceState ?: state
         // 1. Static battlefield replacement effects (Hardened Scales, Doubling Season, …).
-        val sourceIds = sources.getBattlefield()
+        val sourceIds = sources.abilitySources()
         val entrantSelfSource = targetId.takeIf { replacementSourceState != null && it !in sourceIds }
         for (entityId in sourceIds + listOfNotNull(entrantSelfSource)) {
             val selfEntry = entityId == entrantSelfSource
@@ -104,6 +108,7 @@ object ReplacementEffectUtils {
                 ?: container.get<ControllerComponent>()?.playerId ?: continue
 
             for (effect in replacementComponent.replacementEffects) {
+                if (effect is ModifyCounterPlacement && effect.fromKeyword != null && effect.fromKeyword != fromKeyword) continue
                 val counterEvent = when (effect) {
                     is ModifyCounterPlacement -> effect.appliesTo
                     is ScaleCounterPlacement -> effect.appliesTo

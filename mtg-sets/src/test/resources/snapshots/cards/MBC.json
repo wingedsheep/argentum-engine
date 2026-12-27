@@ -825,7 +825,8 @@
                                 "creatureTypes": [
                                     "Phyrexian",
                                     "Germ"
-                                ]
+                                ],
+                                "templateSource": "KEYWORD"
                             },
                             {
                                 "type": "AttachEquipment",
@@ -866,40 +867,17 @@
         "toughness": 2
     },
     "script": {
-        "triggeredAbilities": [
+        "staticAbilities": [
             {
-                "id": "Elda, Conjurer of Spectacle:1",
-                "trigger": {
-                    "type": "NthSpellCastEvent",
-                    "nthSpell": 1,
-                    "player": "You",
-                    "spellFilter": {
-                        "cardPredicates": [
-                            "IsCreature",
-                            "IsNonlegendary"
-                        ]
-                    }
+                "type": "GrantKeywordToOwnSpells",
+                "keyword": "DEMONSTRATE",
+                "spellFilter": {
+                    "cardPredicates": [
+                        "IsCreature",
+                        "IsNonlegendary"
+                    ]
                 },
-                "binding": "ANY",
-                "effect": {
-                    "type": "Gated",
-                    "gate": "Gate.MayDecide",
-                    "then": {
-                        "type": "Composite",
-                        "effects": [
-                            {
-                                "type": "CopyTargetSpell",
-                                "target": "TriggeringEntity"
-                            },
-                            "ChooseOpponentForSource",
-                            {
-                                "type": "CopyTargetSpell",
-                                "target": "TriggeringEntity",
-                                "copier": "ChosenOpponent"
-                            }
-                        ]
-                    }
-                }
+                "firstEachTurn": true
             }
         ]
     },
@@ -1302,6 +1280,7 @@
                             }
                         }
                     ],
+                    "templateSource": "KEYWORD",
                     "manaCost": "{1}{G}{G}"
                 },
                 "timing": "SorcerySpeed",
@@ -3420,7 +3399,7 @@
                 "trigger": {
                     "type": "LifeLossEvent",
                     "exactAmount": 1,
-                    "causedByYourEffectOnly": true
+                    "cause": "OwnSpellOrAbility"
                 },
                 "binding": "ANY",
                 "effect": {

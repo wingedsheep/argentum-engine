@@ -371,7 +371,7 @@ class CopyExceptionsTest : FunSpec({
         CopyExceptionApplier.apply(result, CopyExceptions.None).copyActivatedAbilities shouldBe result.copyActivatedAbilities
         val next = CopyExceptionApplier.apply(result, exceptions)
         next.copyActivatedAbilities.map { it.id }.toSet().size shouldBe 2
-        com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(next, null, null) shouldBe
+        com.wingedsheep.engine.state.components.identity.ownActivatedAbilitiesAsPrinted(next, null, null) shouldBe
             next.copyActivatedAbilities
         exceptions.clauses().single().startsWith("it has \"{X}") shouldBe true
     }
@@ -397,7 +397,7 @@ class CopyExceptionsTest : FunSpec({
         val toxic1 = CopyExceptions(
             addedNumericKeywords = listOf(com.wingedsheep.sdk.scripting.KeywordAbility.Numeric(Keyword.TOXIC, 1))
         )
-        val copy = CopyExceptionApplier.withNumericKeywords(
+        val copy = CopyExceptionApplier.withKeywordComponents(
             com.wingedsheep.engine.state.ComponentContainer.of(), toxic2Bushido1, toxic1
         )
         // CR 702.164b: toxic instances are cumulative — toxic 2 copied + toxic 1 added.
@@ -406,13 +406,13 @@ class CopyExceptionsTest : FunSpec({
             mapOf(Keyword.BUSHIDO to 1)
 
         // A plain copy of that copy keeps its toxic 3 — the exception is itself a copiable value.
-        val copyOfCopy = CopyExceptionApplier.withNumericKeywords(
+        val copyOfCopy = CopyExceptionApplier.withKeywordComponents(
             com.wingedsheep.engine.state.ComponentContainer.of(), copy, CopyExceptions.None
         )
         copyOfCopy.get<com.wingedsheep.engine.state.components.identity.ToxicComponent>()?.amount shouldBe 3
 
         // The copy's own printed values are replaced, not summed with the copied ones.
-        val overwritten = CopyExceptionApplier.withNumericKeywords(
+        val overwritten = CopyExceptionApplier.withKeywordComponents(
             com.wingedsheep.engine.state.ComponentContainer.of(com.wingedsheep.engine.state.components.identity.ToxicComponent(5)),
             com.wingedsheep.engine.state.ComponentContainer.of(),
             CopyExceptions.None,

@@ -15,7 +15,7 @@ val InspiringCommander = card("Inspiring Commander") {
     oracleText = "Whenever another creature you control with power 2 or less enters, you gain 1 life and draw a card."
 
     triggeredAbility {
-        trigger = Triggers.another(GameObjectFilter.Creature.youControl().powerAtMost(2)).enters()
+        trigger = Triggers.another(GameObjectFilter.Creature.powerAtMost(2).youControl()).enters()
         effect = Effects.GainLife(1) then Effects.DrawCards(1)
     }
 

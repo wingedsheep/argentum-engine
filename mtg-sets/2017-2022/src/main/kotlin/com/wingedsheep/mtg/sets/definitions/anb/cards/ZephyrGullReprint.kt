@@ -13,7 +13,7 @@ val ZephyrGullReprint = Printing(
     collectorNumber = "44",
     scryfallId = "626e13bc-c7d4-405f-b365-54264676d49c",
     artist = "Antonio José Manzanedo",
-    imageUri = "https://cards.scryfall.io/normal/front/6/2/626e13bc-c7d4-405f-b365-54264676d49c.jpg?1783929823",
+    imageUri = "https://cards.scryfall.io/normal/front/6/2/626e13bc-c7d4-405f-b365-54264676d49c.jpg",
     releaseDate = "2020-08-13",
     rarity = Rarity.COMMON,
 )

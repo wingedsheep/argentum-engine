@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.ModifyStats
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 
@@ -18,11 +19,11 @@ val AngelicReward = card("Angelic Reward") {
     auraTarget = TargetObject(filter = TargetFilter.Creature)
 
     staticAbility {
-        ability = ModifyStats(3, 3)
+        ability = ModifyStats(3, 3, GroupFilter.attachedCreature())
     }
 
     staticAbility {
-        ability = GrantKeyword(Keyword.FLYING)
+        ability = GrantKeyword(Keyword.FLYING, GroupFilter.attachedCreature())
     }
 
     metadata {

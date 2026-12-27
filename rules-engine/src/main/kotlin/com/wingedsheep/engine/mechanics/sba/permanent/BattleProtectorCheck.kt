@@ -50,7 +50,9 @@ class BattleProtectorCheck(private val zones: ZoneTransitionService) : StateBase
     override val name = "704.5x/y Battle Protector"
     override val order = SbaOrder.BATTLE_PROTECTOR
 
-    override fun check(state: GameState): ExecutionResult {
+    override fun check(state: GameState): ExecutionResult = check(state, state)
+
+    override fun check(state: GameState, passStartState: GameState): ExecutionResult {
         if (!state.projectedState.anyHasType("BATTLE")) return ExecutionResult.success(state)
         var newState = state
         val events = mutableListOf<GameEvent>()
@@ -77,7 +79,7 @@ class BattleProtectorCheck(private val zones: ZoneTransitionService) : StateBase
             if (!needsChoice) continue
 
             if (eligible.isEmpty()) {
-                val result = SbaZoneMovementHelper.putPermanentInGraveyard(zones, newState, entityId, cardComponent)
+                val result = SbaZoneMovementHelper.putPermanentInGraveyard(zones, newState, entityId, cardComponent, passStartState)
                 newState = result.newState
                 events.addAll(result.events)
                 continue

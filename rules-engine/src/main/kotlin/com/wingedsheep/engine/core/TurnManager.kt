@@ -1,9 +1,9 @@
 package com.wingedsheep.engine.core
 
+import com.wingedsheep.engine.mechanics.variants.VariantDeckService
 import com.wingedsheep.engine.handlers.effects.copy.copyExpiryEvents
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
-import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.sdk.scripting.OptionalSkipTurnWith
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.engine.state.components.player.PendingExtraTurn
@@ -126,6 +126,9 @@ class TurnManager(
 
     // ── Turn lifecycle ──
 
+    /** Hand the face-up planes to the active player and offer the turn's first planar die roll. */
+    internal fun startVariants(state: GameState): GameState = VariantDeckService.beginTurn(state, zones)
+
     /**
      * Start a new turn for a player.
      */
@@ -211,6 +214,7 @@ class TurnManager(
             regenerationsThisTurn = emptyList(),
             drawStepStartDrawCountByPlayer = emptyMap(),
             departedSpells = emptyMap(),
+            priorDepartedSpells = emptyMap(),
             departedAbilities = emptyMap(),
             // Safety net mirroring CleanupPhaseManager.cleanupEndOfTurn: any end-of-turn /
             // end-of-combat counter-placement modifier still lingering at a turn boundary is
@@ -236,7 +240,8 @@ class TurnManager(
         // because "each turn" means every turn transition resets the count
         for (pid in state.turnOrder) {
             newState = newState.updateEntity(pid) { container ->
-                container.with(CardsDrawnThisTurnComponent(count = 0))
+                val drawn = container.get<CardsDrawnThisTurnComponent>()?.count ?: 0
+                container.with(CardsDrawnThisTurnComponent(lastTurnCount = drawn))
                     .with(CardsPutIntoExileThisTurnComponent(count = 0))
                     .with(ManaSpentOnSpellsThisTurnComponent(totalSpent = 0))
                     .with(EquipActivationsThisTurnComponent(count = 0))
@@ -309,6 +314,7 @@ class TurnManager(
             }
         }
 
+        newState = startVariants(newState)
         val events = mutableListOf<GameEvent>(TurnChangedEvent(newState.turnNumber, playerId))
 
         // Activate a Mindslaver-style *turn*-scoped hijack scheduled on this player. Per Scryfall
@@ -1031,6 +1037,11 @@ class TurnManager(
             }
 
             Step.PRECOMBAT_MAIN -> {
+                if (newState.variants?.archenemy == activePlayer) {
+                    val schemes = VariantDeckService.setInMotion(newState, zones)
+                    newState = schemes.state
+                    events.addAll(schemes.events)
+                }
                 val sagaLoreResult = beginningPhaseManager.addLoreCountersToSagas(newState, activePlayer)
                 newState = sagaLoreResult.newState
                 events.addAll(sagaLoreResult.events)
@@ -1351,14 +1362,10 @@ class TurnManager(
     private fun turnStartChoices(state: GameState, team: List<EntityId>): List<Pair<EntityId, TurnStartFollowUp>> {
         val choices = mutableListOf<Pair<EntityId, TurnStartFollowUp>>()
         for (active in ActiveReplacements.all(state)) {
-            val printed = active.effect as? OptionalSkipTurnWith ?: continue
-            if (!active.granted && Zone.BATTLEFIELD !in printed.activeZones) continue
+            val replacement = active.effect as? OptionalSkipTurnWith ?: continue
+            if (!active.granted && Zone.BATTLEFIELD !in replacement.activeZones) continue
             if (!active.granted && (state.projectedState.hasLostAllAbilities(active.sourceId) ||
                     state.projectedState.isFaceDown(active.sourceId))) continue
-            val text = if (active.granted) null else
-                TextChanges.of(state, active.sourceId)
-            val replacement = text?.let { printed.applyTextReplacement(it) as OptionalSkipTurnWith }
-                ?: printed
             for (member in team) {
                 val context = EffectContext(sourceId = active.sourceId, controllerId = active.controllerId,
                     programOrigin = com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter.startedBy(OptionalSkipTurnWith::class),

@@ -84,6 +84,7 @@ enum class TriggerCategory {
     VENTURED,
     DUNGEON_COMPLETED,
     DESIGNATION_TAKEN,
+    VARIANT_DECK,
     CLASHED,
     SCRIED,
     SPELL_COUNTERED,
@@ -348,6 +349,7 @@ class TriggerIndex(
                 SdkGameEvent.VotingFinished -> VOTING_FINISHED_LIST
                 is SdkGameEvent.VenturedIntoDungeonEvent -> VENTURED_LIST
                 is SdkGameEvent.DungeonCompletedEvent -> DUNGEON_COMPLETED_LIST
+                is SdkGameEvent.Variant -> VARIANT_DECK_LIST
                 is SdkGameEvent.DesignationTakenEvent -> DESIGNATION_TAKEN_LIST
                 is SdkGameEvent.ClashedEvent -> CLASHED_LIST
                 is SdkGameEvent.ScriedEvent -> SCRIED_LIST
@@ -473,6 +475,9 @@ class TriggerIndex(
             is com.wingedsheep.engine.core.VotingFinishedEvent -> VOTING_FINISHED_LIST
             is com.wingedsheep.engine.core.VenturedIntoDungeonEvent -> VENTURED_LIST
             is com.wingedsheep.engine.core.DungeonCompletedEvent -> DUNGEON_COMPLETED_LIST
+            is com.wingedsheep.engine.core.VariantDeckEvent ->
+                if (event.kind == com.wingedsheep.sdk.scripting.VariantEventKind.ROLL) VARIANT_DECK_LIST + DIE_ROLLED_LIST
+                else VARIANT_DECK_LIST
             is com.wingedsheep.engine.core.InitiativeTakenEvent -> DESIGNATION_TAKEN_LIST
             is com.wingedsheep.engine.core.MonarchChangedEvent -> DESIGNATION_TAKEN_LIST
             is com.wingedsheep.engine.core.ClashedEvent -> CLASHED_LIST
@@ -647,6 +652,7 @@ class TriggerIndex(
         private val VOTING_FINISHED_LIST = listOf(TriggerCategory.VOTING_FINISHED)
         private val VENTURED_LIST = listOf(TriggerCategory.VENTURED)
         private val DUNGEON_COMPLETED_LIST = listOf(TriggerCategory.DUNGEON_COMPLETED)
+        private val VARIANT_DECK_LIST = listOf(TriggerCategory.VARIANT_DECK)
         private val DESIGNATION_TAKEN_LIST = listOf(TriggerCategory.DESIGNATION_TAKEN)
         private val CLASHED_LIST = listOf(TriggerCategory.CLASHED)
         private val SCRIED_LIST = listOf(TriggerCategory.SCRIED)

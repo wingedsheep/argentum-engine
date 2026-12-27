@@ -3,6 +3,7 @@ import { useGameStore } from '@/store/gameStore.ts'
 import type { BetweenGamesMessage, SealedCardInfo } from '@/types'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
 import { ManaCost, ManaSymbol } from '../ui/ManaSymbols'
+import { useDraftSelections } from '../sealed/DraftSelections'
 import { HoverCardPreview } from '../ui/HoverCardPreview'
 import ls from '../draft/limitedScreen.module.css'
 import styles from './SideboardingScreen.module.css'
@@ -64,7 +65,12 @@ export function SideboardingScreen({ snapshot }: { snapshot: BetweenGamesMessage
   const basicNames = useMemo(() => new Set(snapshot.basicLands.map((c) => c.name)), [snapshot.basicLands])
 
   const deckSize = countCards(shownDeck)
-  const tooSmall = deckSize < snapshot.minDeckSize
+  const draftPool = useMemo(() => snapshot.cards.flatMap((card) =>
+    Array<SealedCardInfo>((snapshot.deck[card.name] ?? 0) + (snapshot.sideboard[card.name] ?? 0)).fill(card)
+  ), [snapshot])
+  const draft = useDraftSelections(draftPool, shownDeck, snapshot.draftSelections)
+  const minimum = Math.max(0, snapshot.minDeckSize - draft.reduction)
+  const tooSmall = deckSize < minimum
   const changes = deckChanges(snapshot.registeredDeck, shownDeck)
 
   const bringIn = (name: string) => {
@@ -95,7 +101,8 @@ export function SideboardingScreen({ snapshot }: { snapshot: BetweenGamesMessage
     setSideboard(nextSideboard)
   }
   const onReady = () => {
-    submitMatchDeck(deck, snapshot.youChoosePlayDraw ? playFirst : undefined)
+    const selections = draft.selections ?? (snapshot.draftSelections ? { conspiracies: [], exiled: {} } : undefined)
+    submitMatchDeck(deck, snapshot.youChoosePlayDraw ? playFirst : undefined, selections)
   }
   // Opened by movement only, not on enter: the screen appears under the cursor that just clicked
   // "Sideboard for game N", and a preview popping up unasked would cover the play/draw choice.
@@ -105,7 +112,7 @@ export function SideboardingScreen({ snapshot }: { snapshot: BetweenGamesMessage
   } : {}
 
   const allSideboardTiles = useMemo(() => Object.entries(shownSideboard)
-    .filter(([, n]) => n > 0)
+    .filter(([name, n]) => n > 0 && !cardsByName.get(name)?.conspiracy)
     .sort(([a], [b]) => compareCards(cardsByName.get(a), cardsByName.get(b), a, b)), [shownSideboard, cardsByName])
   const sideboardTiles = allSideboardTiles.filter(([name]) => matchesColorFilter(cardsByName.get(name), colorFilter))
 
@@ -136,6 +143,7 @@ export function SideboardingScreen({ snapshot }: { snapshot: BetweenGamesMessage
           </h1>
         </div>
         <div className={ls.headerGroup}>
+          {snapshot.canSideboard && !ready && draft.control}
           <span className={ls.pill} data-tone={snapshot.opponentReady ? 'good' : undefined} data-testid="opponent-status">
             {snapshot.opponentReady ? `${opp} is ready` : `${opp} is ${snapshot.canSideboard ? 'sideboarding' : 'getting ready'}…`}
           </span>
@@ -273,7 +281,7 @@ export function SideboardingScreen({ snapshot }: { snapshot: BetweenGamesMessage
             <div className={styles.sectionHead}>
               <span className={ls.sectionLabel}>Deck</span>
               <span className={styles.deckCount} data-short={tooSmall || undefined}>
-                {deckSize}<span className={styles.deckMin}> / {snapshot.minDeckSize}</span>
+                {deckSize}<span className={styles.deckMin}> / {minimum}</span>
               </span>
             </div>
             <div className={styles.deckScroll}>
@@ -388,12 +396,12 @@ export function SideboardingScreen({ snapshot }: { snapshot: BetweenGamesMessage
               type="button"
               className={`${ls.primary} ${ls.large}`}
               onClick={onReady}
-              disabled={snapshot.canSideboard && tooSmall}
-              title={tooSmall ? `Your deck needs at least ${snapshot.minDeckSize} cards` : undefined}
+              disabled={snapshot.canSideboard && (tooSmall || !!draft.error)}
+              title={tooSmall ? `Your deck needs at least ${minimum} cards` : draft.error}
               data-testid="sideboard-ready"
             >
               {snapshot.canSideboard && tooSmall
-                ? `${snapshot.minDeckSize - deckSize} more card${snapshot.minDeckSize - deckSize === 1 ? '' : 's'} needed`
+                ? `${minimum - deckSize} more card${minimum - deckSize === 1 ? '' : 's'} needed`
                 : `Ready for game ${snapshot.nextGameNumber}`}
             </button>
           )}

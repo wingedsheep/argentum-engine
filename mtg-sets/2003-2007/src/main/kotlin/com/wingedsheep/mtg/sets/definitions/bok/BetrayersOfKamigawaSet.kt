@@ -8,10 +8,7 @@ import com.wingedsheep.sdk.model.Printing
 /**
  * Betrayers of Kamigawa (2005)
  *
- * The second set of the Kamigawa block, between Champions and Saviors.
- * Scaffolded here as the canonical home for cards whose earliest real printing is
- * BOK. Intentionally incomplete relative to the official set — only cards
- * relocated here as their canonical earliest printing live in this package.
+ * The second set of the Kamigawa block.
  *
  * Set Code: BOK
  * Release Date: 2005-02-04
@@ -23,7 +20,6 @@ object BetrayersOfKamigawaSet : MtgSet {
     override val releaseDate = "2005-02-04"
     override val block = "Kamigawa"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

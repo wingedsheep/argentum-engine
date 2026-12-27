@@ -167,7 +167,7 @@ class GainControlByRankExecutor(
                 context = controlContext
             )
             .updateEntity(targetId) { it.with(SummoningSicknessComponent) }
-            .let { clearRingBearerOnControlChange(it, targetId, newControllerId) }
+            .let { afterControlChange(it, targetId, newControllerId) }
 
         val events = listOf(
             ControlChangedEvent(

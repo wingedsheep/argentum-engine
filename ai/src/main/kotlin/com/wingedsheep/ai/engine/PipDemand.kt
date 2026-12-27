@@ -56,6 +56,18 @@ internal object PipDemand {
      */
     fun colorlessSourcesWanted(pips: Int): Int = if (pips > 0) pips + COLORLESS_EXTRA_SOURCES else 0
 
+    /** A colour this few cards strictly need is a light colour: it gets a splash's sources, not a main colour's. */
+    const val LIGHT_COLOR_CARDS = 2
+
+    /** The usual limited floor for a deck's second colour, per [REFERENCE_LANDS]. */
+    private const val MAIN_COLOR_SOURCES = 7.0
+
+    /**
+     * The fewest sources a deck of [landCount] lands gives a main colour, one more than
+     * [LIGHT_COLOR_CARDS] cards need, however light each of its pips is.
+     */
+    fun mainColorSources(landCount: Int): Int = ceil(MAIN_COLOR_SOURCES * landCount / REFERENCE_LANDS).toInt()
+
     /** Sources of one color a deck of [landCount] lands wants for a card with [pips] pips of it. */
     fun sourcesNeeded(pips: Double, landCount: Int): Int {
         val base = when {

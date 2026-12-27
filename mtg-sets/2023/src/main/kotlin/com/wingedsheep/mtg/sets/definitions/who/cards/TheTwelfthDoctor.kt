@@ -1,17 +1,14 @@
 package com.wingedsheep.mtg.sets.definitions.who.cards
 
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
-import com.wingedsheep.sdk.dsl.Conditions
-import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
-import com.wingedsheep.sdk.dsl.minus
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
-import com.wingedsheep.sdk.scripting.events.SpellCastPredicate
-import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.GrantKeywordToOwnSpells
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val TheTwelfthDoctor = card("The Twelfth Doctor") {
@@ -25,13 +22,9 @@ val TheTwelfthDoctor = card("The Twelfth Doctor") {
         "permanent spell becomes a token.)\n" +
         "Whenever you copy a spell, put a +1/+1 counter on The Twelfth Doctor."
 
-    triggeredAbility {
-        trigger = Triggers.you.casts(requires = setOf(SpellCastPredicate.CastFromZoneOtherThan(Zone.HAND)))
-        triggerRestriction = Conditions.CompareAmounts(DynamicAmounts.spellsCastThisTurn() - DynamicAmounts.spellsCastThisTurn(fromZone = Zone.HAND), ComparisonOperator.EQ, 1)
-        effect = Effects.May(
-            Effects.CopyTargetSpell(EffectTarget.TriggeringEntity) then
-                Effects.ChooseOpponent() then
-                Effects.CopyTargetSpell(EffectTarget.TriggeringEntity, copier = Player.ChosenOpponent)
+    staticAbility {
+        ability = GrantKeywordToOwnSpells(
+            Keyword.DEMONSTRATE, GameObjectFilter.Any, firstEachTurn = true, fromZoneOtherThan = Zone.HAND
         )
     }
 

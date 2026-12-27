@@ -28,6 +28,7 @@ import com.wingedsheep.engine.mechanics.layers.ActiveFloatingEffect
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality
 import com.wingedsheep.sdk.scripting.values.CardNumericProperty
+import com.wingedsheep.engine.handlers.effects.permanent.types.ChangeWordInTextExecutor
 import com.wingedsheep.engine.handlers.effects.player.VoteExecutor
 import com.wingedsheep.engine.handlers.effects.stack.ContestedRetargetLogic
 import com.wingedsheep.engine.state.GameState
@@ -38,6 +39,7 @@ import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
+import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.state.components.player.LandDropsComponent
 import com.wingedsheep.engine.state.components.player.PlayerLostComponent
 import com.wingedsheep.engine.state.components.player.SkipDrawStepComponent
@@ -47,6 +49,8 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
@@ -262,7 +266,7 @@ class DecisionResponder(
             is OrderTriggersDecision -> TriggerOrderResponse(decision.id, decision.triggers.indices.toList())
             is SplitPilesDecision -> respondSplitPiles(state, decision, playerId)
             is ChooseOptionDecision -> respondOption(state, decision, playerId)
-            is ChooseReplacementDecision -> respondReplacement(decision)
+            is ChooseReplacementDecision -> respondReplacement(state, decision, playerId)
             is BudgetModalDecision -> respondBudgetModal(state, decision, playerId)
             is FlipOntoBattlefieldDecision -> FlipAim.respond(state, decision, playerId)
             is AssignDamageDecision -> respondDamageAssignment(state, decision)
@@ -310,11 +314,37 @@ class DecisionResponder(
     // ── Text-change replacement (Crystal Spray, Artificial Evolution) ────
 
     /**
-     * Picks the pre-selected (on-card) FROM word and a valid same-category replacement. A heuristic
-     * default — text-changing rarely matters to the AI, so this just makes a legal, non-degenerate
-     * choice rather than simulating.
+     * Which word becomes which. A color word or basic land type change (Alter Reality, Glamerdye,
+     * Crystal Spray) simulates every legal replacement of each word the target carries, plus one
+     * that changes a word it doesn't carry, which leaves the target as it is: the best board wins,
+     * so "nonblack" on an opposing Terror becomes "nonwhite" to save a white creature, and our own
+     * protection is never turned away from the opponent's colour for nothing. The first replacement
+     * was the old answer whatever the board, so the spell was judged, and cast, by a random edit.
+     *
+     * A creature-type change (Artificial Evolution) offers hundreds of types a side, too many to
+     * simulate: it keeps the pre-selected word and the first valid replacement.
      */
-    private fun respondReplacement(decision: ChooseReplacementDecision): DecisionResponse {
+    private fun respondReplacement(
+        state: GameState,
+        decision: ChooseReplacementDecision,
+        playerId: EntityId,
+    ): DecisionResponse {
+        val change = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+            ?.answer as? ChooseReplacementContinuation
+        if (change?.mode == ReplacementMode.WORD) {
+            val carried = ChangeWordInTextExecutor.relevantWords(state, change.targetId)
+            val (onTarget, absent) = decision.fromOptions.indices.partition { decision.fromOptions[it] in carried }
+            val pairs = absent.take(1).flatMap { from -> decision.allowedToByFrom[from].take(1).map { from to it } } +
+                onTarget.flatMap { from -> decision.allowedToByFrom[from].map { from to it } }
+            // The harmless replacement is listed first, so it keeps every tie.
+            if (pairs.isNotEmpty()) {
+                val (from, to) = if (onTarget.isEmpty()) pairs.first() else bestWithTieBreak(pairs, { 0.0 }) { (from, to) ->
+                    val answer = ReplacementChosenResponse(decision.id, from, to)
+                    evaluateResult(state, simulator.simulateDecision(state, answer), playerId)
+                }
+                return ReplacementChosenResponse(decision.id, from, to)
+            }
+        }
         val fromIndex = decision.defaultFromIndex?.takeIf { it in decision.fromOptions.indices } ?: 0
         val allowed = decision.allowedToByFrom.getOrNull(fromIndex)
         val toIndex = allowed?.firstOrNull()
@@ -2007,9 +2037,24 @@ class DecisionResponder(
         playerId: EntityId
     ): DecisionResponse {
         if (decision.options.size == 1) return OptionChosenResponse(decision.id, 0)
+        // The exiled card is announced before paying X, so simulating just this decision
+        // would price the mana spent and never see the token made on resolution.
+        val announcement = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+            ?.answer as? ActivateAbilityChooseManaXContinuation
+        if (announcement?.choosingCard == true) {
+            val best = announcement.entityChoices.indices.maxBy { index ->
+                val card = state.getEntity(announcement.entityChoices[index])?.get<CardComponent>() ?: return@maxBy 0.0
+                val body = card.baseStats
+                (body?.basePower ?: 0) + 0.4 * (body?.baseToughness ?: 0) + 0.2 * card.manaValue
+            }
+            return OptionChosenResponse(decision.id, best)
+        }
         (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }?.answer
             ?.let { DamageSourceChoice.chooseOption(state, it, playerId) }
             ?.let { return OptionChosenResponse(decision.id, it) }
+        if ((state.peekContinuation() as? Suspension)?.answer is RestartAgendaContinuation) {
+            return OptionChosenResponse(decision.id, restartAgendaChoice(state, decision, playerId))
+        }
         if (topOrBottomWeighsTheDraw && castabilityAwareCardSelection) {
             topOrBottomByDraw(state, decision)?.let { return it }
         }
@@ -2024,6 +2069,25 @@ class DecisionResponder(
             )
         }!!
         return OptionChosenResponse(decision.id, best)
+    }
+
+    /**
+     * A name or a mana value for a conspiracy of a restarted game: the one most of our creatures
+     * share, then most of our other spells. Every card of the deck is somewhere in the game being
+     * restarted, and no simulation can tell the options apart before the new game exists.
+     */
+    private fun restartAgendaChoice(state: GameState, decision: ChooseOptionDecision, playerId: EntityId): Int {
+        val weights = mutableMapOf<String, Int>()
+        for ((_, container) in state.entities) {
+            val card = container.get<CardComponent>() ?: continue
+            if (container.has<TokenComponent>() || container.has<ConspiracyComponent>()) continue
+            val owner = container.get<OwnerComponent>()?.playerId ?: card.ownerId
+            if (owner != playerId || card.typeLine.isLand) continue
+            val weight = if (card.typeLine.isCreature) 10 else 1
+            weights.merge(card.name, weight, Int::plus)
+            weights.merge(card.manaValue.toString(), weight, Int::plus)
+        }
+        return decision.options.indices.maxBy { weights[decision.options[it]] ?: 0 }
     }
 
     /**
@@ -2102,12 +2166,13 @@ class DecisionResponder(
     }
 
     /**
-     * [respondOption] with [ChoicePriors]. Four shapes are recognised by their option lists, since
+     * [respondOption] with [ChoicePriors]. Five shapes are recognised by their option lists, since
      * a [ChooseOptionDecision] carries no type tag:
      *
      * - **Basic land types** and **colours**: simulate all five, break ties with the prior. A
      *   landwalk grant leans to the land types the opponent controls; a mana source's own choice
      *   leans to its controller's colours.
+     * - **Amounts of mana** ("Add {W}{U}"): simulate all, break ties with the most mana, then our colours.
      * - **Creature types** and **card names** — the open-ended lists, hundreds or thousands long.
      *   Simulating each was the old cost, and it bought nothing: almost every entry names nothing in
      *   the game, so they all tie and the alphabetically first won ("A Killer Among Us" against a
@@ -2149,6 +2214,22 @@ class DecisionResponder(
             return OptionChosenResponse(decision.id, best)
         }
 
+        // "Add {W}{W}" / "Add {W}{U}" / "Add {U}{U}": floating mana isn't on the board the simulation
+        // scores, so these tie. Most mana first ({C}{C} over {W}), then the colours our cards still want,
+        // each further mana of one colour counting half: two colours we play about equally come mixed.
+        val mana = options.map(::manaAddedBy)
+        if (mana.all { it != null }) {
+            val weights = priors.colorWeights(state, playerId, ChoicePriors.Polarity.OWN)
+            val total = weights.values.sum().takeIf { it > 0.0 } ?: 1.0
+            val preference = { index: Int ->
+                val symbols = mana[index]!!
+                val wanted = symbols.flatMap { it.colors }.groupingBy { it }.eachCount().entries
+                    .sumOf { (color, count) -> (weights[color] ?: 0.0) * (2.0 - 1.0 / (1 shl (count - 1).coerceAtMost(30))) }
+                symbols.size + wanted / (total * (symbols.size + 1))
+            }
+            return OptionChosenResponse(decision.id, bestWithTieBreak(options.indices.toList(), preference, simulate))
+        }
+
         if (options.size <= OPEN_LIST_THRESHOLD) {
             return OptionChosenResponse(decision.id, options.indices.maxByOrNull(simulate)!!)
         }
@@ -2181,6 +2262,10 @@ class DecisionResponder(
         val best = bestWithTieBreak(candidates, preference, simulate)
         return OptionChosenResponse(decision.id, best)
     }
+
+    /** The mana an option that reads "Add {W}{U}" and nothing else adds, one symbol each, or null. */
+    private fun manaAddedBy(option: String): List<ManaSymbol>? =
+        option.takeIf(ADDS_MANA_OPTION::matches)?.let { ManaCost.parse(it.removePrefix("Add ")).symbols }
 
     /**
      * One creature-type option per distinct group of battlefield creatures a type picks out — the
@@ -2853,6 +2938,9 @@ class DecisionResponder(
          * above any closed list the engine offers (five colours, five land types, a card's modes).
          */
         const val OPEN_LIST_THRESHOLD = 16
+
+        /** An option that adds exactly the mana it shows. */
+        val ADDS_MANA_OPTION = Regex("Add (\\{[WUBRGC]})+")
 
         /** Names or creature types simulated per side of an open-ended list. */
         const val OPEN_LIST_CANDIDATES_PER_SIDE = 3

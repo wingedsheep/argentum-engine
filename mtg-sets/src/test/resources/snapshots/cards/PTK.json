@@ -1143,22 +1143,32 @@
                     "type": "Composite",
                     "effects": [
                         {
-                            "type": "MoveToZone",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            },
-                            "destination": "Graveyard",
-                            "byDestruction": true
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "MoveToZone",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    },
+                                    "destination": "Graveyard",
+                                    "byDestruction": true
+                                }
+                            ]
                         },
                         {
-                            "type": "MoveToZone",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t1"
-                            },
-                            "destination": "Graveyard",
-                            "byDestruction": true
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "MoveToZone",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t1"
+                                    },
+                                    "destination": "Graveyard",
+                                    "byDestruction": true
+                                }
+                            ]
                         }
                     ]
                 },
@@ -4071,36 +4081,7 @@
                     "source": {
                         "type": "FromZone",
                         "zone": "Library",
-                        "filter": {
-                            "cardPredicates": [
-                                "IsLand",
-                                {
-                                    "type": "Or",
-                                    "predicates": [
-                                        {
-                                            "type": "HasBasicLandType",
-                                            "landType": "Plains"
-                                        },
-                                        {
-                                            "type": "HasBasicLandType",
-                                            "landType": "Island"
-                                        },
-                                        {
-                                            "type": "HasBasicLandType",
-                                            "landType": "Swamp"
-                                        },
-                                        {
-                                            "type": "HasBasicLandType",
-                                            "landType": "Mountain"
-                                        },
-                                        {
-                                            "type": "HasBasicLandType",
-                                            "landType": "Forest"
-                                        }
-                                    ]
-                                }
-                            ]
-                        }
+                        "filter": "land Plains|Island|Swamp|Mountain|Forest"
                     },
                     "storeAs": "searchable",
                     "search": true

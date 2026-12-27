@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
+import com.wingedsheep.engine.core.ConspiracyComponent
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.core.TurnFaceUp
 import com.wingedsheep.engine.legalactions.ActionEnumerator
@@ -39,6 +41,12 @@ class TurnFaceUpEnumerator(
         val state = context.state
         val playerId = context.playerId
 
+        for (id in state.getZone(playerId, Zone.COMMAND)) {
+            val card = state.getEntity(id) ?: continue
+            if (card.has<ConspiracyComponent>() && card.has<FaceDownComponent>()) {
+                result.add(LegalAction(actionType = "TurnFaceUp", description = "Reveal agenda", action = TurnFaceUp(playerId, id)))
+            }
+        }
         for (entityId in context.battlefieldPermanents) {
             val container = state.getEntity(entityId) ?: continue
 
@@ -49,14 +57,14 @@ class TurnFaceUpEnumerator(
             if (state.projectedState.cantBeTurnedFaceUp(entityId)) continue
 
             // Must have turn-up data (to get the cost)
-            val morphData = container.get<MorphDataComponent>() ?: continue
+            val procedures = container.get<MorphDataComponent>()?.proceduresOf(state, entityId) ?: continue
 
             // A face-down morph that lost all abilities has no morph cost to pay (CR 702.37e);
             // only a manifest/cloak route survives that.
             val lostAllAbilities = state.projectedState.hasLostAllAbilities(entityId)
-            val openRoutes = morphData.procedures.count { it.isOpen(lostAllAbilities) }
+            val openRoutes = procedures.count { it.isOpen(lostAllAbilities) }
 
-            morphData.procedures.forEachIndexed { procedureIndex, procedure ->
+            procedures.forEachIndexed { procedureIndex, procedure ->
                 if (!procedure.isOpen(lostAllAbilities)) return@forEachIndexed
                 // Lets restricted mana tagged "spend only to turn permanents face up" (Overgrown
                 // Zealot) — or only for one route, "a morph cost" (Qarsi Deceiver) — count toward

@@ -1,10 +1,11 @@
 package com.wingedsheep.sdk.scripting
 
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.replaceWords
 import com.wingedsheep.sdk.scripting.util.pluralNounPhrase
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.values.EntityNumericProperty
@@ -174,22 +175,21 @@ data class CanOnlyBlockCreaturesWith(
 /**
  * What a [CanBlockAsThough] permission pretends, for one blocker/attacker pair, when blocks are
  * checked: that the blocker has a keyword it lacks ([BlockerHas]), or that the attacker lacks a
- * keyword it has ([AttackerLacks]). The two are not interchangeable — Heartwood Dryad's "can block
+ * keyword it has ([AttackerLacks]). For shadow the two are not interchangeable — Heartwood Dryad's "can block
  * creatures with shadow as though it had shadow" and Aetherflame Wall's "can block creatures with
  * shadow as though they didn't have shadow" differ when the blocker itself has shadow: the Dryad
  * still blocks shadow creatures, the Wall then blocks nothing (Aetherflame Wall's ruling).
  *
  * Only the keywords a blocking rule consults are accepted, so a permission is never silently inert:
- * [BlockerHas] takes reach (CR 702.17b) or shadow (CR 702.28b); [AttackerLacks] takes shadow.
+ * [BlockerHas] takes reach (CR 702.17b) or shadow (CR 702.28b); [AttackerLacks] takes shadow or any
+ * landwalk ([Keyword.LANDWALK], CR 702.14c).
  */
 @Serializable
-sealed interface BlockingAssumption {
-    val keyword: Keyword
-
+sealed interface BlockingAssumption : TextReplaceable<BlockingAssumption> {
     /** "… as though it had [keyword]" — the blocker counts as having [keyword] against these attackers. */
     @SerialName("BlockerHas")
     @Serializable
-    data class BlockerHas(override val keyword: Keyword) : BlockingAssumption {
+    data class BlockerHas(val keyword: Keyword) : BlockingAssumption {
         init {
             require(keyword in SUPPORTED) { "BlockerHas supports ${SUPPORTED.joinToString()}, not $keyword" }
         }
@@ -199,16 +199,30 @@ sealed interface BlockingAssumption {
         }
     }
 
-    /** "… as though they didn't have [keyword]" — these attackers count as lacking [keyword] against the blocker. */
+    /**
+     * "… as though they didn't have [keywords]" — these attackers count as lacking [keywords] against the
+     * blocker. One keyword has its own constructor; "landwalk abilities" is the whole family,
+     * `AttackerLacks(Keyword.LANDWALK)`, which also covers a landwalk with no keyword of its own
+     * ([CantBeBlockedIfDefenderControls] with `landwalk = true`, Zombie Musher's snow landwalk).
+     */
     @SerialName("AttackerLacks")
     @Serializable
-    data class AttackerLacks(override val keyword: Keyword) : BlockingAssumption {
+    data class AttackerLacks(val keywords: Set<Keyword>) : BlockingAssumption {
+        constructor(keyword: Keyword) : this(setOf(keyword))
+
         init {
-            require(keyword in SUPPORTED) { "AttackerLacks supports ${SUPPORTED.joinToString()}, not $keyword" }
+            require(keywords.isNotEmpty() && SUPPORTED.containsAll(keywords)) {
+                "AttackerLacks supports ${SUPPORTED.joinToString()}, not $keywords"
+            }
+        }
+
+        override fun applyTextReplacement(replacer: TextReplacer): BlockingAssumption {
+            val newKeywords = keywords.replaceWords(replacer)
+            return if (newKeywords === keywords) this else copy(keywords = newKeywords)
         }
 
         companion object {
-            val SUPPORTED = setOf(Keyword.SHADOW)
+            val SUPPORTED = Keyword.LANDWALK + Keyword.SHADOW
         }
     }
 }
@@ -221,16 +235,20 @@ sealed interface BlockingAssumption {
  * - "This creature can block creatures with shadow as though they didn't have shadow" (Aetherflame
  *   Wall): `CanBlockAsThough(GameObjectFilter.Creature.withKeyword(Keyword.SHADOW), BlockingAssumption.AttackerLacks(Keyword.SHADOW))`.
  * - "… as though it had shadow" (Heartwood Dryad): the same with `BlockerHas(Keyword.SHADOW)`.
+ * - "… can block creatures with landwalk abilities as though they didn't have those abilities" (Street
+ *   Savvy): `CanBlockAsThough(GameObjectFilter.Creature, BlockingAssumption.AttackerLacks(Keyword.LANDWALK), GroupFilter.attachedCreature())`.
+ *   Only an attacker with a landwalk is affected, so the attacker filter stays at all creatures. This is
+ *   the blocker's permission; [SuppressLandwalkForGroup] lets *every* creature block the walker.
  *
  * Not [GrantKeyword] (which changes the creature for every attacker and for "creatures with reach")
  * and not [CanOnlyBlockCreaturesWith] (a restriction on the blocker, the opposite polarity). It answers
- * exactly the one keyword question of the blocking rule that keyword drives — flying/reach (CR 702.9b
- * / 702.17b), shadow (CR 702.28b) — and nothing else: no creature gains or loses the keyword, a reach
+ * exactly the keyword question of the blocking rule that keyword drives — flying/reach (CR 702.9b
+ * / 702.17b), shadow (CR 702.28b), landwalk (CR 702.14c) — and nothing else: no creature gains or loses the keyword, a reach
  * assumption doesn't satisfy "can't be blocked except by creatures with flying" (Treetop Rangers'
  * ruling), and every other blocking restriction still applies.
  *
- * Read at block declaration through `CombatStaticScan` by `BlockAsThough` (the engine's `FlyingRule`
- * and `ShadowRule`, and the AI's `CombatMath`), never through projection. [attackers] is matched with
+ * Read at block declaration through `CombatStaticScan` by `BlockAsThough` (the engine's `FlyingRule`,
+ * `ShadowRule` and landwalk rules, and the AI's `CombatMath`), never through projection. [attackers] is matched with
  * the holder as predicate source, so `youControl()` means the holder's controller; [filter] picks the
  * covered blockers (default: this creature — spell it `GroupFilter.attachedCreature()` on an Aura).
  */
@@ -242,12 +260,12 @@ data class CanBlockAsThough(
     val filter: GroupFilter = GroupFilter.source()
 ) : StaticAbility {
     override val description: String = run {
-        val kw = assumption.keyword.displayName.lowercase()
         // One blocker ("this creature", "enchanted creature") reads "it had"; a group reads "they had".
         val single = filter.scope is Scope.Self || filter.scope is Scope.AttachedTo
         val asThough = when (assumption) {
-            is BlockingAssumption.BlockerHas -> if (single) "as though it had $kw" else "as though they had $kw"
-            is BlockingAssumption.AttackerLacks -> "as though they didn't have $kw"
+            is BlockingAssumption.BlockerHas ->
+                "as though ${if (single) "it" else "they"} had ${assumption.keyword.displayName.lowercase()}"
+            is BlockingAssumption.AttackerLacks -> "as though they didn't have ${describeIgnoredKeywords(assumption.keywords)}"
         }
         val who = when (filter.scope) {
             is Scope.Self -> "can block"
@@ -260,12 +278,16 @@ data class CanBlockAsThough(
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newAttackers = attackers.applyTextReplacement(replacer)
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newAttackers !== attackers || newFilter !== filter) {
-            copy(attackers = newAttackers, filter = newFilter)
+        val newAssumption = assumption.applyTextReplacement(replacer)
+        return if (newAttackers !== attackers || newFilter !== filter || newAssumption !== assumption) {
+            copy(attackers = newAttackers, assumption = newAssumption, filter = newFilter)
         } else this
     }
 }
 
+/** "landwalk abilities" for the whole family, otherwise the keywords by name. */
+private fun describeIgnoredKeywords(keywords: Set<Keyword>): String =
+    if (keywords == Keyword.LANDWALK) "landwalk abilities" else keywords.joinToString(" or ") { it.displayName.lowercase() }
 
 /**
  * This creature can't block creatures with power greater than this creature's power.
@@ -393,7 +415,9 @@ data class CantBeBlockedWhilePropertyAtMost(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter === filter) this else copy(filter = newFilter)
+        val newProperties = properties.mapTo(linkedSetOf()) { it.applyTextReplacement(replacer) }
+        return if (newFilter === filter && newProperties == properties) this
+        else copy(filter = newFilter, properties = newProperties)
     }
 }
 
@@ -609,6 +633,9 @@ data class CanBlockAsThoughUntapped(
  * declaration by `LandwalkSuppression`, never through projection. A text change (Magical Hack)
  * rewrites the land type a basic landwalk names, the way it rewrites the keyword itself.
  *
+ * "Can be blocked" lifts the evasion for every blocker; "*this* creature can block creatures with
+ * landwalk as though …" (Street Savvy) is the blocker's permission, [CanBlockAsThough].
+ *
  * Closest neighbours: [SuppressTargetingKeywordForGroup] suppresses a keyword for *targeting*, and
  * [CanBlockAsThoughUntapped] lifts one blocking rule for the *blocker*; neither reads an attacker's
  * evasion keyword.
@@ -645,11 +672,7 @@ data class SuppressLandwalkForGroup(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        val newLandwalks = landwalks.mapTo(LinkedHashSet()) { walk ->
-            val landType = Subtype.ALL_BASIC_LAND_TYPES.firstOrNull { "${it.uppercase()}WALK" == walk.name }
-                ?: return@mapTo walk
-            Keyword.entries.firstOrNull { it.name == "${replacer.replaceCreatureType(landType).uppercase()}WALK" } ?: walk
-        }
+        val newLandwalks = landwalks.replaceWords(replacer)
         return if (newFilter === filter && newLandwalks == landwalks) this
         else copy(landwalks = newLandwalks, filter = newFilter)
     }

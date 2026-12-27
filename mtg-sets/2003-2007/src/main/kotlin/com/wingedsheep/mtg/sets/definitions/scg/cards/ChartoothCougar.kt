@@ -23,7 +23,8 @@ val ChartoothCougar = card("Chartooth Cougar") {
     typeLine = "Creature — Cat Beast"
     power = 4
     toughness = 4
-    oracleText = "{R}: Chartooth Cougar gets +1/+0 until end of turn.\nMountaincycling {2}"
+    oracleText = "{R}: This creature gets +1/+0 until end of turn.\n" +
+        "Mountaincycling {2} ({2}, Discard this card: Search your library for a Mountain card, reveal it, put it into your hand, then shuffle.)"
 
     activatedAbility {
         cost = Costs.Mana("{R}")

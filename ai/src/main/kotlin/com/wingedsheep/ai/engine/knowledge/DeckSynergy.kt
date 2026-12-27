@@ -51,7 +51,15 @@ object DeckSynergy {
     ) {
         fun feedersOf(axis: SynergyAxis): Int = feeders[axis] ?: 0
         fun membersOf(tribe: Subtype): Int = (members[tribe] ?: 0) + everyTribe
-        fun answersTo(ask: CardAsk): Int = answers[ask.filter] ?: 0
+
+        /** How much of each kind [ask] wants together the cards other than [payoff] fill, 0–1 per kind. */
+        fun kindShares(ask: CardAsk, payoff: SynergyProfile): List<Double> = ask.kinds.map { kind ->
+            val own = if (payoff.isKind(kind)) 1 else 0
+            min(1.0, ((answers[kind] ?: 0) - own).coerceAtLeast(0) / ask.wanted)
+        }
+
+        /** How much of [ask] the cards other than [payoff] fill, 0–1: the mean of its [kindShares]. */
+        fun askShare(ask: CardAsk, payoff: SynergyProfile): Double = kindShares(ask, payoff).average()
 
         /** Members of the deck's biggest tribe, [payoff]'s own body set aside: what naming a type gets. */
         fun bestTribeMembers(payoff: SynergyProfile): Int {
@@ -81,8 +89,8 @@ object DeckSynergy {
             if (card.everyTribe) everyTribe++ else for (tribe in card.tribes) members.merge(tribe, 1, Int::plus)
         }
         val answers = HashMap<GameObjectFilter, Int>()
-        for (ask in cards.flatMap { it.asks }) {
-            if (ask.filter !in answers) answers[ask.filter] = cards.count { it.answers(ask) }
+        for (kind in cards.flatMap { it.asks }.flatMap { it.kinds }) {
+            if (kind !in answers) answers[kind] = cards.count { it.isKind(kind) }
         }
         return Counts(feeders, members, everyTribe, answers, cards)
     }
@@ -102,10 +110,7 @@ object DeckSynergy {
             val own = if (payoff.feedsTribe(tribe)) 1 else 0
             min(1.0, (counts.membersOf(tribe) - own).coerceAtLeast(0) / TRIBE_MEMBERS_WANTED)
         } ?: 0.0
-        val asks = payoff.asks.maxOfOrNull { ask ->
-            val own = if (payoff.answers(ask)) 1 else 0
-            min(1.0, (counts.answersTo(ask) - own).coerceAtLeast(0) / ask.wanted)
-        } ?: 0.0
+        val asks = payoff.asks.maxOfOrNull { counts.askShare(it, payoff) } ?: 0.0
         val chosenTribe = if (payoff.rewardsChosenTribe) min(1.0, counts.bestTribeMembers(payoff) / TRIBE_MEMBERS_WANTED) else 0.0
         return maxOf(axes, tribes, asks, chosenTribe, if (payoff.convertsTribe) counts.convertedTribeShare(payoff) else 0.0)
     }
@@ -129,9 +134,13 @@ object DeckSynergy {
             min(1.0, (counts.membersOf(tribe) - own).coerceAtLeast(0) / TRIBE_MEMBERS_WANTED) * weight
         }
 
-    /** How many payoff-equivalents [cards] keep fed: the sum of every card's [fedValue]. */
-    fun fedPayoffs(cards: List<SynergyProfile>): Double {
-        val counts = counts(cards)
+    /**
+     * How many payoff-equivalents [cards] keep fed: the sum of every card's [fedValue]. The deck's
+     * [lands] feed them (Guildgates for a Gatebreaker Ram) but aren't payoffs themselves: an assembled
+     * land set makes mana, and counting it here would let it choose the deck's colours.
+     */
+    fun fedPayoffs(cards: List<SynergyProfile>, lands: List<SynergyProfile> = emptyList()): Double {
+        val counts = counts(cards + lands)
         return cards.sumOf { fedValue(it, counts) }
     }
 
