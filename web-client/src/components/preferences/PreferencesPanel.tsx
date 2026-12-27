@@ -17,14 +17,9 @@ import {
 } from '@/store/preferencesStore'
 import { useAuthStore } from '@/store/authStore'
 import { Step, StepDisplayNames } from '@/types/enums'
-import type { OwnStackStop, PriorityModeValue } from '@/types/messages'
+import { MODE_OPTIONS } from '../game/priorityModes'
+import type { OwnStackStop } from '@/types/messages'
 import s from './Preferences.module.css'
-
-const MODE_OPTIONS: { value: PriorityModeValue; label: string; hint: string }[] = [
-  { value: 'auto', label: 'Auto', hint: 'Passes whenever you have nothing meaningful to do, and stops when you can respond.' },
-  { value: 'stops', label: 'Stops', hint: "Also stops on every opponent spell and ability, and on combat damage — even when you can't respond." },
-  { value: 'fullControl', label: 'Full control', hint: 'Never passes for you: you get every priority window.' },
-]
 
 /**
  * `gameplay.forcedChoices`. Each hint names its trade-off: the faster the forced answer, the more
@@ -68,9 +63,6 @@ const OWN_STACK_STOP_LABELS: Record<OwnStackStop, { label: string; hint: string 
     hint: 'Respond to a spell you just cast, for example to copy it or to stack another spell above it.',
   },
 }
-
-/** On your own turn the engine always stops in your main phases — shown checked and locked. */
-const ALWAYS_STOP_MY_TURN = new Set<Step>([Step.PRECOMBAT_MAIN, Step.POSTCOMBAT_MAIN])
 
 const ROWS: { key: 'lands' | 'creatures' | 'other'; label: string; hint: string }[] = [
   { key: 'lands', label: 'Lands', hint: 'Basic lands, duals, …' },
@@ -116,8 +108,7 @@ export function PreferencesPanel({ compact = false }: { compact?: boolean }) {
           <div className={s.fieldText}>
             <span className={s.label}>Always stop at</span>
             <span className={s.hint}>
-              Extra stops on top of the automatic ones — the engine holds priority here even when you have nothing to do.
-              Clicking a step in the in-game step strip changes the same list.
+              Your main phases always pause with an empty stack. In Fast, check a step to pause for responses there too.
             </span>
           </div>
         </div>
@@ -131,7 +122,6 @@ export function PreferencesPanel({ compact = false }: { compact?: boolean }) {
           </thead>
           <tbody>
             {STOPPABLE_STEPS.map((step) => {
-              const locked = ALWAYS_STOP_MY_TURN.has(step)
               return (
                 <tr key={step}>
                   <th scope="row">{StepDisplayNames[step]}</th>
@@ -139,9 +129,7 @@ export function PreferencesPanel({ compact = false }: { compact?: boolean }) {
                     <input
                       type="checkbox"
                       className={s.check}
-                      checked={locked || gameplay.myTurnStops.includes(step)}
-                      disabled={locked}
-                      title={locked ? 'You always get priority in your own main phases' : undefined}
+                      checked={gameplay.myTurnStops.includes(step)}
                       aria-label={`Stop at ${StepDisplayNames[step]} on my turn`}
                       onChange={() => toggleStop(step, true)}
                     />

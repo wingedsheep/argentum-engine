@@ -1481,6 +1481,28 @@ class AutoPassManagerTest : FunSpec({
             autoPassManager.shouldAutoPass(state, player2, actions, opponentTurnStops = setOf(Step.UPKEEP)) shouldBe false
         }
 
+        test("Fast honors a marked step even over an explicitly yielded ability") {
+            val state = createMockState(
+                player1, player2, Step.PRECOMBAT_MAIN, stackEmpty = false, stackControllerId = player2,
+                stackItemType = StackItemType.ABILITY,
+                stackAbilityIdentity = AbilityIdentity("Test", AbilityId("ability")),
+                priorityPlayerYieldsToStack = true,
+            )
+            val actions = listOf(passPriorityAction(player1))
+            autoPassManager.shouldAutoPass(state, player1, actions, fastMode = true) shouldBe true
+            autoPassManager.shouldAutoPass(
+                state, player1, actions, opponentTurnStops = setOf(Step.PRECOMBAT_MAIN), fastMode = true,
+            ) shouldBe false
+        }
+
+        test("Fast labels a marked end step after main two") {
+            val state = createMockState(player1, player1, Step.POSTCOMBAT_MAIN)
+            autoPassManager.getNextStopPoint(state, player1, true, fastMode = true) shouldBe "End Turn"
+            autoPassManager.getNextStopPoint(
+                state, player1, true, myTurnStops = setOf(Step.END), fastMode = true,
+            ) shouldBe "To End Step"
+        }
+
         test("Stop override does not apply when stack is non-empty") {
             // When stack is non-empty, Rule 4 takes precedence (own spell on stack → auto-pass)
             val state = createMockState(player1, player1, Step.UPKEEP, stackEmpty = false, stackControllerId = player1)

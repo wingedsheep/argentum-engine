@@ -16,7 +16,6 @@ import {
   createCancelGameMessage,
   createSetFullControlMessage,
   createSetPriorityModeMessage,
-  createSetStopOverridesMessage,
   createSetAbilityYieldMessage,
   createClearAbilityYieldMessage,
   createClearAllYieldsMessage,
@@ -104,7 +103,10 @@ export interface GameplaySliceActions {
   concede: () => void
   cancelGame: () => void
   setFullControl: (enabled: boolean) => void
-  cyclePriorityMode: () => void
+  setPriorityMode: (mode: PriorityModeValue) => void
+  toggleNextResponse: () => void
+  nextResponseArmed: boolean
+  stopsPending: boolean
   toggleStopOverride: (step: Step, isMyTurn: boolean) => void
   setAbilityYield: (cardDefinitionId: string, abilityId: string, kind: YieldKind) => void
   clearAbilityYield: (cardDefinitionId: string, abilityId: string) => void
@@ -140,6 +142,8 @@ export const createGameplaySlice: SliceCreator<GameplaySlice> = (set, get) => ({
   lastError: null,
   fullControl: false,
   priorityMode: 'auto' as PriorityModeValue,
+  nextResponseArmed: false,
+  stopsPending: false,
   stopOverrides: { myTurnStops: [], opponentTurnStops: [] },
   nextStopPoint: null,
   opponentName: null,
@@ -611,14 +615,15 @@ export const createGameplaySlice: SliceCreator<GameplaySlice> = (set, get) => ({
     set({ fullControl: enabled })
   },
 
-  cyclePriorityMode: () => {
-    const { priorityMode } = get()
-    const nextMode: PriorityModeValue =
-      priorityMode === 'auto' ? 'stops' :
-      priorityMode === 'stops' ? 'fullControl' :
-      'auto'
-    getWebSocket()?.send(createSetPriorityModeMessage(nextMode))
-    set({ priorityMode: nextMode, fullControl: nextMode === 'fullControl' })
+  // Only show a mode or one-shot as active after the server acknowledges it.
+  setPriorityMode: (mode) => {
+    getWebSocket()?.send(createSetPriorityModeMessage(mode))
+  },
+
+  toggleNextResponse: () => {
+    const { gameState, priorityMode, nextResponseArmed } = get()
+    if (!gameState || priorityMode !== 'fast') return
+    getWebSocket()?.send({ type: 'setNextResponse', enabled: !nextResponseArmed, turnNumber: gameState.turnNumber })
   },
 
   toggleStopOverride: (step, isMyTurn) => {
@@ -629,13 +634,7 @@ export const createGameplaySlice: SliceCreator<GameplaySlice> = (set, get) => ({
       ? current.filter((s) => s !== step)
       : [...current, step]
     const newOverrides = { ...stopOverrides, [key]: newStops }
-    set({ stopOverrides: newOverrides })
-    getWebSocket()?.send(createSetStopOverridesMessage(
-      newOverrides.myTurnStops,
-      newOverrides.opponentTurnStops,
-      getPreferences().gameplay.ownStackStops,
-    ))
-    // Remember them: the next game starts with the same stops (see onGameStarted).
+    // The shared preference subscription sends the command and marks the edit pending.
     usePreferences.getState().update('gameplay', {
       myTurnStops: newOverrides.myTurnStops,
       opponentTurnStops: newOverrides.opponentTurnStops,
@@ -690,6 +689,8 @@ export const createGameplaySlice: SliceCreator<GameplaySlice> = (set, get) => ({
       revealedCardsInfo: null,
       fullControl: false,
       priorityMode: 'auto' as PriorityModeValue,
+      nextResponseArmed: false,
+      stopsPending: false,
       undoAvailable: false,
       stopOverrides: { myTurnStops: [], opponentTurnStops: [] },
       nextStopPoint: null,

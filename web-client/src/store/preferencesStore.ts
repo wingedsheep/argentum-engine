@@ -153,7 +153,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 const STEP_SET = new Set<string>(STOPPABLE_STEPS)
 export const OWN_STACK_STOPS: readonly OwnStackStop[] = ['TRIGGERED_ABILITIES', 'ACTIVATED_ABILITIES', 'SPELLS']
 const OWN_STACK_STOP_SET = new Set<string>(OWN_STACK_STOPS)
-const MODES = new Set<string>(['auto', 'stops', 'fullControl'])
+const MODES = new Set<string>(['auto', 'stops', 'fullControl', 'fast'])
 const MOTIONS = new Set<string>(['system', 'reduce'])
 const FORCED_CHOICE_MODES = new Set<string>(['instant', 'delayed', 'ask'])
 

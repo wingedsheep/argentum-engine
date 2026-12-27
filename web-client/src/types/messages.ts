@@ -229,8 +229,9 @@ export interface StateUpdateMessage {
   readonly stopOverrides?: StopOverrideInfo | null
   /** Whether the player can undo their last action */
   readonly undoAvailable?: boolean
-  /** Current priority mode for this player (auto, stops, fullControl) */
+  /** Current priority mode for this player (auto, stops, fullControl, fast) */
   readonly priorityMode?: PriorityModeValue | null
+  readonly nextResponseArmed?: boolean
   /** Monotonically increasing version — used to detect missed messages */
   readonly stateVersion?: number
   /** Live timeline on which actions in this snapshot originate. */
@@ -326,6 +327,7 @@ export interface StateDeltaUpdateMessage {
   readonly stopOverrides?: StopOverrideInfo | null
   readonly undoAvailable?: boolean
   readonly priorityMode?: PriorityModeValue | null
+  readonly nextResponseArmed?: boolean
   /** Monotonically increasing version — used to detect missed messages */
   readonly stateVersion?: number
   /** Live timeline on which actions in this snapshot originate. */
@@ -2631,6 +2633,7 @@ export type ClientMessage =
   // Game Settings Messages
   | SetFullControlMessage
   | SetPriorityModeMessage
+  | SetNextResponseMessage
   | SetStopOverridesMessage
   | SetAbilityYieldMessage
   | ClearAbilityYieldMessage
@@ -3257,14 +3260,21 @@ export interface SetFullControlMessage {
 
 /**
  * Set priority mode for the current game.
- * Values: "auto", "stops", "fullControl"
+ * Values: "auto", "stops", "fullControl", "fast"
  */
 export interface SetPriorityModeMessage {
   readonly type: 'setPriorityMode'
   readonly mode: PriorityModeValue
+  readonly stops?: StopOverrideInfo
 }
 
-export type PriorityModeValue = 'auto' | 'stops' | 'fullControl'
+export interface SetNextResponseMessage {
+  readonly type: 'setNextResponse'
+  readonly enabled: boolean
+  readonly turnNumber: number
+}
+
+export type PriorityModeValue = 'auto' | 'stops' | 'fullControl' | 'fast'
 
 /**
  * A kind of the player's own stack object they keep priority over (when they can respond) instead of
@@ -3541,8 +3551,8 @@ export function createSetFullControlMessage(enabled: boolean): SetFullControlMes
   return { type: 'setFullControl', enabled }
 }
 
-export function createSetPriorityModeMessage(mode: PriorityModeValue): SetPriorityModeMessage {
-  return { type: 'setPriorityMode', mode }
+export function createSetPriorityModeMessage(mode: PriorityModeValue, stops?: StopOverrideInfo): SetPriorityModeMessage {
+  return { type: 'setPriorityMode', mode, ...(stops && { stops }) }
 }
 
 export function createSetStopOverridesMessage(

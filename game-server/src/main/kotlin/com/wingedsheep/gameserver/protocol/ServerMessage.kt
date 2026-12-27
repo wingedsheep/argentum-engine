@@ -156,7 +156,7 @@ sealed interface ServerMessage {
         val stopOverrides: StopOverrideInfo? = null,
         /** Whether the player can undo their last action */
         val undoAvailable: Boolean = false,
-        /** Current priority mode for this player (auto, stops, fullControl) */
+        /** Current priority mode for this player (auto, stops, fullControl, fast) */
         val priorityMode: String? = null,
         /** Monotonically increasing version — clients use this to detect missed messages */
         val stateVersion: Long = 0,
@@ -174,6 +174,7 @@ sealed interface ServerMessage {
          * nothing away. False whenever that is unknown, or could depend on a hidden card.
          */
         val autoAnswerPublic: Boolean = false,
+        val nextResponseArmed: Boolean = false,
     ) : ServerMessage
 
     /**
@@ -214,6 +215,7 @@ sealed interface ServerMessage {
          * nothing away. False whenever that is unknown, or could depend on a hidden card.
          */
         val autoAnswerPublic: Boolean = false,
+        val nextResponseArmed: Boolean = false,
     ) : ServerMessage
 
     /**

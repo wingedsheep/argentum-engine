@@ -247,6 +247,7 @@ interface StateUpdateEnvelope {
   readonly stopOverrides?: { readonly myTurnStops: readonly string[]; readonly opponentTurnStops: readonly string[] } | null
   readonly undoAvailable?: boolean
   readonly priorityMode?: PriorityModeValue | null
+  readonly nextResponseArmed?: boolean
   readonly autoAnswer?: DecisionResponse | null
   readonly autoAnswerPublic?: boolean
 }
@@ -746,6 +747,13 @@ function processStateUpdate(
       }
     : undefined
 
+  // While two edits are in flight, an older echo must not undo the later selection.
+  const { stopsPending, stopOverrides } = get()
+  const confirmedStops = serverOverrides && (!stopsPending || 'state' in msg ||
+    (['myTurnStops', 'opponentTurnStops'] as const).every(key =>
+      stopOverrides[key].length === serverOverrides[key].length &&
+      stopOverrides[key].every(step => serverOverrides[key].includes(step))))
+
   // Sync priority mode from server echo
   const serverPriorityMode = msg.priorityMode ?? undefined
 
@@ -782,7 +790,8 @@ function processStateUpdate(
     nextStopPoint: msg.nextStopPoint ?? null,
     undoAvailable: msg.undoAvailable ?? false,
     ...(serverPriorityMode ? { priorityMode: serverPriorityMode, fullControl: serverPriorityMode === 'fullControl' } : {}),
-    ...(serverOverrides ? { stopOverrides: serverOverrides } : {}),
+    nextResponseArmed: msg.nextResponseArmed ?? false,
+    ...(confirmedStops && serverOverrides ? { stopOverrides: serverOverrides, stopsPending: false } : {}),
     // The server resends the whole game log every update, but it only ever grows at the tail:
     // re-mapping all of it each time did work proportional to the game's length so far, so a
     // long game paid steadily more per click. Map only the new tail and keep the prefix's
@@ -913,14 +922,20 @@ function applyGameplayPreferences(set: SetState) {
   const { priorityMode, myTurnStops, opponentTurnStops, ownStackStops, autoOrderTriggers } = getPreferences().gameplay
   set({
     stopOverrides: { myTurnStops, opponentTurnStops },
+    nextResponseArmed: false,
+    stopsPending: false,
     priorityMode,
     fullControl: priorityMode === 'fullControl',
   })
   const ws = getWebSocket()
-  if (myTurnStops.length || opponentTurnStops.length || ownStackStops.length) {
-    ws?.send(createSetStopOverridesMessage(myTurnStops, opponentTurnStops, ownStackStops))
+  if (priorityMode === 'fast') {
+    ws?.send(createSetPriorityModeMessage(priorityMode, { myTurnStops, opponentTurnStops, ownStackStops }))
+  } else {
+    if (myTurnStops.length || opponentTurnStops.length || ownStackStops.length) {
+      ws?.send(createSetStopOverridesMessage(myTurnStops, opponentTurnStops, ownStackStops))
+    }
+    if (priorityMode !== 'auto') ws?.send(createSetPriorityModeMessage(priorityMode))
   }
-  if (priorityMode !== 'auto') ws?.send(createSetPriorityModeMessage(priorityMode))
   if (!autoOrderTriggers) ws?.send(createSetTriggerOrderingMessage(true))
 }
 

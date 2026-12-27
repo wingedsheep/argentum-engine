@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react'
 import { Phase, Step, StepShortNames } from '@/types'
 import { useResponsive } from '@/hooks/useResponsive.ts'
+import { PriorityDialog } from '../game/PriorityControls'
 import type { PriorityMode } from '@/store/selectors.ts'
 
 interface StepStripProps {
@@ -413,6 +414,7 @@ function StepPip({
   hasOpponentTurnStop: boolean
   onToggleStop: (step: Step, isMyTurn: boolean) => void
 }) {
+  const [editing, setEditing] = useState(false)
   const [hovered, setHovered] = useState(false)
   const handleMouseEnter = useCallback(() => setHovered(true), [])
   const handleMouseLeave = useCallback(() => setHovered(false), [])
@@ -470,21 +472,19 @@ function StepPip({
         </div>
       )}
 
-      {/* Pip */}
-      <div
-        onClick={canHaveStops ? (e) => {
+      {editing && <PriorityDialog initialStep={step} onClose={() => setEditing(false)} />}
+      <button
+        type="button"
+        disabled={!canHaveStops}
+        aria-label={`Edit stops for ${StepShortNames[step]}`}
+        aria-haspopup="dialog"
+        onClick={(e) => {
           e.stopPropagation()
-          // Both on → turn both off; otherwise turn both on
-          const bothOn = hasMyTurnStop && hasOpponentTurnStop
-          if (bothOn) {
-            onToggleStop(step, true)
-            onToggleStop(step, false)
-          } else {
-            if (!hasMyTurnStop) onToggleStop(step, true)
-            if (!hasOpponentTurnStop) onToggleStop(step, false)
-          }
-        } : undefined}
+          setEditing(true)
+        }}
         style={{
+          padding: 0,
+          border: 0,
           width: pipSize,
           height: pipSize,
           borderRadius: '50%',

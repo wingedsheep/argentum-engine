@@ -89,6 +89,7 @@ usePreferences.subscribe((state, prev) => {
     !sameSteps(game.stopOverrides.opponentTurnStops, next.opponentTurnStops)
   const ownStackStopsChanged = !sameSteps(before.ownStackStops, next.ownStackStops)
   if ((stopsChanged || ownStackStopsChanged) && game.gameState && !game.spectatingState) {
+    if (stopsChanged) patch.stopsPending = true
     if (stopsChanged) patch.stopOverrides = { myTurnStops: next.myTurnStops, opponentTurnStops: next.opponentTurnStops }
     getWebSocket()?.send(createSetStopOverridesMessage(next.myTurnStops, next.opponentTurnStops, next.ownStackStops))
   }

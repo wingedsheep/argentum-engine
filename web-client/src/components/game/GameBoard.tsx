@@ -8,6 +8,7 @@ import { OpponentRail, railReservedWidth, overviewSupported } from './OpponentRa
 import { hand, getNextStep, StepShortNames } from '@/types'
 import type { ClientPlayer, EntityId } from '@/types'
 import type React from 'react'
+import { NextResponseButton, PriorityControls } from './PriorityControls'
 import { StepStrip } from '../ui/StepStrip'
 import { ManaPool } from '../ui/ManaPool'
 import { ActionMenu } from '../ui/ActionMenu'
@@ -78,8 +79,6 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
   const attackWithAll = useGameStore((state) => state.attackWithAll)
   const priorityMode = useGameStore(selectPriorityMode)
   const nextStopPoint = useGameStore((state) => state.nextStopPoint)
-  const serverPriorityMode = useGameStore((state) => state.priorityMode)
-  const cyclePriorityMode = useGameStore((state) => state.cyclePriorityMode)
   const opponentDecisionStatus = useGameStore((state) => state.opponentDecisionStatus)
   const stopOverrides = useGameStore((state) => state.stopOverrides)
   const toggleStopOverride = useGameStore((state) => state.toggleStopOverride)
@@ -1771,44 +1770,12 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
               >
                 <i className="ms ms-land" style={{ fontSize: 14 }} />
               </button>
-              <button
-                data-learn="priority-mode"
-                onClick={cyclePriorityMode}
-                title={
-                  serverPriorityMode === 'fullControl'
-                    ? 'Full Control: You receive priority at every step. Click to switch to Auto.'
-                    : serverPriorityMode === 'stops'
-                    ? 'Stops: Pauses on opponent spells/abilities and combat damage. Click to switch to Full Control.'
-                    : 'Auto: Smart auto-passing. Click to switch to Stops.'
-                }
-                style={{
-                  ...styles.floatingBarButton,
-                  width: 'auto',
-                  padding: '0 8px',
-                  backgroundColor:
-                    serverPriorityMode === 'fullControl' ? 'rgba(79, 195, 247, 0.9)' :
-                    serverPriorityMode === 'stops' ? 'rgba(245, 158, 11, 0.9)' :
-                    'rgba(40, 40, 40, 0.8)',
-                  color:
-                    serverPriorityMode === 'fullControl' ? '#000' :
-                    serverPriorityMode === 'stops' ? '#000' :
-                    '#999',
-                  border:
-                    serverPriorityMode === 'fullControl' ? '1px solid #4fc3f7' :
-                    serverPriorityMode === 'stops' ? '1px solid #f59e0b' :
-                    '1px solid #555',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s',
-                }}
-              >
-                {serverPriorityMode === 'fullControl' ? 'Full Control' :
-                 serverPriorityMode === 'stops' ? 'Stops' :
-                 'Auto'}
-              </button>
+              <PriorityControls />
               {/* The in-game help entry. Opens a drawer rather than navigating — leaving `/` would
                   unmount the app and drop the WebSocket. */}
               <HelpDrawerButton />
             </div>
+            <NextResponseButton />
             <button
               ref={passButtonRef}
               data-learn="pass"

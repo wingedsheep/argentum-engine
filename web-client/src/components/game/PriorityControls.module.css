@@ -1,0 +1,65 @@
+.mode, .next {
+  min-height: 32px;
+  padding: 0 8px;
+  font-weight: 500;
+  font-family: inherit;
+  font-size: 12px;
+  color: #d1d5db;
+  border: 1px solid #555;
+  background: var(--chrome-bg);
+  border-radius: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mode[data-mode='stops'] { background: #f59e0b; color: #151006; }
+.mode[data-mode='fullControl'] { background: #4fc3f7; color: #061017; }
+.mode[data-mode='fast'] { background: #bda7ff; color: #120d21; }
+.next { min-width: 98px; border-color: #927cd5; color: #e2d9ff; }
+.next[aria-pressed='true'] { background: #ffce70; color: #141009; border-color: #ffce70; }
+.dialog {
+  padding: 0;
+  margin: auto;
+  width: min(404px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: #f0f2fa;
+  background: #12141d;
+  border: 1px solid #393b49;
+  border-radius: 16px;
+  box-shadow: 0 18px 60px #0008;
+  text-align: left;
+  font: 14px/1.4 system-ui, sans-serif;
+  white-space: normal;
+}
+.dialog::backdrop { background: #03050aab; }
+.inner { display: grid; gap: 8px; padding: 0 16px 16px; }
+.header {
+  position: sticky; top: 0; background: #12141d;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 0 2px;
+}
+.header h2 { margin: 0; font-size: 18px; }
+.dialog button {
+  min-height: 44px; border: 1px solid #393d4f; border-radius: 9px;
+  padding: 9px 12px; background: #1a1d29; color: inherit;
+  cursor: pointer; font: inherit;
+}
+.dialog button:hover, .dialog button[aria-pressed='true'] { background: #252b40; border-color: #92bffd; }
+.choice { display: grid; gap: 2px; width: 100%; text-align: left; }
+.choice span, .inner p, .grid { color: #c1c8da; font-size: 13px; margin: 0; }
+.inner p { padding: 5px 0; }
+.dialog .edit { color: #b2d6ff; }
+.grid { display: grid; grid-template-columns: 1fr 27% 27%; align-items: center; text-align: center; }
+.grid > span:first-child, .row > span { text-align: left; }
+.row { display: contents; }
+.row > * { border-top: 1px solid #303346; display: flex; align-items: center; min-height: 44px; }
+.row label { justify-content: center; cursor: pointer; }
+.row input { width: 19px; height: 19px; accent-color: #73bcff; cursor: pointer; }
+.row label:last-child input { accent-color: #ffc65b; }
+@media (pointer: coarse) {
+  .mode, .next { min-height: 44px; min-width: 44px; }
+}
+@media (max-width: 639px) {
+  .next { padding: 0 4px; }
+}

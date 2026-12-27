@@ -129,6 +129,7 @@ class GamePlayHandler(
             is ClientMessage.UpdateAttackerTargets -> handleUpdateAttackerTargets(session, message)
             is ClientMessage.UpdateBlockerAssignments -> handleUpdateBlockerAssignments(session, message)
             is ClientMessage.SetFullControl -> handleSetFullControl(session, message)
+            is ClientMessage.SetNextResponse -> handleSetNextResponse(session, message)
             is ClientMessage.SetPriorityMode -> handleSetPriorityMode(session, message)
             is ClientMessage.SetStopOverrides -> handleSetStopOverrides(session, message)
             is ClientMessage.SetAbilityYield -> handleSetAbilityYield(session, message)
@@ -1130,29 +1131,14 @@ class GamePlayHandler(
         val maxLoops = 100
 
         while (loopCount < maxLoops) {
-            if (gameSession.isGameOver()) break
-            val autoPassPlayer = gameSession.getAutoPassPlayer() ?: break
-
-            // Never auto-pass combat declarations for AI players — the AI controller
-            // needs to decide which creatures to attack/block with. executeAutoPass would
-            // submit empty maps (= no attacks, no blocks).
-            if (aiGameManager.isAiPlayer(autoPassPlayer)) {
-                val state = gameSession.getStateForTesting()
-                if (state != null && (state.step == com.wingedsheep.sdk.core.Step.DECLARE_ATTACKERS || state.step == com.wingedsheep.sdk.core.Step.DECLARE_BLOCKERS)) {
-                    logger.debug("Skipping auto-pass for AI player at {} — AI will handle combat", state.step)
-                    break
-                }
-                // A window smart auto-pass skips that the AI wants to act in (Silence in the
-                // opponent's upkeep): leave the priority with the AI, which decides on its own.
-                if (state != null && aiGameManager.aiWantsPriority(gameSession.sessionId, autoPassPlayer, state)) {
-                    logger.debug("Skipping auto-pass for AI player at {} — AI wants this window", state.step)
-                    break
-                }
-            }
-
-            logger.debug("Auto-passing for player: ${autoPassPlayer.value}")
-
-            val result = gameSession.executeAutoPass(autoPassPlayer)
+            val result = gameSession.advanceAutomaticPriority { player, state ->
+                // AI seats choose their own declarations and can request other skipped windows.
+                aiGameManager.isAiPlayer(player) && (
+                    state.step == com.wingedsheep.sdk.core.Step.DECLARE_ATTACKERS ||
+                        state.step == com.wingedsheep.sdk.core.Step.DECLARE_BLOCKERS ||
+                        aiGameManager.aiWantsPriority(gameSession.sessionId, player, state)
+                    )
+            } ?: break
             when (result) {
                 is GameSession.ActionResult.Success -> allEvents.addAll(result.events)
                 is GameSession.ActionResult.PausedForDecision -> {
@@ -1272,6 +1258,7 @@ class GamePlayHandler(
         val gameSession = getGameSession(session, playerSession) ?: return
 
         val mode = when (message.mode) {
+            "fast" -> GameSession.PriorityMode.FAST
             "auto" -> GameSession.PriorityMode.AUTO
             "stops" -> GameSession.PriorityMode.STOPS
             "fullControl" -> GameSession.PriorityMode.FULL_CONTROL
@@ -1281,11 +1268,21 @@ class GamePlayHandler(
             }
         }
 
-        gameSession.setPriorityMode(playerSession.playerId, mode)
+        val stops = message.stops?.let {
+            GameSession.StopOverrideSettings(it.myTurnStops, it.opponentTurnStops, it.ownStackStops)
+        }
+        gameSession.setPriorityMode(playerSession.playerId, mode, stops)
         logger.info("Player ${playerSession.playerName} set priority mode to ${message.mode}")
 
         // Broadcast state update so the UI reflects the change
         broadcastStateUpdate(gameSession, emptyList())
+    }
+
+    private fun handleSetNextResponse(session: WebSocketSession, message: ClientMessage.SetNextResponse) {
+        val player = sessionRegistry.getPlayerSession(session.id) ?: return
+        val game = getGameSession(session, player) ?: return
+        game.setNextResponse(player.playerId, message.enabled, message.turnNumber)
+        broadcastStateUpdate(game, emptyList())
     }
 
     private fun handleSetStopOverrides(session: WebSocketSession, message: ClientMessage.SetStopOverrides) {
