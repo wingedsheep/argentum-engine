@@ -303,6 +303,16 @@ class CombatStaticsTest : RulesTest({
             you.controls(static(CanAttackAsThoughHasty(yours)))
             attack(wall, fresh)
         }
+        rule("506.4a", "despite defender only while something is true, which no longer matters once it attacks") {
+            val shade = you.controls(creature(3, 3, Keyword.DEFENDER) { staticAbility { ability = CanAttackDespiteDefender(condition = Conditions.EmptyHand) } })
+            you.holds(land())
+            illegal { attack(shade) }
+            you.does(Effects.Discard(1))
+            attack(shade)
+            you.holds(land())
+            combatDamage()
+            opponent.life shouldBe 17
+        }
         rule("302.6", "as though hasty, but only at the opponents of whoever allows it", players = 3) {
             opponent.controls(static(CanAttackAsThoughHasty(Group.AllCreatures, defendingPlayers = Player.EachOpponent)))
             val fresh = you.controls(vanilla, summoningSick = true)

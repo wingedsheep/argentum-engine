@@ -189,6 +189,15 @@ class CharacteristicStaticsTest : RulesTest({
             you.does(bear) { Effects.ChangeColor(it, emptySet()) }
             bear.stats shouldBe (2 to 2)
         }
+        rule("109.5", "\"as long as you ...\" on an Aura is about its controller, not the enchanted creature's") {
+            val bear = opponent.controls(creature(2, 2))
+            val card = opponent.holds(land())
+            you.resolves(aura { staticAbility { condition = Conditions.EmptyHand; ability = ModifyStats(2, 0, Group.attachedCreature()) } }, bear)
+            bear.stats shouldBe (4 to 2)
+            card.putInto(Zone.LIBRARY)
+            you.holds(land())
+            bear.stats shouldBe (2 to 2)
+        }
         rule("611.3a", "an activated ability, for only as long as it is enchanted") {
             val archer = you.controls(creature(2, 2) {
                 staticAbility {

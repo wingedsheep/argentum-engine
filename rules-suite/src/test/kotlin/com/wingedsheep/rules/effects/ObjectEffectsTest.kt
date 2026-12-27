@@ -231,6 +231,23 @@ class ObjectEffectsTest : RulesTest({
             you.does(Effects.DestroyAll(Filter.Creature))
             listOf(captain, before, after).map { it.onBattlefield } shouldBe listOf(false, true, true)
         }
+        fun destroyBoth() = instant { targets(TargetFilter.Creature, count = 2); effect = Effects.Pipeline { destroy(gather(CardSource.ChosenTargets)) } }
+        rule("608.2f", "two targets at once, whichever of them makes the other indestructible") {
+            for (captainFirst in listOf(true, false)) {
+                val captain = opponent.controls(creature(2, 2) { staticAbility { ability = GrantKeyword(Keyword.INDESTRUCTIBLE, Group(Filter.Creature.youControl()).other()) } })
+                val bear = opponent.controls(creature(1, 1))
+                val both = listOf(captain, bear).let { if (captainFirst) it else it.reversed() }
+                you.resolves(destroyBoth(), *both.toTypedArray())
+                (captain.zone to bear.zone) shouldBe (Zone.GRAVEYARD to Zone.BATTLEFIELD)
+            }
+        }
+        rule("608.2b", "of two targets, only the one that is still legal") {
+            val (warded, bear) = List(2) { opponent.controls(creature(2, 2)) }
+            you.casts(destroyBoth(), warded, bear)
+            opponent.does(warded) { Effects.GrantKeyword(Keyword.HEXPROOF, it) }
+            resolve()
+            (warded.zone to bear.zone) shouldBe (Zone.BATTLEFIELD to Zone.GRAVEYARD)
+        }
         fact("destroyed, but not the target, or not the one that triggered it") {
             val bears = List(3) { opponent.controls(creature(2, 2)) }
             you.does(bears[0]) { Patterns.Group.destroyAll(Group(Filter.Creature).otherThanTarget()) }

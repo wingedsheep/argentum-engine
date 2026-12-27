@@ -203,6 +203,22 @@ class CostDetailsTest : RulesTest({
             decision shouldBe null
             (you.hand.size to you.graveyard.size) shouldBe (2 to 1)
         }
+        rule("608.2h", "a card discarded at random is the one the ability asks about") {
+            for ((cost, gained) in listOf("{R}{G}" to 2, "{R}" to 1)) {
+                val source = you.controls(creature(1, 1) {
+                    activatedAbility {
+                        this.cost = Costs.DiscardAtRandom(1)
+                        effect = Effects.If(Conditions.DiscardedCardMatches(Filter.Multicolored), then = gainLife(2), otherwise = gainLife())
+                    }
+                })
+                val before = you.life
+                val cards = List(2) { you.holds(creature(1, 1, cost = cost)) }
+                you.activates(source)
+                resolve()
+                you.life - before shouldBe gained
+                cards.single { it.zone == Zone.HAND }.putInto(Zone.LIBRARY)
+            }
+        }
         fact("an enchantment returned to its owner's hand, even another player's") {
             val drake = you.casts(creature(2, 1) {
                 triggeredAbility { trigger = Triggers.self.enters(); effect = Effects.PayOrSuffer(Costs.pay.ReturnToHand(Filter.Enchantment, youControl = false), SacrificeSelfEffect) }

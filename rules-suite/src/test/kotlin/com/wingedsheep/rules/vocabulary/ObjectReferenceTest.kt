@@ -49,6 +49,36 @@ class ObjectReferenceTest : RulesTest({
                 you.life shouldBe 23
             }
         paid("the sacrificed creature", Costs.Sacrifice(Filter.Creature), EffectTarget.SacrificedAsCost(), Zone.BATTLEFIELD) { costs(sacrificing = listOf(it)) }
+        rule("608.2h", "a creature sacrificed by the effect itself: how many colors it last was") {
+            fun Game.gains(): Int {
+                val before = you.life
+                you.does(Effects.SacrificeOwn(Filter.Creature) then Effects.GainLife(DynamicAmounts.colorCountOf(EffectTarget.SacrificedAsCost())))
+                you.creatures shouldBe emptyList()
+                return you.life - before
+            }
+            for ((cost, colors) in listOf("{R}{G}" to 2, "{3}" to 0)) {
+                you.controls(creature(1, 1, cost = cost))
+                gains() shouldBe colors
+            }
+            val painted = you.controls(creature(1, 1, cost = "{G}"))
+            you.does(painted) { Effects.ChangeColor(it, setOf(Color.WHITE, Color.BLUE, Color.RED)) }
+            gains() shouldBe 3
+            you.does(Effects.CreateToken(1, 1, colors = setOf(Color.RED, Color.GREEN), creatureTypes = setOf("Goblin")))
+            gains() shouldBe 2
+        }
+        rule("707.10", "a creature sacrificed by the effect comes after the casualty, for the spell's copy too") {
+            val casualty = you.controls(creature(1, 1, cost = "{G}"))
+            val victims = List(2) { you.controls(creature(1, 1, cost = "{W}{U}{B}")) }
+            you.casts(sorcery(text = { keywordAbility(KeywordAbility.casualty(1)) }) {
+                effect = Effects.SacrificeOwn(Filter.Creature) then Effects.GainLife(DynamicAmounts.colorCountOf(EffectTarget.SacrificedAsCost(1)))
+            }) { copy(casualtyCreature = casualty.id) }
+            resolve()
+            choose(victims[0])
+            you.life shouldBe 23
+            resolve()
+            you.life shouldBe 26
+            victims.map { it.inGraveyard } shouldBe listOf(true, true)
+        }
         paid("the discarded card", Costs.Discard(), EffectTarget.DiscardedAsCost(), Zone.HAND) { costs(discarding = listOf(it)) }
         paid("the exiled card", Costs.ExileFromGraveyard(1), EffectTarget.ExiledAsCost(), Zone.GRAVEYARD) { costs(exiling = listOf(it)) }
         paid("the card put from exile into a graveyard", Costs.PutFromExileIntoGraveyard(filter = Filter.Any.ownedByYou()), EffectTarget.PutIntoGraveyardAsCost(), Zone.EXILE) { costs(exiling = listOf(it)) }

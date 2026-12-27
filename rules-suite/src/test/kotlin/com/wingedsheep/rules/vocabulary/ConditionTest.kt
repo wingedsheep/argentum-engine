@@ -233,6 +233,22 @@ class ConditionTest : RulesTest({
             thirdPlayer.holds(land())
             holds(Conditions.OpponentHasMoreCardsInHand) shouldBe true
         }
+        rule("608.2c", "no cards in hand, asked as a spell resolves, and the spell isn't one of them") {
+            val burn = instant {
+                val player = target(Targets.Player)
+                effect = Effects.If(Conditions.EmptyHand, then = Effects.DealDamage(5, player), otherwise = Effects.DealDamage(3, player))
+            }
+            you.resolves(burn, opponent)
+            opponent.life shouldBe 15
+            you.casts(burn, opponent)
+            val card = you.holds(land())
+            resolve()
+            opponent.life shouldBe 12
+            you.casts(burn, opponent)
+            card.putInto(Zone.LIBRARY)
+            resolve()
+            opponent.life shouldBe 7
+        }
         fact("the most common color") {
             repeat(2) { you.controls(creature(1, 1, cost = "{R}")) }
             val elf = you.controls(creature(1, 1, cost = "{G}"))

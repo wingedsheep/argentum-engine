@@ -244,6 +244,17 @@ class TurnsToComeTest : RulesTest({
             lives.map { advanceTo(Step.END); resolve(); you.life.also { advanceTo(Step.UPKEEP); resolve() } } shouldBe lives.toList()
         }
         waits("the next end step", 21, 21) { Effects.CreateDelayedTrigger(step = Step.END, timing = DelayedTriggerTiming.NEXT_END_STEP, effect = gainLife()) }
+        for (timing in listOf(DelayedTriggerTiming.CURRENT_TURN_OR_LATER, DelayedTriggerTiming.NEXT_END_STEP)) {
+            rule("513.2", "the next turn's end step, if this turn's has begun: $timing") {
+                advanceTo(Step.END)
+                you.does(Effects.CreateDelayedTrigger(step = Step.END, timing = timing, effect = gainLife()))
+                advanceTo(Step.UPKEEP)
+                you.life shouldBe 20
+                advanceTo(Step.END)
+                resolve()
+                you.life shouldBe 21
+            }
+        }
         waits("the next turn's upkeep", 20, 21, 21) { Effects.CreateDelayedTrigger(step = Step.UPKEEP, timing = DelayedTriggerTiming.NEXT_TURN, effect = gainLife()) }
         waits("the end of combat, this turn only", 21, 21) { Effects.CreateDelayedTrigger(step = Step.END_COMBAT, timing = DelayedTriggerTiming.THIS_TURN_ONLY, effect = gainLife()) }
         rule("603.7b", "your next main phase, whichever of the two") {

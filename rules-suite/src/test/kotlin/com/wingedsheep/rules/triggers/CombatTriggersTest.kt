@@ -231,6 +231,25 @@ class CombatTriggersTest : RulesTest({
             resolve()
             you.life shouldBe 23
         }
+        rule("603.2", "an opponent is dealt 3 or more damage by one source, not by several together", players = 3) {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.a().dealsDamage(Recipient.Opponent)
+                    triggerRestriction = Conditions.CompareAmounts(DynamicAmounts.triggerDamageAmount(), ComparisonOperator.GTE, 3)
+                    effect = Effects.DrawCards(1, EffectTarget.PlayerRef(Player.TriggeringPlayer))
+                }
+            })
+            val before = seats.map { it.hand.size }
+            fun drawn() = seats.map { it.hand.size }.zip(before, Int::minus)
+            attackEach(you.controls(bear()) to opponent, you.controls(bear()) to opponent, you.controls(creature(3, 3)) to thirdPlayer)
+            combatDamage()
+            drawn() shouldBe listOf(0, 0, 1)
+            you.resolves(damageSpell(2), opponent)
+            you.resolves(damageSpell(3), you)
+            drawn() shouldBe listOf(0, 0, 1)
+            you.does(Effects.DealDamage(3, EffectTarget.PlayerRef(Player.EachOpponent)))
+            drawn() shouldBe listOf(0, 1, 2)
+        }
         fires("creatures deal combat damage to a player, together", Triggers.oneOrMore(mine).dealCombatDamageToAPlayer()) {
             attack(you.controls(bear()), you.controls(bear()))
             combatDamage()

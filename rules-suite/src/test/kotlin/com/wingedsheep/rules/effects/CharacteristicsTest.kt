@@ -106,6 +106,26 @@ class CharacteristicsTest : RulesTest({
             you.activates(vault, index = 1)
             you.pool.blue shouldBe 1
         }
+        rule("305.7", "a land creature set to a basic type is still a creature, with what other effects gave it") {
+            val vault = you.controls(land())
+            you.does(vault) {
+                Effects.BecomeCreature(it, Amount.Fixed(3), Amount.Fixed(3), keywords = setOf(Keyword.FLYING), creatureTypes = setOf("Elemental"))
+            }
+            you.does(vault) { Effects.SetLandType("Swamp", it) }
+            vault.isCreature shouldBe true
+            vault.subtypes shouldBe setOf("Swamp", "Elemental")
+            vault.stats shouldBe (3 to 3)
+            vault has Keyword.FLYING shouldBe true
+        }
+        rule("611.2c", "a whole group's new color or land type doesn't reach what enters later") {
+            fun bearAndLand() = you.controls(creature(2, 2, cost = "{G}")) to you.controls(land())
+            val (bear, land) = bearAndLand()
+            you.does(Effects.ChangeGroupColor(setOf(Color.BLACK), Group.AllCreatures) then
+                Effects.ForEachInGroup(Group.AllLands) { Effects.SetLandType("Swamp", it) })
+            val (lateBear, lateLand) = bearAndLand()
+            (bear.colors to land.subtypes) shouldBe (setOf("BLACK") to setOf("Swamp"))
+            (lateBear.colors to lateLand.subtypes) shouldBe (setOf("GREEN") to emptySet())
+        }
         fact("a land type choice changes the named options, even when encoded as exclusions") {
             val source = you.controls(artifact {
                 activatedAbility {
