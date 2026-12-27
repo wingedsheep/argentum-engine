@@ -31,6 +31,7 @@ val Wildsize = card("Wildsize") {
         rarity = Rarity.COMMON
         collectorNumber = "98"
         artist = "Jim Murray"
+        flavorText = "Two times the size, four times the smell."
         imageUri = "https://cards.scryfall.io/normal/front/e/e/eef061ed-736c-41ba-b692-d1fbfaca242e.jpg?1593272542"
     }
 }

@@ -86,7 +86,8 @@ class ManaPaymentContinuationResumer(
                 else PaymentStrategy.Explicit(response.selectedSources)
             return services.castSpellHandler.executeWithLockedManaCost(state.withPriority(player),
                 cast.copy(paymentStrategy = strategy), continuation.lockedCastCost, continuation.lockedAdditionalCosts,
-                continuation.assist?.let { assistPayment(services, it, cast.cardId) }, continuation.selfGrantsAsTargeted)
+                continuation.assist?.let { assistPayment(services, it, cast.cardId) }, continuation.selfGrantsAsTargeted,
+                continuation.lockedReplicateSources)
         }
         val decision = services.manaSolver.sourcesForPicking(state, player, continuation.paymentContext)
             .filter { it.entityId !in continuation.excludedSources && it.tapPermanentsSubCost == null }
@@ -99,7 +100,8 @@ class ManaPaymentContinuationResumer(
         val current = floated.state.withPriority(player)
         val result = when (val action = continuation.action) {
             is CastSpell -> services.castSpellHandler.executeWithLockedManaCost(current, action, continuation.lockedCastCost,
-                continuation.lockedAdditionalCosts, continuation.assist?.let { assistPayment(services, it, action.cardId) }, continuation.selfGrantsAsTargeted)
+                continuation.lockedAdditionalCosts, continuation.assist?.let { assistPayment(services, it, action.cardId) },
+                continuation.selfGrantsAsTargeted, continuation.lockedReplicateSources)
             is ActivateAbility -> com.wingedsheep.engine.handlers.actions.ability.ActivateAbilityHandler.create(services).executeWithLockedCost(current, action,
                 continuation.lockedAbilityCost ?: return ExecutionResult.error(state, "Missing locked ability cost"), continuation.lockedAbilityX,
                 continuation.selfGrantsAsTargeted)

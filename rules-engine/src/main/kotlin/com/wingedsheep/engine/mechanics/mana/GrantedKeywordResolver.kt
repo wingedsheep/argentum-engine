@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.mechanics.mana
 
+import com.wingedsheep.engine.event.GrantedStaticAbility
+import com.wingedsheep.engine.state.ObjectRef
 import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.registry.CardRegistry
@@ -13,11 +15,22 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantKeywordToOwnSpells
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.references.Player
+import kotlinx.serialization.Serializable
+
+/** A static replicate grant belongs to one battlefield visit and ability, or to a player's ongoing effect. */
+@Serializable
+data class ReplicateSource(
+    val visit: ObjectRef?,
+    val abilityIndex: Int,
+    val ability: GrantKeywordToOwnSpells,
+    val playerGrant: GrantedStaticAbility? = null,
+)
 
 /**
  * Resolves whether a spell being cast effectively has a given keyword, either because it is
@@ -65,10 +78,11 @@ class GrantedKeywordResolver(
         state: GameState, playerId: EntityId, cardDef: CardDefinition, spellId: EntityId
     ): List<BlitzInstance> {
         val printed = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Blitz>().map { BlitzInstance(null, it) }
-        val granted = if (!cardDef.typeLine.isCreature) emptyList() else
-            grantsOf(state, playerId, cardDef, Keyword.BLITZ, spellId).map { (source, grant) ->
-                BlitzInstance(source, KeywordAbility.Blitz(grant?.keywordCost ?: cardDef.manaCost))
+        val granted = buildList {
+            if (cardDef.typeLine.isCreature) forEachGrant(state, playerId, cardDef, Keyword.BLITZ, spellId) { source, grant, _, _ ->
+                add(BlitzInstance(source, KeywordAbility.Blitz(grant?.keywordCost ?: cardDef.manaCost)))
             }
+        }
         return (printed + granted).distinctBy { it.ability.cost to it.ability.additionalCost }
     }
 
@@ -78,13 +92,39 @@ class GrantedKeywordResolver(
     ): KeywordAbility.Blitz? =
         blitzInstances(state, playerId, cardDef, spellId).firstOrNull { source == null || it.source == source }?.ability
 
-    fun replicateCost(
+    /** Distinct replicate abilities are paid and trigger independently, even at the same price. */
+    fun replicateCosts(
         state: GameState, playerId: EntityId, cardDef: CardDefinition, spellId: EntityId
-    ): String? {
-        val source = findGrant(state, playerId, cardDef, Keyword.REPLICATE, spellId) ?: return null
-        val grant = state.functioningCardDefinition(source, cardRegistry)?.script?.staticAbilities
-            ?.filterIsInstance<GrantKeywordToOwnSpells>()?.firstOrNull { it.keyword == Keyword.REPLICATE }
-        return grant?.keywordCost?.toString() ?: grant?.keywordParameter?.let { "{$it}" } ?: cardDef.manaCost.toString()
+    ): List<KeywordAbility.OptionalAdditionalCost> = buildList {
+        forEachReplicateGrant(state, playerId, cardDef, spellId) { _, grant, _, _ ->
+            val cost = grant?.keywordCost?.toString() ?: grant?.keywordParameter?.let { "{$it}" }
+                ?: cardDef.manaCost.toString()
+            add(KeywordAbility.replicate(cost) as KeywordAbility.OptionalAdditionalCost)
+        }
+    }
+
+    /** In payment order. Printed and next-spell instances need no continuing source. */
+    internal fun replicateSources(
+        state: GameState, playerId: EntityId, cardDef: CardDefinition, spellId: EntityId
+    ): List<ReplicateSource?> = buildList {
+        for (ability in cardDef.keywordAbilities) {
+            if (ability is KeywordAbility.OptionalAdditionalCost && ability.declaredSlot == ChoiceSlot.REPLICATED) add(null)
+        }
+        forEachReplicateGrant(state, playerId, cardDef, spellId) { source, grant, index, playerGrant ->
+            add(grant?.let { ReplicateSource(state.objectRef(source), index, it, playerGrant) })
+        }
+    }
+
+    private inline fun forEachReplicateGrant(
+        state: GameState, playerId: EntityId, cardDef: CardDefinition, spellId: EntityId,
+        accept: (EntityId, GrantKeywordToOwnSpells?, Int, GrantedStaticAbility?) -> Unit,
+    ) {
+        forEachGrant(state, playerId, cardDef, Keyword.REPLICATE, spellId) { source, grant, index, playerGrant ->
+            // No mana cost is unpayable. A printed {0} is payable.
+            if (grant?.keywordCost != null || grant?.keywordParameter != null || !cardDef.manaCost.isEmpty()) {
+                accept(source, grant, index, playerGrant)
+            }
+        }
     }
 
     /**
@@ -126,31 +166,7 @@ class GrantedKeywordResolver(
         spellId: EntityId? = null,
         includePending: Boolean = true,
     ): EntityId? {
-        val colors = state.projectedState.spellColors(playerId, cardDef.colors, spellId)
-        if (includePending) findNextSpellRider(state, playerId, cardDef, keyword, colors)?.let { return it }
-        val spellZone by lazy(LazyThreadSafetyMode.NONE) { castZone(state, spellId) }
-        for (grant in state.projectedState.liveStaticGrants) {
-            val ability = grant.ability as? GrantKeywordToOwnSpells ?: continue
-            if (affectsCaster(ability, state, grant.entityId, playerId) && (keyword == null || ability.keyword == keyword) &&
-                grantApplies(ability, state, playerId, spellId, cardDef, colors) { spellZone }
-            ) {
-                return grant.entityId
-            }
-        }
-        for (permanentId in state.abilitySources()) {
-            val container = state.getEntity(permanentId) ?: continue
-            val controllerId = container.get<ControllerComponent>()?.playerId ?: continue
-            val sourceDef = state.functioningCardDefinition(permanentId, cardRegistry) ?: continue
-            for (ability in sourceDef.script.staticAbilities.withTextChangesOf(state, permanentId)) {
-                if (ability is GrantKeywordToOwnSpells &&
-                    affectsCaster(ability, state, controllerId, playerId) &&
-                    (keyword == null || ability.keyword == keyword) &&
-                    grantApplies(ability, state, playerId, spellId, cardDef, colors) { spellZone }
-                ) {
-                    return permanentId
-                }
-            }
-        }
+        forEachGrant(state, playerId, cardDef, keyword, spellId, includePending) { source, _, _, _ -> return source }
         return null
     }
 
@@ -166,7 +182,11 @@ class GrantedKeywordResolver(
         cardDef: CardDefinition,
         keyword: Keyword,
         spellId: EntityId? = null
-    ): Int = grantParameters(state, playerId, cardDef, keyword, spellId).size
+    ): Int {
+        var count = 0
+        forEachGrant(state, playerId, cardDef, keyword, spellId) { _, _, _, _ -> count++ }
+        return count
+    }
 
     /**
      * One entry for each grant [countGrants] counts: its [GrantKeywordToOwnSpells.keywordParameter],
@@ -178,60 +198,48 @@ class GrantedKeywordResolver(
         cardDef: CardDefinition,
         keyword: Keyword,
         spellId: EntityId? = null
-    ): List<Int?> = grantsOf(state, playerId, cardDef, keyword, spellId).map { it.second?.keywordParameter }
-
-    /** Every grant of [keyword] and its source. A "next spell you cast" rider has no static ability. */
-    private fun grantsOf(
-        state: GameState,
-        playerId: EntityId,
-        cardDef: CardDefinition,
-        keyword: Keyword,
-        spellId: EntityId?
-    ): List<Pair<EntityId, GrantKeywordToOwnSpells?>> = buildList {
-        val colors = state.projectedState.spellColors(playerId, cardDef.colors, spellId)
-        state.pendingNextSpellKeywords.filter { riderApplies(it, playerId, cardDef, keyword, colors) }
-            .forEach { add(it.sourceId to null) }
-        val spellZone by lazy(LazyThreadSafetyMode.NONE) { castZone(state, spellId) }
-        for (grant in state.projectedState.liveStaticGrants) {
-            val ability = grant.ability as? GrantKeywordToOwnSpells ?: continue
-            if (affectsCaster(ability, state, grant.entityId, playerId) && ability.keyword == keyword &&
-                grantApplies(ability, state, playerId, spellId, cardDef, colors) { spellZone }
-            ) {
-                add(grant.entityId to ability)
-            }
-        }
-        for (permanentId in state.abilitySources()) {
-            val container = state.getEntity(permanentId) ?: continue
-            val controllerId = container.get<ControllerComponent>()?.playerId ?: continue
-            val sourceDef = state.functioningCardDefinition(permanentId, cardRegistry) ?: continue
-            for (ability in sourceDef.script.staticAbilities.withTextChangesOf(state, permanentId)) {
-                if (ability is GrantKeywordToOwnSpells &&
-                    affectsCaster(ability, state, controllerId, playerId) &&
-                    ability.keyword == keyword &&
-                    grantApplies(ability, state, playerId, spellId, cardDef, colors) { spellZone }
-                ) {
-                    add(permanentId to ability)
-                }
-            }
-        }
+    ): List<Int?> = buildList {
+        forEachGrant(state, playerId, cardDef, keyword, spellId) { _, grant, _, _ -> add(grant?.keywordParameter) }
     }
 
-    /**
-     * A pending "the next spell you cast this turn has [keyword]" rider (Archway of Innovation)
-     * waiting on [playerId]'s next spell matching [cardDef]. The rider lives on the state rather
-     * than on a permanent, so it applies whatever happened to its source and from whichever zone
-     * the spell is cast; the cast consumes it in
-     * [com.wingedsheep.engine.handlers.actions.spell.CastTriggers]. Returns the rider's source.
-     */
-    private fun findNextSpellRider(
+    /** A next-spell grant is independent of its former permanent and has no static ability. */
+    private inline fun forEachGrant(
         state: GameState,
         playerId: EntityId,
         cardDef: CardDefinition,
         keyword: Keyword?,
-        colors: Set<Color>
-    ): EntityId? = state.pendingNextSpellKeywords
-        .firstOrNull { riderApplies(it, playerId, cardDef, keyword, colors) }
-        ?.sourceId
+        spellId: EntityId?,
+        includePending: Boolean = true,
+        accept: (EntityId, GrantKeywordToOwnSpells?, Int, GrantedStaticAbility?) -> Unit,
+    ) {
+        val colors = state.projectedState.spellColors(playerId, cardDef.colors, spellId)
+        if (includePending) for (rider in state.pendingNextSpellKeywords) {
+            if (riderApplies(rider, playerId, cardDef, keyword, colors)) accept(rider.sourceId, null, 0, null)
+        }
+        val spellZone by lazy(LazyThreadSafetyMode.NONE) { castZone(state, spellId) }
+        for (grant in state.projectedState.liveStaticGrants) {
+            val ability = grant.ability as? GrantKeywordToOwnSpells ?: continue
+            if (affectsCaster(ability, state, grant.entityId, playerId) && (keyword == null || ability.keyword == keyword) &&
+                grantApplies(ability, state, playerId, spellId, cardDef, colors) { spellZone }
+            ) {
+                accept(grant.entityId, ability, 0, grant)
+            }
+        }
+        for (permanentId in state.abilitySources()) {
+            val controllerId = state.projectedState.getController(permanentId)
+                ?: state.getEntity(permanentId)?.get<ControllerComponent>()?.playerId ?: continue
+            val sourceDef = state.functioningCardDefinition(permanentId, cardRegistry) ?: continue
+            for ((index, ability) in sourceDef.script.staticAbilities.withTextChangesOf(state, permanentId).withIndex()) {
+                if (ability is GrantKeywordToOwnSpells &&
+                    affectsCaster(ability, state, controllerId, playerId) &&
+                    (keyword == null || ability.keyword == keyword) &&
+                    grantApplies(ability, state, playerId, spellId, cardDef, colors) { spellZone }
+                ) {
+                    accept(permanentId, ability, index, null)
+                }
+            }
+        }
+    }
 
     private fun riderApplies(
         rider: com.wingedsheep.engine.state.PendingNextSpellKeyword,

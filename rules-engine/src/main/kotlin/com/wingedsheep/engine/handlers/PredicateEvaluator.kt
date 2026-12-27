@@ -69,6 +69,7 @@ import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
+import com.wingedsheep.engine.state.components.stack.EntryControllerComponent
 import com.wingedsheep.engine.state.components.stack.captureLastKnown
 import com.wingedsheep.engine.state.components.stack.chosenSubtype
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
@@ -2012,14 +2013,12 @@ class PredicateEvaluator(
                         ?: return false
                     return playerMatchesControlLeaf(state, projected, lastController, predicate, context)
                 }
-                // Use projected controller if available; otherwise fall back to the base
-                // ControllerComponent, for stack objects (spells and abilities) the controllerId
-                // stored on their stack components, and for a departed permanent its last-known one.
-                val controllerId = projected.getController(entityId)
+                // Entry replacements see the player the spell will enter under. Before resolution
+                // the caster controls the spell, even when its owner still owns the card in hand.
+                val controllerId = container.get<EntryControllerComponent>()?.playerId
+                    ?: projected.getController(entityId)
+                    ?: TargetResolutionUtils.stackObjectController(state, entityId)
                     ?: container.get<ControllerComponent>()?.playerId
-                    ?: container.get<SpellOnStackComponent>()?.casterId
-                    ?: container.get<TriggeredAbilityOnStackComponent>()?.controllerId
-                    ?: container.get<ActivatedAbilityOnStackComponent>()?.controllerId
                     // An object that has left the battlefield answers with the controller it had
                     // there (CR 608.2h) — "a source you control" for a creature sacrificed to pay
                     // for its own damage ability (Fanatical Firebrand), which deals that damage
@@ -3472,20 +3471,22 @@ class PredicateEvaluator(
      *
      * [state] is needed by the source-relative chosen-color predicate ("a spell of the chosen
      * color", read off [PredicateContext.sourceId]'s recorded choice) and by "you own"; without it
-     * both read false.
+     * both read false. [stackObject] supplies the triggering spell's targets for a condition that
+     * checks them as the trigger resolves. Historical cast records alone have no such information.
      */
     fun matchesFilter(
         record: CastSpellRecord,
         filter: GameObjectFilter,
         context: PredicateContext? = null,
-        state: GameState? = null
+        state: GameState? = null,
+        stackObject: ComponentContainer? = null,
     ): Boolean {
         if (filter == GameObjectFilter.Any) return true
         val judged = if (record.isFaceDown) com.wingedsheep.engine.mechanics.FaceDownSpell.characteristics(record) else record
 
         // Test the zone and face at announcement, even when the card has since changed zones.
         return filter.matchesFilterTree { node ->
-            node.cardPredicates.all { matchesRecordPredicate(judged, it, context, state) } &&
+            node.cardPredicates.all { matchesRecordPredicate(judged, it, context, state, stackObject) } &&
                 node.statePredicates.all { predicate ->
                     when (predicate) {
                         StatePredicate.IsFaceDown -> record.isFaceDown
@@ -3501,8 +3502,9 @@ class PredicateEvaluator(
     private fun matchesRecordPredicate(
         record: CastSpellRecord,
         predicate: CardPredicate,
-        context: PredicateContext? = null,
-        state: GameState? = null
+        context: PredicateContext?,
+        state: GameState?,
+        stackObject: ComponentContainer?,
     ): Boolean {
         val typeLine = record.typeLine
         return when (predicate) {
@@ -3661,10 +3663,10 @@ class PredicateEvaluator(
             CardPredicate.HasKicker -> false
             CardPredicate.CouldProduceColorlessMana -> false
 
-            // Stack-relative targeting predicate — historical cast records have no
-            // chosen-target snapshot, so this always returns false here.
-            is CardPredicate.TargetsMatching -> false
-            is CardPredicate.TargetsPlayer -> false
+            is CardPredicate.TargetsMatching -> state != null && stackObject != null &&
+                matchesTargets(state, state.projectedState, stackObject, predicate, context)
+            is CardPredicate.TargetsPlayer -> state != null && stackObject != null &&
+                matchesTargetsPlayer(state, state.projectedState, stackObject, predicate, context)
             is CardPredicate.WouldDestroy -> false
 
             // Ability-source predicate — a cast-spell record is not an ability and has no source
@@ -3672,11 +3674,11 @@ class PredicateEvaluator(
             is CardPredicate.AbilitySourceMatches -> false
 
             // Composite predicates
-            is CardPredicate.And -> predicate.predicates.all { matchesRecordPredicate(record, it) }
-            is CardPredicate.Or -> predicate.predicates.any { matchesRecordPredicate(record, it) }
+            is CardPredicate.And -> predicate.predicates.all { matchesRecordPredicate(record, it, context, state, stackObject) }
+            is CardPredicate.Or -> predicate.predicates.any { matchesRecordPredicate(record, it, context, state, stackObject) }
             is CardPredicate.Not ->
                 !com.wingedsheep.engine.handlers.predicates.LiveBattlefieldPredicates.answerableOnlyLive(predicate.predicate) &&
-                    !matchesRecordPredicate(record, predicate.predicate)
+                    !matchesRecordPredicate(record, predicate.predicate, context, state, stackObject)
         }
     }
 }

@@ -1433,6 +1433,8 @@ class CostHandler(
         // the ability's own source, exactly as it was enumerated.
         val context = PredicateContext(controllerId = controllerId, sourceId = sourceId)
         val projected = state.projectedState
+        // All permanents sacrificed for this one cost leave together, even if a watcher moves first.
+        val lookBack = zones.freezeLookBack(state, toSacrificeList)
         var newState = state
         val events = mutableListOf<GameEvent>()
         for (toSacrifice in toSacrificeList) {
@@ -1465,7 +1467,7 @@ class CostHandler(
 
             // Delegate zone movement to ZoneTransitionService for full cleanup
             val transitionResult = zones.moveToZone(
-                newState, toSacrifice, Zone.GRAVEYARD
+                newState, toSacrifice, Zone.GRAVEYARD, ZoneEntryOptions(lookBackGrants = lookBack[toSacrifice])
             )
             newState = transitionResult.state
 

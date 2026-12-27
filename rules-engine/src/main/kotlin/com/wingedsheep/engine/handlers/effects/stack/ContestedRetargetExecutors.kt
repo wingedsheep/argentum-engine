@@ -5,6 +5,7 @@ import com.wingedsheep.engine.core.ContestedRetargetContinuation
 import com.wingedsheep.engine.handlers.DecisionHandler
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.TargetFinder
+import com.wingedsheep.engine.handlers.continuations.entityIdToChosenTarget
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -54,7 +55,7 @@ class ChangeTriggeringObjectTargetsExecutor(
             }
         } ?: return EffectResult.success(state)
 
-        return ContestedRetargetLogic.start(state, stackObjectId, chooserId, context.sourceId, targetFinder = targetFinder)
+        return ContestedRetargetLogic.start(state, stackObjectId, chooserId, context.sourceId, targetFinder, effect.allOrNone)
     }
 }
 
@@ -65,9 +66,9 @@ class ChangeTriggeringObjectTargetsExecutor(
  *
  * Targets are reselected one slot at a time. For each slot the chooser is offered the original
  * spell/ability's legal targets (legality is judged from the spell's controller's perspective,
- * never the chooser's), including the current target so they may keep it. A slot with no
- * alternative target is kept automatically without a prompt; if no slot has an alternative, the
- * targets are left unchanged. A target may not be chosen for two slots (CR).
+ * never the chooser's). Ordinarily a slot may keep its current target and does so automatically
+ * if it has no alternative. For "change the targets" (CR 115.7a), the chooser may decline at the
+ * first slot. Otherwise every slot must change and must leave legal choices for every later slot.
  */
 object ContestedRetargetLogic {
     private val decisionHandler = DecisionHandler()
@@ -77,7 +78,8 @@ object ContestedRetargetLogic {
         stackObjectId: EntityId,
         chooserId: EntityId,
         sourceId: EntityId?,
-        targetFinder: TargetFinder
+        targetFinder: TargetFinder,
+        allOrNone: Boolean = false
     ): EffectResult {
         val targetsComponent = state.getEntity(stackObjectId)?.get<TargetsComponent>()
             ?: return EffectResult.success(state)
@@ -94,6 +96,7 @@ object ContestedRetargetLogic {
             originalTargets = targetsComponent.targets,
             newTargets = emptyList(),
             startSlot = 0,
+            allOrNone = allOrNone,
             sourceId = sourceId,
             targetFinder = targetFinder
         )
@@ -114,16 +117,22 @@ object ContestedRetargetLogic {
         newTargets: List<ChosenTarget>,
         startSlot: Int,
         sourceId: EntityId?,
-        targetFinder: TargetFinder
+        targetFinder: TargetFinder,
+        allOrNone: Boolean = false
     ): EffectResult {
         var acc = newTargets
         var slot = startSlot
         while (slot < originalTargets.size) {
             val current = originalTargets[slot]
             val requirement = perSlotRequirements.getOrNull(slot)
-            val options = legalOptions(state, requirement, ownerControllerId, stackObjectId, current, acc, targetFinder = targetFinder)
+            val options = if (allOrNone) {
+                val targets = state.getEntity(stackObjectId)?.get<TargetsComponent>() ?: return EffectResult.success(state)
+                ChangeTargetExecutor.Judge(
+                    state, stackObjectId, targets.requirementsAsRead(state, stackObjectId), originalTargets, ownerControllerId, targetFinder
+                ).completeChanges(acc).ifEmpty { return EffectResult.success(state) }
+            } else legalOptions(state, requirement, ownerControllerId, stackObjectId, current, acc, targetFinder)
 
-            if (options.size <= 1) {
+            if (!allOrNone && options.size <= 1) {
                 // No alternative target for this slot — keep the current one.
                 acc = acc + current
                 slot++
@@ -140,6 +149,7 @@ object ContestedRetargetLogic {
                 originalTargets = originalTargets,
                 newTargets = acc,
                 currentSlot = slot,
+                allOrNone = allOrNone,
                 sourceId = sourceId
             )
 
@@ -148,13 +158,16 @@ object ContestedRetargetLogic {
                 playerId = chooserId,
                 sourceId = sourceId,
                 sourceName = sourceName,
-                prompt = if (originalTargets.size == 1) {
+                prompt = if (allOrNone) {
+                    "Choose a new target ${slot + 1} of ${originalTargets.size} for $objectName" +
+                        if (slot == 0) " (or skip to keep all targets)" else ""
+                } else if (originalTargets.size == 1) {
                     "Choose a target for $objectName (or keep the current one)"
                 } else {
                     "Choose target ${slot + 1} of ${originalTargets.size} for $objectName (or keep the current one)"
                 },
                 options = options,
-                minSelections = 1,
+                minSelections = if (allOrNone && slot == 0) 0 else 1,
                 maxSelections = 1,
                 useTargetingUI = true,
                 answer = continuation
@@ -167,7 +180,7 @@ object ContestedRetargetLogic {
         }
 
         // All slots resolved — write the (possibly unchanged) targets back onto the object.
-        return StackRetargeting.replaceTargets(state, stackObjectId, acc)
+        return StackRetargeting.replaceTargets(state, stackObjectId, acc, keptSlots = if (allOrNone) emptySet() else null)
     }
 
     /**
@@ -233,18 +246,7 @@ object ContestedRetargetLogic {
         is ChosenTarget.Spell -> target.spellEntityId
     }
 
-    /**
-     * Rebuild a [ChosenTarget] for a newly selected entity, preserving the slot's target shape:
-     * a player id becomes [ChosenTarget.Player]; otherwise mirror the prior target's kind.
-     */
-    fun rebuildTarget(state: GameState, selectedId: EntityId, template: ChosenTarget): ChosenTarget = when {
-        state.turnOrder.contains(selectedId) -> ChosenTarget.Player(selectedId)
-        template is ChosenTarget.Spell -> ChosenTarget.Spell(selectedId)
-        template is ChosenTarget.Card -> ChosenTarget.Card(
-            cardId = selectedId,
-            ownerId = state.getEntity(selectedId)?.get<CardComponent>()?.ownerId ?: template.ownerId,
-            zone = template.zone
-        )
-        else -> ChosenTarget.Permanent(selectedId)
-    }
+    /** Keep the original binding on a keep. A replacement can be a different kind of target. */
+    fun rebuildTarget(state: GameState, selectedId: EntityId, keep: ChosenTarget?): ChosenTarget =
+        if (keep != null && selectedId == entityIdOf(keep)) keep else entityIdToChosenTarget(state, selectedId)
 }

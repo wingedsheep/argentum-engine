@@ -23,12 +23,8 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * left the graveyard for exile, and the target handle still names the same entity on the other side
  * of that zone change.
  *
- * `retainActivatingAbility` is the "except it has this ability" clause, and it is the whole card
- * rather than a rider — the copy replaces the permanent's `CardComponent` wholesale, so without the
- * re-grant the Doppelganger could copy exactly once and then never again. The grant is durable and
- * keyed by entity, so it survives each subsequent copy; the 2005-10-01 ruling ("if it becomes a copy
- * of a different creature card, the new copy will overwrite the old copy") is that same property
- * read from the other side.
+ * `retainActivatingAbility` adds this ability to each new copy's own text. This lets the
+ * Doppelganger copy again and lets other copies of it do the same.
  *
  * Any graveyard is a legal source — the text says "a graveyard", not "your graveyard".
  */

@@ -263,6 +263,18 @@ object SetArchetypes {
                     "Transmute tutors for the exact answer or bomb you need while removal and card draw keep the board clear. Evasive threats and milling offer a second way to win the long game."),
             )
         ),
+        "GPT" to SetSynergies(
+            setCode = "GPT",
+            setName = "Guildpact",
+            archetypes = listOf(
+                Archetype("Orzhov Haunt", listOf(Color.WHITE, Color.BLACK),
+                    "Trade creatures to set up haunt, then use a Rusalka to sacrifice the haunted creature when the second effect matters most. Blind Hunter and Agent of Masks drain away the last few points."),
+                Archetype("Izzet Replicate", listOf(Color.BLUE, Color.RED),
+                    "Cast cheap spells to untap Gelectrode and pump Wee Dragonauts. Spend extra mana on replicate to clear several blockers with one card."),
+                Archetype("Gruul Bloodthirst", listOf(Color.RED, Color.GREEN),
+                    "Send in an evasive attacker or use burn before casting a bloodthirst creature. Skarrgan Skybreaker can turn its extra power into the last six points of damage."),
+            )
+        ),
         "DIS" to SetSynergies(
             setCode = "DIS",
             setName = "Dissension",

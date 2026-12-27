@@ -942,6 +942,8 @@ object CardIntentAnalyzer {
      * step" — is left out, as a gate's cost is.
      */
     private fun readingLeaves(effect: Effect, requirements: List<TargetRequirement> = emptyList()): List<Effect> {
+        storedGroupPump(effect)?.let { return listOf(it) }
+        if (delayedGroupBlink(effect)) return listOf(DELAYED_BLINK)
         val leaves = EffectWalker.payoffLeaves(effect).map(EffectWalker::targetGroupMember)
         // "Exile target creature you control. Return it at the beginning of the next end step"
         // (Liberate, Niko): a blink of ours too, only slower — [DELAYED_BLINK], not removal. Aimed at
@@ -1874,6 +1876,22 @@ object CardIntentAnalyzer {
             (leaf.fromZone == null || leaf.fromZone == Zone.BATTLEFIELD) &&
             TargetPolarityAnalyzer.slotOf(leaf.target, requirements)
                 ?.let { TargetPolarityAnalyzer.returnsToOurHand(requirements[it]) } == true
+
+    /** Ghostway saves our team. Follow the actual exiled cards through the delayed trigger's carry. */
+    private fun delayedGroupBlink(root: Effect): Boolean {
+        if (root !is CompositeEffect || root.effects.size != 3) return false
+        val gather = root.effects[0] as? GatherCardsEffect ?: return false
+        val source = gather.source as? CardSource.BattlefieldMatching ?: return false
+        if (source.group.scope != Scope.Battlefield || source.filter.controllerPredicate != ControllerPredicate.ControlledByYou) return false
+        val exile = root.effects[1] as? MoveCollectionEffect ?: return false
+        if (exile.from != gather.storeAs || (exile.destination as? CardDestination.ToZone)?.zone != Zone.EXILE) return false
+        val moved = exile.storeMovedAs ?: return false
+        val delayed = root.effects[2] as? CreateDelayedTriggerEffect ?: return false
+        if (delayed.step != Step.END || delayed.trigger != null || moved !in delayed.carryCollections) return false
+        val returns = (delayed.effect as? CompositeEffect)?.effects?.singleOrNull() as? MoveCollectionEffect ?: return false
+        return returns.from == moved && returns.filter == null && returns.faceDown == null &&
+            (returns.destination as? CardDestination.ToZone)?.zone == Zone.BATTLEFIELD
+    }
 
     /**
      * Whether [exile] is followed, later in the same sequence of [root] and unconditionally, by a move of
@@ -5211,9 +5229,7 @@ object CardIntentAnalyzer {
             setOf(if (effect.alternativeCost == null) IntentTag.FREE_SPELL else IntentTag.COST_REDUCER)
         is GrantNextSpellAffinityEffect -> setOf(IntentTag.COST_REDUCER)
 
-        // "Your opponents can't cast spells this turn" / "target player can't cast …": disruption whose
-        // payoff is spells never cast. A ban that binds its controller too is a price, not a payoff.
-        is CantCastSpellsEffect -> if (bansAnOpponent(effect.target)) setOf(IntentTag.CAST_BAN) else emptySet()
+        is CantCastSpellsEffect -> if (isDisruptiveCastBan(effect)) setOf(IntentTag.CAST_BAN) else emptySet()
         // "Target player can't play lands this turn" (Turf Wound, Moonhold): an opponent's land drop
         // denied — mana they never develop, [IntentTag.MANA_DENIAL]. Rock Jockey's "you can't play
         // lands this turn" binds its controller: the price of its body, not its point.
@@ -5353,6 +5369,11 @@ object CardIntentAnalyzer {
                     inner - IntentTag.FORCED_ATTACK + IntentTag.COMBAT_RESTRICTION
                 space is IterationSpace.Group && IntentTag.REMOVAL in inner && !bitesOnlyAChosenTarget(effect.body) &&
                     !pickedByTheFight(space.filter) -> inner + IntentTag.SWEEPER
+                // Sky Swallower hands our other permanents to one opponent. The simulation sees
+                // what we give up and the transfer earns no removal credit.
+                space is IterationSpace.Group && space.filter.baseFilter.controllerPredicate == ControllerPredicate.ControlledByYou &&
+                    (effect.body as? GiveControlToTargetPlayerEffect)?.permanent == EffectTarget.IterationEntity ->
+                    inner + IntentTag.CONTROL_TRANSFER
                 // "For each nonland permanent, choose a player at random. Then each player gains
                 // control of each permanent for which they were chosen" (Scrambleverse): their
                 // permanents handed out one by one to a player picked per visit — some land with us,
@@ -5679,6 +5700,14 @@ object CardIntentAnalyzer {
         is LoseGameEffect -> effect.target == EffectTarget.Controller || effect.target == EffectTarget.PlayerRef(Player.You)
         else -> false
     }
+
+    /**
+     * Like Nevermore, a symmetric ban on a chosen name lets us shut off an opposing card.
+     * [CastBanWindow] still looks for an opponent-wide ban before rewarding a whole turn of denial.
+     */
+    internal fun isDisruptiveCastBan(ban: CantCastSpellsEffect): Boolean =
+        bansAnOpponent(ban.target) || (ban.target == EffectTarget.PlayerRef(Player.Each) &&
+            ban.spellFilter.cardPredicates.any { it is CardPredicate.NameEqualsChosen })
 
     /**
      * Whether a cast ban on [target] is aimed at an opponent: each opponent, the defending player, or
@@ -7289,6 +7318,11 @@ object CardIntentAnalyzer {
         // (Starfield of Nyx's "enchantments you control"), keeps its own reading.
         is com.wingedsheep.sdk.scripting.GrantCardType ->
             if (rewritesCardType(static.cardType, static.filter)) setOf(IntentTag.RECOLOR) else emptySet()
+        // Leyline of Singularity turns on the legend rule for both sides through a supertype rewrite.
+        is com.wingedsheep.sdk.scripting.GrantSupertype ->
+            if (static.supertype == "LEGENDARY" && static.filter.baseFilter.controllerPredicate == null &&
+                rewritesCardType(static.supertype, static.filter)
+            ) setOf(IntentTag.RECOLOR) else emptySet()
         // "You may cast creature spells from the top of your library" (Garruk's Horde, Elven Chorus),
         // "…play lands and cast spells from the top of your library" (Future Sight, Courser of
         // Kruphix's lands): every card played off the top is one we never had to draw — a standing
@@ -7442,7 +7476,7 @@ object CardIntentAnalyzer {
      * A keyword our own spells are granted ("creature spells you cast have convoke", "instant and
      * sorcery spells you control have split second") read for what it does to the spell:
      * - convoke, improvise and delve pay for the spell with something other than mana — a discount;
-     * - storm, casualty and conspire copy the spell, and rebound casts it again — a second helping of it;
+     * - storm, replicate, casualty and conspire copy the spell, and rebound casts it again — a second helping of it;
      * - split second stops the opponent answering it — protection for the spell on the stack;
      * - cascade and ripple cast more spells for free;
      * - lifelink gains life off the spell's damage.
@@ -7450,7 +7484,7 @@ object CardIntentAnalyzer {
      */
     private fun ownSpellKeywordTags(keyword: Keyword): Set<IntentTag> = when (keyword) {
         Keyword.CONVOKE, Keyword.IMPROVISE, Keyword.DELVE -> setOf(IntentTag.COST_REDUCER)
-        Keyword.STORM, Keyword.CASUALTY, Keyword.CONSPIRE, Keyword.REBOUND -> setOf(IntentTag.SPELL_COPY)
+        Keyword.STORM, Keyword.REPLICATE, Keyword.CASUALTY, Keyword.CONSPIRE, Keyword.REBOUND -> setOf(IntentTag.SPELL_COPY)
         Keyword.CASCADE, Keyword.RIPPLE -> setOf(IntentTag.FREE_SPELL)
         Keyword.SUNBURST -> setOf(IntentTag.PUMP)
         Keyword.SPLIT_SECOND -> setOf(IntentTag.PROTECTION)

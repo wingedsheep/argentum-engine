@@ -549,6 +549,30 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  GPT: {
+    setCode: 'GPT',
+    setName: 'Guildpact',
+    archetypes: [
+      {
+        name: 'Orzhov Haunt',
+        colors: ['W', 'B'],
+        keyCard: 'Agent of Masks',
+        description: 'Trade creatures to set up haunt, then use a Rusalka to sacrifice the haunted creature when the second effect matters most. Blind Hunter and Agent of Masks drain away the last few points.',
+      },
+      {
+        name: 'Izzet Replicate',
+        colors: ['U', 'R'],
+        keyCard: 'Gelectrode',
+        description: 'Cast cheap spells to untap Gelectrode and pump Wee Dragonauts. Spend extra mana on replicate to clear several blockers with one card.',
+      },
+      {
+        name: 'Gruul Bloodthirst',
+        colors: ['R', 'G'],
+        keyCard: 'Skarrgan Skybreaker',
+        description: 'Send in an evasive attacker or use burn before casting a bloodthirst creature. Skarrgan Skybreaker can turn its extra power into the last six points of damage.',
+      },
+    ],
+  },
   DIS: {
     setCode: 'DIS',
     setName: 'Dissension',
