@@ -6,6 +6,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.permanent.types.ensureDoubleFacedComponent
 import com.wingedsheep.engine.handlers.effects.permanent.types.prepareDfcFaceSwap
+import com.wingedsheep.engine.handlers.predicates.EnchantRestriction
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
 import com.wingedsheep.engine.state.GameState
@@ -123,6 +124,16 @@ class ReturnSelfToBattlefieldAttachedExecutor(
         val newControllerId = com.wingedsheep.engine.handlers.effects.EntryControllerRedirects.resolveCard(
             newState, sourceId, wouldBeControllerId, cardRegistry, predicateEvaluator,
         )
+
+        // CR 303.4i: an Aura that can't legally enchant the host as it would exist on the battlefield
+        // (protection, "can't be enchanted", an enchant ability the host doesn't match) stays put.
+        if (enteringCard.isAura) {
+            val preview = newState.updateEntity(sourceId) { it.with(ControllerComponent(newControllerId)) }
+            if (!EnchantRestriction.couldAttach(
+                    preview, preview.projectedState, predicateEvaluator, cardRegistry, sourceId, enteringCard,
+                    attachTargetId, newControllerId
+                )) return EffectResult.success(state)
+        }
 
         // Move from current zone to battlefield
         newState = newState.removeFromZone(currentZone, sourceId)

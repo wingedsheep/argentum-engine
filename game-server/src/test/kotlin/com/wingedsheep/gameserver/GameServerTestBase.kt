@@ -324,8 +324,8 @@ abstract class GameServerTestBase : FunSpec() {
         )
 
         if (skipMulligan) {
-            client1.send(ClientMessage.KeepHand)
-            client2.send(ClientMessage.KeepHand)
+            client1.send(ClientMessage.KeepHand())
+            client2.send(ClientMessage.KeepHand())
             eventually(5.seconds) {
                 (client1.latestState() != null && client2.latestState() != null) shouldBe true
             }

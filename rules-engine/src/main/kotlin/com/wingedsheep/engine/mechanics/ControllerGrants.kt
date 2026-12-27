@@ -96,20 +96,20 @@ object ControllerGrants {
         predicateEvaluator: PredicateEvaluator,
         crossinline matches: (marker: M, controllerId: EntityId) -> Boolean
     ): Boolean where M : Component, M : ControllerGrantMarker =
-        state.getBattlefield().any { entityId ->
+        state.abilitySources().any { entityId ->
             val container = state.getEntity(entityId) ?: return@any false
             val marker = container.get<M>() ?: return@any false
             val controllerId = granterController(state, entityId) ?: return@any false
             matches(marker, controllerId) && isGrantingNow(state, entityId, marker, predicateEvaluator = predicateEvaluator)
         }
 
-    /** Whether a permanent holds an [A] in projected state, granted or printed, that [matches] — see [anyGrantingWhere]. */
+    /** Whether a battlefield or face-up command-zone source holds an [A] in projected state, granted or printed, that [matches] — see [anyGrantingWhere]. */
     inline fun <reified A : ProjectedStaticAbility> anyHoldingProjectedWhere(
         state: GameState,
         crossinline matches: (ability: A, controllerId: EntityId) -> Boolean
     ): Boolean {
         val projected = state.projectedState
-        return state.getBattlefield().any { entityId ->
+        return state.abilitySources().any { entityId ->
             val held = projected.getStaticAbilities(entityId).filterIsInstance<A>()
             if (held.isEmpty()) return@any false
             val controllerId = granterController(state, entityId) ?: return@any false

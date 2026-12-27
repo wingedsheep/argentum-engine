@@ -2,16 +2,14 @@ package com.wingedsheep.mtg.sets.definitions.tdc.cards
 
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.demonstrate
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.MoveType
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val TransformingFlourish = card("Transforming Flourish") {
     manaCost = "{2}{R}"
@@ -23,14 +21,7 @@ val TransformingFlourish = card("Transforming Flourish") {
         "its controller exiles cards from the top of their library until they exile a nonland card, then " +
         "they may cast that card without paying its mana cost."
 
-    triggeredAbility {
-        trigger = Triggers.self.isCast()
-        effect = Effects.May(
-            Effects.CopyTargetSpell(EffectTarget.TriggeringEntity) then
-                Effects.ChooseOpponent() then
-                Effects.CopyTargetSpell(EffectTarget.TriggeringEntity, copier = Player.ChosenOpponent)
-        )
-    }
+    demonstrate()
 
     spell {
         target(TargetFilter.CreatureOrArtifact.youDontControl())

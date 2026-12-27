@@ -191,6 +191,30 @@ class ChangedTextTest : RulesTest({
         }
     }
 
+    section("In a state trigger") {
+        rule("612.2", "what it can target") {
+            val source = you.controls(enchantment {
+                stateTriggeredAbility {
+                    condition = Conditions.YouControl(Filter.Artifact)
+                    targets(TargetFilter(of(red)), count = 1, optional = true)
+                    effect = Effects.IfYouDo(
+                        Effects.SacrificeTarget(EffectTarget.Self),
+                        Effects.Pipeline { destroy(gather(CardSource.ChosenTargets)) },
+                        successCriterion = SuccessCriterion.PermanentsSacrificed
+                    )
+                }
+            })
+            val (asPrinted, asChanged) = opponent.controls(bear(red)) to opponent.controls(bear(blue))
+            recolor(source, red, blue)
+            you.casts(artifact())
+            resolveTop()
+            pending<ChooseTargetsDecision>().legalTargetsFor(0, emptyMap()) shouldBe listOf(asChanged.id)
+            chooseTargets(asChanged)
+            resolve()
+            (asPrinted.onBattlefield to asChanged.inGraveyard) shouldBe (true to true)
+        }
+    }
+
     section("In what it costs to cast") {
         val idle = Effects.Nothing
         fun sacrifice(color: Color = red) = Costs.additional.SacrificePermanent(of(color))
@@ -433,6 +457,10 @@ class ChangedTextTest : RulesTest({
         fun Game.pick(other: Obj) { if (decision != null) choose(other) }
         retargets("by one means") { spell, other -> you.does(spell) { Effects.ChangeSpellTarget() }; pick(other) }
         retargets("or another") { spell, other -> you.does(spell) { Effects.ChangeTarget(spell = it) }; pick(other) }
+        retargets("or all at once") { spell, other ->
+            you.does(spell) { Effects.ChangeTriggeringObjectTargets(spell = it, allOrNone = true) }
+            pick(other)
+        }
         fun Section.meddled(how: String, retarget: () -> Effect) = rule("115.7a", "or $how as it is cast") {
             you.controls(enchantment { triggeredAbility { trigger = Triggers.you.casts(spells(green)); effect = retarget() } })
             val first = opponent.controls(bear(green))

@@ -2,6 +2,7 @@
  * Shared utilities and WebSocket instance for store slices.
  */
 import { GameWebSocket } from '@/network/websocket.ts'
+import type { DraftSelections } from '@/types'
 import type { MessageHandlers } from '@/network/messageHandlers.ts'
 
 // WebSocket singleton instance
@@ -67,6 +68,7 @@ interface SavedDeckState {
 }
 
 const DECK_STATE_KEY = 'argentum-deck-state'
+const DRAFT_SELECTIONS_KEY = 'argentum-draft-selections'
 
 export function saveDeckState(deck: readonly string[], landCounts: Record<string, number>): void {
   const state: SavedDeckState = { deck, landCounts }
@@ -85,6 +87,22 @@ export function loadDeckState(): SavedDeckState | null {
 
 export function clearDeckState(): void {
   sessionStorage.removeItem(DECK_STATE_KEY)
+  sessionStorage.removeItem(DRAFT_SELECTIONS_KEY)
+}
+
+export function saveDraftSelections(selections: DraftSelections | undefined): void {
+  if (selections) sessionStorage.setItem(DRAFT_SELECTIONS_KEY, JSON.stringify(selections))
+  else sessionStorage.removeItem(DRAFT_SELECTIONS_KEY)
+}
+
+export function loadDraftSelections(): DraftSelections | undefined {
+  const saved = sessionStorage.getItem(DRAFT_SELECTIONS_KEY)
+  if (!saved) return undefined
+  try {
+    return JSON.parse(saved) as DraftSelections
+  } catch {
+    return undefined
+  }
 }
 
 // ============================================================================

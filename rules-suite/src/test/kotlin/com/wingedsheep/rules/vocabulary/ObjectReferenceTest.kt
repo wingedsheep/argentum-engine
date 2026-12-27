@@ -48,6 +48,18 @@ class ObjectReferenceTest : RulesTest({
                 resolve()
                 you.life shouldBe 23
             }
+        rule("608.2h", "the type of the permanent sacrificed to cast the spell") {
+            val reward = instant(text = { additionalCost(Costs.additional.SacrificePermanent(Filter.Permanent)) }) {
+                effect = Effects.If(
+                    Conditions.EntityMatches(EffectTarget.SacrificedAsCost(), Filter.Artifact),
+                    Effects.GainLife(4)
+                )
+            }
+            for (payment in listOf(you.controls(artifact()), you.controls(creature(2, 2)))) {
+                you.resolves(reward) { copy(additionalCostPayment = costs(sacrificing = listOf(payment))) }
+                you.life shouldBe 24
+            }
+        }
         paid("the sacrificed creature", Costs.Sacrifice(Filter.Creature), EffectTarget.SacrificedAsCost(), Zone.BATTLEFIELD) { costs(sacrificing = listOf(it)) }
         rule("608.2h", "a creature sacrificed by the effect itself: how many colors it last was") {
             fun Game.gains(): Int {
@@ -288,6 +300,40 @@ class ObjectReferenceTest : RulesTest({
             resolve()
             bear.isTapped shouldBe true
         }
+        fact("an unattach trigger cannot sacrifice a new object after the old host returns") {
+            val first = you.controls(creature(1, 1))
+            val second = you.controls(creature(2, 2))
+            val blade = you.controls(equipment {
+                triggeredAbility {
+                    trigger = Triggers.self.becomesUnattached()
+                    effect = Effects.SacrificeTarget(EffectTarget.AttachedToTriggeringPermanent)
+                }
+            })
+            you.activates(blade, first)
+            resolve()
+            you.activates(blade, second)
+            resolveTop()
+            you.does(first) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }
+            resolve()
+            first.onBattlefield shouldBe true
+            you.activates(blade, first)
+            resolve()
+            second.inGraveyard shouldBe true
+        }
+        fact("an unattach trigger cannot sacrifice a host that left and returned within one resolution") {
+            val host = you.controls(creature(1, 1))
+            val blade = you.controls(equipment {
+                triggeredAbility {
+                    trigger = Triggers.self.becomesUnattached()
+                    effect = Effects.SacrificeTarget(EffectTarget.AttachedToTriggeringPermanent)
+                }
+            })
+            you.activates(blade, host)
+            resolve()
+            you.does(host) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }
+            resolve()
+            host.onBattlefield shouldBe true
+        }
         fact("the permanent that granted the ability") {
             val bear = you.controls(creature(1, 1))
             val sword = you.controls(equipment {
@@ -324,6 +370,35 @@ class ObjectReferenceTest : RulesTest({
             you.does(knife, second) { it, holder -> Effects.AttachTargetEquipmentToCreature(it, holder) }
             listOf(knife, first, second).map { it.counters(CounterType.BLOOD) } shouldBe listOf(1, 3, 3)
             (first.stats to second.stats) shouldBe ((1 to 1) to (2 to 1))
+        }
+        rule("113.2c", "each of two Equipment by the ability it granted itself") {
+            val (older, newer) = List(2) { you.controls(bloodKnife) }
+            val bear = you.controls(creature(1, 1))
+            for (knife in listOf(older, newer)) { you.activates(knife, bear); resolve() }
+            you.activates(bear, index = 0)
+            you.activates(bear, index = 1)
+            you.activates(bear, index = 1)
+            resolve()
+            (older.counters(CounterType.BLOOD) to newer.counters(CounterType.BLOOD)) shouldBe (2 to 1)
+            driver.legalActions(you.id).filter { (it.action as? ActivateAbility)?.sourceId == bear.id }
+                .map { it.description.substringAfterLast(" (") } shouldBe
+                listOf("${newer.name} #2, 1 blood counter)", "${older.name} #1, 2 blood counters)")
+        }
+        fact("one of two Equipment, while the other can't pay") {
+            val pole = equipment {
+                staticAbility {
+                    ability = GrantActivatedAbility(
+                        ActivatedAbility(AbilityId("granted"), Costs.TapGrantingPermanent, gainLife()), Group.attachedCreature(),
+                    )
+                }
+            }
+            val (first, second) = List(2) { you.controls(pole) }
+            val bear = you.controls(creature(1, 1))
+            for (each in listOf(first, second)) { you.activates(each, bear); resolve() }
+            you.does(second) { Effects.Tap(it) }
+            you.activates(bear)
+            resolve()
+            (first.isTapped to you.life) shouldBe (true to 21)
         }
         rule("400.7", "but not that Equipment come back as a new object") {
             val knife = you.controls(bloodKnife)
@@ -394,6 +469,18 @@ class ObjectReferenceTest : RulesTest({
             }, obj(state.stack.last()))
             (relic.zone to opponent.life) shouldBe (Zone.EXILE to 20)
         }
+        rule("400.7", "not the permanent that card became after its ability was activated in a graveyard") {
+            val relic = opponent.hasInGraveyard(artifact { activatedAbility { cost = Costs.Free; activateFromZone = Zone.GRAVEYARD; effect = gainLife() } })
+            opponent.activates(relic)
+            val ability = obj(state.stack.last())
+            you.casts(instant {
+                target(TargetFilter.ActivatedOrTriggeredAbilityOnStack)
+                effect = Effects.Exile(EffectTarget.SourceOfAbility()) then Effects.CounterAbility()
+            }, ability)
+            opponent.casts(targeting(TargetFilter.CardInGraveyard) { Effects.PutOntoBattlefield(it) }, relic)
+            resolve()
+            (relic.onBattlefield to opponent.life) shouldBe (true to 20)
+        }
         fact("the controller of the target, or of what triggered the ability") {
             opponent.casts(instant { effect = gainLife() }).let { spell ->
                 you.does(spell) { Effects.DealDamage(2, EffectTarget.TargetController) then Effects.CounterSpell() }
@@ -404,6 +491,19 @@ class ObjectReferenceTest : RulesTest({
             })
             you.does(opponent.controls(creature(1, 1))) { Effects.Destroy(it) }
             opponent.life shouldBe 17
+        }
+        rule("608.2h", "exiling a creature uses its last power and controller for life gain") {
+            val stolen = you.controls(creature(2, 2))
+            opponent.does(stolen) { Effects.GainControl(it) }
+            you.does(stolen) { Effects.ModifyStats(3, 0, it) }
+            you.resolves(instant {
+                val creature = target(TargetFilter.Creature)
+                effect = Effects.Exile(creature) then Effects.GainLife(
+                    DynamicAmounts.powerOf(creature),
+                    EffectTarget.PlayerRef(Player.ControllerOf("that creature", creature))
+                )
+            }, stolen)
+            listOf(you.life, opponent.life) shouldBe listOf(20, 25)
         }
         rule("608.2h", "whoever controls the target by the time this resolves, after damage that didn't kill it", players = 3) {
             val bear = opponent.controls(creature(2, 2))

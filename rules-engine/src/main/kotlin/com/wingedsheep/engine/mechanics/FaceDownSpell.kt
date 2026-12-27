@@ -20,6 +20,9 @@ import com.wingedsheep.sdk.model.EntityId
 internal object FaceDownSpell {
 
     private val TYPE_LINE = TypeLine.parse("Creature")
+    val definition = com.wingedsheep.sdk.model.CardDefinition(
+        name = "", manaCost = ManaCost.ZERO, typeLine = TYPE_LINE, creatureStats = CreatureStats(2, 2),
+    )
 
     fun characteristics(card: CardComponent): CardComponent = card.copy(
         name = "", manaCost = ManaCost.ZERO, typeLine = TYPE_LINE, oracleText = "",

@@ -28,6 +28,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.CardEntry
 import com.wingedsheep.sdk.model.Deck
+import com.wingedsheep.sdk.model.DraftSetup
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AdditionalCostPayment
 import com.wingedsheep.sdk.scripting.Duration
@@ -61,6 +62,8 @@ class Game(
     alsoExisting: List<CardDefinition> = emptyList(),
     /** Stops where players look at their opening hands and may still mulligan. */
     openingHands: Boolean = false,
+    /** What the first player brings from a Conspiracy Draft. Its cards have to be among [alsoExisting]. */
+    draft: DraftSetup = DraftSetup(),
     /** Takes the abilities of one permanent away: see [Without]. */
     private val without: Without? = null,
 ) {
@@ -97,7 +100,7 @@ class Game(
         val teams = if (format.sharesTeamLife || format is Format.TeamVsTeam) (0 until players).chunked(2) else null
         seats = driver.initMultiplayer(
             decks, format = format, commanders = leader?.let { List(players) { _ -> it.name } }.orEmpty(), teams = teams,
-            skipMulligans = !openingHands,
+            skipMulligans = !openingHands, draftSetups = listOf(draft),
         ).map { Seat(this, it) }
         if (!openingHands) {
             seats.forEach { seat -> seat.hand.forEach { it.putInto(Zone.LIBRARY) } }
@@ -447,7 +450,7 @@ class Game(
     private fun move(action: GameAction): List<Any?>? = when (action) {
         is CastSpell -> listOf("cast", action.cardId)
         is ActivateAbility -> listOf("activate", action.sourceId, action.abilityId)
-        is PlayLand -> listOf("play", action.cardId)
+        is PlayLand -> listOf("play", action.cardId, action.asBackFace)
         is CycleCard -> listOf("cycle", action.cardId)
         is TypecycleCard -> listOf("typecycle", action.cardId)
         is ForetellCard -> listOf("foretell", action.cardId)

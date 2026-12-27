@@ -21,7 +21,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.ExiledFromZoneComponent
@@ -490,8 +489,8 @@ internal object AnyNumberForCostReductionCostKind : SpellCostKind<AdditionalCost
                     if (id !in state.getBattlefield()) return "${card.name} is not on the battlefield"
                     if (projected.getController(id) != check.playerId) return "You can only choose permanents you control"
                     // CR 701.26a — only an untapped permanent can be tapped.
-                    if (cost.action == PermanentCostAction.TAP && state.getEntity(id)?.has<TappedComponent>() == true) {
-                        return "${card.name} is already tapped"
+                    if (cost.action == PermanentCostAction.TAP && !state.canTapForCost(id)) {
+                        return state.tapCostError(id, "${card.name} is already tapped")
                     }
                     if (cost.action == PermanentCostAction.SACRIFICE &&
                         !com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canSacrificeForCost(state, id)
@@ -1043,7 +1042,7 @@ internal object OthersGainLifeCostKind : SpellCostKind<AdditionalCost.OthersGain
             ?: return "Choose an opponent who can gain life to pay this cost"
         for (playerId in players) {
             val (gained, event) = DamageUtils.gainLife(
-                ledger.state, playerId, cost.amount, predicateEvaluator = ledger.costHandler.predicateEvaluator
+                ledger.state, playerId, cost.amount, causeControllerId = null, predicateEvaluator = ledger.costHandler.predicateEvaluator
             )
             ledger.state = gained
             event?.let { ledger.events.add(it) }

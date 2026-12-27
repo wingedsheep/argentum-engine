@@ -56,6 +56,107 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Conspiracy maps each colour pair to its gold uncommon" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("CNS"))
+        synergies.setName shouldBe "Conspiracy"
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Fliers" to setOf(Color.WHITE, Color.BLUE),
+            "Reanimation" to setOf(Color.BLUE, Color.BLACK),
+            "Sacrifice" to setOf(Color.BLACK, Color.RED),
+            "Hasty finishers" to setOf(Color.RED, Color.GREEN),
+            "Parley tokens" to setOf(Color.GREEN, Color.WHITE),
+            "Council votes" to setOf(Color.WHITE, Color.BLACK),
+            "Dethrone" to setOf(Color.BLUE, Color.RED),
+            "Morbid" to setOf(Color.BLACK, Color.GREEN),
+            "Defenders" to setOf(Color.RED, Color.WHITE),
+            "Matching names" to setOf(Color.GREEN, Color.BLUE),
+        )
+    }
+
+    "Conspiracy: Take the Crown maps each colour pair to its gold uncommon" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("CN2"))
+        synergies.setName shouldBe "Conspiracy: Take the Crown"
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Evasive monarch" to setOf(Color.WHITE, Color.BLUE),
+            "Forced attacks" to setOf(Color.BLUE, Color.BLACK),
+            "Punishing blocks" to setOf(Color.BLACK, Color.RED),
+            "Melee" to setOf(Color.RED, Color.GREEN),
+            "Token counters" to setOf(Color.GREEN, Color.WHITE),
+            "Defend the throne" to setOf(Color.WHITE, Color.BLACK),
+            "Spells and scry" to setOf(Color.BLUE, Color.RED),
+            "Creature recursion" to setOf(Color.BLACK, Color.GREEN),
+            "Wide attacks" to setOf(Color.RED, Color.WHITE),
+            "Monstrosity" to setOf(Color.GREEN, Color.BLUE),
+        )
+    }
+
+    "Battlebond maps allied gold uncommons and enemy partner pairs" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("BBD"))
+        synergies.setName shouldBe "Battlebond"
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Winged reinforcements" to setOf(Color.WHITE, Color.BLUE),
+            "Bounce and discard" to setOf(Color.BLUE, Color.BLACK),
+            "Warriors with haste" to setOf(Color.BLACK, Color.RED),
+            "Dragon mana" to setOf(Color.RED, Color.GREEN),
+            "Support and flight" to setOf(Color.GREEN, Color.WHITE),
+            "Warrior tokens" to setOf(Color.WHITE, Color.BLACK),
+            "Chakram volleys" to setOf(Color.BLUE, Color.RED),
+            "Deathtouch counters" to setOf(Color.BLACK, Color.GREEN),
+            "Tapping blockers" to setOf(Color.RED, Color.WHITE),
+            "Weaver ramp" to setOf(Color.GREEN, Color.BLUE),
+        )
+    }
+
+    "Jumpstart maps its themes to ten colour pairs" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("JMP"))
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Flying patrol" to setOf(Color.WHITE, Color.BLUE),
+            "Milling" to setOf(Color.BLUE, Color.BLACK),
+            "Sacrifice and drain" to setOf(Color.BLACK, Color.RED),
+            "Fight for cards" to setOf(Color.RED, Color.GREEN),
+            "Growing army" to setOf(Color.GREEN, Color.WHITE),
+            "Life and counters" to setOf(Color.WHITE, Color.BLACK),
+            "Spells and tempo" to setOf(Color.BLUE, Color.RED),
+            "Graveyard value" to setOf(Color.BLACK, Color.GREEN),
+            "Wide attacks" to setOf(Color.RED, Color.WHITE),
+            "Big creatures and draw" to setOf(Color.GREEN, Color.BLUE),
+        )
+    }
+
+    "Modern Horizons maps each colour pair to its gold uncommon" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("MH1"))
+        synergies.setName shouldBe "Modern Horizons"
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Flicker" to setOf(Color.WHITE, Color.BLUE),
+            "Ninjas" to setOf(Color.BLUE, Color.BLACK),
+            "Goblins" to setOf(Color.BLACK, Color.RED),
+            "Lands in the graveyard" to setOf(Color.RED, Color.GREEN),
+            "Creature tokens" to setOf(Color.GREEN, Color.WHITE),
+            "Changelings" to setOf(Color.WHITE, Color.BLACK),
+            "Extra draws" to setOf(Color.BLUE, Color.RED),
+            "Graveyard creatures" to setOf(Color.BLACK, Color.GREEN),
+            "Slivers" to setOf(Color.RED, Color.WHITE),
+            "Snow" to setOf(Color.GREEN, Color.BLUE),
+        )
+    }
+
+    "Modern Horizons 2 maps each colour pair to its gold uncommon" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("MH2"))
+        synergies.setName shouldBe "Modern Horizons 2"
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Affinity" to setOf(Color.WHITE, Color.BLUE),
+            "Discard" to setOf(Color.BLUE, Color.BLACK),
+            "Madness" to setOf(Color.BLACK, Color.RED),
+            "Domain ramp" to setOf(Color.RED, Color.GREEN),
+            "Outlast and proliferate" to setOf(Color.GREEN, Color.WHITE),
+            "Reanimation" to setOf(Color.WHITE, Color.BLACK),
+            "Delirium" to setOf(Color.BLUE, Color.RED),
+            "Token sacrifice" to setOf(Color.BLACK, Color.GREEN),
+            "Modular" to setOf(Color.RED, Color.WHITE),
+            "Token conversion" to setOf(Color.GREEN, Color.BLUE),
+        )
+    }
+
     "Darksteel has ten colour pairs built around artifacts and their answers" {
         val synergies = requireNotNull(SetArchetypes.getForSet("dst"))
         synergies.setName shouldBe "Darksteel"
@@ -88,6 +189,24 @@ class SetArchetypesTest : StringSpec({
             "Graveyard value" to setOf(Color.BLACK, Color.GREEN),
             "First strike and burn" to setOf(Color.RED, Color.WHITE),
             "Threshold and flashback" to setOf(Color.GREEN, Color.BLUE),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
+    "Fifth Dawn has ten colour pairs built around artifacts and their answers" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("5dn"))
+        synergies.setName shouldBe "Fifth Dawn"
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Double strike" to setOf(Color.WHITE, Color.BLUE),
+            "Cheap artifacts" to setOf(Color.BLUE, Color.BLACK),
+            "Sacrifice for damage" to setOf(Color.BLACK, Color.RED),
+            "Clear the blockers" to setOf(Color.RED, Color.GREEN),
+            "Sunburst attack" to setOf(Color.GREEN, Color.WHITE),
+            "Fight in the air" to setOf(Color.WHITE, Color.BLACK),
+            "Scry and burn" to setOf(Color.BLUE, Color.RED),
+            "Count the artifacts" to setOf(Color.BLACK, Color.GREEN),
+            "Move the gear" to setOf(Color.RED, Color.WHITE),
+            "Five colours" to setOf(Color.GREEN, Color.BLUE),
         )
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
@@ -1378,6 +1497,28 @@ class SetArchetypesTest : StringSpec({
             "Thallids" to setOf(Color.BLACK, Color.GREEN),
             "Flanking Knights" to setOf(Color.RED, Color.WHITE),
             "Storm" to setOf(Color.BLUE, Color.RED),
+        )
+    }
+
+    "Guildpact pairs its three guilds with their mechanics" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("GPT"))
+
+        synergies.setName shouldBe "Guildpact"
+        synergies.archetypes.associate { it.name to it.colors.toSet() } shouldBe mapOf(
+            "Orzhov Haunt" to setOf(Color.WHITE, Color.BLACK),
+            "Izzet Replicate" to setOf(Color.BLUE, Color.RED),
+            "Gruul Bloodthirst" to setOf(Color.RED, Color.GREEN),
+        )
+    }
+
+    "Dissension's archetypes are its three guilds, matching its gold signpost uncommons" {
+        val synergies = SetArchetypes.getForSet("DIS")!!
+
+        synergies.setName shouldBe "Dissension"
+        synergies.archetypes.associate { it.name to it.colors.toSet() } shouldBe mapOf(
+            "Azorius Forecast" to setOf(Color.WHITE, Color.BLUE),
+            "Rakdos Hellbent" to setOf(Color.BLACK, Color.RED),
+            "Simic Graft" to setOf(Color.GREEN, Color.BLUE),
         )
     }
 

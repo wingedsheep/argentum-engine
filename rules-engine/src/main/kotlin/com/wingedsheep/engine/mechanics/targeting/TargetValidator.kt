@@ -500,8 +500,7 @@ class TargetValidator(
         // (Drafna's Restoration, Hurkyl's-Recall-family relational predicates).
         val chosenPlayerTarget = allTargets.firstNotNullOfOrNull { (it as? ChosenTarget.Player)?.playerId }
         val error = when (requirement) {
-            is TargetPlayer -> validatePlayerTarget(state, target, requirement, casterId, sourceId)
-            is TargetOpponent -> validateOpponentTarget(state, target, requirement, casterId, sourceId)
+            is TargetPlayer, is TargetOpponent -> validatePlayerTarget(state, target, requirement, casterId, sourceId)
             is AnyTarget -> {
                 val baseError = validateAnyTarget(state, target, casterId)
                 val entityId = when (target) {
@@ -574,7 +573,7 @@ class TargetValidator(
     private fun validatePlayerTarget(
         state: GameState,
         target: ChosenTarget,
-        requirement: TargetPlayer,
+        requirement: TargetRequirement,
         casterId: EntityId,
         sourceId: EntityId?
     ): String? {
@@ -592,35 +591,7 @@ class TargetValidator(
         }
         // CR 608.2b: a target illegal at resolution is removed. Re-checking the restriction
         // here covers both cast-time validation and the resolution-time re-validation.
-        if (!PlayerTargetRestriction.isSatisfied(state, requirement.restriction, target.playerId, casterId, sourceId, predicateEvaluator = predicateEvaluator)) {
-            return "Target player does not match: ${requirement.description}"
-        }
-        return null
-    }
-
-    private fun validateOpponentTarget(
-        state: GameState,
-        target: ChosenTarget,
-        requirement: TargetOpponent,
-        casterId: EntityId,
-        sourceId: EntityId?
-    ): String? {
-        if (target !is ChosenTarget.Player) {
-            return "Target must be a player"
-        }
-        if (!state.hasEntity(target.playerId)) {
-            return "Target player not found"
-        }
-        if (!state.isOpponentOf(target.playerId, casterId)) {
-            return "Target must be an opponent"
-        }
-        if (playerHasShroud(state, target.playerId)) {
-            return "Target player has shroud"
-        }
-        if (playerHasHexproofAgainst(state, target.playerId, casterId)) {
-            return "Target player has hexproof"
-        }
-        if (!PlayerTargetRestriction.isSatisfied(state, requirement.restriction, target.playerId, casterId, sourceId, predicateEvaluator = predicateEvaluator)) {
+        if (!PlayerTargetRestriction.admits(state, requirement, target.playerId, casterId, sourceId, predicateEvaluator = predicateEvaluator)) {
             return "Target player does not match: ${requirement.description}"
         }
         return null

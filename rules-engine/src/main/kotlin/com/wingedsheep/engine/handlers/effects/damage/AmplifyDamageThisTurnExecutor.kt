@@ -50,9 +50,13 @@ class AmplifyDamageThisTurnExecutor(
             val id = context.resolveTarget(target, state) ?: return EffectResult.success(state)
             context.chosenDamageReference(target, id) ?: state.objectRef(id) ?: return EffectResult.success(state)
         }
+        val onlyFrom = effect.onlyFromSource?.let { target ->
+            val id = context.resolveTarget(target, state) ?: return EffectResult.success(state)
+            context.chosenDamageReference(target, id) ?: state.objectRef(id) ?: return EffectResult.success(state)
+        }
         val newState = state.addFloatingEffect(
             layer = Layer.ABILITY,
-            modification = SerializableModification.AmplifyDamage(bonus, effect.appliesTo, effect.multiplier, nextInstance),
+            modification = SerializableModification.AmplifyDamage(bonus, effect.appliesTo, effect.multiplier, nextInstance, onlyFrom),
             // affectedEntities is unused for this read-at-damage-time modification; the controller
             // (ActiveFloatingEffect.controllerId, set from context.controllerId) is what scopes it.
             affectedEntities = setOf(context.controllerId),

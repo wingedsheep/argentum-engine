@@ -48,6 +48,24 @@ class DamageTest : RulesTest({
             driver.events.filterIsInstance<DamageDealtEvent>().map { it.continuesInstruction } shouldBe
                 listOf(false, true, true)
         }
+        rule("120.4b", "several sources each damaging every creature deal it all at once") {
+            repeat(3) { you.controls(artifact()) }
+            val survivor = opponent.controls(creature(0, 6) {
+                triggeredAbility { trigger = Triggers.self.isDealtDamage(); effect = Effects.GainLife(DynamicAmounts.triggerDamageAmount()) }
+            })
+            you.does(Effects.Pipeline {
+                run(Effects.ForEachInCollection(gather(Filter.Artifact), Effects.Pipeline {
+                    val source = storeEntity(EffectTarget.IterationEntity)
+                    run(Effects.ForEachInGroup(Group.AllCreatures) { Effects.DealDamage(1, it, damageSource = source.asTarget(0)) })
+                }))
+            })
+            stackSize shouldBe 0
+            opponent.life shouldBe 23
+            val dealt = driver.events.filterIsInstance<DamageDealtEvent>()
+            dealt.map { it.continuesInstruction } shouldBe listOf(false, true, true)
+            dealt.map { it.sourceId }.distinct().size shouldBe 3
+            dealt.map { it.targetId }.distinct() shouldBe listOf(survivor.id)
+        }
         /** "Deals [amount] damage to target creature. If a creature dealt damage this way would die this turn, exile it instead." */
         fun fire(amount: Int) = targeting(TargetFilter.Creature) { victim ->
             Effects.Pipeline {
@@ -273,6 +291,45 @@ class DamageTest : RulesTest({
             you.does(source, shielded) { from, to -> Effects.DealDamage(2, to, damageSource = from) }
             shielded.damage shouldBe 0
         }
+        val divider = creature(3, 9) {
+            activatedAbility {
+                cost = Costs.Free
+                xDefinedAs = DynamicAmounts.sourcePower()
+                val victims = targets(TargetFilter.Creature, minCount = 0, unlimited = true, dynamicMaxCount = DynamicAmounts.sourcePower())
+                val victim = EffectTarget.IterationEntity
+                effect = Effects.DividedDamage(minTargets = 0, dynamicTotal = DynamicAmounts.xValue()) then
+                    Effects.ForEachTargetOf(victims, Effects.DealDamage(
+                        DynamicAmounts.powerOf(victim), EffectTarget.Self, damageSource = victim,
+                    ))
+            }
+        }
+        fact("divided damage freezes power on activation while targets deal their current power back") {
+            val source = you.controls(divider)
+            val target = opponent.controls(creature(1, 9))
+            you.activates(source, target)
+            opponent.does(source, target) { a, b -> Effects.ModifyStats(2, 0, a) then Effects.ModifyStats(3, 0, b) }
+            (target.damage to source.damage) shouldBe (3 to 4)
+        }
+        fact("damage defined by the source's power is divided before a target can leave in response") {
+            val source = you.controls(divider)
+            legal { you.activates(source) }
+            val (one, other) = List(2) { opponent.controls(creature(1, 9)) }
+            illegal { you.activates(source, one, other) }
+            you.activates(source, one, other) { copy(damageDistribution = mapOf(one.id to 1, other.id to 2)) }
+            opponent.does(one) { Effects.Exile(it) }
+            (other.damage to source.damage) shouldBe (2 to 1)
+        }
+        rule("702.15c", "divided damage uses the original source's lifelink after it leaves and returns") {
+            val source = you.controls(divider)
+            val target = opponent.controls(creature(1, 9))
+            you.does(source) { Effects.GrantKeyword(Keyword.LIFELINK, it) }
+            you.activates(source, target)
+            opponent.does(source) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }
+            source.onBattlefield shouldBe true
+            (source has Keyword.LIFELINK) shouldBe false
+            (target.damage to source.damage) shouldBe (3 to 0)
+            you.life shouldBe 23
+        }
         fact("each deals its power to the other") {
             val (three, one) = you.controls(creature(3, 9)) to opponent.controls(creature(1, 9))
             you.does(three, one) { a, b -> Effects.MutualDamage(a, b, CreatureStat.POWER) }
@@ -316,6 +373,15 @@ class DamageTest : RulesTest({
             opponent.life shouldBe 16
             bites()
             opponent.life shouldBe 14
+        }
+        fact("a source-specific multiplier doubles every hit from that permanent this turn") {
+            val bear = you.controls(creature(2, 2))
+            val other = you.controls(creature(2, 2))
+            you.does(bear) { Effects.DoubleDamageThisTurn(EventPattern.DamageEvent(), onlyFromSource = it) }
+            for (source in listOf(bear, other, bear)) {
+                you.does(source, opponent) { from, to -> Effects.DealDamage(2, to, damageSource = from) }
+            }
+            opponent.life shouldBe 10
         }
         fact("the next combat damage multiplier ignores a previous hit and expires after first strike") {
             val striker = you.controls(creature(2, 2, Keyword.DOUBLE_STRIKE))

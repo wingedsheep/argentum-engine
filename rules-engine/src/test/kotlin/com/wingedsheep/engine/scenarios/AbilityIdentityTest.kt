@@ -277,7 +277,9 @@ class AbilityIdentityTest : FunSpec({
             driver.state.getEntity(receiver)
                 ?.get<CardComponent>()
                 ?.name shouldBe "Identity Pinger"
-            driver.state.grantedActivatedAbilities.single { it.entityId == receiver }.ability shouldBe ability
+            // Retention is part of the copy, independent of any outside grant.
+            driver.state.grantedActivatedAbilities.none { it.entityId == receiver } shouldBe true
+            driver.state.getEntity(receiver)!!.get<CardComponent>()!!.copyActivatedAbilities.single() shouldBe ability
             driver.submit(ActivateAbility(player, receiver, ability.id)).outcome shouldBe Outcome.Done
         }
     }

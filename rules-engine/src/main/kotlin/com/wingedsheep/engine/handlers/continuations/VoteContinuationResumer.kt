@@ -24,6 +24,10 @@ class VoteContinuationResumer : ContinuationResumerModule {
     ): ExecutionResult {
         val choices = VoteExecutor.optionsFor(continuation)
         val index = when (response) {
+            is YesNoResponse -> {
+                if (response.choice) return VoteExecutor.askVote(state, continuation.copy(optionalVoteAccepted = true))
+                choices.size
+            }
             is OptionChosenResponse -> response.optionIndex
             // Choosing nothing passes an additional vote.
             is CardsSelectedResponse -> response.selectedCards.singleOrNull()
@@ -32,7 +36,7 @@ class VoteContinuationResumer : ContinuationResumerModule {
         }
         val choice = choices.getOrNull(index)
         val voter = continuation.currentPlayerId
-        val pass = continuation.optionalVotesRemaining > 0 && index == choices.size
+        val pass = continuation.optionalVotesRemaining > 0 && !continuation.optionalVoteAccepted && index == choices.size
         if (choice == null && !pass) return ExecutionResult.error(state, "Invalid vote index: $index")
         val tallies = if (choice == null) continuation.tallies
             else continuation.tallies + (choice to (continuation.tallies[choice] ?: 0) + 1)
@@ -40,11 +44,14 @@ class VoteContinuationResumer : ContinuationResumerModule {
         val ballots = continuation.ballots + cast
         val events = if (continuation.secret) emptyList() else cast
         val extra = if (continuation.optionalVotesRemaining > 0) continuation.optionalVotesRemaining - 1
+            else if (continuation.remainingVoters.firstOrNull() == voter) 0
             else state.controlledBattlefield(voter).count {
                 state.projectedState.hasKeyword(it, com.wingedsheep.sdk.core.AbilityFlag.MAY_VOTE_AGAIN)
             }
         if (extra > 0 && !pass) {
-            return VoteExecutor.askVote(state, continuation.copy(tallies = tallies, ballots = ballots, optionalVotesRemaining = extra), events)
+            return VoteExecutor.askVote(state, continuation.copy(
+                tallies = tallies, ballots = ballots, optionalVotesRemaining = extra, optionalVoteAccepted = false
+            ), events)
         }
 
         // Skip a voter who left the game while an earlier vote was pending.
@@ -52,7 +59,10 @@ class VoteContinuationResumer : ContinuationResumerModule {
         if (next.isNotEmpty()) {
             return VoteExecutor.askVote(
                 state,
-                continuation.copy(currentPlayerId = next.first(), remainingVoters = next.drop(1), tallies = tallies, ballots = ballots, optionalVotesRemaining = 0),
+                continuation.copy(
+                    currentPlayerId = next.first(), remainingVoters = next.drop(1), tallies = tallies,
+                    ballots = ballots, optionalVotesRemaining = 0, optionalVoteAccepted = false
+                ),
                 events = events,
             )
         }

@@ -584,6 +584,8 @@ enum class CounterPlacementScale {
  *               regardless of who is placing them, so the recipient filter on [appliesTo] is the
  *               sole "you control" gate — the Hardened Scales / Winding Constrictor reading, where
  *               an opponent's proliferate also feeds it. Same axis as [ScaleCounterPlacement.placer].
+ * @param fromKeyword When set, only a placement made by this keyword ability qualifies. A
+ *               separate ability on the same permanent does not inherit the keyword.
  */
 @SerialName("ModifyCounterPlacement")
 @Serializable
@@ -593,7 +595,10 @@ data class ModifyCounterPlacement(
         counterType = CounterType.PLUS_ONE_PLUS_ONE,
         recipient = Recipient.CreatureYouControl
     ),
-    val placer: Player = Player.Any
+    val placer: Player = Player.Any,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val fromKeyword: com.wingedsheep.sdk.core.Keyword? = null
 ) : ReplacementEffect {
     init {
         require(placer == Player.Any || placer == Player.You || placer == Player.EachOpponent) {
@@ -602,7 +607,9 @@ data class ModifyCounterPlacement(
     }
 
     override val description: String = buildString {
-        append("If ${appliesTo.description}${placerClause(placer)}, ")
+        append("If ${appliesTo.description}${placerClause(placer)}")
+        fromKeyword?.let { append(" by a ${it.displayName.lowercase()} ability") }
+        append(", ")
         if (modifier > 0) {
             append("$modifier additional counter")
             if (modifier > 1) append("s")
@@ -1589,18 +1596,20 @@ data class PreventDamageByRemovingCounter(
     /**
      * The rest of the replacement after the removal — Bloatfly Swarm's "…, then give each player
      * a rad counter for each +1/+1 counter removed this way". Part of the same replacement, so it
-     * is a replacement rider (no stack, no priority), run once per application that removed at
-     * least one counter, with the number removed readable as
-     * `DynamicAmounts.triggerCountersRemoved()`. It runs even when the damage can't be prevented,
-     * because the counters are still removed (the Bloatfly ruling).
+     * is a replacement rider (no stack, no priority), run once per application, even when no counter
+     * was left to remove and even when the damage can't be prevented. It can read both numbers: the
+     * counters removed as `DynamicAmounts.triggerCountersRemoved()`, and the whole incoming damage
+     * event, before prevention, as `DynamicAmounts.wouldBeDamage()` (Sekki, Seasons' Guide).
      */
-    val onRemoved: Effect? = null
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val andThen: Effect? = null
 ) : ReplacementEffect {
     override val description: String = buildString {
         append("If ${appliesTo.description}")
         if (requiresCounter) append(" while it has a ${counterType.printed} counter on it")
         append(", prevent that damage")
-        append(if (onRemoved != null) ", remove " else " and remove ")
+        append(if (andThen != null) ", remove " else " and remove ")
         append(
             when (removalAmount) {
                 CounterRemovalAmount.One -> "a ${counterType.printed} counter"
@@ -1608,14 +1617,14 @@ data class PreventDamageByRemovingCounter(
             }
         )
         append(" from it")
-        onRemoved?.let { append(", then ${it.description}") }
+        andThen?.let { append(", then ${it.description}") }
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newOnRemoved = onRemoved?.applyTextReplacement(replacer)
-        return if (newAppliesTo !== appliesTo || newOnRemoved !== onRemoved)
-            copy(appliesTo = newAppliesTo, onRemoved = newOnRemoved) else this
+        val newAndThen = andThen?.applyTextReplacement(replacer)
+        return if (newAppliesTo !== appliesTo || newAndThen !== andThen)
+            copy(appliesTo = newAppliesTo, andThen = newAndThen) else this
     }
 }
 
@@ -2386,9 +2395,13 @@ data class ReplaceLifeGainWith(
  * Prevent life gain — "players can't gain life" (Erebos, Gríma Wormtongue) or "if a player would gain
  * life, that player gains no life instead" (Sulfuric Vortex).
  *
- * Both stop every gain alike. They differ only where a player *chooses* to gain life: a player who
+ * Alone, both stop every gain alike. They differ where a player *chooses* to gain life: a player who
  * can't gain life can't be named to gain it to pay a cost (CR 119.7), while one whose gain is merely
- * replaced still can (Invigorate ruling, 2020-08-07).
+ * replaced still can (Invigorate ruling, 2020-08-07). They also differ beside another replacement of the
+ * gain: a prohibition leaves it nothing to replace, while the player orders the two replacements (CR 616.1).
+ *
+ * It covers every gain of its players whatever the cause: a "gains no life instead" scoped by
+ * [LifeChangeCause] is `ModifyLifeGain(multiplier = 0, appliesTo = …)`.
  *
  * @property replacesOnly True for the "gains no life instead" replacement wording (Sulfuric Vortex);
  *           false (the default) for a "can't gain life" prohibition
@@ -2399,6 +2412,12 @@ data class PreventLifeGain(
     override val appliesTo: EventPattern = EventPattern.LifeGainEvent(),
     val replacesOnly: Boolean = false
 ) : ReplacementEffect {
+    init {
+        require((appliesTo as? EventPattern.LifeGainEvent)?.cause in setOf(null, LifeChangeCause.Any)) {
+            "PreventLifeGain ignores the cause of a gain; use ModifyLifeGain(multiplier = 0) for a cause-scoped one"
+        }
+    }
+
     override val description: String =
         "If ${appliesTo.description}, that player gains no life instead"
 
@@ -3532,6 +3551,10 @@ data class EntersWithChoice(
      * permanent that *enters* face down makes no choice until then (CR 708.3). Only [ChoiceType.MODE] chosen by you honours it.
      */
     val alsoAsTurnedFaceUp: Boolean = false,
+    /** Make the choice only when this holds for the entering object ("escapes with your choice of …"), as [EntersWithCounters.condition]. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val condition: Condition? = null,
     override val appliesTo: EventPattern = EventPattern.ZoneChangeEvent(
         filter = GameObjectFilter.Any,
         to = Zone.BATTLEFIELD
@@ -3571,7 +3594,9 @@ data class EntersWithChoice(
     val choosableColors: Set<Color>
         get() = allowedColors ?: (Color.entries.toSet() - excludedColors)
 
-    override val description: String = choiceDescription() + (then?.let { ". ${it.description}" } ?: "")
+    override val description: String =
+        (condition?.let { "If ${it.description}, ${choiceDescription().replaceFirstChar(Char::lowercase)}" }
+            ?: choiceDescription()) + (then?.let { ". ${it.description}" } ?: "")
 
     /** What a [ChoiceType.COLOR] choice names: "a color", "two colors", "a color other than red", "black or red". */
     val colorPhrase: String
@@ -3669,12 +3694,14 @@ data class EntersWithChoice(
         val newModeOptions = modeOptions.applyTextReplacement(replacer)
         val newExcludedColors = excludedColors.replaceColorWords(replacer)
         val newAllowedColors = allowedColors?.replaceColorWords(replacer)
+        val newCondition = condition?.applyTextReplacement(replacer)
         return if (newAppliesTo !== appliesTo || newFilter !== permanentFilter || newThen !== then ||
             newAllowedCreatureTypes != allowedCreatureTypes || newModeOptions !== modeOptions ||
-            newExcludedColors != excludedColors || newAllowedColors != allowedColors)
+            newExcludedColors != excludedColors || newAllowedColors != allowedColors ||
+            newCondition !== condition)
             copy(appliesTo = newAppliesTo, permanentFilter = newFilter, then = newThen,
                 allowedCreatureTypes = newAllowedCreatureTypes, modeOptions = newModeOptions,
-                excludedColors = newExcludedColors, allowedColors = newAllowedColors) else this
+                excludedColors = newExcludedColors, allowedColors = newAllowedColors, condition = newCondition) else this
     }
 }
 
@@ -3891,6 +3918,10 @@ data class EntersWithDevour(
  * - Szadek, Lord of Secrets — "instead put that many +1/+1 counters on Szadek and that player mills
  *   that many cards": one replacement whose effect is both results, so they can never be split across
  *   two replacements competing for the same damage event.
+ *
+ * Granted with [Duration.NextUse] it is "the next time damage would be dealt to target creature this
+ * turn, [effect] instead" ([com.wingedsheep.sdk.dsl.Effects.ReplaceNextDamage]): it then runs once for all
+ * the damage a recipient would be dealt at the same time, with `wouldBeDamage()` the total.
  *
  * "Prevent that damage and [do X]" (The Mindskinner, Angel of Suffering) is a prevention effect, not
  * this: [PreventDamage] with an `onPrevented` rider reading `wouldBeDamage()`, so damage that can't

@@ -1,5 +1,7 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.ai.engine.deck.RandomDeckGenerator
+import com.wingedsheep.mtg.sets.definitions.cns.cards.Worldknit
 import com.wingedsheep.mtg.sets.definitions.fra.cards.BloodlineRecollector
 import com.wingedsheep.mtg.sets.definitions.fra.cards.CarnivorousCultivator
 import com.wingedsheep.mtg.sets.definitions.fra.cards.HeartwoodCrafter
@@ -45,6 +47,19 @@ class HeuristicDeckBuilderTest : FunSpec({
         (1..12).map { creature("Green $it", "{1}{G}") } +
             (1..12).map { creature("White $it", "{1}{W}") } +
             (1..3).map { creature("Red $it", "{3}{R}") }
+
+    test("a conspiracy never goes into the deck, from the pool or a partial deck") {
+        val pool = greenWhitePool() + List(4) { Worldknit }
+        val locked = mapOf(Worldknit.name to 1, "Green 1" to 1)
+        val decks = listOf(
+            buildHeuristicSealedDeck(pool),
+            buildHeuristicSealedDeck(pool, locked = locked),
+            RandomDeckGenerator(pool).generate(),
+        )
+
+        decks.forEach { it shouldNotContainKey Worldknit.name }
+        decks[1] shouldContainKey "Green 1"
+    }
 
     test("a G/W build leaves out a land that only taps for {B} or {R}") {
         val deck = buildHeuristicSealedDeck(greenWhitePool() + GoblinTown + GoblinTown)

@@ -1,9 +1,15 @@
 package com.wingedsheep.ai.engine.knowledge
 
 import com.wingedsheep.sdk.dsl.DynamicAmounts
+import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.ForEachEffect
+import com.wingedsheep.sdk.scripting.effects.IterationSpace
+import com.wingedsheep.sdk.scripting.effects.ModifyStatsEffect
 import com.wingedsheep.sdk.scripting.effects.PayCountersEffect
 import com.wingedsheep.sdk.scripting.effects.StoreNumberEffect
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.Aggregation
 import com.wingedsheep.sdk.scripting.values.ContextPropertyKey
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
@@ -97,7 +103,7 @@ internal enum class AmountSign {
             // Counts, mana values, mana spent, X: none of them can go below zero.
             is DynamicAmount.Speed, is DynamicAmount.DungeonsCompleted, is DynamicAmount.PlayerCounterCount, is DynamicAmount.CardsCycledThisGame,
             is DynamicAmount.SpellsCastThisGame, is DynamicAmount.ExtraTurnsBegunThisGame,
-            is DynamicAmount.StartingDeckSize, is DynamicAmount.StartingLifeTotal, is DynamicAmount.UnspentMana, is DynamicAmount.XValue,
+            is DynamicAmount.DraftCount, is DynamicAmount.StartingDeckSize, is DynamicAmount.StartingLifeTotal, is DynamicAmount.UnspentMana, is DynamicAmount.XValue,
             is DynamicAmount.LastKnownSourceCounters, is DynamicAmount.LastKnownDamageDealtToSource,
             is DynamicAmount.CastX, is DynamicAmount.CastChoice, is DynamicAmount.TotalManaSpent,
             is DynamicAmount.ManaSpentOnX, is DynamicAmount.ManaSpentFromSubtype, is DynamicAmount.ManaOfColorSpent,
@@ -218,6 +224,24 @@ internal fun statsSign(power: DynamicAmount, toughness: DynamicAmount): AmountSi
         (p == AmountSign.LOSS || p == AmountSign.ZERO) && (t == AmountSign.LOSS || t == AmountSign.ZERO) -> AmountSign.LOSS
         else -> AmountSign.UNKNOWN
     }
+}
+
+/**
+ * A team pump that freezes one bonus before visiting the team (Rabble-Rouser, Tyvar).
+ * Substitute the number for the readers only. Resolution must still measure it just once.
+ */
+internal fun storedGroupPump(effect: Effect): ForEachEffect? {
+    val steps = (effect as? CompositeEffect)?.effects ?: return null
+    if (steps.size != 2 || steps.first() !is StoreNumberEffect) return null
+    val each = steps.last() as? ForEachEffect ?: return null
+    if (each.space !is IterationSpace.Group) return null
+    val boost = each.body as? ModifyStatsEffect ?: return null
+    if (boost.duration != Duration.EndOfTurn || boost.target != EffectTarget.IterationEntity) return null
+    val stored = storedAmounts(effect)
+    val power = resolveStored(boost.powerModifier, stored)
+    val toughness = resolveStored(boost.toughnessModifier, stored)
+    if (statsSign(power, toughness) != AmountSign.GAIN) return null
+    return each.copy(body = boost.copy(powerModifier = power, toughnessModifier = toughness))
 }
 
 /**

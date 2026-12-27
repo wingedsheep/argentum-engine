@@ -46,6 +46,27 @@ class SpellCastTriggersTest : RulesTest({
     val ordinary: Game.(Obj) -> Unit = { you.casts(plain) }
 
     section("How it was cast") {
+        rule("202.3e", "a cast trigger matches cards in hand using the announced X in the spell's mana value") {
+            you.controls(creature(3, 3) {
+                triggeredAbility {
+                    trigger = Triggers.you.casts(Filter.Any.withAnySubtype("Spirit", "Arcane"))
+                    val player = target(Targets.Player)
+                    effect = Effects.RevealHand(player) then Effects.Pipeline {
+                        val matches = gather(
+                            Zone.HAND, player.asPlayer, Filter.Any.manaValueEqualsDynamic(DynamicAmounts.triggeringSpellManaValue())
+                        )
+                        discard(matches, player.asPlayer)
+                    }
+                }
+            })
+            val other = opponent.holds(creature(1, 1, cost = "{1}"))
+            val matches = List(2) { opponent.holds(creature(2, 2, cost = "{3}")) }
+            you.casts(instant("{X}{1}", "Instant — Arcane") { effect = gainLife() }, x = 2, paying = "{3}")
+            chooseTargets(opponent)
+            resolve()
+            opponent.hand shouldBe listOf(other)
+            opponent.graveyard.toSet() shouldBe matches.toSet()
+        }
         val fromGraveyard: Game.(Obj) -> Unit = {
             val card = you.hasInGraveyard(instant("{5}", text = { keywordAbility(KeywordAbility.flashback("{0}")) }) { effect = gainLife() })
             you.casts(card, paying = "", with = via(AlternativeCostType.FLASHBACK))
@@ -120,6 +141,23 @@ class SpellCastTriggersTest : RulesTest({
     section("What it targets") {
         casting("this creature", SpellCastPredicate.TargetsSource, yes = { you.casts(bolt, it) }, no = { you.casts(bolt, opponent) })
         val twoTargets = instant { targets(TargetFilter.Creature, count = 2); effect = gainLife() }
+        rule("601.2i", "an emblem remembers every matching permanent the spell targeted when cast") {
+            val first = opponent.controls(creature(1, 2))
+            val second = opponent.controls(creature(1, 2))
+            you.resolves(instant { effect = Effects.CreateGlobalTriggeredAbility(
+                emblem = true,
+                ability = TriggeredAbility.create(
+                    trigger = Triggers.you.casts(requires = setOf(SpellCastPredicate.TargetsMatching(Filter.Permanent.onBattlefield()))),
+                    effect = Effects.ForEachInCollection(
+                        CollectionSlot.TriggerCaptured, Effects.GainControl(EffectTarget.IterationEntity)
+                    )
+                )
+            ) })
+            you.casts(twoTargets, first, second)
+            resolveTop()
+            (first.controller to second.controller) shouldBe (you to you)
+            resolve()
+        }
         casting("only this creature", SpellCastPredicate.TargetsOnlySource,
             yes = { you.casts(bolt, it) }, no = { you.casts(twoTargets, it, you.controls(creature(1, 1))) })
         casting("an opponent", SpellCastPredicate.TargetsOpponent, yes = { you.casts(bolt, opponent) }, no = { you.casts(bolt, you) })
@@ -178,6 +216,29 @@ class SpellCastTriggersTest : RulesTest({
             you.does(Effects.CreateTreasure(2))
             repeat(2) { with(you.tokens.first()); resolve() }
             you.life shouldBe 21
+        }
+    }
+
+    section("If what it targets is still there") {
+        rule("603.4", "a trigger that asks what the spell targets asks again as it resolves, and overlooks what is gone") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.you.casts(Filter.InstantOrSorcery)
+                    interveningIf = Conditions.EntityMatches(
+                        EffectTarget.TriggeringEntity, Filter.InstantOrSorcery.targetsMatching(Filter.Creature.youControl())
+                    )
+                    effect = Effects.GetEnergy(1)
+                }
+            })
+            val bear = you.controls(creature(2, 2))
+            val tap = targeting(TargetFilter.Creature) { Effects.Tap(it) }
+            you.resolves(tap, bear)
+            you.counters(CounterType.ENERGY) shouldBe 1
+            you.casts(tap, bear)
+            stackSize shouldBe 2
+            opponent.casts(destroySpell, bear)
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 1
         }
     }
 })

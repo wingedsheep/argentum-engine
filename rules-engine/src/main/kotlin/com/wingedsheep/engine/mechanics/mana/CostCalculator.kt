@@ -49,6 +49,8 @@ import com.wingedsheep.sdk.scripting.CostGating
 import com.wingedsheep.sdk.scripting.CostModification
 import com.wingedsheep.sdk.scripting.CostReductionSource
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.sdk.scripting.GrantAlternativeCastingCost
 import com.wingedsheep.sdk.scripting.MayCastWithoutPayingManaCost
 import com.wingedsheep.sdk.scripting.KeywordAbility
@@ -562,6 +564,13 @@ class CostCalculator(
                 }
             }
         }
+        // Planes and ongoing schemes have statics but never appear in a player's battlefield.
+        for (source in state.faceUpVariants) {
+            if (source !in holders) continue
+            for (ability in state.functioningPrintedStatics(source, cardRegistry)) {
+                if (ability is ModifySpellCost) results += source to ability
+            }
+        }
         // Granted ones (a GrantStaticAbility — Jubilant Skybonder's flyers) exist only in
         // projection, paired with their holder so "this creature" reads relative to it. A printed
         // instance projects only when it carries an optional life payment, which is read through
@@ -1042,7 +1051,7 @@ class CostCalculator(
      * Locket of Yesterdays. CR 201.2a: one name in common is enough, so a split card in the
      * graveyard (both names, CR 709.4a) counts toward either half; [spellCard] carries only the cast
      * face's name. A face-down spell is nameless (CR 708.2a) and never reaches here —
-     * [calculateFaceDownCost] applies only face-down modifiers — and a null or blank [spellCard]
+     * [calculateFaceDownCost] prices no particular card — and a null or blank [spellCard]
      * reduces by 0. Graveyard cards have no projection, so the printed name is authoritative.
      */
     private fun countGraveyardCardsSharingName(
@@ -2038,12 +2047,8 @@ class CostCalculator(
     /**
      * Count artifacts controlled by a player.
      */
-    private fun countArtifacts(state: GameState, playerId: EntityId): Int {
-        return state.getBattlefield(playerId).count { entityId ->
-            val card = state.getEntity(entityId)?.get<CardComponent>()
-            card?.typeLine?.isArtifact == true
-        }
-    }
+    private fun countArtifacts(state: GameState, playerId: EntityId): Int =
+        countPermanentsOfType(state, playerId, CardType.ARTIFACT)
 
     /**
      * Check if a player controls any permanent matching a GameObjectFilter.
@@ -2435,7 +2440,7 @@ class CostCalculator(
             is CardPredicate.HasColor -> predicate.color in spell.colors
             is CardPredicate.NotColor -> predicate.color !in spell.colors
             // CostCalculator has no resolution-time chosen color; no static answer here.
-            CardPredicate.HasChosenColor -> false
+            is CardPredicate.InDraftRecord, CardPredicate.HasChosenColor -> false
             CardPredicate.IsColorless -> spell.colors.isEmpty()
             CardPredicate.IsColored -> spell.colors.isNotEmpty()
             CardPredicate.IsMulticolored -> spell.colors.size > 1
@@ -2475,6 +2480,8 @@ class CostCalculator(
         is CardPredicate.ManaValueEqualsDynamic ->
             sourceDynamicValue(state, sourceEntityId, predicate.amount)
                 ?.let { manaValue == it } ?: false
+            is CardPredicate.HasEnchantAbility ->
+                (cardDef.script.auraTarget as? TargetObject)?.filter == TargetFilter(predicate.host)
             is CardPredicate.CouldAttachTo -> false
             // A printed card's power never exceeds its own base power statically (they're equal).
             CardPredicate.PowerGreaterThanBase -> false
@@ -2622,8 +2629,9 @@ class CostCalculator(
 
     /**
      * Calculate the effective cost of casting a face-down creature spell (morph).
-     * The base cost is {3}, reduced by any [ModifySpellCost] with target
-     * [SpellCostTarget.FaceDownYouCast] on permanents the caster controls.
+     * The base cost is {3}, reduced by any [ModifySpellCost] of the caster's with target
+     * [SpellCostTarget.FaceDownYouCast], or [SpellCostTarget.YouCast] for creature spells or any
+     * spell: a face-down spell is a creature spell (CR 708.4).
      */
     fun calculateFaceDownCost(state: GameState, casterId: EntityId): ManaCost {
         val baseMorphCost = ManaCost.parse("{3}")
@@ -2637,7 +2645,11 @@ class CostCalculator(
                     (ability.target == SpellCostTarget.FaceDownYouCast && modifierController(state, sourceId) == casterId)) &&
                 gatingApplies(state, casterId, ability, declaredCostSlot = null, sourceId)
             ) minimumMana = maxOf(minimumMana, minimum.amount)
-            if (ability.target != SpellCostTarget.FaceDownYouCast) continue
+            val target = ability.target
+            val covered = target == SpellCostTarget.FaceDownYouCast || target is SpellCostTarget.YouCast &&
+                (target.filter == GameObjectFilter.Creature || target.filter == GameObjectFilter.Any) &&
+                ability.optionalLifePayment == null && modifiesCastCost(ability, castUsing = null)
+            if (!covered) continue
             if (!gatingApplies(state, casterId, ability, declaredCostSlot = null, sourceId)) continue
             if (modifierController(state, sourceId) != casterId) continue
             when (val mod = ability.modification) {
@@ -2752,8 +2764,14 @@ class CostCalculator(
         val spellFilter: GameObjectFilter = GameObjectFilter.Any,
         val asThoughFlash: Boolean = false,
         val oncePerTurn: Boolean = false,
-        val asEvokeFromHand: Boolean = false
-    )
+        val asEvokeFromHand: Boolean = false,
+        val payManaValue: Boolean = false,
+    ) {
+        /** A prescribed X (Kentaro) is fixed before reductions and is never a player choice. */
+        fun forSpell(spell: CardDefinition): AlternativeCastingCostGrant =
+            if (payManaValue) copy(manaCost = ManaCost.parse("{${spell.manaCost.cmc}}"), payManaValue = false)
+            else this
+    }
 
     /**
      * Whether [grant] covers a spell with definition [spellCardDef] (Primal Prayers: "creature
@@ -2791,7 +2809,7 @@ class CostCalculator(
         findAlternativeCastingCosts(state, casterId).filter {
             (!it.asEvokeFromHand || spellId in state.getHand(casterId)) &&
                 alternativeCastingCostCovers(state, it, spellCardDef)
-        }
+        }.map { it.forSpell(spellCardDef) }
 
     /**
      * Find alternative casting costs available to the caster from battlefield permanents.
@@ -2825,7 +2843,8 @@ class CostCalculator(
                             spellFilter = ability.spellFilter,
                             asThoughFlash = ability.asThoughFlash,
                             oncePerTurn = ability.oncePerTurn,
-                            asEvokeFromHand = ability.asEvokeFromHand
+                            asEvokeFromHand = ability.asEvokeFromHand,
+                            payManaValue = ability.payManaValue
                         )
                     )
                 }

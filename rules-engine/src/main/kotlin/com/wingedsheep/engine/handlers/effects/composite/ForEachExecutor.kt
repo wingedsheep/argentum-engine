@@ -10,6 +10,7 @@ import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.stack.sourceChosenColors
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.effects.token.BoardBeforeTokens
 import com.wingedsheep.engine.handlers.effects.token.TokenCreationEvent
 import com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups
 import com.wingedsheep.engine.handlers.effects.BattlefieldFilterUtils
@@ -139,7 +140,12 @@ class ForEachExecutor(
         val fresh = if (outputs.any { it in pipeline.storedCollections }) {
             lookBackContext.copy(pipeline = pipeline.copy(storedCollections = pipeline.storedCollections - outputs))
         } else lookBackContext
-        val loopContext = if (simultaneousMove) fresh.copy(deferGraveyardOrdering = true) else fresh
+        // The same pre-event board decides every replacement, even if an earlier
+        // iteration already removed a source or a control-changing Aura.
+        val loopContext = if (simultaneousMove) fresh.copy(
+            deferGraveyardOrdering = true,
+            beforeDepartures = if (items.size > 1) BoardBeforeTokens.of(markedState) else null
+        ) else fresh
         // "For each creature, create a token …" is one instruction: every token it makes enters
         // at once and sees the others enter (CR 603.6a), so the iterations are one creation event.
         // Carried on the outer context, so it survives a mid-loop pause.
@@ -169,9 +175,20 @@ class ForEachExecutor(
         val replayEffect = if (space is IterationSpace.Group && space.noRegenerate) {
             effect.copy(space = space.copy(noRegenerate = false))
         } else effect
+        val bound = items.map { bindIterationContext(prepared, context, it) }
+        val nested = nestedDamageLoopOf(effect)
+        val contexts = if (nested == null) bound else bound.flatMap { sourceContext ->
+            val named = nested.named.fold(sourceContext) { current, step ->
+                val stored = effectExecutor(prepared, step, current).updatedCollections
+                current.copy(pipeline = current.pipeline.copy(
+                    storedCollections = current.pipeline.storedCollections + stored
+                ))
+            }
+            enumerateItems(prepared, nested.loop.space, named).map { bindIterationContext(prepared, named, it) }
+        }
         return DamageLoop(
             prepared,
-            DealDamageExecutor.Step(damage, items.map { bindIterationContext(prepared, context, it) }, aggregateExcess = true),
+            DealDamageExecutor.Step(damage, contexts, aggregateExcess = true),
             replayEffect
         )
     }

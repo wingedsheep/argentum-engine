@@ -275,6 +275,18 @@ class StateFilterTest : RulesTest({
             matching(It.IsAttachedToSource, enchanted) shouldBe setOf(aura)
             matching(It.IsAttachedToBySource, aura) shouldBe setOf(enchanted)
         }
+        rule("611.3a", "another Aura on the enchanted creature, not the one that asks") {
+            val bear = you.controls(creature(2, 2))
+            you.resolves(aura {
+                staticAbility {
+                    condition = Conditions.EnchantedPermanentMatches(Filter.Permanent.hasAttached(Filter.Any.withSubtype("Aura").notSourceItself()))
+                    ability = GrantKeyword(Keyword.LIFELINK, GroupFilter.attachedCreature())
+                }
+            }, bear)
+            bear.has(Keyword.LIFELINK) shouldBe false
+            you.resolves(teaching(), bear)
+            bear.has(Keyword.LIFELINK) shouldBe true
+        }
         fact("the object an ability names") {
             val one = you.controls(creature(1, 1))
             val two = you.controls(creature(1, 1))
@@ -504,6 +516,9 @@ class StateFilterTest : RulesTest({
             matching(It.WasDealtDamageBySourceThisTurn, pinger) shouldBe setOf(wounded)
             matching(It.WasDealtDamageThisTurnBy(Filter.Creature)) shouldBe setOf(wounded)
             matching(It.DealtDamageToSourceThisTurn, wounded) shouldBe setOf(pinger)
+            val byEnchanted = It.WasDealtDamageThisTurnBy(Filter.Any.attachedToBySource())
+            matching(byEnchanted, you.resolves(aura(), pinger)) shouldBe setOf(wounded)
+            matching(byEnchanted, you.resolves(aura(), wounded)) shouldBe emptySet()
         }
     }
 

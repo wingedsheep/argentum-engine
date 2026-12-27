@@ -122,6 +122,7 @@ import com.wingedsheep.sdk.scripting.conditions.ColorIsMostCommon
 import com.wingedsheep.engine.mechanics.ManaValues
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.sdk.scripting.conditions.TriggeringEntityEnteredOrWasCastFrom
+import com.wingedsheep.sdk.scripting.conditions.TriggeringEntityWasExploitedBySource
 import com.wingedsheep.sdk.scripting.conditions.TriggeringEntityHadCounters
 import com.wingedsheep.sdk.scripting.conditions.TriggeringEntityHadMinusOneMinusOneCounter
 import com.wingedsheep.sdk.scripting.conditions.TriggeringEntityWasHistoric
@@ -376,6 +377,7 @@ class ConditionEvaluator(
             is TargetSharesMostCommonColor,
             is ThisAbilityActivatedThisTurnAtLeast,
             is TriggeringEntityEnteredOrWasCastFrom,
+            TriggeringEntityWasExploitedBySource,
             TriggeringEntityHadCounters,
             TriggeringEntityHadMinusOneMinusOneCounter,
             is TriggeringEntityWas,
@@ -915,6 +917,9 @@ class ConditionEvaluator(
                 ifResolution { evaluateTriggeringEntityEnteredOrWasCastFrom(state, condition.zone, it) }
             is TriggeringEntityHadMinusOneMinusOneCounter ->
                 ifResolution { (it.triggerContext?.minusOneMinusOneCounterCount ?: 0) > 0 }
+            is TriggeringEntityWasExploitedBySource -> ifResolution {
+                it.sourceId != null && it.sourceId == it.triggerContext?.exploiterId
+            }
             is TriggeringEntityHadCounters ->
                 ifResolution { (it.triggerContext?.totalCounterCount ?: 0) > 0 }
             // "If it was …" against the departure-time type line the trigger carries (CR 603.10),
@@ -1432,8 +1437,8 @@ class ConditionEvaluator(
         val projected = ctx.projectedStateFor(state)
         val predicateContext = when (ctx) {
             is Resolution -> PredicateContext.fromEffectContext(ctx.effectContext)
-            is Projection -> ctx.controllerId?.let { PredicateContext(controllerId = it) }
-                ?: PredicateContext(controllerId = sourceId)
+            is Projection -> ctx.controllerId?.let { PredicateContext(controllerId = it, sourceId = sourceId) }
+                ?: PredicateContext(controllerId = sourceId, sourceId = sourceId)
         }
         // Once the permanent has left, "it" is that permanent as it last existed (CR 608.2h): a Totem
         // killed by the damage was still a creature. An ability that functions only off the
@@ -1681,7 +1686,7 @@ class ConditionEvaluator(
                 // Fall back to the source's projected controller rather than miscasting the
                 // source entity id as a player id; if even that is unknown, we can't evaluate.
                 val controller = ctx.controllerId ?: projected.getController(sourceId) ?: return false
-                PredicateContext(controllerId = controller)
+                PredicateContext(controllerId = controller, sourceId = sourceId)
             }
         }
         return predicates.matches(state, projected, permanentId, filter, predicateContext)
@@ -2115,7 +2120,8 @@ class ConditionEvaluator(
      * the stack is a new object (CR 400.7), so finding its card in one of the zones again — blinked
      * back onto the battlefield, or an Edgar Markov that went from the battlefield to the command
      * zone — answers no. Moves this same resolution made are followed ([EffectContext]'s object
-     * references), so an ability that returns its own source still finds it.
+     * references), so an ability that returns its own source still finds it. A phased-out source is
+     * treated as though it doesn't exist (CR 702.26b), so it isn't on the battlefield.
      */
     private fun evaluateSourceInZone(
         state: GameState,
@@ -2125,6 +2131,7 @@ class ConditionEvaluator(
         val sourceId = ctx.sourceId ?: return false
         if ((ctx as? Resolution)?.effectContext?.sourceReferenceLost == true) return false
         if (Zone.STACK in condition.zones && sourceId in state.stack) return true
+        if (state.getEntity(sourceId)?.has<com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent>() == true) return false
         val filter = condition.directlyAbove
             ?: return state.zones.any { (key, ids) -> key.zoneType in condition.zones && sourceId in ids }
         // GameState.addToZone appends, so newer cards are at higher indices.
@@ -2722,19 +2729,22 @@ class ConditionEvaluator(
         // even after the spell has left the stack. Composes with PlayerCastSpellsThisTurn (via
         // Conditions.YouCastFirstSpellOfTypeThisTurn) to express "first X spell this turn" — this
         // guard is what stops a non-matching cast from satisfying that count-based payoff.
-        val triggeringId = context.triggeringEntityId ?: return false
-        val entity = state.getEntity(triggeringId) ?: return false
+        val ref = context.objectReferences.triggering
+        val departed = ref?.let(state::departedSpell)
+        val triggeringId = context.triggeringEntityId ?: ref?.takeIf { departed != null }?.entityId ?: return false
+        val spell = departed ?: state.spellOrLastKnown(triggeringId)
+        val entity = spell ?: state.getEntity(triggeringId) ?: return false
         val card = entity.get<CardComponent>() ?: return false
         val triggeringRecord = CastSpellRecord(
             manaCost = card.manaCost,
             typeLine = card.typeLine,
             // On the stack an {X} counts as its chosen X (CR 202.3e), matching the SpellCastEvent.
-            manaValue = ManaValues.of(state, triggeringId, card),
-            colors = state.projectedState.colorSetOf(triggeringId),
+            manaValue = spell?.let(ManaValues::ofStackSpell) ?: ManaValues.of(state, triggeringId, card),
+            colors = if (departed != null) card.colors else state.projectedState.colorSetOf(triggeringId),
             isFaceDown = entity.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>(),
             name = com.wingedsheep.engine.mechanics.ObjectNames.of(entity)
         )
-        return predicates.matchesFilter(triggeringRecord, filter, PredicateContext.fromEffectContext(context), state)
+        return predicates.matchesFilter(triggeringRecord, filter, PredicateContext.fromEffectContext(context), state, spell)
     }
 
     private fun evaluateFirstSpellPaidWithTreasureMana(

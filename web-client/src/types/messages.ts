@@ -1114,6 +1114,8 @@ export interface LegalActionTargetInfo {
    * server enumerates targets permissively before X is bound.
    */
   readonly xConstrainsPower?: boolean
+  /** Keep only creatures with projected power at most the announced X. */
+  readonly xConstrainsPowerAtMost?: boolean
   /**
    * True when this requirement's max-count scales with the chosen X
    * (TargetObject.dynamicMaxCount == XValue server-side). The client must clamp
@@ -1176,6 +1178,8 @@ export interface LegalActionInfo {
    * [LegalActionTargetInfo.xConstrainsPower].
    */
   readonly xConstrainsTargetPower?: boolean
+  /** Keep only creatures with projected power at most the announced X. */
+  readonly xConstrainsTargetPowerAtMost?: boolean
   /**
    * True when the (single) target requirement's max-count scales with the chosen X
    * (e.g. Builder's Bane: "Destroy X target artifacts"). The client must clamp the
@@ -1502,10 +1506,8 @@ export interface AdditionalCostInfo {
   readonly tapBatchMaxActivations?: number
   readonly validDiscardTargets?: readonly EntityId[]
   readonly discardCount?: number
-  /**
-   * "Discard two cards with the same name" (Sphinx of the Chimes): validDiscardTargets split into
-   * name groups. One payment takes its cards from a single group.
-   */
+  /** Pick one from each name group instead of staying within the first chosen group. */
+  readonly discardDistinctNames?: boolean
   readonly discardSelectionGroups?: readonly (readonly EntityId[])[] | null
   /**
    * Upper bound for a variable discard ("discard X cards", Channeled Force): pick
@@ -1627,6 +1629,9 @@ export interface MulliganCardInfo {
  */
 export interface MulliganDecisionMessage {
   readonly type: 'mulliganDecision'
+  readonly startingHandSize?: number
+  readonly extraHands?: number
+  readonly pregameReveals?: readonly string[]
   readonly hand: readonly EntityId[]
   readonly mulliganCount: number
   readonly canExileAndRedraw?: boolean
@@ -1738,6 +1743,17 @@ export interface SealedRuling {
  * Card information for sealed deck building UI.
  */
 export interface SealedCardInfo {
+  readonly conspiracy?: {
+    readonly hiddenNames?: number
+    readonly deckReduction?: number
+    /** Numbers the player may choose from before the game; empty when the card asks for none. */
+    readonly numberChoices?: readonly number[]
+    readonly excludesBasics?: boolean
+    readonly needsEntirePool?: boolean
+  } | null
+  readonly draftAbility?: string | null
+  /** Draft abilities whose pregame exile accepts this card. */
+  readonly pregameExile?: readonly string[]
   readonly name: string
   readonly manaCost: string | null
   readonly typeLine: string
@@ -2047,6 +2063,7 @@ export interface LobbyStoppedMessage {
  * Player received a pack to draft from.
  */
 export interface DraftPackReceivedMessage {
+  readonly draftTable?: DraftTableView
   readonly type: 'draftPackReceived'
   readonly packNumber: number
   readonly pickNumber: number
@@ -2224,6 +2241,7 @@ export interface TournamentMatchStartingMessage {
  * a reconnect), so the client replaces its copy rather than merging.
  */
 export interface BetweenGamesMessage {
+  readonly draftSelections?: DraftSelections | null
   readonly type: 'betweenGames'
   readonly lobbyId: string
   readonly round: number
@@ -2632,6 +2650,7 @@ export type ClientMessage =
   | SetQuickGameLobbyPublicMessage
   | SetQuickGameLobbyRankedMessage
   | SetQuickGameLobbyAnteMessage
+  | SetQuickGameCommanderVariantMessage
   | SetQuickGameAiDeckMessage
   | AddQuickGameAiMessage
   | RemoveQuickGameAiMessage
@@ -2719,6 +2738,7 @@ export interface SubmitActionMessage {
  */
 export interface KeepHandMessage {
   readonly type: 'keepHand'
+  readonly handIndex?: number
 }
 
 /**
@@ -2726,6 +2746,7 @@ export interface KeepHandMessage {
  */
 export interface MulliganMessage {
   readonly type: 'mulligan' | 'exileAndRedraw'
+  readonly handIndex?: number
 }
 
 /**
@@ -2778,7 +2799,18 @@ export interface JoinSealedGameMessage {
  * for non-commander formats it's ignored. The card name MUST appear in `deckList` — the
  * server validator and engine both rely on this invariant.
  */
+/** Private command-zone choices and sideboard cards set aside for this game. */
+export interface DraftSelections {
+  readonly conspiracies?: readonly {
+    readonly card: string
+    readonly names?: readonly string[]
+    readonly number?: number | null
+  }[]
+  readonly exiled?: Readonly<Record<string, readonly string[]>>
+}
+
 export interface SubmitSealedDeckMessage {
+  readonly draftSelections?: DraftSelections | null
   readonly type: 'submitSealedDeck'
   readonly deckList: Record<string, number>
   readonly commander?: string | null
@@ -2933,11 +2965,12 @@ export function createSubmitActionMessage(action: GameAction, interactionEpoch: 
   return { type: 'submitAction', action, interactionEpoch }
 }
 
-export function createKeepHandMessage(): KeepHandMessage {
-  return { type: 'keepHand' }
+export function createKeepHandMessage(handIndex = 0): KeepHandMessage {
+  return handIndex === 0 ? { type: 'keepHand' } : { type: 'keepHand', handIndex }
 }
 
-export function createMulliganMessage(exileAndRedraw = false): MulliganMessage {
+export function createMulliganMessage(exileAndRedraw = false, handIndex = 0): MulliganMessage {
+  if (exileAndRedraw && handIndex > 0) return { type: 'exileAndRedraw', handIndex }
   return { type: exileAndRedraw ? 'exileAndRedraw' : 'mulligan' }
 }
 
@@ -2971,9 +3004,11 @@ export function createSubmitSealedDeckMessage(
   secondCommander?: string | null,
   secondCommanderPrinting?: PrintingRef,
   companion?: string | null,
+  draftSelections?: DraftSelections,
 ): SubmitSealedDeckMessage {
   return {
     type: 'submitSealedDeck',
+    ...(draftSelections && { draftSelections }),
     deckList,
     ...(commander ? { commander } : {}),
     ...(cardEntries && cardEntries.length > 0 ? { cardEntries } : {}),
@@ -3019,7 +3054,20 @@ export interface StartTournamentLobbyMessage {
   readonly type: 'startTournamentLobby'
 }
 
+/** Per-seat draft log, public face-up cards, and server-authorized choices. */
+export interface DraftTableView {
+  readonly revision: number
+  readonly prompt?: string | null
+  readonly waitingFor?: string | null
+  readonly actions: readonly string[]
+  readonly entries: readonly string[]
+  readonly faceUp: readonly string[]
+  readonly notes?: readonly string[]
+}
+
 export interface MakePickMessage {
+  readonly draftAction?: number
+  readonly revision?: number
   readonly type: 'makePick'
   readonly cardNames: readonly string[]
 }
@@ -3134,6 +3182,7 @@ export interface ReadyForNextRoundMessage {
 
 /** Between games: play this deck for the rest of the match, and ready up for the next game. */
 export interface SubmitMatchDeckMessage {
+  readonly draftSelections?: DraftSelections | null
   readonly type: 'submitMatchDeck'
   readonly deck: Readonly<Record<string, number>>
   /** Read only from the seat choosing who goes first; omitted / true means "play". */
@@ -3346,8 +3395,12 @@ export function createStartSealedLobbyMessage(): StartTournamentLobbyMessage {
   return createStartTournamentLobbyMessage()
 }
 
-export function createMakePickMessage(cardNames: string[]): MakePickMessage {
-  return { type: 'makePick', cardNames }
+export function createMakePickMessage(cardNames: string[], draftAction?: number, revision?: number): MakePickMessage {
+  return {
+    type: 'makePick', cardNames,
+    ...(draftAction !== undefined && { draftAction }),
+    ...(revision !== undefined && { revision }),
+  }
 }
 
 export function createWinstonTakePileMessage(): WinstonTakePileMessage {
@@ -3430,8 +3483,13 @@ export function createReadyForNextRoundMessage(): ReadyForNextRoundMessage {
 export function createSubmitMatchDeckMessage(
   deck: Readonly<Record<string, number>>,
   playFirst?: boolean,
+  draftSelections?: DraftSelections,
 ): SubmitMatchDeckMessage {
-  return playFirst === undefined ? { type: 'submitMatchDeck', deck } : { type: 'submitMatchDeck', deck, playFirst }
+  return {
+    type: 'submitMatchDeck', deck,
+    ...(playFirst === undefined ? {} : { playFirst }),
+    ...(draftSelections && { draftSelections }),
+  }
 }
 
 export function createEditMatchDeckMessage(): EditMatchDeckMessage {
@@ -3663,6 +3721,7 @@ export interface QuickGameLobbyStateMessage {
   readonly rules?: GameRules
   /** True for a Momir Basic lobby: no deckbuilding, set scopes the creature pool. */
   readonly momirBasic?: boolean
+  readonly commanderVariant?: CommanderVariant
   /** Ranked toggle (host-controlled); only meaningful when [rankedEligible]. */
   readonly ranked?: boolean
   /** Whether ranked is offered for this lobby: a standard 1v1 human-vs-human lobby. */
@@ -3973,6 +4032,15 @@ export interface SetQuickGameLobbyFormatMessage {
 export interface SetQuickGameLobbyRankedMessage {
   readonly type: 'setQuickGameLobbyRanked'
   readonly ranked: boolean
+}
+
+/** The planar or scheme deck added to a casual Commander quick game. */
+export type CommanderVariant = 'NONE' | 'MARCH_OF_THE_MACHINE' | 'DOCTOR_WHO' | 'ARCHENEMY'
+
+/** Host picks the variant deck. The server rejects it outside a casual 1v1 Commander lobby. */
+export interface SetQuickGameCommanderVariantMessage {
+  readonly type: 'setQuickGameCommanderVariant'
+  readonly variant: CommanderVariant
 }
 
 /** Host toggles playing for ante (CR 407). The server ignores it while the lobby is ranked. */

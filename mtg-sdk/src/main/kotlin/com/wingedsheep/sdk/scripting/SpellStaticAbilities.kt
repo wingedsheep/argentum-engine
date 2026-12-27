@@ -159,6 +159,8 @@ data class GrantCantBeCountered(
  *   This leaves any printed evoke ability and its own payment available.
  * @property asThoughFlash A spell cast by paying this cost may be cast as though it had flash
  *   (CR 702.8). Only the granted-cost cast gains the timing; other ways of casting the card don't.
+ * @property payManaValue "pay {X} rather than its mana cost, where X is its mana value" (Kentaro, the
+ *   Smiling Cat): X is fixed per spell instead of chosen, so [cost] must be exactly `"{X}"`.
  */
 @SerialName("GrantAlternativeCastingCost")
 @Serializable
@@ -177,7 +179,14 @@ data class GrantAlternativeCastingCost(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val asEvokeFromHand: Boolean = false,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val payManaValue: Boolean = false,
 ) : StaticAbility {
+    init {
+        require(!payManaValue || cost == "{X}") { "payManaValue fixes the X of a cost that is exactly {X}, not $cost" }
+    }
+
     override val description: String = buildString {
         if (asEvokeFromHand) {
             append("${spellFilter.description} spells you cast from your hand gain evoke $cost as you cast them")
@@ -193,6 +202,7 @@ data class GrantAlternativeCastingCost(
             append("You may cast ${spellFilter.description} spells by ${describePayment().replaceFirst("pay ", "paying ")} ")
             append("rather than paying their mana costs")
         }
+        if (payManaValue) append(", where X is that spell's mana value")
         if (asThoughFlash) append(if (controllerOnly) ". If you cast a spell this way, you may cast it as though it had flash" else " and as though they had flash")
     }
 
@@ -384,15 +394,19 @@ data class GrantKeywordToOwnSpells(
     val firstEachTurn: Boolean = false,
     /** An explicit cost including colored mana, e.g. replicate {2}{U}. */
     val keywordCost: ManaCost? = null,
+    /** Which players' spells receive the keyword, relative to the source controller. */
+    val player: Player = Player.You,
 ) : StaticAbility {
     init {
+        require(player == Player.You || player == Player.Each || player == Player.EachOpponent)
         require(keyword != Keyword.RIPPLE || keywordParameter != null) { "Granted ripple needs a keywordParameter" }
     }
     override val description: String = buildString {
         val noun = if (firstEachTurn) "spell" else "spells"
         val covered = if (spellFilter == GameObjectFilter.Any) noun else "${spellFilter.description} $noun"
         append(if (firstEachTurn) "The first $covered" else covered.replaceFirstChar { it.uppercase() })
-        append(" you cast")
+        if (player == Player.You) append(" you cast")
+        if (player == Player.EachOpponent) append(" your opponents cast")
         fromZone?.let { append(" from ${it.displayName.lowercase()}") }
         append(if (firstEachTurn) " each turn has " else " have ")
         append(keyword.displayName.lowercase())

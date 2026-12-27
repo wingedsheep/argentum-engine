@@ -30,6 +30,146 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-bok',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'BOK',
+    title: 'Betrayers of Kamigawa is complete',
+    body:
+      'Send a flier past your opponent’s blockers, then swap it for Ninja of the Deep Hours to draw a card. Even with your lands tapped, a Shoal in hand can change the fight.',
+    tryIf: 'ninjutsu, surprise spells and tricky combat',
+  },
+  {
+    id: 'set-sok',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'SOK',
+    title: 'Saviors of Kamigawa is complete',
+    body:
+      'Return Mountains to your hand with Barrel Down Sokenzan and watch Kagemaro grow. Or commit to one epic spell and get a copy every upkeep for the rest of the game.',
+    tryIf: 'hand-size puzzles, legendary Spirits and epic spells',
+  },
+  {
+    id: 'set-ddj',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'DDJ',
+    title: 'Duel Decks: Izzet vs. Golgari is complete',
+    body:
+      'Two ready-made Ravnica decks built to face each other: Izzet instants and sorceries against Golgari creatures that come back from the graveyard.',
+    tryIf: 'an evenly matched duel with no deckbuilding',
+  },
+  {
+    id: 'set-bbd',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'BBD',
+    title: 'Battlebond is complete',
+    body:
+      'Bring a teammate to Valor’s Reach. Play Pir, let your teammate search for Toothy and watch each card they draw put two counters on their new friend.',
+    tryIf: 'Two-Headed Giant, partner creatures and sharing the cost of a spell',
+  },
+  {
+    id: 'set-jmp',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'JMP',
+    title: 'The original Jumpstart is complete',
+    body:
+      'Pick two themes in Jump In and shuffle up. All 121 pack variants are ready, from Above the Clouds to Wizards.',
+    tryIf: 'building a deck in two picks and finding new uses for familiar cards',
+  },
+  {
+    id: 'set-oana',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'OANA',
+    title: 'Arena New Player Experience Cards is complete',
+    body:
+      'All 14 Arena New Player Experience cards are available in the deck builder. Try Inspiring Commander with small creatures to fill your hand and gain life.',
+    tryIf: 'simple creature decks and a gentle start for a new player',
+  },
+  {
+    id: 'set-mh2',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'MH2',
+    title: 'Modern Horizons 2 is complete',
+    body:
+      'Draft artifact lands to cast Ethersworn Sphinx early, then cascade into a second spell. Each pack also includes a reprint that entered Modern with this set.',
+    tryIf: 'affinity, modular and finding new uses for old cards',
+  },
+  {
+    id: 'set-mh1',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'MH1',
+    title: 'Modern Horizons is complete',
+    body:
+      'Every pack includes a snow basic. Pick them up to grow Abominable Treefolk, or pass them along and sneak Ninjas through with cheap fliers.',
+    tryIf: 'snow decks, Slivers and surprise attackers',
+  },
+  {
+    id: 'set-dsc',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'DSC',
+    title: 'Play Archenemy with Duskmourn schemes',
+    body:
+      'Choose Duskmourn in a casual Commander quick game. Both players start at 60 life. The host sets a scheme in motion each turn, and the opponent has to survive all 40 possibilities.',
+    tryIf: 'playing the villain or beating the odds',
+  },
+  {
+    id: 'set-who',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'WHO',
+    title: 'Take the planar die through Doctor Who',
+    body:
+      'Pick Doctor Who in a casual Commander quick game to explore 36 planes and four phenomena. Roll for chaos on the Moonbase or try to escape Pompeii before it erupts.',
+    tryIf: 'time travel and a changing battlefield',
+  },
+  {
+    id: 'set-moc',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'MOC',
+    title: 'Planeswalk across March of the Machine',
+    body:
+      'Pick March of the Machine in a casual Commander quick game. Your first planar die roll each turn is free. Spatial Merging can even put you on two planes at once.',
+    tryIf: 'shared bonuses, risky rolls and unexpected combinations',
+  },
+  {
+    id: 'set-gpt',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'GPT',
+    title: 'Guildpact is complete',
+    body:
+      "Three more guilds take to the streets of Ravnica. Hit first to grow a Gruul bloodthirst creature, spend your spare mana to replicate an Izzet spell, or haunt a creature with an Orzhov ghost and collect again when it dies.",
+    tryIf: 'colourful guild decks and getting a second use out of a favourite spell',
+  },
+  {
+    id: 'set-5dn',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: '5DN',
+    title: 'Fifth Dawn is complete',
+    body:
+      'Draft or play Sealed with all 165 Fifth Dawn cards. Spend five colours on Skyreach Manta for a 5/5 flier, or turn four counters on Etched Oracle into three fresh cards.',
+    tryIf: 'sunburst, scry and artifact combos',
+  },
+  {
+    id: 'set-dis',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'DIS',
+    title: 'Dissension is complete',
+    body:
+      'Ravnica’s last three guilds are ready for Draft and Sealed play with all 180 cards. Pass +1/+1 counters around with Simic graft, empty your hand for Rakdos hellbent, or reveal Azorius forecast cards every upkeep and win in the air.',
+    tryIf: 'guild decks, +1/+1 counters and playing with an empty hand',
+  },
+  {
     id: 'set-tor',
     date: '2026-12-27',
     kind: 'set',
@@ -38,6 +178,26 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     body:
       'Black takes over the second set of the Odyssey block. Discard Arrogant Wurm to Aquamoeba and cast it at a discount, exile a blocker with Faceless Butcher, or fill the table with Swamps for a huge Mind Sludge. All 143 cards are available for Draft and Sealed play.',
     tryIf: 'madness, Nightmares and heavy-black decks',
+  },
+  {
+    id: 'set-cn2',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'CN2',
+    title: 'Conspiracy: Take the Crown is complete',
+    body:
+      'Take the crown for an extra card each turn, then see how long you can keep it. Goad the most dangerous attacker into challenging someone else.',
+    tryIf: 'multiplayer politics and stealing the throne',
+  },
+  {
+    id: 'set-cns',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'CNS',
+    title: 'Conspiracy is complete',
+    body:
+      'Trade Cogwork Librarian for an extra pick, hide a bonus for your favourite common and vote on which threat leaves the battlefield.',
+    tryIf: 'secret agendas and a draft where the cards change the rules',
   },
   {
     id: 'set-dst',

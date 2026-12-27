@@ -72,9 +72,14 @@ object OpponentCardTypeProtection {
      * [casterId], or null (CR 702.16b — protection blocks every controller, but this quality
      * only matches opponents' objects).
      */
-    fun targetingError(state: GameState, targetId: EntityId, sourceId: EntityId?, casterId: EntityId): String? {
+    fun targetingError(
+        state: GameState, targetId: EntityId, sourceId: EntityId?, casterId: EntityId,
+        lastKnownTypes: Set<String>? = null
+    ): String? {
         if (targetId !in state.getBattlefield()) return null
-        val type = matchedType(state, targetId, sourceId, casterId) ?: return null
+        val type = if (lastKnownTypes != null) matchedType(state, state.projectedState, targetId, lastKnownTypes, casterId)
+            else matchedType(state, targetId, sourceId, casterId)
+        if (type == null) return null
         val name = state.getEntity(targetId)?.get<CardComponent>()?.name ?: "target"
         return "$name has protection from ${describe(type)}"
     }

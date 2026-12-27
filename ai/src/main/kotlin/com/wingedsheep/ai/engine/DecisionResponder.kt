@@ -48,6 +48,8 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
@@ -2034,6 +2036,18 @@ class DecisionResponder(
         playerId: EntityId
     ): DecisionResponse {
         if (decision.options.size == 1) return OptionChosenResponse(decision.id, 0)
+        // The exiled card is announced before paying X, so simulating just this decision
+        // would price the mana spent and never see the token made on resolution.
+        val announcement = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+            ?.answer as? ActivateAbilityChooseManaXContinuation
+        if (announcement?.choosingCard == true) {
+            val best = announcement.entityChoices.indices.maxBy { index ->
+                val card = state.getEntity(announcement.entityChoices[index])?.get<CardComponent>() ?: return@maxBy 0.0
+                val body = card.baseStats
+                (body?.basePower ?: 0) + 0.4 * (body?.baseToughness ?: 0) + 0.2 * card.manaValue
+            }
+            return OptionChosenResponse(decision.id, best)
+        }
         (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }?.answer
             ?.let { DamageSourceChoice.chooseOption(state, it, playerId) }
             ?.let { return OptionChosenResponse(decision.id, it) }
@@ -2129,12 +2143,13 @@ class DecisionResponder(
     }
 
     /**
-     * [respondOption] with [ChoicePriors]. Four shapes are recognised by their option lists, since
+     * [respondOption] with [ChoicePriors]. Five shapes are recognised by their option lists, since
      * a [ChooseOptionDecision] carries no type tag:
      *
      * - **Basic land types** and **colours**: simulate all five, break ties with the prior. A
      *   landwalk grant leans to the land types the opponent controls; a mana source's own choice
      *   leans to its controller's colours.
+     * - **Amounts of mana** ("Add {W}{U}"): simulate all, break ties with the most mana, then our colours.
      * - **Creature types** and **card names** — the open-ended lists, hundreds or thousands long.
      *   Simulating each was the old cost, and it bought nothing: almost every entry names nothing in
      *   the game, so they all tie and the alphabetically first won ("A Killer Among Us" against a
@@ -2176,6 +2191,22 @@ class DecisionResponder(
             return OptionChosenResponse(decision.id, best)
         }
 
+        // "Add {W}{W}" / "Add {W}{U}" / "Add {U}{U}": floating mana isn't on the board the simulation
+        // scores, so these tie. Most mana first ({C}{C} over {W}), then the colours our cards still want,
+        // each further mana of one colour counting half: two colours we play about equally come mixed.
+        val mana = options.map(::manaAddedBy)
+        if (mana.all { it != null }) {
+            val weights = priors.colorWeights(state, playerId, ChoicePriors.Polarity.OWN)
+            val total = weights.values.sum().takeIf { it > 0.0 } ?: 1.0
+            val preference = { index: Int ->
+                val symbols = mana[index]!!
+                val wanted = symbols.flatMap { it.colors }.groupingBy { it }.eachCount().entries
+                    .sumOf { (color, count) -> (weights[color] ?: 0.0) * (2.0 - 1.0 / (1 shl (count - 1).coerceAtMost(30))) }
+                symbols.size + wanted / (total * (symbols.size + 1))
+            }
+            return OptionChosenResponse(decision.id, bestWithTieBreak(options.indices.toList(), preference, simulate))
+        }
+
         if (options.size <= OPEN_LIST_THRESHOLD) {
             return OptionChosenResponse(decision.id, options.indices.maxByOrNull(simulate)!!)
         }
@@ -2208,6 +2239,10 @@ class DecisionResponder(
         val best = bestWithTieBreak(candidates, preference, simulate)
         return OptionChosenResponse(decision.id, best)
     }
+
+    /** The mana an option that reads "Add {W}{U}" and nothing else adds, one symbol each, or null. */
+    private fun manaAddedBy(option: String): List<ManaSymbol>? =
+        option.takeIf(ADDS_MANA_OPTION::matches)?.let { ManaCost.parse(it.removePrefix("Add ")).symbols }
 
     /**
      * One creature-type option per distinct group of battlefield creatures a type picks out — the
@@ -2880,6 +2915,9 @@ class DecisionResponder(
          * above any closed list the engine offers (five colours, five land types, a card's modes).
          */
         const val OPEN_LIST_THRESHOLD = 16
+
+        /** An option that adds exactly the mana it shows. */
+        val ADDS_MANA_OPTION = Regex("Add (\\{[WUBRGC]})+")
 
         /** Names or creature types simulated per side of an open-ended list. */
         const val OPEN_LIST_CANDIDATES_PER_SIDE = 3

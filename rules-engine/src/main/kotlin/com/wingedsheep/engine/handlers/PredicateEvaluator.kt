@@ -69,6 +69,7 @@ import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
+import com.wingedsheep.engine.state.components.stack.EntryControllerComponent
 import com.wingedsheep.engine.state.components.stack.captureLastKnown
 import com.wingedsheep.engine.state.components.stack.chosenSubtype
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
@@ -82,6 +83,8 @@ import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.predicates.evaluateWith
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.predicates.BlockDirection
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
@@ -454,7 +457,7 @@ class PredicateEvaluator(
             // "if a Giant, Wizard, or spell you controlled dealt damage to it this turn" read off a
             // permanent this very damage destroyed (Aegar, the Freezing Flame).
             is StatePredicate.WasDealtDamageThisTurnBy ->
-                snapshot.damageSources.any { it.matches(predicate.sourceFilter, context.controllerId, state) }
+                snapshot.damageSources.any { it.matches(predicate.sourceFilter, context.controllerId, state, context.sourceId) }
             // A departed object is the effect's source only if it is that very object; with no
             // source context the question has no answer.
             StatePredicate.IsSource -> context.sourceId?.let {
@@ -676,6 +679,7 @@ class PredicateEvaluator(
             CardPredicate.HasKicker,
             CardPredicate.CouldProduceColorlessMana,
             CardPredicate.HasAdventure,
+            is CardPredicate.InDraftRecord,
             CardPredicate.HasChosenColor,
             CardPredicate.HasNoAbilities,
             CardPredicate.HasNonManaActivatedAbility,
@@ -699,6 +703,7 @@ class PredicateEvaluator(
             CardPredicate.NameNotSharedWithControlledRoom,
             CardPredicate.NotOfSourceChosenType,
             is CardPredicate.OriginallyPrintedInSet,
+            is CardPredicate.HasEnchantAbility,
             is CardPredicate.CouldAttachTo,
             is CardPredicate.PowerAtMostEntity,
             is CardPredicate.PowerEqualsDynamic,
@@ -896,6 +901,44 @@ class PredicateEvaluator(
     private fun nameOf(state: GameState, projected: ProjectedState, entityId: EntityId): String? =
         state.getEntity(entityId)?.let { nameOf(it, projected.getProjectedValues(entityId)) }
 
+    private fun matchesDraftRecord(
+        state: GameState,
+        entityId: EntityId,
+        predicate: CardPredicate.InDraftRecord,
+        context: PredicateContext?,
+        values: ProjectedValues?,
+        container: ComponentContainer,
+        colors: () -> Set<String>,
+        hasSubtype: (String) -> Boolean,
+    ): Boolean {
+        val draft = context?.controllerId?.let { state.getEntity(it) }
+            ?.get<com.wingedsheep.engine.state.components.player.DraftNotesComponent>() ?: return false
+        return when (predicate.field) {
+            com.wingedsheep.sdk.model.DraftField.NAME -> draft.notes.names[predicate.ability].orEmpty().any {
+                sharesName(nameOf(container, values), values, it) ||
+                    (values?.hasNonlegendaryCreatureNames == true && it in draft.nonlegendaryCreatureNames)
+            }
+            com.wingedsheep.sdk.model.DraftField.COLOR -> draft.notes.colors[predicate.ability].orEmpty().any { it.name in colors() }
+            com.wingedsheep.sdk.model.DraftField.SUBTYPE -> draft.notes.creatureTypes[predicate.ability].orEmpty().any(hasSubtype)
+            com.wingedsheep.sdk.model.DraftField.EXILED -> entityId in draft.exiled[predicate.ability].orEmpty()
+        }
+    }
+
+    // Keep an open class of additional names symbolic. Neither a projection nor a
+    // client-visible name should contain thousands of names from the card registry.
+    private fun sharesName(
+        first: String?, firstValues: ProjectedValues?,
+        second: String?, secondValues: ProjectedValues? = null
+    ): Boolean {
+        if (ObjectNames.share(first, second)) return true
+        fun creatureName(name: String?) = ObjectNames.each(name).any {
+            cardRegistry?.getCard(it)?.typeLine?.let { type -> type.isCreature && !type.isLegendary } == true
+        }
+        return (firstValues?.hasNonlegendaryCreatureNames == true &&
+            (secondValues?.hasNonlegendaryCreatureNames == true || creatureName(second))) ||
+            (secondValues?.hasNonlegendaryCreatureNames == true && creatureName(first))
+    }
+
     /**
      * Evaluate a CardPredicate against an entity using projected state.
      */
@@ -1080,6 +1123,9 @@ class PredicateEvaluator(
             // Color predicates - use projected colors
             is CardPredicate.HasColor -> predicate.color.name in colors()
             is CardPredicate.NotColor -> predicate.color.name !in colors()
+            is CardPredicate.InDraftRecord -> matchesDraftRecord(
+                state, entityId, predicate, context, projectedValues, container, ::colors, ::hasSubtype
+            )
             CardPredicate.HasChosenColor -> context?.chosenColor?.let { it.name in colors() } ?: false
             CardPredicate.IsColorless -> colors().isEmpty()
             CardPredicate.IsColored -> colors().isNotEmpty()
@@ -1103,7 +1149,7 @@ class PredicateEvaluator(
             is CardPredicate.NameEquals -> {
                 val name = nameOf(container, projectedValues)
                 val extra = predicate.alsoCountsInGraveyard
-                ObjectNames.share(name, predicate.name) ||
+                sharesName(name, projectedValues, predicate.name) ||
                     (extra != null && ObjectNames.share(name, extra) &&
                         state.logicalZone(entityId)?.zoneType == Zone.GRAVEYARD && !lostInGraveyard())
             }
@@ -1266,6 +1312,10 @@ class PredicateEvaluator(
                 candidatePower > refPower
             }
 
+            is CardPredicate.HasEnchantAbility -> !lostInGraveyard() &&
+                (cardRegistry?.getCard(card.cardDefinitionId)?.script?.auraTarget as? TargetObject)?.filter ==
+                    TargetFilter(predicate.host)
+
             // "An Aura card that could enchant it" (Auratouched Mage). Reads the candidate's printed
             // enchant restriction off its definition and evaluates it against the referenced
             // permanent — the same reading the enchant SBA uses. Fails closed with no registry.
@@ -1378,22 +1428,8 @@ class PredicateEvaluator(
             // "Spite" half being cast (Ashiok's Erasure's split-card ruling), and vice versa.
             CardPredicate.SharesNameWithLinkedExile -> matchesSharesNameWithLinkedExile(state, container, card, projectedValues, context)
 
-            is CardPredicate.SharesNameWith -> {
-                // "The same name as that spell": the name it was cast with, wherever its card is now.
-                if (predicate.entity == EffectTarget.TriggeringEntity) {
-                    context?.resolution?.triggerContext?.triggeringSpellName?.let {
-                        return ObjectNames.share(nameOf(container, projectedValues), it)
-                    }
-                }
-                val referenceId = resolveEntity(state, predicate.entity, context, projected) ?: return false
-                // The triggering permanent may have left before this trigger resolved. A token
-                // can even have ceased to exist (Eye of Singularity). A face-down snapshot keeps
-                // a private name for its controller, but has no name for comparisons.
-                val lastKnown = referenceLastKnown(state, projected, predicate.entity, referenceId, context)
-                if (lastKnown?.wasFaceDown == true) return false
-                val referenceName = lastKnown?.name ?: nameOf(state, projected, referenceId) ?: return false
-                ObjectNames.share(nameOf(container, projectedValues), referenceName)
-            }
+            is CardPredicate.SharesNameWith ->
+                matchesSharesNameWith(state, projected, container, projectedValues, predicate, context)
 
             // "With the same name as a <filter> you control / in your <zone>" (Key to the Side-Door,
             // Frostpyre Arcanist); under Not, the
@@ -1436,7 +1472,7 @@ class PredicateEvaluator(
             is CardPredicate.NameEqualsChosen -> {
                 val chosenName = context?.chosenValues?.get(predicate.variableName) ?: return false
                 // Nameless while face down (CR 708.2a) — see [CardPredicate.NameEquals] above.
-                ObjectNames.share(nameOf(container, projectedValues), chosenName)
+                sharesName(nameOf(container, projectedValues), projectedValues, chosenName)
             }
 
             // Source-component name reference: the name durably chosen by the source permanent as it
@@ -1447,7 +1483,7 @@ class PredicateEvaluator(
                 val chosenName = context?.let { chosenComponentText(state, it, predicate.slot) } ?: return false
                 // Nameless while face down, on the battlefield or as a face-down spell (CR 708.2a) —
                 // a morph cast face down is no "spell with the chosen name" (Declaration of Naught).
-                ObjectNames.share(nameOf(container, projectedValues), chosenName)
+                sharesName(nameOf(container, projectedValues), projectedValues, chosenName)
             }
 
             // Pipeline-variable card-type reference (Alrund): the type chosen earlier in this resolution.
@@ -1726,6 +1762,37 @@ class PredicateEvaluator(
         return entityTypes.any { it in exiledTypes }
     }
 
+    private fun matchesSharesNameWith(
+        state: GameState,
+        projected: ProjectedState,
+        container: ComponentContainer,
+        projectedValues: ProjectedValues?,
+        predicate: CardPredicate.SharesNameWith,
+        context: PredicateContext?,
+    ): Boolean {
+        if (predicate.splicedOnto) {
+            val id = resolveEntity(state, predicate.entity, context, projected) ?: return false
+            // A countered spell still supplies the names it acquired as it was cast.
+            val names = state.spellOrLastKnown(id)?.get<SpellOnStackComponent>()?.splicedCardNames
+                ?: return false
+            return names.any { sharesName(nameOf(container, projectedValues), projectedValues, it) }
+        }
+        // "The same name as that spell": the name it was cast with, wherever its card is now.
+        if (predicate.entity == EffectTarget.TriggeringEntity) {
+            context?.resolution?.triggerContext?.triggeringSpellName?.let {
+                return sharesName(nameOf(container, projectedValues), projectedValues, it)
+            }
+        }
+        val referenceId = resolveEntity(state, predicate.entity, context, projected) ?: return false
+        // The triggering permanent may have left before this trigger resolved. A token
+        // can even have ceased to exist (Eye of Singularity). A face-down snapshot keeps
+        // a private name for its controller, but has no name for comparisons.
+        val lastKnown = referenceLastKnown(state, projected, predicate.entity, referenceId, context)
+        if (lastKnown?.wasFaceDown == true) return false
+        val referenceName = lastKnown?.name ?: nameOf(state, projected, referenceId) ?: return false
+        return sharesName(nameOf(container, projectedValues), projectedValues, referenceName, projected.getProjectedValues(referenceId))
+    }
+
     private fun matchesSharesNameWithLinkedExile(
         state: GameState,
         container: ComponentContainer,
@@ -1742,7 +1809,7 @@ class PredicateEvaluator(
             .flatMap { ObjectNames.each(it) }
             .toSet()
         if (exiledNames.isEmpty()) return false
-        return ObjectNames.each(nameOf(container, projectedValues)).any { it in exiledNames }
+        return exiledNames.any { sharesName(nameOf(container, projectedValues), projectedValues, it) }
     }
 
     private fun matchesSharesNameWithYourCard(
@@ -1766,7 +1833,7 @@ class PredicateEvaluator(
         }
         return compared.any { otherId ->
             (!predicate.excludeSelf || otherId != entityId) &&
-                ObjectNames.share(nameOf(state, projected, otherId), name) &&
+                sharesName(name, projectedValues, nameOf(state, projected, otherId), projected.getProjectedValues(otherId)) &&
                 matches(state, projected, otherId, predicate.filter, context)
         }
     }
@@ -1787,7 +1854,7 @@ class PredicateEvaluator(
         val attached = state.getEntity(hostId)?.get<AttachmentsComponent>()?.attachedIds.orEmpty()
         return attached.any { otherId ->
             otherId != entityId && otherId in state.getBattlefield() &&
-                ObjectNames.share(nameOf(state, projected, otherId), name) &&
+                sharesName(name, projectedValues, nameOf(state, projected, otherId), projected.getProjectedValues(otherId)) &&
                 matches(state, projected, otherId, predicate.filter, ctx)
         }
     }
@@ -2012,14 +2079,12 @@ class PredicateEvaluator(
                         ?: return false
                     return playerMatchesControlLeaf(state, projected, lastController, predicate, context)
                 }
-                // Use projected controller if available; otherwise fall back to the base
-                // ControllerComponent, for stack objects (spells and abilities) the controllerId
-                // stored on their stack components, and for a departed permanent its last-known one.
-                val controllerId = projected.getController(entityId)
+                // Entry replacements see the player the spell will enter under. Before resolution
+                // the caster controls the spell, even when its owner still owns the card in hand.
+                val controllerId = container.get<EntryControllerComponent>()?.playerId
+                    ?: projected.getController(entityId)
+                    ?: TargetResolutionUtils.stackObjectController(state, entityId)
                     ?: container.get<ControllerComponent>()?.playerId
-                    ?: container.get<SpellOnStackComponent>()?.casterId
-                    ?: container.get<TriggeredAbilityOnStackComponent>()?.controllerId
-                    ?: container.get<ActivatedAbilityOnStackComponent>()?.controllerId
                     // An object that has left the battlefield answers with the controller it had
                     // there (CR 608.2h) — "a source you control" for a creature sacrificed to pay
                     // for its own damage ability (Fanatical Firebrand), which deals that damage
@@ -2099,6 +2164,7 @@ class PredicateEvaluator(
         context: PredicateContext,
     ): EntityId? = when (target) {
         is EffectTarget.AttackedBy -> resolveEntity(state, target, context, projected)
+        EffectTarget.IterationEntity -> context.iterationEntityId?.takeIf { it in state.turnOrder }
         EffectTarget.ControllerOfTriggeringEntity -> {
             val triggeringId = context.triggeringEntityId ?: return null
             projected.getController(triggeringId)
@@ -2144,7 +2210,8 @@ class PredicateEvaluator(
             Player.TriggeringPlayer ->
                 context.triggeringEntityId?.takeIf { it in state.turnOrder }
             Player.ChosenPlayer -> context.sourceId?.let { state.getEntity(it)?.chosenPlayer() }
-            Player.TargetedByLinkedAbility ->
+            // "the player to your left" (Barroom Brawl, Bowie Base One): seats come from the state.
+            Player.TargetedByLinkedAbility, is Player.Neighbor ->
                 TargetResolutionUtils.resolvePlayerRef(player, context.toEffectContext(), state)
             // "you", read off the source rather than off the context's controller — which a
             // per-player loop rebinds to the iterated player. "Each player chooses a creature you
@@ -2548,7 +2615,7 @@ class PredicateEvaluator(
             is StatePredicate.WasDealtDamageThisTurnBy -> {
                 val you = context?.controllerId
                 you != null && container.get<DamagedBySourcesThisTurnComponent>()
-                    ?.matchesAny(predicate.sourceFilter, you, state) == true
+                    ?.matchesAny(predicate.sourceFilter, you, state, context?.sourceId) == true
             }
 
             StatePredicate.StartedTurnUntapped ->
@@ -3471,20 +3538,22 @@ class PredicateEvaluator(
      *
      * [state] is needed by the source-relative chosen-color predicate ("a spell of the chosen
      * color", read off [PredicateContext.sourceId]'s recorded choice) and by "you own"; without it
-     * both read false.
+     * both read false. [stackObject] supplies the triggering spell's targets for a condition that
+     * checks them as the trigger resolves. Historical cast records alone have no such information.
      */
     fun matchesFilter(
         record: CastSpellRecord,
         filter: GameObjectFilter,
         context: PredicateContext? = null,
-        state: GameState? = null
+        state: GameState? = null,
+        stackObject: ComponentContainer? = null,
     ): Boolean {
         if (filter == GameObjectFilter.Any) return true
         val judged = if (record.isFaceDown) com.wingedsheep.engine.mechanics.FaceDownSpell.characteristics(record) else record
 
         // Test the zone and face at announcement, even when the card has since changed zones.
         return filter.matchesFilterTree { node ->
-            node.cardPredicates.all { matchesRecordPredicate(judged, it, context, state) } &&
+            node.cardPredicates.all { matchesRecordPredicate(judged, it, context, state, stackObject) } &&
                 node.statePredicates.all { predicate ->
                     when (predicate) {
                         StatePredicate.IsFaceDown -> record.isFaceDown
@@ -3500,8 +3569,9 @@ class PredicateEvaluator(
     private fun matchesRecordPredicate(
         record: CastSpellRecord,
         predicate: CardPredicate,
-        context: PredicateContext? = null,
-        state: GameState? = null
+        context: PredicateContext?,
+        state: GameState?,
+        stackObject: ComponentContainer?,
     ): Boolean {
         val typeLine = record.typeLine
         return when (predicate) {
@@ -3579,6 +3649,7 @@ class PredicateEvaluator(
             is CardPredicate.PowerOrToughnessAtMost,
             is CardPredicate.TotalPowerAndToughnessAtMost,
             is CardPredicate.PowerGreaterThanEntity,
+            is CardPredicate.HasEnchantAbility,
             is CardPredicate.CouldAttachTo,
             is CardPredicate.PowerAtMostEntity,
             is CardPredicate.PowerLessThanEntity,
@@ -3611,6 +3682,7 @@ class PredicateEvaluator(
             is CardPredicate.HasKeyword, is CardPredicate.NotKeyword -> false
 
             // The color chosen in this resolution ("for each of the chosen colors it is").
+            is CardPredicate.InDraftRecord -> false
             CardPredicate.HasChosenColor -> context?.chosenColor?.let { it in record.colors } ?: false
             // "A spell of the chosen color" / "at least one of the chosen colors" — the source's
             // recorded choice (Tablet of the Guilds' intervening "if").
@@ -3660,10 +3732,10 @@ class PredicateEvaluator(
             CardPredicate.HasKicker -> false
             CardPredicate.CouldProduceColorlessMana -> false
 
-            // Stack-relative targeting predicate — historical cast records have no
-            // chosen-target snapshot, so this always returns false here.
-            is CardPredicate.TargetsMatching -> false
-            is CardPredicate.TargetsPlayer -> false
+            is CardPredicate.TargetsMatching -> state != null && stackObject != null &&
+                matchesTargets(state, state.projectedState, stackObject, predicate, context)
+            is CardPredicate.TargetsPlayer -> state != null && stackObject != null &&
+                matchesTargetsPlayer(state, state.projectedState, stackObject, predicate, context)
             is CardPredicate.WouldDestroy -> false
 
             // Ability-source predicate — a cast-spell record is not an ability and has no source
@@ -3671,11 +3743,11 @@ class PredicateEvaluator(
             is CardPredicate.AbilitySourceMatches -> false
 
             // Composite predicates
-            is CardPredicate.And -> predicate.predicates.all { matchesRecordPredicate(record, it) }
-            is CardPredicate.Or -> predicate.predicates.any { matchesRecordPredicate(record, it) }
+            is CardPredicate.And -> predicate.predicates.all { matchesRecordPredicate(record, it, context, state, stackObject) }
+            is CardPredicate.Or -> predicate.predicates.any { matchesRecordPredicate(record, it, context, state, stackObject) }
             is CardPredicate.Not ->
                 !com.wingedsheep.engine.handlers.predicates.LiveBattlefieldPredicates.answerableOnlyLive(predicate.predicate) &&
-                    !matchesRecordPredicate(record, predicate.predicate)
+                    !matchesRecordPredicate(record, predicate.predicate, context, state, stackObject)
         }
     }
 }

@@ -57,11 +57,14 @@ fun buildHeuristicSealedDeck(
     targetSize: Int = 40,
     resolveCard: (String) -> CardDefinition? = { null },
 ): Map<String, Int> {
-    val sanitizedLocked = locked.filterValues { it > 0 }
+    // Conspiracies start in the command zone, never in a deck (CR 315.3).
+    val (conspiracies, cards) = pool.partition { it.script.conspiracy != null }
+    val conspiracyNames = conspiracies.mapTo(mutableSetOf()) { it.name }
+    val sanitizedLocked = locked.filter { (name, count) -> count > 0 && name !in conspiracyNames }
     if (sanitizedLocked.isNotEmpty()) {
-        return completeSealedDeck(pool, sanitizedLocked, targetSize, resolveCard)
+        return completeSealedDeck(cards, sanitizedLocked, targetSize, resolveCard)
     }
-    return buildFreshSealedDeck(pool, targetSize)
+    return buildFreshSealedDeck(cards, targetSize)
 }
 
 /** Creatures a 40-card limited deck wants; scaled to the deck size. */

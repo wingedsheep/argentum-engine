@@ -162,43 +162,34 @@ fun applyPreventByRemovingCounterToDamage(
     val counterType = effect.counterType
     val counters = container.get<CountersComponent>()
     val present = counters?.getCount(counterType) ?: 0
-    if (present <= 0) {
-        // "…while it has a +1/+1 counter on it" (Magma Pummeler): with no counter the ability does
-        // not apply at all, so the caller falls through and the damage is dealt normally. Without
-        // the gate it is the printed Unbreathing Horde ruling — still prevented, nothing to remove.
-        if (effect.requiresCounter) return null
-        return CounterSpendingShield(state, event = null, damagePrevented = !cantBePrevented)
-    }
+    if (present <= 0 && effect.requiresCounter) return null
 
     // "Remove that many counters" is bounded by the counters actually there; the damage above the
     // count is still prevented in full, it just has nothing left to remove (the printed ruling).
     val removed = when (effect.removalAmount) {
-        CounterRemovalAmount.One -> 1
+        CounterRemovalAmount.One -> minOf(present, 1)
         CounterRemovalAmount.EqualToDamage -> minOf(maxOf(damageAmount, 0), present)
     }
-    if (removed <= 0) {
-        return CounterSpendingShield(state, event = null, damagePrevented = !cantBePrevented)
-    }
-
-    val afterRemoval = state.updateEntity(entityId) { c ->
+    val afterRemoval = if (removed <= 0) state else state.updateEntity(entityId) { c ->
         c.with(counters!!.withRemoved(counterType, removed))
     }
     // "…, then give each player a rad counter for each +1/+1 counter removed this way" (Bloatfly
     // Swarm) is the rest of this same replacement: queued as a rider, run before SBAs and triggers.
-    val onRemoved = effect.onRemoved
+    val rider = effect.andThen
     val controllerId = state.projectedState.getController(entityId)
         ?: container.get<ControllerComponent>()?.playerId
-    val newState = if (onRemoved == null || controllerId == null) afterRemoval
+    val newState = if (rider == null || controllerId == null) afterRemoval
     else afterRemoval.copy(
         pendingReplacementRiders = afterRemoval.pendingReplacementRiders + PendingReplacementRider(
-            effect = onRemoved,
+            effect = rider,
             hostId = entityId,
             controllerId = controllerId,
             subjectId = entityId,
+            wouldBeAmount = damageAmount,
             countersRemoved = removed
         )
     )
-    val event = CountersRemovedEvent(
+    val event = if (removed <= 0) null else CountersRemovedEvent(
         entityId,
         counterType,
         removed,

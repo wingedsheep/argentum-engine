@@ -899,6 +899,36 @@ class ManaProductionTest : RulesTest({
 
     section("Extra mana, and mana that lasts") {
         fun Game.taps(type: String): Obj = you.controls(land(type)).also { you.activates(it) }
+        fact("a borrowed land gives the extra mana and color choices to its controller") {
+            val forest = opponent.controls(land("Basic Land — Forest"))
+            you.resolves(aura(enchants = TargetFilter.Land) {
+                staticAbility { ability = AdditionalManaOnTap(amount = DynamicAmounts.fixed(2), anyColor = true) }
+            }, forest)
+            you.does(Effects.TapForManaPermanentsYouDontControl())
+            you.canCast(you.holds(spell(idle, "{G}{U}"))) shouldBe false
+            you.activates(forest)
+            for (color in listOf(Color.BLUE, Color.RED)) {
+                pending<ChooseColorDecision>().playerId shouldBe opponent.id
+                chooseColor(color)
+            }
+            you.floatingMana shouldBe 1
+            (opponent.pool.blue to opponent.pool.red) shouldBe (1 to 1)
+        }
+        fact("a borrowed land tapped automatically still gives its controller the extra mana, and asks for its colors after the payment") {
+            val forest = opponent.controls(land("Basic Land — Forest"))
+            for (bonus in listOf(AdditionalManaOnTap(amount = DynamicAmounts.fixed(2), anyColor = true), AdditionalManaOnTap(Color.WHITE, DynamicAmounts.fixed(1))))
+                you.resolves(aura(enchants = TargetFilter.Land) { staticAbility { ability = bonus } }, forest)
+            you.does(Effects.TapForManaPermanentsYouDontControl())
+            you.casts(spell(gainLife(), "{G}"), paying = "") { copy(paymentStrategy = PaymentStrategy.AutoPay) }
+            for (color in listOf(Color.BLUE, Color.RED)) {
+                pending<ChooseColorDecision>().playerId shouldBe opponent.id
+                chooseColor(color)
+            }
+            (forest.isTapped to you.floatingMana) shouldBe (true to 0)
+            Triple(opponent.pool.blue, opponent.pool.red, opponent.pool.white) shouldBe Triple(1, 1, 1)
+            resolve()
+            you.life shouldBe 21
+        }
         fact("of any color, or of the chosen color only") {
             val forest = you.controls(land("Basic Land — Forest"))
             you.resolves(aura(enchants = TargetFilter.Land) { staticAbility { ability = AdditionalManaOnTap(amount = DynamicAmounts.fixed(1), anyColor = true) } }, forest)
@@ -982,6 +1012,212 @@ class ManaProductionTest : RulesTest({
         }
     }
 
+    section("Equal to an object's mana cost") {
+        fun Seat.mana(): String = pool.let {
+            "W".repeat(it.white) + "U".repeat(it.blue) + "B".repeat(it.black) + "R".repeat(it.red) + "G".repeat(it.green) + "C".repeat(it.colorless)
+        }
+        fun ofTarget(filter: TargetFilter = TargetFilter.Permanent) = instant { effect = Effects.AddManaEqualToManaCost(target(filter)) }
+        fun resonance(enchants: TargetFilter = TargetFilter.Permanent) = aura(enchants = enchants) {
+            triggeredAbility {
+                trigger = Triggers.you.beginningOf(Step.PRECOMBAT_MAIN)
+                effect = Effects.AddManaEqualToManaCost(EffectTarget.EnchantedPermanent)
+            }
+        }
+        /** Everything [cost] can add, by the options it asks about; a single outcome asks nothing. */
+        fun Section.adds(cr: String, behaviour: String, cost: String, vararg outcomes: String) = rule(cr, behaviour) {
+            for ((index, outcome) in outcomes.withIndex()) {
+                you.does(Effects.LoseUnspentMana())
+                you.resolves(ofTarget(), you.controls(creature(1, 1, cost = cost)))
+                if (outcomes.size > 1) {
+                    pending<ChooseOptionDecision>().options.size shouldBe outcomes.size
+                    chooseOption(index)
+                }
+                decision shouldBe null
+                you.mana() shouldBe outcome
+            }
+        }
+        adds("106.10", "generic mana as colorless, and each colored symbol its color", "{2}{W}{U}{U}", "WUUCC")
+        adds("107.4c", "a colorless symbol as colorless", "{1}{C}{B}", "BCC")
+        adds("107.3g", "X as nothing", "{X}{X}{G}", "G")
+        adds("107.4d", "nothing for {0}", "{0}", "")
+        adds("106.9", "a Phyrexian symbol as its color", "{1}{G/P}", "GC")
+        adds("106.11", "a snow symbol as colorless", "{S}{S}{R}", "RCC")
+        adds("106.8", "either half of a hybrid symbol", "{1}{W/U}", "WC", "UC")
+        adds("106.8", "either half of each of several alike, asked once", "{W/U}{W/U}", "WW", "WU", "UU")
+        adds("106.8", "either half of each of several unlike, asked once", "{W/U}{U/B}", "WU", "WB", "UU", "UB")
+        adds("106.8", "one of a color, or the generic half as colorless", "{2/W}{2/W}", "WW", "WCC", "CCCC")
+        adds("106.8", "one of a color, or one colorless", "{C/R}", "R", "C")
+        adds("106.8", "either color of a hybrid Phyrexian symbol", "{R/G/P}", "R", "G")
+        fact("the choice names the mana it adds") {
+            you.resolves(ofTarget(), you.controls(creature(1, 1, cost = "{2/W}{2/W}")))
+            with(pending<ChooseOptionDecision>()) {
+                playerId shouldBe you.id
+                prompt shouldBe "Choose the mana to add"
+                options shouldBe listOf("Add {W}{W}", "Add {W}{C}{C}", "Add {C}{C}{C}{C}")
+            }
+            chooseOption(1)
+            driver.events.filterIsInstance<ManaAddedEvent>().map { it.playerId to (it.white to it.colorless) } shouldBe
+                listOf(you.id to (1 to 0), you.id to (0 to 2))
+        }
+        fact("many kinds of hybrid symbols are asked about a few at a time") {
+            you.resolves(ofTarget(), you.controls(creature(1, 1, cost = "{2/W}{2/U}{2/B}{2/R}{2/G}")))
+            pending<ChooseOptionDecision>().options.size shouldBe 8
+            chooseOption("Add {W}{U}{B}")
+            pending<ChooseOptionDecision>().options.size shouldBe 4
+            chooseOption("Add {R}{C}{C}")
+            you.mana() shouldBe "WUBRCC"
+        }
+        fact("halves that come out the same are no choice") {
+            you.controls(static(ReplaceColoredMana(Color.BLACK)))
+            you.resolves(ofTarget(), you.controls(creature(1, 1, cost = "{1}{W/U}{W/U}")))
+            you.mana() shouldBe "BBC"
+        }
+        rule("202.1b", "an object with no mana cost adds nothing") {
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Saproling")))
+            for (thing in listOf(you.controls(land("Basic Land — Forest")), you.tokens.single())) {
+                you.resolves(ofTarget(), thing)
+                you.floatingMana shouldBe 0
+            }
+        }
+        rule("708.2a", "nor does a face-down one, not even once it has left") {
+            val spy = you.controls(creature(5, 5, cost = "{3}{R}"))
+            you.does(spy) { Effects.TurnFaceDown(it) }
+            you.resolves(ofTarget(), spy)
+            you.floatingMana shouldBe 0
+            you.resolves(resonance(), spy)
+            advanceToNextTurn(); advanceToNextTurn()
+            you.casts(destroySpell, spy)
+            resolve()
+            (spy.inGraveyard to you.floatingMana) shouldBe (true to 0)
+        }
+        rule("707.2", "a copy has the cost it copied, a token or not") {
+            val model = you.controls(creature(3, 3, cost = "{1}{B}{G}"))
+            you.does(model) { Effects.CreateTokenCopyOfTarget(it) }
+            you.resolves(ofTarget(), you.tokens.single())
+            you.mana() shouldBe "BGC"
+            val other = you.controls(creature(1, 1, cost = "{W}"))
+            you.does(model) { Effects.EachPermanentBecomesCopyOfTarget(it, affected = EffectTarget.SpecificEntity(other.id)) }
+            you.resolves(ofTarget(), other)
+            you.mana() shouldBe "BBGGCC"
+        }
+        fact("a transformed permanent uses the face that is up") {
+            val wolf = you.controls(CardDefinition.doubleFacedPermanent(creature(1, 1, cost = "{1}{G}"), creature(2, 2, cost = "")))
+            you.does(wolf) { Effects.Transform(it) }
+            you.resolves(ofTarget(), wolf)
+            you.mana() shouldBe ""
+            you.does(wolf) { Effects.Transform(it) }
+            you.resolves(ofTarget(), wolf)
+            you.mana() shouldBe "GC"
+        }
+        rule("716.4", "a creature with an Adventure uses its own cost") {
+            you.resolves(ofTarget(), you.controls(creature(1, 1, cost = "{1}{R}") {
+                adventure("Quest") { manaCost = "{U}"; typeLine = "Sorcery — Adventure"; spell { effect = idle } }
+            }))
+            you.mana() shouldBe "RC"
+        }
+        rule("709.5", "a Room uses the cost of what is unlocked") {
+            val room = you.casts(card("Shed // Cellar") {
+                layout = CardLayout.SPLIT
+                face("Shed") { manaCost = "{1}{W}"; typeLine = "Enchantment — Room" }
+                face("Cellar") { manaCost = "{3}{B}"; typeLine = "Enchantment — Room" }
+            }, paying = "{1}{W}") { copy(faceIndex = 0) }
+            resolve()
+            you.resolves(ofTarget(), room)
+            you.mana() shouldBe "WC"
+        }
+        rule("709.4b", "a split card elsewhere uses both halves together") {
+            val card = you.hasInGraveyard(card("Give // Take") {
+                layout = CardLayout.SPLIT
+                face("Give") { manaCost = "{G}"; typeLine = "Sorcery"; spell { effect = idle } }
+                face("Take") { manaCost = "{1}{U}"; typeLine = "Sorcery"; spell { effect = idle } }
+            })
+            you.resolves(ofTarget(TargetFilter.CardInGraveyard), card)
+            you.mana() shouldBe "UGC"
+        }
+        rule("107.3a", "a spell on the stack counts the X announced for it") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.you.casts(Filter.Instant)
+                    effect = Effects.AddManaEqualToManaCost(EffectTarget.TriggeringEntity)
+                }
+            })
+            you.casts(instant("{X}{R}") { effect = idle }, x = 3)
+            resolveTop()
+            you.mana() shouldBe "RCCC"
+        }
+
+        rule("505.1a", "from an Aura, at the first main phase of its controller's turn only") {
+            val theirs = opponent.controls(creature(2, 2, cost = "{1}{G}"))
+            you.resolves(resonance(), theirs)
+            advanceToNextTurn()
+            (stackSize to opponent.floatingMana) shouldBe (0 to 0)
+            advanceToNextTurn()
+            stackSize shouldBe 1
+            you.floatingMana shouldBe 0
+            resolve()
+            (you.mana() to opponent.mana()) shouldBe ("GC" to "")
+            advanceTo(Step.POSTCOMBAT_MAIN)
+            (stackSize to you.floatingMana) shouldBe (0 to 0)
+        }
+        rule("605.1b", "using the stack, as no mana ability triggered it") {
+            val host = you.controls(creature(2, 2, cost = "{1}{G}"))
+            you.resolves(resonance(), host)
+            advanceToNextTurn(); advanceToNextTurn()
+            opponent.casts(targeting(TargetFilter.TriggeredAbilityOnStack) { Effects.CounterAbility() }, obj(state.stack.last()))
+            resolve()
+            you.floatingMana shouldBe 0
+        }
+        rule("106.4", "what isn't spent is lost as the phase ends") {
+            you.resolves(resonance(), you.controls(creature(2, 2, cost = "{1}{G}")))
+            advanceToNextTurn(); advanceToNextTurn()
+            resolve()
+            you.floatingMana shouldBe 2
+            advanceTo(Step.BEGIN_COMBAT)
+            you.floatingMana shouldBe 0
+        }
+        fact("a hybrid cost asks again every turn") {
+            you.resolves(resonance(), opponent.controls(creature(2, 2, cost = "{W/U}")))
+            for ((option, mana) in listOf("Add {W}" to "W", "Add {U}" to "U")) {
+                advanceToNextTurn(); advanceToNextTurn()
+                resolve()
+                pending<ChooseOptionDecision>().playerId shouldBe you.id
+                chooseOption(option)
+                you.mana() shouldBe mana
+            }
+        }
+        rule("608.2h", "the permanent as it last existed, if it and the Aura have left") {
+            for (leaves in listOf<(EffectTarget) -> Effect>({ Effects.Destroy(it) }, { Effects.ReturnToHand(it) })) {
+                val host = opponent.controls(creature(2, 2, cost = "{1}{G}"))
+                val aura = you.resolves(resonance(), host)
+                advanceToNextTurn(); advanceToNextTurn()
+                you.casts(targeting(TargetFilter.Permanent) { leaves(it) }, host)
+                resolve()
+                (host.onBattlefield to aura.inGraveyard) shouldBe (false to true)
+                you.mana() shouldBe "GC"
+            }
+        }
+        rule("608.2h", "a copy that left still counts the cost it had copied") {
+            val model = opponent.controls(creature(3, 3, cost = "{B}{B}"))
+            val copy = opponent.controls(creature(1, 1, cost = "{W}"))
+            you.does(model) { Effects.EachPermanentBecomesCopyOfTarget(it, affected = EffectTarget.SpecificEntity(copy.id)) }
+            you.does(model) { Effects.CreateTokenCopyOfTarget(it) }
+            you.resolves(resonance(), copy)
+            you.resolves(resonance(), you.tokens.single())
+            advanceToNextTurn(); advanceToNextTurn()
+            you.casts(spell(Effects.DestroyAll(creatures)))
+            resolve()
+            you.mana() shouldBe "BBBB"
+        }
+        fact("only the Aura has left: the permanent as it is") {
+            val host = you.controls(creature(2, 2, cost = "{1}{G}"))
+            val aura = you.resolves(resonance(), host)
+            advanceToNextTurn(); advanceToNextTurn()
+            you.casts(destroySpell, aura)
+            resolve()
+            you.mana() shouldBe "GC"
+        }
+    }
+
     section("Replacing colored mana from spells and abilities") {
         val convert = Effects.GrantStaticAbility(ReplaceColoredMana(Color.WHITE), EffectTarget.Controller)
         fact("a printed replacement applies while its permanent has the ability") {
@@ -1062,6 +1298,15 @@ class ManaProductionTest : RulesTest({
             you.controls(static(SpendAnyManaTypeForActivatedAbilities(GroupFilter(Filter.Artifact), asThoughAnyColor = true)))
             you.activates(rock, paying = "{W}")
             illegal { you.activates(rock, index = 1, paying = "{W}") }
+        }
+        rule("716.3a", "as any color for an Adventure, judged by that half alone") {
+            you.controls(static(SpendAnyManaTypeForSpells(Filter.Sorcery, asThoughAnyColor = true)))
+            val knight = you.holds(creature(1, 1, cost = "{G}") {
+                adventure("Quest") { manaCost = "{G}"; typeLine = "Sorcery — Adventure"; spell { effect = gainLife() } }
+            })
+            illegal { you.casts(knight, paying = "{R}") }
+            you.resolves(knight, paying = "{R}") { copy(faceIndex = 0) }
+            you.life shouldBe 21
         }
         rule("609.4b", "only snow mana as any color") {
             you.controls(static(MayPlayCardsFromExile(anything, spendAsAnyColor = ManaSpentAsAnyColor.SNOW)))

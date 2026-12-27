@@ -40,6 +40,19 @@ class CharacteristicStaticsTest : RulesTest({
     }
 
     section("Color, type and name") {
+        rule("201.2a", "additional creature card names include neither legends nor noncreatures") {
+            you.holds(creature(3, 3, name = "Fox"))
+            you.holds(creature(3, 3, type = "Legendary Creature", name = "Hero"))
+            val bear = enchanted(SetName(addNonlegendaryCreatureNames = true), creature(2, 2, name = "Wolf"))
+            you.does(Effects.DestroyAll(Filter.Creature.named("Hero")))
+            bear.onBattlefield shouldBe true
+            you.does(Effects.DestroyAll(Filter.Creature.named("Fox")))
+            bear.inGraveyard shouldBe true
+            val hero = enchanted(SetName(addNonlegendaryCreatureNames = true),
+                creature(4, 4, type = "Legendary Creature", name = "Champion"))
+            you.does(Effects.DestroyAll(Filter.Creature.named("Champion")))
+            hero.inGraveyard shouldBe true
+        }
         fact("a color, a supertype, a subtype, a card type or a name") {
             enchanted(GrantColor(Color.RED)).colors shouldBe setOf("GREEN", "RED")
             enchanted(GrantSupertype("LEGENDARY")).types shouldContain "LEGENDARY"
@@ -83,6 +96,25 @@ class CharacteristicStaticsTest : RulesTest({
             you.casts(damageSpell(0, "{R}"), knight)
             resolve()
             illegal { you.casts(damageSpell(0, "{U}"), knight) }
+        }
+        fact("a chosen creature type can be limited to cards in your graveyard") {
+            you.casts(artifact {
+                replacementEffect(EntersWithChoice(ChoiceType.CREATURE_TYPE))
+                staticAbility {
+                    ability = GrantChosenSubtype(
+                        Group(Filter.Creature.currentlyIn(Zone.GRAVEYARD)), includeOwnedCardsOutsideBattlefield = true
+                    )
+                }
+            })
+            resolveTop()
+            chooseOption("Elf")
+            val bear = creature(1, 1, type = "Creature — Bear")
+            val buried = you.hasInGraveyard(bear)
+            you.controls(bear)
+            you.holds(bear)
+            opponent.hasInGraveyard(bear)
+            matching(Filter.Any.withSubtype("Elf")) shouldBe setOf(buried)
+            matching(Filter.Any.withSubtype("Bear")) shouldContain buried
         }
         rule("612.3", "once, in what a permanent gives another") {
             val bear = you.controls(creature(2, 2))
@@ -437,6 +469,25 @@ class CharacteristicStaticsTest : RulesTest({
             repeat(2) { you.resolves(bob) }
             decision shouldBe null
             you.creatures.size shouldBe 2
+        }
+        fact("a global legend rule exemption extends to opponents") {
+            opponent.controls(static(LegendRuleDoesNotApplyTo(creatures, controllerOnly = false)))
+            val bear = creature(1, 1, type = "Legendary Creature — Bear")
+            repeat(2) { you.resolves(bear) }
+            decision shouldBe null
+            you.creatures.size shouldBe 2
+        }
+        fact("a temporary entry prohibition on a player survives its source and expires at cleanup") {
+            you.resolves(spell(Effects.GrantStaticAbility(
+                CantEnterTheBattlefield(creatures, setOf(Zone.GRAVEYARD)), EffectTarget.Controller,
+            )))
+            val bear = you.hasInGraveyard(creature(1, 1))
+            you.does(bear) { Effects.PutOntoBattlefieldFromGraveyard(it) }
+            bear.inGraveyard shouldBe true
+            advanceToNextTurn()
+            advanceToNextTurn()
+            you.does(bear) { Effects.PutOntoBattlefieldFromGraveyard(it) }
+            bear.onBattlefield shouldBe true
         }
         fact("cards can't enter the battlefield from graveyards") {
             you.controls(static(CantEnterTheBattlefield(creatures, setOf(Zone.GRAVEYARD))))

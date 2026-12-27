@@ -16062,7 +16062,7 @@
     "name": "Warmonger's Chariot",
     "manaCost": "{2}",
     "typeLine": "Artifact — Equipment",
-    "oracleText": "Equipped creature gets +2/+2.\nAs long as equipped creature has defender, it can attack as though it didn't have defender.\nEquip {3}",
+    "oracleText": "Equipped creature gets +2/+2.\nAs long as equipped creature has defender, it can attack as though it didn't have defender.\nEquip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)",
     "script": {
         "activatedAbilities": [
             {

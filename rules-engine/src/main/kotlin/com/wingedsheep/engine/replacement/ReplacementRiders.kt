@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.replacement
 
+import com.wingedsheep.engine.mechanics.sba.player.GameLoss
 import com.wingedsheep.engine.handlers.CapturedObjectBinding
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.GameEvent
@@ -21,7 +22,7 @@ import kotlinx.serialization.Serializable
 /**
  * The owed rest of one application of a replacement effect whose printed text goes on to *do*
  * something — [com.wingedsheep.sdk.scripting.PreventDamage.onPrevented] ("You gain life equal to
- * the damage prevented this way"), [com.wingedsheep.sdk.scripting.PreventDamageByRemovingCounter.onRemoved]
+ * the damage prevented this way"), [com.wingedsheep.sdk.scripting.PreventDamageByRemovingCounter.andThen]
  * ("then give each player a rad counter for each +1/+1 counter removed this way"),
  * [com.wingedsheep.sdk.scripting.ReplaceDamageWith.replacementEffect] ("sacrifice that many permanents instead") and
  * [ExileCounteredSpellInstead.then] ("and you may play that
@@ -38,7 +39,7 @@ import kotlinx.serialization.Serializable
  * @property damageSourceControllerId that source's controller when the damage was prevented — its
  *   last-known controller if it has since left (CR 608.2h)
  * @property countersRemoved how many counters this application removed
- *   ([com.wingedsheep.sdk.scripting.PreventDamageByRemovingCounter.onRemoved]); 0 elsewhere
+ *   ([com.wingedsheep.sdk.scripting.PreventDamageByRemovingCounter.andThen]); 0 elsewhere
  * @property replacesLifeReduction this rider is a [com.wingedsheep.sdk.scripting.ReplaceLifeReductionToZero]
  *   application whose [subjectId] is the player whose life total was protected; while it is pending,
  *   further reductions of that total are part of the same replaced event
@@ -83,6 +84,9 @@ data class PendingReplacementRider(
     val countersRemoved: Int = 0,
     val replacesLifeReduction: Boolean = false,
     val replacesGameLoss: Boolean = false,
+    /** Competing replacements frozen when the loss happened. Empty after one is selected. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val lossOptions: List<ActiveReplacement> = emptyList(),
     val sourceDeclined: Boolean = false,
     val sourceChoiceMade: Boolean = false,
     val replacementChain: Set<ReplacementEffectIdentity>? = null,
@@ -98,6 +102,9 @@ data class PendingReplacementRider(
     /** The attachment making a choice as it moves. Keep its identity across decision pauses. */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val asAttachedSource: ObjectRef? = null,
+    /** The rest is an event no spell or ability caused ([EffectContext.causedByRules]). */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val causedByRules: Boolean = false,
 ) {
     init {
         require(listOf(effect != null, chooseEnteringAttackTarget, turnedFaceUpChoice != null).count { it } == 1) {
@@ -128,10 +135,17 @@ object ReplacementRiders {
         state: GameState,
         execute: (GameState, Effect, EffectContext) -> EffectResult
     ): EffectResult {
+        // A replaced loss stays queued while its player chooses how, and anyone may concede in the
+        // meantime (CR 104.3a). The answer resumes the queue.
+        if (state.pendingDecision != null) return EffectResult.success(state)
         var current = state
         val events = mutableListOf<GameEvent>()
         while (current.pendingReplacementRiders.isNotEmpty()) {
             val rider = current.pendingReplacementRiders.first()
+            // Explicit loss effects drain directly, without a state-based action pass.
+            if (rider.lossOptions.isNotEmpty()) {
+                return EffectResult.from(GameLoss.ask(current, rider, events))
+            }
             val remaining = current.pendingReplacementRiders.drop(1)
             current = current.copy(pendingReplacementRiders = emptyList())
             if (remaining.isNotEmpty()) current = current.pushContinuation(
@@ -192,6 +206,7 @@ object ReplacementRiders {
             ),
             programOrigin = com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter.startedBy(ReplacementRiders::class),
             withinReplacedEvent = true,
+            causedByRules = rider.causedByRules,
             targets = aligned.filterNotNull(),
             alignedTargets = aligned,
         )

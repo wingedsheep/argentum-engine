@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.view
 
+import com.wingedsheep.sdk.scripting.VariantEventKind
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.core.*
@@ -790,6 +791,14 @@ sealed interface ClientEvent {
     // =========================================================================
     // Coin Flip Events
     // =========================================================================
+
+    @Serializable
+    @SerialName("variantDeck")
+    data class VariantDeck(
+        val playerId: EntityId,
+        val cardId: EntityId?,
+        override val description: String
+    ) : ClientEvent
 
     @Serializable
     @SerialName("dieRolled")
@@ -2117,6 +2126,20 @@ is PermanentsSacrificedEvent -> {
             is TargetsChosenEvent,
             is PlayerActionPermissionsChangedEvent,
             is PlayerActionTakenEvent -> null
+
+            is VariantDeckEvent -> {
+                val player = playerName(state, event.playerId)
+                val text = when (event.kind) {
+                    VariantEventKind.ARRIVE -> "$player planeswalks to ${event.cardName}"
+                    VariantEventKind.ENCOUNTER -> "$player encounters ${event.cardName}"
+                    VariantEventKind.MOTION -> "$player sets ${event.cardName} in motion"
+                    VariantEventKind.CHAOS -> "Chaos ensues on ${event.cardName}"
+                    VariantEventKind.BLANK -> "$player rolled a blank"
+                    VariantEventKind.PLANESWALK_SYMBOL -> "$player rolled the Planeswalker symbol"
+                    else -> null
+                }
+                text?.let { ClientEvent.VariantDeck(event.playerId, event.cardId, it) }
+            }
         }
     }
 }

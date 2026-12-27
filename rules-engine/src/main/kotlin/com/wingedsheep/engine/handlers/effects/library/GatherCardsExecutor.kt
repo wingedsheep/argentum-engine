@@ -26,8 +26,7 @@ import com.wingedsheep.engine.state.components.combat.BlockedComponent
 import com.wingedsheep.engine.state.components.combat.BlockingComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
-import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
-import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
+import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.state.components.stack.entityIds
 import com.wingedsheep.engine.state.faceDownDisplayName
@@ -124,7 +123,11 @@ class GatherCardsExecutor(
                     }
                 }
                 playerIds.flatMap { playerId ->
-                    state.getZone(ZoneKey(playerId, Zone.LIBRARY)).take(effectiveCounts.getValue(playerId).coerceAtLeast(0))
+                    // A token shuffled away during this resolution still exists, but is not
+                    // one of the top N cards (CR 111.6–7).
+                    state.getZone(ZoneKey(playerId, Zone.LIBRARY)).asSequence()
+                        .filterNot { state.getEntity(it)?.has<TokenComponent>() == true }
+                        .take(effectiveCounts.getValue(playerId).coerceAtLeast(0)).toList()
                 }
             }
 
@@ -133,7 +136,9 @@ class GatherCardsExecutor(
                 val playerIds = resolvePlayers(source.player, context, state)
                     ?: return EffectResult.error(state, "Could not resolve player for GatherCards")
                 playerIds.flatMap { playerId ->
-                    state.getZone(ZoneKey(playerId, Zone.LIBRARY)).takeLast(count.coerceAtLeast(0))
+                    state.getZone(ZoneKey(playerId, Zone.LIBRARY)).asReversed().asSequence()
+                        .filterNot { state.getEntity(it)?.has<TokenComponent>() == true }
+                        .take(count.coerceAtLeast(0)).toList().asReversed()
                 }
             }
 
@@ -147,9 +152,7 @@ class GatherCardsExecutor(
                         if (id == resolving) return@filter false
                         val objectOnStack = state.getEntity(id) ?: return@filter false
                         val spell = objectOnStack.get<SpellOnStackComponent>()
-                        val controller = spell?.casterId
-                            ?: objectOnStack.get<ActivatedAbilityOnStackComponent>()?.controllerId
-                            ?: objectOnStack.get<TriggeredAbilityOnStackComponent>()?.controllerId
+                        val controller = TargetResolutionUtils.stackObjectController(state, id)
                         (source.stackSpells == null || source.stackSpells == (spell != null)) &&
                             (source.player == Player.Each || controller in playerIds)
                     }
@@ -669,8 +672,12 @@ class GatherCardsExecutor(
      * matching how [CardSource.FromZone] / [CardSource.FromMultipleZones] describe it.
      */
     private fun zoneCards(state: GameState, playerId: EntityId, zone: Zone): List<EntityId> =
-        if (zone == Zone.BATTLEFIELD) state.controlledBattlefield(playerId)
-        else state.getZone(ZoneKey(playerId, zone))
+        when (zone) {
+            Zone.BATTLEFIELD -> state.controlledBattlefield(playerId)
+            // A multi-zone gather must also find spells that have left their previous zone.
+            Zone.STACK -> state.stack.filter { TargetResolutionUtils.stackObjectController(state, it) == playerId }
+            else -> state.getZone(ZoneKey(playerId, zone))
+        }
 
     private fun resolvePlayer(player: Player, context: EffectContext, state: GameState): com.wingedsheep.sdk.model.EntityId? =
         TargetResolutionUtils.resolvePlayerRef(player, context, state) ?: context.controllerId

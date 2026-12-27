@@ -20,8 +20,8 @@ val HarvesterOfSouls = card("Harvester of Souls") {
     manaCost = "{4}{B}{B}"
     colorIdentity = "B"
     typeLine = "Creature — Demon"
-    oracleText =
-        "Deathtouch\nWhenever another nontoken creature dies, you may draw a card."
+    oracleText = "Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)\n" +
+        "Whenever another nontoken creature dies, you may draw a card."
     power = 5
     toughness = 5
 

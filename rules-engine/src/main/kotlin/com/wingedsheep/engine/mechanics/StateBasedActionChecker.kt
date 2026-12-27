@@ -121,11 +121,17 @@ class StateBasedActionChecker(
             // A pass that only queued a replacement's rest (a replaced game loss whose rest changed
             // nothing visible) still acted: the next pass must re-check what the rest left behind.
             actionsApplied = riders.events.isNotEmpty() ||
-                (effectExecutor != null && result.state.pendingReplacementRiders.isNotEmpty())
+                (effectExecutor != null && result.state.pendingDecision == null &&
+                    result.state.pendingReplacementRiders.isNotEmpty())
             lastIterationEvents = riders.events
             currentState = riders.newState
             allEvents.addAll(riders.events)
             iterations++
+            // Before another pass, let the settler enqueue the newly encountered phenomenon.
+            if (currentState.variants != null && riders.events.any {
+                it is com.wingedsheep.engine.core.VariantDeckEvent &&
+                    it.kind == com.wingedsheep.sdk.scripting.VariantEventKind.ENCOUNTER
+            }) break
         } while (actionsApplied && !(stopAfterPlayerLoss && riders.events.any(::isPlayerLoss)))
 
         return ExecutionResult.success(currentState, allEvents)

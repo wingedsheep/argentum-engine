@@ -21,7 +21,6 @@ import com.wingedsheep.engine.state.components.battlefield.LastKnownPermanentCom
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.battlefield.chosenColor
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.sdk.core.Color
@@ -129,7 +128,9 @@ class ManaAbilityResolutionPipeline(
         producedColors: Set<Color> = manaEvent.producedColors(),
         producedColorless: Boolean = (manaEvent?.colorless ?: 0) > 0,
     ): ExecutionResult {
-        val onTap = resolveAdditionalManaOnTap(state, sourceId, tapperId, carriedEvents)
+        // Permission to tap another player's land doesn't transfer its aura bonuses.
+        val landController = state.projectedState.getController(sourceId) ?: tapperId
+        val onTap = resolveAdditionalManaOnTap(state, sourceId, landController, carriedEvents)
         val onSourceTap = resolveAdditionalManaOnSourceTap(
             onTap.state, sourceId, tapperId, producedColors, producedColorless, onTap.events
         )
@@ -148,7 +149,7 @@ class ManaAbilityResolutionPipeline(
                 ?.let { allManaEvents = allManaEvents + it }
         }
 
-        val anyColorBonuses = tappedForManaBonusResolver.collect(onSourceTap.state, sourceId, tapperId)
+        val anyColorBonuses = tappedForManaBonusResolver.collect(onSourceTap.state, sourceId, landController)
         return tappedForManaBonusResolver.drive(onSourceTap.state, onSourceTap.choices + anyColorBonuses, allManaEvents)
     }
 
@@ -160,7 +161,7 @@ class ManaAbilityResolutionPipeline(
     private fun resolveAdditionalManaOnTap(
         state: GameState,
         sourceId: EntityId,
-        controllerId: EntityId,
+        landController: EntityId,
         existingEvents: List<GameEvent>
     ): AdditionalManaResult {
         var currentState = state
@@ -178,10 +179,6 @@ class ManaAbilityResolutionPipeline(
             // Check each static ability for AdditionalManaOnTap
             for (staticAbility in cardDef.script.staticAbilities.withTextChangesOf(currentState, entityId)) {
                 val additionalMana = staticAbility as? AdditionalManaOnTap ?: continue
-
-                // The controller of the enchanted land gets the mana
-                val landController = currentState.getEntity(sourceId)
-                    ?.get<ControllerComponent>()?.playerId ?: controllerId
 
                 val context = EffectContext(
                     sourceId = entityId,
@@ -263,7 +260,7 @@ class ManaAbilityResolutionPipeline(
         // what lets a *spell* create one of these at all — High Tide has no permanent to print it
         // on and grants it to its controller for the turn.
         val holders: List<Pair<EntityId, AdditionalManaOnSourceTap>> =
-            currentState.getBattlefield().flatMap { entityId ->
+            currentState.abilitySources().flatMap { entityId ->
                 currentState.functioningPrintedStatics(entityId, cardRegistry)
                     .filterIsInstance<AdditionalManaOnSourceTap>()
                     .map { entityId to it }
@@ -308,6 +305,7 @@ class ManaAbilityResolutionPipeline(
                     programOrigin = com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter
                         .startedBy(ManaAbilityResolutionPipeline::class),
                     sourceId = entityId,
+                    triggeringEntityId = sourceId,
                     controllerId = tappingPlayerId,
                     targets = emptyList(),
                     xValue = null
@@ -348,10 +346,13 @@ class ManaAbilityResolutionPipeline(
                         return@repeat
                     }
                     if (mirrorChoice) {
-                        choices += com.wingedsheep.engine.core.AnyColorTapBonus(
-                            entityId, recipientId, bonusAmount,
-                            producedTypes = if (copyColorless) producedColors.toList() + listOf(null) else producedColors.toList()
-                        )
+                        // Each additional mana can independently mirror any produced type.
+                        val types = if (copyColorless) producedColors.toList() + listOf(null) else producedColors.toList()
+                        repeat(bonusAmount) {
+                            choices += com.wingedsheep.engine.core.AnyColorTapBonus(
+                                entityId, recipientId, 1, producedTypes = types
+                            )
+                        }
                     } else {
                         currentState = currentState.updateEntity(recipientId) { c ->
                             val pool = c.get<ManaPoolComponent>() ?: ManaPoolComponent()
@@ -380,7 +381,7 @@ class ManaAbilityResolutionPipeline(
                     val rider = onSourceTap.rider
                     if (rider != null) {
                         val riderResult = effectExecutorRegistry.execute(
-                            currentState, rider, effectContext.copy(triggeringEntityId = sourceId)
+                            currentState, rider, effectContext
                         )
                         currentState = riderResult.state
                         events.addAll(riderResult.events)

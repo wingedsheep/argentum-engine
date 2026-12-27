@@ -143,11 +143,18 @@ data class AmplifyDamageThisTurnEffect(
     val multiplier: Int = 1,
     /** When set, consume this replacement on that object's next matching damage event. */
     val nextInstanceOf: EffectTarget? = null,
+    /** Restrict every matching event to this object, captured as the effect resolves. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val onlyFromSource: EffectTarget? = null,
 ) : Effect {
     init {
         require(multiplier >= 1) { "AmplifyDamageThisTurnEffect.multiplier must be at least 1" }
         require(multiplier == 1 || bonus == DynamicAmount.Fixed(0)) {
             "AmplifyDamageThisTurnEffect multiplies or adds, never both"
+        }
+        require(nextInstanceOf == null || onlyFromSource == null) {
+            "AmplifyDamageThisTurnEffect follows one source, for its next instance or for the whole turn"
         }
     }
 
@@ -167,6 +174,9 @@ data class AmplifyDamageThisTurnEffect(
         if (nextInstanceOf != null) {
             val kind = appliesTo.damageType.description.let { if (it.isEmpty()) "" else "$it " }
             return "The next time that source would deal ${kind}damage this turn, it deals $scaled$plus instead"
+        }
+        if (onlyFromSource != null) {
+            return "Each time ${onlyFromSource.description} would deal damage this turn, it deals $scaled$plus instead"
         }
         return "Until end of turn, if ${appliesTo.description}, it's $scaled$plus instead"
     }

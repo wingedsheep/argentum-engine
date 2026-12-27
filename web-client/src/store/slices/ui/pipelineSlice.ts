@@ -108,7 +108,10 @@ export const createPipelineSlice: SliceCreator<PipelineSlice> = (set, get) => ({
         if (accumulatedAction.type === 'CastSpell') {
           accumulatedAction = {
             ...accumulatedAction,
-            additionalCostPayment: { sacrificedPermanents: [...validSacTargets] },
+            additionalCostPayment: {
+              ...accumulatedAction.additionalCostPayment,
+              sacrificedPermanents: [...validSacTargets],
+            },
           }
         } else if (accumulatedAction.type === 'ActivateAbility') {
           accumulatedAction = {

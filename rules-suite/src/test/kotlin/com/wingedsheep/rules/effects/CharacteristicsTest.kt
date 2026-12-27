@@ -903,6 +903,29 @@ class CharacteristicsTest : RulesTest({
             advanceToNextTurn()
             rock.isCreature shouldBe false
         }
+        fact("an Aura can animate the enchanted land and give it abilities") {
+            val land = you.controls(land())
+            val aura = you.resolves(aura(enchants = TargetFilter.Land) {
+                activatedAbility {
+                    cost = Costs.Free
+                    val host = EffectTarget.EnchantedPermanent
+                    effect = Effects.BecomeCreature(host, 2, 5) then
+                        Effects.GrantActivatedAbility(grantedActivatedAbility {
+                            cost = Costs.Free
+                            effect = Effects.DealDamage(2, EffectTarget.Controller)
+                        }, host) then Effects.GrantTriggeredAbility(grantedTriggeredAbility {
+                            trigger = Triggers.self.dealsDamage()
+                            effect = gainLife(1)
+                        }, host)
+                }
+            }, land)
+            you.activates(aura)
+            resolve()
+            land.stats shouldBe (2 to 5)
+            you.activates(land)
+            resolve()
+            you.life shouldBe 19
+        }
         fact("an animated land, which stays a land") {
             val forest = you.controls(land("Basic Land — Forest"))
             you.does(forest) { Effects.AnimateLand(it, 2, 2) }
@@ -940,6 +963,19 @@ class CharacteristicsTest : RulesTest({
             resolve()
             bear.inGraveyard shouldBe true
             form.inGraveyard shouldBe true
+        }
+        fact("an attached Aura counts toward a stat bonus only while phased in") {
+            val host = you.controls(creature(1, 2) {
+                val count = DynamicAmounts.aurasAttachedToSelf()
+                staticAbility { ability = GrantDynamicStats(filter = Group.source(), powerBonus = count, toughnessBonus = count) }
+            })
+            val charm = you.resolves(aura(), host)
+            host.stats shouldBe (2 to 3)
+            opponent.does(charm) { Effects.PhaseOut(it) }
+            host.stats shouldBe (1 to 2)
+            advanceToNextTurn()
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            host.stats shouldBe (2 to 3)
         }
         fact("a permanent stops being enchanted when its only Aura phases out") {
             val bear = you.controls(creature(2, 2))

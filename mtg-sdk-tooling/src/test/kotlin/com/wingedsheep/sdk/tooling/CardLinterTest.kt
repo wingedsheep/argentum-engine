@@ -12,9 +12,13 @@ import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.inCollection
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
+import com.wingedsheep.sdk.dsl.VariantEffects
+import com.wingedsheep.sdk.dsl.VariantTriggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.CardScript
@@ -43,6 +47,7 @@ import com.wingedsheep.sdk.scripting.effects.WardCost
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.conditions.CastChoiceMade
 import com.wingedsheep.sdk.scripting.conditions.EntityMatches
+import com.wingedsheep.sdk.scripting.conditions.SourceChosenModeIs
 import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.GiftKind
 import com.wingedsheep.sdk.scripting.effects.Mode
@@ -96,6 +101,24 @@ class CardLinterTest : DescribeSpec({
         MoveCollectionEffect(from = from, destination = CardDestination.ToZone(Zone.HAND))
 
     describe("pipeline dataflow") {
+
+        it("a zone query can consume a tracked collection through its filter") {
+            val query = Effects.Pipeline {
+                val cards = gather(CardSource.TopOfLibrary(DynamicAmount.Fixed(3)))
+                val moved = moveTracked(cards, CardDestination.ToZone(Zone.GRAVEYARD))
+                val filter = GameObjectFilter.Creature.inCollection(moved)
+                run(Effects.GainLife(DynamicAmounts.zone(Player.You, Zone.GRAVEYARD, filter).maxPower()))
+            }
+            CardLinter.lint(instant("Tracked query", CardScript(spellEffect = query))).shouldBeEmpty()
+        }
+
+        it("reads a chosen card name when copying the named card") {
+            val copy = Effects.Pipeline {
+                val name = chooseUnusedCardName(listOf("Disenchant", "Regrowth"))
+                run(Effects.CastFromCollection(copyCardNamed(name)))
+            }
+            CardLinter.lint(instant("Named copy", CardScript(spellEffect = copy))).shouldBeEmpty()
+        }
 
         it("accepts a well-formed gather → select → move pipeline") {
             val card = instant(
@@ -389,6 +412,23 @@ class CardLinterTest : DescribeSpec({
                 }
             }
             CardLinter.lint(counter).shouldBeEmpty()
+        }
+
+        it("validates per-player mode reads against choices recorded on a plane") {
+            fun plane(modeId: String) = card("Branching Plane") {
+                typeLine = "Plane — Earth"
+                triggeredAbility {
+                    trigger = VariantTriggers.planeswalkTo()
+                    effect = VariantEffects.recordMode("Left")
+                }
+                triggeredAbility {
+                    trigger = VariantTriggers.chaos()
+                    effect = Effects.If(SourceChosenModeIs(modeId, Player.You), Effects.DrawCards(1))
+                }
+            }
+            CardLinter.lint(plane("Left")).shouldBeEmpty()
+            CardLinter.lint(plane("Right")).single().shouldBeInstanceOf<CardValidationError.UnknownModeId>()
+                .message shouldContain "Right"
         }
 
         it("flags a slot read with no declaration") {

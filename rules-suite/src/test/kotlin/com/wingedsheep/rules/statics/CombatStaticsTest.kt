@@ -552,6 +552,31 @@ class CombatStaticsTest : RulesTest({
             combatDamage()
             (masked.stats to opponent.life) shouldBe ((5 to 5) to 15)
         }
+        val bypass = Effects.May(Effects.GrantStaticAbility(
+            AssignCombatDamageAsUnblocked(yours, optional = false), EffectTarget.Controller, gainsAbility = false
+        ))
+        fact("one choice covers all blocked attackers, including those entering later") {
+            val first = you.controls(vanilla)
+            you.does(bypass)
+            yes()
+            val second = you.controls(creature(3, 3))
+            val (one, two) = List(2) { opponent.controls(creature(1, 5)) }
+            attack(first, second)
+            block(one to first, two to second)
+            combatDamage()
+            opponent.life shouldBe 15
+            listOf(one.damage, two.damage, first.damage, second.damage) shouldBe listOf(0, 0, 1, 1)
+        }
+        fact("declining the turn-wide choice leaves the normal blocker assignment") {
+            val attacker = you.controls(vanilla)
+            you.does(bypass)
+            no()
+            val wall = opponent.controls(creature(0, 5))
+            attack(attacker)
+            block(wall to attacker)
+            combatDamage()
+            listOf(opponent.life, wall.damage) shouldBe listOf(20, 2)
+        }
         fact("divided as you choose among anything it fights") {
             val attacker = you.controls(having(DivideCombatDamageFreely(), power = 4))
             val (blocker, bystander) = List(2) { opponent.controls(creature(0, 9)) }

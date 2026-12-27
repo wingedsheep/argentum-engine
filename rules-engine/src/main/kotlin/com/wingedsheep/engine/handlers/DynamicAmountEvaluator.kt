@@ -2,11 +2,11 @@ package com.wingedsheep.engine.handlers
 
 import com.wingedsheep.engine.handlers.costs.GraveyardTotalExileResolver
 import com.wingedsheep.engine.core.GameLimits
-import com.wingedsheep.engine.handlers.effects.LkiPolicy
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.handlers.effects.departedSourceSnapshot
-import com.wingedsheep.engine.handlers.effects.lkiPolicyFor
+import com.wingedsheep.engine.handlers.effects.lastKnownRead
 import com.wingedsheep.engine.handlers.effects.lkiSnapshotFor
+import com.wingedsheep.engine.handlers.predicates.isAura
 import com.wingedsheep.engine.mechanics.ControllerGrants
 import com.wingedsheep.engine.mechanics.ManaValues
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
@@ -23,7 +23,7 @@ import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.GrantsStationUsingToughnessComponent
 import com.wingedsheep.engine.state.components.battlefield.IncreasesDevotionComponent
-import com.wingedsheep.engine.state.components.battlefield.LastKnownPermanentComponent
+import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
 import com.wingedsheep.engine.state.components.identity.CommanderRegistryComponent
@@ -255,7 +255,7 @@ class DynamicAmountEvaluator(
         is DynamicAmount.DamageSourcesThisTurn,
         is DynamicAmount.PermanentsSacrificedThisTurn,
         is DynamicAmount.SpellsCastThisTurn,
-        is DynamicAmount.StartingDeckSize, is DynamicAmount.StartingLifeTotal,
+        is DynamicAmount.DraftCount, is DynamicAmount.StartingDeckSize, is DynamicAmount.StartingLifeTotal,
         DynamicAmount.StationCharge,
         is DynamicAmount.StoredCardManaValue,
         is DynamicAmount.SubtypeEnteredUnderControlThisTurn,
@@ -397,6 +397,15 @@ class DynamicAmountEvaluator(
                 val playerIds = resolveUnifiedPlayerIds(state, amount.player, context, projectedState)
                 val playerId = playerIds.firstOrNull() ?: return 0
                 state.lifeTotal(playerId)
+            }
+
+            is DynamicAmount.DraftCount -> {
+                val notes = state.getEntity(context.controllerId)
+                    ?.get<com.wingedsheep.engine.state.components.player.DraftNotesComponent>()?.notes ?: return 0
+                val keyword = amount.removedKeyword
+                if (keyword != null) {
+                    if (keyword in notes.creatureKeywords[amount.ability].orEmpty()) 1 else 0
+                } else notes.numbers[amount.ability] ?: notes.removed[amount.ability].orEmpty().size
             }
 
             is DynamicAmount.StartingDeckSize -> {
@@ -560,10 +569,18 @@ class DynamicAmountEvaluator(
             // primitives above: those flatten every player's objects into one list before
             // aggregating. Each iteration rebinds the controller so `Player.You` inside [inner]
             // means the player being measured, exactly as `ForEachPlayerEffect` does.
-            is DynamicAmount.GreatestAmongPlayers ->
-                resolveUnifiedPlayerIds(state, amount.players, context, projectedState).maxOfOrNull { playerId ->
+            is DynamicAmount.GreatestAmongPlayers -> {
+                val current = resolveUnifiedPlayerIds(state, amount.players, context, projectedState)
+                // Damage history includes a player who has since lost (Lightning Phoenix).
+                // Preserve that scope when comparing individual opponents instead of summing them.
+                val inner = amount.inner as? DynamicAmount.TurnTracking
+                val players = if (inner?.player == Player.You && inner.tracker in COUNTS_DEPARTED_OPPONENTS)
+                    opponentsIncludingDeparted(state, amount.players, context, current)
+                else current
+                players.maxOfOrNull { playerId ->
                     evaluate(state, amount.inner, context.forIteratedPlayer(playerId), projectedState)
                 } ?: 0
+            }
 
             // The minimum twin: "the player who controls the fewest" (Balance).
             is DynamicAmount.LeastAmongPlayers ->
@@ -995,88 +1012,45 @@ class DynamicAmountEvaluator(
         if (pipelineTarget != null && entityId in context.pipeline.storedCollections[
                 com.wingedsheep.engine.handlers.effects.EffectDiscardDestinations.UNDEFINED + ":" + pipelineTarget.collectionName
             ].orEmpty()) return 0
-        // Last-known-information fallback (CR 113.7a / 603.10 / 608.2h): one rule for every
-        // reference that reads a permanent after it has left the battlefield — a
-        // self-sacrificing source, or a sacrificed / tapped / chosen cost permanent. When
-        // such a reference resolves off the battlefield, read its captured characteristics
-        // before falling through to base characteristics. [LkiPolicy.LIVE_ONLY] references
-        // (targets, Amass, …) skip this and read the live board; a loop's object
-        // ([LkiPolicy.LIVE_THEN_OWN_MOVE_LKI]) reads only the capture of this resolution's
-        // own move off the battlefield. Off the battlefield the
-        // projected P/T is null, so the final resolveNumericProperty yields base
-        // characteristics anyway — this replaces the former per-reference
-        // `useProjected = false` branches (Ghitu Fire-Eater, Heart-Piercer Manticore, …).
-        val staleSource = amount.entity == EffectTarget.Self &&
-            if (context.objectReferences.captured) {
-                !context.objectReferences.isCurrent(context.objectReferences.source, state)
-            } else {
-                context.sourceBattlefieldTimestamp != null && context.sourceBattlefieldTimestamp !=
-                    state.getEntity(entityId)?.get<BattlefieldEntryTimestampComponent>()?.timestamp
-            }
-        val capturedSnapshot = context.lkiSnapshotFor(amount.entity, entityId)
-        val capturedObjectLeft = capturedSnapshot?.objectRef?.let { !state.isCurrentObject(it) } == true
-        val lkiPolicy = lkiPolicyFor(amount.entity)
-        // A loop's object back on the battlefield is the new object the loop is visiting
-        // (it was returned by this resolution) — read it live, never its old capture.
-        // A triggered ability that functions only off the battlefield (CR 113.6b — one an
-        // exiled card gained there, Cosima, God of the Voyage) reads its source where it
-        // is: the card's battlefield-exit snapshot describes an earlier object.
-        val sourceLiveOffBattlefield = amount.entity == EffectTarget.Self && !staleSource &&
-            context.resolvingTriggeredAbility?.activeZones?.let { Zone.BATTLEFIELD !in it } == true
-        val readsLastKnown = when (lkiPolicy) {
-            LkiPolicy.LIVE_ONLY -> false
-            LkiPolicy.LIVE_THEN_LKI -> !sourceLiveOffBattlefield &&
-                (entityId !in state.getBattlefield() || staleSource || capturedObjectLeft)
-            LkiPolicy.LIVE_THEN_OWN_MOVE_LKI -> entityId !in state.getBattlefield()
-        }
-        if (readsLastKnown) {
-            // A reference-specific capture (the cost-paid snapshot) wins; otherwise the
-            // departed object's own battlefield-exit snapshot, which the entity carries until
-            // its next zone change — Archfiend of the Dross killed with its upkeep trigger on
-            // the stack counts the oil counters it left with (ruling 2023-02-04). A loop's
-            // object (LIVE_THEN_OWN_MOVE_LKI) takes only the capture of this resolution's
-            // own move: a card that left the battlefield some other time is a new object.
-            val snapshot = capturedSnapshot
-                ?: state.getEntity(entityId)?.get<LastKnownPermanentComponent>()?.snapshot
-                    ?.takeIf { lkiPolicy == LkiPolicy.LIVE_THEN_LKI }
+        // An object that has left is read as it last existed ([lastKnownRead]). A property the snapshot
+        // doesn't hold falls through to base characteristics.
+        context.lastKnownRead(amount.entity, entityId, state)?.let { snapshot ->
             when (val property = amount.numericProperty) {
                 is EntityNumericProperty.Power -> {
-                    if (snapshot?.typeLine?.isCreature == false) return 0
-                    snapshot?.power?.let { return it }
+                    if (snapshot.typeLine?.isCreature == false) return 0
+                    snapshot.power?.let { return it }
                 }
                 is EntityNumericProperty.Toughness -> {
-                    if (snapshot?.typeLine?.isCreature == false) return 0
-                    snapshot?.toughness?.let { return it }
+                    if (snapshot.typeLine?.isCreature == false) return 0
+                    snapshot.toughness?.let { return it }
                 }
                 is EntityNumericProperty.BasePower -> {
-                    if (snapshot?.typeLine?.isCreature == false) return 0
-                    snapshot?.basePower?.let { return it }
+                    if (snapshot.typeLine?.isCreature == false) return 0
+                    snapshot.basePower?.let { return it }
                 }
                 is EntityNumericProperty.BaseToughness -> {
-                    if (snapshot?.typeLine?.isCreature == false) return 0
-                    snapshot?.baseToughness?.let { return it }
+                    if (snapshot.typeLine?.isCreature == false) return 0
+                    snapshot.baseToughness?.let { return it }
                 }
-                is EntityNumericProperty.ManaValue -> snapshot?.manaValue?.let { return it }
-                is EntityNumericProperty.TimesMutated -> snapshot?.timesMutated?.let { return it }
-                is EntityNumericProperty.ColorCount -> snapshot?.colors?.let { return it.size }
+                is EntityNumericProperty.KeywordValue ->
+                    snapshot.lookBackGrants?.dynamicKeywordValues?.get(property.keyword)?.let { return it }
+                is EntityNumericProperty.ManaValue -> snapshot.manaValue?.let { return it }
+                is EntityNumericProperty.TimesMutated -> snapshot.timesMutated?.let { return it }
+                is EntityNumericProperty.ColorCount -> snapshot.colors?.let { return it.size }
                 // The mana cost it had on the battlefield (Fiery Bombardment's "the sacrificed
                 // creature's mana cost"): its copiable values, so a copy reads the copied cost
                 // and a token that has ceased to exist still counts; face-down had none
                 // (CR 708.2a). The card in the graveyard is a new object (CR 400.7).
-                is EntityNumericProperty.ColoredManaSymbolCount -> snapshot?.let { lki ->
-                    if (lki.wasFaceDown) return 0
-                    lki.copiableCard?.let { return it.manaCost.coloredSymbolCount(property.colors.toSet()) }
-                }
-                EntityNumericProperty.CounterKindCount -> snapshot?.let { return it.counters.count { (_, n) -> n > 0 } }
-                is EntityNumericProperty.CounterCount -> snapshot?.let {
-                    return property.counterType?.let { type -> it.counters[type] ?: 0 } ?: it.totalCounters
-                }
+                is EntityNumericProperty.ColoredManaSymbolCount -> if (snapshot.wasFaceDown) return 0
+                    else snapshot.copiableCard?.let { return it.manaCost.coloredSymbolCount(property.colors.toSet()) }
+                EntityNumericProperty.CounterKindCount -> return snapshot.counters.count { (_, n) -> n > 0 }
+                is EntityNumericProperty.CounterCount -> return property.counterType?.let { type -> snapshot.counters[type] ?: 0 } ?: snapshot.totalCounters
                 // The attachments and their controllers as the permanent last existed —
                 // the unattached-Aura SBA has usually swept the Auras off by now (Hateful Eidolon).
-                is EntityNumericProperty.AttachmentCount -> snapshot?.let { lki ->
+                is EntityNumericProperty.AttachmentCount -> {
                     val controllers = attachmentControllers(state, property, context, projectedState)
                     val subtype = attachmentKindSubtype(property.kind)
-                    return lki.attachments.count { attachment ->
+                    return snapshot.attachments.count { attachment ->
                         (controllers == null || attachment.controllerId in controllers) &&
                             (subtype == null || attachment.hasSubtype(subtype))
                     }
@@ -1136,7 +1110,9 @@ class DynamicAmountEvaluator(
         context: EffectContext,
         projectedState: ProjectedState?,
     ): Int {
-        val playerIds = resolveUnifiedPlayerIds(state, amount.player, context, projectedState)
+        val current = resolveUnifiedPlayerIds(state, amount.player, context, projectedState)
+        val playerIds = if (amount.tracker in COUNTS_DEPARTED_OPPONENTS)
+            opponentsIncludingDeparted(state, amount.player, context, current) else current
         return when (amount.tracker) {
             TurnTracker.CREATURES_DIED -> everyoneIncludingDeparted(state, amount.player, playerIds)
                 .sumTracked<com.wingedsheep.engine.state.components.player.CreaturesDiedThisTurnComponent>(state) { it.count }
@@ -1159,14 +1135,14 @@ class DynamicAmountEvaluator(
             // Damage dealt to opponents who have since lost the game still counts
             // (Notorious Throng, Chandra's Incinerator rulings): their damage history stays
             // on their entity, so widen EachOpponent back past the active-player filter.
-            TurnTracker.DAMAGE_RECEIVED -> opponentsIncludingDeparted(state, amount.player, context, playerIds)
+            TurnTracker.DAMAGE_RECEIVED -> playerIds
                 .sumOf { playerId ->
                     state.getEntity(playerId)
                         ?.get<com.wingedsheep.engine.state.components.player.DamageReceivedThisTurnComponent>()
                         ?.amount ?: 0
                 }
             TurnTracker.NONCOMBAT_DAMAGE_RECEIVED -> {
-                opponentsIncludingDeparted(state, amount.player, context, playerIds).sumOf { playerId ->
+                playerIds.sumOf { playerId ->
                     state.getEntity(playerId)
                         ?.get<com.wingedsheep.engine.state.components.player.DamageReceivedThisTurnComponent>()
                         ?.noncombatAmount ?: 0
@@ -1195,7 +1171,7 @@ class DynamicAmountEvaluator(
                 }
             TurnTracker.OPPONENTS_ATTACKED -> playerIds.sumTracked<com.wingedsheep.engine.state.components.combat.PlayerAttackedPlayersThisTurnComponent>(state) { it.defendingPlayerIds?.size }
             TurnTracker.CREATURES_ATTACKED_THIS_COMBAT -> playerIds.sumTracked<com.wingedsheep.engine.state.components.combat.PlayerAttackersThisCombatComponent>(state) { it.attackerIds?.size }
-            TurnTracker.DEALT_COMBAT_DAMAGE -> opponentsIncludingDeparted(state, amount.player, context, playerIds)
+            TurnTracker.DEALT_COMBAT_DAMAGE -> playerIds
                 .countTracked<com.wingedsheep.engine.state.components.player.WasDealtCombatDamageThisTurnComponent>(state)
             TurnTracker.DEALT_NONCOMBAT_DAMAGE -> playerIds.count { it in state.playersDealtNoncombatDamageThisTurn }
             TurnTracker.DEALT_NONCOMBAT_DAMAGE_LAST_TURN -> playerIds.count { it in state.playersDealtNoncombatDamageLastTurn }
@@ -1233,6 +1209,7 @@ class DynamicAmountEvaluator(
             TurnTracker.CARDS_PUT_INTO_GRAVEYARD_FROM_LIBRARY -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardByOriginThisTurnComponent>(state) { it.count(Zone.LIBRARY) }
             TurnTracker.CARDS_PUT_INTO_GRAVEYARD_FROM_HAND -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardByOriginThisTurnComponent>(state) { it.count(Zone.HAND) }
             TurnTracker.CARDS_PUT_INTO_GRAVEYARD -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardThisTurnComponent>(state) { it.cardIds?.size }
+            TurnTracker.CARDS_DRAWN_LAST_TURN -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsDrawnThisTurnComponent>(state) { it.lastTurnCount }
             TurnTracker.CARDS_DRAWN -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsDrawnThisTurnComponent>(state) { it.count }
             // A snapshot, written for every player in the untap step. Missing only before
             // the game's first untap step has run, where a live hand read is the same
@@ -1256,7 +1233,8 @@ class DynamicAmountEvaluator(
                             state.getEntity(id)?.has<com.wingedsheep.engine.state.components.battlefield.TappedComponent>() != true
                     }
             }
-            TurnTracker.CARDS_DISCARDED -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsDiscardedThisTurnComponent>(state) { it.count }
+            TurnTracker.CARDS_DISCARDED -> playerIds
+                .sumTracked<com.wingedsheep.engine.state.components.player.CardsDiscardedThisTurnComponent>(state) { it.count }
             TurnTracker.CARDS_PUT_INTO_EXILE -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsPutIntoExileThisTurnComponent>(state) { it.count }
             TurnTracker.RED_NONCOMBAT_DAMAGE_DEALT -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.RedNoncombatDamageDealtThisTurnComponent>(state) { it.amount }
             // Distinct source objects, so a multi-player scope unions rather than sums —
@@ -1315,14 +1293,18 @@ class DynamicAmountEvaluator(
                 // Zone qualifier is checked independently of the filter (see condition note).
                 (amount.fromZone == null || record.castFromZone == amount.fromZone) &&
                 predicates.matchesFilter(record, amount.filter, predicateContext, state)
-        // beforeTriggeringSpell truncates each player's history at the triggering spell's own
-        // cast record ("each other spell you've cast BEFORE IT this turn"), so neither the
-        // triggering spell nor anything cast in response to the trigger is counted. A history
-        // with no record for the triggering spell contributes nothing.
+        // Count earlier casts across players at the same boundary, even if a player responded
+        // after the trigger was put on the stack. Old saves have only local cast order.
+        val cutoff = if (amount.beforeTriggeringSpell && context.triggeringEntityId != null) {
+            state.spellsCastThisTurnByPlayer.values.firstNotNullOfOrNull { casts ->
+                casts.lastOrNull { it.sourceEntityId == context.triggeringEntityId }?.turnIndex
+            }
+        } else null
         fun history(playerId: EntityId): List<com.wingedsheep.engine.state.CastSpellRecord> {
             val records = state.spellsCastThisTurnByPlayer[playerId] ?: emptyList()
             if (!amount.beforeTriggeringSpell) return records
-            val boundary = records.indexOfFirst { it.sourceEntityId == context.triggeringEntityId }
+            if (cutoff != null) return records.takeWhile { (it.turnIndex ?: -1) < cutoff }
+            val boundary = records.indexOfLast { it.sourceEntityId == context.triggeringEntityId }
             return if (boundary < 0) emptyList() else records.subList(0, boundary)
         }
         if (amount.aggregation != com.wingedsheep.sdk.scripting.values.Aggregation.COUNT) {
@@ -1404,11 +1386,17 @@ class DynamicAmountEvaluator(
         projectedState: ProjectedState?,
     ): Int {
         val predicateContext = PredicateContext.fromEffectContext(context)
+        val source = context.sourceId.takeIf { amount.excludeSource }
+        val timestamp = source?.let { state.getEntity(it)?.get<BattlefieldEntryTimestampComponent>()?.timestamp }
         return resolveUnifiedPlayerIds(state, amount.player, context, projectedState).sumOf { playerId ->
             state.getEntity(playerId)
                 ?.get<com.wingedsheep.engine.state.components.player.PermanentsEnteredUnderControlThisTurnComponent>()
                 ?.entries
-                ?.count { predicates.matchesSnapshot(state, it.asSnapshot(), amount.filter, predicateContext) }
+                ?.count { record ->
+                    val self = source != null && record.entityId == source &&
+                        (timestamp == null || record.entryTimestamp == null || record.entryTimestamp == timestamp)
+                    !self && predicates.matchesSnapshot(state, record.asSnapshot(), amount.filter, predicateContext)
+                }
                 ?: 0
         }
     }
@@ -2080,19 +2068,20 @@ class DynamicAmountEvaluator(
 
             is EntityNumericProperty.AttachmentCount -> {
                 val attachedIds = state.getEntity(entityId)?.get<AttachmentsComponent>()?.attachedIds ?: emptyList()
-                // Attachments live on the battlefield, so narrow by *projected* subtype (a continuous
-                // effect can turn a permanent into/out of an Equipment or Aura), falling back to the
-                // printed subtypes when projection is empty.
                 val projection = resolveProjection(state, explicitProjected)
-                fun hasAttachmentSubtype(id: EntityId, subtype: Subtype): Boolean {
-                    val projected = projection.getSubtypes(id)
-                    if (projected.isNotEmpty()) return projected.any { it.equals(subtype.value, ignoreCase = true) }
-                    return state.getEntity(id)?.get<CardComponent>()?.typeLine?.hasSubtype(subtype) == true
-                }
                 val controllers = attachmentControllers(state, property, context, projection)
+                val subtype = attachmentKindSubtype(property.kind)
                 attachedIds.count { id ->
-                    (controllers == null || projection.getController(id) in controllers) &&
-                        attachmentKindSubtype(property.kind).let { it == null || hasAttachmentSubtype(id, it) }
+                    // Phasing preserves the link but removes the attachment from play.
+                    val attachment = state.getEntity(id) ?: return@count false
+                    if (attachment.has<PhasedOutComponent>()) return@count false
+                    if (controllers != null && projection.getController(id) !in controllers) return@count false
+                    when {
+                        subtype == null -> true
+                        subtype == Subtype.AURA -> isAura(state, projection, id)
+                        projection.getProjectedValues(id) != null -> projection.hasSubtype(id, subtype.value)
+                        else -> attachment.get<CardComponent>()?.typeLine?.hasSubtype(subtype) == true
+                    }
                 }
             }
 
@@ -2348,3 +2337,14 @@ class DynamicAmountEvaluator(
         return counterType?.let(counters::getCount) ?: counters.counters.values.sum()
     }
 }
+
+/**
+ * The histories that keep counting an opponent who has since lost the game. [DynamicAmount.TurnTracking]
+ * sums them and [DynamicAmount.GreatestAmongPlayers] compares them, so both must widen the same ones.
+ */
+private val COUNTS_DEPARTED_OPPONENTS = setOf(
+    TurnTracker.DAMAGE_RECEIVED,
+    TurnTracker.NONCOMBAT_DAMAGE_RECEIVED,
+    TurnTracker.DEALT_COMBAT_DAMAGE,
+    TurnTracker.CARDS_DISCARDED,
+)

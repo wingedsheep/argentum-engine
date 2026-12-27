@@ -273,8 +273,8 @@ abstract class ProtocolTestBase : FunSpec() {
             }
 
             // Skip mulligans
-            client1.send(ClientMessage.KeepHand)
-            client2.send(ClientMessage.KeepHand)
+            client1.send(ClientMessage.KeepHand())
+            client2.send(ClientMessage.KeepHand())
             eventually(5.seconds) {
                 (client1.latestState() != null) shouldBe true
             }

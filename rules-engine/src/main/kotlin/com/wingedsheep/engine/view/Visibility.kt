@@ -19,6 +19,7 @@ import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.engine.state.components.identity.MayLookAtInExileComponent
 import com.wingedsheep.engine.state.components.identity.RevealedToComponent
 import com.wingedsheep.engine.state.components.player.isRevealedCompanion
+import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.state.permissions.hasMayPlayFor
 import com.wingedsheep.sdk.core.Zone
@@ -270,6 +271,14 @@ class Visibility(
 
         if (isZoneVisibleTo(state, zoneKey, viewingPlayerId, isSpectator)) return true
 
+        // A reveal cost shows just the objects in hand at payment, even to spectators. Cards
+        // drawn later or returned after a zone change aren't part of that reveal.
+        if (zoneKey.zoneType == Zone.HAND && state.stack.any { id ->
+                state.getEntity(id)?.get<ActivatedAbilityOnStackComponent>()?.revealedHand?.any {
+                    it.entityId == entityId && state.isCurrentObject(it)
+                } == true
+            }) return true
+
         // A spectator receives public reveals but never a player's private reveal memory.
         val isTopCard = zoneKey.zoneType == Zone.LIBRARY &&
             state.getLibrary(zoneKey.ownerId).firstOrNull() == entityId
@@ -367,7 +376,7 @@ class Visibility(
      * [PlayersRevealTopOfLibrary] (Wizened Snitches) controlled by *any* player, which opens every
      * library including the libraries of players who control nothing.
      */
-    private fun revealsTopOfLibraryPublicly(state: GameState, playerId: EntityId): Boolean =
+    internal fun revealsTopOfLibraryPublicly(state: GameState, playerId: EntityId): Boolean =
         hasActiveStaticAbility(state, playerId) {
             it is PlayFromTopOfLibrary || it is RevealTopOfLibrary
         } ||

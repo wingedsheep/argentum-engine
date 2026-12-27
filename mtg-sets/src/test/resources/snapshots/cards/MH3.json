@@ -949,7 +949,8 @@
                         "target": {
                             "type": "BoundVariable",
                             "name": "t0"
-                        }
+                        },
+                        "fromKeyword": "MODULAR"
                     },
                     "descriptionOverride": "When this creature dies, you may put its +1/+1 counters on target artifact creature."
                 },

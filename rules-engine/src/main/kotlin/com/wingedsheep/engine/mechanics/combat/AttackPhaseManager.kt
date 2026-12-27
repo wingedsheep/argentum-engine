@@ -456,11 +456,7 @@ internal class AttackPhaseManager(
                 val required = taunted || joint.binds(attackerId, attackers.keys) || hasMarkedAttackRequirement(container) ||
                     mustAttackThisCombat(state, attackerId) || goad.isGoaded(attackerId) ||
                     (!directed.isEmpty && directed.namedDefendersOf(attackerId).isNotEmpty())
-                container.with(AttackingComponent(
-                    defenderId, bandIdByAttacker[attackerId],
-                    defendingPlayerId = CombatDefenders.defendingPlayerOf(newState, defenderId),
-                    hadToAttack = required,
-                ))
+                container.with(CombatDefenders.attackAt(newState, defenderId, bandIdByAttacker[attackerId], required))
                     .with(AttackedThisCombatComponent)
                     .with(
                         newState.objectRef(attackerId).let { current ->
@@ -1367,6 +1363,7 @@ internal class AttackPhaseManager(
         if (state.projectedState.mustAttack(attackerId)) return true
         return state.projectedState.liveStaticGrants.any {
             it.entityId == attackerId && it.ability is MustAttack &&
+                it.ability.defender != MustAttackDefender.NotedPlayer &&
                 it.ability.defender != MustAttackDefender.OpponentWithMostLife &&
                 it.ability.defender != MustAttackDefender.EnchantedCreatureController &&
                 it.ability.filter.scope is Scope.Self

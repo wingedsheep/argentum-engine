@@ -129,7 +129,10 @@ fun damageSourceChoices(state: GameState, resolvingContext: EffectContext? = nul
         if (referredSource != null && floating.referencedObjects.none { it.entityId == referredSource }) {
             add(state.objectRef(referredSource))
         }
-        if (mod is SerializableModification.AmplifyDamage) add(mod.nextInstanceOf)
+        if (mod is SerializableModification.AmplifyDamage) {
+            add(mod.nextInstanceOf)
+            add(mod.onlyFromSource)
+        }
         if (mod is SerializableModification.RedirectNextDamage) {
             mod.chosenSource?.let { choices.putIfAbsent(it.reference, it) }
             add(mod.protectedRef)

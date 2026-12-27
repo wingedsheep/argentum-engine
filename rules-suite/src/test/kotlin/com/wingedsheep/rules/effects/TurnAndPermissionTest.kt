@@ -1,6 +1,7 @@
 package com.wingedsheep.rules.effects
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.mechanics.combat.CombatDeclarationControl
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
@@ -195,6 +196,59 @@ class TurnAndPermissionTest : RulesTest({
             advanceTo(Step.PRECOMBAT_MAIN, opponent)
             opponent.plays(theirs)
         }
+        fact("a chosen name stops land plays and casts for everyone until your next turn") {
+            val named = land()
+            val ours = you.holds(named)
+            val theirs = opponent.holds(named)
+            val other = you.holds(land())
+            val bear = you.holds(creature(1, 1))
+            fun prohibit(card: Obj) {
+                you.does(Effects.Pipeline {
+                    val name = chooseCardName(prompt = "Name a card")
+                    run(Effects.CantPlayCards(
+                        EffectTarget.PlayerRef(Player.Each), Duration.UntilYourNextTurn, Filter.Any.namedFromVariable(name)
+                    ))
+                })
+                chooseOption(card.name!!)
+            }
+            prohibit(ours)
+            prohibit(bear)
+            illegal { you.casts(bear) }
+            illegal { you.plays(ours) }
+            you.legalActions.filterIsInstance<PlayLand>().map { it.cardId } shouldBe listOf(other.id)
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            illegal { opponent.plays(theirs) }
+            opponent.plays(opponent.holds(land()))
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            you.plays(ours)
+            you.casts(bear)
+        }
+        fact("a face-up play from hidden exile is checked by its proposed name") {
+            val land = you.hasInExile(land())
+            val spell = you.hasInExile(sorcery { effect = gainLife() })
+            for (card in listOf(land, spell)) {
+                you.does(card) { Effects.Pipeline { run(Effects.GrantMayPlayFromExile(gather(CardSource.ChosenTargets))) } }
+                driver.addComponent(card.id, FaceDownComponent)
+            }
+            you.canCast(spell) shouldBe true
+            you.legalActions.filterIsInstance<PlayLand>().map { it.cardId } shouldBe listOf(land.id)
+            for (card in listOf(land, spell)) {
+                you.does(Effects.CantPlayCards(EffectTarget.Controller, filter = Filter.Any.named(card.name!!)))
+            }
+            you.canCast(spell) shouldBe false
+            you.legalActions.filterIsInstance<PlayLand>().size shouldBe 0
+            illegal { you.casts(spell) }
+            illegal { you.plays(land) }
+        }
+        fact("a name prohibition checks only the land face being played") {
+            val pathway = you.holds(CardDefinition.modalDoubleFacedLand(land(name = "North"), land(name = "South")))
+            you.does(Effects.CantPlayCards(EffectTarget.Controller, filter = Filter.Any.named("North")))
+            illegal { you.plays(pathway) }
+            val back = PlayLand(you.id, pathway.id, asBackFace = true)
+            you.legalActions.filterIsInstance<PlayLand>() shouldBe listOf(back)
+            you.takes { back }
+            pathway.name shouldBe "South"
+        }
         fact("play anything from hand") {
             val (land, bear) = you.holds(land()) to you.holds(creature(1, 1))
             you.does(Effects.CantPlayCardsFromHand())
@@ -243,6 +297,18 @@ class TurnAndPermissionTest : RulesTest({
             resolve()
             you.does(Effects.IncreaseSpellCosts(Amount.Fixed(1)))
             you.casts(bear, paying = "{2}")
+        }
+        fact("a chosen name is fixed for every caster when the discount resolves") {
+            val trick = instant("{3}") { effect = gainLife() }
+            you.hasOnTopOfLibrary(trick)
+            you.does(Effects.Pipeline {
+                val name = chooseCardName()
+                run(Effects.ReduceSpellCosts(Filter.Any.namedFromVariable(name), Amount.Fixed(1), player = Player.Each))
+            })
+            chooseOption(trick.name)
+            illegal { you.casts(bear, paying = "{2}") }
+            you.casts(trick, paying = "{2}")
+            opponent.casts(trick, paying = "{2}")
         }
         fact("cost less, but not for others") {
             you.does(Effects.ReduceSpellCosts(Filter.Any, Amount.Fixed(2)))

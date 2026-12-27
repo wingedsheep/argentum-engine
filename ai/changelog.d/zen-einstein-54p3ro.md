@@ -1,0 +1,1 @@
+- #5460 The AI puts Genju Auras on its own lands, aims Overblaze at its own damage sources and saves group prevention when no damage is pending.

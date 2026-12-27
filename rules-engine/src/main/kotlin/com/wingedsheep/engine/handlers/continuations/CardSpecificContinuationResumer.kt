@@ -34,11 +34,12 @@ class CardSpecificContinuationResumer(
         val current = continuation.originalTargets.getOrNull(continuation.currentSlot)
             ?: return checkForMore(state, emptyList())
         val selectedId = response.selectedCards.firstOrNull()
+        if (selectedId == null && continuation.allOrNone) return checkForMore(state, emptyList())
         val chosenTarget = if (selectedId == null) {
             current
         } else {
             com.wingedsheep.engine.handlers.effects.stack.ContestedRetargetLogic
-                .rebuildTarget(state, selectedId, current)
+                .rebuildTarget(state, selectedId, current.takeUnless { continuation.allOrNone })
         }
 
         val result = com.wingedsheep.engine.handlers.effects.stack.ContestedRetargetLogic.advance(
@@ -50,6 +51,7 @@ class CardSpecificContinuationResumer(
             originalTargets = continuation.originalTargets,
             newTargets = continuation.newTargets + chosenTarget,
             startSlot = continuation.currentSlot + 1,
+            allOrNone = continuation.allOrNone,
             sourceId = continuation.sourceId,
             targetFinder = services.targetFinder
         )
@@ -83,7 +85,9 @@ class CardSpecificContinuationResumer(
                 continuation
             }
             OpenLifeBidStage.AWAITING_BID_AMOUNT -> {
-                if (response !is NumberChosenResponse || response.number <= continuation.highBid) {
+                val opening = continuation.bidderToAsk == continuation.highBidder
+                val minimum = if (opening) 0 else continuation.highBid + 1
+                if (response !is NumberChosenResponse || response.number < minimum) {
                     return ExecutionResult.error(state, "Expected a bid higher than the previous bid")
                 }
                 continuation.copy(highBidder = continuation.bidderToAsk, highBid = response.number)

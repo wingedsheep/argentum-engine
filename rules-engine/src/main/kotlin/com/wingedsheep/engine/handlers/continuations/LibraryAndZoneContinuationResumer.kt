@@ -42,6 +42,7 @@ class LibraryAndZoneContinuationResumer(
 
     override fun resumers(): List<ContinuationResumer<*>> = listOf(
         resumer(GraveyardOrderContinuation::class, ::resumeGraveyardOrder),
+        resumer(PlanarBottomOrderContinuation::class, ::resumePlanarBottomOrder),
         resumer(ReturnFromGraveyardContinuation::class, ::resumeReturnFromGraveyard),
         resumer(MoveCollectionOrderContinuation::class, ::resumeMoveCollectionOrder),
         resumer(PutOnBottomOfLibraryContinuation::class, ::resumePutOnBottomOfLibrary),
@@ -76,6 +77,17 @@ class LibraryAndZoneContinuationResumer(
     /** Hand the card just cast to the frame beneath, so an "if you do" (Kaervek) sees it was. */
     private fun publishCast(state: GameState, cast: CastFromCollectionTargetsContinuation): GameState =
         exposeCollectionsToNextFrame(state, cast.storeCastTo?.let { mapOf(it to listOf(cast.cardId)) }.orEmpty())
+
+    fun resumePlanarBottomOrder(state: GameState, continuation: PlanarBottomOrderContinuation,
+        response: DecisionResponse, checkForMore: CheckForMore): ExecutionResult {
+        if (response !is OrderedResponse || response.orderedObjects.size != continuation.cards.size ||
+            response.orderedObjects.toSet() != continuation.cards.keys)
+            return ExecutionResult.error(state, "Order each planar card exactly once")
+        val names = response.orderedObjects.map(continuation.cards::getValue)
+        return checkForMore(
+            com.wingedsheep.engine.mechanics.variants.VariantDeckService.orderBottom(state, names), emptyList()
+        )
+    }
 
     fun resumeGraveyardOrder(state: GameState, continuation: GraveyardOrderContinuation,
         response: DecisionResponse, checkForMore: CheckForMore): ExecutionResult {

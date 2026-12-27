@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.composite
 
+import com.wingedsheep.sdk.scripting.effects.VariantDeckEffect
 import com.wingedsheep.engine.mechanics.mana.pickOptions
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.mechanics.mana.sourcesForPicking
@@ -166,14 +167,20 @@ class GatedEffectExecutor(
 
         // Gate.MayDecide: two cases where the former Effects.May skipped the prompt entirely.
         if (gate is Gate.MayDecide) {
+            if ((effect.then as? VariantDeckEffect)?.operation == VariantDeckEffect.Operation.PLANESWALK &&
+                state.variants?.planes.isNullOrEmpty()
+            ) {
+                return effect.otherwise?.let { effectExecutor(state, it, context) } ?: EffectResult.success(state)
+            }
             // Source must still be in its required zone (e.g. a dies-trigger "may" whose source
             // has since left) — otherwise the may-action is impossible, so skip silently.
             if (gate.sourceRequiredZone != null && context.sourceId != null) {
-                if (gate.sourceRequiredZone == Zone.BATTLEFIELD && context.sourceReferenceLost) {
-                    return EffectResult.success(state)
-                }
-                val inRequiredZone = state.zones.any { (zoneKey, entities) ->
-                    zoneKey.zoneType == gate.sourceRequiredZone && context.sourceId in entities
+                val inRequiredZone = if (gate.sourceRequiredZone == Zone.BATTLEFIELD) {
+                    !context.sourceReferenceLost && context.sourceId in state.getBattlefield()
+                } else {
+                    state.zones.any { (zoneKey, entities) ->
+                        zoneKey.zoneType == gate.sourceRequiredZone && context.sourceId in entities
+                    }
                 }
                 if (!inRequiredZone) return EffectResult.success(state)
             }

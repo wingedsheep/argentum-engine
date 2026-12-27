@@ -37,6 +37,7 @@ import com.wingedsheep.sdk.scripting.conditions.PlayerCastSpellsThisTurn
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AddDynamicCountersEffect
+import com.wingedsheep.sdk.scripting.effects.DealDamageEffect
 import com.wingedsheep.sdk.scripting.effects.DoubleCountersEffect
 import com.wingedsheep.sdk.scripting.effects.MoveAllCountersEffect
 import com.wingedsheep.sdk.scripting.effects.PutSameCountersEffect
@@ -75,6 +76,8 @@ import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.SurveilEffect
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
+import com.wingedsheep.sdk.scripting.targets.AnyTarget
+import com.wingedsheep.sdk.scripting.targets.TargetChooser
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.sdk.scripting.targets.TargetOpponent
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
@@ -278,6 +281,16 @@ object SynergyAxes {
         val rewards = buildSet {
             scripts.flatMap { it.triggeredAbilities }.forEach { ability ->
                 addAll(rewardsOf(ability.trigger, ability.binding))
+                // A trigger watching every caster also pays for our own spells when we aim
+                // the damage (Sentinel Tower). A penalty aimed at the caster does not.
+                val cast = ability.trigger as? EventPattern.SpellCastEvent
+                if (cast?.player == Player.Each && rewardsSpells(cast.spellFilter)) {
+                    val damage = ability.effect as? DealDamageEffect
+                    val target = damage?.target as? EffectTarget.BoundVariable
+                    if (target != null && ability.allTargetRequirements.any {
+                            it is AnyTarget && it.chooser == TargetChooser.Controller && it.id == target.name
+                        }) add(SynergyAxis.SPELLS)
+                }
                 // Revolt — "if a permanent you controlled left the battlefield this turn" (Call for
                 // Unity, Countless Gears Renegade): it pays off what the death axis feeds — a sac
                 // outlet, a Servo or Clue to cash in, a creature traded in combat.

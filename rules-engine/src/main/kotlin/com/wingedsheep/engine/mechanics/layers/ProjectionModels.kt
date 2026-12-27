@@ -41,14 +41,17 @@ data class ContinuousEffectSourceComponent(
  * [com.wingedsheep.engine.state.components.identity.MadnessComponent]) so it rides the card through
  * every zone, and its readers get it straight off the card without a definition lookup: the
  * registry-free [StateProjector] collects [effectsByZone] (layer effects), and
- * [com.wingedsheep.engine.mechanics.mana.CostCalculator] collects [costModifiersByZone]. Both scan
+ * [com.wingedsheep.engine.mechanics.mana.CostCalculator] collects [costModifiersByZone]. Those two scan
  * exactly [com.wingedsheep.sdk.scripting.ZoneScopedStaticAbility.PLAYER_ZONES], reading only the
- * entry for the zone the card is in. The battlefield never reads it.
+ * entry for the zone the card is in. [commandZoneRules] are the casting rules
+ * [com.wingedsheep.engine.legalactions.utils.CastPermissionUtils] reads from the command zone alone.
+ * The battlefield never reads it.
  */
 @Serializable
 data class ZoneStaticEffectsComponent(
     val effectsByZone: Map<com.wingedsheep.sdk.core.Zone, List<ContinuousEffectData>> = emptyMap(),
     val costModifiersByZone: Map<com.wingedsheep.sdk.core.Zone, List<com.wingedsheep.sdk.scripting.ModifySpellCost>> = emptyMap(),
+    val commandZoneRules: List<com.wingedsheep.sdk.scripting.StaticAbility> = emptyList(),
 ) : Component
 
 /**
@@ -377,7 +380,7 @@ sealed interface Modification : TextReplaceable<Modification> {
      * facade's `setName` lowers to this.
      */
     @Serializable
-    data class SetName(val name: String?) : Modification {
+    data class SetName(val name: String?, val addNonlegendaryCreatureNames: Boolean = false) : Modification {
         override val layer get() = Layer.TEXT
     }
 
@@ -479,7 +482,8 @@ sealed interface Modification : TextReplaceable<Modification> {
     data class AddChosenSubtype(
         val includeControlledSpells: Boolean = false,
         val includeOwnedCardsOutsideBattlefield: Boolean = false,
-        val replacesCreatureTypes: Boolean = false
+        val replacesCreatureTypes: Boolean = false,
+        val cardZone: com.wingedsheep.sdk.core.Zone? = null
     ) : Modification {
         override val layer get() = Layer.TYPE
     }
@@ -1258,6 +1262,7 @@ internal data class MutableProjectedValues(
     var basePower: Int? = null,
     var baseToughness: Int? = null,
     var name: String? = null,
+    var hasNonlegendaryCreatureNames: Boolean = false,
     val keywords: CopyOnWriteSet<String> = CopyOnWriteSet(),
     /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.prohibitedKeywords]. */
     val prohibitedKeywords: CopyOnWriteSet<String> = CopyOnWriteSet(),
@@ -1391,6 +1396,7 @@ internal data class MutableProjectedValues(
         basePower = basePower,
         baseToughness = baseToughness,
         name = name,
+        hasNonlegendaryCreatureNames = hasNonlegendaryCreatureNames,
         keywords = keywords.freeze(),
         grantedKeywordInstances = ownGrantedKeywordInstances?.toMap().orEmpty(),
         staticAbilities = ownStaticAbilities?.toList().orEmpty(),

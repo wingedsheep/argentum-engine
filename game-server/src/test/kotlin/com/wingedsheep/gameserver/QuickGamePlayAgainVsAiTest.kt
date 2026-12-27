@@ -2,9 +2,12 @@ package com.wingedsheep.gameserver
 
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.gameserver.ai.AiWebSocketSession
+import com.wingedsheep.gameserver.lobby.AiDeckSpec
+import com.wingedsheep.gameserver.lobby.CommanderVariant
 import com.wingedsheep.gameserver.protocol.ClientMessage
 import com.wingedsheep.gameserver.protocol.ServerMessage
 import com.wingedsheep.gameserver.repository.GameRepository
+import com.wingedsheep.sdk.core.DeckFormat
 import com.wingedsheep.sdk.core.Zone
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -43,6 +46,43 @@ class QuickGamePlayAgainVsAiTest(
     }
 
     init {
+        test("Play Again preserves the archenemy, scheme deck and starting life") {
+            val client = createClient().apply { connectAs("Archenemy") }
+            val library = mapOf("Plains" to 99)
+            val commander = "Zetalpa, Primal Dawn"
+            client.send(ClientMessage.CreateQuickGameLobby(vsAi = true, format = DeckFormat.COMMANDER))
+            eventually(5.seconds) { client.messages.any { it is ServerMessage.QuickGameLobbyState } shouldBe true }
+            client.send(ClientMessage.SetQuickGameCommanderVariant(CommanderVariant.ARCHENEMY))
+            client.send(ClientMessage.SetQuickGameAiDeck(
+                AiDeckSpec.Fixed(deckList = library, label = "Zetalpa", commander = commander)
+            ))
+            client.send(ClientMessage.SubmitQuickGameLobbyDeck(deckList = library, commander = commander))
+            client.send(ClientMessage.SetQuickGameLobbyReady(true))
+
+            fun checkSetup(id: String) {
+                val session = gameRepository.findById(id).shouldNotBeNull()
+                val game = session.getStateForTesting().shouldNotBeNull()
+                val host = session.getPlayers().single { it.webSocketSession !is AiWebSocketSession }.playerId
+                val decks = game.variants.shouldNotBeNull()
+                decks.archenemy shouldBe host
+                decks.schemeDeck.distinct().size shouldBe 40
+                game.activePlayerId shouldBe host
+                game.turnOrder.map { game.lifeTotal(it) } shouldBe listOf(60, 60)
+            }
+
+            // Check both during mulligans, before a random scheme can change either player's life.
+            val first = client.gameCreated(1)
+            checkSetup(first)
+            client.send(ClientMessage.KeepHand())
+            client.send(ClientMessage.Concede())
+            eventually(10.seconds) {
+                client.messages.filterIsInstance<ServerMessage.GameOver>().lastOrNull()?.canPlayAgain shouldBe true
+            }
+            client.send(ClientMessage.PlayAgainVsAi(first))
+            checkSetup(client.gameCreated(2))
+            client.allErrors() shouldBe emptyList()
+        }
+
         test("Play Again against the AI replays the same Random pool and the same AI deck") {
             val client = createClient().apply { connectAs("Play Again Host") }
             client.send(ClientMessage.CreateQuickGameLobby(vsAi = true))
@@ -53,7 +93,7 @@ class QuickGamePlayAgainVsAiTest(
 
             val firstId = client.gameCreated(1)
             val firstDecks = eventually(10.seconds) { decksOf(firstId).also { it.first.size shouldNotBe 0 } }
-            client.send(ClientMessage.KeepHand)
+            client.send(ClientMessage.KeepHand())
             client.send(ClientMessage.Concede())
 
             val over = eventually(10.seconds) {

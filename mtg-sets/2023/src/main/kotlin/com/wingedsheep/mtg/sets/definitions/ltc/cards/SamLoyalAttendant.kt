@@ -3,15 +3,12 @@ package com.wingedsheep.mtg.sets.definitions.ltc.cards
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Patterns
-import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.partnerWith
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.ReduceActivatedAbilityCost
-import com.wingedsheep.sdk.scripting.effects.SearchDestination
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 val SamLoyalAttendant = card("Sam, Loyal Attendant") {
@@ -26,19 +23,7 @@ val SamLoyalAttendant = card("Sam, Loyal Attendant") {
         "Sacrifice this token: You gain 3 life.\")\n" +
         "Activated abilities of Foods you control cost {1} less to activate."
 
-    keywordAbility(KeywordAbility.partnerWith("Frodo, Adventurous Hobbit"))
-
-    triggeredAbility {
-        trigger = Triggers.self.enters()
-        val t = target(Targets.Player)
-        effect = Effects.ForEachPlayer(
-            t.asPlayer, Effects.May(Patterns.Library.searchLibrary(
-                filter = GameObjectFilter.Any.named("Frodo, Adventurous Hobbit"),
-                destination = SearchDestination.HAND,
-                reveal = true
-            ))
-        )
-    }
+    partnerWith("Frodo, Adventurous Hobbit")
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.BEGIN_COMBAT)

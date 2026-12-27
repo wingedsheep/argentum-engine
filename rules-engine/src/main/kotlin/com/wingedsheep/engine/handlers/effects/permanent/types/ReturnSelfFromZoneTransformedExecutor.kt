@@ -4,28 +4,23 @@ import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+import com.wingedsheep.engine.handlers.effects.copy.withCopyIdentity
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.DoubleFacedComponent
+import com.wingedsheep.engine.state.components.identity.FlippedComponent
+import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.sdk.scripting.effects.ReturnSelfFromZoneTransformedEffect
 import kotlin.reflect.KClass
 
 /**
- * Executor for [ReturnSelfFromZoneTransformedEffect] — "Return this card from your graveyard
- * to the battlefield transformed" (Garland, Knight of Cornelia).
+ * Return the ability source from the indicated zone under its owner's control or a controller
+ * named by the effect. If the source has left that zone, the return does nothing.
  *
- * Guards, in order:
- *  1. The source must still be in the effect's [ReturnSelfFromZoneTransformedEffect.fromZone]
- *     when the ability resolves (it may have been exiled or reanimated in response) — else no-op.
- *  2. The source must be a double-faced card. A single-faced card instructed to enter the
- *     battlefield transformed doesn't move at all (official FIN ruling), so this is a no-op,
- *     not an error.
- *
- * The face flip + zone move is the shared [returnDfcFace] helper (it flips-then-moves from
- * whatever zone the entity is currently in), always to the back face: a card in a
- * non-battlefield zone is front-face-up by definition, so "transformed" can only mean the
- * back face. It enters under its owner's control unless
- * [ReturnSelfFromZoneTransformedEffect.controllerOverride] names another player.
+ * A transformed return requires a double-faced card and uses [returnDfcFace]. A flipped return
+ * sets the permanent's flipped status and applies any alternative characteristics it has.
+ * Both prepare the destination characteristics before the battlefield entry.
  */
 class ReturnSelfFromZoneTransformedExecutor(
     private val zones: ZoneTransitionService,
@@ -42,14 +37,29 @@ class ReturnSelfFromZoneTransformedExecutor(
     ): EffectResult {
         val sourceId = context.sourceId
             ?: return EffectResult.error(state, "ReturnSelfFromZoneTransformed has no source")
-        state.getEntity(sourceId)
-            ?: return EffectResult.success(state)
+        val source = state.getEntity(sourceId) ?: return EffectResult.success(state)
 
         // Fizzle quietly if the card already left the expected zone.
         val currentZone = state.zones.entries.firstOrNull { sourceId in it.value }?.key
             ?: return EffectResult.success(state)
         if (currentZone.zoneType != effect.fromZone) {
             return EffectResult.success(state)
+        }
+
+        if (effect.flipped) {
+            // A dies trigger tracks only the card its source became in the graveyard.
+            val ref = context.objectReferences.source
+            if (ref != null && !state.isCurrentObject(ref) && state.successorZone(ref) != currentZone) {
+                return EffectResult.success(state)
+            }
+            val upright = source.get<CardComponent>() ?: return EffectResult.success(state)
+            val controller = effect.controllerOverride?.let { context.resolveTarget(it, state) }
+                ?: source.get<OwnerComponent>()?.playerId ?: upright.ownerId ?: return EffectResult.success(state)
+            val prepared = state.updateEntity(sourceId) {
+                it.with(FlippedComponent(upright)).withCopyIdentity(upright, cardRegistry)
+            }
+            val moved = returnPreparedFace(zones, state, prepared, cardRegistry, sourceId, controller, effect.tapped)
+            return EffectResult.success(moved.state, moved.events)
         }
 
         // A non-DFC instructed to enter transformed stays where it is. DFC-ness comes from the

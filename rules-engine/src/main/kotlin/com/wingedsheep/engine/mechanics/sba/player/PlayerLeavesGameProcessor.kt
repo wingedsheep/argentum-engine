@@ -169,6 +169,10 @@ object PlayerLeavesGameProcessor {
         //    doesn't stop the leave: CR 800.4a happens all at once, so steps 7–11 still run on the
         //    paused state (none of them touches the continuation stack), and the result is paused
         //    on that question at the end.
+        //    A replaced loss of the leaver's own goes with it: they have left, so nobody can choose.
+        s = s.copy(pendingReplacementRiders = s.pendingReplacementRiders.filterNot {
+            it.replacesGameLoss && it.subjectId == leaver
+        })
         val abandoned = abandonLeaversDecision(s, leaver, finishAbandonedResolution)
         if (abandoned.outcome is com.wingedsheep.engine.core.Outcome.Rejected) return abandoned
         s = abandoned.state

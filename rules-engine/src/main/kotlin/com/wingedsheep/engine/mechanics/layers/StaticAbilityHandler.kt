@@ -3,6 +3,7 @@ package com.wingedsheep.engine.mechanics.layers
 import com.wingedsheep.engine.state.components.battlefield.GrantsDamageAsThoughSourceHadComponent
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.DamageAsThoughSourceHad
 import com.wingedsheep.sdk.scripting.RevealChosenOpponentDraws
 import com.wingedsheep.sdk.scripting.SpendManaAsColor
@@ -236,11 +237,12 @@ class StaticAbilityHandler(
          * than the battlefield (CR 113.6b) — into the card-intrinsic [ZoneStaticEffectsComponent],
          * keyed by the zone they function from. Null when the card has none (the common case).
          *
-         * A wrapped ability is one of the two kinds the zone readers understand: a spell-cost
-         * modifier ([ModifySpellCost], read by the cost calculator) or a layer-projected static
+         * A wrapped ability is one of the kinds the zone readers understand: a spell-cost
+         * modifier ([ModifySpellCost], read by the cost calculator), a layer-projected static
          * (read by the projector; each zone's are grouped exactly as battlefield statics are,
-         * CR 613.6, [lowerToContinuousEffectData]). Fails loudly on anything else: those are the
-         * only readers, so such an ability would otherwise sit silently inert.
+         * CR 613.6, [lowerToContinuousEffectData]), or, in the command zone only, a casting rule
+         * ([PlayersCantCastSpells], [SpendAnyManaTypeForSpells], read by the cast permissions).
+         * Fails loudly on anything else: those are the only readers, so such an ability would otherwise sit silently inert.
          */
         fun lowerZoneScoped(staticAbilities: List<StaticAbility>): ZoneStaticEffectsComponent? {
             val scoped = staticAbilities.filterIsInstance<ZoneScopedStaticAbility>()
@@ -250,8 +252,14 @@ class StaticAbilityHandler(
             if (zones.isEmpty()) return null
             val effects = LinkedHashMap<com.wingedsheep.sdk.core.Zone, List<ContinuousEffectData>>()
             val costModifiers = LinkedHashMap<com.wingedsheep.sdk.core.Zone, List<ModifySpellCost>>()
+            var commandZoneRules = emptyList<StaticAbility>()
             for (zone in zones) {
-                val inZone = scoped.filter { zone in it.activeZones }.map { it.ability }
+                val (rules, inZone) = scoped.filter { zone in it.activeZones }.map { it.ability }
+                    .partition { it is PlayersCantCastSpells || it is com.wingedsheep.sdk.scripting.SpendAnyManaTypeForSpells }
+                if (zone == com.wingedsheep.sdk.core.Zone.COMMAND) commandZoneRules = rules
+                else check(rules.isEmpty()) {
+                    "ZoneScopedStaticAbility wraps '${rules.first().description}', which is only read from the command zone, not $zone"
+                }
                 val cost = inZone.filterIsInstance<ModifySpellCost>()
                 val layered = inZone.filterNot { it is ModifySpellCost }
                 cost.forEach { ability ->
@@ -272,7 +280,7 @@ class StaticAbilityHandler(
                 if (layered.isNotEmpty()) effects[zone] = lowering.lowerToContinuousEffectData(layered)
                 if (cost.isNotEmpty()) costModifiers[zone] = cost
             }
-            return ZoneStaticEffectsComponent(effects, costModifiers)
+            return ZoneStaticEffectsComponent(effects, costModifiers, commandZoneRules)
         }
     }
 
@@ -1125,6 +1133,7 @@ class StaticAbilityHandler(
                 )
                 // Whether it binds a creature depends on who is declaring attackers, so it is
                 // enforced at declaration (DirectedAttackRequirements), never projected.
+                MustAttackDefender.NotedPlayer,
                 MustAttackDefender.OpponentWithMostLife,
                 MustAttackDefender.EnchantedCreatureController -> null
                 // Rejected by MustAttack's init: only a resolved group effect names its source.
@@ -1166,7 +1175,9 @@ class StaticAbilityHandler(
                     modification = Modification.AddChosenSubtype(
                         includeControlledSpells = ability.includeControlledSpells,
                         includeOwnedCardsOutsideBattlefield = ability.includeOwnedCardsOutsideBattlefield,
-                        replacesCreatureTypes = ability.replacesCreatureTypes
+                        replacesCreatureTypes = ability.replacesCreatureTypes,
+                        cardZone = ability.filter.baseFilter.statePredicates.filterIsInstance<StatePredicate.InZone>()
+                            .singleOrNull()?.zone
                     ),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
@@ -1324,7 +1335,7 @@ class StaticAbilityHandler(
             is SetName -> {
                 // "named X" — Layer 3 (TEXT) name override (CR 612 / 613.1c).
                 ContinuousEffectData(
-                    modification = Modification.SetName(ability.name),
+                    modification = Modification.SetName(ability.name, ability.addNonlegendaryCreatureNames),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
             }

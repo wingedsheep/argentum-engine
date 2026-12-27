@@ -1252,6 +1252,8 @@ data class ForEachCapturedControllerEffect(
     val countVariable: String = "iterationCount",
     val effects: List<Effect>,
     val includeEmpty: Boolean = false,
+    /** Body-local collections to concatenate in controller order before taking a shared action. */
+    val collectCollections: Map<String, String> = emptyMap(),
 ) : Effect {
     override val description: String = buildString {
         append(if (includeEmpty) "For each player, " else "For each player who controlled at least one of those cards, ")
@@ -1835,7 +1837,11 @@ data class ChooseOptionEffect(
     val cardNamePool: CardNamePool = CardNamePool.ANY,
     val chooser: Chooser = Chooser.Controller,
     val recordOnSource: Boolean = false,
-    val sourceSlot: ChoiceSlot? = null
+    val sourceSlot: ChoiceSlot? = null,
+    /** Offer only names from this list not already chosen for this object, and remember the choice. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val unusedCardNames: List<String> = emptyList()
 ) : Effect {
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newExcluded = when (optionType) {
@@ -1864,7 +1870,8 @@ data class ChooseOptionEffect(
             OptionType.BASIC_LAND_TYPE -> "a basic land type"
             OptionType.LAND_TYPE -> "a land type"
             OptionType.CARD_TYPE -> "a card type"
-            OptionType.CARD_NAME -> cardNamePool.nounPhrase
+            OptionType.CARD_NAME -> if (unusedCardNames.isEmpty()) cardNamePool.nounPhrase
+                else "a card name that hasn't been chosen from among ${unusedCardNames.joinToString()}"
         })
     }
 }
@@ -2255,8 +2262,16 @@ data class GrantMayPlayFromExileEffect(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val withoutPayingManaCost: Boolean = false,
+    /** Extend the cast window to matching cards in the recipient's exile, even ones exiled later. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val includeMatchingExiledCards: GameObjectFilter? = null,
 ) : Effect {
     init {
+        require(includeMatchingExiledCards == null || (withoutPayingManaCost && !ownerControls &&
+            !onePerCardType && onPlayRider == null && insteadOfGraveyard == null)) {
+            "A live exile pool needs one recipient and a free-cast permission without per-card riders"
+        }
         require(!(withAnyManaColor && spendAsAnyColor != null)) {
             "withAnyManaColor already lets all mana stand in for a color; spendAsAnyColor narrows it — set one"
         }
@@ -2326,10 +2341,11 @@ data class GrantMayPlayFromExileEffect(
         val newEntersTapped = entersTapped?.applyTextReplacement(replacer)
         val newOnPlayRider = onPlayRider?.applyTextReplacement(replacer)
         val newCastColorRestriction = castColorRestriction?.let(replacer::replaceColor)
+        val newIncluded = includeMatchingExiledCards?.applyTextReplacement(replacer)
         return if (newCondition === condition && newEntersTapped === entersTapped && newOnPlayRider === onPlayRider &&
-            newCastColorRestriction == castColorRestriction) this
+            newCastColorRestriction == castColorRestriction && newIncluded === includeMatchingExiledCards) this
         else copy(condition = newCondition, entersTapped = newEntersTapped, onPlayRider = newOnPlayRider,
-            castColorRestriction = newCastColorRestriction)
+            castColorRestriction = newCastColorRestriction, includeMatchingExiledCards = newIncluded)
     }
 }
 
@@ -2957,6 +2973,13 @@ data class ShufflePileEffect(
 /** Append the current battlefield objects in a pipeline collection to a source-local history slot. */
 @SerialName("RecordSourceObjects")
 @Serializable
-data class RecordSourceObjectsEffect(val from: String, val key: String) : Effect {
+data class RecordSourceObjectsEffect(
+    val from: String,
+    val key: String,
+    /** Store on this object's current visit instead of the original source (e.g. a card just exiled). */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val on: EffectTarget.SingleEntity? = null,
+) : Effect {
     override val description: String = "record those permanents for this source"
 }

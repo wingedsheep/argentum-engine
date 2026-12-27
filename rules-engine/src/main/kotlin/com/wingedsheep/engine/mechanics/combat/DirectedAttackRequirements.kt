@@ -37,7 +37,8 @@ class DirectedAttackRequirements(
     private val entries = CombatStaticScan.collect(state, registry, predicates) { ability ->
         (ability as? MustAttack)?.takeIf {
             it.defender == MustAttackDefender.EnchantedCreatureController ||
-                it.defender == MustAttackDefender.OpponentWithMostLife
+                it.defender == MustAttackDefender.OpponentWithMostLife ||
+                it.defender == MustAttackDefender.NotedPlayer
         }
     }
 
@@ -89,6 +90,11 @@ class DirectedAttackRequirements(
         for ((ids, defender) in playerMarks) if (creatureId in ids) named.add(defender)
         return entries.mapNotNullTo(named) { entry ->
             if (!CombatStaticScan.covers(state, predicates, entry.holder, entry.controller, entry.ability.filter, creatureId)) {
+                return@mapNotNullTo null
+            }
+            if (entry.ability.defender == MustAttackDefender.NotedPlayer) {
+                state.getEntity(entry.controller)?.get<com.wingedsheep.engine.state.components.player.DraftNotesComponent>()
+                    ?.trackers?.filterTo(named) { it in state.getOpponents(entry.controller) }
                 return@mapNotNullTo null
             }
             if (entry.ability.defender == MustAttackDefender.OpponentWithMostLife) {

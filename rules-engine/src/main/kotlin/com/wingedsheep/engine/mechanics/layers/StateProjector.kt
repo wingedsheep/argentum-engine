@@ -619,7 +619,7 @@ class StateProjector {
         dynamicStatEntities: MutableList<Pair<EntityId, CardComponent>>,
     ) {
         val globalText = state.globalTextChanges
-        for (entityId in state.getBattlefield()) {
+        for (entityId in state.abilitySources()) {
             val container = state.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
             val text = TextChanges.merge(globalText, container.get<TextReplacementComponent>())
@@ -726,8 +726,15 @@ class StateProjector {
                 else -> return@mapNotNull null
             }
             val controllerId = projectedValues[effect.sourceId]?.controllerId ?: return@mapNotNull null
+            val chosen = effect.modification as? Modification.AddChosenSubtype
             CrossZoneSubtypeGrant(
-                replacesCreatureTypes = (effect.modification as? Modification.AddChosenSubtype)?.replacesCreatureTypes == true,
+                replacesCreatureTypes = chosen?.replacesCreatureTypes == true,
+                eligible = chosen?.cardZone?.let { zone ->
+                    { snapshot, id ->
+                        snapshot.logicalZone(id)?.zoneType == zone &&
+                            snapshot.getEntity(id)?.get<CardComponent>()?.typeLine?.isCreature == true
+                    }
+                },
                 controllerId = controllerId,
                 subtypes = subtypes,
                 includeControlledSpells = spells,
@@ -1022,7 +1029,7 @@ class StateProjector {
         val globalText = state.globalTextChanges
 
         // 1. Collect effects from static abilities on permanents
-        for (entityId in state.getBattlefield()) {
+        for (entityId in state.abilitySources()) {
             val container = state.getEntity(entityId) ?: continue
             val continuousEffectComponent = container.get<ContinuousEffectSourceComponent>()
             if (continuousEffectComponent != null) {
