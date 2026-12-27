@@ -1877,9 +1877,13 @@ data class RetainUnspentColoredMana(val color: Color) : StaticAbility {
 @SerialName("LegendRuleDoesNotApplyTo")
 @Serializable
 data class LegendRuleDoesNotApplyTo(
-    val filter: GameObjectFilter
+    val filter: GameObjectFilter,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val controllerOnly: Boolean = true,
 ) : StaticAbility {
-    override val description: String = "The \"legend rule\" doesn't apply to ${filter.description} you control"
+    override val description: String = "The \"legend rule\" doesn't apply to ${filter.description}" +
+        if (controllerOnly) " you control" else ""
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)

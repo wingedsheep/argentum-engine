@@ -33,7 +33,7 @@ class LegendRuleCheck(
     override val order = SbaOrder.LEGEND_RULE
 
     /**
-     * The filters of every [LegendRuleDoesNotApplyTo] static that applies to [playerId]'s
+     * Every [LegendRuleDoesNotApplyTo] static granted by [playerId]'s
      * [permanents] (the permanents that player controls). Collected once per player so the per-legendary
      * exemption test doesn't re-scan the battlefield. Two sources:
      *  - printed statics on those permanents (Spider-Verse: "The 'legend rule' doesn't apply to
@@ -49,13 +49,13 @@ class LegendRuleCheck(
      * the battlefield, the 'legend rule' doesn't apply to them" — a third copy switches the
      * exemption off and the rule sees all three).
      */
-    private fun collectExemptionFilters(
+    private fun collectExemptions(
         state: GameState,
         projected: ProjectedState,
         playerId: EntityId,
         permanents: List<EntityId>
-    ): List<GameObjectFilter> {
-        val filters = mutableListOf<GameObjectFilter>()
+    ): List<LegendRuleDoesNotApplyTo> {
+        val exemptions = mutableListOf<LegendRuleDoesNotApplyTo>()
         for (permId in permanents) {
             // A face-down permanent has none of its card's abilities (CR 708.2), nor does one that
             // has lost all abilities: a face-down Spider-Verse exempts nothing.
@@ -63,7 +63,7 @@ class LegendRuleCheck(
             val cardDef = state.functioningCardDefinition(permId, cardRegistry) ?: continue
             val added = state.getEntity(permId)?.get<CardComponent>()?.copyStaticAbilities.orEmpty()
             for (ability in cardDef.script.staticAbilities + added) {
-                activeExemption(state, ability, permId, playerId)?.let { filters.add(it.filter) }
+                activeExemption(state, ability, permId, playerId)?.let { exemptions.add(it) }
             }
         }
         if (projected.liveStaticGrants.isNotEmpty()) {
@@ -71,10 +71,10 @@ class LegendRuleCheck(
             for (grant in projected.liveStaticGrants) {
                 if (grant.entityId !in holders) continue
                 activeExemption(state, grant.ability, grant.sourceId ?: grant.entityId, playerId)
-                    ?.let { filters.add(it.filter) }
+                    ?.let { exemptions.add(it) }
             }
         }
-        return filters
+        return exemptions
     }
 
     /**
@@ -121,12 +121,16 @@ class LegendRuleCheck(
     override fun check(state: GameState): ExecutionResult {
         if (!state.projectedState.anyHasType("LEGENDARY")) return ExecutionResult.success(state)
         val projected = state.projectedState
-        for (playerId in state.apnapOrder) {
-            // The rule counts the legends a player *controls* (CR 704.5j), not the ones they own.
-            val permanents = state.controlledBattlefield(playerId)
-
-            // Collect this player's legend-rule exemptions once, not per legendary permanent.
-            val exemptionFilters = collectExemptionFilters(state, projected, playerId, permanents)
+        // A global exemption (Mirror Gallery) can come from any player, including a later
+        // player in APNAP order. Read each permanent's statics once before checking duplicates.
+        val controlled = state.apnapOrder.associateWith { state.controlledBattlefield(it) }
+        val exemptions = controlled.mapValues { (player, permanents) ->
+            collectExemptions(state, projected, player, permanents)
+        }
+        for ((playerId, permanents) in controlled) {
+            val exemptionFilters = exemptions.flatMap { (controller, abilities) ->
+                abilities.mapNotNull { if (controller == playerId || !it.controllerOnly) it.filter else null }
+            }
 
             val legendaryByName = mutableMapOf<String, MutableList<EntityId>>()
 
