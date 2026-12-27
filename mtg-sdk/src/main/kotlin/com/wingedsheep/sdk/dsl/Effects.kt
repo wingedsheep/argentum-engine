@@ -2501,6 +2501,22 @@ object Effects {
     ): Effect = GrantReplacementEffectEffect(replacement, target, duration, yours)
 
     /**
+     * "The next time damage would be dealt to [target] this turn, [instead] instead" (Kill-Suit
+     * Cultist) — a one-shot [com.wingedsheep.sdk.scripting.ReplaceDamageWith] on that permanent. All the
+     * damage it would be dealt at once, from however many sources, is replaced together and uses the
+     * effect up; it isn't prevention, so damage that can't be prevented is replaced too.
+     *
+     * [instead] may name the permanent as [EffectTarget.TriggeringEntity] ("that creature"), the
+     * total as [com.wingedsheep.sdk.dsl.DynamicAmounts.wouldBeDamage] ("that much"), and you as "you".
+     */
+    fun ReplaceNextDamage(target: EffectTarget, instead: Effect): Effect = GrantReplacementEffect(
+        com.wingedsheep.sdk.scripting.ReplaceDamageWith(instead),
+        target,
+        Duration.NextUse("damage would be dealt to ${target.description}"),
+        yours = true
+    )
+
+    /**
      * Mark a permanent so that if it would leave the battlefield, it is exiled instead.
      * Used by Kheru Lich Lord, Whip of Erebos, Sneak Attack, etc.
      */

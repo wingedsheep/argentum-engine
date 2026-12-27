@@ -5214,9 +5214,15 @@ object CardIntentAnalyzer {
         // control instead" (Gather Specimens): so do their creatures. Only a redirect toward its
         // controller from the opponents' side reads; other granted replacement kinds are still unread.
         is GrantReplacementEffectEffect -> when (val replacement = effect.replacement) {
-            is ReplaceDamageWith -> if ((replacement.appliesTo as? EventPattern.DamageEvent)?.recipient == Recipient.You &&
-                replacement.replacementEffect is RemoveCountersEffect
-            ) setOf(IntentTag.PROTECTION) else emptySet()
+            is ReplaceDamageWith -> when {
+                (replacement.appliesTo as? EventPattern.DamageEvent)?.recipient == Recipient.You &&
+                    replacement.replacementEffect is RemoveCountersEffect -> setOf(IntentTag.PROTECTION)
+                // "The next time damage would be dealt to target creature this turn, destroy that
+                // creature instead" (Kill-Suit Cultist): it turns any damage into a kill.
+                effect.target != EffectTarget.Self && TargetPolarityAnalyzer.removesWhatWouldBeDamaged(replacement) ->
+                    setOf(IntentTag.REMOVAL)
+                else -> emptySet()
+            }
             is RedirectEntryController -> when {
                 replacement.wouldBeController != com.wingedsheep.sdk.scripting.references.Player.EachOpponent -> emptySet()
                 replacement.filter == com.wingedsheep.sdk.scripting.GameObjectFilter.Token ->

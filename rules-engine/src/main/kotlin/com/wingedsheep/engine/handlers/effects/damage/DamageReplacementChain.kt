@@ -14,6 +14,8 @@ import com.wingedsheep.engine.mechanics.FaceUpInstead
 import com.wingedsheep.engine.mechanics.layers.ActiveFloatingEffect
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.mechanics.targeting.*
+import com.wingedsheep.engine.event.GrantedReplacementEffect
+import com.wingedsheep.engine.replacement.ActiveReplacements
 import com.wingedsheep.engine.replacement.PendingReplacementRider
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.state.GameState
@@ -334,6 +336,7 @@ object DamageReplacementChain {
             candidateCache.clear()
         }
         if (batchRedirects.isNotEmpty()) working = working.copy(floatingEffects = working.floatingEffects.filterNot { it.id in batchRedirects })
+        working = ActiveReplacements.purgeSpentOnDamage(working)
         val (finished, finalEvents) = DamageReplacementReveals.finish(working.copy(damageReplacementChoices = emptyList()), events)
         return Result.Done(finished, final.map { it.damage }, finalEvents, gains)
     }
@@ -524,15 +527,19 @@ object DamageReplacementChain {
             val prevented = minOf(n, d.amount)
             amount("absorb:${d.targetId}:$index", "Absorb $n — prevent $prevented damage", d.targetId, d.amount - prevented, PREVENT_FIXED)
         }
-        data class Host(val id: EntityId, val controller: EntityId, val effects: List<ReplacementEffect>, val identity: String)
+        data class Host(val id: EntityId, val controller: EntityId, val effects: List<ReplacementEffect>, val identity: String,
+                        val oneShot: IndexedValue<GrantedReplacementEffect>? = null)
         val hosts = (viewState.getBattlefield() + viewState.emblemReplacementHolders).mapNotNull { host ->
             val source = viewState.activeReplacementSource(host) ?: return@mapNotNull null
             val controller = projected.getController(host) ?: state.getEntity(host)?.get<ControllerComponent>()?.playerId ?: return@mapNotNull null
             Host(host, controller, source.replacementEffects, "static:$host")
         } + state.grantedReplacementEffects.mapIndexed { index, grant ->
-            Host(grant.entityId, grant.controllerId, listOf(grant.replacement), "grant:$index")
+            Host(grant.entityId, grant.controllerId, listOf(grant.replacement), "grant:$index",
+                oneShot = IndexedValue(index, grant).takeIf { grant.duration is Duration.NextUse })
         }
+        val offeredOneShots = mutableSetOf<GrantedReplacementEffect>()
         for (entry in hosts) {
+            val firstOffered = out.size
             val host = entry.id
             val controller = entry.controller
             val hostName = name(state, host)
@@ -600,10 +607,23 @@ object DamageReplacementChain {
                     }
                     // "Instead" (CR 614.1a), not prevention: it replaces unpreventable damage too, and
                     // its effect is the rest of the same replacement, run before state-based actions.
-                    is ReplaceDamageWith -> out += Candidate(key, "$hostName — replace ${d.amount} damage instead", host) {
-                        Step(state.copy(pendingReplacementRiders = state.pendingReplacementRiders +
-                            PendingReplacementRider(effect.replacementEffect, host, controller, d.targetId, amount = 0, wouldBeAmount = d.amount,
-                                damageSourceId = d.sourceId, damageSourceControllerId = sourceController(state, d), damageSourceSnapshot = d.sourceSnapshot)), emptyList())
+                    is ReplaceDamageWith -> if (entry.oneShot == null) {
+                        out += Candidate(key, "$hostName — replace ${d.amount} damage instead", host) {
+                            Step(oweInstead(state, effect, host, controller, listOf(d)), emptyList())
+                        }
+                    } else {
+                        // "The next time damage would be dealt" is one event however many sources deal
+                        // it at once (CR 510.2), and the effect gets one opportunity in it (CR 614.5).
+                        // Of several alike, one takes the whole event, so the others aren't a choice.
+                        val grant = entry.oneShot.value
+                        if (grant.spent || !offeredOneShots.add(grant)) continue
+                        out += Candidate(key, "$hostName — instead of the damage, ${effect.replacementEffect.description.replaceFirstChar { it.lowercase() }}", host,
+                            batch = Batch(key) { incoming ->
+                                val owed = incoming.groupBy { it.targetId }.values.fold(state) { current, hits ->
+                                    oweInstead(current, effect, host, controller, hits)
+                                }
+                                BatchStep(Step(owed, emptyList()), incoming.map { emptyList() })
+                            }) { error("A one-shot replacement applies to the simultaneous event") }
                     }
                     is PreventDamageByRemovingCounter -> {
                         val present = state.getEntity(d.targetId)?.get<CountersComponent>()?.getCount(effect.counterType) ?: 0
@@ -645,6 +665,9 @@ object DamageReplacementChain {
                     else -> {}
                 }
             }
+            entry.oneShot?.let { (index, _) ->
+                for (i in firstOffered until out.size) out[i] = out[i].spending(index)
+            }
         }
         floatingCandidates(zones, state, d, disabled, redirectDisabled, inBatch, batchRedirects, out, later, viewState, ::matches)
         val thresholdSensitive = hosts.any { host -> host.effects.any {
@@ -662,6 +685,33 @@ object DamageReplacementChain {
             if (thresholdSensitive || hasFloor) { add(PREVENT_FIXED); add(PREVENT_POOLED) }
         }
         return if (orderMatters.isEmpty()) out else out.map { if (it.commute in orderMatters) it.copy(commute = null) else it }
+    }
+
+    /**
+     * Queue what [effect] does instead of [hits], the damage one recipient would have been dealt in
+     * one event: "that many" is all of it, and "that source" its source when they share one.
+     */
+    private fun oweInstead(state: GameState, effect: ReplaceDamageWith, host: EntityId, controller: EntityId, hits: List<Instance>): GameState {
+        val fromOneSource = hits.first().takeIf { first -> hits.all { it.sourceId == first.sourceId } }
+        return state.copy(pendingReplacementRiders = state.pendingReplacementRiders + PendingReplacementRider(
+            effect.replacementEffect, host, controller, hits.first().targetId, amount = 0,
+            wouldBeAmount = hits.fold(0) { total, hit -> GameLimits.addClamped(total, hit.amount) },
+            damageSourceId = fromOneSource?.sourceId,
+            damageSourceControllerId = fromOneSource?.let { sourceController(state, it) },
+            damageSourceSnapshot = fromOneSource?.sourceSnapshot))
+    }
+
+    /**
+     * This candidate, using up the one-shot grant at [index] when it applies. The grant is marked, not
+     * removed: it is part of this event until the event is settled, and the other grants keep their keys.
+     */
+    private fun Candidate.spending(index: Int): Candidate {
+        fun Step.spent() = copy(state = ActiveReplacements.spend(state, index))
+        return copy(
+            apply = { apply().spent() },
+            allocation = allocation?.let { it.copy(apply = { current, share -> it.apply(current, share).spent() }) },
+            batch = batch?.let { it.copy(apply = { incoming -> it.apply(incoming).let { done -> done.copy(step = done.step.spent()) } }) },
+        )
     }
 
     private fun floatingCandidates(zones: ZoneTransitionService, state: GameState, d: Instance, disabled: Boolean,

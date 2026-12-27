@@ -2110,6 +2110,16 @@ object TargetPolarityAnalyzer {
         }
     }
 
+    /** Whether damage headed for [replacement]'s holder takes that permanent off the battlefield instead. */
+    internal fun removesWhatWouldBeDamaged(replacement: ReplacementEffect): Boolean {
+        val instead = replacement as? ReplaceDamageWith ?: return false
+        if ((instead.appliesTo as? EventPattern.DamageEvent)?.recipient != Recipient.Self) return false
+        return EffectWalker.leaves(instead.replacementEffect).any {
+            it is MoveToZoneEffect && it.destination != Zone.BATTLEFIELD &&
+                (it.target == EffectTarget.TriggeringEntity || it.target == EffectTarget.Self)
+        }
+    }
+
     private fun replacementDecider(gate: GatedEffect): EffectTarget? {
         val granted = gate.then as? GrantReplacementEffectEffect
         if (gate.gate is Gate.MayDecide && granted?.replacement is ReplaceDamageWith) return gate.decisionMaker
@@ -3561,6 +3571,10 @@ object TargetPolarityAnalyzer {
             // poison would help them, but the cards aim it at an opponent to shut off their engine.
             is LockPlayerCountersEffect -> leaf.target to TargetPolarity.HARMFUL
             is MarkExileOnDeathEffect -> leaf.target to TargetPolarity.HARMFUL
+            // "The next time damage would be dealt to target creature this turn, destroy that creature
+            // instead" (Kill-Suit Cultist): any damage at all is lethal to it. Other results name nothing.
+            is GrantReplacementEffectEffect -> leaf.target to
+                TargetPolarity.HARMFUL.takeIf { removesWhatWouldBeDamaged(leaf.replacement) }
             // "Create a 1/1 Saproling creature token that's blocking target creature attacking you" (Flash
             // Foliage): the attacker is stopped and fought by a body it didn't have to face, so it is
             // theirs to name. The blocker's half names nothing here: being sent into that fight can save

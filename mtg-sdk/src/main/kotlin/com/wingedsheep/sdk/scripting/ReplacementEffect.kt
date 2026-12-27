@@ -3892,6 +3892,10 @@ data class EntersWithDevour(
  *   that many cards": one replacement whose effect is both results, so they can never be split across
  *   two replacements competing for the same damage event.
  *
+ * Granted with [Duration.NextUse] it is "the next time damage would be dealt to target creature this
+ * turn, [effect] instead" ([com.wingedsheep.sdk.dsl.Effects.ReplaceNextDamage]): it then runs once for all
+ * the damage a recipient would be dealt at the same time, with `wouldBeDamage()` the total.
+ *
  * "Prevent that damage and [do X]" (The Mindskinner, Angel of Suffering) is a prevention effect, not
  * this: [PreventDamage] with an `onPrevented` rider reading `wouldBeDamage()`, so damage that can't
  * be prevented is still dealt and the rider still runs — Anti-Venom, Horrifying Healer's "prevent that
