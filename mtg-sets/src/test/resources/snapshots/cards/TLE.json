@@ -4847,6 +4847,57 @@
     ]
 }
 
+// Iroh, Firebending Instructor
+{
+    "name": "Iroh, Firebending Instructor",
+    "manaCost": "{2}{R}",
+    "typeLine": "Legendary Creature — Human Noble Ally",
+    "oracleText": "Whenever Iroh attacks, attacking creatures get +1/+1 until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Iroh, Firebending Instructor:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature attacking"
+                        }
+                    },
+                    "body": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "toughnessModifier": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "240",
+        "rarity": "UNCOMMON",
+        "artist": "Eilene Cherie",
+        "flavorText": "\"Pride is not the opposite of shame, but its source. True humility is the only antidote to shame.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/e/1ee4bc92-1101-4652-be27-65450abebf00.jpg?1783904776"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Kyoshi Warrior Guard
 {
     "name": "Kyoshi Warrior Guard",
