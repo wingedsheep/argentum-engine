@@ -236,6 +236,62 @@
     ]
 }
 
+// Captive Flame
+{
+    "name": "Captive Flame",
+    "manaCost": "{2}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "{R}: Target creature gets +1/+0 until end of turn.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Captive Flame:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{R}"
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "96",
+        "rarity": "UNCOMMON",
+        "artist": "Keith Garletts",
+        "flavorText": "\"Kills and cooks your food in one easy stroke.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/3/53fd2142-b41b-4456-9b76-bb83ba91e6be.jpg?1783944149"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Eiganjo Free-Riders
 {
     "name": "Eiganjo Free-Riders",
