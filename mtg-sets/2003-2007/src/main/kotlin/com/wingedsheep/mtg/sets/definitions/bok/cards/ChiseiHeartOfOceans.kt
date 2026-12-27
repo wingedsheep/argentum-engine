@@ -23,6 +23,7 @@ val ChiseiHeartOfOceans = card("Chisei, Heart of Oceans") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
+        description = "At the beginning of your upkeep, sacrifice Chisei unless you remove a counter from a permanent you control."
         effect = Effects.IfYouDo(
             action = Effects.Pipeline {
                 val permanents = gather(GameObjectFilter.Permanent.youControl().withAnyCounter())

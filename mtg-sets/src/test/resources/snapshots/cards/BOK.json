@@ -1238,7 +1238,8 @@
                         "effects": []
                     },
                     "otherwise": "SacrificeSelf"
-                }
+                },
+                "descriptionOverride": "At the beginning of your upkeep, sacrifice Chisei unless you remove a counter from a permanent you control."
             }
         ]
     },
