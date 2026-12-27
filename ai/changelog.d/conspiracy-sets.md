@@ -1,0 +1,1 @@
+- #5441 The AI chooses conspiracies and pregame exiles, reveals agendas before casting spells, evaluates Backup Plan hands separately, and accounts for vote control, goad and delayed returns.
