@@ -34,6 +34,19 @@ class SymmetricRuleReadingAiTest : ScenarioTestBase() {
             CardIntentAnalyzer.analyze(card("Furnace of Rath")).speed shouldBe Speed.STATIC
         }
 
+        test("Dense Canopy restricts both players' flyers while Cloud Sprite restricts only itself") {
+            val canopy = CardIntentAnalyzer.analyzeInPlay(card("Dense Canopy"))
+            canopy.tags shouldContain IntentTag.SYMMETRIC_RULE
+            canopy.tags shouldNotContain IntentTag.COMBAT_RESTRICTION
+            canopy.tags shouldNotContain IntentTag.EVASION_GRANT
+            val prior = CardIntentAnalyzer.priorLadder(canopy).maxOf { it.value }
+            (prior > 0.5 && prior < 2.0) shouldBe true
+
+            val sprite = CardIntentAnalyzer.analyze(card("Cloud Sprite")).tags
+            sprite shouldContain IntentTag.COMBAT_RESTRICTION
+            sprite shouldNotContain IntentTag.SYMMETRIC_RULE
+        }
+
         test("an entry tax over every player is a symmetric rule; over the opponents' lands it is mana denial") {
             val maze = CardIntentAnalyzer.analyze(card("Root Maze"))
             maze.tags shouldContain IntentTag.SYMMETRIC_RULE
