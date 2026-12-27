@@ -481,7 +481,8 @@ private fun sourceFloors(spells: List<Pair<CardDefinition, Int>>, colors: Set<Co
 /**
  * Add the pool's lands that want other lands — an Urza's Mine, Tower and Power Plant, a run of
  * Cloudposts — to [nonbasics] when they assemble ([LandSets]), in the land slots no colour's source
- * floor needs: they make no colour, so the spells come first.
+ * floor needs: they make no colour, so the spells come first. A main colour's floor here is
+ * [PipDemand.mainColorSources], as in the Draftsim builder: one-pip cards alone ask for a splash's six.
  */
 private fun addLandSets(
     nonbasics: MutableMap<String, Int>,
@@ -493,11 +494,15 @@ private fun addLandSets(
 ) {
     val landDefs = poolLands.associateBy { it.name }
     val landCount = targetSize - spells.size
-    val basicsNeeded = sourceFloors(spells.map { it to 1 }, colors, landCount)
-        .entries.sumOf { (color, floor) -> (floor - fixedSources(color)).coerceAtLeast(0) }
+    val basicsNeeded = sourceFloors(spells.map { it to 1 }, colors, landCount).entries.sumOf { (color, hungriest) ->
+        val main = spells.count { it.pipsPerCast(color) > 0 } > PipDemand.LIGHT_COLOR_CARDS
+        val floor = if (main) maxOf(hungriest, PipDemand.mainColorSources(landCount)) else hungriest
+        (floor - fixedSources(color)).coerceAtLeast(0)
+    }
     val played = (spells + nonbasics.flatMap { (name, n) -> List(n) { landDefs.getValue(name) } }).map(SynergyAxes::inDeck)
     val picked = LandSets.pick(
-        candidates = poolLands.filter { it.name !in nonbasics },
+        // A `{C}` card may already have claimed some copies of a set's lands; the rest can still join them.
+        candidates = poolLands.groupBy { it.name }.flatMap { (name, copies) -> copies.drop(nonbasics[name] ?: 0) },
         played = played,
         room = landCount - nonbasics.values.sum() - basicsNeeded,
         profile = SynergyAxes::inDeck,

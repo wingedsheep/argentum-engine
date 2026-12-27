@@ -135,7 +135,7 @@ class DraftsimDeckScorer(private val tables: DraftsimSetTables) {
             removalN >= expected * 0.5 -> 2.0
             else -> 0.0
         }
-        return SubScores(quality, count, curveScore(buckets, fill), bombs * 1.5, min(enablers, payoffs) + synergy.fedPayoffs(cards + lands), removalScore)
+        return SubScores(quality, count, curveScore(buckets, fill), bombs * 1.5, min(enablers, payoffs) + synergy.fedPayoffs(cards, lands), removalScore)
     }
 
     /**

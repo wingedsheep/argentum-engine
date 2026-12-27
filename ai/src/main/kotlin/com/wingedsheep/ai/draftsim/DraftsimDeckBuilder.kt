@@ -2,7 +2,6 @@ package com.wingedsheep.ai.draftsim
 
 import com.wingedsheep.ai.engine.ActivationMana
 import com.wingedsheep.ai.engine.PipDemand
-import kotlin.math.ceil
 import kotlin.math.max
 
 /** A physical pool card: [card] + a stable [instanceId] (the identity used in all dedup sets). */
@@ -147,11 +146,8 @@ class DraftsimDeckBuilder(
         const val SPLASH_CARDS_PER_23 = 4
         // [lightColorCap]: a colour this few cards strictly need gets a splash's sources, not a main
         // colour's — its hungriest card's pips plus this many per 17 lands.
-        const val LIGHT_COLOR_CARDS = 2
+        const val LIGHT_COLOR_CARDS = PipDemand.LIGHT_COLOR_CARDS
         const val LIGHT_COLOR_EXTRA_SOURCES_PER_17 = 3
-        // [buildManabase]: the fewest sources per 17 lands a colour more than [LIGHT_COLOR_CARDS]
-        // cards need gets — the usual limited floor for a deck's second colour.
-        const val MAIN_COLOR_SOURCES_PER_17 = 7
         val COLOR_TO_BASIC = mapOf("W" to "Plains", "U" to "Island", "B" to "Swamp", "R" to "Mountain", "G" to "Forest")
         // Ten three-color guild shells for the sealed good-stuff build.
         val THREE_COLOR = DraftsimDeckScorerGuilds.THREE_COLOR
@@ -645,10 +641,10 @@ class DraftsimDeckBuilder(
         // gets its few sources from §3.5 instead.
         //
         // A colour more than [LIGHT_COLOR_CARDS] cards need is a main colour however light each of
-        // its pips is, and gets at least [MAIN_COLOR_SOURCES_PER_17]: a one-pip card's floor is a
+        // its pips is, and gets at least [PipDemand.mainColorSources]: a one-pip card's floor is a
         // splash's six, and a red-green deck with eight one-pip green cards came out on six Forests
         // because the floor only ever looked at the hungriest card.
-        val mainColorFloor = ceil(MAIN_COLOR_SOURCES_PER_17 * lands / 17.0).toInt()
+        val mainColorFloor = PipDemand.mainColorSources(lands)
         val floors = basicDemand.keys.filter { it != splashColor }.associateWith { color ->
             val needing = deckCards.count { (DraftsimMana.castRequirement(it.card.manaCost).plainPips[color] ?: 0) > 0 }
             val hungriest = deckCards.maxOfOrNull { pc ->

@@ -2,6 +2,7 @@ package com.wingedsheep.ai.engine
 
 import com.wingedsheep.ai.draftsim.DraftsimData
 import com.wingedsheep.ai.draftsim.DraftsimDeckBuilder
+import com.wingedsheep.ai.draftsim.DraftsimDeckScorer
 import com.wingedsheep.ai.draftsim.DraftsimPoolCard
 import com.wingedsheep.ai.draftsim.DraftsimScorer
 import com.wingedsheep.ai.draftsim.DraftsimSetTables
@@ -42,9 +43,9 @@ class LandSynergyAiTest : ScenarioTestBase() {
     private fun landsPicked(room: Int, vararg names: String) =
         LandSets.pick(names.map(::card), emptyList(), room, SynergyAxes::inDeck).map { it.name }
 
-    private fun tables(names: List<String>): DraftsimSetTables {
+    private fun tables(names: List<String>, rating: Double = 2.5): DraftsimSetTables {
         val defs = names.distinct().map(::card)
-        return DraftsimSetTables(defs.associate { DraftsimData.nameKey(it.name) to 2.5 }, emptySet(), emptyMap()).withSynergyAxes(defs)
+        return DraftsimSetTables(defs.associate { DraftsimData.nameKey(it.name) to rating }, emptySet(), emptyMap()).withSynergyAxes(defs)
     }
 
     /** How much more the pick scorer likes [wanted] than [other], both rated the same, over [pool]. */
@@ -67,7 +68,9 @@ class LandSynergyAiTest : ScenarioTestBase() {
 
     private fun draftsimLands(lands: List<String>): List<String> {
         val pool = pool(lands).mapIndexed { i, card -> DraftsimPoolCard(card.toScorerCard(), "id-$i") }
-        val build = DraftsimDeckBuilder(tables(pool.map { it.card.name })).buildDecks(pool, mode = "sealed").first()
+        // Rated above the set's baseline, or every colour pair ties and the first one named wins.
+        val build = DraftsimDeckBuilder(tables(pool.map { it.card.name }, rating = 3.5)).buildDecks(pool, mode = "sealed").first()
+        build.colors.toSet() shouldBe setOf("R", "G")
         val played = pool.filter { it.instanceId in build.deckInstanceIds }.map { it.card.name }
         withClue("$played ${build.basicsNeeded}") { played.size + build.basicsNeeded.values.sum() shouldBe 40 }
         return played.filter { it in lands }
@@ -113,6 +116,8 @@ class LandSynergyAiTest : ScenarioTestBase() {
             landsPicked(6, tower, tower, tower).shouldBeEmpty()
             landsPicked(6, mine, mine, tower, tower).shouldBeEmpty()
             landsPicked(2, mine, mine, tower, tower, plant, plant).shouldBeEmpty()
+            // One Power Plant is not an assembled set, however many of the other two there are.
+            landsPicked(7, mine, mine, mine, tower, tower, tower, plant).shouldBeEmpty()
             landsPicked(6, "Cloudpost", "Cloudpost", "Cloudpost", tower) shouldBe List(3) { "Cloudpost" }
         }
 
@@ -122,6 +127,32 @@ class LandSynergyAiTest : ScenarioTestBase() {
                 landsOf(loci) shouldBe loci
                 landsOf(loci + tower) shouldBe loci
                 landsOf(listOf(tower)).shouldBeEmpty()
+            }
+        }
+
+        test("a two-colour deck keeps seven sources of each colour") {
+            val loci = List(4) { "Cloudpost" } + List(4) { "Glimmerpost" }
+            heuristicLands(loci).size shouldBe 3
+            draftsimLands(loci).size shouldBe 3
+        }
+
+        test("a land set feeds the deck score's spells but is no payoff in it") {
+            fun score(spells: List<String>, lands: List<String>) =
+                DraftsimDeckScorer(tables(spells + lands)).scoreNonlandSet(spells.map { card(it).toScorerCard() }, lands.map { card(it).toScorerCard() })
+            val bears = List(20) { "Grizzly Bears" }
+            score(bears, List(4) { "Cloudpost" }) shouldBe score(bears, emptyList())
+            val rams = bears + List(3) { "Gatebreaker Ram" }
+            score(rams, List(4) { "Azorius Guildgate" }) shouldBeGreaterThan score(rams, emptyList())
+        }
+
+        test("a set a {C} card has claimed part of is still completed") {
+            val loci = List(3) { "Cloudpost" } + List(3) { "Glimmerpost" }
+            val green = listOf("Grizzly Bears", "Runeclaw Bear", "Centaur Courser", "Alpine Grizzly", "Elvish Warrior", "Trained Armodon")
+            val pool = (listOf("Thought-Knot Seer") + green.flatMap { name -> List(4) { name } } + loci).map(::card)
+            val deck = buildHeuristicSealedDeck(pool)
+            withClue("$deck") {
+                deck["Thought-Knot Seer"] shouldBe 1
+                deck.filterKeys { it in loci } shouldBe mapOf("Cloudpost" to 3, "Glimmerpost" to 3)
             }
         }
 

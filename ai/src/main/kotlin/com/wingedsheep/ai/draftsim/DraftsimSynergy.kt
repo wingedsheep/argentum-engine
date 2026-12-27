@@ -42,9 +42,9 @@ internal class DraftsimSynergy(private val ops: DraftsimCardOps) {
         return if (tagged && read.isPayoff) read.copy(rewards = emptySet(), tribesRewarded = emptySet(), asks = emptyList(), grantsChosenTribe = false, grantedTribes = emptySet(), rewardsChosenTribe = false) else read
     }
 
-    /** Payoff-equivalents [cards], lands included, keep fed ([DeckSynergy.fedPayoffs]); zero when synergy is off. */
-    fun fedPayoffs(cards: List<ScorerCard>): Double =
-        if (!enabled) 0.0 else DeckSynergy.fedPayoffs(cards.map(::profile))
+    /** Payoff-equivalents among [nonland] kept fed by it and the [lands] ([DeckSynergy.fedPayoffs]); zero when synergy is off. */
+    fun fedPayoffs(nonland: List<ScorerCard>, lands: List<ScorerCard>): Double =
+        if (!enabled) 0.0 else DeckSynergy.fedPayoffs(nonland.map(::profile), lands.map(::profile))
 
     /** The [candidates] worth playing as a set in [room] land slots beside the lands [played] ([LandSets.pick]). */
     fun landSets(candidates: List<DraftsimPoolCard>, played: List<DraftsimPoolCard>, room: Int): List<DraftsimPoolCard> =

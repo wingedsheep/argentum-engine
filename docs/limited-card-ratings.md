@@ -208,8 +208,9 @@ asks and whether it stands alone.
   then is a payoff that still lacks fuel cut for a better body.
 - **Lands that want each other** (`LandSets`: the Urza lands, Loci) make no colour, so both builders
   play them only in the land slots no colour's source floor needs, only without a splash, and only
-  when every one of them has two thirds of what it asks for. A two-colour deck has about three such
-  slots, so it plays three Cloudposts and leaves a stray Tower in the sideboard.
+  when each has two thirds of *every* kind it asks for: two of each other Urza land, two more Loci.
+  A two-colour deck has about three such slots, so it plays three Cloudposts and leaves a stray
+  Tower in the sideboard.
 
 `just arena-synergy-decks GAMES SET` measures whether it makes stronger decks: the AI's build of
 each seeded pool with synergy against the same pool's build without, played live AI vs live AI.
