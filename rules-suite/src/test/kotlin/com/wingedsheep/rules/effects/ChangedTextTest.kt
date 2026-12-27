@@ -18,6 +18,7 @@ import com.wingedsheep.sdk.scripting.values.*
 import com.wingedsheep.sdk.dsl.Targets
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
+import io.kotest.matchers.string.shouldNotContain
 import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
 /**
@@ -463,6 +464,31 @@ class ChangedTextTest : RulesTest({
             }
             (repeats(red, red) to repeats(red, green)) shouldBe (true to false)
         }
+    }
+
+    section("Of a face-down card, whose words nobody is told") {
+        fun Section.hides(asked: String, first: String, change: (EffectTarget) -> Effect) = rule("708.2a", "when $asked is chosen") {
+            val masked = creature(2, 2, cost = "{5}", type = "Creature — Zombie", name = "Masked Duelist") {
+                oracleText = "Protection from green. Forestwalk. Other Zombies get +1/+1."
+                morph = "{1}"
+            }
+            val spell = you.casts(masked, paying = "{3}") { copy(castFaceDown = true) }
+            repeat(2) { // A spell, then the permanent it became.
+                wouldBe {
+                    you.does(spell) { change(it) }
+                    val question = pending<ChooseReplacementDecision>()
+                    question.prompt shouldNotContain "Masked"
+                    question.fromOptions.first() shouldBe first
+                    question.fromMetadata.filter { "On " in it.description.orEmpty() }.shouldBeEmpty()
+                    question.defaultFromIndex shouldBe null
+                }
+                resolve()
+            }
+        }
+        hides("a color word", "White") { Effects.ChangeWordInText(setOf(TextWordCategory.COLOR_WORD), it) }
+        hides("a land type", "Plains") { Effects.ChangeWordInText(setOf(TextWordCategory.BASIC_LAND_TYPE), it) }
+        hides("either", "White") { Effects.ChangeWordInText(TextWordCategory.entries.toSet(), it) }
+        hides("a creature type", Subtype.ALL_CREATURE_TYPES.first()) { Effects.ChangeCreatureTypeText(it) }
     }
 
     section("In a copy") {
