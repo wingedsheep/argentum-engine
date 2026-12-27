@@ -32,6 +32,12 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 
 /**
  * An activated ability is an ability that a player can activate by paying a cost.
@@ -152,7 +158,8 @@ data class ActivatedAbility(
      * you activate a ninjutsu ability" (Satoru Umezawa — [EventPattern.AbilityActivatedEvent.keywords]),
      * "whenever you activate an eternalize or embalm ability" (Vizier of the Anointed) and "ninjutsu
      * abilities you activate cost {1} less" (Silver-Fur Master — [ReduceActivatedAbilityCost.keyword]).
-     * Set today by `ninjutsu`, `embalm` and `eternalize`. A *granted* copy of the ability (Satoru's
+     * Set today by `ninjutsu`, `embalm` and `eternalize`, and by the engine on the ability a cycling or
+     * typecycling activation puts on the stack ([Keyword.CYCLING]). A *granted* copy of the ability (Satoru's
      * "each creature card in your hand has ninjutsu", Cursecloth Wrappings' granted embalm) carries
      * the same marker, so it counts too.
      */
@@ -347,6 +354,15 @@ data class ActivatedAbility(
             isBoast -> OnceOnlyAbilityKind.BOAST
             else -> null
         }
+
+    /**
+     * Whether this ability, granted by another permanent, refers to that permanent in its cost, targets or
+     * effect ("Put a blood counter on Rakdos Riteknife", "Sacrifice Blazing Torch"). The same ability granted
+     * by two permanents is then two different abilities rather than two copies of one.
+     */
+    val namesGranter: Boolean by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        namesGrantingPermanent(Json.encodeToJsonElement(serializer(), this))
+    }
 
     val description: String
         get() = descriptionOverride ?: describeWithCost(cost)
@@ -1207,4 +1223,18 @@ data class ConditionalCostReduction(
         val newCondition = condition.applyTextReplacement(replacer)
         return if (newCondition !== condition) copy(condition = newCondition) else this
     }
+}
+
+/** Encoding reaches every nesting site; each reference to the granter has it in its serial name or its flag's name. */
+private fun namesGrantingPermanent(element: JsonElement): Boolean = when (element) {
+    is JsonObject -> element.any { (key, value) ->
+        when (value) {
+            is JsonPrimitive ->
+                (key == "type" && ("GrantingSource" in value.content || "GrantingPermanent" in value.content)) ||
+                    ("GrantingPermanent" in key && value.booleanOrNull == true)
+            else -> namesGrantingPermanent(value)
+        }
+    }
+    is JsonArray -> element.any(::namesGrantingPermanent)
+    is JsonPrimitive -> false
 }

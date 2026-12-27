@@ -807,57 +807,60 @@
                 },
                 {
                     "effect": {
-                        "type": "Composite",
-                        "effects": [
-                            {
-                                "type": "MoveToZone",
-                                "target": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.WhenCondition",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": {
                                     "type": "BoundVariable",
                                     "name": "t1"
                                 },
-                                "destination": "Battlefield",
-                                "fromZone": "Graveyard"
+                                "filter": "creature"
+                            }
+                        },
+                        "then": {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
                             },
-                            {
-                                "type": "Gated",
-                                "gate": {
-                                    "type": "Gate.WhenCondition",
-                                    "condition": {
-                                        "type": "Not",
-                                        "condition": {
-                                            "type": "EntityMatches",
-                                            "entity": {
-                                                "type": "BoundVariable",
-                                                "name": "t1"
-                                            },
-                                            "filter": "creature"
-                                        }
-                                    }
-                                },
-                                "then": {
-                                    "type": "BecomeCreature",
+                            "destination": "Battlefield",
+                            "fromZone": "Graveyard"
+                        },
+                        "otherwise": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "MoveToZone",
                                     "target": {
                                         "type": "BoundVariable",
                                         "name": "t1"
                                     },
-                                    "power": {
-                                        "type": "Fixed",
-                                        "amount": 3
+                                    "destination": "Battlefield",
+                                    "fromZone": "Graveyard",
+                                    "entersWith": {
+                                        "addedCardTypes": [
+                                            "CREATURE"
+                                        ],
+                                        "addedSubtypes": [
+                                            "Robot"
+                                        ],
+                                        "power": 3,
+                                        "toughness": 3
+                                    }
+                                },
+                                {
+                                    "type": "GrantKeyword",
+                                    "keyword": "FLYING",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t1"
                                     },
-                                    "toughness": {
-                                        "type": "Fixed",
-                                        "amount": 3
-                                    },
-                                    "keywords": [
-                                        "FLYING"
-                                    ],
-                                    "creatureTypes": [
-                                        "Robot"
-                                    ],
                                     "duration": "Permanent"
                                 }
-                            }
-                        ]
+                            ]
+                        }
                     },
                     "targetRequirements": [
                         {

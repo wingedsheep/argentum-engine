@@ -1983,13 +1983,20 @@ class CastPermissionUtils(
         // and therefore reference the same ActivatedAbility instance (same `id`), so the
         // duplicate grants are functionally identical: the same one-shot ability surfaced as
         // two buttons confuses the UI and adds nothing in play (you can only tap once anyway).
-        // Collapse them to a single entry. The granter kept is the one with the latest layer
-        // timestamp (renewed when an Aura or Equipment becomes attached): two Heliod's Punishments
-        // on one creature leave it only the ability of the most recently attached one, so
-        // activating it ticks down only that Aura's counters (ruling 2020-01-24). Ties keep the
-        // first granter found.
-        return result.groupBy { it.ability.id }.values.map { grants ->
-            grants.maxBy { state.getEntity(it.granterId)?.get<TimestampComponent>()?.timestamp ?: Long.MIN_VALUE }
+        // Collapse them to a single entry, the one with the latest layer timestamp (renewed when an
+        // Aura or Equipment becomes attached). Ties keep the first granter found.
+        //
+        // An ability that names its granter differs per granter: with two Rakdos Riteknives on one
+        // creature, each ability puts its counter on its own Riteknife. Each stays, and the extra ones
+        // get an id of their own so the player can name them.
+        return result.groupBy { it.ability.id }.values.flatMap { grants ->
+            val granters = grants.distinctBy { it.granterId }
+                .sortedByDescending { state.getEntity(it.granterId)?.get<TimestampComponent>()?.timestamp ?: Long.MIN_VALUE }
+            val latest = granters.first()
+            if (granters.size == 1 || !latest.ability.namesGranter) return@flatMap listOf(latest)
+            listOf(latest) + granters.drop(1).map { grant ->
+                grant.copy(ability = grant.ability.copy(id = grant.ability.id.qualifiedBy("granted_${grant.granterId.value}")))
+            }
         }
     }
 

@@ -2526,6 +2526,35 @@ object CardIntentAnalyzer {
         requirements: List<TargetRequirement>,
     ): Set<IntentTag> = buildSet {
         addAll(markerCounterTags(source, leaves, requirements))
+        for (effect in leaves.filterIsInstance<AmplifyDamageThisTurnEffect>()) {
+            // Doubling a chosen source can amplify one of ours without amplifying theirs.
+            val target = effect.onlyFromSource ?: continue
+            if (effect.multiplier > 1 && effect.appliesTo == EventPattern.DamageEvent() &&
+                TargetPolarityAnalyzer.ownSideCanFill(target, requirements)
+            ) add(IntentTag.DAMAGE_AMPLIFIER)
+        }
+        for (loop in leaves.filterIsInstance<ForEachEffect>()) {
+            val player = (loop.space as? IterationSpace.Players)?.players ?: continue
+            val opponent = player in OPPONENT_PLAYERS ||
+                (player is Player.BoundVariable && requirements.any { it.id == player.name && it is TargetOpponent })
+            if (opponent && visitedPlayerLosesLifeOrPermanents(loop.body)) {
+                add(IntentTag.DAMAGE_TO_PLAYERS)
+                add(IntentTag.REMOVAL)
+            }
+            // In an upkeep loop "you" is the player whose lands were kept tapped.
+            // Their selected untap is the exception to the same source's untap lock.
+            if (player != Player.TriggeringPlayer || source == null) continue
+            val body = EffectWalker.leaves(loop.body)
+            val gather = body.filterIsInstance<GatherCardsEffect>().singleOrNull() ?: continue
+            val pool = gather.source as? CardSource.BattlefieldMatching ?: continue
+            val pick = body.filterIsInstance<SelectFromCollectionEffect>().singleOrNull() ?: continue
+            if (pool.player == Player.You && gather.storeAs == pick.from &&
+                body.any { it is TapUntapEffect && !it.tap && it.target == EffectTarget.PipelineTarget(pick.storeSelected) } &&
+                source.script.staticAbilities.any {
+                    it is GrantKeyword && it.keyword == AbilityFlag.DOESNT_UNTAP.name && it.filter == pool.group
+                }
+            ) add(IntentTag.UNTAP_LOCK)
+        }
         // targetGroupMember binds each untap to its declaration, including X targets.
         // A noncreature artifact can provide mana or another tap activation (Synod Artificer).
         for (untap in leaves.filterIsInstance<TapUntapEffect>()) {
@@ -2665,6 +2694,15 @@ object CardIntentAnalyzer {
                     else -> false
                 }
             }
+        }
+        // A delayed trigger can capture our discarded cards instead of gathering them.
+        // Only the cards still in our graveyard supply this return.
+        val discarded = (root as? CreateDelayedTriggerEffect)?.trigger?.event as? EventPattern.DiscardEvent
+        if (discarded?.player == Player.You && discarded.batch) {
+            leaves.filterIsInstance<FilterCollectionEffect>().filter {
+                it.from == IterationSpace.TRIGGER_CAPTURED_COLLECTION &&
+                    StatePredicate.InZone(Zone.GRAVEYARD) in it.filter.statePredicates
+            }.mapTo(ourGraveyard) { it.storeMatching }
         }
         // Returning a selection straight from all graveyards to hand recovers our cards too.
         val sharedGraves = leaves.filterIsInstance<GatherCardsEffect>().filter {
@@ -4024,7 +4062,7 @@ object CardIntentAnalyzer {
                 // the marker on one of ours the same grant (e.g. a divinity counter).
                 for (grant in source.script.staticAbilities.filterIsInstance<GrantKeyword>()) {
                     val filter = grant.filter.baseFilter
-                    if (filter.controllerPredicate == ControllerPredicate.ControlledByYou &&
+                    if ((filter.controllerPredicate == null || filter.controllerPredicate == ControllerPredicate.ControlledByYou) &&
                         filter.statePredicates.any { it is StatePredicate.HasCounter && it.counterType == leaf.counterType }
                     ) tags += keywordTags(grant.keyword)
                 }
@@ -5482,13 +5520,17 @@ object CardIntentAnalyzer {
                     // each visited player loses by its own `you` is the same symmetric clock a
                     // direct "each player loses N life" reads as.
                     (if (space.players == Player.Each) visitedOpponentLossTags(effect.body) else emptySet())
+                // Untapping lands and creatures together on both sides refreshes both players,
+                // even when only a particular subtype of land or color of creature qualifies.
                 // Refreshing everyone's artifacts (Blinkmoth Infusion) can also give opposing
                 // creatures a block or opposing mana rocks another activation.
                 space is IterationSpace.Group &&
-                    (space.filter == GroupFilter(GameObjectFilter.Creature or GameObjectFilter.Land) ||
+                    (symmetricLandAndCreatureUntap(space.filter) ||
                         space.filter == GroupFilter(GameObjectFilter.Artifact)) &&
                     effect.body == TapUntapEffect(EffectTarget.IterationEntity, tap = false) ->
                     inner + IntentTag.SYMMETRIC_RULE
+                // "Untap all lands you control" (Emrakul, the Exigent Doom's cast trigger): every
+                // land of ours taps for mana again, the same payoff as the mana it makes.
                 space is IterationSpace.Group && untapsOurLands(space.filter, effect.body) -> inner + IntentTag.RAMP
                 // "Untap all creatures you control" (Jace, Ingenious Mind-Mage; an extra combat's
                 // "untap all creatures that attacked"): our attackers stand back up to block or attack
@@ -5714,6 +5756,16 @@ object CardIntentAnalyzer {
         val filter = group.baseFilter
         return filter.anyOf.isEmpty() && CardPredicate.IsLand in filter.cardPredicates &&
             filter.controllerPredicate == ControllerPredicate.ControlledByYou
+    }
+
+    private fun symmetricLandAndCreatureUntap(group: GroupFilter): Boolean {
+        val filter = group.baseFilter
+        if (group.scope != Scope.Battlefield || filter.controllerPredicate != null || filter.statePredicates.isNotEmpty()) return false
+        val either = filter.cardPredicates.singleOrNull() as? CardPredicate.Or ?: return false
+        fun hasType(branch: CardPredicate, type: CardPredicate) =
+            branch == type || (branch is CardPredicate.And && type in branch.predicates)
+        return either.predicates.size == 2 && either.predicates.any { hasType(it, CardPredicate.IsLand) } &&
+            either.predicates.any { hasType(it, CardPredicate.IsCreature) }
     }
 
     /**
@@ -6070,6 +6122,19 @@ object CardIntentAnalyzer {
             readingLeaves(body).any { it is ForceSacrificeEffect && sacrificesOwnPermanents(it) }) {
             setOf(IntentTag.REMOVAL)
         } else emptySet()
+
+    /** The source controller can make the visited player lose life or sacrifice their own permanents. */
+    internal fun visitedPlayerLosesLifeOrPermanents(body: Effect): Boolean {
+        val offer = EffectWalker.leaves(body).singleOrNull() as? GatedEffect ?: return false
+        if (offer.gate !is Gate.MayDecide || offer.decisionMaker != EffectTarget.PlayerRef(Player.ControllerOfSource) ||
+            !visitedPlayerLosesLife(offer.then)
+        ) return false
+        val alternative = EffectWalker.leaves(offer.otherwise ?: return false)
+        val permanents = closedCollections(alternative) {
+            it is CardSource.BattlefieldMatching && it.player == Player.You
+        }
+        return alternative.any { it is MoveCollectionEffect && it.moveType == MoveType.Sacrifice && it.from in permanents }
+    }
 
     /** Whether the player an iteration over players visits loses life in [body] by its own `you`. */
     internal fun visitedPlayerLosesLife(body: Effect): Boolean =
@@ -7567,7 +7632,7 @@ object CardIntentAnalyzer {
      * A keyword our own spells are granted ("creature spells you cast have convoke", "instant and
      * sorcery spells you control have split second") read for what it does to the spell:
      * - convoke, improvise and delve pay for the spell with something other than mana — a discount;
-     * - storm, replicate, casualty and conspire copy the spell, and rebound casts it again — a second helping of it;
+     * - storm, replicate, casualty, conspire and demonstrate copy the spell, and rebound casts it again — a second helping of it;
      * - split second stops the opponent answering it — protection for the spell on the stack;
      * - cascade and ripple cast more spells for free;
      * - lifelink gains life off the spell's damage.
@@ -7575,7 +7640,8 @@ object CardIntentAnalyzer {
      */
     private fun ownSpellKeywordTags(keyword: Keyword): Set<IntentTag> = when (keyword) {
         Keyword.CONVOKE, Keyword.IMPROVISE, Keyword.DELVE, Keyword.ASSIST -> setOf(IntentTag.COST_REDUCER)
-        Keyword.STORM, Keyword.REPLICATE, Keyword.CASUALTY, Keyword.CONSPIRE, Keyword.REBOUND -> setOf(IntentTag.SPELL_COPY)
+        Keyword.STORM, Keyword.REPLICATE, Keyword.CASUALTY, Keyword.CONSPIRE, Keyword.REBOUND,
+        Keyword.DEMONSTRATE -> setOf(IntentTag.SPELL_COPY)
         Keyword.CASCADE, Keyword.RIPPLE -> setOf(IntentTag.FREE_SPELL)
         Keyword.SUNBURST -> setOf(IntentTag.PUMP)
         Keyword.SPLIT_SECOND -> setOf(IntentTag.PROTECTION)

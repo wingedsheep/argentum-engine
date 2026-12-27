@@ -1,33 +1,22 @@
 package com.wingedsheep.mtg.sets.definitions.moc.cards
 
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Targets
-import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.VariantTriggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.GrantKeywordToOwnSpells
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val Strixhaven = card("Strixhaven") {
     colorIdentity = ""
     typeLine = "Plane — Arcavios"
     oracleText = "Instant and sorcery spells players cast have demonstrate. (Whenever a player casts an instant or sorcery spell, they may copy it. If they do, they choose an opponent to also copy it. Players may choose new targets for their copies.)\nWhenever chaos ensues, return up to one target instant or sorcery card from a graveyard to its owner's hand."
 
-    triggeredAbility {
-        trigger = Triggers.anyPlayer.casts(GameObjectFilter.InstantOrSorcery)
-        effect = Effects.ForEachPlayer(
-            Player.TriggeringPlayer,
-            Effects.May(Effects.Pipeline {
-                run(Effects.CopyTargetSpell(EffectTarget.TriggeringEntity))
-                val opponent = selectTarget(
-                    Targets.Opponent, nonTargeting = true, prompt = "Choose an opponent to copy this spell."
-                )
-                run(Effects.ForEachPlayer(opponent.asPlayers, Effects.CopyTargetSpell(EffectTarget.TriggeringEntity)))
-            })
-        )
+    staticAbility {
+        ability = GrantKeywordToOwnSpells(Keyword.DEMONSTRATE, GameObjectFilter.InstantOrSorcery, player = Player.Each)
     }
 
     triggeredAbility {

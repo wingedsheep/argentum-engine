@@ -195,7 +195,7 @@ class CastFromZoneEnumerator(
         // Improvise on a cast from exile, the graveyard or the command zone — printed, or granted
         // (Archway of Innovation's "the next spell you cast this turn has improvise" applies from
         // any zone) — gets the same tap-to-help metadata as a hand cast.
-        return applyImproviseMetadata(context, withPaymentHelp(context, expandLifeGainRecipient(context, result)), creditAffordability = true).map { offer ->
+        return applyImproviseMetadata(context, withPaymentHelp(context, expandLifeGainRecipient(context, result.flatMap { expandExileDefinedX(context, it) ?: listOf(it) })), creditAffordability = true).map { offer ->
             val action = offer.action as? CastSpell ?: return@map offer
             val card = state.getEntity(action.cardId)?.get<CardComponent>() ?: return@map offer
             val cardDef = context.cardRegistry.getCard(card.cardDefinitionId)?.withCastingCostsOf(state, action.cardId)
@@ -542,6 +542,12 @@ class CastFromZoneEnumerator(
             requiresTargets = first != null,
             targetCount = first?.maxTargets ?: 0,
             minTargets = first?.minTargets ?: 0,
+            xConstrainsTargetManaValue = first?.xConstrainsManaValue ?: false,
+            xConstrainsTargetManaValueExactly = first?.xConstrainsManaValueExactly ?: false,
+            xConstrainsTargetPower = first?.xConstrainsPower ?: false,
+            xConstrainsTargetPowerAtMost = first?.xConstrainsPowerAtMost ?: false,
+            xConstrainsTargetCount = first?.xConstrainsCount ?: false,
+            xConstrainsTargetCountExactly = first?.xConstrainsCountExactly ?: false,
             targetDescription = requirements.firstOrNull()?.description,
             targetRequirements = targets.surfacedRequirements(),
             manaCostString = freeCostString(offer.cost),

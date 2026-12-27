@@ -5,6 +5,9 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
+import com.wingedsheep.sdk.scripting.values.EntityNumericProperty
 
 /**
  * Add Soulshift [n] (CR 702.46) — the display keyword plus the triggered ability it abbreviates:
@@ -34,5 +37,25 @@ fun CardBuilder.soulshift(n: Int) {
         effect = Effects.ReturnToHand(spirit)
         description = "Soulshift $n (When this creature dies, you may return target Spirit card with " +
             "mana value $n or less from your graveyard to your hand.)"
+    }
+}
+
+/** Soulshift X uses the value of the ability immediately before death (CR 603.10a). */
+fun CardBuilder.soulshift(amount: DynamicAmount) {
+    keywordAbility(KeywordAbility.Numeric(Keyword.SOULSHIFT, 0, amount = amount))
+    triggeredAbility {
+        trigger = Triggers.self.dies()
+        optional = true
+        val limit = DynamicAmount.EntityProperty(
+            EffectTarget.TriggeringEntity, EntityNumericProperty.KeywordValue(Keyword.SOULSHIFT)
+        )
+        val spirit = target(
+            TargetFilter(
+                GameObjectFilter.Any.withSubtype("Spirit").manaValueAtMostDynamic(limit).ownedByYou(),
+                zone = Zone.GRAVEYARD
+            )
+        )
+        effect = Effects.ReturnToHand(spirit)
+        description = "Soulshift X, where X is ${amount.description}"
     }
 }

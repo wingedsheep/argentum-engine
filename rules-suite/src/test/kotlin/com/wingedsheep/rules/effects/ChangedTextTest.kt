@@ -119,10 +119,24 @@ class ChangedTextTest : RulesTest({
             Zone.EXILE, EventPattern.ZoneChangeEvent(to = Zone.BATTLEFIELD), selfOnly = true, restrictions = listOf(control(green)),
         )) { it.zone == Zone.EXILE }
         rule("614.12", "the color it enters with, once") {
-            val spell = you.casts(with(EntersAs(EntersWithCharacteristics(addedColors = setOf(green)), selfOnly = true)))
-            reword(spell)
+            for (entry in listOf(EntersWithCharacteristics(addedColors = setOf(green)), EntersWithCharacteristics(overrideColors = setOf(green)))) {
+                val spell = you.casts(with(EntersAs(entry, selfOnly = true)))
+                reword(spell)
+                resolve()
+                spell.colors shouldBe setOf("RED")
+            }
+        }
+        rule("614.12", "the creature types it enters with instead of its own, once") {
+            fun type(name: String) = Subtype(name)
+            val spell = you.casts(creature(1, 1, type = "Creature — Human") {
+                replacementEffect(EntersAs(EntersWithCharacteristics(creatureSubtypes = emptySet(), addedSubtypes = setOf(type("Elf"), type("Goblin"))), selfOnly = true))
+            })
+            for ((from, to) in listOf("Elf" to "Beast", "Goblin" to "Elf")) {
+                you.does(spell) { Effects.ChangeCreatureTypeText(it) }
+                changeWord(from, to)
+            }
             resolve()
-            spell.colors shouldBe setOf("RED")
+            spell.subtypes shouldBe setOf("Beast", "Elf")
         }
         enters("what it devours", with(EntersWithDevour(1, sacrificeFilter = of(green)))) { it, color ->
             val fodder = you.controls(bear(color))

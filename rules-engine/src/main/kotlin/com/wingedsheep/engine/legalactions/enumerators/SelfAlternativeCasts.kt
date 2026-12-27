@@ -6,6 +6,8 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.legalactions.AdditionalCostData
 import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.legalactions.LegalAction
+import com.wingedsheep.engine.legalactions.utils.TargetEnumerationUtils
+import com.wingedsheep.engine.mechanics.SpliceCasts
 import com.wingedsheep.engine.mechanics.mana.ManaSourceRestrictedPayment
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -16,6 +18,7 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AdditionalCost
 import com.wingedsheep.sdk.scripting.AdditionalCostPayment
 import com.wingedsheep.sdk.scripting.SelfAlternativeCost
+import com.wingedsheep.sdk.scripting.costs.CostAtom
 
 /** A card's own alternative cost (CR 118.9), offered alike from hand and from every other zone. */
 internal object SelfAlternativeCasts {
@@ -95,10 +98,11 @@ internal object SelfAlternativeCasts {
 }
 
 /**
- * Post-process: a card's own alternative cost "have **an opponent** gain N life" (Invigorate)
+ * Post-process: a card's own alternative cost "have **an opponent** gain N life" (Invigorate), or
+ * the same as the splice cost of a card spliced onto it (Roar of Jukai),
  * makes the caster name the opponent as the cost is paid (CR 601.2h). With one opponent who can gain
  * life the cast stands as it is and the handler pays that opponent; with several, each
- * self-alternative cast is *replaced* by one twin per such opponent, pre-filling
+ * such cast is *replaced* by one twin per such opponent, pre-filling
  * [AdditionalCostPayment.lifeGainRecipient] — the gift pattern, so the pick needs no new client
  * prompt. Replaced rather than kept so no cast reaches the handler without a recipient.
  */
@@ -110,15 +114,22 @@ internal fun expandLifeGainRecipient(
     val out = mutableListOf<LegalAction>()
     for (la in actions) {
         val cs = la.action as? CastSpell
-        val cost = cs?.takeIf { it.useAlternativeCost && it.alternativeCostType == AlternativeCostType.SELF_ALTERNATIVE }
+        if (cs == null || cs.additionalCostPayment?.lifeGainRecipient != null) {
+            out.add(la)
+            continue
+        }
+        val ownCosts = cs.takeIf { it.useAlternativeCost && it.alternativeCostType == AlternativeCostType.SELF_ALTERNATIVE }
             ?.let { state.getEntity(it.cardId)?.get<CardComponent>()?.name }
             ?.let { context.cardRegistry.getCard(it) }
-            ?.script?.selfAlternativeCost?.additionalCosts
-            ?.firstNotNullOfOrNull { (it as? AdditionalCost.OthersGainLife)?.takeIf { c -> !c.eachOtherPlayer } }
+            ?.script?.selfAlternativeCost?.additionalCosts.orEmpty()
+        val spliceCosts = cs.splicedCardIds
+            .mapNotNull { SpliceCasts.spliceOf(state, it, context.cardRegistry)?.additionalCost }
+        val cost = (ownCosts + spliceCosts)
+            .firstNotNullOfOrNull { (it as? AdditionalCost.OthersGainLife)?.takeIf { c -> !c.eachOtherPlayer } }
         val opponents = cost?.let {
             com.wingedsheep.engine.mechanics.cost.spell.OthersGainLifeCostKind.eligibleOpponents(state, cs.playerId)
         }
-        if (cs == null || opponents == null || opponents.size < 2 || cs.additionalCostPayment?.lifeGainRecipient != null) {
+        if (opponents == null || opponents.size < 2) {
             out.add(la)
             continue
         }
@@ -138,4 +149,28 @@ internal fun expandLifeGainRecipient(
         }
     }
     return out
+}
+
+/**
+ * An alternative cost paid by exiling a card of mana value X from hand (the Shoals) sets X: one offer
+ * per X that can be paid, each with the cards that pay for it. Null when [offer] isn't such a cast.
+ */
+internal fun expandExileDefinedX(context: EnumerationContext, offer: LegalAction): List<LegalAction>? {
+    val state = context.state
+    val cast = offer.action as? CastSpell ?: return null
+    val info = offer.additionalCostInfo ?: return null
+    if (cast.alternativeCostType != AlternativeCostType.SELF_ALTERNATIVE || cast.xValue != null || info.costType != "ExileFromHand") return null
+    val definition = state.getEntity(cast.cardId)?.get<CardComponent>()?.name?.let(context.cardRegistry::getCard)
+    val definedByExile = definition?.script?.selfAlternativeCost?.additionalCosts?.any {
+        val atom = (it as? AdditionalCost.Atom)?.atom as? CostAtom.ExileFrom
+        atom != null && TargetEnumerationUtils.filterUsesManaValueEqualsX(atom.filter)
+    }
+    if (definedByExile != true) return null
+    return info.validExileTargets.groupBy { state.getEntity(it)?.get<CardComponent>()?.manaValue }.mapNotNull { (x, payers) ->
+        if (x == null || payers.size < info.exileMinCount) null else offer.copy(
+            description = "${offer.description} (X=$x)",
+            action = cast.copy(xValue = x),
+            additionalCostInfo = info.copy(validExileTargets = payers),
+        )
+    }
 }

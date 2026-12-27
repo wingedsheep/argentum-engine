@@ -411,6 +411,17 @@ class CombatOrdersTest : RulesTest({
             combatDamage()
             opponent.life shouldBe 18
         }
+        rule("508.1h", "an Aura counts its controller's hand when taxing the enchanted attacker") {
+            val attacker = you.controls(bear)
+            opponent.resolves(aura {
+                keywords(Keyword.FLASH)
+                staticAbility { ability = CantAttackOrBlockUnlessPay(DynamicAmounts.cardsInYourHand()) }
+            }, attacker)
+            repeat(2) { opponent.holds(land()) }
+            attack(attacker)
+            pending<SelectManaSourcesDecision>().requiredCost shouldBe "{2}"
+            payMana("{2}")
+        }
         rule("508.1d", "a tax to attack that isn't a tax to block, and the reverse") {
             fun creatureTaxed(attacking: Boolean) = creature(2, 2) {
                 staticAbility { ability = CantAttackOrBlockUnlessPay(DynamicAmounts.fixed(3), appliesToAttacking = attacking, appliesToBlocking = !attacking) }

@@ -181,6 +181,11 @@ data object ReturnSelfFromExileTransformedEffect : Effect {
  * [EffectTarget.Controller] is "return this card to the battlefield transformed **under your
  * control**" (Journey to Eternity), which differs from the owner when the ability's controller
  * doesn't own the card.
+ *
+ * [flipped] is the other way a card can enter showing its alternative characteristics: a **flip card**
+ * (CR 710) returned "flipped" (Homura, Human Ascendant). Flipping isn't transforming, so nothing here
+ * about double-faced cards applies to it: the card enters with flipped status, and one that isn't a
+ * flip card enters too, just without other characteristics to show.
  */
 @SerialName("ReturnSelfFromZoneTransformed")
 @Serializable
@@ -188,9 +193,12 @@ data class ReturnSelfFromZoneTransformedEffect(
     val fromZone: Zone = Zone.GRAVEYARD,
     val tapped: Boolean = false,
     val controllerOverride: EffectTarget? = null,
+    /** Enter with flipped status (flip cards) instead of entering back face up (DFCs). */
+    val flipped: Boolean = false,
 ) : Effect {
     override val description: String =
-        "Return this card from your ${fromZone.noun} to the battlefield transformed" +
+        "Return this card from your ${fromZone.noun} to the battlefield " +
+            (if (flipped) "flipped" else "transformed") +
             (if (tapped) " tapped" else "") +
             (if (controllerOverride != null) " under your control" else "")
 }

@@ -20,6 +20,65 @@ import io.kotest.matchers.collections.*
 /** Keywords that work while the card is a spell. */
 class SpellKeywordsTest : RulesTest({
 
+    keyword(Keyword.EPIC) {
+        rule("702.50a", "copies once each upkeep without adding another epic trigger") {
+            you.resolves(sorcery("{0}", text = { keywords(Keyword.EPIC) }) { effect = gainLife() })
+            you.life shouldBe 21
+            for (expected in 22..23) {
+                advanceTo(Step.UPKEEP, opponent)
+                stackSize shouldBe 0
+                advanceTo(Step.UPKEEP, you)
+                stackSize shouldBe 1
+                resolveTop()
+                stackSize shouldBe 1
+                resolve()
+                you.life shouldBe expected
+            }
+        }
+        rule("702.50a", "the copy may get a new target after the original target has gone") {
+            val first = opponent.controls(creature(1, 1))
+            val second = opponent.controls(creature(1, 1))
+            you.resolves(sorcery("{0}", text = { keywords(Keyword.EPIC) }) {
+                val creature = target(TargetFilter.Creature)
+                effect = Effects.Destroy(creature)
+            }, first)
+            first.inGraveyard shouldBe true
+            advanceTo(Step.UPKEEP, you)
+            resolve()
+            chooseTargets(second)
+            resolve()
+            second.inGraveyard shouldBe true
+        }
+        rule("702.50a", "an ordinary copy creates epic for its own controller only", players = 3) {
+            val original = you.casts(sorcery("{0}", text = { keywords(Keyword.EPIC) }) { effect = gainLife() })
+            opponent.does(original) { Effects.CopyTargetSpell(it) }
+            listOf(you.life, opponent.life) shouldBe listOf(21, 21)
+            advanceTo(Step.UPKEEP, opponent)
+            resolve()
+            listOf(you.life, opponent.life) shouldBe listOf(21, 22)
+            advanceTo(Step.UPKEEP, thirdPlayer)
+            stackSize shouldBe 0
+            thirdPlayer.resolves(spell(gainLife()))
+            advanceTo(Step.UPKEEP, you)
+            resolve()
+            listOf(you.life, opponent.life, thirdPlayer.life) shouldBe listOf(22, 22, 21)
+        }
+        rule("702.50b", "only resolution prevents future spellcasting by that player") {
+            val epic = sorcery("{0}", text = { keywords(Keyword.EPIC) }) { effect = gainLife() }
+            val countered = you.casts(epic)
+            opponent.resolves(counterSpell, countered)
+            you.resolves(epic)
+            val other = you.holds(spell(gainLife()))
+            you.canCast(other) shouldBe false
+            illegal { you.casts(other) }
+            opponent.resolves(spell(gainLife()))
+            advanceTo(Step.UPKEEP, you)
+            resolve()
+            you.life shouldBe 22
+            you.canCast(other) shouldBe false
+        }
+    }
+
     keyword(Keyword.STORM) {
         fact("an instance granted by a stolen permanent counts for its new controller") {
             val granter = opponent.controls(static(GrantKeywordToOwnSpells(Keyword.STORM, GameObjectFilter.InstantOrSorcery)))
@@ -52,6 +111,63 @@ class SpellKeywordsTest : RulesTest({
             chooseTargets(second)
             resolve()
             opponent.creatures.shouldBeEmpty()
+        }
+    }
+
+    keyword(Keyword.DEMONSTRATE) {
+        fun shock() = instant(text = { demonstrate() }) {
+            val creature = target(TargetFilter.Creature)
+            effect = Effects.Destroy(creature)
+        }
+        rule("702.144a", "its caster may copy it, and then an opponent they choose copies it, each with new targets") {
+            val (a, b, c) = List(3) { opponent.controls(creature(1, 1)) }
+            val spell = you.casts(shock(), a)
+            resolveTop()
+            yes()
+            decision!!.playerId shouldBe you.id
+            chooseTargets(b)
+            decision!!.playerId shouldBe opponent.id
+            chooseTargets(c)
+            stackSize shouldBe 3
+            // The opponent's copy was made last, so it resolves first.
+            resolveTop()
+            opponent.creatures shouldBe listOf(a, b)
+            resolveTop()
+            opponent.creatures shouldBe listOf(a)
+            spell.zone shouldBe Zone.STACK
+            resolve()
+            opponent.creatures.shouldBeEmpty()
+        }
+        rule("702.144a", "nobody copies it when its caster doesn't") {
+            you.casts(instant(text = { demonstrate() }) { effect = gainLife() })
+            resolveTop()
+            no()
+            resolve()
+            (you.life to opponent.life) shouldBe (21 to 20)
+        }
+        rule("702.144a", "a permanent that gives it to every player's spells leaves the trigger to the spell's caster") {
+            you.controls(static(GrantKeywordToOwnSpells(Keyword.DEMONSTRATE, GameObjectFilter.InstantOrSorcery, player = Player.Each)))
+            val spell = opponent.casts(instant { effect = gainLife() })
+            val trigger = state.getEntity(state.stack.last())!!.get<com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent>()!!
+            (trigger.controllerId to trigger.sourceId) shouldBe (opponent.id to spell.id)
+            resolveTop()
+            yes()
+            resolve()
+            (you.life to opponent.life) shouldBe (21 to 22)
+        }
+        fact("each permanent that gives it adds another trigger") {
+            repeat(2) { you.controls(static(GrantKeywordToOwnSpells(Keyword.DEMONSTRATE, GameObjectFilter.InstantOrSorcery))) }
+            you.casts(instant { effect = gainLife() })
+            stackSize shouldBe 3
+        }
+        rule("707.10f", "copies a creature spell, and both copies are tokens") {
+            you.controls(static(GrantKeywordToOwnSpells(Keyword.DEMONSTRATE)))
+            you.casts(creature(2, 2))
+            resolveTop()
+            yes()
+            resolve()
+            you.creatures.map { it.isToken }.sorted() shouldBe listOf(false, true)
+            opponent.creatures.map { it.isToken } shouldBe listOf(true)
         }
     }
 

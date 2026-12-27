@@ -21,7 +21,9 @@ class PlaneswalkerLoyaltyCheck(private val zones: ZoneTransitionService) : State
     override val name = "704.5i Planeswalker Loyalty"
     override val order = SbaOrder.PLANESWALKER_LOYALTY
 
-    override fun check(state: GameState): ExecutionResult {
+    override fun check(state: GameState): ExecutionResult = check(state, state)
+
+    override fun check(state: GameState, passStartState: GameState): ExecutionResult {
         if (!state.projectedState.anyHasType("PLANESWALKER")) return ExecutionResult.success(state)
         var newState = state
         val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
@@ -40,7 +42,7 @@ class PlaneswalkerLoyaltyCheck(private val zones: ZoneTransitionService) : State
             if (loyalty <= 0) {
                 val result = SbaZoneMovementHelper.putPermanentInGraveyard(
                     zones,
-                    newState, entityId, cardComponent
+                    newState, entityId, cardComponent, passStartState
                 )
                 newState = result.newState
                 events.addAll(result.events)

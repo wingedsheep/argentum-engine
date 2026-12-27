@@ -8,6 +8,7 @@ import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.effects.permanent.attachments.TransformAttachToPlayer
 import com.wingedsheep.engine.handlers.effects.permanent.types.TransformCopy
 import com.wingedsheep.engine.mechanics.sba.SbaZoneMovementHelper
+import com.wingedsheep.engine.mechanics.sba.permanent.LegendRuleCheck
 import com.wingedsheep.engine.mechanics.sba.permanent.ProtectorAssignment
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -138,8 +139,16 @@ class StateBasedContinuationResumer(
             return ExecutionResult.error(state, "Selected permanent is not one of the legendary duplicates")
         }
 
-        // Put all other duplicates into graveyard
-        val toRemove = continuation.allDuplicates.filter { it != keepEntityId }
+        // Ask about the pass's other duplicates first: whatever isn't kept leaves at once (CR 704.3).
+        val toRemove = continuation.discarded + continuation.allDuplicates.filter { it != keepEntityId }
+        // A legend with several names (a Room with both halves unlocked) can be in more than one set;
+        // one already on its way out no longer duplicates the others.
+        val unasked = LegendRuleCheck.stillDuplicated(
+            state, continuation.unasked.map { it.copy(legendIds = it.legendIds - toRemove.toSet()) }
+        )
+        if (unasked.isNotEmpty()) {
+            return LegendRuleCheck.ask(DecisionHandler(), state, unasked, continuation.lookBack, toRemove)
+        }
 
         var newState = state
         val events = mutableListOf<GameEvent>()
@@ -147,7 +156,10 @@ class StateBasedContinuationResumer(
         for (entityId in toRemove) {
             val container = newState.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
-            val result = SbaZoneMovementHelper.putPermanentInGraveyard(services.zones, newState, entityId, cardComponent)
+            val result = SbaZoneMovementHelper.putPermanentInGraveyard(
+                services.zones, newState, entityId, cardComponent, passStartState = state,
+                lookBack = continuation.lookBack[entityId]
+            )
             newState = result.newState
             events.addAll(result.events)
         }

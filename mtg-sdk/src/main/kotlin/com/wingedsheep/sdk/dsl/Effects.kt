@@ -439,9 +439,9 @@ object Effects {
      *
      * - Insult // Injury (Insult): `DoubleDamageThisTurn(DamageEvent(source = GameObjectFilter.Any.youControl()))`.
      */
-    fun DoubleDamageThisTurn(appliesTo: EventPattern.DamageEvent): Effect =
+    fun DoubleDamageThisTurn(appliesTo: EventPattern.DamageEvent, onlyFromSource: EffectTarget? = null): Effect =
         com.wingedsheep.sdk.scripting.effects.AmplifyDamageThisTurnEffect(
-            DynamicAmount.Fixed(0), appliesTo, multiplier = 2
+            DynamicAmount.Fixed(0), appliesTo, multiplier = 2, onlyFromSource = onlyFromSource
         )
 
     fun MultiplyDamageThisTurn(multiplier: Int, appliesTo: EventPattern.DamageEvent): Effect =
@@ -5279,8 +5279,11 @@ object Effects {
      * are one sentence ("deals 2 damage to target creature and 3 damage to its controller") and are
      * dealt as one damage event; a second sentence that deals damage again ("Blooming Blast also
      * deals 3 damage to that creature's controller", Goblin Barrage's kicked half) is a separate
-     * event — its own replacement choices, lifelink gain and damage triggers. Each sentence runs as
-     * its own sequence, so a damage step never continues into the next sentence.
+     * event — its own replacement choices, lifelink gain and damage triggers. Adjacent moves off the
+     * battlefield are one sentence the same way ("destroy target creature and target land"), and
+     * "destroy target land. If this spell was kicked, destroy another target land" is two, as is
+     * "destroy …, then destroy …". Each sentence runs as its own sequence, so a damage or move step
+     * never continues into the next sentence.
      */
     fun Sentences(vararg sentences: Effect): Effect {
         require(sentences.size >= 2) { "Sentences takes two or more sentences" }
@@ -5858,7 +5861,8 @@ object Effects {
      * an additional +1/+1 counter" (the filter is read off projected state as the card lands);
      * [entryCounters] lists several such counters, each with its own condition — "an additional
      * +1/+1 counter if it's a creature and an additional loyalty counter if it's a planeswalker"
-     * (Semester's End).
+     * (Semester's End). [entersWith] is what the card already is as it enters the battlefield — "That
+     * creature is a Hero in addition to its other types" (Thunderbolts Conspiracy, CR 611.2e).
      */
     fun Move(
         target: EffectTarget,
@@ -5874,7 +5878,8 @@ object Effects {
         addCounterIf: GameObjectFilter? = null,
         entryCounters: List<EntryCounter> = emptyList(),
         attackDefender: com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender =
-            com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender.JOIN_SOURCE
+            com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender.JOIN_SOURCE,
+        entersWith: com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics? = null
     ): Effect {
         require(addCounterIf == null || addCounterType != null) { "addCounterIf needs an addCounterType" }
         return MoveToZoneEffect(
@@ -5888,7 +5893,8 @@ object Effects {
             linkToSource = linkToSource,
             positionFromTop = positionFromTop?.let(DynamicAmount::Fixed),
             entryCounters = listOfNotNull(addCounterType?.let { EntryCounter(it, addCounterIf) }) + entryCounters,
-            attackDefender = attackDefender
+            attackDefender = attackDefender,
+            entersWith = entersWith
         )
     }
 
@@ -6381,7 +6387,7 @@ object Effects {
     fun OpenLifeBid(
         onWin: Effect,
         participant: Player = Player.AnOpponent,
-        openingBid: Int = 1,
+        openingBid: Int? = 1,
         anyWinner: Boolean = false
     ): Effect = OpenLifeBidEffect(onWin, participant, openingBid, anyWinner)
 
@@ -8038,7 +8044,7 @@ object Effects {
      * Choose the source during resolution, independently of the ability's targets, and redirect its
      * damage to [protectedTarget] (and every permanent matching [protectedFilter]) to [redirectTo]:
      * its next instance (Beacon of Destiny), with [amount] the next [amount] damage it would deal
-     * (Harm's Way), or with [scope] `CONTINUOUS` all of it for the [duration] (Kor Dirge).
+     * (Harm's Way, counted once as the shield is made), or with [scope] `CONTINUOUS` all of it for the [duration] (Kor Dirge).
      * A null [protectedTarget] covers any recipient. A null [redirectTo] redirects damage to
      * the chosen source's controller at damage time (Reflect Damage).
      */
@@ -8046,7 +8052,7 @@ object Effects {
         protectedTarget: EffectTarget?,
         redirectTo: EffectTarget?,
         duration: Duration = Duration.EndOfTurn,
-        amount: Int? = null,
+        amount: DynamicAmount? = null,
         protectedFilter: GameObjectFilter? = null,
         scope: com.wingedsheep.sdk.scripting.effects.RedirectScope =
             com.wingedsheep.sdk.scripting.effects.RedirectScope.NEXT_INSTANCE,
@@ -8322,6 +8328,13 @@ object Effects {
 
     /** Flip a flip-card permanent (CR 710) — "flip this creature". One-way; keeps mana cost and colour. */
     fun Flip(target: EffectTarget = EffectTarget.Self): Effect = com.wingedsheep.sdk.scripting.effects.FlipEffect(target)
+
+    /**
+     * "When this creature dies, return it to the battlefield flipped." The text names no controller, so
+     * it enters under the control of the player whose trigger returns it (CR 110.2a), not its owner.
+     */
+    val ReturnSelfFromGraveyardFlipped: Effect =
+        ReturnSelfFromZoneTransformedEffect(flipped = true, controllerOverride = EffectTarget.Controller)
 
     /** Turn a face-down permanent face up (Break Open). */
     fun TurnFaceUp(target: EffectTarget): Effect = com.wingedsheep.sdk.scripting.effects.TurnFaceUpEffect(target)

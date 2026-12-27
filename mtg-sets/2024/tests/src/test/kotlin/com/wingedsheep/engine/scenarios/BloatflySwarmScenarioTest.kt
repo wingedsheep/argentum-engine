@@ -12,7 +12,7 @@ import io.kotest.matchers.shouldBe
 /**
  * Bloatfly Swarm (PIP #42): prevent damage while it has a +1/+1 counter, remove that many
  * counters, then give each player a rad counter per counter removed. The rad counters are the
- * replacement's own rider (`onRemoved`), so they are there as soon as the damage would have been
+ * replacement's own rider (`andThen`), so they are there as soon as the damage would have been
  * dealt — nothing goes on the stack — and they count the counters removed, not the damage.
  */
 class BloatflySwarmScenarioTest : ScenarioTestBase() {

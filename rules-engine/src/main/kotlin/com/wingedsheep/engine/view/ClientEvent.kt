@@ -1532,7 +1532,8 @@ object ClientEventTransformer {
             // engine now emits AbilityActivatedEvent for them too (so "whenever you activate an
             // ability" triggers can see them — Elrond, Moon-Reader), but they stay out of the log.
             // A line whose description is empty says nothing the ManaAddedEvent doesn't already.
-            is AbilityActivatedEvent -> if (event.isManaAbility) null else ClientEvent.AbilityActivated(
+            // A cycling activation is narrated by its CardCycledEvent.
+            is AbilityActivatedEvent -> if (event.isManaAbility || event.keyword == com.wingedsheep.sdk.core.Keyword.CYCLING) null else ClientEvent.AbilityActivated(
                 sourceId = event.sourceId,
                 sourceName = event.sourceName,
                 abilityDescription = "", // Description not available

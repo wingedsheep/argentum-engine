@@ -4,8 +4,10 @@ import com.wingedsheep.engine.core.CreatureDestroyedEvent
 import com.wingedsheep.engine.core.ExecutionResult
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.ZoneChangeEvent
+import com.wingedsheep.engine.event.LookBackGrants
 import com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+import com.wingedsheep.engine.handlers.effects.captureDeparture
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
@@ -83,9 +85,7 @@ object SbaZoneMovementHelper {
                 libraryPlacement = deathLibraryPlacement,
                 // The whole SBA pass is one simultaneous event (CR 704.3), so its dies triggers
                 // look back to the pass start, not to the partly-moved state (CR 603.10a).
-                lookBackGrants = com.wingedsheep.engine.event.LookBackGrants.of(
-                    passStartState, entityId, zones.cardRegistry, zones.predicateEvaluator.conditions
-                )
+                lookBackGrants = passStartLookBack(zones, state, passStartState, entityId)
             )
         )
         // The redirect was checked here, not by the move: record an optional replacement's
@@ -137,20 +137,42 @@ object SbaZoneMovementHelper {
      * unattached aura, legend rule). Emits ZoneChangeEvent only (no CreatureDestroyedEvent).
      * Respects zone change redirects and an ExileOnDeath mark — "dies" covers any permanent, so a
      * planeswalker hit by Fanged Flames that falls to 0 loyalty is exiled instead.
+     *
+     * @param passStartState As for [putCreatureInGraveyard]: what the permanent is remembered as, so
+     *        a creature that left earlier in the same pass still counts for it.
+     * @param lookBack That memory itself, for a caller that froze it while the pass-start state was
+     *        still at hand: the legend rule waits for a choice in the middle of a pass.
      */
     fun putPermanentInGraveyard(
         zones: ZoneTransitionService,
         state: GameState,
         entityId: EntityId,
         cardComponent: CardComponent,
-        lastKnownAttachedTo: EntityId? = null
+        passStartState: GameState,
+        lastKnownAttachedTo: EntityId? = null,
+        lookBack: LookBackGrants? = null
     ): ExecutionResult {
         // Delegate zone movement to ZoneTransitionService for full cleanup
         val transitionResult = zones.moveToZone(
             state, entityId, Zone.GRAVEYARD,
-            com.wingedsheep.engine.handlers.effects.ZoneEntryOptions(lastKnownAttachedTo = lastKnownAttachedTo)
+            com.wingedsheep.engine.handlers.effects.ZoneEntryOptions(
+                lastKnownAttachedTo = lastKnownAttachedTo,
+                lookBackGrants = lookBack ?: passStartLookBack(zones, state, passStartState, entityId)
+            )
         )
 
         return ExecutionResult.success(transitionResult.state, transitionResult.events)
     }
+
+    /** What [entityId], about to leave [state], was as the pass that takes it began (CR 603.10a, 704.3). */
+    private fun passStartLookBack(
+        zones: ZoneTransitionService,
+        state: GameState,
+        passStartState: GameState,
+        entityId: EntityId
+    ): LookBackGrants = LookBackGrants.of(
+        passStartState, entityId, zones.cardRegistry, zones.predicateEvaluator.conditions
+    ).copy(permanent = if (passStartState === state) null else captureDeparture(
+        passStartState, entityId, zones.cardRegistry, zones.predicateEvaluator
+    ))
 }

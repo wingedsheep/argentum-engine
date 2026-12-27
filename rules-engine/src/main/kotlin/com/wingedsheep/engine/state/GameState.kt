@@ -582,6 +582,14 @@ data class GameState(
     val priorDepartedSpells: Map<Long, DepartedSpell> = emptyMap(),
 
     /**
+     * Spells a delayed trigger copies for the rest of the game (epic). Each snapshot has a
+     * private id, independent of the card and its subsequent zone changes. It never occupies
+     * a zone or a stack slot. Like [departedSpells], it is read only through [spellOrLastKnown].
+     */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val spellCopyTemplates: Map<EntityId, ComponentContainer> = emptyMap(),
+
+    /**
      * Last-known information of abilities countered on the stack, the ability counterpart of
      * [departedSpells]: "copy that spell or ability" still copies a countered loyalty ability
      * (Repeated Reverberation's ruling). Read through [departedAbility]; cleared at every turn
@@ -1870,7 +1878,9 @@ data class GameState(
      * as it last existed there ([departedSpells], CR 608.2h). Null when it is neither.
      */
     fun spellOrLastKnown(entityId: EntityId): ComponentContainer? =
-        getEntity(entityId)?.takeIf { it.has<SpellOnStackComponent>() } ?: departedSpells[entityId]?.spell
+        getEntity(entityId)?.takeIf { it.has<SpellOnStackComponent>() }
+            ?: departedSpells[entityId]?.spell
+            ?: spellCopyTemplates[entityId]
 
     /**
      * The entity of the spell [ref] named while it was on the stack, once that spell has left the

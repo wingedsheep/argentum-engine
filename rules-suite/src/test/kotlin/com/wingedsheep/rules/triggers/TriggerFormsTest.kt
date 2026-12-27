@@ -278,6 +278,18 @@ class TriggerFormsTest : RulesTest({
                 resolve()
             }
         }
+        fires("the same, by cycling", Triggers.you.activatesAbility(minimumManaSpent = 3)) {
+            for (price in listOf("{2}", "{3}")) {
+                val card = you.holds(creature(1, 1) { keywordAbility(KeywordAbility.cycling(price)) })
+                you.takes(price) { CycleCard(it, card.id, PaymentStrategy.FromPool) }
+                resolve()
+            }
+        }
+        fires("you activate a cycling ability", Triggers.you.activatesAbility(keywords = setOf(Keyword.CYCLING))) {
+            you.takes { CycleCard(it, you.holds(creature(1, 1) { keywordAbility(KeywordAbility.cycling("{0}")) }).id) }
+            resolve()
+            you.activates(you.controls(artifact { activatedAbility { cost = Costs.Free; effect = gainLife() } }))
+        }
         fires("you activate an ability with {X} in its cost", Triggers.you.activatesAbility(requireXInCost = true)) {
             for (price in listOf("{X}", "{1}")) {
                 you.activates(you.controls(artifact { activatedAbility { cost = Costs.Mana(price); effect = gainLife() } }), x = if (price == "{X}") 1 else null, paying = "{1}")
@@ -552,6 +564,136 @@ class TriggerFormsTest : RulesTest({
         }
         amounts("the die showed", Triggers.you.rollsDie(), DynamicAmounts.triggerDieResult(), 1) { you.does(Effects.RollDice(sides = 1)) }
         amounts("its power was", Triggers.a().dies(), DynamicAmounts.triggeringPower(), 2) { you.does(you.controls(bear)) { Effects.Destroy(it) } }
+        // The creature that gives the bonus comes first.
+        fun Game.lordFirst() = you.creatures.sortedByDescending { it.toughness == 1 }
+        fun Game.oneByOne(move: (EffectTarget) -> Effect) = you.casts(instant {
+            effect = List(3) { move(target(TargetFilter.Creature)) }.reduce { first, next -> first then next }
+        }, *lordFirst().toTypedArray())
+        fun Game.payWithAll(price: AbilityCost, paid: (List<Obj>) -> AdditionalCostPayment) {
+            val altar = you.controls(artifact { activatedAbility { cost = price; effect = gainLife() } })
+            you.activates(altar) { copy(costPayment = paid(lordFirst())) }
+        }
+        fun eachCollected(move: (EffectTarget) -> Effect) = Effects.Pipeline {
+            run(Effects.ForEachInCollection(gather(CardSource.BattlefieldMatching(creatures)), move(EffectTarget.IterationEntity)))
+        }
+        fun Game.eachOfAll(move: (EffectTarget) -> Effect) = you.does(eachCollected(move))
+        fun Game.fromPrison(exile: () -> Effect) = you.activates(you.controls(enchantment { activatedAbility { cost = Costs.Free; effect = exile() } }))
+        for ((words, event) in listOf<Pair<String, Game.() -> Unit>>(
+            "destroyed" to { you.does(Effects.DestroyAll(creatures)) },
+            "exiled" to { you.does(Effects.Pipeline { exile(gather(CardSource.BattlefieldMatching(creatures))) }) },
+            "each destroyed" to { you.does(Effects.ForEachInGroup(Group(creatures)) { Effects.Destroy(it) }) },
+            "each exiled" to { you.does(Effects.ForEachInGroup(Group(creatures)) { Effects.Exile(it) }) },
+            "dealt lethal damage" to { you.does(Effects.ForEachInGroup(Group(creatures)) { Effects.DealDamage(9, it) }) },
+            "sacrificed" to { you.does(Effects.SacrificeAll(creatures)) },
+            "returned to hand" to { you.does(Effects.ForEachInGroup(Group(creatures)) { Effects.ReturnToHand(it) }) },
+            "targeted and exiled" to {
+                you.casts(instant { targets(TargetFilter.Creature, count = 3); effect = Effects.Pipeline { exile(gather(CardSource.ChosenTargets)) } }, *you.creatures.toTypedArray())
+            },
+            "targeted and each destroyed" to {
+                you.casts(instant { targets(TargetFilter.Creature, count = 3); effect = Effects.ForEachTarget(Effects.Destroy(EffectTarget.ContextTarget(0))) }, *you.creatures.toTypedArray())
+            },
+            "declared one by one and destroyed" to { oneByOne { Effects.Destroy(it) } },
+            "declared one by one and exiled" to { oneByOne { Effects.Exile(it) } },
+            "declared one by one and returned to hand" to { oneByOne { Effects.ReturnToHand(it) } },
+            "destroyed as a target and all the others" to {
+                you.casts(instant {
+                    val target = target(TargetFilter.Creature)
+                    effect = Effects.Destroy(target) then Effects.ForEachInGroup(Group(creatures)) { Effects.Destroy(it) }
+                }, lordFirst().first())
+            },
+            "exiled as a target and a collection" to {
+                you.casts(instant {
+                    val target = target(TargetFilter.Creature)
+                    effect = Effects.Pipeline {
+                        val all = gather(CardSource.BattlefieldMatching(creatures, excludeChosenTargets = true))
+                        run(Effects.Exile(target))
+                        exile(all)
+                    }
+                }, lordFirst().first())
+            },
+            "sacrificed to pay a cost" to { payWithAll(Costs.SacrificeMultiple(3, creatures)) { costs(sacrificing = it) } },
+            "sacrificed in any number to pay a cost" to { payWithAll(Costs.SacrificePermanents(creatures)) { costs(choosing = it) } },
+            "exiled to pay a cost" to { payWithAll(Costs.ExilePermanentsFixed(3, creatures)) { costs(exiling = it) } },
+            "exiled in any number to pay a cost" to { payWithAll(Costs.ExilePermanents(creatures)) { costs(choosing = it) } },
+            "returned to hand to pay a cost" to { payWithAll(Costs.ReturnToHand(creatures, 3)) { costs(returning = it) } },
+            "sacrificed to cast a spell" to {
+                val price = Costs.additional.SacrificePermanent(creatures, 3)
+                you.casts(instant(text = { additionalCost(price) }) { effect = gainLife() }) { copy(additionalCostPayment = costs(sacrificing = lordFirst())) }
+            },
+            "each sacrificed" to { you.does(Effects.ForEachInGroup(Group(creatures)) { Effects.SacrificeTarget(it) }) },
+            "collected and each sacrificed" to { eachOfAll { Effects.SacrificeTarget(it) } },
+            "declared one by one and sacrificed" to { oneByOne { Effects.SacrificeTarget(it) } },
+            "exiled until something leaves" to { fromPrison { Effects.MoveUntilSourceLeaves(Group(creatures), Zone.EXILE) } },
+            "each exiled until something leaves" to { fromPrison { Effects.ForEachInGroup(Group(creatures)) { Effects.MoveUntilSourceLeaves(it, Zone.EXILE) } } },
+            "collected and each exiled until something leaves" to { fromPrison { eachCollected { Effects.MoveUntilSourceLeaves(it, Zone.EXILE) } } },
+            "exiled until something leaves as a target and all the others" to {
+                val prison = you.controls(enchantment {
+                    activatedAbility {
+                        cost = Costs.Free
+                        val target = target(TargetFilter.Creature)
+                        effect = Effects.MoveUntilSourceLeaves(target, Zone.EXILE) then Effects.MoveUntilSourceLeaves(Group(creatures), Zone.EXILE)
+                    }
+                })
+                you.activates(prison, lordFirst().first())
+            },
+            "put on top and on the bottom of a library, in an order you choose," to {
+                you.does(Effects.Pipeline {
+                    val (top, bottom) = chooseExactlySplit(2, gather(CardSource.BattlefieldMatching(creatures)))
+                    toLibraryTop(top, order = CardOrder.OwnerChooses)
+                    toLibraryBottom(bottom)
+                })
+                val (lord, first) = lordFirst()
+                choose(lord, first)
+                choose(lord, first)
+            },
+        )) rule("603.10a", "its power was, bonus included, when it and the creature that gave the bonus are $words together") {
+            val scarred = creature(2, 2) {
+                triggeredAbility { trigger = Triggers.self.leaves(); effect = Effects.AddDynamicCounters(CounterType.ENERGY, DynamicAmounts.triggeringPower(), EffectTarget.Controller) }
+            }
+            you.controls(scarred)
+            you.controls(creature(1, 1) { staticAbility { ability = ModifyStats(3, 3, Group(creatures).other()) } })
+            you.controls(scarred)
+            event()
+            resolve()
+            you.creatures shouldBe emptyList()
+            you.counters(CounterType.ENERGY) shouldBe 10
+        }
+        rule("608.2h", "the total power of those sacrificed was, bonus included, when the creature that gave the bonus goes first") {
+            you.controls(creature(2, 2))
+            you.controls(creature(1, 1) { staticAbility { ability = ModifyStats(3, 3, Group(creatures).other()) } })
+            you.does(Effects.Pipeline {
+                val (lord, others) = gather(creatures.toughnessAtMost(1)) to gather(creatures.toughnessAtLeast(2))
+                sacrifice(lord)
+                sacrifice(others)
+                run(Effects.GainLife(DynamicAmounts.totalPowerSacrificedThisWay()))
+            })
+            you.creatures shouldBe emptyList()
+            you.life shouldBe 26
+        }
+        rule("603.10a", "a creature sacrificed with the Aura that gave you control of it is one you sacrificed") {
+            val stolen = opponent.controls(creature(2, 2))
+            you.resolves(aura { staticAbility { ability = ControlEnchantedPermanent } }, stolen)
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.you.sacrifices(creatures); effect = gainLife() } })
+            you.does(Effects.Pipeline {
+                val (auras, others) = gather(Filter.Enchantment.withSubtype("Aura")) to gather(creatures)
+                sacrifice(auras)
+                sacrifice(others)
+            })
+            stolen.inGraveyard shouldBe true
+            (you.life to opponent.life) shouldBe (21 to 20)
+        }
+        rule("608.2c", "its power was, without the bonus of a creature an earlier instruction destroyed") {
+            val lord = you.controls(creature(1, 1) { staticAbility { ability = ModifyStats(3, 3, Group(creatures).other()) } })
+            val scarred = you.controls(creature(2, 2) {
+                triggeredAbility { trigger = Triggers.self.dies(); effect = Effects.AddDynamicCounters(CounterType.ENERGY, DynamicAmounts.triggeringPower(), EffectTarget.Controller) }
+            })
+            you.resolves(instant {
+                val first = target(TargetFilter.Creature)
+                val second = target(TargetFilter.Creature)
+                effect = Effects.Sentences(Effects.Destroy(first), Effects.Destroy(second))
+            }, lord, scarred)
+            you.counters(CounterType.ENERGY) shouldBe 2
+        }
         amounts("its mana value was", Triggers.a().dies(), DynamicAmounts.triggeringManaValue(), 4) {
             you.does(you.controls(creature(1, 1, cost = "{4}"))) { Effects.Destroy(it) }
         }

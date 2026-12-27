@@ -42,7 +42,7 @@ fun ComponentContainer.withCopyIdentity(identity: CardComponent, registry: CardR
         result = statics.addContinuousEffectComponent(result, definition)
         result = statics.addReplacementEffectComponent(result, definition)
     } else {
-        result = result.without<ProtectionComponent>().without<SelfZoneRedirectComponent>()
+        result = result.without<ProtectionComponent>().without<HexproofFromComponent>().without<SelfZoneRedirectComponent>()
         result = CardEntityFactory.applyNumericKeywords(result, active.copyNumericKeywords)
         result = statics.addContinuousEffectComponent(result)
     }

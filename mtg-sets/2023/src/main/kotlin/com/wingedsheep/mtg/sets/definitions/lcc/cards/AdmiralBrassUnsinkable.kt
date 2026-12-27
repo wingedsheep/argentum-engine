@@ -9,8 +9,8 @@ import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val AdmiralBrassUnsinkable = card("Admiral Brass, Unsinkable") {
@@ -34,8 +34,13 @@ val AdmiralBrassUnsinkable = card("Admiral Brass, Unsinkable") {
         trigger = Triggers.you.beginningOf(Step.BEGIN_COMBAT)
         optional = true
         val t = target(TargetFilter(GameObjectFilter.Creature.withSubtype("Pirate").ownedByYou(), zone = Zone.GRAVEYARD))
-        effect = Effects.Move(t, Zone.BATTLEFIELD, fromZone = Zone.GRAVEYARD, addCounterType = CounterType.FINALITY) then
-            Effects.SetBasePowerAndToughness(4, 4, t, Duration.Permanent) then
+        effect = Effects.Move(
+            t,
+            Zone.BATTLEFIELD,
+            fromZone = Zone.GRAVEYARD,
+            addCounterType = CounterType.FINALITY,
+            entersWith = EntersWithCharacteristics(power = 4, toughness = 4)
+        ) then
             Effects.GrantKeyword(Keyword.HASTE, t)
     }
 

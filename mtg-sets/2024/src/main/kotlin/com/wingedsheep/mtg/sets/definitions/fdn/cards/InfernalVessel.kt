@@ -8,8 +8,8 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -27,10 +27,10 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * [Conditions.TriggeringEntityWas] reads the projected type line captured when the permanent
  * left the battlefield (CR 603.10), which is exactly where the granted Demon type shows up.
  *
- * The three effects run in order on the same entity id — the graveyard → battlefield return keeps
- * it, so `EffectTarget.Self` in the counter and type effects lands on the returned permanent.
+ * The graveyard → battlefield return keeps the entity id, so `EffectTarget.Self` in the counter
+ * effect lands on the returned permanent, which entered as a Demon.
  * `fromZone = GRAVEYARD` makes the return a no-op if something else already moved the card out.
- * [Duration.Permanent] on the added type lasts until the permanent next leaves the battlefield,
+ * The added type ([EntersWithCharacteristics]) lasts until the permanent next leaves the battlefield,
  * so it is still in force at the moment the snapshot for the *second* death is taken.
  */
 val InfernalVessel = card("Infernal Vessel") {
@@ -48,10 +48,10 @@ val InfernalVessel = card("Infernal Vessel") {
         effect = Effects.Move(
             target = EffectTarget.Self,
             destination = Zone.BATTLEFIELD,
-            fromZone = Zone.GRAVEYARD
+            fromZone = Zone.GRAVEYARD,
+            entersWith = EntersWithCharacteristics.adding(Subtype.DEMON)
         ) then
-            Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 2, EffectTarget.Self) then
-            Effects.AddCreatureType(Subtype.DEMON.value, EffectTarget.Self, Duration.Permanent)
+            Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 2, EffectTarget.Self)
         description = "When this creature dies, if it wasn't a Demon, return it to the battlefield " +
             "under its owner's control with two +1/+1 counters on it. It's a Demon in addition to " +
             "its other types."

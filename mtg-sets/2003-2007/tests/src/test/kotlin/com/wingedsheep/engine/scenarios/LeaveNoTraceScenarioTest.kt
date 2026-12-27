@@ -9,6 +9,7 @@ import com.wingedsheep.mtg.sets.definitions.rav.cards.GlareOfSubdual
 import com.wingedsheep.mtg.sets.definitions.rav.cards.HalcyonGlaze
 import com.wingedsheep.mtg.sets.definitions.rav.cards.LeaveNoTrace
 import com.wingedsheep.mtg.sets.definitions.rav.cards.LightOfSanction
+import com.wingedsheep.mtg.sets.definitions.shm.cards.EnchantedEvening
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.Deck
@@ -34,7 +35,7 @@ class LeaveNoTraceScenarioTest : FunSpec({
         val d = GameTestDriver()
         d.registerCards(
             TestCards.all + listOf(
-                LeaveNoTrace, GlareOfSubdual, DoublingSeason, LightOfSanction, HalcyonGlaze, Blockbuster
+                LeaveNoTrace, GlareOfSubdual, DoublingSeason, LightOfSanction, HalcyonGlaze, Blockbuster, EnchantedEvening
             )
         )
         d.initMirrorMatch(deck = Deck.of("Plains" to 40), skipMulligans = true, startingPlayer = 0)
@@ -73,5 +74,17 @@ class LeaveNoTraceScenarioTest : FunSpec({
             d.findPermanent(opp, "Halcyon Glaze").shouldNotBeNull()
             d.findPermanent(me, "Blockbuster").shouldNotBeNull()
         }
+    }
+
+    test("what is an enchantment only while the target is on the battlefield is destroyed with it") {
+        val d = driver()
+        val evening = d.putPermanentOnBattlefield(d.player2, "Enchanted Evening") // {3}{W/U}{W/U}
+        d.putPermanentOnBattlefield(d.player2, "Savannah Lions")                 // {W}
+        d.putPermanentOnBattlefield(d.player2, "Centaur Courser")                // {2}{G} — spared
+
+        d.leaveNoTrace(d.player1, evening)
+
+        d.getGraveyardCardNames(d.player2) shouldContainExactlyInAnyOrder listOf("Enchanted Evening", "Savannah Lions")
+        d.findPermanent(d.player2, "Centaur Courser").shouldNotBeNull()
     }
 })

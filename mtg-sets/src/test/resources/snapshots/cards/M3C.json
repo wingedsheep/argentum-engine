@@ -1091,13 +1091,15 @@
                             "reflexiveEffect": {
                                 "type": "DividedDamage",
                                 "totalDamage": 8,
+                                "minTargets": 0,
                                 "maxTargets": 8
                             },
                             "reflexiveTargetRequirements": [
                                 {
                                     "type": "AnyTarget",
                                     "count": 8,
-                                    "minCount": 1
+                                    "minCount": 0,
+                                    "optional": true
                                 }
                             ]
                         }
@@ -6648,43 +6650,10 @@
         "toughness": 3
     },
     "script": {
-        "triggeredAbilities": [
+        "staticAbilities": [
             {
-                "id": "Silverquill Lecturer:1",
-                "trigger": {
-                    "type": "SpellCastEvent",
-                    "spellFilter": {
-                        "cardPredicates": [
-                            "IsCreature"
-                        ]
-                    }
-                },
-                "binding": "ANY",
-                "effect": {
-                    "type": "Gated",
-                    "gate": {
-                        "type": "Gate.MayDecide",
-                        "prompt": "Copy the creature spell and let an opponent copy it too?"
-                    },
-                    "then": {
-                        "type": "Composite",
-                        "effects": [
-                            {
-                                "type": "CopyTargetSpell",
-                                "target": "TriggeringEntity"
-                            },
-                            {
-                                "type": "ChooseOpponentForSource",
-                                "prompt": "Choose an opponent to copy the creature spell"
-                            },
-                            {
-                                "type": "CopyTargetSpell",
-                                "target": "TriggeringEntity",
-                                "copier": "ChosenOpponent"
-                            }
-                        ]
-                    }
-                }
+                "type": "GrantKeywordToOwnSpells",
+                "keyword": "DEMONSTRATE"
             }
         ]
     },

@@ -32,6 +32,12 @@ import com.wingedsheep.engine.state.permissions.addMayPlayPermission
 import com.wingedsheep.engine.state.permissions.removeMayPlayPermissionsForCard
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.effects.CopyExceptions
+import com.wingedsheep.sdk.scripting.effects.DelayedTriggerExpiry
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.Effect
@@ -118,8 +124,17 @@ internal class NonPermanentSpellResolver(
         val events = mutableListOf<GameEvent>()
 
         val resolvedCardDef = cardComponent?.let { cardRegistry.getCard(it.name) }
-        val spellEffect = resolvingSpellEffect(state, spellId, spellComponent, cardComponent, resolvedCardDef)
+        val printedEffect = resolvingSpellEffect(state, spellId, spellComponent, cardComponent, resolvedCardDef)
             ?.let { withCipherEncodeStep(state, spellId, resolvedCardDef, it) }
+        // Use the stack object's keywords. An ordinary copy still has epic, but a copy made by
+        // epic itself has lost it, even though both share the printed card's definition.
+        val spellEffect = if (cardComponent != null && Keyword.EPIC in cardComponent.baseKeywords) {
+            val (templateId, minted) = newState.newEntity()
+            val template = checkNotNull(newState.getEntity(spellId))
+            newState = minted.copy(spellCopyTemplates = minted.spellCopyTemplates + (templateId to template))
+            val epic = epicInstructions(templateId)
+            if (printedEffect == null) epic else printedEffect then epic
+        } else printedEffect
         // Splice (CR 702.47): the spliced cards' text is a tail that runs after the main spell's own
         // effects (CR 702.47b). Its targets were appended to the end of the flat list at cast time, so
         // the same tail is peeled off here — the main spell must see only its own targets, or an effect
@@ -759,6 +774,24 @@ internal class NonPermanentSpellResolver(
         }
         return newState
     }
+
+    /**
+     * Epic (CR 702.50). Place both instructions in the resolution pipeline so a library search
+     * or other decision finishes before the restriction and the repeating trigger are installed.
+     * The ordinary copy machinery handles retargeting, copy replacements and spell-copy events.
+     */
+    private fun epicInstructions(templateId: EntityId): Effect =
+        Effects.CantCastSpells(EffectTarget.Controller, Duration.Permanent) then
+            Effects.CreateDelayedTrigger(
+                step = Step.UPKEEP,
+                fireOnPlayer = EffectTarget.Controller,
+                repeatAtEachMatchingStep = true,
+                expiry = DelayedTriggerExpiry.Never,
+                effect = Effects.CopyTargetSpell(
+                    EffectTarget.SpecificEntity(templateId),
+                    exceptions = CopyExceptions(removedKeywords = setOf(Keyword.EPIC))
+                )
+            )
 
     /**
      * Cipher (CR 702.99a): a resolving cipher spell represented by a card runs

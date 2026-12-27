@@ -117,7 +117,7 @@ object EntryPayment {
         val choice = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy
             .find(state, entityId, predicateEvaluator, entrantControllerId)?.chosen(entryCopy) ?: entryCopy
         val card = choice?.takeIf { it.copiedCard != null }
-            ?.let { com.wingedsheep.engine.handlers.effects.copy.EffectCopyEntry.apply(state, entityId, it) }
+            ?.let { com.wingedsheep.engine.handlers.effects.copy.EffectCopyEntry.apply(state, entityId, it, cardRegistry) }
             ?.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.identity.CardComponent>()
             ?: state.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.identity.CardComponent>()
             ?: return null

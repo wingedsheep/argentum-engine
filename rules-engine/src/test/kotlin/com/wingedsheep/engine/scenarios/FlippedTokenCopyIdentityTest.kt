@@ -44,7 +44,7 @@ class FlippedTokenCopyIdentityTest : FunSpec({
             CopyExceptions(addedNumericKeywords = listOf(KeywordAbility.Numeric(Keyword.TOXIC, 2))))
         val source = ComponentContainer.of(upright.flipSide!!, FlippedComponent(upright),
             ToxicComponent(6), NumericKeywordValuesComponent(mapOf(Keyword.BUSHIDO to 2)))
-        val copy = CopyExceptionApplier.withNumericKeywords(ComponentContainer.of(upright), source,
+        val copy = CopyExceptionApplier.withKeywordComponents(ComponentContainer.of(upright), source,
             CopyExceptions(addedNumericKeywords = listOf(KeywordAbility.Numeric(Keyword.TOXIC, 3))), registry)
         copy.get<ToxicComponent>()!!.amount shouldBe 6
         copy.get<NumericKeywordValuesComponent>()!!.values[Keyword.BUSHIDO] shouldBe 1
@@ -53,7 +53,7 @@ class FlippedTokenCopyIdentityTest : FunSpec({
         val owner = EntityId("ordinary-token-owner")
         val card = CardEntityFactory.create(flipDefinition, owner).get<CardComponent>()!!
         val source = ComponentContainer.of(card, ToxicComponent(7))
-        CopyExceptionApplier.withNumericKeywords(ComponentContainer.of(card), source, CopyExceptions.None)
+        CopyExceptionApplier.withKeywordComponents(ComponentContainer.of(card), source, CopyExceptions.None)
             .get<ToxicComponent>()!!.amount shouldBe 7
     }
     test("equipped token copy remains nonlegendary and keeps granted haste when it flips") {

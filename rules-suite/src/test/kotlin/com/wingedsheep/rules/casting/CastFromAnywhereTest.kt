@@ -177,6 +177,17 @@ class CastFromAnywhereTest : RulesTest({
             givePriorityTo(you)
             you.canCast(card) shouldBe true
         }
+        rule("107.3a", "a card exiled for its own other cost sets X, from a graveyard as from hand") {
+            you.controls(static(MayCastFromGraveyard(Filter.Any)))
+            val shoal = you.hasInGraveyard(instant("{X}{G}{G}", text = {
+                selfAlternativeCost = SelfAlternativeCost(ManaCost.ZERO, additionalCosts = listOf(
+                    Costs.additional.ExileCards(filter = Filter.Any.withColor(Color.GREEN).manaValueEqualsX(), fromZone = CostZone.HAND)))
+            }) { effect = Effects.GainLife(DynamicAmounts.xValue()) })
+            val payer = you.holds(creature(3, 3, cost = "{2}{G}"))
+            you.legalActions.filterIsInstance<CastSpell>().filter { it.cardId == shoal.id }.map { it.xValue } shouldBe listOf(3)
+            you.resolves(shoal, x = 3, paying = "", with = via(AlternativeCostType.SELF_ALTERNATIVE, costs(exiling = listOf(payer))))
+            (you.life to payer.zone) shouldBe (23 to Zone.EXILE)
+        }
         rule("702.66a", "a card its permission exiles can't be delved as well") {
             you.controls(static(MayCastFromGraveyard(Filter.Any, additionalCost = Costs.additional.ExileCards(count = 1, fromZone = CostZone.GRAVEYARD))))
             val card = you.hasInGraveyard(instant("{1}", text = { keywords(Keyword.DELVE) }) { effect = gainLife() })
@@ -240,6 +251,24 @@ class CastFromAnywhereTest : RulesTest({
             illegal { opponent.casts(theirs, paying = "") { copy(useWithoutPayingManaCost = true) } }
             you.resolves(you.holds(instant("{5}") { effect = gainLife() }), paying = "") { copy(useWithoutPayingManaCost = true) }
             you.life shouldBe 21
+        }
+        rule("118.9", "an alternative cost may bind X to the mana value of a card exiled from hand") {
+            val spell = instant("{X}{G}{G}", text = {
+                selfAlternativeCost = SelfAlternativeCost(ManaCost.ZERO, additionalCosts = listOf(
+                    Costs.additional.ExileCards(filter = Filter.Any.withColor(Color.GREEN).manaValueEqualsX(), fromZone = CostZone.HAND)
+                ))
+            }) { effect = Effects.GainLife(DynamicAmounts.xValue()) }
+            val card = you.holds(spell)
+            val payer = you.holds(creature(2, 2, cost = "{2}{G}"))
+            you.legalActions.filterIsInstance<CastSpell>()
+                .filter { it.cardId == card.id && it.alternativeCostType == AlternativeCostType.SELF_ALTERNATIVE }
+                .map { it.xValue } shouldBe listOf(3)
+            val alternative = via(AlternativeCostType.SELF_ALTERNATIVE, costs(exiling = listOf(payer)))
+            illegal { you.casts(card, paying = "", x = 4, with = alternative) }
+            you.resolves(card, paying = "", x = 3, with = alternative)
+            (you.life to payer.zone) shouldBe (23 to Zone.EXILE)
+            you.resolves(spell, x = 2, paying = "{2}{G}{G}")
+            you.life shouldBe 25
         }
         rule("118.9", "with a card of the right color, exiled from hand") {
             val will = instant("{3}{U}{U}", text = {
