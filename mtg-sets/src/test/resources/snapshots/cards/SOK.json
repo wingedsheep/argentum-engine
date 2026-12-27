@@ -1246,6 +1246,51 @@
     ]
 }
 
+// Inner Calm, Outer Strength
+{
+    "name": "Inner Calm, Outer Strength",
+    "manaCost": "{2}{G}",
+    "typeLine": "Instant — Arcane",
+    "oracleText": "Target creature gets +X/+X until end of turn, where X is the number of cards in your hand.",
+    "script": {
+        "spellEffect": {
+            "type": "ModifyStats",
+            "powerModifier": {
+                "type": "AggregateZone",
+                "player": "You",
+                "zone": "Hand"
+            },
+            "toughnessModifier": {
+                "type": "AggregateZone",
+                "player": "You",
+                "zone": "Hand"
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "133",
+        "artist": "Stephen Tappin",
+        "flavorText": "The ghostly objects around the kami circled faster and faster, creating a dizzying cyclone of motion. When it opened its eyes, it struck.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/0/40f56817-aabf-469c-a82c-37315decc73c.jpg?1783944138"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Inner-Chamber Guard
 {
     "name": "Inner-Chamber Guard",
