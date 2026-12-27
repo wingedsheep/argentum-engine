@@ -561,8 +561,7 @@ internal class CastCostPayer(
      *    gate open, and the `withAnyManaType` flag must be set on at least one of them.
      */
     fun isCastWithAnyManaType(state: GameState, action: CastSpell): Boolean {
-        if (castPermissionUtils.staticSpellManaRelaxation(state, action.playerId, action.cardId) ==
-            com.wingedsheep.engine.legalactions.utils.SpellManaRelaxation.ANY_TYPE
+        if (staticRelaxation(state, action) == com.wingedsheep.engine.legalactions.utils.SpellManaRelaxation.ANY_TYPE
         ) {
             return true
         }
@@ -579,6 +578,11 @@ internal class CastCostPayer(
             zoneResolver.findLinkedExileGranter(state, action.playerId, action.cardId)?.withAnyManaType == true
     }
 
+    /** By now X is chosen, so a cast that names none has X = 0. */
+    private fun staticRelaxation(state: GameState, action: CastSpell) = castPermissionUtils.staticSpellManaRelaxation(
+        state, action.playerId, action.cardId, if (action.xValue == null) action.copy(xValue = 0) else action
+    )
+
     /**
      * True if mana may be spent **as though it were mana of any color** on this spell (CR 609.4b):
      * a [com.wingedsheep.sdk.scripting.SpendAnyManaTypeForSpells] static with `asThoughAnyColor`
@@ -589,8 +593,7 @@ internal class CastCostPayer(
     fun isCastWithAnyManaColor(state: GameState, action: CastSpell): Boolean {
         // A blanket static (Oath of Nissa: "you may spend mana as though it were mana of any color
         // to cast planeswalker spells") — zone-agnostic, like the any-type one.
-        if (castPermissionUtils.staticSpellManaRelaxation(state, action.playerId, action.cardId) ==
-            com.wingedsheep.engine.legalactions.utils.SpellManaRelaxation.ANY_COLOR
+        if (staticRelaxation(state, action) == com.wingedsheep.engine.legalactions.utils.SpellManaRelaxation.ANY_COLOR
         ) {
             return true
         }

@@ -196,30 +196,35 @@ class ActivateAbilityHandler(
         selfGrantsAsTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null): ExecutionResult =
         executeActivation(state, action, cost, x, selfGrantsAsTargeted)
 
-    private fun choosePlayerForX(state: GameState, activation: Activation): ExecutionResult {
+    private fun chooseEntityForX(state: GameState, activation: Activation): ExecutionResult? {
         val action = activation.action
-        // Each candidate must be payable at their own price. A duel or a single affordable
-        // option needs no prompt. Re-enter before any payment, locking in the chosen player.
-        val eligible = castPermissionUtils.playersDefiningX(state, activation.ability, action.playerId)
-            .filter { validator.validate(state, action.copy(xPlayerId = it)) == null }
-        if (eligible.isEmpty()) return ExecutionResult.error(state, "No player gives a payable X")
-        if (eligible.size == 1) return executeActivation(state, action.copy(xPlayerId = eligible.single()))
+        val card = activation.ability.xExiledCardChoices != null
+        val candidates = if (card) {
+            // With no exiled card X is zero and the resolving effect has nothing to copy.
+            castPermissionUtils.cardsDefiningX(state, activation.ability, action.playerId).ifEmpty { return null }
+        } else castPermissionUtils.playersDefiningX(state, activation.ability, action.playerId)
+        fun choosing(id: EntityId) = if (card) action.copy(xCardId = id) else action.copy(xPlayerId = id)
+        // Offer only choices payable at their own price, before any cost is paid.
+        val eligible = candidates.filter { validator.validate(state, choosing(it)) == null }
+        if (eligible.isEmpty()) return ExecutionResult.error(state, "No choice gives a payable X")
+        if (eligible.size == 1) return executeActivation(state, choosing(eligible.single()))
         return state.suspendForDecision(
             question = { id ->
                 ChooseOptionDecision(
-                    id, action.playerId, "Choose a player to determine X",
+                    id, action.playerId, if (card) "Choose an exiled card to determine X" else "Choose a player to determine X",
                     DecisionContext(action.sourceId, activation.sourceName, DecisionPhase.CASTING),
-                    options = eligible.map { player ->
-                        val name = state.getEntity(player)?.get<PlayerComponent>()?.name ?: "Player"
+                    options = eligible.map { choice ->
+                        val name = if (card) state.getEntity(choice)?.get<CardComponent>()?.name ?: "Card"
+                            else state.getEntity(choice)?.get<PlayerComponent>()?.name ?: "Player"
                         val x = castPermissionUtils.definedXValue(
-                            state, activation.ability, action.sourceId, action.playerId, player
+                            state, activation.ability, action.sourceId, action.playerId, choice
                         )
                         "$name (X = $x)"
                     },
                     canCancel = true
                 )
             },
-            answer = ActivateAbilityChooseManaXContinuation(action, eligible)
+            answer = ActivateAbilityChooseManaXContinuation(action, eligible, card)
         )
     }
 
@@ -231,8 +236,9 @@ class ActivateAbilityHandler(
             is Announcement.Rejected -> return ExecutionResult.error(state, announced.reason)
         }.let { choicePauses.withForcedSacrifices(state, it) }
 
-        if (activation.ability.xPlayerChoices != null && action.xPlayerId == null) {
-            return choosePlayerForX(state, activation)
+        if (action.xChoiceId == null &&
+            (activation.ability.xPlayerChoices != null || activation.ability.xExiledCardChoices != null)) {
+            chooseEntityForX(state, activation)?.let { return it }
         }
 
         val modal = (activation.ability.effect as? com.wingedsheep.sdk.scripting.effects.ModalEffect)
@@ -424,7 +430,7 @@ class ActivateAbilityHandler(
 
         // Resolve a *defined* {X} (CR 107.3c) before the reductions, matching validate() and the
         // enumerator so all three paths charge the same number.
-        val definedXValue = castPermissionUtils.definedXValue(state, ability, action.sourceId, action.playerId, action.xPlayerId)
+        val definedXValue = castPermissionUtils.definedXValue(state, ability, action.sourceId, action.playerId, action.xChoiceId)
         val effectiveCost = costTotaller.total(state, action, ability)
             ?: return Announcement.Rejected(ActivationValidator.PAY_ONLY_WITH_MANA_OF_UNPAYABLE)
 
@@ -714,6 +720,7 @@ class ActivateAbilityHandler(
             activatedFrom = activationZone(stateBeforeActivation, action.sourceId) ?: Zone.BATTLEFIELD,
             lastKnownSourceAttachments = snapshots.lastKnownSourceAttachments,
             revealedNotedCreatureType = snapshots.revealedNotedCreatureType,
+            xCardId = action.xCardId,
             revealedOpponent = snapshots.revealedOpponent,
             descriptionOverride = ability.descriptionOverride,
             abilityIdentity = activation.abilityLookup.definitionIdentity,

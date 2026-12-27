@@ -255,7 +255,7 @@ class DynamicAmountEvaluator(
         is DynamicAmount.DamageSourcesThisTurn,
         is DynamicAmount.PermanentsSacrificedThisTurn,
         is DynamicAmount.SpellsCastThisTurn,
-        is DynamicAmount.StartingDeckSize, is DynamicAmount.StartingLifeTotal,
+        is DynamicAmount.DraftCount, is DynamicAmount.StartingDeckSize, is DynamicAmount.StartingLifeTotal,
         DynamicAmount.StationCharge,
         is DynamicAmount.StoredCardManaValue,
         is DynamicAmount.SubtypeEnteredUnderControlThisTurn,
@@ -397,6 +397,15 @@ class DynamicAmountEvaluator(
                 val playerIds = resolveUnifiedPlayerIds(state, amount.player, context, projectedState)
                 val playerId = playerIds.firstOrNull() ?: return 0
                 state.lifeTotal(playerId)
+            }
+
+            is DynamicAmount.DraftCount -> {
+                val notes = state.getEntity(context.controllerId)
+                    ?.get<com.wingedsheep.engine.state.components.player.DraftNotesComponent>()?.notes ?: return 0
+                val keyword = amount.removedKeyword
+                if (keyword != null) {
+                    if (keyword in notes.creatureKeywords[amount.ability].orEmpty()) 1 else 0
+                } else notes.numbers[amount.ability] ?: notes.removed[amount.ability].orEmpty().size
             }
 
             is DynamicAmount.StartingDeckSize -> {

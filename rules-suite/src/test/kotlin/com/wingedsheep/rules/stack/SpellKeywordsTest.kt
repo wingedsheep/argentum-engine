@@ -55,6 +55,63 @@ class SpellKeywordsTest : RulesTest({
         }
     }
 
+    keyword(Keyword.DEMONSTRATE) {
+        fun shock() = instant(text = { demonstrate() }) {
+            val creature = target(TargetFilter.Creature)
+            effect = Effects.Destroy(creature)
+        }
+        rule("702.144a", "its caster may copy it, and then an opponent they choose copies it, each with new targets") {
+            val (a, b, c) = List(3) { opponent.controls(creature(1, 1)) }
+            val spell = you.casts(shock(), a)
+            resolveTop()
+            yes()
+            decision!!.playerId shouldBe you.id
+            chooseTargets(b)
+            decision!!.playerId shouldBe opponent.id
+            chooseTargets(c)
+            stackSize shouldBe 3
+            // The opponent's copy was made last, so it resolves first.
+            resolveTop()
+            opponent.creatures shouldBe listOf(a, b)
+            resolveTop()
+            opponent.creatures shouldBe listOf(a)
+            spell.zone shouldBe Zone.STACK
+            resolve()
+            opponent.creatures.shouldBeEmpty()
+        }
+        rule("702.144a", "nobody copies it when its caster doesn't") {
+            you.casts(instant(text = { demonstrate() }) { effect = gainLife() })
+            resolveTop()
+            no()
+            resolve()
+            (you.life to opponent.life) shouldBe (21 to 20)
+        }
+        rule("702.144a", "a permanent that gives it to every player's spells leaves the trigger to the spell's caster") {
+            you.controls(static(GrantKeywordToOwnSpells(Keyword.DEMONSTRATE, GameObjectFilter.InstantOrSorcery, player = Player.Each)))
+            val spell = opponent.casts(instant { effect = gainLife() })
+            val trigger = state.getEntity(state.stack.last())!!.get<com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent>()!!
+            (trigger.controllerId to trigger.sourceId) shouldBe (opponent.id to spell.id)
+            resolveTop()
+            yes()
+            resolve()
+            (you.life to opponent.life) shouldBe (21 to 22)
+        }
+        fact("each permanent that gives it adds another trigger") {
+            repeat(2) { you.controls(static(GrantKeywordToOwnSpells(Keyword.DEMONSTRATE, GameObjectFilter.InstantOrSorcery))) }
+            you.casts(instant { effect = gainLife() })
+            stackSize shouldBe 3
+        }
+        rule("707.10f", "copies a creature spell, and both copies are tokens") {
+            you.controls(static(GrantKeywordToOwnSpells(Keyword.DEMONSTRATE)))
+            you.casts(creature(2, 2))
+            resolveTop()
+            yes()
+            resolve()
+            you.creatures.map { it.isToken }.sorted() shouldBe listOf(false, true)
+            opponent.creatures.map { it.isToken } shouldBe listOf(true)
+        }
+    }
+
     keyword(Keyword.SPLIT_SECOND) {
         rule("702.61a", "stops spells and non-mana abilities while it is on the stack") {
             val pinger = opponent.controls(artifact { activatedAbility { cost = Costs.Tap; effect = gainLife() } })

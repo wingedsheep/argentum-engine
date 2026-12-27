@@ -3,7 +3,7 @@
  */
 import type { MessageHandlers } from '@/network/messageHandlers.ts'
 import { trackEvent } from '@/utils/analytics.ts'
-import { loadDeckState } from '../shared'
+import { loadDeckState, loadDraftSelections, saveDraftSelections } from '../shared'
 import type { SetState, GetState } from './types'
 
 type DraftHandlerKeys =
@@ -74,6 +74,7 @@ export function createDraftHandlers(set: SetState, _get: GetState): Pick<Message
             secondCommander: state.deckBuildingState?.secondCommander ?? null,
             poolPlay: msg.poolPlay ?? false,
             maxCopiesPerCard: msg.maxCopiesPerCard ?? null,
+            draftSelections: state.deckBuildingState?.draftSelections ?? loadDraftSelections(),
           },
         }
       })
@@ -100,33 +101,39 @@ export function createDraftHandlers(set: SetState, _get: GetState): Pick<Message
     },
 
     onDraftPackReceived: (msg) => {
-      set((state) => ({
-        // A new pack invalidates any "Suggest Pick" scores from the previous pack.
-        pickScores: null,
-        recommendedPick: [],
-        aiAssistError: null,
-        lobbyState: state.lobbyState
-          ? {
-              ...state.lobbyState,
-              draftState: {
-                currentPack: msg.cards,
-                packNumber: msg.packNumber,
-                pickNumber: msg.pickNumber,
-                pickedCards: msg.pickedCards ?? state.lobbyState.draftState?.pickedCards ?? [],
-                timeRemaining: msg.timeRemainingSeconds,
-                passDirection: msg.passDirection,
-                picksPerRound: msg.picksPerRound,
-                queuedPacks: msg.queuedPacks ?? 0,
-                playerPackCounts: state.lobbyState.draftState?.playerPackCounts ?? {},
-                // Reconstruct this round's picks-per-pack from the pack in hand; an empty
-                // pack (waiting / reconnect) keeps the last known value.
-                picksPerPack: msg.cards.length > 0
-                  ? msg.pickNumber - 1 + Math.ceil(msg.cards.length / Math.max(1, msg.picksPerRound))
-                  : state.lobbyState.draftState?.picksPerPack ?? null,
-              },
-            }
-          : null,
-      }))
+      set((state) => {
+        // With a draft table every seat is refreshed after each pick at the table, so the message
+        // may repeat the pack already on screen. Only a new revision brings a new pack.
+        const previous = state.lobbyState?.draftState
+        const samePack = !!msg.draftTable && previous?.draftTable?.revision === msg.draftTable.revision &&
+          previous?.packNumber === msg.packNumber && previous?.pickNumber === msg.pickNumber
+        return {
+          // A new pack invalidates any "Suggest Pick" scores from the previous pack.
+          ...(samePack ? {} : { pickScores: null, recommendedPick: [], aiAssistError: null }),
+          lobbyState: state.lobbyState
+            ? {
+                ...state.lobbyState,
+                draftState: {
+                  draftTable: msg.draftTable,
+                  currentPack: msg.cards,
+                  packNumber: msg.packNumber,
+                  pickNumber: msg.pickNumber,
+                  pickedCards: msg.pickedCards ?? state.lobbyState.draftState?.pickedCards ?? [],
+                  timeRemaining: msg.timeRemainingSeconds,
+                  passDirection: msg.passDirection,
+                  picksPerRound: msg.picksPerRound,
+                  queuedPacks: msg.queuedPacks ?? 0,
+                  playerPackCounts: state.lobbyState.draftState?.playerPackCounts ?? {},
+                  // Reconstruct this round's picks-per-pack from the pack in hand; an empty
+                  // pack (waiting / reconnect) keeps the last known value.
+                  picksPerPack: msg.draftTable ? null : msg.cards.length > 0
+                    ? msg.pickNumber - 1 + Math.ceil(msg.cards.length / Math.max(1, msg.picksPerRound))
+                    : state.lobbyState.draftState?.picksPerPack ?? null,
+                },
+              }
+            : null,
+        }
+      })
     },
 
     onDraftPickMade: (msg) => {
@@ -168,6 +175,7 @@ export function createDraftHandlers(set: SetState, _get: GetState): Pick<Message
 
     onDraftComplete: (msg) => {
       trackEvent('draft_complete', { picked_cards: msg.pickedCards.length })
+      saveDraftSelections(undefined)
 
       set((state) => ({
         lobbyState: state.lobbyState

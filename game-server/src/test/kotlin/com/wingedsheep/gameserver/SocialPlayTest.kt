@@ -46,7 +46,7 @@ class SocialPlayTest : GameServerTestBase() {
                 client.messages.count { it is ServerMessage.GameCreated } shouldBe gamesCreated
                 client.messages.count { it is ServerMessage.MulliganDecision } shouldBe gamesCreated
             }
-            client.send(ClientMessage.KeepHand)
+            client.send(ClientMessage.KeepHand())
         }
     }
 

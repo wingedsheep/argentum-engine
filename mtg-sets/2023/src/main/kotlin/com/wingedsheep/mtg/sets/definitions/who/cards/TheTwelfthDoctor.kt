@@ -5,13 +5,13 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.minus
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.events.SpellCastPredicate
-import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val TheTwelfthDoctor = card("The Twelfth Doctor") {
@@ -28,11 +28,7 @@ val TheTwelfthDoctor = card("The Twelfth Doctor") {
     triggeredAbility {
         trigger = Triggers.you.casts(requires = setOf(SpellCastPredicate.CastFromZoneOtherThan(Zone.HAND)))
         triggerRestriction = Conditions.CompareAmounts(DynamicAmounts.spellsCastThisTurn() - DynamicAmounts.spellsCastThisTurn(fromZone = Zone.HAND), ComparisonOperator.EQ, 1)
-        effect = Effects.May(
-            Effects.CopyTargetSpell(EffectTarget.TriggeringEntity) then
-                Effects.ChooseOpponent() then
-                Effects.CopyTargetSpell(EffectTarget.TriggeringEntity, copier = Player.ChosenOpponent)
-        )
+        effect = Patterns.Mechanic.demonstrate()
     }
 
     triggeredAbility {

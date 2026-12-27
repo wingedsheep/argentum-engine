@@ -75,7 +75,7 @@ class AiWebSocketSession(
     // =========================================================================
 
     /** Called when AI makes a booster draft pick. Args: (playerId, cardNames) */
-    @Volatile var onDraftPick: ((EntityId, List<String>) -> Unit)? = null
+    @Volatile var onDraftPick: ((EntityId, List<String>, Int?) -> Unit)? = null
 
     /** Called when AI takes a Winston pile. Args: (playerId) */
     @Volatile var onWinstonTakePile: ((EntityId) -> Unit)? = null
@@ -167,7 +167,7 @@ class AiWebSocketSession(
                 logger.info("AI received MulliganDecision: mulliganCount={}, hand={} cards, onThePlay={}",
                     message.mulliganCount, message.hand.size, message.isOnThePlay)
                 delay(thinkingDelayMs)
-                val keep = controller.decideMulligan(message.toMulliganInfo())
+                val keep = controller.decideMulligan(message.bestOpeningHand().second.toMulliganInfo())
                 logger.info("AI mulligan result: {}", if (keep) "KEEP" else "MULLIGAN")
                 if (keep) {
                     onMulliganKeep(aiPlayerId)
@@ -448,6 +448,10 @@ class AiWebSocketSession(
 
         delay(thinkingDelayMs)
 
+        if (message.cards.isEmpty()) {
+            if (message.draftTable != null) callback(aiPlayerId, emptyList(), message.draftTable.revision)
+            return
+        }
         val picks = controller.chooseDraftPick(
             pack = message.cards.map { it.toCardSummary() },
             pickedSoFar = message.pickedCards.map { it.toCardSummary() },
@@ -458,7 +462,7 @@ class AiWebSocketSession(
             podSize = message.podSize.takeIf { it > 0 }
         )
         logger.info("AI draft pick: {}", picks.joinToString(", "))
-        callback(aiPlayerId, picks)
+        callback(aiPlayerId, picks, message.draftTable?.revision)
     }
 
     private suspend fun handleWinstonTurn(message: ServerMessage.WinstonDraftState) {
@@ -614,6 +618,17 @@ class AiWebSocketSession(
     override fun close(status: CloseStatus) {
         shutdown()
     }
+}
+
+/** Evaluate each Backup Plan hand separately. Prefer three lands and a full hand. */
+internal fun ServerMessage.MulliganDecision.bestOpeningHand(): Pair<Int, ServerMessage.MulliganDecision> {
+    if (extraHands == 0) return 0 to this
+    val hands = listOf(hand.take(startingHandSize)) + hand.drop(startingHandSize).chunked(7)
+    val index = hands.indices.minBy { i ->
+        val lands = hands[i].count { cards[it]?.typeLine?.contains("Land") == true }
+        kotlin.math.abs(lands - 3) + (7 - hands[i].size)
+    }
+    return index to copy(hand = hands[index], extraHands = 0)
 }
 
 private fun ServerMessage.MulliganDecision.toMulliganInfo() = MulliganInfo(

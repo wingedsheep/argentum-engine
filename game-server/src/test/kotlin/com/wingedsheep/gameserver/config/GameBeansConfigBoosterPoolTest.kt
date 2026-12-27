@@ -1296,6 +1296,59 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         basics.keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
     }
 
+    // Nonfoil sheets at mtg.wtf/pack/cns and mtg.wtf/pack/cn2. The first set shares its
+    // dedicated slot with twelve draft-matters cards (all except Coercive Portal in 53–65).
+    // CN2 puts draft creatures on ordinary sheets.
+    for (code in listOf("CNS", "CN2")) {
+        test("$code has the complete numbered set, 10 commons, 3 uncommons, one rare and one dedicated slot") {
+            val set = boosterGenerator.availableSets[code].shouldNotBeNull()
+            set.fullyImplemented shouldBe true
+            set.boosterStrategy.shouldBeInstanceOf<DedicatedSlotBooster>()
+            val cns = code == "CNS"
+            val size = if (cns) 210 else 221
+            val pool = set.cards.filter { it.metadata.inBooster }
+            pool.map { it.name }.toSet().size shouldBe size
+            pool.map { it.metadata.collectorNumber!!.toInt() }.sorted() shouldBe (1..size).toList()
+            pool.all { it.setCode == code } shouldBe true
+            boosterGenerator.getBasicLands(code).keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+
+            val conspiracies = pool.filter { CardType.CONSPIRACY in it.typeLine.cardTypes }
+            conspiracies.size shouldBe if (cns) 13 else 12
+            val draftCards = pool.filter { it.script.draftAbility != null }
+            draftCards.size shouldBe if (cns) 12 else 15
+            val dedicated = if (cns) conspiracies + draftCards else conspiracies
+            val sheet = dedicated.mapTo(hashSetOf()) { it.name }
+            val normal = pool.filterNot { it.name in sheet }
+            val rarities = listOf(Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.MYTHIC)
+            fun counts(cards: List<CardDefinition>) = rarities.map { rarity -> cards.count { it.metadata.rarity == rarity } }
+            counts(dedicated) shouldBe if (cns) listOf(9, 8, 8, 0) else listOf(5, 2, 3, 2)
+            counts(normal) shouldBe if (cns) listOf(80, 60, 35, 10) else listOf(85, 65, 47, 12)
+
+            val packs = 2500
+            val extra = mutableListOf<CardDefinition>()
+            var mythics = 0
+            val seen = mutableSetOf<String>()
+            repeat(packs) {
+                val pack = boosterGenerator.generateBooster(code)
+                pack.map { it.name }.toSet().size shouldBe 15
+                val (slot, base) = pack.partition { it.name in sheet }
+                extra.add(slot.single())
+                base.size shouldBe 14
+                base.count { it.metadata.rarity == Rarity.COMMON } shouldBe 10
+                base.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+                mythics += base.count { it.metadata.rarity == Rarity.MYTHIC }
+                pack.mapTo(seen) { it.name }
+            }
+            seen shouldBe pool.map { it.name }.toSet()
+            val mythicChance = if (cns) 10.0 / 80 else 12.0 / 106
+            mythics.toDouble() / packs shouldBe (mythicChance plusOrMinus 0.025)
+            val weights = if (cns) listOf(36, 16, 8, 0) else listOf(40, 8, 6, 2)
+            counts(extra).zip(weights).forEach { (opened, weight) ->
+                opened.toDouble() / packs shouldBe (weight.toDouble() / weights.sum() plusOrMinus 0.035)
+            }
+        }
+    }
+
     test("Fifth Dawn packs draw eleven commons, three uncommons and a rare from the whole set") {
         // Check the nonfoil configuration listed at mtg.wtf/pack/5dn.
         val fifth = boosterGenerator.availableSets["5DN"].shouldNotBeNull()
@@ -3342,6 +3395,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             "MKM" to 13, "OTJ" to 13, "MH3" to 13, "BLB" to 13, "DSK" to 14, "FDN" to 14, "INR" to 13,
             "DFT" to 14, "TDM" to 14, "FIN" to 14, "EOE" to 13, "SPM" to 14, "TLA" to 14, "ECL" to 13,
             "TMT" to 14, "SOS" to 13, "MSH" to 14, "HOB" to 14, "ZNR" to 14, "STX" to 15,
+            "CNS" to 15, "CN2" to 15,
             "ICE" to 15, "HML" to 8, "ALL" to 12, "MIR" to 15, "ODY" to 15, "DST" to 15, "5DN" to 15, "MMQ" to 15, "PCY" to 15, "UDS" to 15, "NEM" to 15, "ULG" to 15, "USG" to 15, "EXO" to 15, "STH" to 15, "TMP" to 15, "WTH" to 15, "VIS" to 15, "PLS" to 15, "APC" to 15, "TOR" to 15, "JUD" to 15, "PLC" to 15, "FUT" to 15, "TSP" to 15, "CSP" to 15, "DIS" to 15,
         )
         for ((code, size) in expected) {

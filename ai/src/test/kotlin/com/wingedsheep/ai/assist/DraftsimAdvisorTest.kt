@@ -2,6 +2,7 @@ package com.wingedsheep.ai.assist
 
 import com.wingedsheep.ai.llm.CardSummary
 import com.wingedsheep.mtg.sets.MtgSetCatalog
+import com.wingedsheep.mtg.sets.definitions.cns.cards.Worldknit
 import com.wingedsheep.sdk.model.CardDefinition
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldHaveSize
@@ -74,6 +75,17 @@ class DraftsimAdvisorTest : FunSpec({
         (best.archetype != null) shouldBe true
         (best.score != null) shouldBe true
         best.colors.isNotEmpty() shouldBe true
+    }
+
+    test("deckbuild advisor never puts a conspiracy in a deck, even one locked in") {
+        val pool = ltr.cards.filter { !it.typeLine.isBasicLand } + List(4) { Worldknit }
+        for (locked in listOf(emptyMap<String, Int>(), mapOf(Worldknit.name to 1))) {
+            val result = DraftsimDeckBuildAdvisor.buildDeck(
+                DeckBuildRequest(pool = pool, locked = locked, targetSize = 40, setCodes = listOf("LTR")),
+            )
+            result.builds.isNotEmpty() shouldBe true
+            result.builds.none { Worldknit.name in it.deckList } shouldBe true
+        }
     }
 
     test("deckbuild advisor completes a partial deck without dropping the locked cards") {

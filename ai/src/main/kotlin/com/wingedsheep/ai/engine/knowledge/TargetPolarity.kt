@@ -1287,6 +1287,20 @@ object TargetPolarityAnalyzer {
         // the damage back to it and Burn Together sacrifices it — a price, not a free lend. An
         // unread leaf counts too: it leaves no reading in the slot, but it still names it.
         val leaves = targetLeaves(effect)
+        // Goad beside a pump or evasion can arm an opposing creature against a third player.
+        // The value of the gift and the forced attack depends on the board.
+        for (goad in leaves.filterIsInstance<com.wingedsheep.sdk.scripting.effects.GoadEffect>()) {
+            val slot = slotOf(goad.target, requirements) ?: continue
+            if (TargetPolarity.BENEFICIAL in perSlot[slot] && TargetPolarity.HARMFUL in perSlot[slot]) {
+                perSlot[slot].clear()
+                perSlot[slot] += TargetPolarity.FLEXIBLE
+            }
+        }
+        // A delayed blink can shelter our creature or remove an opponent's blocker.
+        for (target in CardIntentAnalyzer.trackedBlinkTargets(effect)) {
+            val slot = slotOf(target, requirements) ?: continue
+            if (perSlot[slot].isEmpty()) perSlot[slot] += TargetPolarity.FLEXIBLE
+        }
         if (requirements.size == 1 && perSlot[0].isEmpty()) {
             val filter = objectFilter(requirements.single())?.baseFilter
             when {
@@ -2977,7 +2991,7 @@ object TargetPolarityAnalyzer {
      * hold only some slots' targets, so it names no slot by itself.)
      */
     internal fun allChosenTargets(effect: Effect): Set<String> =
-        EffectWalker.leaves(effect).filterIsInstance<GatherCardsEffect>()
+        EffectWalker.payoffLeaves(effect).filterIsInstance<GatherCardsEffect>()
             .filter { it.source == CardSource.ChosenTargets }.mapTo(HashSet()) { it.storeAs }
 
     /** The slots of [requirements] that choose an object rather than a player. */
@@ -3775,6 +3789,7 @@ object TargetPolarityAnalyzer {
                 else -> null
             }
             is GrantKeywordEffect -> leaf.target to keywordPolarity(leaf.keyword)
+            is com.wingedsheep.sdk.scripting.effects.GoadEffect -> leaf.target to TargetPolarity.HARMFUL
             // "Target creature loses flying until end of turn" (Kinscaer Harpoonist): stripping a
             // keyword is the grant's mirror — losing a gift hurts, losing defender frees it.
             is RemoveKeywordEffect -> leaf.target to keywordPolarity(leaf.keyword)?.let(::opposite)
@@ -3928,7 +3943,8 @@ object TargetPolarityAnalyzer {
                 if (leaf.ability is SuppressTargetingKeywordForGroup) return listOf(leaf.target to TargetPolarity.BENEFICIAL)
                 val shielded = pinnedTargetLockSlot(leaf.ability)
                 when {
-                    leaf.ability is AdditionalSourceTriggers -> leaf.target to TargetPolarity.BENEFICIAL
+                    leaf.ability is AdditionalSourceTriggers ||
+                    leaf.ability is com.wingedsheep.sdk.scripting.CanBlockAnyNumber -> leaf.target to TargetPolarity.BENEFICIAL
                     leaf.ability is com.wingedsheep.sdk.scripting.AssignCombatDamageAsUnblocked ->
                         leaf.target to TargetPolarity.BENEFICIAL
                     leaf.ability is CantBeBlockedIfDefenderControls -> leaf.target to TargetPolarity.BENEFICIAL

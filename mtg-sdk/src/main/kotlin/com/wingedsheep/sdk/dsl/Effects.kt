@@ -7541,8 +7541,11 @@ object Effects {
      * number names to the choice each one tallies; in a pipeline prefer `vote(...)`, which hands
      * back one number handle per choice.
      */
-    fun Vote(choices: List<String>, voteCounts: Map<String, String> = emptyMap()): Effect =
-        com.wingedsheep.sdk.scripting.effects.VoteEffect(choices, voteCounts)
+    fun Vote(
+        choices: List<String>,
+        voteCounts: Map<String, String> = emptyMap(),
+        storeVoters: Map<String, String> = emptyMap()
+    ): Effect = com.wingedsheep.sdk.scripting.effects.VoteEffect(choices, voteCounts, storeVoters = storeVoters)
 
     fun SecretVote(from: CollectionSlot, storeBallotsAs: String, excludeVoter: Boolean = false): Effect =
         com.wingedsheep.sdk.scripting.effects.VoteEffect(

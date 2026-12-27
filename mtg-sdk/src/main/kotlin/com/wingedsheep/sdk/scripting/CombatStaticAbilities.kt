@@ -165,6 +165,9 @@ enum class MustAttackDefender(
      */
     OpponentWithMostLife(" an opponent with the most life among your opponents"),
 
+    /** A player recorded during the draft, if still a legal defender. */
+    NotedPlayer(" a player you noted during the draft"),
+
     /**
      * "attacks **a player** each combat if able" (Nahiri, the Unforgiving): attacking a
      * planeswalker or battle is an error while some player could legally be attacked. Mirrors the

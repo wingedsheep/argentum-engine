@@ -28,12 +28,56 @@ class ObjectEffectsTest : RulesTest({
     val creatures = Filter.Creature
 
     section("Control") {
-        fact("giving an attacker to a teammate removes it from combat", players = 4, format = Format.TwoHeadedGiant()) {
-            val attacker = you.controls(creature(1, 1))
+        val teams = Format.TwoHeadedGiant()
+        fun Game.teammateTakes(attacker: Obj, take: (Seat) -> Unit) {
             attack(attacker, defender = seats[2])
-            matching(Filter.Creature.attacking()) shouldBe setOf(attacker)
-            you.does(attacker, seats[1]) { it, recipient -> Effects.GiveControl(it, recipient) }
-            matching(Filter.Creature.attacking()) shouldBe emptySet()
+            matching(creatures.attacking()) shouldBe setOf(attacker)
+            take(seats[1])
+            attacker.controller shouldBe seats[1]
+            matching(creatures.attacking()) shouldBe emptySet()
+        }
+        rule("506.4", "an attacker given to a teammate leaves combat", players = 4, format = teams) {
+            val attacker = you.controls(creature(1, 1))
+            teammateTakes(attacker) { mate -> you.does(attacker, mate) { it, recipient -> Effects.GiveControl(it, recipient) } }
+        }
+        rule("506.4", "and so does one a teammate takes", players = 4, format = teams) {
+            val attacker = you.controls(creature(1, 1))
+            teammateTakes(attacker) { mate -> mate.does(attacker) { Effects.GainControl(it) } }
+        }
+        rule("506.4", "or swaps for something of theirs", players = 4, format = teams) {
+            val attacker = you.controls(creature(1, 1))
+            val theirs = seats[1].controls(creature(2, 2))
+            teammateTakes(attacker) { you.does(attacker, theirs) { a, b -> Effects.ExchangeControl(a, b) } }
+        }
+        rule("506.4", "or takes with an Aura", players = 4, format = teams) {
+            val attacker = you.controls(creature(1, 1))
+            teammateTakes(attacker) { mate ->
+                mate.resolves(aura { keywords(Keyword.FLASH); staticAbility { ability = ControlEnchantedPermanent } }, attacker)
+            }
+        }
+        rule("506.4", "or gets back when what took it ends", players = 4, format = teams) {
+            val attacker = seats[1].controls(creature(1, 1))
+            val thief = you.controls(creature(2, 2) {
+                activatedAbility {
+                    cost = Costs.Free
+                    val it = target(TargetFilter.Creature)
+                    effect = Effects.GainControl(it, Duration.WhileYouControlSource("Thief")) then
+                        Effects.GrantKeyword(Keyword.HASTE, it)
+                }
+            })
+            you.activates(thief, attacker)
+            resolve()
+            attacker.controller shouldBe you
+            teammateTakes(attacker) { you.does(thief) { Effects.Destroy(it) } }
+        }
+        rule("506.4", "and a blocker a teammate takes stops blocking", players = 4, format = teams) {
+            val attacker = you.controls(creature(3, 3))
+            val blocker = seats[2].controls(creature(2, 2))
+            attack(attacker, defender = seats[2])
+            block(blocker to attacker)
+            seats[3].does(blocker) { Effects.GainControl(it) }
+            matching(creatures.blocking()) shouldBe emptySet()
+            matching(StatePredicate.IsBlocked) shouldBe setOf(attacker)
         }
         fact("given, exchanged, or taken by whoever's turn it is") {
             val mine = you.controls(creature(1, 1))
@@ -500,6 +544,30 @@ class ObjectEffectsTest : RulesTest({
             you.does(Effects.CreateTokensTogether(
                 Effects.CreateToken(1, 1, creatureTypes = setOf("Soldier")), Effects.CreateToken(2, 2, creatureTypes = setOf("Knight"))))
             you.tokens.map { it.stats }.toSet() shouldBe setOf(1 to 1, 2 to 2)
+        }
+        rule("101.4", "of different kinds that players choose: all choose first, then the tokens enter together") {
+            you.resolves(instant {
+                val greeting = grantedTriggeredAbility { trigger = Triggers.another(Filter.Creature).enters(); effect = gainLife() }
+                fun token(type: String, count: Amount) =
+                    Effects.CreateToken(count, 1, 1, creatureTypes = setOf(type), triggeredAbilities = listOf(greeting))
+                effect = Effects.Pipeline {
+                    val elves = collectFrom(Player.ActivePlayerFirst) {
+                        runStoringCollection { Effects.ChooseAction(listOf(
+                            EffectChoice("Elf", Effects.StorePlayerIn(it)), EffectChoice("Goblin", Effects.Nothing))) }
+                    }
+                    forEachPlayer(Player.ActivePlayerFirst) {
+                        val elf = DynamicAmounts.tallyIn(elves)
+                        run(Effects.CreateTokensTogether(token("Elf", elf), token("Goblin", 1 - elf)))
+                    }
+                }
+            })
+            chooseOption(1)
+            seats.flatMap { it.tokens }.shouldBeEmpty()
+            chooseOption(0)
+            resolve()
+            seats.map { it.tokens.single().name } shouldBe listOf("Goblin Token", "Elf Token")
+            // Each token saw the other enter.
+            seats.map { it.life } shouldBe listOf(21, 21)
         }
         fact("a creature with as many counters as something counts") {
             repeat(2) { you.controls(creature(1, 1)) }

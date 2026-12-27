@@ -1049,7 +1049,7 @@ class CostCalculator(
      * Locket of Yesterdays. CR 201.2a: one name in common is enough, so a split card in the
      * graveyard (both names, CR 709.4a) counts toward either half; [spellCard] carries only the cast
      * face's name. A face-down spell is nameless (CR 708.2a) and never reaches here —
-     * [calculateFaceDownCost] applies only face-down modifiers — and a null or blank [spellCard]
+     * [calculateFaceDownCost] prices no particular card — and a null or blank [spellCard]
      * reduces by 0. Graveyard cards have no projection, so the printed name is authoritative.
      */
     private fun countGraveyardCardsSharingName(
@@ -2438,7 +2438,7 @@ class CostCalculator(
             is CardPredicate.HasColor -> predicate.color in spell.colors
             is CardPredicate.NotColor -> predicate.color !in spell.colors
             // CostCalculator has no resolution-time chosen color; no static answer here.
-            CardPredicate.HasChosenColor -> false
+            is CardPredicate.InDraftRecord, CardPredicate.HasChosenColor -> false
             CardPredicate.IsColorless -> spell.colors.isEmpty()
             CardPredicate.IsColored -> spell.colors.isNotEmpty()
             CardPredicate.IsMulticolored -> spell.colors.size > 1
@@ -2625,8 +2625,9 @@ class CostCalculator(
 
     /**
      * Calculate the effective cost of casting a face-down creature spell (morph).
-     * The base cost is {3}, reduced by any [ModifySpellCost] with target
-     * [SpellCostTarget.FaceDownYouCast] on permanents the caster controls.
+     * The base cost is {3}, reduced by any [ModifySpellCost] of the caster's with target
+     * [SpellCostTarget.FaceDownYouCast], or [SpellCostTarget.YouCast] for creature spells or any
+     * spell: a face-down spell is a creature spell (CR 708.4).
      */
     fun calculateFaceDownCost(state: GameState, casterId: EntityId): ManaCost {
         val baseMorphCost = ManaCost.parse("{3}")
@@ -2640,7 +2641,11 @@ class CostCalculator(
                     (ability.target == SpellCostTarget.FaceDownYouCast && modifierController(state, sourceId) == casterId)) &&
                 gatingApplies(state, casterId, ability, declaredCostSlot = null, sourceId)
             ) minimumMana = maxOf(minimumMana, minimum.amount)
-            if (ability.target != SpellCostTarget.FaceDownYouCast) continue
+            val target = ability.target
+            val covered = target == SpellCostTarget.FaceDownYouCast || target is SpellCostTarget.YouCast &&
+                (target.filter == GameObjectFilter.Creature || target.filter == GameObjectFilter.Any) &&
+                ability.optionalLifePayment == null && modifiesCastCost(ability, castUsing = null)
+            if (!covered) continue
             if (!gatingApplies(state, casterId, ability, declaredCostSlot = null, sourceId)) continue
             if (modifierController(state, sourceId) != casterId) continue
             when (val mod = ability.modification) {

@@ -101,9 +101,14 @@ function MulliganDecision({ state, responsive }: { state: MulliganState; respons
   const subgame = useGameStore((s) => s.gameState?.subgame ?? null)
   const subgameSource = subgame?.waitingGames[subgame.waitingGames.length - 1]?.sourceName ?? null
 
-  // Calculate card size that fits all 7 cards
+  const [selection, selectHand] = useState(0)
+  const extraHands = state.extraHands ?? 0
+  const firstSize = state.startingHandSize ?? 7
+  const handIndex = Math.min(selection, extraHands)
+  const start = handIndex === 0 ? 0 : firstSize + 7 * (handIndex - 1)
+  const hand = extraHands === 0 ? state.hand : state.hand.slice(start, start + (handIndex === 0 ? firstSize : 7))
   const gap = responsive.isMobile ? 4 : responsive.isTablet ? 6 : 10
-  const cardWidth = computeMulliganCardWidth(state.hand.length, responsive, gap)
+  const cardWidth = computeMulliganCardWidth(hand.length, responsive, gap)
 
   // Tournament info
   const tournamentInfo = (() => {
@@ -167,9 +172,25 @@ function MulliganDecision({ state, responsive }: { state: MulliganState; respons
           `If you keep, you'll put ${state.cardsToPutOnBottom} card(s) on the bottom.`}
       </p>
 
+      {state.pregameReveals?.map((line, i) => <p key={i} className={styles.subtitle}>{line}</p>)}
+      {extraHands > 0 && (
+        <div role="group" aria-label="Choose a Backup Plan hand">
+          {Array.from({ length: extraHands + 1 }, (_, index) => (
+            <button
+              key={index}
+              aria-pressed={index === handIndex}
+              onClick={() => selectHand(index)}
+              className={index === handIndex ? styles.keepButton : styles.mulliganButton}
+            >
+              Hand {index + 1}
+            </button>
+          ))}
+          <p className={styles.subtitle}>The other hands will be shuffled into your library.</p>
+        </div>
+      )}
       {/* Hand preview */}
       <div className={styles.cardContainer} style={{ gap }}>
-        {state.hand.map((cardId) => {
+        {hand.map((cardId) => {
           const cardInfo = state.cards[cardId]
           return (
             <MulliganCard
@@ -186,13 +207,13 @@ function MulliganDecision({ state, responsive }: { state: MulliganState; respons
 
       {/* Action buttons */}
       <div className={styles.buttonContainer}>
-        <button onClick={keepHand} className={styles.keepButton}>
+        <button onClick={() => keepHand(handIndex)} className={styles.keepButton}>
           Keep Hand
         </button>
 
         {state.canExileAndRedraw && (
           <button
-            onClick={() => mulligan(true)}
+            onClick={() => mulligan(true, handIndex)}
             className={styles.mulliganButton}
             title="Exile your hand and draw that many cards without taking a mulligan"
           >

@@ -6280,7 +6280,7 @@
     "name": "Harvester of Souls",
     "manaCost": "{4}{B}{B}",
     "typeLine": "Creature — Demon",
-    "oracleText": "Deathtouch\nWhenever another nontoken creature dies, you may draw a card.",
+    "oracleText": "Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)\nWhenever another nontoken creature dies, you may draw a card.",
     "creatureStats": {
         "power": 5,
         "toughness": 5

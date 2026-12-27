@@ -254,6 +254,7 @@ data class ReplayPlayerSetup(
      * than turning [commanderCardName] into a list keeps every replay already stored readable.
      */
     val secondCommanderCardName: String? = null,
+    val draftSetup: com.wingedsheep.sdk.model.DraftSetup = com.wingedsheep.sdk.model.DraftSetup(),
 ) {
     /** The seat's commanders in designation order, as [com.wingedsheep.engine.core.PlayerConfig] wants them. */
     val commanderCardNames: List<String>

@@ -917,6 +917,22 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
         override val description: String = "${player.possessive} starting life total"
     }
 
+    /**
+     * A count or a yes/no result (1 or 0) from the player's draft (CR 905.2b).
+     * StartingDeckSize counts the final deck. VariableReference reads one resolution, not
+     * persistent notes shared across all copies, including those controlled by a new player.
+     */
+    @SerialName("DraftCount")
+    @Serializable
+    data class DraftCount(
+        val ability: com.wingedsheep.sdk.model.DraftAbility,
+        val removedKeyword: com.wingedsheep.sdk.core.Keyword? = null
+    ) : DynamicAmount {
+        override val description: String = if (removedKeyword != null)
+            "whether you removed a creature card with ${removedKeyword.displayName.lowercase()}"
+        else "the number you noted during the draft"
+    }
+
     /** Number of cards the player began the game with, including designated commanders. */
     @SerialName("StartingDeckSize")
     @Serializable

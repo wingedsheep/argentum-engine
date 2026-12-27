@@ -50,7 +50,7 @@ object LifeGainReplacements {
     fun resolve(state: GameState, playerId: EntityId, amount: Int, context: EffectContext,
         processor: ReplacementEffectProcessor,
         execute: (GameState, Effect, EffectContext) -> EffectResult): EffectResult {
-        if (amount <= 0 || DamageUtils.isLifeGainPrevented(state, playerId)) return EffectResult.success(state)
+        if (amount <= 0 || DamageUtils.isLifeGainPrevented(state, playerId, prohibitionsOnly = true)) return EffectResult.success(state)
         val previous = state.activeReplacementChain
         val boundary = RestoreReplacementChainContinuation(previous)
         val prepared = state.pushContinuation(boundary)

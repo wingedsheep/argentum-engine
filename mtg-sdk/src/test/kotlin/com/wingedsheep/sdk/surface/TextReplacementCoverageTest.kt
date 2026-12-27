@@ -83,6 +83,7 @@ private val namesAMechanic: Set<String> = setOf(
     "BlockingAssumption.BlockerHas.keyword",
     "CastFromCollectionWithoutPayingCostEffect.castUsing",
     "DamageAsThoughSourceHad.keyword",
+    "DynamicAmount.DraftCount.removedKeyword",
     "EmitKeywordCostPaidEventEffect.keyword",
     "EmitKeywordCounterEventEffect.keyword",
     "EntityNumericProperty.KeywordValue.keyword",

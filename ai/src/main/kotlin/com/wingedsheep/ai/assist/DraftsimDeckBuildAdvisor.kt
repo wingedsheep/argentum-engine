@@ -38,9 +38,11 @@ object DraftsimDeckBuildAdvisor : DeckBuildAdvisor {
      * build, which the synergy deck benchmark plays the synergy-aware build against.
      */
     internal fun buildDeck(request: DeckBuildRequest, synergy: Boolean): DeckBuildResult {
-        val rated = DraftsimData.tablesFor(request.setCodes).withFallbackRatings(request.pool)
-        val builder = DraftsimDeckBuilder(if (synergy) rated.withSynergyAxes(request.pool) else rated)
-        val pool = request.pool.mapIndexed { i, def -> DraftsimPoolCard(def.toScorerCard(), "pool-$i") }
+        // Conspiracies start in the command zone, never in a deck (CR 315.3).
+        val cards = request.pool.filter { it.script.conspiracy == null }
+        val rated = DraftsimData.tablesFor(request.setCodes).withFallbackRatings(cards)
+        val builder = DraftsimDeckBuilder(if (synergy) rated.withSynergyAxes(cards) else rated)
+        val pool = cards.mapIndexed { i, def -> DraftsimPoolCard(def.toScorerCard(), "pool-$i") }
         val byId = pool.associateBy { it.instanceId }
 
         // buildDecks returns the candidates best-first (completion mode: exactly one); take the top few.

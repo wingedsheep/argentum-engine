@@ -68,6 +68,47 @@ class MulliganHandler(
         }
     }
 
+    /** Backup Plan returns unchosen hands before any mulligan or opening-hand action. */
+    private fun chooseOpeningHand(
+        state: GameState,
+        playerId: EntityId,
+        handIndex: Int,
+        mullState: MulliganStateComponent,
+    ): Pair<GameState, List<GameEvent>>? {
+        if (handIndex !in 0..mullState.extraHands) return null
+        var selected = state
+        val events = mutableListOf<GameEvent>()
+        if (mullState.extraHands > 0) {
+            val start = if (handIndex == 0) 0 else mullState.startingHandSize + 7 * (handIndex - 1)
+            val count = if (handIndex == 0) mullState.startingHandSize else 7
+            val hand = ZoneKey(playerId, Zone.HAND)
+            val library = ZoneKey(playerId, Zone.LIBRARY)
+            for ((index, id) in state.getZone(hand).withIndex()) {
+                if (index in start until start + count) continue
+                val oldObject = selected.removeFromZone(hand, id).objectRef(id)
+                selected = selected.moveToZone(id, hand, library)
+                events += ZoneChangeEvent(
+                    entityId = id,
+                    entityName = selected.getEntity(id)?.get<CardComponent>()?.name ?: "Unknown",
+                    fromZone = Zone.HAND,
+                    toZone = Zone.LIBRARY,
+                    ownerId = playerId,
+                    oldObject = oldObject,
+                    newObject = selected.objectRef(id)
+                )
+            }
+            selected = com.wingedsheep.engine.handlers.effects.library.LibraryRevealUtils
+                .clearLibraryReveals(selected, playerId)
+            val cards = selected.getZone(library)
+            val (order, next) = selected.nextRandom { shuffle(cards) }
+            selected = next.reorderZone(library, order).updateEntity(playerId) {
+                it.with(mullState.copy(extraHands = 0))
+            }
+            events += LibraryShuffledEvent(playerId, ShuffleCause.GAME_SETUP)
+        }
+        return selected to events
+    }
+
     /**
      * Handle a TakeMulligan action.
      */
@@ -87,11 +128,13 @@ class MulliganHandler(
             return ExecutionResult.error(state, "Cannot mulligan - hand size would be 0")
         }
 
-        val events = mutableListOf<GameEvent>()
-        var newState = state
+        val (chosen, handEvents) = chooseOpeningHand(state, playerId, action.handIndex, mullState)
+            ?: return ExecutionResult.error(state, "Invalid opening hand")
+        val events = handEvents.toMutableList()
+        var newState = chosen
 
         // Exiling a hand is a separate action available while a mulligan is still possible.
-        if (action.exileAndRedraw && !canExileAndRedraw(state, playerId)) {
+        if (action.exileAndRedraw && !canExileAndRedraw(newState, playerId)) {
             return ExecutionResult.error(state, "No card in hand permits an exile and redraw")
         }
         val destination = if (action.exileAndRedraw) Zone.EXILE else Zone.LIBRARY
@@ -130,7 +173,7 @@ class MulliganHandler(
             }
         }
 
-        val drawCount = if (action.exileAndRedraw) hand.size else MulliganStateComponent.STARTING_HAND_SIZE
+        val drawCount = if (action.exileAndRedraw) hand.size else mullState.startingHandSize
         val drawnCardIds = mutableListOf<EntityId>()
 
         repeat(drawCount) {
@@ -178,13 +221,14 @@ class MulliganHandler(
             return ExecutionResult.error(state, "Player has already kept their hand")
         }
 
-        // Mark player as having kept
+        val (selected, events) = chooseOpeningHand(state, playerId, action.handIndex, mullState)
+            ?: return ExecutionResult.error(state, "Invalid opening hand")
         val newMullState = mullState.keep()
-        val newState = state.updateEntity(playerId) { container ->
+        val newState = selected.updateEntity(playerId) { container ->
             container.with(newMullState)
         }
 
-        return ExecutionResult.success(newState, emptyList())
+        return ExecutionResult.success(newState, events)
     }
 
     /**

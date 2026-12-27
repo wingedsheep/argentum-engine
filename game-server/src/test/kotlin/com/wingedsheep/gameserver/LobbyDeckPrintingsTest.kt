@@ -50,7 +50,7 @@ class LobbyDeckPrintingsTest : GameServerTestBase() {
             )
             client.send(ClientMessage.SetQuickGameLobbyReady(true))
             eventually(10.seconds) { client.messages.any { it is ServerMessage.MulliganDecision } shouldBe true }
-            client.send(ClientMessage.KeepHand)
+            client.send(ClientMessage.KeepHand())
             eventually(30.seconds) { client.messages.any { it is ServerMessage.StateUpdate } shouldBe true }
             client.send(ClientMessage.RequestResync)
             eventually(10.seconds) {
@@ -106,7 +106,7 @@ class LobbyDeckPrintingsTest : GameServerTestBase() {
                 eventually(10.seconds) {
                     clients.all { c -> c.messages.any { it is ServerMessage.MulliganDecision } } shouldBe true
                 }
-                clients.forEach { it.send(ClientMessage.KeepHand) }
+                clients.forEach { it.send(ClientMessage.KeepHand()) }
                 eventually(10.seconds) {
                     clients.all { c -> c.messages.any { it is ServerMessage.StateUpdate } } shouldBe true
                 }

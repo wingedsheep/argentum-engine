@@ -1,5 +1,6 @@
 package com.wingedsheep.gameserver.protocol
 
+import com.wingedsheep.gameserver.lobby.DraftSelections
 import com.wingedsheep.gameserver.lobby.CommanderVariant
 import com.wingedsheep.engine.legalactions.OwnStackStop
 import com.wingedsheep.engine.view.ClientCommanderDamage
@@ -325,6 +326,9 @@ sealed interface ServerMessage {
         /** How many times this player has mulliganed (0 = first look at opening hand) */
         val mulliganCount: Int,
         val canExileAndRedraw: Boolean = false,
+        val extraHands: Int = 0,
+        val pregameReveals: List<String> = emptyList(),
+        val startingHandSize: Int = 7,
         /** If keeping, how many cards must be put on bottom */
         val cardsToPutOnBottom: Int,
         /** Card info for display (entity ID -> card info) */
@@ -447,6 +451,13 @@ sealed interface ServerMessage {
          * stops hiding or marking cards by identity where it can't tell; the deck validator decides.
          */
         val commanderIdentityException: String? = null,
+        val conspiracy: com.wingedsheep.sdk.model.Conspiracy? = null,
+        val draftAbility: com.wingedsheep.sdk.model.DraftAbility? = null,
+        /**
+         * The draft abilities (`DraftAbility` names) that may exile this card from the pool before
+         * the game, so the deck builder offers the same cards the server accepts.
+         */
+        val pregameExile: List<String> = emptyList(),
     )
 
     /**
@@ -715,7 +726,8 @@ sealed interface ServerMessage {
         val picksPerRound: Int = 1,    // Cards to pick this round (1 or 2)
         val pickedCards: List<SealedCardInfo> = emptyList(),  // Cards already picked (for reconnect)
         val queuedPacks: Int = 0,      // Number of additional packs queued behind this one
-        val podSize: Int = 0           // Drafters at the table (0 = unknown)
+        val podSize: Int = 0,          // Drafters at the table (0 = unknown)
+        val draftTable: com.wingedsheep.gameserver.lobby.DraftTableView? = null,
     ) : ServerMessage
 
     /**
@@ -946,6 +958,7 @@ sealed interface ServerMessage {
         /** Basic lands the seat may add freely (Limited); empty when basics come from the sideboard. */
         val basicLands: List<SealedCardInfo> = emptyList(),
         val minDeckSize: Int = 40,
+        val draftSelections: DraftSelections? = null,
         /** True when this seat lost the last game and so picks who takes the first turn (CR 103.1). */
         val youChoosePlayDraw: Boolean,
         /** Once the chooser has decided: "YOU" or "OPPONENT" take the first turn; null until then. */
