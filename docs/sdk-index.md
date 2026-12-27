@@ -437,9 +437,6 @@ Families:
 - `PlayerTurnedPermanentFaceUpThisTurn(player: Player)` — Resolution condition: "if player turned a permanent face up this turn".
 - `PutCounterKindOnCreatureThisTurn(counterType: CounterType?, player: Player)` — Condition: "as long as player has put one or more counterType counters on a creature this turn" — Sigardian Paladin's trample-and-lifelink gate.
 - `RingHasTemptedPlayerAtLeast(times: Int, player: Player)` — Intervening-if / resolution condition: "if the Ring has tempted player times or more times this game" (CR 701.54).
-- `SacrificedPermanentHadSubtype(subtype: String)` — Condition: "If a subtype was sacrificed this way" Checks whether any permanent sacrificed as part of the cost had the given subtype (using projected subtypes snapshotted at time of sacrifice).
-- `SacrificedPermanentWasLegendary` — Condition: "If the sacrificed permanent was legendary." Reads `EffectContext.sacrificedPermanents` (snapshots captured at cost-payment time or by a same-spell sacrifice effect like a symmetric edic…
-- `SacrificedPermanentWasSuspected` — Condition: "If the sacrificed creature was suspected." (CR 701.60a) The suspect sibling of SacrificedPermanentWasLegendary, reading the same `EffectContext.sacrificedPermanents` snapshots — here th…
 - `SneakCostWasPaid` — Condition: "If this spell's sneak cost was paid" (CR 702.190).
 - `SourceAttackedPlayer(player: Player, lastCombatOf: Player?)` — Condition: the effect's source — a creature — was declared attacking player this turn (CR 508.1).
 - `SourceCastForImpending` — Condition: "If this permanent's impending cost was paid" (CR 702.176a).

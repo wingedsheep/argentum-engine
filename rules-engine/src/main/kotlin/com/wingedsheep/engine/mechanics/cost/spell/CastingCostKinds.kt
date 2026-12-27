@@ -506,7 +506,7 @@ internal object AnyNumberForCostReductionCostKind : SpellCostKind<AdditionalCost
         val picks = chosen(cost, ledger.payment)
         when (cost.action) {
             PermanentCostAction.SACRIFICE -> {
-                ledger.sacrificedSnapshots.addAll(captureEntitySnapshots(picks, ledger.state))
+                ledger.sacrificedSnapshots.addAll(ledger.zones.predicateEvaluator.lastKnownInformation(ledger.state, picks))
                 ledger.sacrificeEach(picks)
             }
             PermanentCostAction.TAP -> for (permId in picks) {

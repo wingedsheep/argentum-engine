@@ -19192,10 +19192,11 @@ helper over it:
 | `Conditions.TargetMatchesFilter(f, i)` | `EntityMatches(EffectTarget.ContextTarget(i), f)` |
 | `Conditions.TriggeringSpellMatches(f)` | `EntityMatches(EffectTarget.TriggeringEntity, f)` |
 | `Conditions.DiscardedCardMatches(f, i = 0)` | `EntityMatches(EffectTarget.DiscardedAsCost(i), f)` |
+| `Conditions.SacrificedPermanentMatches(f, i = 0)` | `EntityMatches(EffectTarget.SacrificedAsCost(i), f)` |
 
 The entity role fixes *when* the condition can be answered: `Self` and the enchanted/equipped
 attachment roles evaluate in both resolution and static-ability projection; `ContextTarget`,
-`TriggeringEntity`, and `DiscardedAsCost` are resolution-only (false under projection).
+`TriggeringEntity`, `DiscardedAsCost` and `SacrificedAsCost` are resolution-only (false under projection).
 The evaluator also answers `EffectTarget.SpecificEntity` (an engine-pinned object, e.g. cipher's
 encoded card) wherever the object is — projected on the battlefield, printed elsewhere. Only
 engine-synthesized abilities use it; the `CardLinter` still rejects it on a card. Use `Conditions.EntityMatches`
@@ -20397,9 +20398,19 @@ default to "you" so card authors don't need to pass it explicitly.
   than `ControlledCreatureDiedThisTurn`. Backed by `PermanentLeftBattlefieldThisTurnComponent`,
   incremented by `ZoneTransitionService` whenever a permanent leaves the battlefield, credited to
   its last-known controller. Used by Shortcut to Mushrooms (LTR). Dual-mode.
-- `SacrificedHadSubtype(subtype)` — intervening-if "if an X was sacrificed this way". Reads
-  `EffectContext.sacrificedPermanents` snapshots captured at cost/effect-time (cost-payment or
-  edict-sacrifice both populate the same list). Used by Thallid Omnivore (DOM).
+- `SacrificedPermanentMatches(filter, index = 0)` — "if the sacrificed creature was red" (Lyzolda, the
+  Blood Witch): the permanent sacrificed to pay this spell's or ability's cost, or by an earlier
+  instruction of the same resolution, matched `filter` as it was sacrificed. Reads last-known
+  information (CR 608.2h), so colors and types an effect gave it count and a token is read like a card.
+  Resolution-only; false when nothing was sacrificed. Backed by
+  `EntityMatches(EffectTarget.SacrificedAsCost(index), filter)`. Answers types, supertypes, subtypes,
+  colors, name, keywords, power/toughness/mana value against fixed numbers, token-ness, controller,
+  owner, counters, attachments, combat and tapped status, and "this turn" history; a predicate the
+  record doesn't hold (one comparing with another object or a dynamic amount, `HasAdventure`, …) is a
+  `CardLinter` error (§21). `SacrificedHadSubtype(subtype)`, `SacrificedWasLegendary` and
+  `SacrificedWasSuspected` are this with a fixed filter. For "was it *any* of several sacrificed",
+  combine indices with `Any`. To choose by color, don't gather `CardSource.SacrificedThisWay`: that is
+  the cards they became, which misses tokens and color changes.
 - `ExiledAsCostHadSubtype(subtype)` — intervening-if "if the exiled creature was a X"; the exile
   counterpart of `SacrificedHadSubtype`, reading what an **exile additional cost**
   (`Costs.additional.ExileCards`) just ate, for a spell or an activated ability. The cost is paid on
@@ -20419,15 +20430,6 @@ default to "you" so card authors don't need to pass it explicitly.
   Priest ("{1}: Add {W}. If this ability has been activated four or more times this turn, sacrifice this
   creature at the beginning of the next end step.") and Initiates of the Ebon Hand (the same clause on
   {B}) — the clause *reads* a tally rather than imposing a limit, which is exactly why the opt-in exists.
-- `SacrificedWasLegendary` — intervening-if "if the sacrificed creature was legendary". Same
-  snapshot path as `SacrificedHadSubtype`, but reads `supertypes` instead of subtypes. Used by
-  Nasty End and Gríma Wormtongue (LTR).
-- `SacrificedWasSuspected` — intervening-if "if the sacrificed creature was suspected" (CR 701.60a).
-  Same snapshot path again, reading `EntitySnapshot.wasSuspected`, which `captureEntitySnapshots`
-  freezes from `ProjectedState.isSuspected` at cost-payment time. It *has* to be last-known
-  information (CR 608.2h): the designation is a floating effect keyed on the entity, so it is gone
-  with the creature by the time the ability resolves. Asks "was it suspected", not "did it have
-  menace". Used by Agency Coroner (MKM).
 - `YouSacrificedThisWay` — intervening-if "if you sacrificed a creature this way". Filters
   `EffectContext.sacrificedPermanents` for snapshots whose last-known controller is the source's
   controller — the gate on the personal half of a symmetric edict. Used by Rise of the Witch-king
@@ -25183,9 +25185,11 @@ levels, saga chapters, faces — is covered automatically. What it checks:
   the hygiene net sees it).
 - **`EntityMatches` entity roles** — the condition's `entity` must be a role the
   `ConditionEvaluator` dispatches (`Self`, `EnchantedPermanent`, `EnchantedCreature`,
-  `EquippedCreature`, `ContextTarget`, `TriggeringEntity`); any other `EffectTarget` would be a
-  silent constant `false` and is an **error**. Extending the evaluator to a new role must extend
-  `CardLinter.supportedEntityMatchesRoles` in the same change.
+  `EquippedCreature`, `ContextTarget`, `TriggeringEntity`, `SacrificedAsCost`, …); any other
+  `EffectTarget` would be a silent constant `false` and is an **error**. Extending the evaluator to a
+  new role must extend `CardLinter.supportedEntityMatchesRoles` in the same change. Over
+  `SacrificedAsCost` the filter may only use predicates the permanent's last-known information answers
+  (`CardLinter.predicatesAnsweredByLastKnownInformation`); any other is an **error** too.
 - **Mana-ability classification (CR 605.1a)** — the `isManaAbility` flag is a *consequence* of the
   ability, not an authoring choice, so it is checked in **both** directions and each mismatch is an
   **error**. An activated ability that could add mana (`AddMana`, `AddColorlessMana`,

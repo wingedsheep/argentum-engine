@@ -619,23 +619,6 @@ data class CastChoiceIs(
 }
 
 /**
- * Condition: "If a [subtype] was sacrificed this way"
- * Checks whether any permanent sacrificed as part of the cost had the given subtype
- * (using projected subtypes snapshotted at time of sacrifice).
- *
- * Used for cards like Thallid Omnivore: "If a Saproling was sacrificed this way, you gain 2 life."
- */
-@SerialName("SacrificedPermanentHadSubtype")
-@Serializable
-data class SacrificedPermanentHadSubtype(val subtype: String) : Condition {
-    override val description: String = "if a $subtype was sacrificed this way"
-    override fun applyTextReplacement(replacer: TextReplacer): Condition {
-        val newSubtype = replacer.replaceSubtype(Subtype(subtype))
-        return if (newSubtype.value == subtype) this else SacrificedPermanentHadSubtype(newSubtype.value)
-    }
-}
-
-/**
  * True when the activated ability currently resolving has been activated at least [count] times
  * this turn, counting the activation that is resolving right now.
  *
@@ -674,46 +657,6 @@ data class ExiledAsCostHadSubtype(val subtype: String) : Condition {
         val newSubtype = replacer.replaceSubtype(Subtype(subtype))
         return if (newSubtype.value == subtype) this else ExiledAsCostHadSubtype(newSubtype.value)
     }
-}
-
-/**
- * Condition: "If the sacrificed permanent was legendary."
- *
- * Reads `EffectContext.sacrificedPermanents` (snapshots captured at cost-payment time
- * or by a same-spell sacrifice effect like a symmetric edict) and matches when at
- * least one snapshot's projected supertypes contain `LEGENDARY`. Snapshotting the
- * supertype set at sacrifice time means a "became legendary" continuous effect that
- * wore off between sacrifice and resolution still counts — the legendary fact is
- * frozen at the moment of payment.
- *
- * Used by LTR's sacrifice-rider cards:
- *  - Nasty End ("If the sacrificed creature was legendary, draw three cards instead.")
- *  - Gríma Wormtongue ("If the sacrificed creature was legendary, amass Orcs 2.")
- */
-@SerialName("SacrificedPermanentWasLegendary")
-@Serializable
-data object SacrificedPermanentWasLegendary : Condition {
-    override val description: String = "if the sacrificed creature was legendary"
-}
-
-/**
- * Condition: "If the sacrificed creature was suspected." (CR 701.60a)
- *
- * The suspect sibling of [SacrificedPermanentWasLegendary], reading the same
- * `EffectContext.sacrificedPermanents` snapshots — here the `wasSuspected` flag, frozen at
- * cost-payment time. It has to be last-known information (CR 608.2h): the suspected designation is
- * a floating effect keyed on the entity, and by the time the ability resolves the sacrificed
- * creature and its floating effects are both gone.
- *
- * Asks specifically "was it *suspected*", not "did it have menace" — the menace and can't-block
- * halves of `Effects.Suspect` are separate sub-effects that any number of other cards also grant.
- *
- * Used by MKM's Agency Coroner ("If the sacrificed creature was suspected, draw two cards instead").
- */
-@SerialName("SacrificedPermanentWasSuspected")
-@Serializable
-data object SacrificedPermanentWasSuspected : Condition {
-    override val description: String = "if the sacrificed creature was suspected"
 }
 
 /**

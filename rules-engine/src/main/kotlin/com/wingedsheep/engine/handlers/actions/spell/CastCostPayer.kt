@@ -42,7 +42,6 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.player.ManaSpentOnSpellsThisTurnComponent
-import com.wingedsheep.engine.state.components.stack.captureEntitySnapshots
 import com.wingedsheep.engine.state.permissions.activeMayPlayFor
 import com.wingedsheep.sdk.core.BendType
 import com.wingedsheep.sdk.core.Color
@@ -282,7 +281,7 @@ internal class CastCostPayer(
         if (variable) {
             ledger.costDefinedX = ledger.action.xValue ?: (ledger.state.projectedState.getPower(permId) ?: 0)
         }
-        ledger.sacrificedSnapshots.addAll(captureEntitySnapshots(listOf(permId), ledger.state))
+        ledger.sacrificedSnapshots.addAll(ledger.zones.predicateEvaluator.lastKnownInformation(ledger.state, listOf(permId)))
         if (ledger.state.getEntity(permId) != null) {
             ledger.sacrifice(permId)
         }
@@ -369,11 +368,11 @@ internal class CastCostPayer(
         val action = ledger.action
         val emergeSacrifice = action.additionalCostPayment?.sacrificedPermanents?.firstOrNull() ?: return
         if (ledger.state.getEntity(emergeSacrifice) == null) return
-        // The [GameState] overload: besides last-known P/T it freezes the creature's *name*, which is
+        // Besides last-known P/T this freezes the creature's *name*, which is
         // what lets the stack card and the game log say which body paid for this cast once it is
         // gone (a sacrificed token leaves no entity to read a name off). The snapshot feeds "as it
         // last existed on the battlefield" reads (CR 608.2h) exactly like a scripted sacrifice cost.
-        ledger.sacrificedSnapshots.addAll(captureEntitySnapshots(listOf(emergeSacrifice), ledger.state))
+        ledger.sacrificedSnapshots.addAll(ledger.zones.predicateEvaluator.lastKnownInformation(ledger.state, listOf(emergeSacrifice)))
         // Stamped so "when you sacrifice this while casting a spell with emerge" (Foul Emissary)
         // can tell this sacrifice from any other.
         ledger.sacrifice(emergeSacrifice, ZoneEntryOptions(emergeSacrifice = !offering))

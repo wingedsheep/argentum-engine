@@ -1,6 +1,7 @@
 package com.wingedsheep.rules.vocabulary
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
@@ -11,11 +12,15 @@ import com.wingedsheep.sdk.scripting.conditions.*
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.predicates.*
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
 import com.wingedsheep.sdk.dsl.Targets
+import com.wingedsheep.sdk.tooling.*
+import io.kotest.assertions.withClue
 import io.kotest.matchers.*
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.collections.*
 import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.rules.support.Target as Aim
@@ -33,6 +38,117 @@ class ConditionTest : RulesTest({
 
     val idle = Effects.Composite(emptyList())
     val creatureCard = Filter.Creature
+
+    section("What a sacrificed permanent was") {
+        fun sacrificed(filter: Filter) = Conditions.SacrificedPermanentMatches(filter)
+        val red = Filter.Any.withColor(Color.RED)
+        val black = Filter.Any.withColor(Color.BLACK)
+
+        /** "Sacrifice a creature: If it was [each filter in turn], you gain 1, 10, 100, … life." */
+        fun altar(vararg filters: Filter) = artifact {
+            activatedAbility {
+                cost = Costs.Sacrifice(Filter.Creature)
+                effect = Effects.Composite(filters.mapIndexed { i, filter ->
+                    Effects.If(sacrificed(filter), gainLife("1".padEnd(i + 1, '0').toInt()))
+                })
+            }
+        }
+        fun Game.gains(altar: Obj, victim: Obj, inResponse: () -> Unit = {}): Int {
+            val before = you.life
+            you.activates(altar) { copy(costPayment = costs(sacrificing = listOf(victim))) }
+            inResponse()
+            resolve()
+            return you.life - before
+        }
+        fun Game.gains(victim: Obj, vararg filters: Filter) = gains(you.controls(altar(*filters)), victim)
+
+        fact("its color: one, both or neither of those asked about") {
+            for ((cost, life) in listOf("{R}" to 1, "{B}" to 10, "{B}{R}" to 11, "{G}" to 0, "{2}" to 0)) {
+                gains(you.controls(creature(1, 1, cost = cost)), red, black) shouldBe life
+            }
+        }
+        rule("608.2h", "is what it last was, whatever color an effect had made it") {
+            val turnedRed = you.controls(creature(1, 1, cost = "{G}"))
+            you.does(turnedRed) { Effects.ChangeColor(it, setOf(Color.RED)) }
+            gains(turnedRed, red, Filter.Any.withColor(Color.GREEN)) shouldBe 1
+            val turnedBlue = you.controls(creature(1, 1, cost = "{R}"))
+            you.does(turnedBlue) { Effects.ChangeColor(it, setOf(Color.BLUE)) }
+            gains(turnedBlue, red) shouldBe 0
+        }
+        rule("704.5d", "is still known once a sacrificed token has ceased to exist") {
+            you.does(Effects.CreateToken(1, 1, colors = setOf(Color.RED), creatureTypes = setOf("Goblin")))
+            val goblin = you.tokens.single()
+            gains(goblin, red, Filter.Creature.withSubtype("Goblin"), Filter.Any.token(), black) shouldBe 111
+        }
+        rule("608.2h", "isn't what its card is once it has come back") {
+            val victim = you.controls(creature(1, 1, cost = "{G}"))
+            you.does(victim) { Effects.ChangeColor(it, setOf(Color.RED)) }
+            val altar = you.controls(altar(red, Filter.Any.withColor(Color.GREEN)))
+            gains(altar, victim) { victim.putInto(Zone.BATTLEFIELD) } shouldBe 1
+        }
+        fact("its types, supertypes and size, as changed by effects") {
+            val land = you.controls(land())
+            you.does(land) { Effects.BecomeCreature(it, 3, 3) }
+            gains(land, Filter.Creature, Filter.Land, Filter.Any.powerAtLeast(3), Filter.Artifact) shouldBe 111
+            gains(you.controls(creature(1, 1, type = "Legendary Creature — Elf")),
+                Filter.Any.legendary(), Filter.Any.withSubtype("Elf"), Filter.Any.withSubtype("Orc")) shouldBe 11
+        }
+        fact("its keywords, counters, attachments and status") {
+            val veteran = you.controls(creature(1, 1, Keyword.FLYING))
+            you.does(veteran) { Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, it) }
+            you.does(veteran) { Effects.Suspect(it) }
+            you.does(veteran) { Effects.Tap(it) }
+            you.activates(you.controls(equipment()), veteran)
+            resolve()
+            val asked = arrayOf(Filter.Any.withKeyword(Keyword.FLYING), Filter.Any.withCounter(CounterType.PLUS_ONE_PLUS_ONE),
+                Filter.Any.suspected(), Filter.Any.tapped(), Filter.Any.equipped(), Filter(statePredicates = listOf(StatePredicate.IsModified)))
+            gains(veteran, *asked) shouldBe 111_111
+            gains(you.controls(creature(1, 1)), *asked) shouldBe 0
+        }
+        fact("whose it was") {
+            val borrowed = opponent.controls(creature(1, 1))
+            you.does(borrowed) { Effects.GainControl(it) }
+            gains(borrowed, Filter.Any.youControl(), Filter.Any.ownedByYou()) shouldBe 1
+        }
+        fact("for a spell's cost, and for a sacrifice the spell itself asked for") {
+            fun victim() = you.controls(creature(1, 1, cost = "{R}"))
+            val paid = victim()
+            you.resolves(instant(text = { additionalCost(Costs.additional.SacrificePermanent(creatureCard)) }) { effect = asking(sacrificed(red)) },
+                with = { copy(additionalCostPayment = costs(sacrificing = listOf(paid))) })
+            you.life shouldBe 21
+            victim()
+            you.does(Effects.SacrificeOwn(creatureCard) then asking(sacrificed(red)))
+            you.life shouldBe 22
+        }
+        fact("is no to everything when nothing was sacrificed") {
+            you.does(asking(sacrificed(red)))
+            you.does(asking(sacrificed(Filter.Any)))
+            you.life shouldBe 20
+        }
+        /*
+         * The linter keeps a card from asking what nobody recorded. Everything it does let through has
+         * to be answered, of a card and of a token alike.
+         */
+        fact("is answered for every word a card may ask it about") {
+            fun admitted(filter: Filter) = CardLinter.lint(instant { effect = asking(sacrificed(filter)) })
+                .none { it is CardValidationError.UnansweredByLastKnownInformation }
+            val words = CardPredicate::class.sealedSubclasses.mapNotNull { it.objectInstance }.map { Filter(cardPredicates = listOf(it)) } +
+                StatePredicate::class.sealedSubclasses.flatMap { listOf(it) + it.sealedSubclasses }.mapNotNull { it.objectInstance }
+                    .map { Filter(statePredicates = listOf(it)) }
+            val source = you.controls(creature(1, 1))
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Goblin")))
+            val evaluator = driver.services.predicateEvaluator
+            val records = evaluator.lastKnownInformation(state, battlefield.map { it.id })
+            val asked = words.filter(::admitted)
+            asked.size shouldBeGreaterThan 50
+            for (word in asked) for (record in records) withClue(word) {
+                evaluator.matchesSnapshotOrNull(
+                    state, record, word, PredicateContext(controllerId = you.id, sourceId = source.id), Zone.BATTLEFIELD,
+                ) shouldNotBe null
+            }
+            admitted(Filter.Any.copy(cardPredicates = listOf(CardPredicate.HasAdventure))) shouldBe false
+        }
+    }
 
     section("Whose turn, and when") {
         fact("your turn and an opponent's") {
@@ -507,17 +623,7 @@ class ConditionTest : RulesTest({
                 you.resolves(altar(condition), with = { copy(additionalCostPayment = costs(sacrificing = listOf(victim))) })
                 return you.life - before
             }
-            val legend = { you.controls(creature(1, 1, type = "Legendary Creature — Elf")) }
-            val orc = { you.controls(creature(1, 1, type = "Creature — Orc")) }
-            gains(SacrificedPermanentHadSubtype("Elf"), legend()) shouldBe 1
-            gains(SacrificedPermanentHadSubtype("Elf"), orc()) shouldBe 0
-            gains(SacrificedPermanentWasLegendary, legend()) shouldBe 1
-            gains(SacrificedPermanentWasLegendary, orc()) shouldBe 0
-            gains(SacrificedPermanentWasSuspected, orc()) shouldBe 0
-            val suspect = orc()
-            you.resolves(targeting(TargetFilter.Creature) { Effects.Suspect(it) }, suspect)
-            gains(SacrificedPermanentWasSuspected, suspect) shouldBe 1
-            gains(YouSacrificedPermanentThisWay, orc()) shouldBe 1
+            gains(YouSacrificedPermanentThisWay, you.controls(creature(1, 1))) shouldBe 1
         }
         fact("with waterbending") {
             val lesson = instant("{1}", text = { waterbendCost(amount = 2, optional = true) }) { effect = asking(WaterbendWasPaid) }
