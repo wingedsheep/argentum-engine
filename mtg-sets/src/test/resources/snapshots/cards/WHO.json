@@ -10653,6 +10653,105 @@
     "hasNoManaCost": true
 }
 
+// Lake Silencio
+{
+    "name": "Lake Silencio",
+    "manaCost": "",
+    "typeLine": "Plane — Earth",
+    "oracleText": "Still Point in Time — All spells have split second. (As long as a spell with split second is on the stack, players can't cast spells or activate abilities that aren't mana abilities.)\nWhenever chaos ensues, Lake Silencio deals 6 damage to target creature an opponent controls. If a creature dealt damage this way would die this turn, exile it instead.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Lake Silencio:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 6
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "storeDamagedAs": "damaged"
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Collection",
+                                "collection": "damaged"
+                            },
+                            "body": {
+                                "type": "MarkExileOnDeath",
+                                "target": "IterationEntity"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature ctrl:opponent"
+                    },
+                    "id": "t0"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeywordToOwnSpells",
+                "keyword": "SPLIT_SECOND",
+                "spellFilter": {},
+                "player": "Each"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "587",
+        "artist": "John Di Giovanni",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/5/45091d2b-d872-4beb-af87-7675aaf0c2c8.jpg?1783914467",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "After a spell with split second resolves (or otherwise leaves the stack), players may again cast spells and activate abilities before the next object on the stack resolves."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Players may turn face-down creatures face up while a spell with split second is on the stack."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If a triggered ability causes the planar controller to planeswalk away from Lake Silencio, its ability no longer gives spells split second and players can respond to spells and abilities as normal."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If the resolution of a triggered ability involves casting a spell, that spell can't be cast if a spell with split second is on the stack."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Casting a spell with split second won't affect spells and abilities that are already on the stack."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Players still get priority while a spell with split second is on the stack; their options are just limited to mana abilities and certain special actions."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Split second doesn't stop triggered abilities from triggering, such as that of Chalice of the Void. If one does, its controller puts it on the stack and chooses targets for it, if any. Those abilities will resolve as normal."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Laser Screwdriver
 {
     "name": "Laser Screwdriver",
