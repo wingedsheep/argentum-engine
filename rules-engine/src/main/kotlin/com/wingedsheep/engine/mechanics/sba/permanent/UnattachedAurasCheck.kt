@@ -14,6 +14,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.AttachmentHostLeftComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.player.PlayerLeftGameComponent
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.targets.TargetOpponent
@@ -194,10 +195,12 @@ class UnattachedAurasCheck(
             } else if (isAura && attachedTo.targetId in state.turnOrder) {
                 // Illegal once the player has left the game, stops being what the enchant ability
                 // names ("Enchant opponent" whose controller became that player, or their teammate),
-                // or has protection from the Aura (CR 303.4c, 702.16c). One who left during this pass
-                // was still a legal host as it began, so the Aura goes in the next one.
+                // or has protection from the Aura (CR 303.4c, 702.16c). One who has lost but not left
+                // yet, or who left during this pass, was still a legal host as it began: the Aura goes
+                // in a later one, after its "loses the game" trigger has seen it.
                 val playerId = attachedTo.targetId
-                if (playerId in passStartState.activePlayers && playerId !in state.activePlayers) continue
+                if (playerId !in state.activePlayers &&
+                    passStartState.getEntity(playerId)?.has<PlayerLeftGameComponent>() != true) continue
                 val controllerId = projected.getController(entityId) ?: continue
                 if (!com.wingedsheep.engine.handlers.predicates.EnchantRestriction.couldEnchantPlayer(
                         state, predicateEvaluator, cardRegistry, entityId, cardComponent, playerId, controllerId)) {

@@ -212,6 +212,19 @@ class StateBasedActionsTest : RulesTest({
             illegal { you.casts(curse(Targets.Player), opponent) }
             illegal { you.casts(damageSpell(1), opponent) }
         }
+        rule("603.10f", "sees that player lose the game, by conceding or by an effect, before it goes", players = 4) {
+            val curses = listOf(opponent, thirdPlayer).map { loser ->
+                you.resolves(curse(Targets.Player) { countsEach(Triggers.player(Player.EnchantedPlayer).losesGame()) }, loser)
+            }
+            opponent.takes { Concede(it) }
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 1
+            curses.map { it.inGraveyard } shouldBe listOf(true, false)
+            thirdPlayer.does(Effects.LoseGame(EffectTarget.Controller))
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 2
+            curses.map { it.inGraveyard } shouldBe listOf(true, true)
+        }
         rule("702.16c", "goes when that player gains protection from it, not hexproof or shroud") {
             for (enchants in listOf(Targets.Opponent, Targets.Player)) {
                 val curse = you.resolves(curse(enchants), opponent)
