@@ -361,6 +361,21 @@ class ChangedTextTest : RulesTest({
                 resolve()
             }
         }
+        rule("602.1", "what its own ability, activated on the stack, costs and targets, once") {
+            for (cost in listOf(Costs.TapPermanents(1, of(green)), Costs.ReturnToHand(of(green)), Costs.ExileFromGraveyard(1, of(green)))) {
+                val spell = you.casts(instant(text = { activatedAbility {
+                    this.cost = cost
+                    activateFromZone = Zone.STACK
+                    effect = Effects.Exile(target(TargetFilter(of(green)).opponentControls()))
+                } }) { effect = Effects.Nothing })
+                reword(spell)
+                fun offered() = you.legalActions.any { it is ActivateAbility && it.sourceId == spell.id }
+                fun pay(color: Color) = if (cost == Costs.ExileFromGraveyard(1, of(green))) you.hasInGraveyard(bear(color)) else you.controls(bear(color))
+                colors { opponent.controls(bear(red)); pay(it); offered() } shouldBe listOf(red)
+                colors { opponent.controls(bear(it)); pay(red); offered() } shouldBe listOf(red)
+                resolve()
+            }
+        }
         rule("702.47c", "the text spliced onto it too") {
             val rider = you.holds(instant("{5}", "Instant — Arcane", { splice("{1}") }) { effect = lifePer(green) })
             val spell = you.casts(instant("{1}", "Instant — Arcane") { effect = lifePer(green) }, paying = "{2}") { copy(splicedCardIds = listOf(rider.id)) }
