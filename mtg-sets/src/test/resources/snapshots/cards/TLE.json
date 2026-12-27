@@ -7168,6 +7168,58 @@
     ]
 }
 
+// Pipsqueak, Rebel Strongarm
+{
+    "name": "Pipsqueak, Rebel Strongarm",
+    "manaCost": "{2}{W}",
+    "typeLine": "Legendary Creature — Human Rebel Ally",
+    "oracleText": "Pipsqueak can't attack alone unless he has a +1/+1 counter on him.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "CantAttackUnlessCoAttacker",
+                    "coAttackerFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ]
+                    }
+                },
+                "condition": {
+                    "type": "Not",
+                    "condition": {
+                        "type": "EntityMatches",
+                        "entity": "Self",
+                        "filter": {
+                            "statePredicates": [
+                                {
+                                    "type": "HasCounter",
+                                    "counterType": "PLUS_ONE_PLUS_ONE"
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "82",
+        "rarity": "UNCOMMON",
+        "artist": "Rafater",
+        "flavorText": "\"You think my name is funny?\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/e/6ee743f6-0c8b-4fbc-a0ef-0b9933b77617.jpg?1783904833"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // The Cabbage Merchant
 {
     "name": "The Cabbage Merchant",
