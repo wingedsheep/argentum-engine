@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.mechanics.mana.pickOptions
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.core.*
@@ -1129,7 +1130,7 @@ internal class BlockPhaseManager(
             // may be null for tokens/copies without a registered definition — the granted forms
             // below still apply.
             val attackerController = state.projectedState.getController(attackerId)
-            val staticLimit = cardDef?.staticAbilities
+            val staticLimit = cardDef?.staticAbilities?.withTextChangesOf(state, attackerId)
                 ?.mapNotNull { ability ->
                     val unwrapped = if (ability is ConditionalStaticAbility) ability.ability else ability
                     if (unwrapped !is CantBeBlockedByMoreThan) return@mapNotNull null
@@ -1197,7 +1198,7 @@ internal class BlockPhaseManager(
             val container = state.getEntity(hostId) ?: continue
             if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(hostId)) continue
             val cardId = container.get<CardComponent>()?.cardDefinitionId ?: continue
-            for (ability in cardRegistry.getCard(cardId)?.staticAbilities.orEmpty()) {
+            for (ability in cardRegistry.getCard(cardId)?.staticAbilities.orEmpty().withTextChangesOf(state, hostId)) {
                 val unwrapped = if (ability is ConditionalStaticAbility) ability.ability else ability
                 if (unwrapped !is T) continue
                 val filter = blockerCountFilter(unwrapped) ?: continue
@@ -1537,7 +1538,7 @@ internal class BlockPhaseManager(
             val container = state.getEntity(holder) ?: continue
             if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(holder)) continue
             val cardName = container.get<CardComponent>()?.cardDefinitionId ?: continue
-            cardRegistry.getCard(cardName)?.staticAbilities.orEmpty().forEach { apply(holder, it) }
+            cardRegistry.getCard(cardName)?.staticAbilities.orEmpty().withTextChangesOf(state, holder).forEach { apply(holder, it) }
         }
         for (grant in projected.liveStaticGrants) {
             if (grant.entityId !in battlefield) continue
@@ -1625,7 +1626,7 @@ internal class BlockPhaseManager(
         val cardComponent = container.get<CardComponent>() ?: return null
         val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId) ?: return null
 
-        val restriction = cardDef.staticAbilities
+        val restriction = cardDef.staticAbilities.withTextChangesOf(state, blockerId)
             .filterIsInstance<CantBlockUnless>()
             .firstOrNull { it.filter.scope is com.wingedsheep.sdk.scripting.filters.unified.Scope.Self } ?: return null
 

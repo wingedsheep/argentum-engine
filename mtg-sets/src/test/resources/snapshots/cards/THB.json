@@ -4351,39 +4351,17 @@
         "staticAbilities": [
             "GrantAdditionalLandDrop",
             {
-                "type": "GrantSubtype",
-                "subtype": "Plains",
+                "type": "GrantAdditionalTypesToGroup",
                 "filter": {
                     "baseFilter": "land ctrl:you"
-                }
-            },
-            {
-                "type": "GrantSubtype",
-                "subtype": "Island",
-                "filter": {
-                    "baseFilter": "land ctrl:you"
-                }
-            },
-            {
-                "type": "GrantSubtype",
-                "subtype": "Swamp",
-                "filter": {
-                    "baseFilter": "land ctrl:you"
-                }
-            },
-            {
-                "type": "GrantSubtype",
-                "subtype": "Mountain",
-                "filter": {
-                    "baseFilter": "land ctrl:you"
-                }
-            },
-            {
-                "type": "GrantSubtype",
-                "subtype": "Forest",
-                "filter": {
-                    "baseFilter": "land ctrl:you"
-                }
+                },
+                "addSubtypes": [
+                    "Plains",
+                    "Island",
+                    "Swamp",
+                    "Mountain",
+                    "Forest"
+                ]
             }
         ]
     },

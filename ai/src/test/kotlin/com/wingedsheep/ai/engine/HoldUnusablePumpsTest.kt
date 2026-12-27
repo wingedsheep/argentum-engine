@@ -11,6 +11,7 @@ import com.wingedsheep.engine.core.YesNoResponse
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -103,6 +104,29 @@ class HoldUnusablePumpsTest : ScenarioTestBase() {
 
             game.castVerdict(legacyPolicy, "Rabbit Response") shouldBe TimingVerdict.Neutral
             game.castVerdict(policy, "Rabbit Response") shouldBe TimingVerdict.NoWindow
+        }
+
+        // ── Hit // Run's Run: "Attacking creatures you control get +1/+0 until end of turn for each
+        //    other attacking creature." ──
+
+        test("a pump counted off the other attackers waits for the attack, then gets its combat window") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, "Grizzly Bears")
+                .withCardOnBattlefield(1, "Hill Giant")
+                .withCardInHand(1, "Hit // Run")
+                .withLandsOnBattlefield(1, "Mountain", 4)
+                .withLandsOnBattlefield(1, "Forest", 1)
+                .build().advanceToPriority(1, Step.PRECOMBAT_MAIN)
+            fun run() = policy.verdictFor(
+                game.state, game.player1Id, "Hit // Run",
+                cast = CastSpell(game.player1Id, game.findCardsInHand(1, "Hit // Run").first(), faceIndex = 1),
+            )
+
+            run() shouldBe TimingVerdict.NoWindow
+            game.passUntilPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
+            game.declareAttackers(mapOf("Grizzly Bears" to 2, "Hill Giant" to 2)).error shouldBe null
+            game.advanceToPriority(1, Step.DECLARE_ATTACKERS)
+            run().shouldBeInstanceOf<TimingVerdict.Adjust>()
         }
 
         // ── Voltstorm Angel: "you may pay {E}{E}. When you do, choose one — …" ──

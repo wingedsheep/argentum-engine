@@ -1082,6 +1082,9 @@ value class CounterType(val name: String) {
         val ARROW = CounterType("ARROW")
         val ARROWHEAD = CounterType("ARROWHEAD")
 
+        /** Palliation counter (DIS — Palliation Accord). A spendable store with no inherent rule. */
+        val PALLIATION = CounterType("PALLIATION")
+
         /**
          * Unity counter (AER — Call for Unity). A tally with no inherent rule: the revolt end-step
          * trigger puts one on the enchantment, and its static anthem gives creatures you control
@@ -1381,6 +1384,7 @@ value class CounterType(val name: String) {
             WINCH,
             ARROW,
             ARROWHEAD,
+            PALLIATION,
             UNITY,
             VELOCITY,
             FEEDING,

@@ -56,7 +56,7 @@ class ReselectTargetRandomlyExecutor(
         }
 
         val currentTarget = spellTargets.first()
-        val requirement = targetsComponent.targetRequirements.firstOrNull()
+        val requirement = targetsComponent.requirementsAsRead(state, triggeringEntityId).firstOrNull()
             ?: return EffectResult.success(state)
 
         // 3. Find all legal targets. The object's own controller judges them ("an opponent

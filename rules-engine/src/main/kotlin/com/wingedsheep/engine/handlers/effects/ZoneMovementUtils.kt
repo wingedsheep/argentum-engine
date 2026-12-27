@@ -5,7 +5,9 @@ import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.engine.replacement.OptionalReplacementQuestion
 import com.wingedsheep.engine.replacement.OptionalReplacements
+import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.core.CountersAddedEvent
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.consumeShieldCounter
@@ -1128,10 +1130,14 @@ object ZoneMovementUtils {
             registry?.getCard(copied.cardDefinitionId)?.script?.replacementEffects
                 ?.filterIsInstance<RedirectZoneChange>()?.filter { it.selfOnly }
         } else container.get<com.wingedsheep.engine.state.components.identity.SelfZoneRedirectComponent>()?.redirects
+        // Entering, it reads as it will on the battlefield (CR 614.12).
+        val selfText = if (redirects.isNullOrEmpty()) null
+            else if (toZone == Zone.BATTLEFIELD) TextChanges.forSpell(state, entityId) else TextChanges.of(state, entityId)
         if (redirects != null &&
             !(fromZone == Zone.BATTLEFIELD && battlefieldSourceState.projectedState.hasLostAllAbilities(entityId))
         ) {
-            for (effect in redirects) {
+            for (printed in redirects) {
+                val effect = selfText?.let(printed::applyTextReplacement) as RedirectZoneChange? ?: printed
                 // A printed "you may … instead" is asked about below, with the other optionals.
                 if (effect.optional) continue
                 val event = effect.appliesTo
@@ -1439,13 +1445,13 @@ object ZoneMovementUtils {
         return found ?: emptyList()
     }
 
-    /** [permanentId]'s printed replacement effects, while it has its abilities. */
+    /** [permanentId]'s printed replacement effects as its text now reads, while it has its abilities. */
     private fun printedReplacements(state: GameState, permanentId: EntityId): List<com.wingedsheep.sdk.scripting.ReplacementEffect> {
         val printed = state.getEntity(permanentId)
             ?.get<com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent>()
             ?: return emptyList()
         if (state.projectedState.hasLostAllAbilities(permanentId) || state.projectedState.isFaceDown(permanentId)) return emptyList()
-        return printed.replacementEffects
+        return printed.replacementEffects.withTextChangesOf(state, permanentId)
     }
 
     /** What an optional redirect does "instead", as the question words it; also its answer's key. */

@@ -40,7 +40,7 @@ val GiantSlug = card("Giant Slug") {
         cost = Costs.Mana("{5}")
         fun landwalk(landType: String, keyword: Keyword) = EffectChoice(
             label = landType,
-            effect = Effects.GrantKeyword(keyword, EffectTarget.Self, Duration.EndOfTurn),
+            effect = Effects.GrantKeyword(keyword, EffectTarget.Self, Duration.EndOfTurn, fixedWord = true),
         )
         effect = Effects.CreateDelayedTrigger(
             step = Step.UPKEEP,

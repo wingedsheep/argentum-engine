@@ -17,7 +17,7 @@
  * dialog, so the two surfaces can't drift.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useMatch, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useMatch, useNavigate, useParams, useSearchParams } from 'react-router'
 import { listBasicLandSets } from '@/api/cubeSets'
 import type { CardSummary } from '@/components/deckbuilder/cardFilter'
 import {

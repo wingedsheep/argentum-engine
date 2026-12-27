@@ -2821,6 +2821,9 @@ object CardIntentAnalyzer {
      * of them; put that card into your hand" (Extrapolate the Impossible): a gather from our own
      * sideboard ([wishFilterOf]) whose cards, or the ones picked from among them, end in our hand is
      * a search for the card we need — [IntentTag.TUTOR], from outside the game instead of the library.
+     * "Shuffle up to four cards you own from outside the game into your library" (Research //
+     * Development) is the same search, its finds drawn later — a tutor as a library search that puts
+     * the card on top is one, though not a card gained in hand ([CardIntent.wishFilters]).
      * Read over [gateInteriorLeaves]: Extrapolate's reveal is the action of an "if you do".
      */
     private fun wishTags(root: Effect): Set<IntentTag> {
@@ -2830,12 +2833,12 @@ object CardIntentAnalyzer {
         }
         if (wished.isEmpty()) return emptySet()
         expandDerivedCollections(leaves, wished)
-        val toOurHand = leaves.any { leaf ->
+        val toUs = leaves.any { leaf ->
             val move = leaf as? MoveCollectionEffect ?: return@any false
             val to = move.destination as? CardDestination.ToZone ?: return@any false
-            move.from in wished && to.zone == Zone.HAND && to.player == Player.You
+            move.from in wished && (to.zone == Zone.HAND || to.zone == Zone.LIBRARY) && to.player == Player.You
         }
-        return if (toOurHand) setOf(IntentTag.TUTOR) else emptySet()
+        return if (toUs) setOf(IntentTag.TUTOR) else emptySet()
     }
 
     /**
@@ -3436,8 +3439,8 @@ object CardIntentAnalyzer {
      *
      * Whose hand it is decides it. An opponent's ([OPPONENT_PLAYERS]) always; `Player.You` only
      * inside an iteration over opponents ([eachPlayer]), where it is the player iterated. A target
-     * player slot is aimed at an opponent too — unless the same effect also draws: "target player
-     * draws three cards, then discards a card" is a loot its caster points at themselves. Our own
+     * player slot is aimed at an opponent too — unless the same effect has that player draw: "target
+     * player draws three cards, then discards a card" is a loot its caster points at themselves. Our own
      * hand is a cost or a loot, never an answer, so it stays unread.
      *
      * A symmetric "each player discards" is read by [symmetricDiscardTags], which sets [symmetric]
@@ -3448,8 +3451,19 @@ object CardIntentAnalyzer {
         // A refund ("draws a card for each card exiled from their hand this way") is the answer's
         // price, not the loot that would make a target player's hand our own.
         val refunds = handRefundDraws(root)
-        val draws = leaves.any { (it is DrawCardsEffect && it !in refunds) || it is DrawUpToEffect }
-        val theirHand = handCollections(leaves, eachPlayer, draws, symmetric)
+        val drawers = leaves.mapNotNull {
+            when {
+                it is DrawCardsEffect && it !in refunds -> it.target
+                it is DrawUpToEffect -> it.target
+                else -> null
+            }
+        }
+        val draws = drawers.isNotEmpty()
+        // "Target player … discards a card. If they can't, you draw a card" (Brain Pry): a draw by the
+        // controller, outside any loop that makes `you` the visited player, is not the target's refill.
+        val theyDraw = draws && (eachPlayer != null ||
+            drawers.any { it != EffectTarget.Controller && it != EffectTarget.PlayerRef(Player.You) })
+        val theirHand = handCollections(leaves, eachPlayer, theyDraw, symmetric)
         // "Each player discards a card" written as a loop that has each player pick their card, in
         // turn order, and hands the picks out to discard all at once after it (Creeping Dread,
         // Liliana, Waker of the Dead, Kroxa's "each opponent discards a card"): the loop's hand
@@ -5196,7 +5210,10 @@ object CardIntentAnalyzer {
         // chosen target reads; a mark on our own new token (Legion Warboss, encore) is a price. The
         // group form ("creatures your opponents control attack this turn") reads at the ForEach.
         is MarkMustAttackEffect -> when (effect.target) {
-            is EffectTarget.ContextTarget, is EffectTarget.BoundVariable -> setOf(IntentTag.FORCED_ATTACK)
+            // An Aura's "{1}{R}: Enchanted creature attacks this turn if able" (Nettling Curse) is the
+            // activated twin of the enchanted-creature [MustAttack] static.
+            is EffectTarget.ContextTarget, is EffectTarget.BoundVariable, EffectTarget.EnchantedCreature ->
+                setOf(IntentTag.FORCED_ATTACK)
             EffectTarget.Self -> setOf(IntentTag.COMBAT_RESTRICTION)
             else -> emptySet()
         }
@@ -5653,8 +5670,9 @@ object CardIntentAnalyzer {
      */
     private fun losesAnOpponent(target: EffectTarget): Boolean = when (target) {
         is EffectTarget.ContextTarget, is EffectTarget.BoundVariable, EffectTarget.ControllerOfTriggeringEntity -> true
-        is EffectTarget.PlayerRef -> target.player in OPPONENT_PLAYERS || target.player == Player.TriggeringPlayer ||
-            target.player == Player.TargetedByLinkedAbility
+        // "Each other player loses X life" (Bond of Agony): everyone but us, so every opponent.
+        is EffectTarget.PlayerRef -> target.player in OPPONENT_PLAYERS || target.player == Player.EachOtherPlayer ||
+            target.player == Player.TriggeringPlayer || target.player == Player.TargetedByLinkedAbility
         else -> false
     }
 

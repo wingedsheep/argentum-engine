@@ -70,7 +70,7 @@ class ChangeTargetExecutor(
         // 2. Get the spell/ability's targets
         val targetsComponent = stackEntity.get<TargetsComponent>()
         val spellTargets = targetsComponent?.targets ?: emptyList()
-        val targetRequirements = targetsComponent?.targetRequirements ?: emptyList()
+        val targetRequirements = targetsComponent?.requirementsAsRead(state, spellEntityId) ?: emptyList()
 
         val judge = Judge(state, spellEntityId, targetRequirements, spellTargets, context.controllerId, targetFinder)
 

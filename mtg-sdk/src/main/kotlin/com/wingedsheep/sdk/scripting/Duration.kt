@@ -2,6 +2,7 @@ package com.wingedsheep.sdk.scripting
 
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.PlayerDesignation
+import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.util.numberToWord
 import kotlinx.serialization.SerialName
@@ -142,6 +143,21 @@ sealed interface Duration {
     @Serializable
     data object UntilNextEndStep : Duration {
         override val description = "until the next end step"
+    }
+
+    /**
+     * Effect lasts until a step other than [step] begins — "until a step or phase that isn't an upkeep
+     * step begins" (forecast, CR 702.57b, with [Step.UPKEEP]). An extra [step] that directly follows
+     * this one keeps it going, and a skipped step never begins, so it doesn't end it.
+     *
+     * Honoured by a reveal in hand: [com.wingedsheep.sdk.scripting.effects.RevealCardInHandEffect] and
+     * [AbilityCost.RevealSelf], and by the card-targeted
+     * [com.wingedsheep.sdk.scripting.effects.CantPlayCardsFromHandEffect] beside them.
+     */
+    @SerialName("UntilStepOtherThan")
+    @Serializable
+    data class UntilStepOtherThan(val step: Step) : Duration {
+        override val description = "until a step other than ${step.displayName} begins"
     }
 
     /**

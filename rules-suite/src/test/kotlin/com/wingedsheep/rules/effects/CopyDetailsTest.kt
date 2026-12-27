@@ -174,6 +174,25 @@ class CopyDetailsTest : RulesTest({
             advanceToNextTurn()
             copies.map { it.power } shouldBe listOf(5, 1, 1)
         }
+        rule("115.1", "of a creature chosen as the spell resolves, which isn't a target") {
+            val shifter = you.controls(creature(1, 1))
+            you.casts(instant {
+                val affected = target(TargetFilter.Creature)
+                effect = Effects.Pipeline {
+                    val chosen = chooseExactly(1, from = gather(Filter.Creature.nonlegendary()), useTargetingUI = true)
+                    ifNotEmpty(chosen) {
+                        run(Effects.EachPermanentBecomesCopyOfTarget(chosen.asTarget, affected = affected, duration = Duration.EndOfTurn))
+                    }
+                }
+            }, shifter)
+            opponent.controls(dragon) // legendary
+            val late = opponent.controls(creature(5, 5, Keyword.SHROUD))
+            resolve()
+            pending<SelectCardsDecision>().options.toSet() shouldBe setOf(shifter.id, late.id)
+            choose(late)
+            resolve()
+            (shifter.stats to (shifter has Keyword.SHROUD)) shouldBe ((5 to 5) to true)
+        }
         rule("400.7", "a permanent that became a copy is itself again once it leaves") {
             val (clone, model) = you.controls(creature(1, 1)) to opponent.controls(creature(5, 5))
             val name = clone.name

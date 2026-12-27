@@ -1,9 +1,11 @@
 package com.wingedsheep.mtg.sets.definitions.dis
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
+import com.wingedsheep.sdk.model.TokenPrinting
 
 /**
  * Dissension (2006)
@@ -34,6 +36,17 @@ object DissensionSet : MtgSet {
     override val printings: List<Printing> by lazy {
         CardDiscovery.findPrintingsIn(CARDS_PACKAGE)
     }
+
+    /** Dissension predates token cards, so its Saproling borrows Ravnica's self-hosted art. */
+    override val tokenArt: List<TokenPrinting> = listOf(
+        TokenPrinting(
+            name = "Saproling",
+            imageUri = "/images/tokens/rav-saproling.jpeg",
+            power = 1,
+            toughness = 1,
+            colors = setOf(Color.GREEN),
+        ),
+    )
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.dis.cards"
 }

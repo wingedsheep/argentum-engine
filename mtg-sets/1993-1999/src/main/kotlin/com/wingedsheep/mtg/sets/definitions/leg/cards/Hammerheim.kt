@@ -35,10 +35,7 @@ val Hammerheim = card("Hammerheim") {
     activatedAbility {
         val creature = target(TargetFilter.Creature)
         cost = Costs.Tap
-        effect = Effects.Composite(
-            Keyword.LANDWALK.map { Effects.RemoveKeyword(it, target = creature) },
-            descriptionOverride = "Target creature loses all landwalk abilities until end of turn."
-        )
+        effect = Effects.RemoveAllLandwalk(creature)
         description = "{T}: Target creature loses all landwalk abilities until end of turn."
     }
 

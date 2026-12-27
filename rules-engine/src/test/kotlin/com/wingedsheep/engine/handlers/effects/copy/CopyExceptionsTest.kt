@@ -371,7 +371,7 @@ class CopyExceptionsTest : FunSpec({
         CopyExceptionApplier.apply(result, CopyExceptions.None).copyActivatedAbilities shouldBe result.copyActivatedAbilities
         val next = CopyExceptionApplier.apply(result, exceptions)
         next.copyActivatedAbilities.map { it.id }.toSet().size shouldBe 2
-        com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(next, null, null) shouldBe
+        com.wingedsheep.engine.state.components.identity.ownActivatedAbilitiesAsPrinted(next, null, null) shouldBe
             next.copyActivatedAbilities
         exceptions.clauses().single().startsWith("it has \"{X}") shouldBe true
     }

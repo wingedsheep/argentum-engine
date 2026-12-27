@@ -86,7 +86,7 @@ object LandDropUtils {
             val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
             val sourceController = projected.getController(entityId) ?: continue
             // Class levels and unlocked Room doors carry statics outside `script.staticAbilities`.
-            for (ability in RoomFaceStatics.activeStaticAbilities(container, cardDef)) {
+            for (ability in RoomFaceStatics.activeStaticAbilities(state, entityId, container, cardDef)) {
                 val lock = when (ability) {
                     is PlayersCantPlayLands -> ability
                     is ConditionalStaticAbility -> {
@@ -126,7 +126,7 @@ object LandDropUtils {
             val container = state.getEntity(id) ?: return@any false
             val cardDef = container.get<CardComponent>()
                 ?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: return@any false
-            RoomFaceStatics.activeStaticAbilities(container, cardDef).any { ability ->
+            RoomFaceStatics.activeStaticAbilities(state, id, container, cardDef).any { ability ->
                 val lock = ability as? PlayersCantPlayLands
                     ?: (ability as? ConditionalStaticAbility)?.ability as? PlayersCantPlayLands
                 lock != null && lock.landFilter != GameObjectFilter.Any

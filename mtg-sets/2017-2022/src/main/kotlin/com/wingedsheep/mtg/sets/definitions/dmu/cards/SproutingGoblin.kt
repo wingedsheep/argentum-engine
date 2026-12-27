@@ -1,10 +1,8 @@
 package com.wingedsheep.mtg.sets.definitions.dmu.cards
 
-import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -36,7 +34,7 @@ val SproutingGoblin = card("Sprouting Goblin") {
         trigger = Triggers.self.enters()
         interveningIf = Conditions.WasKicked
         effect = Patterns.Library.searchLibrary(
-            filter = Filters.Land.withAnyOfSubtypes(Subtype.ALL_BASIC_LAND_TYPES.map { Subtype(it) }),
+            filter = GameObjectFilter.LandWithBasicLandType,
             destination = SearchDestination.HAND,
             reveal = true
         )

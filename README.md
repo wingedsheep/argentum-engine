@@ -42,7 +42,7 @@ Distinct implemented cards, day by day since the project began. Regenerated dail
 ### Prerequisites
 
 - JDK 25+
-- Node.js 18+
+- Node.js 22.22+
 - Docker (optional, for Redis)
 - [just](https://github.com/casey/just) command runner
 

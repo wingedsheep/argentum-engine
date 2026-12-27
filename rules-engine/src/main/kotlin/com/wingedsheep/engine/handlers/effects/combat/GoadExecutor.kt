@@ -42,7 +42,7 @@ class GoadExecutor : EffectExecutor<GoadEffect> {
             return EffectResult.success(state).copy(updatedCollections = mapOf(slot to emptyList()))
         }
 
-        val targetId = context.resolveTarget(effect.target)
+        val targetId = context.resolveTarget(effect.target, state)
             ?: return unchanged()
 
         if (targetId !in state.getBattlefield()) {

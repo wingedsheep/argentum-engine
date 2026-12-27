@@ -44,8 +44,9 @@ class CounterAllOnStackExecutor(
         val predicateContext = PredicateContext.fromEffectContext(context)
 
         // Matched once, before anything is countered: "counter all …" picks its objects
-        // simultaneously, so countering one can't change which others match.
-        val targets = state.stack.mapNotNull { entityId ->
+        // simultaneously, so countering one can't change which others match. The spell this resolves from
+        // is still on the stack and never one of them: every such card says "all other" or can't match itself.
+        val targets = state.stack.filter { it != context.sourceId }.mapNotNull { entityId ->
             classifyStackEntity(state, entityId, effect, opponents)
                 ?.takeIf {
                     val filter = effect.filter

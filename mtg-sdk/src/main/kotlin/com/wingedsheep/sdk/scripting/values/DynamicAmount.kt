@@ -15,6 +15,7 @@ import com.wingedsheep.sdk.scripting.text.TextReplacer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import com.wingedsheep.sdk.dsl.station
+import com.wingedsheep.sdk.scripting.text.replaceColorWords
 
 // Note: Player, Zone, and GameObjectFilter are in the same package (com.wingedsheep.sdk.scripting)
 
@@ -1181,13 +1182,18 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
         val payment: ManaPayment = ManaPayment.CAST,
     ) : DynamicAmount {
         override val description: String = "the amount of mana from a ${subtype.value} spent ${payment.describe(cast = "to cast this")}"
+
+        override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
+            val newSubtype = replacer.replaceSubtype(subtype)
+            return if (newSubtype != subtype) copy(subtype = newSubtype) else this
+        }
     }
 
     /**
      * The amount of mana of [color] spent to cast the current spell — across the *whole* cost,
      * generic and `{X}` included (the mana solver folds those into the same per-color buckets).
      * The Brothers' War "for each {U}{U} spent to cast it" is this divided by two, rounded down:
-     * `manaOfColorSpent(Color.BLUE) / 2` (Bladecoil Serpent, Clay Champion).
+     * `manaOfColorSpent(Color.BLUE, fixedColor = true) / 2` (Bladecoil Serpent, Clay Champion).
      *
      * Neither neighbour takes the axis: [ManaSpentOnX] reads only the `{X}` portion (and from the
      * resolution context, so it also covers activated abilities), and [SnowManaSpent] /
@@ -1199,14 +1205,25 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
      * [payment] reads another recorded payment instead: "for each {B} or {R} spent this way" on a
      * "whenever this creature's cumulative upkeep is paid" trigger (Balduvian Fallen) is
      * [ManaPayment.KEYWORD_COST], once per color.
+     *
+     * [color] is a word a text change reaches ("three white mana was spent", Ardenvale Paladin) unless
+     * [fixedColor]: set it when the card prints the mana symbol ("for each {U}{U} spent") or names no
+     * color ("three mana of the same color", asked once per color by Henge Walker) (CR 612.2).
      */
     @SerialName("ManaOfColorSpent")
     @Serializable
     data class ManaOfColorSpent(
         val color: Color,
         val payment: ManaPayment = ManaPayment.CAST,
+        val fixedColor: Boolean = false,
     ) : DynamicAmount {
-        override val description: String = "the amount of {${color.symbol}} spent ${payment.describe(cast = "to cast this")}"
+        override val description: String = (if (fixedColor) "the amount of {${color.symbol}}"
+            else "the amount of ${color.displayName.lowercase()} mana") + " spent ${payment.describe(cast = "to cast this")}"
+
+        override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
+            val newColor = if (fixedColor) color else replacer.replaceColor(color)
+            return if (newColor != color) copy(color = newColor) else this
+        }
     }
 
     /**
@@ -1288,6 +1305,11 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
             append(" devotion to ")
             val names = colors.map { it.displayName.lowercase() } + listOfNotNull("that color".takeIf { ofChosenColor })
             append(names.joinToString(" and "))
+        }
+
+        override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
+            val newColors = colors.replaceColorWords(replacer)
+            return if (newColors != colors) copy(colors = newColors) else this
         }
     }
 
@@ -1467,6 +1489,11 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
                 "the number of ${measure.unitLabel} in the mana costs of the $collectionName cards"
             CardMeasure.DistinctCardTypes ->
                 "the sum of each $collectionName card's number of card types"
+        }
+
+        override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
+            val newMeasure = measure.applyTextReplacement(replacer)
+            return if (newMeasure !== measure) copy(measure = newMeasure) else this
         }
     }
 
@@ -1751,7 +1778,9 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     ) : Aggregate {
         override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
             val newFilter = filter.applyTextReplacement(replacer)
-            return if (newFilter !== filter) copy(filter = newFilter) else this
+            val newMeasure = measure?.applyTextReplacement(replacer)
+            return if (newFilter !== filter || newMeasure !== measure)
+                copy(filter = newFilter, measure = newMeasure) else this
         }
         override val description: String = buildString {
             when (aggregation) {
@@ -1988,7 +2017,9 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
 
         override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
             val newFilter = filter.applyTextReplacement(replacer)
-            return if (newFilter !== filter) copy(filter = newFilter) else this
+            val newMeasure = measure?.applyTextReplacement(replacer)
+            return if (newFilter !== filter || newMeasure !== measure)
+                copy(filter = newFilter, measure = newMeasure) else this
         }
         override val description: String = buildString {
             when (aggregation) {
@@ -2099,6 +2130,11 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
                 "${numericProperty.description} on " +
                     if (entity == EffectTarget.Self) DEFAULT_SELF_NOUN else entity.description
             else -> "${entity.description}'s ${numericProperty.description}"
+        }
+
+        override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
+            val newNumericProperty = numericProperty.applyTextReplacement(replacer)
+            return if (newNumericProperty !== numericProperty) copy(numericProperty = newNumericProperty) else this
         }
     }
 

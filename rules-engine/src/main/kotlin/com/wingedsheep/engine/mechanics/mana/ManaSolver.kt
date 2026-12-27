@@ -19,6 +19,7 @@ import com.wingedsheep.engine.state.components.battlefield.chosenColor
 import com.wingedsheep.engine.mechanics.mana.withSpendingColors
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.mana.ManaProvenanceTracker
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.player.RestrictedManaEntry
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -1902,7 +1903,7 @@ class ManaSolver private constructor(
             // Suppress the card's own activated abilities when projection has stripped them
             // (e.g., Noggle the Mind / Humility / Deep Freeze). Granted abilities are kept.
             val allAbilities = if (cardDef == null || projected.hasLostManaAbilities(entityId)) emptyList()
-                else cardDef.script.activatedAbilities
+                else cardDef.script.activatedAbilities.withTextChangesOf(state, entityId)
 
             // Include mana abilities granted by static effects from other permanents
             // (e.g., Clement, the Worrywort granting {T}: Add {G} or {U} to Frogs)
@@ -2725,7 +2726,7 @@ class ManaSolver private constructor(
                     ?.effects?.isNotEmpty() == true) return@all false
             val card = container.get<CardComponent>() ?: return@all false
             val definition = cardRegistry.getCard(card.cardDefinitionId) ?: return@all false
-            RoomFaceStatics.activeStaticAbilities(container, definition).all {
+            RoomFaceStatics.activeStaticAbilities(state, id, container, definition).all {
                     it is AdditionalManaOnTap || it is AdditionalManaOnSourceTap
                 }
         }
@@ -3188,7 +3189,7 @@ class ManaSolver private constructor(
             .asSequence()
             .filter { it.ability.isManaAbility }
             .filter { GrantDurationGate.activatedGrantLive(state, it) }
-            .groupBy({ it.entityId }, { it.ability })
+            .groupBy({ it.entityId }, { it.abilityIn(state) })
     }
 
     /**
@@ -3692,6 +3693,32 @@ class ManaSolver private constructor(
     }
 
     /**
+     * The largest X [playerId] can pay as both the `{X}` of [cost] and that much life (Bond of
+     * Agony), given [maxX], the most the mana alone reaches, and [lifeOwed] for the cast's other
+     * costs. Life pays for one thing only (CR 119.4): what goes to X can no longer make mana (a
+     * Mana Confluence, Channel) nor pay a Phyrexian pip, so X comes down until the rest is enough.
+     */
+    fun maxXAlsoPaidInLife(
+        state: GameState, playerId: EntityId, maxX: Int, cost: ManaCost, lifeOwed: Int, spellContext: SpellPaymentContext? = null,
+    ): Int {
+        if (state.isLifePaymentBlocked(playerId, LifePaymentPurpose.CAST_SPELL)) return 0
+        val life = state.lifeTotal(playerId) - lifeOwed - reservedLife
+        val most = minOf(maxX, life)
+        if (most <= 0) return 0
+        val manaWithAllLife = getAvailableManaCount(state, playerId, spellContext = spellContext) - leastManaOwed(state, playerId, cost)
+        fun manaLostTo(x: Int): Int {
+            var left = life - x
+            val sources = findAvailableManaSources(state.withLifeTotal(playerId, left), playerId, spellContext)
+                .sortedBy { it.painAmount }
+                .filter { source -> (source.painAmount <= left).also { if (it) left -= source.painAmount } }
+            val after = state.withLifeTotal(playerId, left)
+            return manaWithAllLife - (getAvailableManaCount(after, playerId, sources, spellContext) - leastManaOwed(after, playerId, cost))
+        }
+        val perX = cost.xCount.coerceAtLeast(1)
+        return (most downTo 1).firstOrNull { x -> manaLostTo(x) <= perX * (maxX - x) } ?: 0
+    }
+
+    /**
      * Bonus mana available from TapPermanents mana abilities.
      */
     /** Life-funded special actions share one life budget; multiple permissions do not duplicate it.
@@ -3773,7 +3800,7 @@ class ManaSolver private constructor(
             // Skip own abilities that have been stripped by a continuous effect (Humility, Noggle the Mind, etc.)
             if (projected.hasLostManaAbilities(entityId)) continue
 
-            for (ability in cardDef.script.activatedAbilities) {
+            for (ability in cardDef.script.activatedAbilities.withTextChangesOf(state, entityId)) {
                 if (!ability.isManaAbility || ability.activateFromZone != Zone.BATTLEFIELD) continue
                 val tapCost = (ability.cost as? AbilityCost.Atom)?.atom as? CostAtom.TapPermanents ?: continue
                 // An untap cost produces no tapped-permanent mana; it stays an explicit activation.
@@ -3876,6 +3903,7 @@ class ManaSolver private constructor(
             val sharedAbilities = shared[entityId]
             val ownAbilities = if (projected.hasLostManaAbilities(entityId)) emptyList()
                 else sharedAbilities ?: cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities.orEmpty()
+                    .withTextChangesOf(state, entityId)
             val abilities = if (sharedAbilities != null) ownAbilities
                 else ownAbilities + getStaticGrantedManaAbilities(entityId, state, manaStatics) +
                     runtimeGrants[entityId].orEmpty()
@@ -4143,6 +4171,7 @@ class ManaSolver private constructor(
             // ability a resolved effect granted still counts.
             val printed = if (projected.hasLostManaAbilities(entityId)) emptyList()
                 else cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities.orEmpty()
+                    .withTextChangesOf(state, entityId)
             val abilities = printed + runtimeGrants[entityId].orEmpty()
             if (abilities.isEmpty()) continue
 
@@ -4292,7 +4321,7 @@ class ManaSolver private constructor(
                 SummoningSicknessRules.blocksTapOrUntapCost(entityId, container, projected)
             ) continue
 
-            for (ability in cardDef.script.activatedAbilities) {
+            for (ability in cardDef.script.activatedAbilities.withTextChangesOf(state, entityId)) {
                 if (!ability.isManaAbility || ability.activateFromZone != Zone.BATTLEFIELD) continue
                 val composite = ability.cost as? AbilityCost.Composite ?: continue
                 val hasTap = composite.costs.any { it is AbilityCost.Tap }

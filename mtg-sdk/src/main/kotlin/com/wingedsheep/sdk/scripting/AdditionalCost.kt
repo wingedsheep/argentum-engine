@@ -284,8 +284,9 @@ sealed interface AdditionalCost : TextReplaceable<AdditionalCost> {
      * The cap is computed at cast-enumeration time; the only forced minimum is [minCount] (default 0
      * — the caster may always declare X = 0).
      *
-     * A card carrying this cost must NOT also have an `{X}` in its mana cost — both write the same X
-     * slot on the spell, so they would collide. The two are mutually exclusive per card.
+     * On a card whose mana cost has an `{X}` too (Bond of Agony), both are the one X the caster
+     * announces (CR 107.3a, 107.3i): it is capped by the mana *and* the life they can pay.
+     * Cast without paying that mana cost, X is 0 and no life is paid (CR 107.3b).
      *
      * @property minCount Minimum X (default 0 — caster may always declare X = 0)
      */
@@ -669,7 +670,8 @@ data class AdditionalCostPayment(
 
     /**
      * X chosen for [AdditionalCost.PayXLife] — the amount of life paid as the cost.
-     * Zero when no pay-X-life cost is in play, or when the player chose X = 0.
+     * Zero when no pay-X-life cost is in play, or when the player chose X = 0. A spell with an `{X}`
+     * in its mana cost announces that X once, with the cast, and pays it from there: this may stay 0.
      */
     val payXLifeAmount: Int = 0,
 

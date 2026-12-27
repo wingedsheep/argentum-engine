@@ -1,10 +1,11 @@
 package com.wingedsheep.mtg.sets.definitions.ths.cards
 
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.GrantSubtype
+import com.wingedsheep.sdk.scripting.GrantAdditionalTypesToGroup
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.TargetObject
@@ -17,7 +18,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  * When this Aura enters, draw a card.
  * Enchanted land is every basic land type in addition to its other types.
  *
- * The land types are Dryad of the Ilysian Grove's five layer-4 [GrantSubtype]s, scoped to the
+ * The land types are Dryad of the Ilysian Grove's layer-4 [GrantAdditionalTypesToGroup], scoped to the
  * enchanted permanent ([GroupFilter.attachedCreature] is the generic attached-to scope, not
  * creature-only). The engine derives each basic land type's intrinsic mana ability from the
  * projected subtypes; the land keeps its name, supertypes, other subtypes and abilities.
@@ -38,10 +39,8 @@ val NyleasPresence = card("Nylea's Presence") {
     }
 
     val enchantedLand = GroupFilter.attachedCreature()
-    listOf("Plains", "Island", "Swamp", "Mountain", "Forest").forEach { subtype ->
-        staticAbility {
-            ability = GrantSubtype(subtype, enchantedLand)
-        }
+    staticAbility {
+        ability = GrantAdditionalTypesToGroup(enchantedLand, addSubtypes = Subtype.ALL_BASIC_LAND_TYPES.toList())
     }
 
     metadata {

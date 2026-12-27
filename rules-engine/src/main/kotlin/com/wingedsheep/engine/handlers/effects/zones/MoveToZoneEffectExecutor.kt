@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.zones
 
+import com.wingedsheep.engine.handlers.predicates.EnchantRestriction
 import com.wingedsheep.engine.core.suspendForDecision
 import com.wingedsheep.engine.core.CardsRevealedEvent
 import com.wingedsheep.engine.core.ChooseTargetsDecision
@@ -380,7 +381,7 @@ class MoveToZoneEffectExecutor(
         controllerId: EntityId,
         context: EffectContext
     ): EffectResult {
-        val auraTarget = cardRegistry.getCard(cardComponent.cardDefinitionId)?.script?.auraTarget
+        val auraTarget = EnchantRestriction.requirementOf(state, cardId, cardComponent, cardRegistry)
         val legalHosts = if (auraTarget == null) emptyList() else targetFinder.findLegalTargets(
             state = state,
             requirement = auraTarget,

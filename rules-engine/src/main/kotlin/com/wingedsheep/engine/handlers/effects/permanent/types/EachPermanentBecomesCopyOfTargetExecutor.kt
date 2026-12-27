@@ -140,11 +140,28 @@ class EachPermanentBecomesCopyOfTargetExecutor(
             }.orEmpty()
             abilities.firstOrNull {
                 (it.effect as? com.wingedsheep.sdk.scripting.effects.ReflexiveTriggerEffect)?.reflexiveEffect == effect
-            } ?: context.resolvingTriggeredAbility
+            } ?: context.resolvingTriggeredAbility?.let { resolving ->
+                // In the source's own words when it still has it, as for the activated ability below.
+                abilities.firstOrNull { it.id == resolving.id } ?: resolving
+            }
         } else null
-        // The activation snapshot survives changes to the source or its granting effect. Store
-        // it in this copy layer so a later temporary copy can hide it and then restore it.
-        val retainedAbility = context.activatedAbility?.takeIf { effect.retainActivatingAbility }
+        // The activation snapshot survives changes to the source and to its granting effect. A text
+        // change isn't copiable (CR 707.2) and reads the ability again on the copy, so keep the
+        // words the source has it in, not the changed ones it was activated with.
+        // Store it in this copy layer so a later temporary copy can hide it and then restore it.
+        val retainedAbility = context.activatedAbility?.takeIf { effect.retainActivatingAbility }?.let { activated ->
+            val source = context.sourceId
+            val container = source?.let(state::getEntity)
+            val own = container?.get<CardComponent>()?.let {
+                com.wingedsheep.engine.state.components.identity.ownActivatedAbilitiesAsPrinted(
+                    it, cardRegistry.getCard(it.cardDefinitionId),
+                    container.get<com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent>()?.currentLevel,
+                )
+            }.orEmpty()
+            own.firstOrNull { it.id == activated.id }
+                ?: state.grantedActivatedAbilities.firstOrNull { it.entityId == source && it.ability.id == activated.id }?.ability
+                ?: activated
+        }
         val model = if (retainedAbility == null) targetCard
             else CopyExceptionApplier.withRetainedAbility(targetCard, retainedAbility, cardRegistry)
         for (entityId in affected) {

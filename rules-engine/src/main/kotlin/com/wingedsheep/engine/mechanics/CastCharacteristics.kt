@@ -6,6 +6,8 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.model.CardScript
+import com.wingedsheep.sdk.scripting.AdditionalCost
+import com.wingedsheep.engine.mechanics.cost.spell.SpellCosts
 
 /**
  * The characteristics a spell is announced with when they differ from the printed card — bestow's
@@ -30,11 +32,16 @@ object CastCharacteristics {
         action.faceIndex?.let { definition.cardFaces.getOrNull(it)?.script } ?: definition.script
 
     /** The additional costs the face [action] casts prints, if its mana cost has an `{X}`; null when it has none. */
-    fun costsBesidePrintedX(definition: CardDefinition, action: CastSpell): List<com.wingedsheep.sdk.scripting.AdditionalCost>? {
+    fun costsBesidePrintedX(definition: CardDefinition, action: CastSpell): List<AdditionalCost>? {
         val mana = action.faceIndex?.let { definition.cardFaces.getOrNull(it)?.manaCost }
             ?: definitionForCast(definition, action)?.manaCost
         return scriptForCast(definition, action).additionalCosts.takeIf { mana?.hasX == true }
     }
+
+    /** The "pay X life" cost of the face [action] casts, if its mana cost's `{X}` is the same X (Bond of Agony). */
+    fun xAlsoPaidInLife(definition: CardDefinition, action: CastSpell): AdditionalCost.PayXLife? =
+        costsBesidePrintedX(definition, action)?.let(SpellCosts::flattenComposites)
+            ?.firstNotNullOfOrNull { it as? AdditionalCost.PayXLife }
 
     /** Abandons an announcement whose cast never reached the stack. */
     fun end(state: GameState, id: EntityId): GameState =

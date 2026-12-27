@@ -73,7 +73,7 @@ class GainAllActivatedAbilitiesOfExecutor(
         val donorDef = cardRegistry.getCard(donorCard.cardDefinitionId)
         val donorClassLevel = donorEntity.get<ClassLevelComponent>()?.currentLevel
 
-        val gained = com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(donorCard, donorDef, donorClassLevel)
+        val gained = com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(state, donorId, donorCard, donorDef, donorClassLevel)
             .filter { it.activateFromZone == Zone.BATTLEFIELD }
             .map { ability ->
                 GrantedActivatedAbility(

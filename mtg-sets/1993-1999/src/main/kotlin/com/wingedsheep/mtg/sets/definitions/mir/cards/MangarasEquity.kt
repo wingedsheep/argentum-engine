@@ -23,7 +23,7 @@ val MangarasEquity = card("Mangara's Equity") {
         "enchantment deals that much damage to that creature."
 
     replacementEffect(
-        EntersWithChoice(ChoiceType.COLOR, excludedColors = setOf(Color.WHITE, Color.BLUE, Color.GREEN))
+        EntersWithChoice(ChoiceType.COLOR, allowedColors = setOf(Color.BLACK, Color.RED))
     )
 
     triggeredAbility {

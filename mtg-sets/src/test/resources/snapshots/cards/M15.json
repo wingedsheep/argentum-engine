@@ -8347,28 +8347,17 @@
                 "toughnessBonus": 2
             },
             {
-                "type": "GrantProtection",
-                "color": "WHITE",
-                "spares": "AURAS"
-            },
-            {
-                "type": "GrantProtection",
-                "color": "BLUE",
-                "spares": "AURAS"
-            },
-            {
-                "type": "GrantProtection",
-                "color": "BLACK",
-                "spares": "AURAS"
-            },
-            {
-                "type": "GrantProtection",
-                "color": "RED",
-                "spares": "AURAS"
-            },
-            {
-                "type": "GrantProtection",
-                "color": "GREEN",
+                "type": "GrantProtectionFromToGroup",
+                "scope": {
+                    "type": "ProtectionScope.Colors",
+                    "colors": [
+                        "WHITE",
+                        "BLUE",
+                        "BLACK",
+                        "RED",
+                        "GREEN"
+                    ]
+                },
                 "spares": "AURAS"
             }
         ],

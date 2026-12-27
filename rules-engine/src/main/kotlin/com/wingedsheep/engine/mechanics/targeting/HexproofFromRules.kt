@@ -81,11 +81,9 @@ object HexproofFromRules {
             if (projected.hasKeyword(targetId, "HEXPROOF_FROM_$colorName")) return colorName.lowercase()
         }
         // Hexproof from monocolored / multicolored: exactly one / two or more colors (CR 105.2a/b).
-        if (sourceColors.size == 1 && projected.hasKeyword(targetId, MONOCOLORED)) {
-            return "monocolored"
-        }
-        if (sourceColors.size >= 2 && projected.hasKeyword(targetId, MULTICOLORED)) {
-            return "multicolored"
+        if (sourceColors.isNotEmpty()) {
+            val quality = ColorProtection.countQuality(sourceColors)
+            if (projected.hasKeyword(targetId, "HEXPROOF_FROM_$quality")) return quality.lowercase()
         }
         // Hexproof from non<color>: every source that isn't that color, colorless included
         // (CR 105.2c) — a green-white source is green, so it isn't "nongreen".

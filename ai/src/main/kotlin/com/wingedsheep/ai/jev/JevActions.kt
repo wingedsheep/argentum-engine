@@ -42,8 +42,9 @@ internal class JevActions(
         if (action is SaddleMount) return action.copy(saddleCreatures = powerPayment(info))
         if (action !is CastSpell && action !is ActivateAbility && action !is CycleCard && action !is SuspendCardFromHand) return action
 
+        val xPrompt = if (info.xAlsoPaidInLife) "Choose X (you also pay X life)" else "Choose X"
         val x = if (info.hasXCost && info.maxAffordableX != null)
-            q.number("Choose X", info.minX, info.maxAffordableX!!) else null
+            q.number(xPrompt, info.minX, info.maxAffordableX!!) else null
         if (action is CycleCard) return action.copy(
             xValue = x ?: action.xValue,
             costPayment = info.additionalCostInfo?.takeIf { it.costType == "SacrificePermanent" }?.let { cost(it, null) }

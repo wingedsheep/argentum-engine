@@ -136,6 +136,12 @@ data class LegalAction(
     val maxAffordableX: Int? = null,
     val minX: Int = 0,
     /**
+     * The caster also pays the announced X in life: the spell's mana cost has an `{X}` and it says
+     * "as an additional cost to cast this spell, pay X life" (Bond of Agony). There is one X to
+     * choose, and [maxAffordableX] is already capped at the life they can pay.
+     */
+    val xAlsoPaidInLife: Boolean = false,
+    /**
      * Non-null when the caster may pay "any amount of mana" as an additional cost to cast this
      * spell (an `AdditionalManaForEntryCounters` static — Chorus of the Conclave). The value is an
      * upper bound on what the caster could pay on top of the spell's cost right now; the client
@@ -274,7 +280,10 @@ data class LegalAction(
     override val holdPriority: Boolean = false,
 
     // Why this action would currently do nothing (see [PriorityAction.inertReason])
-    override val inertReason: String? = null
+    override val inertReason: String? = null,
+
+    // An activated ability that can be activated in no other step (see [PriorityAction.onlyThisStep])
+    override val onlyThisStep: Boolean = false
 ) : PriorityAction {
     /** [PriorityAction]'s name for [affordable]. The DTO calls the same thing `isAffordable`. */
     override val isAffordableAction: Boolean get() = affordable

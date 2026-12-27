@@ -326,6 +326,22 @@ class CounterTest : RulesTest({
             you.does(from, to) { a, b -> Effects.MoveCounters(plusOne, Amount.Fixed(2), a, b) }
             listOf(from.counters(plusOne), to.counters(plusOne)) shouldBe listOf(1, 2)
         }
+        rule("608.2h", "onto another creature with the same controller, not if either has changed hands by then") {
+            val move = instant {
+                val (from, to) = targets(TargetFilter.Creature, count = 2, sameController = true)
+                effect = Effects.If(
+                    condition = Conditions.EntityMatches(to, Filter.Creature.targetPlayerControls(EffectTarget.TargetController)),
+                    then = Effects.MoveCounters(plusOne, Amount.Fixed(1), from, to),
+                )
+            }
+            for (stolen in listOf(null, 0, 1)) {
+                val pair = pair().toList()
+                you.casts(move, *pair.toTypedArray())
+                stolen?.let { which -> opponent.does(pair[which]) { Effects.GainControl(it) } }
+                resolve()
+                pair.map { it.counters(plusOne) } shouldBe if (stolen == null) listOf(2, 1) else listOf(3, 0)
+            }
+        }
         fact("all of them") {
             val (from, to) = pair()
             you.does(from, to) { a, b -> Effects.MoveAllCounters(a, b) }

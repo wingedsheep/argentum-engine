@@ -40,6 +40,16 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     tryIf: 'colourful guild decks and getting a second use out of a favourite spell',
   },
   {
+    id: 'set-tor',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'TOR',
+    title: 'Torment is complete',
+    body:
+      'Black takes over the second set of the Odyssey block. Discard Arrogant Wurm to Aquamoeba and cast it at a discount, exile a blocker with Faceless Butcher, or fill the table with Swamps for a huge Mind Sludge. All 143 cards are available for Draft and Sealed play.',
+    tryIf: 'madness, Nightmares and heavy-black decks',
+  },
+  {
     id: 'set-dst',
     date: '2026-12-26',
     kind: 'set',

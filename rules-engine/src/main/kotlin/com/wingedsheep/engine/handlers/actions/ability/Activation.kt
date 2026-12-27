@@ -5,13 +5,11 @@ import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
 import com.wingedsheep.engine.mechanics.targeting.ControllingOpponentTargets
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
-import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 
 /**
  * An activation once it has been announced (CR 602.2a–b): the ability is known, its total cost is
@@ -26,7 +24,6 @@ internal data class Activation(
     val cardComponent: CardComponent,
     val sourceName: String,
     val abilityLookup: ActivatedAbilityLookup,
-    val textReplacement: TextReplacementComponent?,
     /** The total cost, as [ActivationCostTotaller.total] determines it. */
     val effectiveCost: AbilityCost,
     /**
@@ -39,12 +36,12 @@ internal data class Activation(
     val staticGranterId: EntityId? get() = abilityLookup.staticGranterId
 
     /**
-     * The ability's target requirements with text-changing effects applied, and a target "of an
-     * opponent's choice they control" bound to the opponent who chose it.
+     * The ability's target requirements, with a target "of an opponent's choice they control" bound
+     * to the opponent who chose it.
      */
     val targetRequirements: List<TargetRequirement>
         get() {
-            val requirements = (ability.targetRequirements + modalTargetRequirements()).applyTextReplacement(textReplacement)
+            val requirements = ability.targetRequirements + modalTargetRequirements()
             val deciderId = action.opponentTargetChooserId ?: return requirements
             return requirements.map { ControllingOpponentTargets.bind(it, deciderId) }
         }

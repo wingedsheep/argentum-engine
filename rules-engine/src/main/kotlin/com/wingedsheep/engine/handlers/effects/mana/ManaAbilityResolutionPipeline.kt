@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.mana
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.core.ExecutionResult
 import com.wingedsheep.engine.core.GameEvent
@@ -175,7 +176,7 @@ class ManaAbilityResolutionPipeline(
             val cardDef = currentState.functioningCardDefinition(entityId, cardRegistry) ?: continue
 
             // Check each static ability for AdditionalManaOnTap
-            for (staticAbility in cardDef.script.staticAbilities) {
+            for (staticAbility in cardDef.script.staticAbilities.withTextChangesOf(currentState, entityId)) {
                 val additionalMana = staticAbility as? AdditionalManaOnTap ?: continue
 
                 // The controller of the enchanted land gets the mana

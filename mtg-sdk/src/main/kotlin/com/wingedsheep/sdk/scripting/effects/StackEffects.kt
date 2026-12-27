@@ -11,8 +11,11 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
+import com.wingedsheep.sdk.scripting.text.replaceKeywordText
+import com.wingedsheep.sdk.scripting.text.replaceWords
 import com.wingedsheep.sdk.scripting.util.numberToWord
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
@@ -157,7 +160,7 @@ sealed interface CounterDestination {
  * Optional condition that allows the spell's controller to prevent countering.
  */
 @Serializable
-sealed interface CounterCondition {
+sealed interface CounterCondition : TextReplaceable<CounterCondition> {
     /** No condition — always counter. */
     @SerialName("CounterCondition.Always")
     @Serializable
@@ -177,7 +180,12 @@ sealed interface CounterCondition {
     data class UnlessPaysMana(
         val cost: ManaCost,
         val onPaid: Effect? = null
-    ) : CounterCondition
+    ) : CounterCondition {
+        override fun applyTextReplacement(replacer: TextReplacer): CounterCondition {
+            val newOnPaid = onPaid?.applyTextReplacement(replacer)
+            return if (newOnPaid !== onPaid) copy(onPaid = newOnPaid) else this
+        }
+    }
 
     /**
      * Counter unless controller pays a dynamic generic mana cost. An amount of 0 or less is a {0}
@@ -190,7 +198,14 @@ sealed interface CounterCondition {
     data class UnlessPaysDynamic(
         val amount: DynamicAmount,
         val onPaid: Effect? = null
-    ) : CounterCondition
+    ) : CounterCondition {
+        override fun applyTextReplacement(replacer: TextReplacer): CounterCondition {
+            val newAmount = amount.applyTextReplacement(replacer)
+            val newOnPaid = onPaid?.applyTextReplacement(replacer)
+            return if (newAmount !== amount || newOnPaid !== onPaid)
+                copy(amount = newAmount, onPaid = newOnPaid) else this
+        }
+    }
 }
 
 /**
@@ -355,19 +370,7 @@ data class CounterEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newFilter = filter?.applyTextReplacement(replacer)
-        val newCondition = when (condition) {
-            is CounterCondition.UnlessPaysMana -> {
-                val newOnPaid = condition.onPaid?.applyTextReplacement(replacer)
-                if (newOnPaid !== condition.onPaid) condition.copy(onPaid = newOnPaid) else condition
-            }
-            is CounterCondition.UnlessPaysDynamic -> {
-                val newAmount = condition.amount.applyTextReplacement(replacer)
-                val newOnPaid = condition.onPaid?.applyTextReplacement(replacer)
-                if (newAmount !== condition.amount || newOnPaid !== condition.onPaid)
-                    condition.copy(amount = newAmount, onPaid = newOnPaid) else condition
-            }
-            else -> condition
-        }
+        val newCondition = condition.applyTextReplacement(replacer)
         return if (newFilter !== filter || newCondition !== condition)
             copy(filter = newFilter, condition = newCondition) else this
     }
@@ -470,7 +473,8 @@ data class ExileSpellsOnStackEffect(
 
 /**
  * Counter every spell and/or ability on the stack matching the controller filter.
- * Non-targeted — resolves against whatever is on the stack at resolution time.
+ * Non-targeted — resolves against whatever is on the stack at resolution time, except the spell this
+ * effect is resolving from ("counter all other spells", Swift Silence).
  *
  * Used by "mass counter" effects like Glen Elendra's Answer:
  * "Counter all spells your opponents control and all abilities your opponents control."
@@ -528,7 +532,7 @@ data class CounterAllOnStackEffect(
  * variants so static-granted ward and intrinsic ward share a single cost shape.
  */
 @Serializable
-sealed interface WardCost {
+sealed interface WardCost : TextReplaceable<WardCost> {
     /** Display string for prompts and oracle text generation. */
     val description: String
 
@@ -587,6 +591,11 @@ sealed interface WardCost {
     data class DynamicLife(val amount: DynamicAmount) : WardCost {
         override val description: String = "pay life equal to ${amount.description}"
         override val clause: String = description
+
+        override fun applyTextReplacement(replacer: TextReplacer): WardCost {
+            val newAmount = amount.applyTextReplacement(replacer)
+            return if (newAmount !== amount) copy(amount = newAmount) else this
+        }
     }
 
     /**
@@ -614,6 +623,11 @@ sealed interface WardCost {
             if (random) append(" at random")
         }
         override val clause: String = "discard $description"
+
+        override fun applyTextReplacement(replacer: TextReplacer): WardCost {
+            val newFilter = filter?.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
     }
 
     /** Blight is paid on one creature the payer controls, regardless of the number of counters. */
@@ -635,6 +649,11 @@ sealed interface WardCost {
         override val description: String =
             if (count == 1) "a ${filter.description}" else "$count ${filter.description}s"
         override val clause: String = "sacrifice $description"
+
+        override fun applyTextReplacement(replacer: TextReplacer): WardCost {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
     }
 
     /**
@@ -700,6 +719,11 @@ sealed interface WardCost {
     data class Composite(val parts: List<WardCost>) : WardCost {
         override val description: String = parts.joinToString(", ") { it.description }
         override val clause: String = parts.joinToString(", ") { it.clause }
+
+        override fun applyTextReplacement(replacer: TextReplacer): WardCost {
+            val newParts = parts.applyTextReplacement(replacer)
+            return if (newParts !== parts) copy(parts = newParts) else this
+        }
     }
 
     /**
@@ -726,6 +750,11 @@ sealed interface WardCost {
     data class Choice(val options: List<WardCost>) : WardCost {
         override val clause: String = options.joinToString(" or ") { it.clause }
         override val description: String = clause
+
+        override fun applyTextReplacement(replacer: TextReplacer): WardCost {
+            val newOptions = options.applyTextReplacement(replacer)
+            return if (newOptions !== options) copy(options = newOptions) else this
+        }
     }
 }
 
@@ -743,6 +772,11 @@ data class WardCounterEffect(
     val cost: WardCost
 ) : Effect {
     override val description: String = "Counter it unless its controller ${wardPaymentVerbPhrase(cost)}"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newCost = cost.applyTextReplacement(replacer)
+        return if (newCost !== cost) copy(cost = newCost) else this
+    }
 }
 
 /**
@@ -1030,6 +1064,11 @@ data class GrantKeywordToSpellEffect(
     override val description: String =
         com.wingedsheep.sdk.scripting.util.describeKeywordGrant(target.description, keyword) +
             (duration.description.takeIf { it.isNotEmpty() }?.let { " $it" } ?: "")
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newKeyword = replaceKeywordText(keyword, replacer)
+        return if (newKeyword != keyword) copy(keyword = newKeyword) else this
+    }
 }
 
 /**
@@ -1156,8 +1195,13 @@ data class CopyTargetSpellEffect(
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val rewritten = exceptions.applyTextReplacement(replacer)
         val newCopies = copies.applyTextReplacement(replacer)
-        return if (rewritten === exceptions && newCopies === copies) this
-        else copy(exceptions = rewritten, copies = newCopies)
+        val newKeywordsForCopy = keywordsForCopy.map { replaceKeywordText(it, replacer) }
+        val newTokenKeywords = addedTokenKeywords.replaceWords(replacer)
+        val newTokenStartingLoyalty = tokenStartingLoyalty?.applyTextReplacement(replacer)
+        return if (rewritten === exceptions && newCopies === copies && newKeywordsForCopy == keywordsForCopy &&
+            newTokenStartingLoyalty === tokenStartingLoyalty && newTokenKeywords === addedTokenKeywords) this
+        else copy(exceptions = rewritten, copies = newCopies, keywordsForCopy = newKeywordsForCopy,
+            tokenStartingLoyalty = newTokenStartingLoyalty, addedTokenKeywords = newTokenKeywords)
     }
 
 }
@@ -1317,6 +1361,11 @@ data class CopyEachTargetSpellEffect(
     val removeLegendary: Boolean = false
 ) : Effect {
     override val description: String = "Copy each target spell"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newKeywordsForCopy = keywordsForCopy.map { replaceKeywordText(it, replacer) }
+        return if (newKeywordsForCopy != keywordsForCopy) copy(keywordsForCopy = newKeywordsForCopy) else this
+    }
 }
 
 /**
@@ -1466,8 +1515,12 @@ data class GrantNextSpellRiderEffect(
         }
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): Effect =
-        copy(spellFilter = spellFilter.applyTextReplacement(replacer))
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newSpellFilter = spellFilter.applyTextReplacement(replacer)
+        val newRider = rider.applyTextReplacement(replacer)
+        return if (newSpellFilter !== spellFilter || newRider !== rider)
+            copy(spellFilter = newSpellFilter, rider = newRider) else this
+    }
 }
 
 /**
@@ -1586,8 +1639,12 @@ data class GrantAlternativeCastThisTurnEffect(
         }
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): Effect =
-        copy(spellFilter = spellFilter.applyTextReplacement(replacer))
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newSpellFilter = spellFilter.applyTextReplacement(replacer)
+        val newAlternativeCost = alternativeCost?.applyTextReplacement(replacer)
+        return if (newSpellFilter !== spellFilter || newAlternativeCost !== alternativeCost)
+            copy(spellFilter = newSpellFilter, alternativeCost = newAlternativeCost) else this
+    }
 }
 
 /**
@@ -1775,8 +1832,12 @@ data class ModifySpellCostsEffect(
         else append("{X} $direction to cast, where X is ${amount.description}")
     }
 
-    override fun applyTextReplacement(replacer: TextReplacer): Effect =
-        copy(spellFilter = spellFilter.applyTextReplacement(replacer))
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newSpellFilter = spellFilter.applyTextReplacement(replacer)
+        val newAmount = amount.applyTextReplacement(replacer)
+        return if (newSpellFilter !== spellFilter || newAmount !== amount)
+            copy(spellFilter = newSpellFilter, amount = newAmount) else this
+    }
 }
 
 // =============================================================================

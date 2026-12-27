@@ -3,7 +3,7 @@
  * stores it, and bounces home. Shown only briefly; renders an error with a retry path on failure.
  */
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router'
 import { verifyLogin } from '@/api/account'
 import { useAuthStore } from '@/store/authStore'
 import { AccountPage, MessageCard, accountStyles as a } from '@/components/profile/accountUi'

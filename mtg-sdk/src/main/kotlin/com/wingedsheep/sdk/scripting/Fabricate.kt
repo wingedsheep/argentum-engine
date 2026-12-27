@@ -73,7 +73,7 @@ object Fabricate {
             effect = Effects.May(
                 effect = AddCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, n, EffectTarget.Self),
                 otherwise = CreateTokenEffect(
-                    templateSource = TokenTemplateSource.KEYWORD,
+                    templateSource = TokenTemplateSource.NOT_PRINTED,
                     count = DynamicAmount.Fixed(n),
                     power = 1,
                     toughness = 1,

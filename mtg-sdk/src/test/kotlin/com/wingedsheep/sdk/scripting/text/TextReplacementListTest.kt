@@ -4,16 +4,26 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.forMirrodin
 import com.wingedsheep.sdk.dsl.giftEffect
+import com.wingedsheep.sdk.dsl.jobSelect
+import com.wingedsheep.sdk.dsl.livingWeapon
 import com.wingedsheep.sdk.scripting.ChoiceSlot
+import com.wingedsheep.sdk.scripting.ChoiceType
 import com.wingedsheep.sdk.scripting.EntersAs
+import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GiftKind
+import com.wingedsheep.sdk.scripting.GrantProtectionFromToGroup
+import com.wingedsheep.sdk.scripting.ProtectionScope
 import com.wingedsheep.sdk.scripting.ModifyDrawAmount
 import com.wingedsheep.sdk.scripting.ReplaceDrawWith
 import com.wingedsheep.sdk.scripting.conditions.Exists
 import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.ChooseOptionEffect
 import com.wingedsheep.sdk.scripting.effects.CollectionFilter
 import com.wingedsheep.sdk.scripting.effects.CopyExceptions
 import com.wingedsheep.sdk.scripting.effects.CreateTokenBatchEffect
@@ -26,11 +36,13 @@ import com.wingedsheep.sdk.scripting.effects.ModalEffect
 import com.wingedsheep.sdk.scripting.effects.Mode
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
+import com.wingedsheep.sdk.scripting.effects.OptionType
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetObject
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -169,6 +181,26 @@ class TextReplacementListTest : FunSpec({
         fish.applyTextReplacement(blueToRed) shouldBeSameInstanceAs fish
     }
 
+    test("nor does an Equipment that makes its own bearer") {
+        val blackToRed = object : TextReplacer by redToBlue {
+            override fun replaceColor(color: Color) = if (color == Color.BLACK) Color.RED else redToBlue.replaceColor(color)
+        }
+        val equipment = card("Bearers") { typeLine = "Artifact — Equipment"; livingWeapon(); forMirrodin(); jobSelect() }
+        equipment.triggeredAbilities.size shouldBe 3
+        equipment.triggeredAbilities.applyTextReplacement(blackToRed) shouldBeSameInstanceAs equipment.triggeredAbilities
+    }
+
+    test("the colors and types a choice leaves out are words, card types aren't") {
+        val artifacts = object : TextReplacer by redToBlue {
+            override fun replaceCreatureType(subtype: String) = if (subtype == "Artifact") "Forest" else if (subtype == "Desert") "Gate" else subtype
+        }
+        fun excluded(type: OptionType, vararg options: String) =
+            (Effects.ChooseOption(type, excludedOptions = options.toList()).applyTextReplacement(artifacts) as ChooseOptionEffect).excludedOptions
+        excluded(OptionType.COLOR, "Red", "Green") shouldBe listOf("Blue", "Green")
+        excluded(OptionType.LAND_TYPE, "Desert") shouldBe listOf("Gate")
+        excluded(OptionType.CARD_TYPE, "Artifact") shouldBe listOf("Artifact")
+    }
+
     test("all colors contains no individual color word to replace") {
         val allColors = goblin.copy(colors = Color.entries.toSet())
         allColors.applyTextReplacement(redToBlue) shouldBeSameInstanceAs allColors
@@ -186,5 +218,60 @@ class TextReplacementListTest : FunSpec({
         }
         val override = copy.copy(overrideColors = colors)
         override.applyTextReplacement(redToBlue) shouldBe copy.copy(overrideColors = setOf(Color.BLUE))
+    }
+
+    test("a keyword string is rewritten where it names a color, a land type or a creature type") {
+        val replacer = object : TextReplacer {
+            override fun replaceCreatureType(subtype: String) = when (subtype) { "GOBLIN" -> "Elf"; "FOREST" -> "Island"; else -> subtype }
+            override fun replaceSubtype(subtype: Subtype) = Subtype(replaceCreatureType(subtype.value))
+            override fun replaceColor(color: Color) = redToBlue.replaceColor(color)
+        }
+        mapOf(
+            "PROTECTION_FROM_RED" to "PROTECTION_FROM_BLUE",
+            "HEXPROOF_FROM_NON_RED" to "HEXPROOF_FROM_NON_BLUE",
+            "PROTECTION_FROM_SUBTYPE_!GOBLIN@CREATURE" to "PROTECTION_FROM_SUBTYPE_!ELF@CREATURE",
+            "SNOW_FORESTWALK" to "SNOW_ISLANDWALK",
+            "PROTECTION_FROM_EVERYTHING" to "PROTECTION_FROM_EVERYTHING",
+            "FLYING" to "FLYING",
+        ).forEach { (printed, read) -> replaceKeywordText(printed, replacer) shouldBe read }
+    }
+
+    test("keywords for all five colors are from each color, which names none") {
+        fun Set<String>.read() = replaceKeywordTexts { replaceKeywordText(it, redToBlue) }
+        val each = Color.entries.map { "HEXPROOF_FROM_${it.name}" }.toSet()
+        each.read() shouldBeSameInstanceAs each
+        (each + "PROTECTION_FROM_RED").read() shouldBe each + "PROTECTION_FROM_BLUE"
+        (each - "HEXPROOF_FROM_GREEN").read() shouldBe setOf("HEXPROOF_FROM_WHITE", "HEXPROOF_FROM_BLUE", "HEXPROOF_FROM_BLACK")
+    }
+
+    test("a color the text prints no word for stays") {
+        val fixed = GameObjectFilter.Any.withColor(Color.RED, fixedColor = true).notColor(Color.RED, fixedColor = true)
+        fixed.applyTextReplacement(redToBlue) shouldBeSameInstanceAs fixed
+        val static = GrantProtectionFromToGroup(ProtectionScope.Colors(Color.entries.toSet()))
+        static.applyTextReplacement(redToBlue) shouldBeSameInstanceAs static
+        val each = Effects.GrantProtectionFromEachColor(EffectTarget.Self)
+        each.applyTextReplacement(redToBlue) shouldBeSameInstanceAs each
+        Effects.GrantProtectionFromColor(Color.RED, EffectTarget.Self).applyTextReplacement(redToBlue) shouldBe
+            Effects.GrantProtectionFromColor(Color.BLUE, EffectTarget.Self)
+        fun symbols(vararg colors: Color) = CardPredicate.ColoredManaSymbolsAtLeast(colors.toList(), 3)
+        val any = symbols(*Color.entries.toTypedArray())
+        any.applyTextReplacement(redToBlue) shouldBeSameInstanceAs any
+        symbols(Color.RED, Color.GREEN).applyTextReplacement(redToBlue) shouldBe symbols(Color.BLUE, Color.GREEN)
+    }
+
+    test("the color words of a choice change, whether it offers them or leaves them out") {
+        val choice = EntersWithChoice(ChoiceType.COLOR, allowedColors = setOf(Color.BLACK, Color.RED))
+        val changed = choice.applyTextReplacement(redToBlue) as EntersWithChoice
+        changed.choosableColors shouldBe setOf(Color.BLACK, Color.BLUE)
+        choice.description shouldBe "As this permanent enters, choose black or red"
+        val otherThan = EntersWithChoice(ChoiceType.COLOR, excludedColors = setOf(Color.RED)).applyTextReplacement(redToBlue) as EntersWithChoice
+        otherThan.choosableColors shouldBe Color.entries.toSet() - Color.BLUE
+    }
+
+    test("a color word changes, a mana symbol does not") {
+        val word = DynamicAmount.ManaOfColorSpent(Color.RED)
+        word.applyTextReplacement(redToBlue) shouldBe DynamicAmount.ManaOfColorSpent(Color.BLUE)
+        val symbol = word.copy(fixedColor = true)
+        symbol.applyTextReplacement(redToBlue) shouldBeSameInstanceAs symbol
     }
 })

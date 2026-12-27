@@ -18,6 +18,7 @@ import com.wingedsheep.sdk.core.Format
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.TypeLine
+import com.wingedsheep.engine.state.components.battlefield.AbilityActivatedThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
@@ -35,6 +36,7 @@ import com.wingedsheep.engine.replacement.ReplacementEffectIdentity
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.model.GameRng
 import com.wingedsheep.sdk.scripting.AbilityIdentity
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlinx.serialization.Serializable
 import com.wingedsheep.engine.state.permissions.removeMayPlayPermissionsForCard
 import kotlinx.serialization.KeepGeneratedSerializer
@@ -1061,8 +1063,13 @@ data class GameState(
             else unattachFromDepartedCard(entityId)
         // A spell can go straight to its next zone without passing through the battlefield transition
         // service. Its counters don't follow it (CR 122.2), except to where a card says it keeps them.
-        val cleaned = if (old != null && losesCountersEntering(key.zoneType, old.logicalZone.zoneType, entityId))
+        val uncountered = if (old != null && losesCountersEntering(key.zoneType, old.logicalZone.zoneType, entityId))
             unenchanted.updateEntity(entityId) { it.without<CountersComponent>() } else unenchanted
+        // Nor do the uses of its "only once each turn" abilities: a card forecast in hand (CR 702.57b)
+        // that leaves and comes back may be forecast again (CR 400.7). The battlefield clears its own.
+        val cleaned = if (old != null && old.logicalZone.zoneType != Zone.BATTLEFIELD &&
+            getEntity(entityId)?.has<AbilityActivatedThisTurnComponent>() == true
+        ) uncountered.updateEntity(entityId) { it.without<AbilityActivatedThisTurnComponent>() } else uncountered
         return cleaned.copy(
             objectIdentities = objectIdentities + (entityId to ObjectIdentity(nextObjectGeneration, key, old?.generation)),
             nextObjectGeneration = nextObjectGeneration + 1
@@ -2004,7 +2011,9 @@ data class GameState(
      * (CR 708.2) keeps its [com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent]
      * in base state, but none of its replacement abilities apply — so every read site that walks
      * permanents for their replacement effects goes through here rather than reading the
-     * component directly. Emblems and objects off the battlefield have no projection entry and
+     * component directly. The printed ones read as the permanent's text now does (CR 612.1), a
+     * granted one as whatever grants it says (CR 612.3), so no read site changes a word again.
+     * Emblems and objects off the battlefield have no projection entry and
      * read their component as is.
      */
     fun activeReplacementSource(entityId: EntityId): com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent? {
@@ -2013,6 +2022,10 @@ data class GameState(
         if (component == null && !hasReplacementEffectGrants) return null
         val printed = component?.takeUnless {
             projectedState.hasNoPrintedAbilities(entityId)
+        }?.let { source ->
+            val effects = source.replacementEffects.applyTextReplacement(
+                com.wingedsheep.engine.state.components.identity.TextChanges.of(this, entityId))
+            if (effects === source.replacementEffects) source else source.copy(replacementEffects = effects)
         }
         // A granted replacement survives a face-down holder and a removal applied before it in
         // Layer 6 (CR 613.7) — the projection already cleared the grants a later removal took.

@@ -1,5 +1,8 @@
 package com.wingedsheep.engine.handlers.effects.stack
 
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
+import com.wingedsheep.sdk.scripting.targets.TargetRequirement
+import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
@@ -132,3 +135,12 @@ internal object StackRetargeting {
         }
     }
 }
+
+/**
+ * What [stackObjectId] says it targets now, for the legality of a new target (CR 115.7a). A spell records
+ * the printed words, so its text changes are applied here; an ability's were put in its source's words
+ * as it went on the stack.
+ */
+internal fun TargetsComponent.requirementsAsRead(state: GameState, stackObjectId: EntityId): List<TargetRequirement> =
+    if (state.getEntity(stackObjectId)?.has<SpellOnStackComponent>() != true) targetRequirements
+    else targetRequirements.applyTextReplacement(TextChanges.forSpell(state, stackObjectId))

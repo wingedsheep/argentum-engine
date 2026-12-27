@@ -85,6 +85,25 @@ class StateBasedActionsTest : RulesTest({
             you.resolves(spell(Effects.DestroyAll(Filter.Creature)))
             you.life shouldBe 24
         }
+        rule("704.4", "not in the middle of a spell: one with lethal damage takes more after a choice, then all die together") {
+            fun mourner(toughness: Int) = you.controls(creature(0, toughness) { triggeredAbility { trigger = Triggers.a(Filter.Creature).dies(); effect = gainLife() } })
+            val (small, big) = mourner(3) to mourner(6)
+            repeat(2) { you.holds(creature(1, 1, cost = "{3}")) }
+            you.does(Effects.RepeatWhile(
+                Effects.Pipeline {
+                    val discarded = chooseRandom(1, from = gather(Zone.HAND))
+                    discard(discarded)
+                    run(Patterns.Group.dealDamageToAll(DynamicAmounts.manaValueOf(discarded), Group.AllCreatures))
+                },
+                RepeatCondition.PlayerChooses(EffectTarget.Controller, "Again?", onlyIf = Conditions.CardsInHandAtLeast(1)),
+            ))
+            pending<YesNoDecision>()
+            listOf(small, big).map { it.zone to it.damage } shouldBe List(2) { Zone.BATTLEFIELD to 3 }
+            yes()
+            resolve()
+            listOf(small, big).map { it.zone } shouldBe List(2) { Zone.GRAVEYARD }
+            you.life shouldBe 24
+        }
         rule("704.3", "again until nothing is left to do") {
             you.controls(creature(1, 1) { staticAbility { ability = ModifyStats(1, 1, Group(Filter.Creature.youControl(), excludeSelf = true)) } }).let { lord ->
                 val bear = you.controls(creature(1, 1))

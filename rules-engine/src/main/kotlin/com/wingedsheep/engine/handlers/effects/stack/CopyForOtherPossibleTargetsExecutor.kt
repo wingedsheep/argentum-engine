@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.stack
 
+import com.wingedsheep.engine.handlers.effects.stack.SpellCopyTargets.asCopied
 import com.wingedsheep.engine.core.CopyForPossibleTargetsContinuation
 import com.wingedsheep.engine.core.DecisionContext
 import com.wingedsheep.engine.core.EffectResult
@@ -326,6 +327,11 @@ class CopyForOtherPossibleTargetsExecutor(
             val triggered = container.get<TriggeredAbilityOnStackComponent>()
             val activated = container.get<ActivatedAbilityOnStackComponent>()
             val targets = container.get<TargetsComponent>() ?: return emptyList()
+            // A spell is judged in the copy's words. An ability's were put in its source's words as it
+            // went on the stack.
+            val requirements = targets.targetRequirements.let {
+                if (container.has<SpellOnStackComponent>()) it.asCopied(state) else it
+            }
             val targetingSourceId = triggered?.sourceId ?: activated?.sourceId ?: originalId
 
             // Judge the slots actually filled, including filters that read earlier targets.
@@ -337,7 +343,7 @@ class CopyForOtherPossibleTargetsExecutor(
                 id to scratch.withEntity(id, container)
             } else originalId to state
             val couldTarget = ChangeTargetExecutor.Judge(
-                judgeState, judgeId, targets.targetRequirements, targets.targets, targetingPlayerId, targetFinder,
+                judgeState, judgeId, requirements, targets.targets, targetingPlayerId, targetFinder,
                 container = container, targetingPlayer = targetingPlayerId,
             ).legalForEveryTarget()
 

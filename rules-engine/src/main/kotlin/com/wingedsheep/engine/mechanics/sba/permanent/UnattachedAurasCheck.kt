@@ -325,7 +325,8 @@ class UnattachedAurasCheck(
         com.wingedsheep.engine.handlers.predicates.EnchantRestriction.gainedRestrictionAdmits(
             state, projected, predicateEvaluator, auraId, hostId, controllerId
         )?.let { return !it }
-        val requirement = cardRegistry.getCard(auraCard.cardDefinitionId)?.script?.auraTarget ?: return false
+        val requirement = com.wingedsheep.engine.handlers.predicates.EnchantRestriction
+            .requirementOf(state, auraId, auraCard, cardRegistry) ?: return false
         // An enchant ability that names only cards in another zone ("Enchant creature card in a
         // graveyard") can't be enchanting a permanent — Animate Dead whose card another effect
         // returned to the battlefield first is illegally attached.
@@ -356,7 +357,8 @@ class UnattachedAurasCheck(
         }
         val zone = com.wingedsheep.engine.handlers.predicates.EnchantRestriction.zoneOf(state, hostId) ?: return false
         if (zone == com.wingedsheep.sdk.core.Zone.BATTLEFIELD) return false
-        val requirement = cardRegistry.getCard(auraCard.cardDefinitionId)?.script?.auraTarget ?: return false
+        val requirement = com.wingedsheep.engine.handlers.predicates.EnchantRestriction
+            .requirementOf(state, auraId, auraCard, cardRegistry) ?: return false
         val controllerId = projected.getController(auraId) ?: return false
         return com.wingedsheep.engine.handlers.predicates.EnchantRestriction.hostSatisfies(
             state, projected, predicateEvaluator, requirement, hostId, controllerId, auraId, hostZone = zone

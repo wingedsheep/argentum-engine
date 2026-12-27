@@ -690,6 +690,22 @@ class AutoPassManagerTest : FunSpec({
             autoPassManager.shouldAutoPass(state, player1, actions) shouldBe true
         }
 
+        test("STOP during my upkeep for an ability I can use in no other step, while it can be used") {
+            val state = createMockState(player1, player1, Step.UPKEEP)
+            val pass = passPriorityAction(player1)
+            val upkeepOnly = pumpAbilityAction(player1).copy(onlyThisStep = true)
+
+            autoPassManager.shouldAutoPass(state, player1, listOf(pass, upkeepOnly)) shouldBe false
+            // Unaffordable, already used (so no longer offered), or an ability for any time: pass.
+            autoPassManager.shouldAutoPass(state, player1, listOf(pass, upkeepOnly.copy(isAffordable = false))) shouldBe true
+            autoPassManager.shouldAutoPass(state, player1, listOf(pass)) shouldBe true
+            autoPassManager.shouldAutoPass(state, player1, listOf(pass, pumpAbilityAction(player1))) shouldBe true
+            // Someone else's upkeep comes round again before mine does; that one still passes.
+            autoPassManager.shouldAutoPass(
+                createMockState(player2, player1, Step.UPKEEP), player2, listOf(passPriorityAction(player2), pumpAbilityAction(player2).copy(onlyThisStep = true))
+            ) shouldBe true
+        }
+
         test("STOP during my upkeep with an empty library when holding an instant") {
             // The last window before the draw that loses (CR 704.5b) — a Paradox Shaper activation
             // there is what saves the game.

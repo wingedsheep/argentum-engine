@@ -19,6 +19,7 @@ import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.sdk.scripting.targets.TargetOther
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
+import com.wingedsheep.sdk.scripting.text.TextReplacer
 
 /**
  * The one reading of [com.wingedsheep.sdk.scripting.CantBeTargetedBy] — "can't be the target of
@@ -62,16 +63,30 @@ object UntargetableByRules {
     /** The projected keyword a permanent carries for [quality]. */
     fun keyword(quality: UntargetableBy): String = when (quality) {
         UntargetableBy.Spells -> "CANT_BE_TARGETED_BY_SPELLS"
-        is UntargetableBy.SpellsWithSubtype ->
-            "CANT_BE_TARGETED_BY_SUBTYPE_SPELLS_${quality.subtype.value.uppercase()}"
-        is UntargetableBy.TargetingOnly ->
-            "CANT_BE_TARGETED_BY_TARGETING_ONLY_${quality.subtype.value.uppercase()}"
+        is UntargetableBy.SpellsWithSubtype -> SUBTYPE_SPELLS + quality.subtype.value.uppercase()
+        is UntargetableBy.TargetingOnly -> TARGETING_ONLY + quality.subtype.value.uppercase()
         is UntargetableBy.SourcesOfColor -> when (val scope = quality.scope) {
             is ProtectionScope.Color -> colorKeywords.getValue(scope.color)
             is ProtectionScope.NonColor -> nonColorKeywords.getValue(scope.color)
             else -> error("UntargetableBy.SourcesOfColor rejects $scope at construction")
         }
     }
+
+    /** [keyword] with the color or subtype it names changed (CR 612.1), or null when it isn't one of these. */
+    fun replaceWords(keyword: String, replacer: TextReplacer): String? {
+        if (!keyword.startsWith("CANT_BE_TARGETED_BY_")) return null
+        for (prefix in listOf(SUBTYPE_SPELLS, TARGETING_ONLY)) {
+            if (keyword.startsWith(prefix)) return prefix + replacer.replaceCreatureType(keyword.removePrefix(prefix)).uppercase()
+        }
+        for (keywords in listOf(colorKeywords, nonColorKeywords)) {
+            val color = keywords.entries.firstOrNull { it.value == keyword }?.key ?: continue
+            return keywords.getValue(replacer.replaceColor(color))
+        }
+        return null
+    }
+
+    private const val SUBTYPE_SPELLS = "CANT_BE_TARGETED_BY_SUBTYPE_SPELLS_"
+    private const val TARGETING_ONLY = "CANT_BE_TARGETED_BY_TARGETING_ONLY_"
 
     private val colorKeywords: Map<Color, String> =
         Color.entries.associateWith { "CANT_BE_TARGETED_BY_COLOR_${it.name}_SOURCES" }

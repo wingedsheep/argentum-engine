@@ -2,6 +2,7 @@ package com.wingedsheep.engine.mechanics.mana
 
 import com.wingedsheep.engine.event.GrantedStaticAbility
 import com.wingedsheep.engine.state.ObjectRef
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -128,7 +129,7 @@ class GrantedKeywordResolver(
         val spellZone by lazy(LazyThreadSafetyMode.NONE) { castZone(state, spellId) }
         val sourceDef = state.getEntity(grantSource)?.get<CardComponent>()
             ?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: return null
-        return sourceDef.script.staticAbilities
+        return sourceDef.script.staticAbilities.withTextChangesOf(state, grantSource)
             .filterIsInstance<GrantKeywordToOwnSpells>()
             .firstOrNull { it.keyword == Keyword.CASUALTY && grantApplies(it, cardDef, state.projectedState.spellColors(playerId, cardDef.colors, spellId)) { spellZone } }
             ?.keywordParameter
@@ -209,7 +210,7 @@ class GrantedKeywordResolver(
         }
         for (permanentId in state.controlledBattlefield(playerId)) {
             val sourceDef = state.functioningCardDefinition(permanentId, cardRegistry) ?: continue
-            for ((index, ability) in sourceDef.script.staticAbilities.withIndex()) {
+            for ((index, ability) in sourceDef.script.staticAbilities.withTextChangesOf(state, permanentId).withIndex()) {
                 if (ability is GrantKeywordToOwnSpells &&
                     (keyword == null || ability.keyword == keyword) &&
                     grantApplies(ability, cardDef, colors) { spellZone } &&

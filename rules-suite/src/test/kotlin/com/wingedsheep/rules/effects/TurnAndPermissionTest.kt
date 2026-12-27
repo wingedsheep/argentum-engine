@@ -350,6 +350,13 @@ class TurnAndPermissionTest : RulesTest({
             opponent.resolves(counterSpell, spell)
             spell.onBattlefield shouldBe true
         }
+        rule("611.2c", "spells that can't be countered this turn, even one already on the stack") {
+            val early = you.casts(bear)
+            you.casts(spell(Effects.GrantSpellsCantBeCountered(spellFilter = Filter.Any)))
+            resolveTop()
+            opponent.resolves(counterSpell, early)
+            early.onBattlefield shouldBe true
+        }
         fact("one spell paid with mana of any type") {
             you.does(Effects.SpendAnyManaTypeForOneSpell())
             you.casts(creature(1, 1, cost = "{G}"), paying = "{R}")

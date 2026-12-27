@@ -15,15 +15,17 @@ import com.wingedsheep.engine.state.components.battlefield.DamageComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
+import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
-import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.combat.rules.BlockAsThough
+import com.wingedsheep.engine.mechanics.combat.rules.CantBeBlockedIfDefenderControlsRule
+import com.wingedsheep.engine.mechanics.combat.rules.LandwalkRule
 import com.wingedsheep.engine.mechanics.combat.rules.LandwalkSuppression
 import com.wingedsheep.sdk.scripting.CantBeBlockedBy
 import com.wingedsheep.engine.mechanics.combat.rules.BlockCheckContext
@@ -137,30 +139,21 @@ object CombatMath {
             if (blockerPower > bearerPower) return false
         }
 
-        // Landwalk checks (approximate — check if opponent controls matching land)
-        val attackerController = projected.getController(attacker)
+        // Landwalk, including "as though it didn't have <X>walk" for every blocker (Quagmire) or for
+        // this one (Street Savvy): the engine's own rules. Without a registry no static can be read,
+        // so only the attacker's landwalk keywords count. The defender-controls rule holds the
+        // landwalks with no keyword of their own (Zombie Musher) and Neurok Spy's artifact form.
         val blockerController = projected.getController(blocker)
         if (blockerController != null) {
-            val defenderLands = projected.getBattlefieldControlledBy(blockerController)
-            // "Can be blocked as though it didn't have <X>walk" (Quagmire) — same reader as the
-            // engine, consulted only once a landwalk would otherwise apply.
-            val suppressed by lazy(LazyThreadSafetyMode.NONE) {
-                if (cardRegistry == null) emptySet()
-                else LandwalkSuppression.suppressedLandwalks(state, attacker, cardRegistry, PredicateEvaluator(cardRegistry))
+            if (cardRegistry == null) {
+                if (LandwalkSuppression.activeLandwalks(projected, attacker, blockerController).isNotEmpty()) return false
+            } else {
+                val evaluator = PredicateEvaluator(cardRegistry)
+                val pair = BlockCheckContext(state, projected, attacker, blocker, blockerController, cardRegistry)
+                if (LandwalkRule(evaluator).check(pair) != null ||
+                    CantBeBlockedIfDefenderControlsRule(evaluator).check(pair) != null
+                ) return false
             }
-            fun walks(keyword: Keyword, land: String) =
-                keyword.name in aKeywords && defenderLands.any { projected.hasSubtype(it, land) } && keyword !in suppressed
-            if (walks(Keyword.SWAMPWALK, "Swamp")) return false
-            if (walks(Keyword.FORESTWALK, "Forest")) return false
-            if (walks(Keyword.ISLANDWALK, "Island")) return false
-            if (walks(Keyword.MOUNTAINWALK, "Mountain")) return false
-            if (walks(Keyword.PLAINSWALK, "Plains")) return false
-            if (walks(Keyword.DESERTWALK, "Desert")) return false
-            fun walksAny(keyword: Keyword, land: (EntityId) -> Boolean) =
-                keyword.name in aKeywords && defenderLands.any { projected.hasType(it, "LAND") && land(it) } &&
-                    keyword !in suppressed
-            if (walksAny(Keyword.NONBASIC_LANDWALK) { !projected.hasType(it, "BASIC") }) return false
-            if (walksAny(Keyword.LEGENDARY_LANDWALK) { projected.isLegendary(it) }) return false
         }
 
         // Attacker-side filter restrictions (e.g., "can't be blocked by creatures with power 2 or less")
@@ -187,7 +180,9 @@ object CombatMath {
                     if (blockerController != null && requiresAllDefendersToBlock(state, projected, attacker, cardRegistry) &&
                         projected.getBattlefieldControlledBy(blockerController).count { projected.isCreature(it) } > 1
                     ) return false
-                    for (ability in attackerDef.staticAbilities.filterIsInstance<CantBeBlockedBy>()) {
+                    // As the attacker's text reads now (CR 612.1): the engine judges the block by the
+                    // changed words, so the printed ones would plan blocks it rejects.
+                    for (ability in state.functioningPrintedStatics(attacker, cardRegistry).filterIsInstance<CantBeBlockedBy>()) {
                         if (ability.filter.scope is com.wingedsheep.sdk.scripting.filters.unified.Scope.Self && attackerController != null) {
                             val ctx = PredicateContext(controllerId = attackerController, sourceId = attacker)
                             if (predicateEvaluator.matches(state, projected, blocker, ability.blockerFilter, ctx)) {
