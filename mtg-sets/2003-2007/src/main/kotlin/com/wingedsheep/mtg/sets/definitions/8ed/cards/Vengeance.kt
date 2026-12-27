@@ -20,4 +20,6 @@ val VengeanceReprint = Printing(
     imageUri = "https://cards.scryfall.io/normal/front/1/5/15a680ae-aa4f-4030-8032-113b2b80e1fb.jpg",
     releaseDate = "2003-07-28",
     rarity = Rarity.UNCOMMON,
+    // Core Game box only; never in a booster.
+    inBooster = false,
 )

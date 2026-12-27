@@ -2506,6 +2506,32 @@ object SetArchetypes {
                     "Trade creatures early and turn each death into Eldrazi Spawn with Pawn of Ulamog, add more with Corpsehatch, and use the extra mana to reach big Eldrazi. A grindy midrange deck that wins the long game."),
             )
         ),
+        "8ED" to SetSynergies(
+            setCode = "8ED",
+            setName = "Eighth Edition",
+            archetypes = listOf(
+                Archetype("Fliers", listOf(Color.WHITE, Color.BLUE),
+                    "Attack with Wind Drake, Razorfoot Griffin and Aven Flock while Horned Turtle and Standing Troops hold the ground. Angelic Page wins fights in the air."),
+                Archetype("Control", listOf(Color.BLUE, Color.BLACK),
+                    "Kill creatures with Dark Banishing and Nekrataal, and stop the rest with Remove Soul and Mana Leak. Refill with Concentrate, then win with Air Elemental."),
+                Archetype("Aggro", listOf(Color.BLACK, Color.RED),
+                    "Attack early with Goblin Raider, Spineless Thug and Severed Legion. Clear blockers with Volcanic Hammer and Vicious Hunger, then finish with Lava Axe."),
+                Archetype("Big Creatures", listOf(Color.RED, Color.GREEN),
+                    "Ramp with Rampant Growth and Wood Elves into Spined Wurm, Craw Wurm and Hulking Cyclops. Save Blaze for a flier or the last few points of damage."),
+                Archetype("Auras", listOf(Color.GREEN, Color.WHITE),
+                    "Yavimaya Enchantress grows with every enchantment in play, so even a Pacifism on their creature helps. Put Blanchwood Armor or Holy Strength on whatever gets through."),
+                Archetype("Evasion", listOf(Color.WHITE, Color.BLACK),
+                    "Get past blockers with Suntail Hawk, Diving Griffin, Dusk Imp and Severed Legion. Master Decoy taps their best creature, and Gravedigger brings back your best one."),
+                Archetype("Burn Tempo", listOf(Color.BLUE, Color.RED),
+                    "Pick off small creatures with Anaba Shaman and Orcish Artillery, and bounce the big ones with Unsummon and Boomerang. Put Curiosity on Phantom Warrior to draw a card each turn."),
+                Archetype("Graveyard Value", listOf(Color.BLACK, Color.GREEN),
+                    "Trade your creatures early, then rebuy them with Gravedigger and Raise Dead. Zombify can put a dead Craw Wurm into play on turn four."),
+                Archetype("Weenie", listOf(Color.RED, Color.WHITE),
+                    "Curve Glory Seeker into Balduvian Barbarians and Goblin Chariot. Use Pacifism, Shock and Volcanic Hammer on blockers before bigger creatures take over."),
+                Archetype("Ramp", listOf(Color.GREEN, Color.BLUE),
+                    "Block with Vine Trellis while Fyndhorn Elder makes extra mana. Then land Air Elemental or Craw Wurm early, or take their best permanent with Confiscate."),
+            )
+        ),
         "10E" to SetSynergies(
             setCode = "10E",
             setName = "Tenth Edition",

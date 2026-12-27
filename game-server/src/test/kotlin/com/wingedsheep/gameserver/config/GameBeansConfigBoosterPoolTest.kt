@@ -1878,6 +1878,37 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         boosterGenerator.getBasicLands("EVE").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
     }
 
+    test("Eighth Edition draft pack is 10 commons, 3 uncommons and a rare") {
+        // Eighth Edition booster (mtg.wtf/pack/8ed): 10 commons, 3 uncommons, a rare and a basic land
+        // (supplied at deck building). No mythics; the foils replacing same-rarity cards are cosmetic.
+        val ed8 = boosterGenerator.availableSets["8ED"].shouldNotBeNull()
+        ed8.fullyImplemented shouldBe true
+        ed8.boosterStrategy shouldBe StandardBooster(commons = 10, mythicChance = 0.0)
+        val eligible = ed8.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
+        // Scryfall `set:8ed is:booster -t:basic` (110 / 110 / 110 distinct names).
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 110, Rarity.UNCOMMON to 110, Rarity.RARE to 110,
+        )
+        val eligibleNames = eligible.mapTo(hashSetOf()) { it.name }
+        // The Core Game box cards (S1-S7) never open in a pack.
+        val boxOnly = setOf(
+            "Eager Cadet", "Vengeance", "Giant Octopus", "Sea Eagle", "Vizzerdrix", "Enormous Baloth", "Silverback Ape",
+        )
+        eligibleNames.intersect(boxOnly) shouldBe emptySet()
+        repeat(1000) {
+            val pack = boosterGenerator.generateBooster("8ED")
+            withClue("pack ${pack.map { it.name }}") {
+                pack.size shouldBe 14
+                pack.map { it.name }.toSet().size shouldBe 14
+                pack.all { it.name in eligibleNames } shouldBe true
+                pack.count { it.metadata.rarity == Rarity.COMMON } shouldBe 10
+                pack.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+                pack.count { it.metadata.rarity == Rarity.RARE } shouldBe 1
+            }
+        }
+        boosterGenerator.getBasicLands("8ED").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+    }
+
     test("Tenth Edition draft pack is 10 commons, 3 uncommons and a rare") {
         // Tenth Edition booster (mtg.wtf/pack/10e): 10 commons, 3 uncommons, a rare and a basic land
         // (supplied at deck building). No mythics; the foil replacing a common in 1 pack of 7 is cosmetic.
@@ -3283,7 +3314,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
 
     test("Eighth Edition's booster pool is resolved from its reprints") {
         val ed8 = boosterGenerator.availableSets["8ED"].shouldNotBeNull()
-        // 8ED is an all-reprint set: its ~187 cards are resolved from printings, not own definitions.
+        // 8ED is an all-reprint set: its cards are resolved from printings, not own definitions.
         ed8.cards.size shouldBeGreaterThan 150
         ed8.distinctCardCount shouldBeGreaterThan 150
         // Every resolved card is stamped as the 8ED printing.

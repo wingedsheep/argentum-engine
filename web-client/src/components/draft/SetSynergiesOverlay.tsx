@@ -5995,6 +5995,72 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  '8ED': {
+    setCode: '8ED',
+    setName: 'Eighth Edition',
+    archetypes: [
+      {
+        name: 'Fliers',
+        colors: ['W', 'U'],
+        keyCard: 'Wind Drake',
+        description: 'Attack with Wind Drake, Razorfoot Griffin and Aven Flock while Horned Turtle and Standing Troops hold the ground. Angelic Page wins fights in the air.',
+      },
+      {
+        name: 'Control',
+        colors: ['U', 'B'],
+        keyCard: 'Dark Banishing',
+        description: 'Kill creatures with Dark Banishing and Nekrataal, and stop the rest with Remove Soul and Mana Leak. Refill with Concentrate, then win with Air Elemental.',
+      },
+      {
+        name: 'Aggro',
+        colors: ['B', 'R'],
+        keyCard: 'Severed Legion',
+        description: 'Attack early with Goblin Raider, Spineless Thug and Severed Legion. Clear blockers with Volcanic Hammer and Vicious Hunger, then finish with Lava Axe.',
+      },
+      {
+        name: 'Big Creatures',
+        colors: ['R', 'G'],
+        keyCard: 'Craw Wurm',
+        description: 'Ramp with Rampant Growth and Wood Elves into Spined Wurm, Craw Wurm and Hulking Cyclops. Save Blaze for a flier or the last few points of damage.',
+      },
+      {
+        name: 'Auras',
+        colors: ['G', 'W'],
+        keyCard: 'Yavimaya Enchantress',
+        description: 'Yavimaya Enchantress grows with every enchantment in play, so even a Pacifism on their creature helps. Put Blanchwood Armor or Holy Strength on whatever gets through.',
+      },
+      {
+        name: 'Evasion',
+        colors: ['W', 'B'],
+        keyCard: 'Dusk Imp',
+        description: 'Get past blockers with Suntail Hawk, Diving Griffin, Dusk Imp and Severed Legion. Master Decoy taps their best creature, and Gravedigger brings back your best one.',
+      },
+      {
+        name: 'Burn Tempo',
+        colors: ['U', 'R'],
+        keyCard: 'Anaba Shaman',
+        description: 'Pick off small creatures with Anaba Shaman and Orcish Artillery, and bounce the big ones with Unsummon and Boomerang. Put Curiosity on Phantom Warrior to draw a card each turn.',
+      },
+      {
+        name: 'Graveyard Value',
+        colors: ['B', 'G'],
+        keyCard: 'Gravedigger',
+        description: 'Trade your creatures early, then rebuy them with Gravedigger and Raise Dead. Zombify can put a dead Craw Wurm into play on turn four.',
+      },
+      {
+        name: 'Weenie',
+        colors: ['R', 'W'],
+        keyCard: 'Balduvian Barbarians',
+        description: 'Curve Glory Seeker into Balduvian Barbarians and Goblin Chariot. Use Pacifism, Shock and Volcanic Hammer on blockers before bigger creatures take over.',
+      },
+      {
+        name: 'Ramp',
+        colors: ['G', 'U'],
+        keyCard: 'Fyndhorn Elder',
+        description: 'Block with Vine Trellis while Fyndhorn Elder makes extra mana. Then land Air Elemental or Craw Wurm early, or take their best permanent with Confiscate.',
+      },
+    ],
+  },
   '10E': {
     setCode: '10E',
     setName: 'Tenth Edition',

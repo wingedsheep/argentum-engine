@@ -20,4 +20,6 @@ val VizzerdrixReprint = Printing(
     imageUri = "https://cards.scryfall.io/normal/front/1/6/168821ce-d77c-4294-a9fd-2a30852801ab.jpg",
     releaseDate = "2003-07-28",
     rarity = Rarity.RARE,
+    // Core Game box only; never in a booster.
+    inBooster = false,
 )
