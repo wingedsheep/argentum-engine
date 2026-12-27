@@ -1241,8 +1241,9 @@ internal class CastValidator(
         val required = AnnouncedDivision.mustBeAnnouncedAtCast(division) || cardDef.script.xDefinedByOpponent != null
         val unit = AnnouncedDivision.unit(division) ?: "damage"
         val dividedTargets = dividedTargets(state, action, cardDef, division, source.transformedFace)
+        val castScript = castDefinition(action, cardDef).script
         if (dividedTargets.isEmpty() && (announcedX(action, cardDef) ?: 0) > 0 &&
-            (cardDef.script.xDefinedByOpponent != null || cardDef.script.additionalCosts.any { it is AdditionalCost.PayXLife })
+            (castScript.xDefinedByOpponent != null || castScript.additionalCosts.any { it is AdditionalCost.PayXLife })
         ) return "A positive division requires at least one target"
         if (distribution == null) {
             // A counter division submitted without a split divides at resolution, as an activation's does.

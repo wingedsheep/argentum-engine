@@ -135,20 +135,28 @@ value class NumberSlot(val key: String) {
  * when it sacrificed none. [paid] is how many were sacrificed to cast the spell, listed ahead of it.
  */
 class SacrificedHere internal constructor(paid: NumberSlot) {
-    private val afterCasualty = Conditions.CompareAmounts(paid.amount, ComparisonOperator.GTE, 1)
+    /** Its place in the list, by how many were sacrificed to cast the spell. */
+    private val places = (0..MAX_PAID).map { place ->
+        Conditions.CompareAmounts(paid.amount, ComparisonOperator.EQ, place) to place
+    }
 
     /** A value read of it as it last existed: `amount { DynamicAmounts.manaValueOf(it) }`. 0 when nothing was sacrificed. */
-    fun amount(read: (EffectTarget.SacrificedAsCost) -> DynamicAmount): DynamicAmount = DynamicAmounts.conditional(
-        afterCasualty,
-        ifTrue = read(EffectTarget.SacrificedAsCost(1)),
-        ifFalse = read(EffectTarget.SacrificedAsCost(0))
-    )
+    fun amount(read: (EffectTarget.SacrificedAsCost) -> DynamicAmount): DynamicAmount =
+        places.foldRight(DynamicAmounts.fixed(0)) { (here, place), otherwise ->
+            DynamicAmounts.conditional(here, read(EffectTarget.SacrificedAsCost(place)), otherwise)
+        }
 
     /** "If a Goblin is sacrificed this way" ([Conditions.SacrificedPermanentMatches]). False when nothing was sacrificed. */
     fun matches(filter: GameObjectFilter): Condition = Conditions.Any(
-        Conditions.All(afterCasualty, Conditions.SacrificedPermanentMatches(filter, 1)),
-        Conditions.All(Conditions.Not(afterCasualty), Conditions.SacrificedPermanentMatches(filter, 0))
+        *places.map { (here, place) ->
+            Conditions.All(here, Conditions.SacrificedPermanentMatches(filter, place))
+        }.toTypedArray()
     )
+
+    private companion object {
+        /** A casualty creature and a Swamp to each of two Droughts, for the one black symbol these spells have. */
+        const val MAX_PAID = 3
+    }
 }
 
 /** Handle to a named entry in `EffectContext.chosenValues` (a chosen name/type/color). */
@@ -1096,8 +1104,9 @@ class PipelineBuilder private constructor(private val shared: Shared) {
      * sacrificed to cast the spell are listed first, so a creature sacrificed for casualty would
      * otherwise be read in its place.
      *
-     * For a spell that prints no sacrifice cost: it tells apart at most one permanent sacrificed to
-     * cast it. Give the pipeline a `descriptionOverride`; the choice of index doesn't read as a sentence.
+     * For a spell, with up to three permanents sacrificed to cast it (casualty, Drought); past that it
+     * reads nothing. Not for an ability: the count would include what was sacrificed to cast its source.
+     * Give the pipeline a `descriptionOverride`; the choice of index doesn't read as a sentence.
      */
     fun sacrificing(sacrifice: Effect): SacrificedHere {
         val paid = storeNumber(DynamicAmounts.permanentsSacrificedThisWay())

@@ -139,6 +139,21 @@ class ObjectReferenceTest : RulesTest({
             resolve()
             (casualty.inGraveyard to opponent.life) shouldBe (true to 20)
         }
+        rule("608.2h", "a permanent sacrificed by the effect, after two sacrificed as a tax on the spell") {
+            you.controls(static(SacrificePerManaSymbol(Color.BLACK, Filter.Creature)))
+            val tax = List(2) { you.controls(creature(1, 1, cost = "{4}", type = "Creature — Goblin")) }
+            val victim = you.controls(creature(1, 1, cost = "{3}", type = "Creature — Elf"))
+            val spell = sorcery("{B}{B}") {
+                effect = Effects.Pipeline {
+                    val sacrificed = sacrificing(Effects.SacrificeOwn(Filter.Creature))
+                    run(Effects.GainLife(sacrificed.amount { DynamicAmounts.manaValueOf(it) }))
+                    run(Effects.If(sacrificed.matches(Filter.Any.withSubtype("Goblin")), gainLife()))
+                }
+            }
+            you.casts(spell, paying = "{B}{B}", with = { copy(additionalCostPayment = costs(sacrificing = tax)) })
+            resolve()
+            (victim.inGraveyard to you.life) shouldBe (true to 23)
+        }
         rule("608.2h", "a card another player chose to discard: its mana value, or 0 if there was none") {
             val rats = instant {
                 val player = target(Targets.Player)

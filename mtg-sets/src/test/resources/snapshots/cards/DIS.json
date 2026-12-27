@@ -1338,7 +1338,8 @@
                                 "zone": "Hand"
                             }
                         }
-                    ]
+                    ],
+                    "descriptionOverride": "Sacrifice a creature. Return up to X cards from your graveyard to your hand, where X is the number of colors that creature was"
                 },
                 "selfExileOnResolve": true
             }
@@ -5001,7 +5002,8 @@
                                 "name": "t0"
                             }
                         }
-                    ]
+                    ],
+                    "descriptionOverride": "Target player sacrifices an artifact or creature of their choice. Hit deals damage to that player equal to that permanent's mana value"
                 },
                 "targetRequirements": [
                     {

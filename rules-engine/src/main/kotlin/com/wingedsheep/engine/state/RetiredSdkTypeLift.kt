@@ -51,6 +51,9 @@ internal object RetiredSdkTypeLift {
 
     private fun predicate(value: CardPredicate) = encode(CardPredicate.serializer(), value)
     private fun condition(value: Condition) = encode(Condition.serializer(), value)
+    private fun anySacrificed(filter: GameObjectFilter) = condition(
+        Conditions.Any(Conditions.SacrificedPermanentMatches(filter, 0), Conditions.SacrificedPermanentMatches(filter, 1))
+    )
     private fun static(value: StaticAbility) = encode(StaticAbility.serializer(), value)
 
     private fun xComparison(property: CardNumericProperty, operator: ComparisonOperator) =
@@ -137,12 +140,12 @@ internal object RetiredSdkTypeLift {
             condition(TriggeringEntityWas(filter))
         },
         // Condition — what the sacrificed permanent was, now one filter over it. These asked about any
-        // permanent sacrificed; the first is the only one, short of a casualty beside the spell's own.
+        // permanent sacrificed: the spell's own, or one paid to cast it (casualty) beside it.
         "SacrificedPermanentHadSubtype" to { old ->
-            condition(Conditions.SacrificedHadSubtype(old.string("subtype"), old.flag("fixedWord")))
+            anySacrificed(GameObjectFilter.Any.withSubtype(old.string("subtype"), old.flag("fixedWord")))
         },
-        "SacrificedPermanentWasLegendary" to { _ -> condition(Conditions.SacrificedWasLegendary) },
-        "SacrificedPermanentWasSuspected" to { _ -> condition(Conditions.SacrificedWasSuspected) },
+        "SacrificedPermanentWasLegendary" to { _ -> anySacrificed(GameObjectFilter.Any.legendary()) },
+        "SacrificedPermanentWasSuspected" to { _ -> anySacrificed(GameObjectFilter.Any.suspected()) },
         // DynamicAmount — the card-type entry count, now the filter-shaped one over the same log
         "CardTypeEnteredUnderControlThisTurn" to { old ->
             val cardType = old.string("cardType")

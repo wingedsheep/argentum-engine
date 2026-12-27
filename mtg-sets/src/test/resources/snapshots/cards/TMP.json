@@ -4766,9 +4766,17 @@
                             "gate": {
                                 "type": "Gate.WhenCondition",
                                 "condition": {
-                                    "type": "SacrificedPermanentHadSubtype",
-                                    "subtype": "Plains",
-                                    "fixedWord": true
+                                    "type": "EntityMatches",
+                                    "entity": "SacrificedAsCost",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            {
+                                                "type": "HasSubtype",
+                                                "subtype": "Plains",
+                                                "fixedWord": true
+                                            }
+                                        ]
+                                    }
                                 }
                             },
                             "then": {
@@ -4786,9 +4794,17 @@
                             "gate": {
                                 "type": "Gate.WhenCondition",
                                 "condition": {
-                                    "type": "SacrificedPermanentHadSubtype",
-                                    "subtype": "Island",
-                                    "fixedWord": true
+                                    "type": "EntityMatches",
+                                    "entity": "SacrificedAsCost",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            {
+                                                "type": "HasSubtype",
+                                                "subtype": "Island",
+                                                "fixedWord": true
+                                            }
+                                        ]
+                                    }
                                 }
                             },
                             "then": {
@@ -4806,9 +4822,17 @@
                             "gate": {
                                 "type": "Gate.WhenCondition",
                                 "condition": {
-                                    "type": "SacrificedPermanentHadSubtype",
-                                    "subtype": "Swamp",
-                                    "fixedWord": true
+                                    "type": "EntityMatches",
+                                    "entity": "SacrificedAsCost",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            {
+                                                "type": "HasSubtype",
+                                                "subtype": "Swamp",
+                                                "fixedWord": true
+                                            }
+                                        ]
+                                    }
                                 }
                             },
                             "then": {
@@ -4826,9 +4850,17 @@
                             "gate": {
                                 "type": "Gate.WhenCondition",
                                 "condition": {
-                                    "type": "SacrificedPermanentHadSubtype",
-                                    "subtype": "Mountain",
-                                    "fixedWord": true
+                                    "type": "EntityMatches",
+                                    "entity": "SacrificedAsCost",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            {
+                                                "type": "HasSubtype",
+                                                "subtype": "Mountain",
+                                                "fixedWord": true
+                                            }
+                                        ]
+                                    }
                                 }
                             },
                             "then": {
@@ -4846,9 +4878,17 @@
                             "gate": {
                                 "type": "Gate.WhenCondition",
                                 "condition": {
-                                    "type": "SacrificedPermanentHadSubtype",
-                                    "subtype": "Forest",
-                                    "fixedWord": true
+                                    "type": "EntityMatches",
+                                    "entity": "SacrificedAsCost",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            {
+                                                "type": "HasSubtype",
+                                                "subtype": "Forest",
+                                                "fixedWord": true
+                                            }
+                                        ]
+                                    }
                                 }
                             },
                             "then": {
@@ -4866,9 +4906,17 @@
                             "gate": {
                                 "type": "Gate.WhenCondition",
                                 "condition": {
-                                    "type": "SacrificedPermanentHadSubtype",
-                                    "subtype": "Desert",
-                                    "fixedWord": true
+                                    "type": "EntityMatches",
+                                    "entity": "SacrificedAsCost",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            {
+                                                "type": "HasSubtype",
+                                                "subtype": "Desert",
+                                                "fixedWord": true
+                                            }
+                                        ]
+                                    }
                                 }
                             },
                             "then": {

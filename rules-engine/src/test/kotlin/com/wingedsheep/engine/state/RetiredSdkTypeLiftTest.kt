@@ -131,15 +131,18 @@ class RetiredSdkTypeLiftTest : FunSpec({
             TriggeringEntityWas(GameObjectFilter.Creature)
     }
 
-    test("the sacrificed-permanent checks become one filter over it, a fixed word staying fixed") {
+    test("the sacrificed-permanent checks become one filter over either permanent sacrificed, a fixed word staying fixed") {
         val condition = Condition.serializer()
+        fun either(filter: GameObjectFilter) = Conditions.Any(
+            Conditions.SacrificedPermanentMatches(filter, 0), Conditions.SacrificedPermanentMatches(filter, 1)
+        )
         fun hadSubtype(vararg fields: Pair<String, JsonElement>) =
             lifted(condition, old("SacrificedPermanentHadSubtype", "subtype" to JsonPrimitive("Goblin"), *fields))
-        hadSubtype() shouldBe Conditions.SacrificedHadSubtype("Goblin")
-        hadSubtype("fixedWord" to JsonPrimitive(false)) shouldBe Conditions.SacrificedHadSubtype("Goblin")
-        hadSubtype("fixedWord" to JsonPrimitive(true)) shouldBe Conditions.SacrificedHadSubtype("Goblin", fixedWord = true)
-        lifted(condition, old("SacrificedPermanentWasLegendary")) shouldBe Conditions.SacrificedWasLegendary
-        lifted(condition, old("SacrificedPermanentWasSuspected")) shouldBe Conditions.SacrificedWasSuspected
+        hadSubtype() shouldBe either(GameObjectFilter.Any.withSubtype("Goblin"))
+        hadSubtype("fixedWord" to JsonPrimitive(false)) shouldBe either(GameObjectFilter.Any.withSubtype("Goblin"))
+        hadSubtype("fixedWord" to JsonPrimitive(true)) shouldBe either(GameObjectFilter.Any.withSubtype("Goblin", fixedWord = true))
+        lifted(condition, old("SacrificedPermanentWasLegendary")) shouldBe either(GameObjectFilter.Any.legendary())
+        lifted(condition, old("SacrificedPermanentWasSuspected")) shouldBe either(GameObjectFilter.Any.suspected())
     }
 
     test("the one keyword an attacker is treated as lacking becomes a set of one") {
