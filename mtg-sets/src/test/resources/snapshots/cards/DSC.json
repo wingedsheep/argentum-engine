@@ -3950,6 +3950,71 @@
     "hasNoManaCost": true
 }
 
+// My Tendrils Run Deep
+{
+    "name": "My Tendrils Run Deep",
+    "manaCost": "",
+    "typeLine": "Ongoing Scheme",
+    "oracleText": "(An ongoing scheme remains face up until it's abandoned.)\nYou may play an additional land on each of your turns.\nAt the beginning of your end step, if you control six or more lands, draw two cards, then abandon this scheme.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "My Tendrils Run Deep:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 2
+                            }
+                        },
+                        {
+                            "type": "VariantDeckEffect",
+                            "operation": "ABANDON"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "land"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 6
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            "GrantAdditionalLandDrop"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "345",
+        "artist": "Marcela Bolívar",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/8/1829a79c-9384-4597-9003-b90568d82e13.jpg?1783909545",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "The effect of My Tendrils Run Deep that allows you to play an additional land is cumulative with similar effects. For example, if My Tendrils Run Deep is in your command zone face up and you control Exploration (an enchantment with \"You may play an additional land on each of your turns.\"), you'll be able to play three lands during each of your turns."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Persistent Constrictor
 {
     "name": "Persistent Constrictor",
