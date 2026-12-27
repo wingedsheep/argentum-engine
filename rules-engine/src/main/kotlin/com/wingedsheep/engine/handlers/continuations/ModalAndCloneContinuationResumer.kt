@@ -1958,8 +1958,9 @@ class ModalAndCloneContinuationResumer(
             return ExecutionResult.error(state, "Expected targets response for Aura token host selection")
         }
 
+        // The host is a permanent, or a player for a copy of a Curse (CR 303.4f).
         val hostId = response.selectedTargets[0]?.firstOrNull()
-        if (hostId == null || hostId !in state.getBattlefield()) {
+        if (hostId == null || (hostId !in state.getBattlefield() && hostId !in state.activePlayers)) {
             return checkForMore(state, emptyList())
         }
 

@@ -182,7 +182,7 @@ object LifeRedistribution {
             val from = progress.originalTotals[i]
             val to = progress.assigned[i]
             val (next, event) = when {
-                to > from -> DamageUtils.gainLife(newState, playerId, to - from, predicateEvaluator = predicateEvaluator)
+                to > from -> DamageUtils.gainLife(newState, playerId, to - from, progress.effectContext.causeControllerId, predicateEvaluator = predicateEvaluator)
                 to < from -> DamageUtils.loseLife(
                     newState, playerId, from - to,
                     reason = LifeChangeReason.LIFE_LOSS,

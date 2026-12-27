@@ -1734,7 +1734,7 @@ object ZoneMovementUtils {
             val cid = controllerId ?: return state to emptyList()
             val amount = (effect.amount as? com.wingedsheep.sdk.scripting.values.DynamicAmount.Fixed)?.amount
                 ?: return queueReplacementRider(state, effect, controllerId, entityId, sourceId) to emptyList()
-            val (newState, event) = DamageUtils.gainLife(state, cid, amount, predicateEvaluator = zones.predicateEvaluator)
+            val (newState, event) = DamageUtils.gainLife(state, cid, amount, causeControllerId = cid, predicateEvaluator = zones.predicateEvaluator)
             return newState to listOfNotNull(event)
         }
         return queueReplacementRider(state, effect, controllerId, entityId, sourceId) to emptyList()

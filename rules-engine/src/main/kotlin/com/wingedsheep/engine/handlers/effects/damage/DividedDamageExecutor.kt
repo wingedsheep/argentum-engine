@@ -66,7 +66,7 @@ class DividedDamageExecutor(
             return storeDamaged(effect, context, DamageReplacementChain.deal(zones, state, distribution
                 .filter { (targetId, amount) -> amount > 0 && targetId in stillLegal }
                 .map { (targetId, amount) -> DamageReplacementChain.Instance(context.sourceId, targetId, amount,
-                    sourceRef = context.objectReferences.origin ?: context.sourceId?.let(state::objectRef)) }, effect, context))
+                    sourceRef = context.objectReferences.origin ?: context.sourceId?.let(state::objectRef)) }, context.causeControllerId, effect, context))
         }
 
         val total = effect.dynamicTotal?.let { amountEvaluator.evaluate(state, it, context) }
@@ -78,7 +78,7 @@ class DividedDamageExecutor(
         if (targets.size == 1) {
             return storeDamaged(effect, context, DamageReplacementChain.deal(zones, state,
                 listOf(DamageReplacementChain.Instance(context.sourceId, targets.first(), total,
-                    sourceRef = context.objectReferences.origin ?: context.sourceId?.let(state::objectRef))), effect, context))
+                    sourceRef = context.objectReferences.origin ?: context.sourceId?.let(state::objectRef))), context.causeControllerId, effect, context))
         }
 
         return createDistributionDecision(state, effect, context, targets, total)

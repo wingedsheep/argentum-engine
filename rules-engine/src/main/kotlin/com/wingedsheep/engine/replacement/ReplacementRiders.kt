@@ -98,6 +98,9 @@ data class PendingReplacementRider(
     /** The attachment making a choice as it moves. Keep its identity across decision pauses. */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val asAttachedSource: ObjectRef? = null,
+    /** The rest is an event no spell or ability caused ([EffectContext.causedByRules]). */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val causedByRules: Boolean = false,
 ) {
     init {
         require(listOf(effect != null, chooseEnteringAttackTarget, turnedFaceUpChoice != null).count { it } == 1) {
@@ -192,6 +195,7 @@ object ReplacementRiders {
             ),
             programOrigin = com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter.startedBy(ReplacementRiders::class),
             withinReplacedEvent = true,
+            causedByRules = rider.causedByRules,
             targets = aligned.filterNotNull(),
             alignedTargets = aligned,
         )
