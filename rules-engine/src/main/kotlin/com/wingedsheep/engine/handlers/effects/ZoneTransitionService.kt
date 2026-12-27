@@ -354,6 +354,40 @@ class ZoneTransitionService(
         return moved.copy(state = com.wingedsheep.engine.replacement.OptionalReplacements.note(moved.state, entityId, redirect, event))
     }
 
+    /**
+     * "Enters under the control of an opponent of your choice" (Captive Audience): the opponent
+     * was asked before the move (EffectEntryChoices) and is who it enters under. Otherwise "if
+     * a creature would enter under an opponent's control, it enters under your control
+     * instead" (Gather Specimens) may hand it to another player — judged on the card as it
+     * would enter, face-down as a 2/2 creature. The movers that ask entry questions before the
+     * move (MoveToZone, MoveCollection) already redirected the controller they pass, so the
+     * questions went to the new controller; re-resolving from it lands on the same player.
+     */
+    private fun destinationController(
+        state: GameState,
+        entityId: EntityId,
+        cardComponent: CardComponent,
+        ownerId: EntityId,
+        fromZone: Zone,
+        destination: Zone,
+        options: ZoneEntryOptions,
+    ): EntityId {
+        return (if (destination == Zone.BATTLEFIELD && !options.faceDown) {
+            ChosenEntryController.of(
+                options.entryCopy?.copiedCard?.let { cardRegistry.getCard(it.cardDefinitionId) }
+                    ?: cardRegistry.getCard(cardComponent.cardDefinitionId),
+                options.entryChoices,
+            )
+        } else null) ?: (options.controllerId ?: ownerId).let { wouldBe ->
+            if (destination != Zone.BATTLEFIELD || fromZone == Zone.BATTLEFIELD) wouldBe
+            else EntryControllerRedirects.resolveCard(
+                EntersWithReplacements.prospectiveEntryView(state, entityId, options.entryCounterReplacementState),
+                entityId, wouldBe, cardRegistry, predicateEvaluator,
+                faceDown = options.faceDown, faceDownMode = options.faceDownMode, entersWith = options.entersWith,
+            )
+        }
+    }
+
     private fun move(
         state: GameState,
         entityId: EntityId,
@@ -477,26 +511,13 @@ class ZoneTransitionService(
             ownerId
         }
 
-        // "Enters under the control of an opponent of your choice" (Captive Audience): the opponent
-        // was asked before the move (EffectEntryChoices) and is who it enters under. Otherwise "if
-        // a creature would enter under an opponent's control, it enters under your control
-        // instead" (Gather Specimens) may hand it to another player — judged on the card as it
-        // would enter, face-down as a 2/2 creature. The movers that ask entry questions before the
-        // move (MoveToZone, MoveCollection) already redirected the controller they pass, so the
-        // questions went to the new controller; re-resolving from it lands on the same player.
-        val destControllerId = (if (actualDestZone == Zone.BATTLEFIELD && !options.faceDown) {
-            ChosenEntryController.of(
-                options.entryCopy?.copiedCard?.let { cardRegistry.getCard(it.cardDefinitionId) }
-                    ?: cardRegistry.getCard(cardComponent.cardDefinitionId),
-                options.entryChoices,
-            )
-        } else null) ?: (options.controllerId ?: ownerId).let { wouldBe ->
-            if (actualDestZone != Zone.BATTLEFIELD || fromZone == Zone.BATTLEFIELD) wouldBe
-            else EntryControllerRedirects.resolveCard(
-                EntersWithReplacements.prospectiveEntryView(state, entityId, options.entryCounterReplacementState),
-                entityId, wouldBe, cardRegistry, predicateEvaluator,
-                faceDown = options.faceDown, faceDownMode = options.faceDownMode, entersWith = options.entersWith,
-            )
+        val destControllerId = destinationController(
+            state, entityId, cardComponent, ownerId, fromZone, actualDestZone, options
+        )
+        if (actualDestZone == Zone.BATTLEFIELD && fromZone != Zone.BATTLEFIELD &&
+            EntryLocks.controllerHasLeft(state, destControllerId)
+        ) {
+            return ZoneTransitionResult(state, emptyList(), redirectResult, actualDestination = fromZone)
         }
         val destZoneKey = if (actualDestZone == Zone.BATTLEFIELD) {
             ZoneKey(destControllerId, actualDestZone)

@@ -10,6 +10,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.copiableCardComponent
+import com.wingedsheep.engine.state.components.player.PlayerLeftGameComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.CantEnterTheBattlefield
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
@@ -26,6 +27,13 @@ import com.wingedsheep.sdk.model.EntityId
  * host or an "as this enters" choice it will not use.
  */
 object EntryLocks {
+
+    /**
+     * True if [controllerId] has left the game: an object that would be put onto the battlefield
+     * under their control remains in its current zone (CR 800.4b).
+     */
+    fun controllerHasLeft(state: GameState, controllerId: EntityId): Boolean =
+        state.getEntity(controllerId)?.has<PlayerLeftGameComponent>() == true
 
     /**
      * True if a permanent on the battlefield forbids [entityId] from entering the battlefield out
