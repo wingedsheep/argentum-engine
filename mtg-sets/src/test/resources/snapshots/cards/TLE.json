@@ -199,6 +199,44 @@
     ]
 }
 
+// Aang, Air Nomad
+{
+    "name": "Aang, Air Nomad",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Legendary Creature — Human Avatar Ally",
+    "oracleText": "Flying (This creature can't be blocked except by creatures with flying or reach.)\nVigilance (Attacking doesn't cause this creature to tap.)\nOther creatures you control have vigilance.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING",
+        "VIGILANCE"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "VIGILANCE",
+                "filter": {
+                    "baseFilter": "creature ctrl:you",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "210",
+        "rarity": "RARE",
+        "artist": "Jinho Bae",
+        "flavorText": "Monk Gyatso taught Aang many things, most importantly to live with joy.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/3/f369827d-e4cd-4bc7-8c5e-72882eff0908.jpg?1783904788"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Aang, Airbending Master
 {
     "name": "Aang, Airbending Master",
