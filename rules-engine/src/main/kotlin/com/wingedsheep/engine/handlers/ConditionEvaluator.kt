@@ -1437,8 +1437,8 @@ class ConditionEvaluator(
         val projected = ctx.projectedStateFor(state)
         val predicateContext = when (ctx) {
             is Resolution -> PredicateContext.fromEffectContext(ctx.effectContext)
-            is Projection -> ctx.controllerId?.let { PredicateContext(controllerId = it) }
-                ?: PredicateContext(controllerId = sourceId)
+            is Projection -> ctx.controllerId?.let { PredicateContext(controllerId = it, sourceId = sourceId) }
+                ?: PredicateContext(controllerId = sourceId, sourceId = sourceId)
         }
         // Once the permanent has left, "it" is that permanent as it last existed (CR 608.2h): a Totem
         // killed by the damage was still a creature. An ability that functions only off the
@@ -1686,7 +1686,7 @@ class ConditionEvaluator(
                 // Fall back to the source's projected controller rather than miscasting the
                 // source entity id as a player id; if even that is unknown, we can't evaluate.
                 val controller = ctx.controllerId ?: projected.getController(sourceId) ?: return false
-                PredicateContext(controllerId = controller)
+                PredicateContext(controllerId = controller, sourceId = sourceId)
             }
         }
         return predicates.matches(state, projected, permanentId, filter, predicateContext)

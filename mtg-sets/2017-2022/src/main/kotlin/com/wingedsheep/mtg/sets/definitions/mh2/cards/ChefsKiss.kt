@@ -15,7 +15,12 @@ val ChefsKiss = card("Chef's Kiss") {
 
     spell {
         val x = target(TargetFilter.SpellOnStack.targetsOnly(GameObjectFilter.Permanent, includePlayers = true))
-        effect = Effects.GainControl(x) then Effects.CopyTargetSpell(x, randomizeTargetsExcluding = Player.You)
+        effect = Effects.Pipeline {
+            run(Effects.GainControl(x))
+            val copy = copySpell(x)
+            run(Effects.ReselectTargetsRandomly(x, excluding = Player.You))
+            run(Effects.ReselectTargetsRandomly(copy.asTarget, excluding = Player.You))
+        }
     }
 
     metadata {

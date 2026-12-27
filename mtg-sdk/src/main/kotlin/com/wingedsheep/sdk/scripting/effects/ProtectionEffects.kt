@@ -236,7 +236,7 @@ fun ProtectionScope.protectsPlayers(): Boolean = when (this) {
     ProtectionScope.Everything, ProtectionScope.EachOpponent,
     ProtectionScope.Spells, ProtectionScope.ColoredSpells,
     ProtectionScope.PermanentsCastThisTurn, ProtectionScope.RingBearers,
-    is ProtectionScope.ManaValueParity, is ProtectionScope.ManaValue -> true
+    is ProtectionScope.WithCounter, is ProtectionScope.ManaValueParity, is ProtectionScope.ManaValue -> true
 }
 
 /** Human-readable "from X" phrase for a [ProtectionScope], reused in effect descriptions. */

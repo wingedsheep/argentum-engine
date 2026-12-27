@@ -67,6 +67,17 @@ class CombatDamageKeywordsTest : RulesTest({
             combatDamage()
             opponent.life shouldBe 17
         }
+        rule("702.19e", "a planeswalker that blocked for itself and stopped being one is only a blocker") {
+            val attacker = you.controls(trampler)
+            val walker = opponent.controls(planeswalker(4))
+            opponent.does(walker) { Effects.BecomeCreature(it, 2, 2) }
+            attack(attacker, defender = walker)
+            block(walker to attacker)
+            you.does(walker) { Effects.BecomeArtifact(it) then Effects.BecomeCreature(it, 2, 2) }
+            assign((attacker to walker) to 2, (attacker to opponent) to 5)
+            combatDamage()
+            opponent.life shouldBe 15
+        }
         rule("702.19c", "damage assigned to a blocking planeswalker by a different attacker counts toward loyalty") {
             val attacker = you.controls(trampler)
             val other = you.controls(creature(2, 2))

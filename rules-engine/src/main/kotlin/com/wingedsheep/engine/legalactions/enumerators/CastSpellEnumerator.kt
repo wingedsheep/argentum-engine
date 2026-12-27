@@ -283,8 +283,10 @@ class CastSpellEnumerator(
             // reflects a genuinely blank cost string in the real card DSL. A battlefield
             // `MayCastWithoutPayingManaCost` permission is one of the ways that CAN cast it (As
             // Foretold's ruling: a spell with no mana cost has mana value 0), so such a card stays
-            // in the loop with only its free variant on offer — `canAfford` is forced false below.
-            if (cardDef.hasNoManaCost && !context.freeCastPermissionFor(cardId)) continue
+            // in the loop with only its free variant on offer — `canAfford` is forced false below. So does
+            // one with an alternative cost of its own (CR 118.9: Asmoranomardicadaistinaculdacar).
+            if (cardDef.hasNoManaCost && cardDef.script.selfAlternativeCost == null &&
+                !context.freeCastPermissionFor(cardId)) continue
 
             // Check timing - sorcery-speed spells need main phase, empty stack, your turn
             val isInstant = cardComponent.typeLine.isInstant

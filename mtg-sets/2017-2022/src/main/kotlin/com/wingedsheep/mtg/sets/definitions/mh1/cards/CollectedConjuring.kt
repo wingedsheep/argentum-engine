@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.mh1.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
@@ -17,9 +18,13 @@ val CollectedConjuring = card("Collected Conjuring") {
         effect = Effects.Pipeline {
             val top = gather(CardSource.TopOfLibrary(6))
             exile(top)
-            val spells = filter(top, GameObjectFilter.Sorcery.manaValueAtMost(3))
-            val cast = castSpellsForFreeTracked(spells, maxCasts = 2)
-            toLibraryBottom(exclude(top, cast), order = CardOrder.Random)
+            repeat(2) {
+                castOneForFree(
+                    filter(top, GameObjectFilter.Any.currentlyIn(Zone.EXILE)),
+                    GameObjectFilter.Sorcery.manaValueAtMost(3)
+                )
+            }
+            toLibraryBottom(filter(top, GameObjectFilter.Any.currentlyIn(Zone.EXILE)), order = CardOrder.Random)
         }
     }
 

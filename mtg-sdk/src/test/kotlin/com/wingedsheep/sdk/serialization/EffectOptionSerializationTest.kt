@@ -13,6 +13,7 @@ import com.wingedsheep.sdk.scripting.effects.AddDynamicCountersEffect
 import com.wingedsheep.sdk.scripting.effects.ChooseOptionEffect
 import com.wingedsheep.sdk.scripting.effects.CopyCardIntoCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.CopyTargetSpellEffect
+import com.wingedsheep.sdk.scripting.effects.ReselectTargetRandomlyEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.FlipCoinsEffect
 import com.wingedsheep.sdk.scripting.effects.MayPlayExpiry
@@ -50,9 +51,14 @@ class EffectOptionSerializationTest : FunSpec({
         checkOption<Effect>(copy, copy.copy(namedBy = "chosenOption"), "namedBy")
     }
 
-    test("a spell copy can randomize targets") {
-        val copy = CopyTargetSpellEffect()
-        checkOption<Effect>(copy, copy.copy(randomizeTargetsExcluding = Player.You), "randomizeTargetsExcluding")
+    test("a spell copy can be stored for a later step") {
+        val copy = CopyTargetSpellEffect(mayChooseNewTargets = false)
+        checkOption<Effect>(copy, copy.copy(storeCopiesAs = "copies"), "storeCopiesAs")
+    }
+
+    test("a random reselection can cover every target and exclude a player") {
+        val reselect = ReselectTargetRandomlyEffect()
+        checkOption<Effect>(reselect, reselect.copy(everyTarget = true, excluding = Player.You), "everyTarget", "excluding")
     }
 
     test("a variable number of flips with a winner") {

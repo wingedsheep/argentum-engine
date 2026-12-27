@@ -698,11 +698,18 @@ internal class CombatDamageManager(
         // lethal-first default distribution; the player may re-divide freely within budget (CR 510.1c).
         val loyaltyLeft = defenderNodes.associate { it.id to (it.lifeOrLoyaltyOrDefense ?: 0) }.toMutableMap()
         for (c in candidates.sortedBy { it.overflowPlayer != null }) {
-            val auto = if (c.liveBlockers.isEmpty()) mapOf(c.attackingComponent.defenderId to c.availablePower)
+            val attacked = c.attackingComponent.defenderId
+            val defaults = if (c.liveBlockers.isEmpty()) mapOf(attacked to c.availablePower)
                 else damageCalculator.calculateAutoDamageDistribution(state, c.attackerId).assignments
             val defenderId = c.damageTarget
+            // A planeswalker that blocked for itself and then stopped being one is only a blocker: what it
+            // was dealt past lethal goes on to whoever the attacker now tramples over to (CR 702.19e).
+            val auto = if (attacked != defenderId && attacked in c.liveBlockers) defaults + (attacked to minOf(
+                defaults[attacked] ?: 0, damageCalculator.calculateLethalDamage(state, attacked, c.attackerId).lethalAmount
+            )) else defaults
             val defendingBlocker = defenderId in c.liveBlockers
-            val remaining = auto[c.attackingComponent.defenderId] ?: 0
+            val remaining = if (attacked in c.liveBlockers && attacked != defenderId) (defaults[attacked] ?: 0) - (auto[attacked] ?: 0)
+                else auto[attacked] ?: 0
             val loyalty = loyaltyLeft.getOrDefault(defenderId, 0)
             val needed = if (defendingBlocker && c.overflowPlayer != null) {
                 // A creature planeswalker blocking for itself receives one assignment that

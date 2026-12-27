@@ -3932,7 +3932,25 @@
                         "name": "t0"
                     },
                     "mayChooseNewTargets": false,
-                    "randomizeTargetsExcluding": "You"
+                    "storeCopiesAs": "spellCopy1"
+                },
+                {
+                    "type": "ReselectTargetRandomly",
+                    "spell": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "everyTarget": true,
+                    "excluding": "You"
+                },
+                {
+                    "type": "ReselectTargetRandomly",
+                    "spell": {
+                        "type": "PipelineTarget",
+                        "collectionName": "spellCopy1"
+                    },
+                    "everyTarget": true,
+                    "excluding": "You"
                 }
             ]
         },
@@ -8714,7 +8732,13 @@
                                 "cardPredicates": [
                                     "IsCreature"
                                 ],
-                                "controllerPredicate": "ControlledByDefendingPlayer"
+                                "controllerPredicate": {
+                                    "type": "ControlledByReferencedPlayer",
+                                    "target": {
+                                        "type": "PlayerRef",
+                                        "player": "DefendingPlayer"
+                                    }
+                                }
                             }
                         }
                     },
@@ -12663,6 +12687,9 @@
     "manaCost": "{1}{W}",
     "typeLine": "Sorcery",
     "oracleText": "Exile target tapped creature.\nForecast — {2}{W}, Reveal this card from your hand: Tap target untapped creature. (Activate this ability only during your upkeep and only once each turn.)",
+    "keywords": [
+        "FORECAST"
+    ],
     "script": {
         "spellEffect": {
             "type": "MoveToZone",
@@ -12694,7 +12721,13 @@
                                 "cost": "{2}{W}"
                             }
                         },
-                        "CostRevealSelf"
+                        {
+                            "type": "CostRevealSelf",
+                            "until": {
+                                "type": "UntilStepOtherThan",
+                                "step": "UPKEEP"
+                            }
+                        }
                     ]
                 },
                 "effect": {
@@ -12714,20 +12747,15 @@
                     }
                 ],
                 "restrictions": [
+                    "OnlyDuringYourTurn",
                     {
-                        "type": "ActivationAll",
-                        "restrictions": [
-                            "OnlyDuringYourTurn",
-                            {
-                                "type": "DuringStep",
-                                "step": "UPKEEP"
-                            },
-                            "OncePerTurn"
-                        ]
-                    }
+                        "type": "DuringStep",
+                        "step": "UPKEEP"
+                    },
+                    "OncePerTurn"
                 ],
                 "activateFromZone": "Hand",
-                "descriptionOverride": "Forecast — {2}{W}, Reveal this card from your hand: Tap target untapped creature."
+                "descriptionOverride": "Forecast — {2}{W}, Reveal this card from your hand: Tap target untapped creature"
             }
         ]
     },
@@ -15568,7 +15596,7 @@
                     "destination": "Library",
                     "positionFromTop": {
                         "type": "Fixed",
-                        "amount": 3
+                        "amount": 2
                     }
                 }
             }
@@ -18758,7 +18786,7 @@
                         "label": "A flying counter"
                     }
                 ],
-                "castCondition": "Escaped"
+                "condition": "Escaped"
             },
             {
                 "type": "EntersWithCounters",
@@ -19809,7 +19837,8 @@
                 "filter": {
                     "baseFilter": "permanent",
                     "scope": "AttachedTo"
-                }
+                },
+                "landwalk": true
             }
         ]
     },

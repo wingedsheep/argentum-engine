@@ -6447,10 +6447,17 @@ object Effects {
     ): Effect = ChangeTargetEffect(newTargetMustBePlayer, onlyIfCurrentTargetIsController, to, spell, changes, newTargetFilter)
 
     /**
-     * Reselect the target of the triggering spell or ability at random.
+     * If the triggering spell or ability has a single target, reselect it at random (Grip of Chaos).
      */
     fun ReselectTargetRandomly(): Effect =
-        ReselectTargetRandomlyEffect
+        ReselectTargetRandomlyEffect()
+
+    /**
+     * Reselect each target of [spell] at random. The new targets can't be [excluding] or a permanent
+     * that player controls (Chef's Kiss).
+     */
+    fun ReselectTargetsRandomly(spell: EffectTarget, excluding: Player? = null): Effect =
+        ReselectTargetRandomlyEffect(spell, everyTarget = true, excluding = excluding)
 
     /**
      * The player named by [chooser] may change the target or targets of [spell]. The non-random,
@@ -6498,6 +6505,7 @@ object Effects {
      *
      * `mayChooseNewTargets = false` is the bare "copy that spell" with no retarget clause — each
      * copy keeps the original's targets and modes (CR 707.10), no decision (Reflections of Littjara).
+     * Only then can [storeCopiesAs] name the copies for a later step; a pipeline spells it `copySpell(…)`.
      */
     fun CopyTargetSpell(
         target: EffectTarget,
@@ -6510,7 +6518,7 @@ object Effects {
         exceptions: com.wingedsheep.sdk.scripting.effects.CopyExceptions = com.wingedsheep.sdk.scripting.effects.CopyExceptions.None,
         mayChooseNewTargets: Boolean = true,
         copier: com.wingedsheep.sdk.scripting.references.Player = com.wingedsheep.sdk.scripting.references.Player.You,
-        randomizeTargetsExcluding: com.wingedsheep.sdk.scripting.references.Player? = null
+        storeCopiesAs: String? = null
     ): Effect =
         CopyTargetSpellEffect(
             target,
@@ -6521,9 +6529,9 @@ object Effects {
             sacrificeTokenOnlyOnControllersTurn,
             copies,
             exceptions,
-            mayChooseNewTargets = mayChooseNewTargets && randomizeTargetsExcluding == null,
+            mayChooseNewTargets = mayChooseNewTargets,
             copier = copier,
-            randomizeTargetsExcluding = randomizeTargetsExcluding
+            storeCopiesAs = storeCopiesAs
         )
 
     /**

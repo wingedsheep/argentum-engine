@@ -6,8 +6,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.CounterTarget
-import com.wingedsheep.sdk.scripting.effects.CounterTargetSource
+import com.wingedsheep.sdk.scripting.effects.WardCost
 
 val UnsettledMariner = card("Unsettled Mariner") {
     manaCost = "{W}{U}"
@@ -20,9 +19,7 @@ val UnsettledMariner = card("Unsettled Mariner") {
 
     keywords(Keyword.CHANGELING)
 
-    val counter = Effects.CounterUnlessPays(
-        "{1}", target = CounterTarget.SpellOrAbility, targetSource = CounterTargetSource.TriggeringEntity
-    )
+    val counter = Effects.CounterTargetingSourceUnlessPays(WardCost.Mana("{1}"))
     triggeredAbility {
         trigger = Triggers.you.becomesTarget(byOpponent = true)
         effect = counter

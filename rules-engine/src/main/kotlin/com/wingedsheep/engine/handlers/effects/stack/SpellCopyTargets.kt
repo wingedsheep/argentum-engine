@@ -107,11 +107,11 @@ internal object SpellCopyTargets {
     }
 
     /**
-     * Reselect each occurrence of "target" separately, after the copies have been put on the stack.
-     * The same permanent or player may have been chosen more than once (CR 115.9c). A slot with no
+     * Reselect each occurrence of "target" of [spellId] at random, except [excluded] and their permanents.
+     * The same permanent or player may have been chosen more than once (CR 115.3). A slot with no
      * eligible replacement keeps its old target, even if control changed and that target is illegal.
      */
-    fun reselectRandomly(state: GameState, finder: TargetFinder, spellId: EntityId, excluded: EntityId): EffectResult {
+    fun reselectRandomly(state: GameState, finder: TargetFinder, spellId: EntityId, excluded: EntityId?): EffectResult {
         val entity = state.getEntity(spellId) ?: return EffectResult.success(state)
         val card = entity.get<CardComponent>() ?: return EffectResult.success(state)
         val spell = entity.get<SpellOnStackComponent>() ?: return EffectResult.success(state)
@@ -126,7 +126,8 @@ internal object SpellCopyTargets {
             val legal = slots.getOrNull(index)?.let { requirement ->
                 val named = EffectContext.buildNamedTargets(slots.take(index), selected)
                 source.legal(finder, requirement, selected, named).filter { id ->
-                    id != spellId && id != excluded && state.projectedState.getController(id) != excluded
+                    id != spellId && (excluded == null ||
+                        id != excluded && state.projectedState.getController(id) != excluded)
                 }
             }.orEmpty()
             if (legal.isEmpty()) {

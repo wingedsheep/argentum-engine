@@ -1843,27 +1843,69 @@
                 {
                     "type": "FilterCollection",
                     "from": "gathered0",
-                    "filter": "sorcery mv<=3",
+                    "filter": {
+                        "statePredicates": [
+                            {
+                                "type": "InZone",
+                                "zone": "Exile"
+                            }
+                        ]
+                    },
                     "storeMatching": "matching2"
                 },
                 {
-                    "type": "CastAnyNumberFromCollectionWithoutPayingCost",
+                    "type": "SelectFromCollection",
                     "from": "matching2",
-                    "maxCasts": 2,
-                    "storeCastTo": "stored3"
+                    "selection": "ChooseSpell",
+                    "filter": "sorcery mv<=3",
+                    "storeSelected": "selected3",
+                    "selectedLabel": "Cast for free"
+                },
+                {
+                    "type": "CastFromCollectionWithoutPayingCost",
+                    "from": "selected3"
                 },
                 {
                     "type": "FilterCollection",
                     "from": "gathered0",
-                    "collectionFilter": {
-                        "type": "ExcludeOtherCollection",
-                        "otherCollectionName": "stored3"
+                    "filter": {
+                        "statePredicates": [
+                            {
+                                "type": "InZone",
+                                "zone": "Exile"
+                            }
+                        ]
                     },
-                    "storeMatching": "matching4"
+                    "storeMatching": "matching5"
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "matching5",
+                    "selection": "ChooseSpell",
+                    "filter": "sorcery mv<=3",
+                    "storeSelected": "selected6",
+                    "selectedLabel": "Cast for free"
+                },
+                {
+                    "type": "CastFromCollectionWithoutPayingCost",
+                    "from": "selected6"
+                },
+                {
+                    "type": "FilterCollection",
+                    "from": "gathered0",
+                    "filter": {
+                        "statePredicates": [
+                            {
+                                "type": "InZone",
+                                "zone": "Exile"
+                            }
+                        ]
+                    },
+                    "storeMatching": "matching8"
                 },
                 {
                     "type": "MoveCollection",
-                    "from": "matching4",
+                    "from": "matching8",
                     "destination": {
                         "type": "ToZone",
                         "zone": "Library",
@@ -14843,12 +14885,10 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "Counter",
-                    "target": "CounterTarget.SpellOrAbility",
-                    "targetSource": "CounterTargetSource.TriggeringEntity",
-                    "condition": {
-                        "type": "CounterCondition.UnlessPaysMana",
-                        "cost": "{1}"
+                    "type": "WardCounter",
+                    "cost": {
+                        "type": "WardCost.Mana",
+                        "manaCost": "{1}"
                     }
                 }
             },
@@ -14861,12 +14901,10 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "Counter",
-                    "target": "CounterTarget.SpellOrAbility",
-                    "targetSource": "CounterTargetSource.TriggeringEntity",
-                    "condition": {
-                        "type": "CounterCondition.UnlessPaysMana",
-                        "cost": "{1}"
+                    "type": "WardCounter",
+                    "cost": {
+                        "type": "WardCost.Mana",
+                        "manaCost": "{1}"
                     }
                 }
             }

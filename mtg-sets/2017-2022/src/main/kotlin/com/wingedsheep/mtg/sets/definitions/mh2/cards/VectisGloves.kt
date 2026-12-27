@@ -21,7 +21,8 @@ val VectisGloves = card("Vectis Gloves") {
     staticAbility {
         ability = CantBeBlockedIfDefenderControls(
             permanentFilter = GameObjectFilter.Artifact and GameObjectFilter.Land,
-            filter = Filters.EquippedCreature
+            filter = Filters.EquippedCreature,
+            landwalk = true
         )
     }
 

@@ -1238,6 +1238,13 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         return slot
     }
 
+    /** Copy [spell] on the stack, keeping its targets, and store the copy ([CopyTargetSpellEffect.storeCopiesAs]). */
+    fun copySpell(spell: EffectTarget, name: String? = null): CollectionSlot {
+        val slot = CollectionSlot(slotKey("spellCopy", nextIndex(), name))
+        steps += Effects.CopyTargetSpell(spell, mayChooseNewTargets = false, storeCopiesAs = slot.key)
+        return slot
+    }
+
     /** Create the named card's copy outside the game (CR 707.13), ready to cast. */
     fun copyCardNamed(choice: ChosenSlot, name: String? = null): CollectionSlot {
         val slot = CollectionSlot(slotKey("copy", nextIndex(), name))

@@ -26,7 +26,7 @@ val ShatteredEgo = card("Shattered Ego") {
 
     activatedAbility {
         cost = Costs.Mana("{3}{U}{U}")
-        effect = Effects.PutIntoLibraryNthFromTop(EffectTarget.EnchantedCreature, positionFromTop = 3)
+        effect = Effects.PutIntoLibraryNthFromTop(EffectTarget.EnchantedCreature, positionFromTop = 2)
     }
 
     metadata {

@@ -3,13 +3,10 @@ package com.wingedsheep.mtg.sets.definitions.mh2.cards
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Conditions
-import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
-import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val GloriousEnforcer = card("Glorious Enforcer") {
@@ -25,11 +22,7 @@ val GloriousEnforcer = card("Glorious Enforcer") {
 
     triggeredAbility {
         trigger = Triggers.anyPlayer.beginningOf(Step.BEGIN_COMBAT)
-        interveningIf = Conditions.CompareAmounts(
-            DynamicAmounts.lifeTotal(Player.You),
-            ComparisonOperator.GT,
-            DynamicAmounts.leastAmongPlayers(DynamicAmounts.lifeTotal(Player.You), Player.EachOpponent)
-        )
+        interveningIf = Conditions.MoreLifeThanOpponent
         effect = Effects.GrantKeyword(Keyword.DOUBLE_STRIKE, EffectTarget.Self)
     }
 

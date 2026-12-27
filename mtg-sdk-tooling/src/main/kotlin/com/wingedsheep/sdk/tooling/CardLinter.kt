@@ -946,6 +946,7 @@ object CardLinter {
         put("Clash" to "storeWonAs", write(Space.COLLECTION))
         put("Discover" to "storeDiscoveredAs", write(Space.COLLECTION))
         put("CopyCardIntoCollection" to "storeAs", write(Space.COLLECTION))
+        put("CopyTargetSpell" to "storeCopiesAs", write(Space.COLLECTION))
         put("CopyCardIntoCollection" to "namedBy", read(Space.CHOSEN))
         put("CopyCollectionIntoCollection" to "storeAs", write(Space.COLLECTION))
         put("ForcePlay" to "storePlayedTo", write(Space.COLLECTION))

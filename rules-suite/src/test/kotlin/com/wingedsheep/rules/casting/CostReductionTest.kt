@@ -64,6 +64,15 @@ class CostReductionTest : RulesTest({
             }
         }
 
+        rule("107.4f", "a Phyrexian pip can be convoked with a creature of its color") {
+            val white = you.controls(creature(1, 1, cost = "{W}"))
+            val spell = you.holds(creature(3, 1, Keyword.CONVOKE, cost = "{1}{W/P}"))
+            you.casts(spell, paying = "{1}") {
+                copy(alternativePayment = AlternativePaymentChoice(convokedCreatures = mapOf(white.id to ConvokePayment(Color.WHITE))))
+            }
+            (white.isTapped to you.life) shouldBe (true to 20)
+        }
+
         rule("702.51a", "a colored convoke choice cannot silently pay generic mana") {
             val blue = List(2) { you.controls(creature(1, 1, cost = "{U}")) }
             val spell = you.holds(creature(2, 2, Keyword.CONVOKE, cost = "{1}{W/U}"))

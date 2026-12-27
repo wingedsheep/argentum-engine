@@ -76,9 +76,9 @@ class CopyTargetSpellExecutor(
             val kept = copySpellTimes(state, effect, context, spellEntityId, baseCount)
             if (kept.outcome !is Outcome.Done) return kept
             val added = copySpellTimes(
-                kept.state, effect.copy(mayChooseNewTargets = true), context, spellEntityId, addedCount
+                kept.state, effect.copy(mayChooseNewTargets = true, storeCopiesAs = null), context, spellEntityId, addedCount
             )
-            return added.copy(events = kept.events + added.events)
+            return added.copy(events = kept.events + added.events, updatedCollections = kept.updatedCollections)
         }
         return copySpellTimes(state, effect, context, spellEntityId, copyCount)
     }
@@ -145,19 +145,9 @@ class CopyTargetSpellExecutor(
                 state, spellEntityId, context.controllerId, copyCount,
                 effect.keywordsForCopy.toSet(), effect.removeLegendary, tokenRiders, exceptions
             )
-            val excluded = effect.randomizeTargetsExcluding?.let {
-                TargetResolutionUtils.resolvePlayerRef(it, context, state)
-            } ?: return EffectResult.from(copies)
-            if (copies.outcome !is Outcome.Done) return EffectResult.from(copies)
-            var next = copies.newState
-            val events = copies.events.toMutableList()
+            val stored = effect.storeCopiesAs ?: return EffectResult.from(copies)
             val copyIds = copies.events.filterIsInstance<SpellCopiedEvent>().map { it.copyEntityId }
-            for (id in listOf(spellEntityId) + copyIds) {
-                val result = SpellCopyTargets.reselectRandomly(next, targetFinder, id, excluded)
-                next = result.state
-                events.addAll(result.events)
-            }
-            return EffectResult.success(next, events)
+            return EffectResult.from(copies).copy(updatedCollections = mapOf(stored to copyIds))
         }
 
         // Propagate modal info from the source spell (700.2g — copies keep the

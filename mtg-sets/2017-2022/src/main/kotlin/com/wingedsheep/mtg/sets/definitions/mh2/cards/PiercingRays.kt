@@ -1,12 +1,9 @@
 package com.wingedsheep.mtg.sets.definitions.mh2.cards
 
-import com.wingedsheep.sdk.core.Step
-import com.wingedsheep.sdk.core.Zone
-import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.forecast
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.ActivationRestriction
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val PiercingRays = card("Piercing Rays") {
@@ -21,19 +18,8 @@ val PiercingRays = card("Piercing Rays") {
         effect = Effects.Exile(x)
     }
 
-    activatedAbility {
-        cost = Costs.Composite(Costs.Mana("{2}{W}"), Costs.RevealSelf)
-        activateFromZone = Zone.HAND
-        restrictions = listOf(
-            ActivationRestriction.All(
-                ActivationRestriction.OnlyDuringYourTurn,
-                ActivationRestriction.DuringStep(Step.UPKEEP),
-                ActivationRestriction.OncePerTurn
-            )
-        )
-        val creature = target(TargetFilter.UntappedCreature)
-        effect = Effects.Tap(creature)
-        description = "Forecast — {2}{W}, Reveal this card from your hand: Tap target untapped creature."
+    forecast("{2}{W}") {
+        effect = Effects.Tap(target(TargetFilter.UntappedCreature))
     }
 
     metadata {

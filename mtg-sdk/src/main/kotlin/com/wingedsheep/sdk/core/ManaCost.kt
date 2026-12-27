@@ -333,7 +333,7 @@ data class ManaCost(val symbols: List<ManaSymbol>) {
     }
 
     /**
-     * Match the colored and hybrid pips first. Reassign a multicolored creature when a later
+     * Match the colored pips first, then the hybrid and Phyrexian ones (CR 107.4e, 107.4f). Reassign a multicolored creature when a later
      * pip has fewer options (e.g. a green-black creature and a green one can cover {G}{B}).
      */
     private fun matchConvokePips(creatureColors: List<Set<Color>>): IntArray {
@@ -350,12 +350,12 @@ data class ManaCost(val symbols: List<ManaSymbol>) {
             }
             return false
         }
-        // With only some pips paid by convoke, keep the more flexible hybrid pips for mana.
+        // With only some pips paid by convoke, keep the more flexible pips for mana or life.
         symbols.forEachIndexed { index, symbol ->
             if (symbol is ManaSymbol.Colored) match(index, BooleanArray(creatureColors.size))
         }
         symbols.forEachIndexed { index, symbol ->
-            if (symbol is ManaSymbol.HybridPair || symbol is ManaSymbol.MonocolorHybrid) {
+            if (symbol !is ManaSymbol.Colored && symbol.colors.isNotEmpty()) {
                 match(index, BooleanArray(creatureColors.size))
             }
         }

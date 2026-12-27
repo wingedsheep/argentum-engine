@@ -354,9 +354,14 @@ class StackEffectsTest : RulesTest({
             listOf(one.damage, other.damage) shouldBe listOf(3, 3)
         }
         fun redirectBoth() = targeting(TargetFilter.SpellOnStack.targetsOnly(Filter.Permanent, includePlayers = true)) {
-            Effects.GainControl(it) then Effects.CopyTargetSpell(it, randomizeTargetsExcluding = Player.You)
+            Effects.Pipeline {
+                run(Effects.GainControl(it))
+                val copy = copySpell(it)
+                run(Effects.ReselectTargetsRandomly(it, excluding = Player.You))
+                run(Effects.ReselectTargetsRandomly(copy.asTarget, excluding = Player.You))
+            }
         }
-        rule("115.9c", "each mention of the same target is reselected on the spell and the copy") {
+        rule("115.3", "each mention of the same target is reselected on the spell and the copy") {
             val mine = you.controls(creature(0, 9))
             val theirs = opponent.controls(creature(0, 9))
             val original = opponent.casts(instant {
@@ -369,7 +374,7 @@ class StackEffectsTest : RulesTest({
             (mine.damage to theirs.damage) shouldBe (0 to 6)
             you.life shouldBe 22
         }
-        rule("707.10", "no eligible replacement leaves even a now-illegal target unchanged") {
+        rule("115.7a", "no eligible replacement leaves even a now-illegal target unchanged") {
             val theirs = opponent.controls(creature(0, 9))
             val original = opponent.casts(targeting(TargetFilter.Creature.youControl()) {
                 Effects.DealDamage(1, it)

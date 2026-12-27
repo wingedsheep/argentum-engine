@@ -8,7 +8,8 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
-import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
+import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val GougedZealot = card("Gouged Zealot") {
     manaCost = "{3}{R}"
@@ -25,7 +26,7 @@ val GougedZealot = card("Gouged Zealot") {
         trigger = Triggers.self.attacks()
         interveningIf = Conditions.Delirium()
         effect = Patterns.Group.dealDamageToAll(
-            1, GroupFilter(GameObjectFilter.Creature.withControllerPredicate(ControllerPredicate.ControlledByDefendingPlayer))
+            1, GroupFilter(GameObjectFilter.Creature.targetPlayerControls(EffectTarget.PlayerRef(Player.DefendingPlayer)))
         )
     }
 

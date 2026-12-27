@@ -37,6 +37,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.legalactions.ActionEnumerator
 import com.wingedsheep.engine.legalactions.AdditionalCostData
 import com.wingedsheep.engine.legalactions.ConvokeCreatureData
+import com.wingedsheep.engine.legalactions.DelveCardData
 import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.state.ZoneKey
@@ -252,6 +253,39 @@ class CastFromZoneEnumerator(
         }
     }
 
+    /** The creatures and cards that can pay for a spell no mana can be spent on. */
+    private class NoManaPayment(
+        val convokers: List<ConvokeCreatureData>?,
+        val delve: List<DelveCardData>?,
+        val minDelveNeeded: Int,
+        val affordable: Boolean,
+    )
+
+    /** How [cost] is paid when mana can't be spent on [cardDef] (Hogaak), or null when it can. */
+    private fun noManaPayment(context: EnumerationContext, cardDef: CardDefinition, cardId: EntityId, cost: ManaCost): NoManaPayment? {
+        if (cardDef.script.castManaSources != GameObjectFilter.None) return null
+        fun has(keyword: Keyword) =
+            context.grantedKeywordResolver.hasKeyword(context.state, context.playerId, cardDef, keyword, cardId)
+        val convokers = if (has(Keyword.CONVOKE)) context.costUtils.findConvokeCreatures(context.state, context.playerId) else null
+        // The spell is on the stack before any part of its cost can be paid.
+        val delve = if (has(Keyword.DELVE)) {
+            context.costUtils.findDelveCards(context.state, context.playerId).filterNot { it.entityId == cardId }
+        } else null
+        val afterConvoke = cost.reduceByConvoke(convokers.orEmpty().map { it.colors })
+        return NoManaPayment(
+            convokers, delve, afterConvoke.genericAmount,
+            affordable = afterConvoke.reduceGeneric(delve.orEmpty().size).isEmpty(),
+        )
+    }
+
+    private fun LegalAction.payingWith(payment: NoManaPayment?): LegalAction = if (payment == null) this else copy(
+        hasConvoke = payment.convokers != null,
+        convokeCreatures = payment.convokers,
+        hasDelve = payment.delve != null,
+        delveCards = payment.delve,
+        minDelveNeeded = payment.delve?.let { payment.minDelveNeeded },
+    )
+
     // =========================================================================
     // Command zone (Commander format)
     // =========================================================================
@@ -304,7 +338,8 @@ class CastFromZoneEnumerator(
             val effectiveCost = pricing.min
             val costByTargetCount = pricing.byCountStrings()
             val cachedSources = context.availableManaSources
-            val canAfford = owed.payable && context.canPayForSpell(state, effectiveCost, form.payment)
+            val noMana = noManaPayment(context, cardDef, cardId, effectiveCost)
+            val canAfford = owed.payable && (noMana?.affordable ?: context.canPayForSpell(state, effectiveCost, form.payment))
 
             val targetReqs = buildList {
                 addAll(cardDef.script.targetRequirements)
@@ -322,7 +357,7 @@ class CastFromZoneEnumerator(
                     xCount = effectiveCost.xCount, fromZone = Zone.COMMAND,
                 )
             } else null
-            val autoTapPreview = if (context.skipAutoTapPreview) null else {
+            val autoTapPreview = if (context.skipAutoTapPreview || noMana != null) null else {
                 context.manaSolver.solve(state, playerId, effectiveCost, spellContext = form.payment, precomputedSources = cachedSources)
                     ?.sources?.map { it.entityId }
             }
@@ -356,7 +391,7 @@ class CastFromZoneEnumerator(
                             autoTapPreview = autoTapPreview,
                             sourceZone = "COMMAND",
                             additionalCostInfo = owed.info,
-                        )
+                        ).payingWith(noMana)
                     )
                 }
             } else if (canAfford) {
@@ -372,7 +407,7 @@ class CastFromZoneEnumerator(
                         autoTapPreview = autoTapPreview,
                         sourceZone = "COMMAND",
                         additionalCostInfo = owed.info,
-                    )
+                    ).payingWith(noMana)
                 )
             }
         }
@@ -1550,24 +1585,15 @@ class CastFromZoneEnumerator(
                     val effectiveCost = pricing.min
                     val costString = effectiveCost.toString()
                     val costByTargetCount = pricing.byCountStrings()
-                    val noMana = cardDef.script.castManaSources == GameObjectFilter.None
-                    val convokers = if (noMana && context.grantedKeywordResolver.hasKeyword(state, playerId, cardDef, Keyword.CONVOKE, cardId)) {
-                        context.costUtils.findConvokeCreatures(state, playerId)
-                    } else null
-                    val delve = if (noMana && context.grantedKeywordResolver.hasKeyword(state, playerId, cardDef, Keyword.DELVE, cardId)) {
-                        // The spell is on the stack before any part of its cost can be paid.
-                        context.costUtils.findDelveCards(state, playerId).filterNot { it.entityId == cardId }
-                    } else null
-                    val afterConvoke = effectiveCost.reduceByConvoke(convokers.orEmpty().map { it.colors })
-                    val canAfford = if (noMana) afterConvoke.reduceGeneric(delve.orEmpty().size).isEmpty()
-                    else context.canPayForSpell(state, effectiveCost, context.paymentFor(cardId))
+                    val noMana = noManaPayment(context, cardDef, cardId, effectiveCost)
+                    val canAfford = noMana?.affordable ?: context.canPayForSpell(state, effectiveCost, context.paymentFor(cardId))
 
                     if (hasCorrectTiming && meetsRestrictions && canAfford && owed.payable) {
                         val targetReqs = buildList {
                             addAll(cardDef.script.targetRequirements)
                             cardDef.script.castAuraTarget?.let { add(it) }
                         }
-                        val autoTapPreview = if (noMana) null else paidCostPreview(context, effectiveCost)
+                        val autoTapPreview = if (noMana != null) null else paidCostPreview(context, effectiveCost)
 
                         if (targetReqs.isNotEmpty()) {
                             val targetInfos = context.targetUtils.buildTargetInfos(state, playerId, targetReqs, sourceId = cardId, targetingSourceType = TargetingSourceType.SPELL)
@@ -1594,14 +1620,9 @@ class CastFromZoneEnumerator(
                                         manaCostString = costString,
                                         manaCostByTargetCount = costByTargetCount,
                                         autoTapPreview = autoTapPreview,
-                                        hasConvoke = convokers != null,
-                                        convokeCreatures = convokers,
-                                        hasDelve = delve != null,
-                                        delveCards = delve,
-                                        minDelveNeeded = delve?.let { afterConvoke.genericAmount },
                                         sourceZone = sourceZoneName,
                                         additionalCostInfo = owed.info
-                                    )
+                                    ).payingWith(noMana)
                                 )
                             }
                         } else {
@@ -1613,14 +1634,9 @@ class CastFromZoneEnumerator(
                                     manaCostString = costString,
                                     manaCostByTargetCount = costByTargetCount,
                                     autoTapPreview = autoTapPreview,
-                                    hasConvoke = convokers != null,
-                                    convokeCreatures = convokers,
-                                    hasDelve = delve != null,
-                                    delveCards = delve,
-                                    minDelveNeeded = delve?.let { afterConvoke.genericAmount },
                                     sourceZone = sourceZoneName,
                                     additionalCostInfo = owed.info
-                                )
+                                ).payingWith(noMana)
                             )
                         }
                     } else {
