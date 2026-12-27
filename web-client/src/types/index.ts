@@ -141,7 +141,6 @@ export type {
   DeclareAttackersAction,
   DeclareBlockersAction,
   OrderBlockersAction,
-  ChooseManaColorAction,
   SubmitDecisionAction,
   TakeMulliganAction,
   KeepHandAction,

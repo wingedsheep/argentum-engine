@@ -25,7 +25,6 @@ export type GameAction =
   | DeclareAttackersAction
   | DeclareBlockersAction
   | OrderBlockersAction
-  | ChooseManaColorAction
   | SubmitDecisionAction
   | TakeMulliganAction
   | KeepHandAction
@@ -445,12 +444,6 @@ export interface OrderBlockersAction {
 // =============================================================================
 // Decision Actions
 // =============================================================================
-
-export interface ChooseManaColorAction {
-  readonly type: 'ChooseManaColor'
-  readonly playerId: EntityId
-  readonly color: string
-}
 
 export interface DecisionResponse {
   readonly decisionId: string

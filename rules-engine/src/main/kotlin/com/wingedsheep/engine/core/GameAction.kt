@@ -890,20 +890,6 @@ data class OrderBlockers(
 ) : GameAction
 
 // =============================================================================
-// Mana Actions
-// =============================================================================
-
-/**
- * Player chooses a color for "add one mana of any color" effects.
- */
-@Serializable
-@SerialName("ChooseManaColor")
-data class ChooseManaColor(
-    override val playerId: EntityId,
-    val color: Color
-) : GameAction
-
-// =============================================================================
 // Decision Response
 // =============================================================================
 

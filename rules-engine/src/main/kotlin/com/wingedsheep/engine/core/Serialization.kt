@@ -37,7 +37,6 @@ val engineSerializersModule = SerializersModule {
         subclass(DeclareAttackers::class)
         subclass(DeclareBlockers::class)
         subclass(OrderBlockers::class)
-        subclass(ChooseManaColor::class)
         subclass(SubmitDecision::class)
         subclass(TakeMulligan::class)
         subclass(KeepHand::class)
