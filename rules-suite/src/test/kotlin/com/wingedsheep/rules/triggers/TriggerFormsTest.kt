@@ -556,6 +556,11 @@ class TriggerFormsTest : RulesTest({
             val altar = you.controls(artifact { activatedAbility { cost = price; effect = gainLife() } })
             you.activates(altar) { copy(costPayment = paid(lordFirst())) }
         }
+        fun eachCollected(move: (EffectTarget) -> Effect) = Effects.Pipeline {
+            run(Effects.ForEachInCollection(gather(CardSource.BattlefieldMatching(creatures)), move(EffectTarget.IterationEntity)))
+        }
+        fun Game.eachOfAll(move: (EffectTarget) -> Effect) = you.does(eachCollected(move))
+        fun Game.fromPrison(exile: () -> Effect) = you.activates(you.controls(enchantment { activatedAbility { cost = Costs.Free; effect = exile() } }))
         for ((words, event) in listOf<Pair<String, Game.() -> Unit>>(
             "destroyed" to { you.does(Effects.DestroyAll(creatures)) },
             "exiled" to { you.does(Effects.Pipeline { exile(gather(CardSource.BattlefieldMatching(creatures))) }) },
@@ -594,6 +599,22 @@ class TriggerFormsTest : RulesTest({
             "exiled to pay a cost" to { payWithAll(Costs.ExilePermanentsFixed(3, creatures)) { costs(exiling = it) } },
             "exiled in any number to pay a cost" to { payWithAll(Costs.ExilePermanents(creatures)) { costs(choosing = it) } },
             "returned to hand to pay a cost" to { payWithAll(Costs.ReturnToHand(creatures, 3)) { costs(returning = it) } },
+            "each sacrificed" to { you.does(Effects.ForEachInGroup(Group(creatures)) { Effects.SacrificeTarget(it) }) },
+            "collected and each sacrificed" to { eachOfAll { Effects.SacrificeTarget(it) } },
+            "declared one by one and sacrificed" to { oneByOne { Effects.SacrificeTarget(it) } },
+            "exiled until something leaves" to { fromPrison { Effects.MoveUntilSourceLeaves(Group(creatures), Zone.EXILE) } },
+            "each exiled until something leaves" to { fromPrison { Effects.ForEachInGroup(Group(creatures)) { Effects.MoveUntilSourceLeaves(it, Zone.EXILE) } } },
+            "collected and each exiled until something leaves" to { fromPrison { eachCollected { Effects.MoveUntilSourceLeaves(it, Zone.EXILE) } } },
+            "exiled until something leaves as a target and all the others" to {
+                val prison = you.controls(enchantment {
+                    activatedAbility {
+                        cost = Costs.Free
+                        val target = target(TargetFilter.Creature)
+                        effect = Effects.MoveUntilSourceLeaves(target, Zone.EXILE) then Effects.MoveUntilSourceLeaves(Group(creatures), Zone.EXILE)
+                    }
+                })
+                you.activates(prison, lordFirst().first())
+            },
         )) rule("603.10a", "its power was, bonus included, when it and the creature that gave the bonus are $words together") {
             val scarred = creature(2, 2) {
                 triggeredAbility { trigger = Triggers.self.leaves(); effect = Effects.AddDynamicCounters(CounterType.ENERGY, DynamicAmounts.triggeringPower(), EffectTarget.Controller) }

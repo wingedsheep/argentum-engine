@@ -75,10 +75,13 @@ class MoveUntilSourceLeavesExecutor(private val zones: ZoneTransitionService) : 
         if (previousZones.isEmpty()) return EffectResult.success(state)
         val movingRefs = previousZones.keys.mapNotNull { id -> state.objectRef(id)?.let { it to id } }.toMap()
         val options = ZoneEntryOptions(exiledBy = context.controllerId.takeIf { effect.destination == Zone.EXILE })
+        // What each was before an instruction this move is part of took the first of them (CR 603.10a).
+        val remembered = context.lookBackGrants.filterKeys { it in previousZones }
         val result = if (previousZones.size == 1) {
-            zones.moveToZone(state, previousZones.keys.single(), effect.destination, options)
+            zones.moveToZone(state, previousZones.keys.single(), effect.destination,
+                options.copy(lookBackGrants = remembered.values.singleOrNull()))
         } else {
-            zones.moveToZoneBatch(state, previousZones.keys.toList(), effect.destination, options)
+            zones.moveToZoneBatch(state, previousZones.keys.toList(), effect.destination, options, remembered)
         }
         val moved = result.transitions.mapNotNull { transition ->
             val oldId = movingRefs[transition.oldObject] ?: return@mapNotNull null

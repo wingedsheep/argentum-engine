@@ -607,9 +607,16 @@ data class EffectContext(
      * already leaves as part of a larger event keeps what was remembered of it before that one.
      */
     fun remembering(state: GameState, frozen: Map<EntityId, com.wingedsheep.engine.event.LookBackGrants>): EffectContext {
-        val larger = lookBackGrants.filter { (id, grants) -> grants.permanent?.objectRef.let { it != null && it == state.objectRef(id) } }
+        val larger = lookBackGrants.filterKeys { remembered(state, it) != null }
         return copy(lookBackGrants = lookBackGrants + frozen + larger)
     }
+
+    /**
+     * The permanent [id] as it was before the event it leaves in began, or null when nothing larger
+     * than its own move takes it: then what it is now is what it was.
+     */
+    fun remembered(state: GameState, id: EntityId): com.wingedsheep.engine.state.components.stack.EntitySnapshot? =
+        lookBackGrants[id]?.permanent?.takeIf { it.objectRef != null && it.objectRef == state.objectRef(id) }
 
     fun chosenOpponent(state: GameState): EntityId? =
         pipeline.storedCollections[RESOLUTION_CHOSEN_OPPONENT]?.firstOrNull()

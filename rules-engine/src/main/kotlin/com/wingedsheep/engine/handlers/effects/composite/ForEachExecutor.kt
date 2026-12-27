@@ -33,7 +33,6 @@ import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.ForEachEffect
 import com.wingedsheep.sdk.scripting.effects.IterationSpace
-import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.references.SeatDirection
 import com.wingedsheep.sdk.scripting.effects.GiveControlToTargetPlayerEffect
@@ -129,11 +128,11 @@ class ForEachExecutor(
             val frozen = com.wingedsheep.engine.event.LookBackGrants.frozen(
                 state, items.mapNotNull { (it as? ForEachItem.OfEntity)?.entityId ?: (it as? ForEachItem.OfTarget)?.target?.toEntityId() },
                 cardRegistry, predicateEvaluator.conditions,
-                withPermanents = departingFirst(effect.body)?.target == member
+                withPermanents = departingFirst(effect.body) == member
             )
             if (frozen.isEmpty()) context else context.remembering(state, frozen)
         } else context
-        val simultaneousMove = move?.destination == Zone.GRAVEYARD && space !is IterationSpace.Collection && oneEvent
+        val simultaneousMove = move?.let(::wayOf)?.first == Zone.GRAVEYARD && space !is IterationSpace.Collection && oneEvent
         // Start a fresh aggregate on entry only. A paused loop resumes in processItems
         // with earlier players' picks intact.
         val outputs = effect.collectCollections.values
@@ -500,12 +499,11 @@ class ForEachExecutor(
 }
 
 /**
- * The move that opens [body], a loop's instruction for each member: whatever else it does, it does to
- * something that has already left. Null when the member could change before it moves.
+ * What the move that opens [body], a loop's instruction for each member, takes: whatever else it does,
+ * it does to something that has already left. Null when the member could change before it moves.
  */
-private fun departingFirst(body: Effect): MoveToZoneEffect? = when (body) {
-    is MoveToZoneEffect -> body
+private fun departingFirst(body: Effect): EffectTarget? = when (body) {
     is CompositeEffect -> body.effects.firstOrNull { it !is CantBeRegeneratedEffect }
         ?.let(::departingFirst)
-    else -> null
+    else -> movedBy(body)
 }

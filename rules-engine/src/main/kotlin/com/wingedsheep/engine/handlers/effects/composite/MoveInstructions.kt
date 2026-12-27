@@ -14,6 +14,8 @@ import com.wingedsheep.sdk.scripting.effects.IterationSpace
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
 import com.wingedsheep.sdk.scripting.effects.MoveType
+import com.wingedsheep.sdk.scripting.effects.MoveUntilSourceLeavesEffect
+import com.wingedsheep.sdk.scripting.effects.SacrificeTargetEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -58,6 +60,11 @@ class MoveInstructions(private val zones: ZoneTransitionService) {
 
     private fun membersOf(state: GameState, step: Effect, context: EffectContext): List<EntityId> = when (step) {
         is MoveToZoneEffect -> listOfNotNull(context.resolveTarget(step.target, state))
+        is SacrificeTargetEffect -> listOfNotNull(context.resolveTarget(step.target, state))
+        is MoveUntilSourceLeavesEffect -> when (val target = step.target) {
+            is EffectTarget.GroupRef -> BattlefieldFilterUtils.resolveGroup(state, target.filter, context, zones.predicateEvaluator)
+            else -> listOfNotNull(context.resolveTarget(target, state))
+        }
         is MoveCollectionEffect -> context.pipeline.storedCollections[step.from].orEmpty()
         is ForEachEffect -> when (val space = step.space) {
             IterationSpace.Targets -> context.targets.map { it.toEntityId() }
@@ -68,28 +75,38 @@ class MoveInstructions(private val zones: ZoneTransitionService) {
         }
         else -> emptyList()
     }
+}
 
-    /** Where [step] moves things and how, or null when it isn't a move off the battlefield. */
-    private fun wayOf(step: Effect): Pair<Zone, MoveType>? = when (step) {
-        is MoveToZoneEffect -> (step.destination to if (step.byDestruction) MoveType.Destroy else MoveType.Default)
-            .takeIf { step.duringNextUntapOf == null }
-        is MoveCollectionEffect -> (step.destination as? CardDestination.ToZone)?.let { it.zone to step.moveType }
-        is ForEachEffect -> memberMoveOf(step)?.let(::wayOf)
-        else -> null
-    }?.takeIf { it.first != Zone.BATTLEFIELD }
+/** Where [step] moves things and how, or null when it isn't a move off the battlefield. */
+internal fun wayOf(step: Effect): Pair<Zone, MoveType>? = when (step) {
+    is MoveToZoneEffect -> (step.destination to if (step.byDestruction) MoveType.Destroy else MoveType.Default)
+        .takeIf { step.duringNextUntapOf == null }
+    is SacrificeTargetEffect -> Zone.GRAVEYARD to MoveType.Sacrifice
+    is MoveUntilSourceLeavesEffect -> step.destination to MoveType.Default
+    is MoveCollectionEffect -> (step.destination as? CardDestination.ToZone)?.let { it.zone to step.moveType }
+    is ForEachEffect -> memberMoveOf(step)?.let(::wayOf)
+    else -> null
+}?.takeIf { it.first != Zone.BATTLEFIELD }
+
+/** The one object [step] moves, or null when it isn't the move of a single object. */
+internal fun movedBy(step: Effect): EffectTarget? = when (step) {
+    is MoveToZoneEffect -> step.target
+    is SacrificeTargetEffect -> step.target
+    is MoveUntilSourceLeavesEffect -> step.target
+    else -> null
 }
 
 /**
  * The move [loop] makes of each target, collection member or permanent of a group, when that is all
  * it does. It is one instruction, and so one simultaneous event.
  */
-internal fun memberMoveOf(loop: ForEachEffect): MoveToZoneEffect? {
+internal fun memberMoveOf(loop: ForEachEffect): Effect? {
     val member = when (loop.space) {
         IterationSpace.Targets -> EffectTarget.ContextTarget(0)
         is IterationSpace.TargetsOf, is IterationSpace.Collection, is IterationSpace.Group -> EffectTarget.IterationEntity
         else -> return null
     }
-    return (loop.body as? MoveToZoneEffect)?.takeIf { it.target == member }
+    return loop.body.takeIf { movedBy(it) == member }
 }
 
 /**

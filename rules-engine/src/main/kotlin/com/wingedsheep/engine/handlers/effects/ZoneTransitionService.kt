@@ -1918,13 +1918,15 @@ class ZoneTransitionService(
 
     /**
      * Move multiple entities to a zone, as one simultaneous event. For library destinations, defers
-     * shuffling until all cards are placed.
+     * shuffling until all cards are placed. [remembered] holds the look-back of a member that leaves
+     * as part of a larger event than this batch.
      */
     fun moveToZoneBatch(
         state: GameState,
         entityIds: List<EntityId>,
         destinationZone: Zone,
-        options: ZoneEntryOptions = ZoneEntryOptions()
+        options: ZoneEntryOptions = ZoneEntryOptions(),
+        remembered: Map<EntityId, LookBackGrants> = emptyMap(),
     ): ZoneTransitionResult {
         val (entryGroup, stateForMoves) = if (destinationZone == Zone.BATTLEFIELD && entityIds.size > 1) {
             state.newRoutingId()
@@ -1936,7 +1938,7 @@ class ZoneTransitionService(
         val allEvents = mutableListOf<EngineGameEvent>()
         val transitions = mutableListOf<ZoneTransitionOutcome>()
         // One simultaneous event: freeze every look-back grant before the first move.
-        val lookBack = LookBackGrants.frozen(state, entityIds, cardRegistry, conditionEvaluator)
+        val lookBack = LookBackGrants.frozen(state, entityIds, cardRegistry, conditionEvaluator) + remembered
 
         for (entityId in entityIds) {
             // For batch library moves with Shuffled placement, don't shuffle per-card
@@ -2607,13 +2609,20 @@ class ZoneTransitionService(
          *    `DynamicAmount.PermanentsSacrificedThisTurn` (Sawblade Skinripper's "one or more
          *    permanents", Suspicious Detonation's "an artifact", Briarbridge Patrol's "three or more
          *    Clues"). The snapshot reads the *projected* characteristics, so a permanent that was a
-         *    Food or an artifact only through a continuous effect still counts as one.
+         *    Food or an artifact only through a continuous effect still counts as one. One of several
+         *    leaving together is recorded as it was before any left, when [remembered] holds it.
          */
-        fun trackPermanentSacrifice(state: GameState, permanentIds: List<EntityId>, controllerId: EntityId): GameState {
+        fun trackPermanentSacrifice(
+            state: GameState,
+            permanentIds: List<EntityId>,
+            controllerId: EntityId,
+            remembered: (EntityId) -> com.wingedsheep.engine.state.components.stack.EntitySnapshot? = { null },
+        ): GameState {
             if (permanentIds.isEmpty()) return state
             // Frozen before the zone change: a token that ceases to exist, an animated land's
             // Creature type and a granted subtype are all read as they were.
             val snapshots = com.wingedsheep.engine.state.components.stack.captureEntitySnapshots(permanentIds, state.projectedState, state)
+                .map { remembered(it.entityId) ?: it }
                 .map { it.copy(wasToken = state.getEntity(it.entityId)?.has<TokenComponent>() == true) }
             return state.copy(
                 permanentsSacrificedThisTurn = state.permanentsSacrificedThisTurn + permanentIds.size,

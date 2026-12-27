@@ -3,6 +3,7 @@ package com.wingedsheep.engine.handlers.effects.zones
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.handlers.effects.ZoneEntryOptions
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.mechanics.CompelledActionImmunity
 import com.wingedsheep.sdk.scripting.CompelledAction
@@ -67,7 +68,10 @@ class SacrificeTargetExecutor(private val zones: ZoneTransitionService) : Effect
         val cardComponent = container.get<CardComponent>()
             ?: return EffectResult.success(state)
 
-        val controllerId = state.projectedState.getController(targetId)
+        // One of several leaving at once is what it was before the first of them left.
+        val remembered = context.remembered(state, targetId)
+        val controllerId = remembered?.controllerId
+            ?: state.projectedState.getController(targetId)
             ?: container.get<ControllerComponent>()?.playerId
             ?: context.controllerId
 
@@ -95,14 +99,15 @@ class SacrificeTargetExecutor(private val zones: ZoneTransitionService) : Effect
         // "sacrifice it. If you do, you gain life equal to its toughness" — can read its
         // P/T via DynamicAmount.Sacrificed. Composite executors thread this snapshot into
         // the next sub-effect's context.
-        val snapshot = zones.predicateEvaluator.lastKnownInformation(state, listOf(targetId))
+        val snapshot = remembered?.let(::listOf) ?: zones.predicateEvaluator.lastKnownInformation(state, listOf(targetId))
 
         // Track Food sacrifice before zone transition
-        var newState = ZoneTransitionService.trackPermanentSacrifice(state, listOf(targetId), controllerId)
+        var newState = ZoneTransitionService.trackPermanentSacrifice(state, listOf(targetId), controllerId) { remembered }
 
         // Delegate zone movement to ZoneTransitionService
         val transitionResult = zones.moveToZone(
-            newState, targetId, Zone.GRAVEYARD, fromZoneKey = currentZone
+            newState, targetId, Zone.GRAVEYARD,
+            ZoneEntryOptions(lookBackGrants = context.lookBackGrants[targetId]), fromZoneKey = currentZone
         )
 
         val events = mutableListOf<GameEvent>()
