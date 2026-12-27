@@ -4212,6 +4212,30 @@
     ]
 }
 
+// Frog-Squirrels
+{
+    "name": "Frog-Squirrels",
+    "manaCost": "{1}{G}",
+    "typeLine": "Creature — Frog Squirrel",
+    "oracleText": "Reach (This creature can block creatures with flying.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "REACH"
+    ],
+    "metadata": {
+        "collectorNumber": "251",
+        "artist": "Daniel Romanovsky",
+        "flavorText": "Some of the mysterious croaking and chittering heard in the Foggy Swamp can be traced back to frog-squirrels, who hop along the canopy and snack on giant insects.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/3/73f4c4b7-5c05-48a5-adb2-ca850df8cd03.jpg?1783904773"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Hei Bai, Forest Guardian
 {
     "name": "Hei Bai, Forest Guardian",
