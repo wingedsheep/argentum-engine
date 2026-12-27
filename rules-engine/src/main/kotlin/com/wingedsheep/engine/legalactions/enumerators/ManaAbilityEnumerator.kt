@@ -207,6 +207,7 @@ class ManaAbilityEnumerator(
                                 costType = "DiscardCard",
                                 validDiscardTargets = targets,
                                 discardCount = atom.count,
+                                discardDistinctNames = atom.distinctNames,
                                 discardSameName = atom.sameName
                             )
                         )

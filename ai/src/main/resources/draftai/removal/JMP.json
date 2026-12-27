@@ -1,0 +1,341 @@
+{
+  "Aerial Assault": [
+    "removal",
+    "creature-removal"
+  ],
+  "Affectionate Indrik": [
+    "removal",
+    "creature-removal"
+  ],
+  "Agonizing Syphon": [
+    "removal",
+    "creature-removal"
+  ],
+  "Angel of the Dire Hour": [
+    "removal",
+    "creature-removal"
+  ],
+  "Angelic Edict": [
+    "removal",
+    "creature-removal"
+  ],
+  "Archon of Justice": [
+    "removal",
+    "creature-removal"
+  ],
+  "Assassin's Strike": [
+    "removal",
+    "creature-removal"
+  ],
+  "Bake into a Pie": [
+    "removal",
+    "creature-removal"
+  ],
+  "Barrage of Expendables": [
+    "removal",
+    "creature-removal"
+  ],
+  "Bathe in Dragonfire": [
+    "removal",
+    "creature-removal"
+  ],
+  "Blindblast": [
+    "removal",
+    "creature-removal"
+  ],
+  "Bloodshot Trainee": [
+    "removal",
+    "creature-removal"
+  ],
+  "Bone Splinters": [
+    "removal",
+    "creature-removal"
+  ],
+  "Chain Lightning": [
+    "removal",
+    "creature-removal"
+  ],
+  "Chamber Sentry": [
+    "removal",
+    "creature-removal"
+  ],
+  "Cinder Elemental": [
+    "removal",
+    "creature-removal"
+  ],
+  "Collateral Damage": [
+    "removal",
+    "creature-removal"
+  ],
+  "Crushing Canopy": [
+    "removal",
+    "creature-removal"
+  ],
+  "Death's Approach": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dinrova Horror": [
+    "removal",
+    "creature-removal"
+  ],
+  "Divine Arrow": [
+    "removal",
+    "creature-removal"
+  ],
+  "Douse in Gloom": [
+    "removal",
+    "creature-removal"
+  ],
+  "Draconic Roar": [
+    "removal",
+    "creature-removal"
+  ],
+  "Exclude": [
+    "removal"
+  ],
+  "Exclusion Mage": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fanatical Firebrand": [
+    "removal",
+    "creature-removal"
+  ],
+  "Festering Newt": [
+    "removal",
+    "creature-removal"
+  ],
+  "Flame Lash": [
+    "removal",
+    "creature-removal"
+  ],
+  "Flames of the Raze-Boar": [
+    "removal",
+    "creature-removal"
+  ],
+  "Flametongue Kavu": [
+    "removal",
+    "creature-removal"
+  ],
+  "Forced Worship": [
+    "removal",
+    "creature-removal"
+  ],
+  "Forge Devil": [
+    "removal",
+    "creature-removal"
+  ],
+  "Goblin Commando": [
+    "removal",
+    "creature-removal"
+  ],
+  "Grim Lavamancer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Heartfire": [
+    "removal",
+    "creature-removal"
+  ],
+  "Homing Lightning": [
+    "removal",
+    "creature-removal"
+  ],
+  "Hungry Flames": [
+    "removal",
+    "creature-removal"
+  ],
+  "Immolating Gyre": [
+    "removal",
+    "creature-removal"
+  ],
+  "Last Gasp": [
+    "removal",
+    "creature-removal"
+  ],
+  "Launch Party": [
+    "removal",
+    "creature-removal"
+  ],
+  "Lawmage's Binding": [
+    "removal",
+    "creature-removal"
+  ],
+  "Leave in the Dust": [
+    "removal",
+    "creature-removal"
+  ],
+  "Lightning Axe": [
+    "removal",
+    "creature-removal"
+  ],
+  "Lightning Bolt": [
+    "removal",
+    "creature-removal"
+  ],
+  "Lightning Diadem": [
+    "removal",
+    "creature-removal"
+  ],
+  "Lightning-Core Excavator": [
+    "removal",
+    "creature-removal"
+  ],
+  "Magma Jet": [
+    "removal",
+    "creature-removal"
+  ],
+  "Magmaquake": [
+    "removal",
+    "creature-removal"
+  ],
+  "Makeshift Munitions": [
+    "removal",
+    "creature-removal"
+  ],
+  "Mugging": [
+    "removal",
+    "creature-removal"
+  ],
+  "Narcolepsy": [
+    "removal",
+    "creature-removal"
+  ],
+  "Outnumber": [
+    "removal",
+    "creature-removal"
+  ],
+  "Pacifism": [
+    "removal",
+    "creature-removal"
+  ],
+  "Parasitic Implant": [
+    "removal",
+    "creature-removal"
+  ],
+  "Path to Exile": [
+    "removal",
+    "creature-removal"
+  ],
+  "Peel from Reality": [
+    "removal",
+    "creature-removal"
+  ],
+  "Phyrexian Debaser": [
+    "removal",
+    "creature-removal"
+  ],
+  "Pillar of Flame": [
+    "removal",
+    "creature-removal"
+  ],
+  "Plagued Rusalka": [
+    "removal",
+    "creature-removal"
+  ],
+  "Ravenous Chupacabra": [
+    "removal",
+    "creature-removal"
+  ],
+  "Ronom Unicorn": [
+    "removal"
+  ],
+  "Sarkhan's Rage": [
+    "removal",
+    "creature-removal"
+  ],
+  "Sarkhan's Unsealing": [
+    "removal",
+    "creature-removal"
+  ],
+  "Savage Stomp": [
+    "removal",
+    "creature-removal"
+  ],
+  "Settle the Score": [
+    "removal",
+    "creature-removal"
+  ],
+  "Shambling Goblin": [
+    "removal",
+    "creature-removal"
+  ],
+  "Sheoldred, Whispering One": [
+    "removal",
+    "creature-removal"
+  ],
+  "Sky Tether": [
+    "removal",
+    "creature-removal"
+  ],
+  "Somberwald Stag": [
+    "removal",
+    "creature-removal"
+  ],
+  "Spitting Earth": [
+    "removal",
+    "creature-removal"
+  ],
+  "Stab Wound": [
+    "removal",
+    "creature-removal"
+  ],
+  "Sweep Away": [
+    "removal",
+    "creature-removal"
+  ],
+  "Thought Collapse": [
+    "removal"
+  ],
+  "Tibalt's Rager": [
+    "removal",
+    "creature-removal"
+  ],
+  "Time to Feed": [
+    "removal",
+    "creature-removal"
+  ],
+  "Torch Fiend": [
+    "removal"
+  ],
+  "Unstable Obelisk": [
+    "removal",
+    "creature-removal"
+  ],
+  "Valorous Stance": [
+    "removal",
+    "creature-removal"
+  ],
+  "Volcanic Fallout": [
+    "removal",
+    "creature-removal"
+  ],
+  "Volley Veteran": [
+    "removal",
+    "creature-removal"
+  ],
+  "Voyage's End": [
+    "removal",
+    "creature-removal"
+  ],
+  "Warfire Javelineer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Waterknot": [
+    "removal",
+    "creature-removal"
+  ],
+  "Weaver of Lightning": [
+    "removal",
+    "creature-removal"
+  ],
+  "Whelming Wave": [
+    "removal",
+    "creature-removal"
+  ],
+  "Wizard's Retort": [
+    "removal"
+  ]
+}

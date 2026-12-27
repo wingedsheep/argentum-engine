@@ -1,3 +1,223 @@
+// Angelic Reward
+{
+    "name": "Angelic Reward",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature gets +3/+3 and has flying.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 3,
+                "toughnessBonus": 3
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "FLYING"
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "1",
+        "rarity": "UNCOMMON",
+        "artist": "Denman Rooke",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/a/1ac43a3e-962a-4391-8fcb-6b1575cf7893.jpg?1783934414"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Confront the Assault
+{
+    "name": "Confront the Assault",
+    "manaCost": "{4}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Cast this spell only if a creature is attacking you.\nCreate three 1/1 white Spirit creature tokens with flying.",
+    "script": {
+        "spellEffect": {
+            "type": "CreateToken",
+            "count": {
+                "type": "Fixed",
+                "amount": 3
+            },
+            "power": 1,
+            "toughness": 1,
+            "colors": [
+                "WHITE"
+            ],
+            "creatureTypes": [
+                "Spirit"
+            ],
+            "keywords": [
+                "FLYING"
+            ]
+        },
+        "castRestrictions": [
+            {
+                "type": "CastOnlyIfCondition",
+                "condition": {
+                    "type": "Exists",
+                    "player": "Each",
+                    "zone": "Battlefield",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            {
+                                "type": "IsAttackingPlayer",
+                                "player": "Controller"
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "3",
+        "rarity": "UNCOMMON",
+        "artist": "J.P. Targete",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/a/fac0659e-1473-4307-83c7-ffc2a815ce28.jpg?1783934412"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Feral Roar
+{
+    "name": "Feral Roar",
+    "manaCost": "{1}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target creature gets +4/+4 until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "ModifyStats",
+            "powerModifier": {
+                "type": "Fixed",
+                "amount": 4
+            },
+            "toughnessModifier": {
+                "type": "Fixed",
+                "amount": 4
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "46",
+        "artist": "Jonathan Kuo",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/e/ae085c66-9235-4636-a86f-fca7e6ed7c62.jpg?1783934405"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Inspiring Commander
+{
+    "name": "Inspiring Commander",
+    "manaCost": "{4}{W}{W}",
+    "typeLine": "Creature — Human Soldier",
+    "oracleText": "Whenever another creature you control with power 2 or less enters, you gain 1 life and draw a card.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Inspiring Commander:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature pow<=2 ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "OTHER",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GainLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "4",
+        "rarity": "RARE",
+        "artist": "Antonio José Manzanedo",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/f/6f88ad29-5398-468f-843d-06ec80a9ec9a.jpg?1783934412"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// River's Favor
+{
+    "name": "River's Favor",
+    "manaCost": "{U}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature gets +1/+1.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 1,
+                "toughnessBonus": 1
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "19",
+        "artist": "Lie Setiawan",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/5/05c98408-7fe5-4aaf-ba47-38536b2982bf.jpg?1783934408"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Shrine Keeper
 {
     "name": "Shrine Keeper",
@@ -11,6 +231,69 @@
         "collectorNumber": "10",
         "artist": "Craig J Spearing",
         "imageUri": "https://cards.scryfall.io/normal/front/7/4/74f04961-c42e-41fb-a770-62c7d3d2b83a.jpg?1783934410"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Tactical Advantage
+{
+    "name": "Tactical Advantage",
+    "manaCost": "{W}",
+    "typeLine": "Instant",
+    "oracleText": "Target blocking or blocked creature you control gets +2/+2 until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "ModifyStats",
+            "powerModifier": {
+                "type": "Fixed",
+                "amount": 2
+            },
+            "toughnessModifier": {
+                "type": "Fixed",
+                "amount": 2
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "anyOf": [
+                            {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    "IsBlocking"
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            },
+                            {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    "IsBlocked"
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            }
+                        ]
+                    }
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "12",
+        "artist": "Lie Setiawan",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/e/be47350e-7b58-490f-be37-22a945f319ab.jpg?1783934408"
     },
     "colorIdentityOverride": [
         "WHITE"
@@ -33,5 +316,28 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Zephyr Gull
+{
+    "name": "Zephyr Gull",
+    "manaCost": "{U}",
+    "typeLine": "Creature — Bird",
+    "oracleText": "Flying",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "metadata": {
+        "collectorNumber": "23",
+        "artist": "Antonio José Manzanedo",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/b/1bcec8de-c38a-4956-95e9-380177968017.jpg?1783934406"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }

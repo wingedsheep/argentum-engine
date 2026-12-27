@@ -60,6 +60,36 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     tryIf: 'an evenly matched duel with no deckbuilding',
   },
   {
+    id: 'set-bbd',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'BBD',
+    title: 'Battlebond is complete',
+    body:
+      'Bring a teammate to Valor’s Reach. Play Pir, let your teammate search for Toothy and watch each card they draw put two counters on their new friend.',
+    tryIf: 'Two-Headed Giant, partner creatures and sharing the cost of a spell',
+  },
+  {
+    id: 'set-jmp',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'JMP',
+    title: 'The original Jumpstart is complete',
+    body:
+      'Pick two themes in Jump In and shuffle up. All 121 pack variants are ready, from Above the Clouds to Wizards.',
+    tryIf: 'building a deck in two picks and finding new uses for familiar cards',
+  },
+  {
+    id: 'set-oana',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'OANA',
+    title: 'Arena New Player Experience Cards is complete',
+    body:
+      'All 14 Arena New Player Experience cards are available in the deck builder. Try Inspiring Commander with small creatures to fill your hand and gain life.',
+    tryIf: 'simple creature decks and a gentle start for a new player',
+  },
+  {
     id: 'set-mh2',
     date: '2026-12-27',
     kind: 'set',

@@ -522,8 +522,13 @@ data class CastFromCollectionWithoutPayingCostEffect(
     val costReduction: Int = 0,
     /** Mana of any type can be spent to cast the spell — see the class KDoc. */
     val withAnyManaType: Boolean = false,
+    /** Restrict the destination rider to spells with one of these types on the chosen face. */
+    val redirectSpellTypes: Set<com.wingedsheep.sdk.core.CardType> = emptySet(),
 ) : Effect {
     init {
+        require(redirectSpellTypes.isEmpty() || insteadOfGraveyard != null) {
+            "A spell type restriction needs a graveyard destination rider"
+        }
         require(!withAnyManaType || payManaCost || alternativeManaCost != null) {
             "withAnyManaType relaxes the mana paid; a free cast needs payManaCost or alternativeManaCost"
         }
@@ -569,7 +574,13 @@ data class CastFromCollectionWithoutPayingCostEffect(
         }
         if (costReduction > 0) append(". It costs {$costReduction} less to cast this way")
         if (withAnyManaType) append(", and mana of any type can be spent to cast that spell")
-        insteadOfGraveyard?.let { append(it.riderText) }
+        insteadOfGraveyard?.let {
+            if (redirectSpellTypes.isEmpty()) append(it.riderText)
+            else {
+                val types = redirectSpellTypes.joinToString(" or ") { type -> type.name.lowercase() }
+                append(it.riderText.replace("that spell", "the $types spell cast this way"))
+            }
+        }
         if (turnsFaceUpInstead) {
             append(". If the creature that spell becomes as it resolves has not been turned face up and would " +
                 "assign or deal damage, be dealt damage, or become tapped, instead it's turned face up and " +

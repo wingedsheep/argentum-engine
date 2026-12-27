@@ -3,14 +3,11 @@ package com.wingedsheep.mtg.sets.definitions.c20.cards
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.partnerWith
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.effects.SearchDestination
 
 val UkkimaStalkingShadow = card("Ukkima, Stalking Shadow") {
     manaCost = "{1}{U}{B}"
@@ -24,24 +21,7 @@ val UkkimaStalkingShadow = card("Ukkima, Stalking Shadow") {
         "When Ukkima leaves the battlefield, it deals X damage to target player and you gain X life, where " +
         "X is its power."
 
-    keywordAbility(KeywordAbility.partnerWith("Cazur, Ruthless Stalker"))
-
-    triggeredAbility {
-        trigger = Triggers.self.enters()
-        val player = target(Targets.Player)
-        effect = Effects.ForEachPlayer(
-            player.asPlayer,
-            Effects.May(
-                Patterns.Library.searchLibrary(
-                    filter = GameObjectFilter.Any.named("Cazur, Ruthless Stalker"),
-                    count = 1,
-                    destination = SearchDestination.HAND,
-                    reveal = true,
-                    shuffleAfter = true,
-                )
-            ),
-        )
-    }
+    partnerWith("Cazur, Ruthless Stalker")
 
     flags(AbilityFlag.CANT_BE_BLOCKED)
 

@@ -38,6 +38,12 @@ class GameLossSourceChoiceCheck(
     private val leavesThisPass = listOf(ZeroToughnessCheck(zones), LethalDamageCheck(zones))
 
     override fun check(state: GameState): ExecutionResult {
+        // A pass can run while a question is open: any player may concede at any time (CR 104.3a).
+        if (state.pendingDecision != null) return ExecutionResult.success(state)
+        // Choose the replacement before determining whether its source is leaving.
+        state.pendingReplacementRiders.firstOrNull { it.lossOptions.isNotEmpty() }?.let {
+            return GameLoss.ask(state, it, duringStateBasedActions = true)
+        }
         val rider = state.pendingReplacementRiders.firstOrNull {
             it.replacesGameLoss && !it.sourceChoiceMade && it.hostId in state.getBattlefield()
         } ?: return ExecutionResult.success(state)

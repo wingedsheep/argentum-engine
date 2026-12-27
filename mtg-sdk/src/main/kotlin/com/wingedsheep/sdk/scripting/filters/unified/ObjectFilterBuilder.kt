@@ -1458,6 +1458,9 @@ interface ObjectFilterBuilder<out Self> {
      */
     fun youDontControl() = withControllerPredicate(ControllerPredicate.Not(ControllerPredicate.ControlledByYou))
 
+    /** "Your team controls" includes you and all your teammates (CR 102.3). */
+    fun yourTeamControls() = withControllerPredicate(ControllerPredicate.Not(ControllerPredicate.ControlledByOpponent))
+
     /** Controlled by any player (no controller scope) */
     fun anyController() = withControllerPredicate(ControllerPredicate.ControlledByAny)
 

@@ -6,9 +6,9 @@ import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.partnerWith
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.effects.DelayedTriggerExpiry
 import com.wingedsheep.sdk.scripting.effects.DelayedTriggerTiming
@@ -46,7 +46,7 @@ val RowanKenrith = card("Rowan Kenrith") {
         ))
     }
 
-    keywordAbility(KeywordAbility.partnerWith("Will Kenrith"))
+    partnerWith("Will Kenrith")
 
     metadata {
         rarity = Rarity.MYTHIC

@@ -5714,7 +5714,8 @@ object Effects {
         caster: com.wingedsheep.sdk.scripting.effects.Chooser =
             com.wingedsheep.sdk.scripting.effects.Chooser.Controller,
         storeCastTo: String? = null,
-    ): Effect = CastFromCollectionWithoutPayingCost(from.key, storeCastTo, insteadOfGraveyard, caster)
+        redirectSpellTypes: Set<com.wingedsheep.sdk.core.CardType> = emptySet(),
+    ): Effect = CastFromCollectionWithoutPayingCost(from.key, storeCastTo, insteadOfGraveyard, caster, redirectSpellTypes)
 
     /**
      * "You may cast that card face down as a 2/2 creature spell without paying its mana cost" —
@@ -5971,11 +5972,13 @@ object Effects {
         insteadOfGraveyard: AfterResolveDestination? = null,
         caster: com.wingedsheep.sdk.scripting.effects.Chooser =
             com.wingedsheep.sdk.scripting.effects.Chooser.Controller,
+        redirectSpellTypes: Set<com.wingedsheep.sdk.core.CardType> = emptySet(),
     ): Effect = CastFromCollectionWithoutPayingCostEffect(
         from = from,
         storeCastTo = storeCastTo,
         insteadOfGraveyard = insteadOfGraveyard,
         caster = caster,
+        redirectSpellTypes = redirectSpellTypes,
     )
 
     /** Each activated mana ability must contribute at least one unit to the nested instruction's payments. */
@@ -7213,8 +7216,11 @@ object Effects {
      * [target] must be blocked this turn if able — by every creature able to block it
      * ([allCreatures], Lure-style) or by at least one (Gaea's Protector).
      */
-    fun MustBeBlocked(target: EffectTarget, allCreatures: Boolean = true): Effect =
-        com.wingedsheep.sdk.scripting.effects.MustBeBlockedEffect(target, allCreatures)
+    fun MustBeBlocked(
+        target: EffectTarget,
+        allCreatures: Boolean = true,
+        duration: Duration = Duration.EndOfTurn
+    ): Effect = com.wingedsheep.sdk.scripting.effects.MustBeBlockedEffect(target, allCreatures, duration)
 
     /** "During target player's next turn, creatures that player controls attack you if able." (Taunt) */
     fun Taunt(target: EffectTarget): Effect = com.wingedsheep.sdk.scripting.effects.TauntEffect(target)

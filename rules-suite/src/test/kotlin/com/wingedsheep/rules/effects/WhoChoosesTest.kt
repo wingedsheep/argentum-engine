@@ -105,6 +105,31 @@ class WhoChoosesTest : RulesTest({
             resolve()
             opponent.creatures shouldBe listOf(first)
         }
+        fact("one player chooses for each seat before control passes to each left neighbor", players = 3) {
+            val mine = List(2) { you.controls(bear) }
+            val theirs = List(2) { opponent.controls(bear) }
+            thirdPlayer.controls(land())
+            you.does(Effects.Pipeline {
+                val chosen = collectFrom(Player.EachStartingWithYou) {
+                    chooseExactly(
+                        1, gather(Filter.NonlandPermanent, player = Player.You),
+                        chooser = Chooser.SourceController, useTargetingUI = true
+                    )
+                }
+                val recipient = Player.Neighbor(SeatDirection.LEFT, from = Player.ControllerOfIterationEntity)
+                run(Effects.ForEachInCollection(
+                    chosen, Effects.GiveControl(EffectTarget.IterationEntity, EffectTarget.PlayerRef(recipient))
+                ))
+            })
+            asked() shouldBe you
+            choose(mine.first())
+            mine.first().controller shouldBe you
+            asked() shouldBe you
+            choose(theirs.last())
+            resolve()
+            mine.map { it.controller } shouldBe listOf(opponent, you)
+            theirs.map { it.controller } shouldBe listOf(opponent, thirdPlayer)
+        }
         fact("the ability's controller, though each player is looked at in turn") {
             val dead = seats.map { seat -> List(2) { seat.hasInGraveyard(bear) } }
             you.does(Effects.ForEachPlayer(Player.Each, Effects.Pipeline {

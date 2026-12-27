@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.engine.knowledge
 
+import com.wingedsheep.ai.audit.AiReadingAudit
 import com.wingedsheep.ai.puzzles.advanceToDeclaration
 import com.wingedsheep.ai.puzzles.advanceToPriority
 import com.wingedsheep.engine.core.ActivateAbility
@@ -63,6 +64,35 @@ class UnspendableGrantTest : ScenarioTestBase() {
     }
 
     init {
+
+        test("a temporary base reset only helps a member of the affected group") {
+            val name = "Allosaurus Shepherd"
+            AiReadingAudit.read(cardRegistry.requireCard(name)).readFully shouldBe true
+            fun board(companion: String) = scenario().withPlayers()
+                .withCardOnBattlefield(1, name, tapped = true)
+                .withCardOnBattlefield(1, companion)
+                .withCardOnBattlefield(2, "Hill Giant")
+                .withLandsOnBattlefield(1, "Forest", 6)
+                .build().advanceToPriority(1, Step.PRECOMBAT_MAIN)
+            board("Grizzly Bears").verdict(noop, name) shouldBe TimingVerdict.NoWindow
+            board("Llanowar Elves").verdict(noop, name) shouldNotBe TimingVerdict.NoWindow
+        }
+
+        test("a pure must-be-blocked requirement needs an attacker and an open block window") {
+            val name = "Mortipede"
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, name)
+                .withCardOnBattlefield(2, "Grizzly Bears")
+                .withLandsOnBattlefield(1, "Forest", 3)
+                .build().advanceToPriority(1, Step.PRECOMBAT_MAIN)
+            game.verdict(wasted, name) shouldNotBe TimingVerdict.NoWindow
+            game.advanceToPriority(1, Step.POSTCOMBAT_MAIN)
+            game.verdict(wasted, name) shouldBe TimingVerdict.NoWindow
+            for (card in listOf(name, "Anzrag, the Quake-Mole", "Bloodscent", "Loathsome Catoblepas", "Satyr Piper", "Vengeant Earth")) {
+                val flags = AiReadingAudit.read(cardRegistry.requireCard(card)).flags
+                flags.none { "MustBeBlockedEffect" in it.key } shouldBe true
+            }
+        }
 
         // ── Poison Dart Frog: `{2}: gains deathtouch until end of turn` ──
 

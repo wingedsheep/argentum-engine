@@ -31,6 +31,32 @@ data class SetSynergies(
 object SetArchetypes {
 
     private val allSets: Map<String, SetSynergies> = mapOf(
+        "JMP" to SetSynergies(
+            setCode = "JMP",
+            setName = "Jumpstart",
+            archetypes = listOf(
+                Archetype("Flying patrol", listOf(Color.WHITE, Color.BLUE),
+                    "Lead with cheap fliers to get Inniaz attacking in a group of three. Steel-Plume Marshal makes even the smallest birds hit hard."),
+                Archetype("Milling", listOf(Color.BLUE, Color.BLACK),
+                    "Block with Wall of Lost Thoughts and use Thought Collapse to answer threats. Bruvac doubles the number of cards milled by both."),
+                Archetype("Sacrifice and drain", listOf(Color.BLACK, Color.RED),
+                    "Turn Goblin tokens into damage with Barrage of Expendables. Blood Artist drains life for every creature that dies, including opposing blockers."),
+                Archetype("Fight for cards", listOf(Color.RED, Color.GREEN),
+                    "Force blocks with Neyith or start a fight with Savage Stomp. Draw into another large attacker when the first one meets resistance."),
+                Archetype("Growing army", listOf(Color.GREEN, Color.WHITE),
+                    "Fill the board with Release the Dogs, then attack with Champion of Lambholt. Ironroot Warlord gives you another token whenever you have mana to spare."),
+                Archetype("Life and counters", listOf(Color.WHITE, Color.BLACK),
+                    "Gain life in small bursts with Vampire Neonate and Healer’s Hawk. Each gain grows Bloodbond Vampire and helps you win a race."),
+                Archetype("Spells and tempo", listOf(Color.BLUE, Color.RED),
+                    "Trade Living Lightning for an attacker to recover a spell. Use cheap damage or bounce to clear a path for Lightning Visionary."),
+                Archetype("Graveyard value", listOf(Color.BLACK, Color.GREEN),
+                    "Mire Triton buys time and fills your graveyard. Return Ravenous Chupacabra with Eternal Taskmaster to deal with the next threat."),
+                Archetype("Wide attacks", listOf(Color.RED, Color.WHITE),
+                    "Make a crowd of attackers with Goblin Rally and Raise the Alarm. Save Inspired Charge for the turn your opponent runs out of blockers."),
+                Archetype("Big creatures and draw", listOf(Color.GREEN, Color.BLUE),
+                    "Use Elves to cast expensive threats early. Soul of the Harvest draws you another card when a nontoken creature enters, and blue fliers can finish a stalled game."),
+            )
+        ),
         "J22" to SetSynergies(
             setCode = "J22",
             setName = "Jumpstart 2022",
@@ -1791,6 +1817,34 @@ object SetArchetypes {
                     "Pay life instead of mana for Porcelain Legionnaire and Slash Panther, then make blocks impossible with Ruthless Invasion. A fast aggro deck that ends the game before its life total matters."),
                 Archetype("Evasive Infect", listOf(Color.GREEN, Color.BLUE),
                     "Sneak unblockable infect creatures through and pump them with Mutagenic Growth and Triumph of the Hordes. A combo-aggro deck that can win from one connected hit."),
+            )
+        ),
+        "BBD" to SetSynergies(
+            setCode = "BBD",
+            setName = "Battlebond",
+            archetypes = listOf(
+                Archetype("Winged reinforcements", listOf(Color.WHITE, Color.BLUE),
+                    "Cast Take Up Arms at the end of the turn. Attack alongside Jelenn Sphinx to turn three small Warriors into a threat while your flier stays back to block."),
+                Archetype("Bounce and discard", listOf(Color.BLUE, Color.BLACK),
+                    "Pick off early attackers with Last Gasp. Once their hand is empty, Dinrova Horror can send the same permanent straight from the battlefield to the graveyard."),
+                Archetype("Warriors with haste", listOf(Color.BLACK, Color.RED),
+                    "Give your Warriors haste with Rushblade Commander. Clear a blocker with Auger Spree so Azra Oddsmaker can turn a hit into two cards.",
+                    creatureTypes = listOf("Warrior")),
+                Archetype("Dragon mana", listOf(Color.RED, Color.GREEN),
+                    "Ramp into Savage Ventmaw with Fertile Ground. Spend the Dragon’s attack mana on Relentless Hunter before damage or cast another threat after combat."),
+                Archetype("Support and flight", listOf(Color.GREEN, Color.WHITE),
+                    "Use Lead by Example to give Lightwalker flying and grow Enduring Scalelord. Steppe Glider can send another creature with a counter over the blockers."),
+                Archetype("Warrior tokens", listOf(Color.WHITE, Color.BLACK),
+                    "Find Blaring Captain with Blaring Recruiter. Make Warriors on the opponent’s end step, then attack with the Captain to pump the whole squad.",
+                    creatureTypes = listOf("Warrior")),
+                Archetype("Chakram volleys", listOf(Color.BLUE, Color.RED),
+                    "Activate Chakram Slinger before casting a cheap spell on your turn. Chakram Retriever untaps the Slinger so you can fire again."),
+                Archetype("Deathtouch counters", listOf(Color.BLACK, Color.GREEN),
+                    "Put counters on two smaller creatures with Soulblade Renewer. Attack alongside Soulblade Corrupter to make even a small attacker trade for a larger blocker."),
+                Archetype("Tapping blockers", listOf(Color.RED, Color.WHITE),
+                    "Tap the largest blocker with Proud Mentor before combat. Impetuous Protege gets a power boost when it attacks, and Aurora Champion can clear another blocker."),
+                Archetype("Weaver ramp", listOf(Color.GREEN, Color.BLUE),
+                    "Enchant a land with Fertile Ground and untap it with Ley Weaver. Use the extra mana to draw two cards with Lore Weaver."),
             )
         ),
         "MH1" to SetSynergies(

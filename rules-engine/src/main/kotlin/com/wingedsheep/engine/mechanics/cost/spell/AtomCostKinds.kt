@@ -294,12 +294,12 @@ internal object DiscardCostKind : SpellCostKind<CostAtom.Discard> {
     // A same-name discard (Sphinx of the Chimes) is wired for activated-ability costs only; no
     // printed spell asks for it, so it is unpayable here rather than paid without the constraint.
     override fun canPay(state: GameState, payerId: EntityId, cost: CostAtom.Discard, costHandler: CostHandler) =
-        !cost.sameName &&
+        !cost.sameName && !cost.distinctNames &&
             costHandler.findMatchingCardsUnified(state, state.getZone(ZoneKey(payerId, Zone.HAND)), cost.filter, payerId)
                 .size >= cost.count
 
     override fun enumerate(env: SpellCostEnumeration, cost: CostAtom.Discard, offer: SpellCostOffer): Boolean {
-        if (cost.sameName) return false
+        if (cost.sameName || cost.distinctNames) return false
         val validDiscards = candidates(env, cost)
         if (cost.random) return validDiscards.size >= cost.count
         offer.discardTargets = validDiscards

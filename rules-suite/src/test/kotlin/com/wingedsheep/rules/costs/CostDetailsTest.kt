@@ -37,6 +37,10 @@ class CostDetailsTest : RulesTest({
     }
 
     section("Together") {
+        paid("three discarded cards must have different names", Costs.Discard(count = 3, distinctNames = true)) {
+            val (a, b, c, d) = listOf("Forest", "Forest", "Island", "Plains").map { you.holds(land(name = it)) }
+            costs(discarding = listOf(b, c, d)) to costs(discarding = listOf(a, b, c))
+        }
         paid("two cards with the same name discarded", Costs.Discard(count = 2, sameName = true)) {
             val (a, b, c) = listOf("Forest", "Forest", "Island").map { you.holds(land(name = it)) }
             costs(discarding = listOf(a, b)) to costs(discarding = listOf(a, c))

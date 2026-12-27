@@ -3631,7 +3631,8 @@ class ManaSolver private constructor(
         state: GameState,
         playerId: EntityId,
         precomputedSources: List<ManaSource>? = null,
-        spellContext: SpellPaymentContext? = null
+        spellContext: SpellPaymentContext? = null,
+        includeHand: Boolean = true,
     ): Int {
         // Count floating mana (plus restricted entries eligible for this payment)
         val poolComponent = state.getEntity(playerId)?.get<ManaPoolComponent>()
@@ -3685,7 +3686,7 @@ class ManaSolver private constructor(
         val extrasMana = calculateTapPermanentsBonusMana(state, playerId).totalMana +
             sacrificeExtras +
             calculateCompositeTapPermanentsBonusMana(state, playerId).totalMana +
-            calculateExplicitActivationBonusMana(state, playerId, spellContext).totalMana + playerActionMana(state, playerId).totalMana
+            calculateExplicitActivationBonusMana(state, playerId, spellContext, includeHand).totalMana + playerActionMana(state, playerId).totalMana
 
         return floatingMana + sourceMana + extrasMana
     }
@@ -3881,7 +3882,8 @@ class ManaSolver private constructor(
     internal fun calculateExplicitActivationBonusMana(
         state: GameState,
         playerId: EntityId,
-        spellContext: SpellPaymentContext? = null
+        spellContext: SpellPaymentContext? = null,
+        includeHand: Boolean = true,
     ): TapPermanentsBonusMana {
         val projected = state.projectedState
         val manaStatics = ManaStaticsIndex.build(state, cardRegistry, conditionEvaluator)
@@ -3927,6 +3929,7 @@ class ManaSolver private constructor(
         // auto-paid: the cost spends a card, so the player activates it themselves, at priority or
         // inside the payment window.
         for (zone in ManaPaymentWindow.OFF_BATTLEFIELD_MANA_ZONES) for (entityId in state.getZone(ZoneKey(playerId, zone))) {
+            if (!includeHand && zone == Zone.HAND) continue
             if (state.projectedState.hasLostAbilitiesInGraveyard(entityId)) continue
             val card = state.getEntity(entityId)?.get<CardComponent>() ?: continue
             val abilities = cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities ?: continue
