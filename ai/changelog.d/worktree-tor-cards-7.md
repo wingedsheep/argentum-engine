@@ -1,1 +1,1 @@
-- The AI aims rad counters it may give to any player (The Master, Transcendent, Nightkin Ambusher, Mirelurk Queen) at an opponent.
+- #5455 The AI's proliferate now adds to an opponent's rad counters and leaves its own alone, and it aims "target player loses all rad counters" (Survivor's Med Kit) at itself.
