@@ -47,6 +47,62 @@ class CardFramesTest : RulesTest({
             resolve()
             you.life shouldBe 23
         }
+        rule("715.3c", "that lost its abilities gains no lore counters, and is not sacrificed for the ones it has") {
+            val saga = you.holds(land("Enchantment Land — Saga") {
+                sagaChapter(1) { effect = gainLife(1) }
+                sagaChapter(2) { effect = gainLife(10) }
+            })
+            you.plays(saga)
+            resolve()
+            opponent.controls(static(SetLandTypesForGroup(Group(Filter.NonbasicLand), setOf("Mountain"))))
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            (you.life to saga.counters(CounterType.LORE)) shouldBe (21 to 1)
+            you.does(saga) { Effects.AddCounters(CounterType.LORE, 2, it) }
+            resolve()
+            Triple(you.life, saga.counters(CounterType.LORE), saga.onBattlefield) shouldBe Triple(21, 3, true)
+        }
+        rule("715.4", "is sacrificed at once when it gets its abilities back with enough counters") {
+            val saga = you.resolves(permanent("Enchantment — Saga") {
+                sagaChapter(1) { effect = gainLife(1) }
+                sagaChapter(2) { effect = gainLife(10) }
+            })
+            val silence = opponent.controls(static(LoseAllAbilities(Group(Filter.Enchantment.withSubtype(Subtype.SAGA)))))
+            you.does(saga) { Effects.AddCounters(CounterType.LORE, 1, it) }
+            saga.onBattlefield shouldBe true
+            you.does(silence) { Effects.Destroy(it) }
+            (you.life to saga.inGraveyard) shouldBe (21 to true)
+        }
+        rule("715.4", "stays until its last chapter has resolved, also when that chapter was given a target") {
+            val bears = List(2) { opponent.controls(creature(2, 2)) }
+            val saga = you.casts(permanent("Enchantment — Saga") {
+                sagaChapter(1) { val t = target(TargetFilter.Creature); effect = Effects.Destroy(t) }
+            })
+            resolveTop()
+            chooseTargets(bears.first())
+            (stackSize to saga.onBattlefield) shouldBe (1 to true)
+            resolveTop()
+            (bears.first().inGraveyard to saga.inGraveyard) shouldBe (true to true)
+        }
+        rule("715.4", "is sacrificed while an ability of its own that isn't a chapter is on the stack") {
+            val saga = you.casts(creature(2, 2, type = "Enchantment Creature — Saga Bear") {
+                sagaChapter(1) { effect = gainLife(1) }
+                triggeredAbility { trigger = Triggers.you.gainsLife(); effect = Effects.DrawCards(1) }
+            })
+            resolveTop()
+            (stackSize to saga.onBattlefield) shouldBe (1 to true)
+            resolveTop()
+            (stackSize to saga.inGraveyard) shouldBe (1 to true)
+        }
+        rule("715.3c", "advances for whoever controls it, and that player controls its chapters") {
+            val saga = you.resolves(permanent("Enchantment — Saga") {
+                (1..3).forEach { sagaChapter(it) { effect = gainLife() } }
+            })
+            opponent.does(saga) { Effects.GainControl(it) }
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            resolve()
+            Triple(you.life, opponent.life, saga.counters(CounterType.LORE)) shouldBe Triple(21, 21, 2)
+        }
     }
 
     section("Class") {

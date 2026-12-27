@@ -258,7 +258,11 @@ class EffectAndTriggerContinuationResumer(
             totalDamage = total,
             interveningIf = continuation.interveningIf,
             isBackup = continuation.isBackup,
-                    )
+            carriedPipeline = continuation.carriedPipeline,
+            sagaChapterInfo = continuation.sagaChapterInfo,
+            granterId = continuation.granterId,
+            sourceFaceChanges = continuation.sourceFaceChanges,
+        )
 
         return state.suspendForDecision(question, distributionContinuation, emptyList())
     }
@@ -295,7 +299,11 @@ class EffectAndTriggerContinuationResumer(
             xValue = continuation.triggerContext?.xValue,
             damageDistribution = response.distribution,
             interveningIf = continuation.interveningIf,
-            isBackup = continuation.isBackup
+            isBackup = continuation.isBackup,
+            carriedPipeline = continuation.carriedPipeline,
+            sagaChapterInfo = continuation.sagaChapterInfo,
+            granterId = continuation.granterId,
+            sourceFaceChanges = continuation.sourceFaceChanges
         )
 
         val stackResult = services.stackResolver.putTriggeredAbility(

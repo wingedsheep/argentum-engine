@@ -41,7 +41,6 @@ import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
-import com.wingedsheep.engine.state.components.battlefield.SagaComponent
 import com.wingedsheep.engine.state.components.combat.BlockingComponent
 import com.wingedsheep.engine.state.components.battlefield.TriggeredAbilityFiredEverComponent
 import com.wingedsheep.engine.state.components.battlefield.TriggeredAbilityFiredThisTurnComponent
@@ -5543,19 +5542,18 @@ class TriggerDetector(
             val entityId = event.entityId
             val container = state.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
-            val sagaComponent = container.get<SagaComponent>() ?: continue
             val counters = container.get<CountersComponent>() ?: continue
 
-            val cardDef = registry.getCard(cardComponent.cardDefinitionId) ?: continue
-            val sagaChapters = cardDef.sagaChapters
+            val sagaChapters = com.wingedsheep.engine.mechanics.SagaChapters.of(state, entityId, registry)
             if (sagaChapters.isEmpty()) continue
 
             val loreCount = counters.getCount(CounterType.LORE)
             // The previous lore count is current minus what was just added
             val previousLoreCount = loreCount - event.amount
-            val controllerId = container.get<ControllerComponent>()?.playerId
-                ?: cardComponent.ownerId ?: continue
-            val finalChapter = sagaChapters.maxOf { it.chapter }
+            // Whoever controls the Saga now, which needn't be the player it entered under.
+            val controllerId = state.projectedState.getController(entityId)
+                ?: container.get<ControllerComponent>()?.playerId ?: cardComponent.ownerId ?: continue
+            val finalChapter = sagaChapters.last().chapter
             // Read ahead (CR 702.155a): the turn the Saga entered, a chapter can only trigger when
             // the Saga has exactly that chapter's number of lore counters — so the chapters
             // skipped by entering with N counters don't trigger.
@@ -5564,7 +5562,7 @@ class TriggerDetector(
             ) && container.has<com.wingedsheep.engine.state.components.battlefield.EnteredThisTurnComponent>()
 
             // Fire chapters that are newly reached by this counter addition
-            for (chapter in sagaChapters.sortedBy { it.chapter }) {
+            for (chapter in sagaChapters) {
                 if (readAheadEntryTurn && loreCount != chapter.chapter) continue
                 // Chapter triggers if lore count now >= chapter number
                 // AND it wasn't already triggered before this counter addition
