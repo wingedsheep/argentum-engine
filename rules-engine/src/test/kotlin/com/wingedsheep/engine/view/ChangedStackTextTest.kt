@@ -22,6 +22,7 @@ import io.kotest.matchers.shouldBe
 class ChangedStackTextTest : FunSpec({
 
     fun color(from: String, to: String) = TextReplacement(from, to, TextReplacementCategory.COLOR_WORD)
+    fun land(from: String, to: String) = TextReplacement(from, to, TextReplacementCategory.BASIC_LAND_TYPE)
     fun type(from: String, to: String) = TextReplacement(from, to, TextReplacementCategory.CREATURE_TYPE)
 
     val dread = card("Dread") {
@@ -66,6 +67,15 @@ class ChangedStackTextTest : FunSpec({
             "Destroy target red creature or a blue one."
         TextReplacementComponent(listOf(color("Red", "Blue"), color("Blue", "Green")))
             .applyToText("Red and blue", "") shouldBe "Green and green"
+    }
+
+    test("a word after a capital \"Non\", and a land type inside a landwalk") {
+        TextReplacementComponent(listOf(color("White", "Blue"))).applyToText("Nonwhite creatures get -1/-1.", "") shouldBe
+            "Nonblue creatures get -1/-1."
+        TextReplacementComponent(listOf(type("Elf", "Goblin"))).applyToText("Non-Elf creatures get -1/-1.", "") shouldBe
+            "Non-Goblin creatures get -1/-1."
+        TextReplacementComponent(listOf(land("Swamp", "Island"))).applyToText("It gains swampwalk. Swampwalk; a Swamp.", "") shouldBe
+            "It gains islandwalk. Islandwalk; an Island."
     }
 
     test("a word in the card's own name stays, and a type changes in its plural too (CR 612.2)") {

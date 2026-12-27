@@ -5409,7 +5409,7 @@ class TriggerDetector(
             val levelAbility = cardDef.classLevels.find { it.level == event.newLevel } ?: continue
 
             // Check for ETB triggers in the newly gained level
-            for (ability in levelAbility.triggeredAbilities) {
+            for (ability in levelAbility.triggeredAbilities.withTextChangesOf(state, event.entityId)) {
                 val trigger = ability.trigger
                 // "When this Class becomes level N" is modeled as an ETB trigger
                 if (trigger is EventPattern.ZoneChangeEvent &&

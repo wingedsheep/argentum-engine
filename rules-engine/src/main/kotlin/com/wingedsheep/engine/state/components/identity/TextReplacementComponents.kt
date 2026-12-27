@@ -109,7 +109,8 @@ data class TextReplacementComponent(
         copy(replacements = replacements + replacement)
 
     /**
-     * [text] as it now reads: every changed word, also as a plural ("Elves") or after "non", replaced once.
+     * [text] as it now reads: every changed word, also as a plural ("Elves"), after "non" or as the land type
+     * of a landwalk ("swampwalk", CR 702.14a), replaced once.
      * [text] must be the printed wording, not one built from an already rewritten effect. [cardName]
      * stays, since a word inside a name isn't changed (CR 612.2).
      */
@@ -125,13 +126,17 @@ data class TextReplacementComponent(
                     val to = applyToCreatureType(from)
                     put(pluralNounPhrase(from), pluralNounPhrase(to))
                     put(from, to)
+                    if (rule.category == TextReplacementCategory.BASIC_LAND_TYPE) {
+                        put("${from.lowercase()}walk", "${to.lowercase()}walk")
+                        put("${from}walk", "${to}walk")
+                    }
                 }
             }
         }.filter { (from, to) -> from != to }
         if (changed.isEmpty()) return text
         val words = changed.keys.sortedByDescending { it.length }.joinToString("|", transform = Regex::escape)
         val name = if (cardName.isBlank()) "(?!)" else Regex.escape(cardName)
-        return Regex("$name|\\b(?:([Aa])n? )?(?!$name)(non-?)?($words)\\b").replace(text) { match ->
+        return Regex("$name|\\b(?:([Aa])n? )?(?!$name)([Nn]on-?)?($words)\\b").replace(text) { match ->
             val (article, non, word) = match.destructured
             val to = changed[word] ?: return@replace match.value
             val an = article.isNotEmpty() && non.isEmpty() && to.first().lowercaseChar() in "aeiou"
