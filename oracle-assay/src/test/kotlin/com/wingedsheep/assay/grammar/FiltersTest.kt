@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.TapSymbolInCost
 import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
@@ -94,6 +95,14 @@ class FiltersTest : StringSpec({
         roundTrips(Filters.filter, "creature that was dealt damage this turn")
         roundTrips(Filters.filter, "creature or planeswalker an opponent controls that was dealt damage this turn")
         Filters.plural.parseText("creatures that was dealt damage this turn")
+            .shouldBeInstanceOf<ParseOutcome.Declined>()
+    }
+
+    "an activated ability with {T} in its cost is a quality of the permanent, in the singular only" {
+        read(Filters.filter, "creature that has an activated ability with {T} in its cost") shouldBe
+            GameObjectFilter.Creature.withActivatedAbilities(tapInCost = TapSymbolInCost.WITH)
+        roundTrips(Filters.filter, "creature you control that has an activated ability with {T} in its cost")
+        Filters.filter.parseText("creature that has an activated ability with {Q} in its cost")
             .shouldBeInstanceOf<ParseOutcome.Declined>()
     }
 

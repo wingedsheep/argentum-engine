@@ -41,9 +41,11 @@ enum class ExploreReveal { ANY, LAND, NONLAND }
 
 /**
  * Whether an activated ability's cost must include the {T} symbol — the activation-cost axis of
- * [EventPattern.AbilityActivatedEvent].
+ * [EventPattern.AbilityActivatedEvent] (an activation) and of
+ * [com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasActivatedAbilities] (an object that has
+ * such an ability).
  *
- * - [WITH] — "an ability … with {T} in its activation cost" (Imprison).
+ * - [WITH] — "an ability … with {T} in its activation cost" (Imprison, Magewright's Stone).
  * - [WITHOUT] — "an ability … without {T} in its activation cost" (Haunting Wind, Powerleech,
  *   Artifact Possession).
  */

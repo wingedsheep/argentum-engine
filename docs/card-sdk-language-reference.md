@@ -8537,7 +8537,7 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   e.g. `GameObjectFilter.Artifact.notCreature().youControl()` — Guardian Beast).
 - `.withCardPredicate(p)` — appends any `CardPredicate` for which there's no dedicated combinator
   (general-purpose escape hatch), e.g.
-  `GameObjectFilter.Nonland.withCardPredicate(CardPredicate.HasActivatedAbility)` — The Enigma Jewel.
+  `GameObjectFilter.Any.withCardPredicate(CardPredicate.HasActivatedAbility)` — Zirda, the Dawnwaker's companion condition.
 - `.nonbasic()` — appends `CardPredicate.Not(CardPredicate.IsBasicLand)` ("nonbasic land"); compose on
   the land base (`GameObjectFilter.Land.nonbasic()`), or use the named constant `GameObjectFilter.NonbasicLand`
   / `TargetFilter.NonbasicLand` (Rocket Volley, Shivan Harvest, Encroaching Wastes). `TargetFilter.Land.nonbasic()`
@@ -9211,7 +9211,7 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   fail closed, so use this predicate for live targeting, gathering, and resolution queries.
   Power Sink composes a payer-rebinding player loop and optional payment gate; its decline
   branch counters, taps `Land.withManaAbility()`, and loses the payer's unspent mana.
-- `.withActivatedAbilities(atLeast = 1, excludeManaAbilities = false)` —
+- `.withActivatedAbilities(atLeast = 1, excludeManaAbilities = false, tapInCost = null)` —
   `StatePredicate.HasActivatedAbilities`: the object currently has at least `atLeast` activated
   abilities, counted in any zone — printed and copied, class `Level N` lines, unlocked Room doors,
   keyword activated abilities (cycling, crew, saddle), intrinsic basic-land mana abilities, and every
@@ -9219,7 +9219,11 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   with cycling has one on the battlefield). Removed and face-down own abilities don't count.
   `excludeManaAbilities` reads "activated abilities that aren't mana abilities" ("put all creature
   cards with activated abilities that aren't mana abilities from among the milled cards into your
-  hand" — Tazri, Stalwart Survivor). Registry-backed like `.withManaAbility()`: fails closed in
+  hand" — Tazri, Stalwart Survivor). `tapInCost = TapSymbolInCost.WITH` / `WITHOUT` counts only abilities
+  whose own cost has (or lacks) the {T} symbol: "target creature that has an activated ability with {T} in
+  its cost" (Magewright's Stone) is
+  `TargetFilter.Creature.withActivatedAbilities(tapInCost = TapSymbolInCost.WITH)`. Mana abilities count;
+  `{Q}`, crew and "tap an untapped creature you control" are not {T}. Registry-backed like `.withManaAbility()`: fails closed in
   registry-free layer filters. Unlike the printed-only `CardPredicate.HasActivatedAbility` /
   `HasNonManaActivatedAbility` flags, it sees granted and removed abilities.
 - `.faceDown()` — face-down state.
@@ -9432,11 +9436,9 @@ work for abilities-on-stack (which carry no `CardComponent`).
   abilities include at least one that functions from the **battlefield or the graveyard**, **of any kind,
   mana abilities included** (the difference from `HasNonManaActivatedAbility`). Backed by the precomputed
   `CardComponent.hasActivatedAbility` flag (from `CardDefinition.hasActivatedAbility`); granted abilities
-  aren't counted. The battlefield-or-graveyard scope matches the zones a craft material comes from, so a
-  mana rock/dork qualifies and so does a graveyard card whose only ability is graveyard-activated (a
-  hand-only cycling ability does not). Used by The Enigma Jewel's craft material clause ("four or more
-  nonlands with activated abilities"). Compose onto any filter with `.withCardPredicate(...)`, e.g.
-  `GameObjectFilter.Nonland.withCardPredicate(CardPredicate.HasActivatedAbility)`.
+  aren't counted and neither is cycling. For questions asked without a game: Zirda's companion condition
+  (`GameObjectFilter.Any.withCardPredicate(CardPredicate.HasActivatedAbility)`). In a game use
+  `.withActivatedAbilities()` (The Enigma Jewel's "nonlands with activated abilities").
 
 ### `StatePredicate` — battlefield state checks
 

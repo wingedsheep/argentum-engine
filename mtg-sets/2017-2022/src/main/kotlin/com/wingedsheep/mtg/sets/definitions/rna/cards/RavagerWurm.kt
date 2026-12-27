@@ -8,7 +8,6 @@ import com.wingedsheep.sdk.dsl.riot
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -49,14 +48,7 @@ val RavagerWurm = card("Ravager Wurm") {
                 },
                 mode("Destroy target land with an activated ability that isn't a mana ability") {
                     val land = target(
-                        TargetFilter(
-                            GameObjectFilter(
-                                cardPredicates = listOf(
-                                    CardPredicate.IsLand,
-                                    CardPredicate.HasNonManaActivatedAbility
-                                )
-                            )
-                        )
+                        TargetFilter(GameObjectFilter.Land.withActivatedAbilities(excludeManaAbilities = true))
                     )
                     effect = Effects.Destroy(land)
                 }

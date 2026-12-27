@@ -2280,7 +2280,7 @@ class PredicateEvaluator(
             // would otherwise re-ask for the same object's granted abilities forever.
             is StatePredicate.HasActivatedAbilities -> if (entityId in manaAbilityQueries) false else cardRegistry?.let {
                 com.wingedsheep.engine.mechanics.ActivatedAbilityPresence.count(
-                    state, projected, entityId, it, this, predicate.excludeManaAbilities
+                    state, projected, entityId, it, this, predicate.excludeManaAbilities, predicate.tapInCost
                 ) >= predicate.atLeast
             } ?: false
             StatePredicate.IsOnBattlefield -> entityId in state.getBattlefield()
