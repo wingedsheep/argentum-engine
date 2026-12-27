@@ -1,0 +1,1 @@
+- #5440 The AI combines convoke and delve to cast Hogaak, holds protection for incoming threats, recognizes exile that compensates the opponent, and targets opposing permanents with corruption counters.
