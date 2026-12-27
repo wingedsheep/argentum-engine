@@ -1995,6 +1995,91 @@
     ]
 }
 
+// Stream of Consciousness
+{
+    "name": "Stream of Consciousness",
+    "manaCost": "{1}{U}",
+    "typeLine": "Instant — Arcane",
+    "oracleText": "Target player shuffles up to four target cards from their graveyard into their library.",
+    "script": {
+        "spellEffect": {
+            "type": "Gated",
+            "gate": {
+                "type": "Gate.WhenCondition",
+                "condition": "TargetIsPlayer"
+            },
+            "then": {
+                "type": "Composite",
+                "effects": [
+                    {
+                        "type": "ForEach",
+                        "space": {
+                            "type": "IterationSpace.TargetsOf",
+                            "group": "t1"
+                        },
+                        "body": {
+                            "type": "MoveToZone",
+                            "target": "IterationEntity",
+                            "destination": "Library"
+                        }
+                    },
+                    {
+                        "type": "ShuffleLibrary",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                ]
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            },
+            {
+                "type": "TargetObject",
+                "count": 4,
+                "optional": true,
+                "filter": {
+                    "baseFilter": "own:target-player",
+                    "zone": "Graveyard"
+                },
+                "id": "t1"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "53",
+        "rarity": "UNCOMMON",
+        "artist": "John Avon",
+        "flavorText": "\"All things return to their beginnings. The waters that spill across the Kamitaki Falls flow to sea, only to be returned to her as the rain that joins the mighty river.\"\n—Dosan the Falling Leaf",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/9/499be0ce-928b-496f-9d81-4ef39752377c.jpg?1783944202",
+        "rulings": [
+            {
+                "date": "2018-12-07",
+                "text": "Stream of Consciousness can’t be one of the target cards you shuffle into your library."
+            },
+            {
+                "date": "2018-12-07",
+                "text": "You may target zero cards in any graveyard and have a target player simply shuffle their library."
+            },
+            {
+                "date": "2018-12-07",
+                "text": "If you target any cards in a graveyard and those cards all become illegal targets, the target player simply shuffles their library."
+            },
+            {
+                "date": "2018-12-07",
+                "text": "You choose the target cards; the target player doesn’t. They may offer suggestions."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Takenuma Bleeder
 {
     "name": "Takenuma Bleeder",
