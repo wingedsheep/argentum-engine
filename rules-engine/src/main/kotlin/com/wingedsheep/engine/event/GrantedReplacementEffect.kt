@@ -1,11 +1,14 @@
 package com.wingedsheep.engine.event
 
+import com.wingedsheep.engine.state.ObjectRef
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.RedirectZoneChange
 import com.wingedsheep.sdk.scripting.ReplacementEffect
 import com.wingedsheep.sdk.scripting.events.Recipient
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /**
@@ -39,6 +42,10 @@ import kotlinx.serialization.Serializable
  *   [com.wingedsheep.sdk.scripting.EntersAsCopy.copyOf] names, captured when the grant was made — the
  *   last-known information an entrant copies if that object has left the battlefield by then and no
  *   later departure snapshot of the same visit survives (a token that ceased to exist).
+ * @property holderRef [entityId] as the object it was when the grant was made. "That creature deals
+ *   triple damage" (Jeska, Thrice Reborn) is about that object: the damage chain matches the holder by
+ *   it, so the card come back as a new object isn't covered, while damage the object it was still
+ *   deals after leaving is (CR 400.7).
  */
 @Serializable
 data class GrantedReplacementEffect(
@@ -48,6 +55,9 @@ data class GrantedReplacementEffect(
     val duration: Duration,
     val spent: Boolean = false,
     val referenceSnapshot: com.wingedsheep.engine.state.components.stack.EntitySnapshot? = null,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val holderRef: ObjectRef? = null,
 ) {
     /**
      * True when this grant is about [holder] alone rather than a floating rider, so it ends when the

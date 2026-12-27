@@ -24,12 +24,14 @@ import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.core.GameEvent as EngineGameEvent
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.state.isFaceDownInExile
 import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.engine.replacement.PendingReplacementRider
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.ObjectRef
 import com.wingedsheep.engine.state.innermostResolvingFrame
 import com.wingedsheep.engine.core.FinishResolvingAbilityContinuation
 import com.wingedsheep.engine.core.FinishResolvingSpellContinuation
@@ -1725,6 +1727,9 @@ object DamageUtils {
      * @param hostControllerId that permanent's *current* controller — the "you" in "a source you
      *   control" (see [replacementHostController])
      * @param recipientId the entity being damaged, exposed to source-relative predicates
+     * @param hostRef the object the replacement was granted to, when it was granted: "that creature"
+     *   is that object only, not the card come back as a new one (CR 400.7). Null for a printed
+     *   replacement, whose host is whatever has it now
      */
     internal fun damageSourceMatches(
         state: GameState,
@@ -1735,12 +1740,14 @@ object DamageUtils {
         hostControllerId: EntityId,
         recipientId: EntityId,
         predicateEvaluator: PredicateEvaluator,
-        sourceSnapshot: EntitySnapshot? = null
+        sourceSnapshot: EntitySnapshot? = null,
+        hostRef: ObjectRef? = null
     ): Boolean {
         if (filter == GameObjectFilter.Any) return true
         if (sourceId == null) return false
         val context = PredicateContext(
-            controllerId = hostControllerId, sourceId = hostId, recipientId = recipientId, damageSourceId = sourceId
+            controllerId = hostControllerId, sourceId = hostId, recipientId = recipientId, damageSourceId = sourceId,
+            objectReferences = hostReferences(hostRef)
         )
         if (sourceSnapshot == null) return predicateEvaluator.matches(state, projected, sourceId, filter, context)
         val colors = sourceSnapshot.colors?.let(projected::damageColors)
@@ -1757,6 +1764,7 @@ object DamageUtils {
      * @param hostId the permanent hosting the replacement effect
      * @param hostControllerId that permanent's current controller — the "you" the filters are
      *   relative to
+     * @param hostRef the object a granted replacement was granted to; see [damageSourceMatches]
      */
     internal fun damageRecipientMatches(
         state: GameState,
@@ -1765,14 +1773,18 @@ object DamageUtils {
         targetId: EntityId,
         hostId: EntityId,
         hostControllerId: EntityId,
-        predicateEvaluator: PredicateEvaluator
+        predicateEvaluator: PredicateEvaluator,
+        hostRef: ObjectRef? = null
     ): Boolean = predicateEvaluator.matchesRecipient(
         state, projected, targetId, recipient,
         // sourceId is the permanent that owns the replacement (a Camel, an Aura), so
         // source-relative recipients — "this creature", "enchanted creature", "creatures banded
         // with it" — resolve against it.
-        PredicateContext(controllerId = hostControllerId, sourceId = hostId),
+        PredicateContext(controllerId = hostControllerId, sourceId = hostId, objectReferences = hostReferences(hostRef)),
     )
+
+    private fun hostReferences(hostRef: ObjectRef?): ObjectReferenceEnvironment =
+        if (hostRef == null) ObjectReferenceEnvironment() else ObjectReferenceEnvironment(captured = true, source = hostRef)
 
     /**
      * Whether a [DoubleDamage]'s source filter is attachment-scoped — "damage *equipped/enchanted

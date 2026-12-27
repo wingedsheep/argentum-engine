@@ -7880,6 +7880,8 @@ object Effects {
      *   recipient-side shield ([alsoToYou] / [toGroup]) it runs once per damage instance the shield
      *   prevents, with that instance's amount — "for each 1 damage prevented this way, create a 2/1
      *   Inkling" (Inkshield); damage that can't be prevented (CR 615.12) prevents nothing, so it runs with 0.
+     *   On a shield over one [target] it runs once for all the damage prevented at once, with the total —
+     *   "for each 1 damage prevented this way, put a +1/+1 counter on that creature" (Brace for Impact).
      * @param stillDealt The damage is dealt anyway and only [onPrevented] reacts (Eye for an Eye).
      * @param gainLifeFromColors Gain life whenever damage from a source of these colors is prevented
      *   this way (Samite Ministration).

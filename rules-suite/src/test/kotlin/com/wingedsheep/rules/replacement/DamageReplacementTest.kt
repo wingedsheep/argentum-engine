@@ -452,4 +452,42 @@ class DamageReplacementTest : RulesTest({
             wall.damage shouldBe 5
         }
     }
+
+    section("Damage a creature deals, tripled by an effect about that creature") {
+        /** "Until end of turn, if that creature would deal damage, it deals triple that damage instead", about [creature]. */
+        fun Game.triples(creature: Obj) = you.does(creature) {
+            Effects.GrantReplacementEffect(DoubleDamage(appliesTo = DamageEvent(source = creatures.sourceItself()), multiplier = 3), it, Duration.EndOfTurn, yours = true)
+        }
+        fun Game.blinks(creature: Obj) = you.does(creature) { Effects.Exile(it) then Effects.Move(it, Zone.BATTLEFIELD) }
+        fun Game.hits(creature: Obj) = you.does(creature, opponent) { source, victim -> Effects.DealDamage(1, victim, damageSource = source) }
+
+        fact("isn't damage another creature deals") {
+            val (it, other) = List(2) { you.controls(creature(1, 1)) }
+            triples(it)
+            hits(other)
+            opponent.life shouldBe 19
+            hits(it)
+            opponent.life shouldBe 16
+        }
+        rule("400.7", "isn't damage it deals once it has left the battlefield and come back") {
+            val it = you.controls(creature(1, 1, Keyword.HASTE)).also { triples(it) }
+            blinks(it)
+            hits(it)
+            opponent.life shouldBe 19
+            attack(it)
+            combatDamage()
+            opponent.life shouldBe 18
+        }
+        rule("113.7a", "is still damage from its ability on the stack after it has left, even if it is back") {
+            val it = you.controls(creature(1, 1) {
+                activatedAbility { cost = Costs.Mana("{0}"); effect = Effects.DealDamage(1, EffectTarget.PlayerRef(Player.EachOpponent)) }
+            }).also { triples(it) }
+            you.activates(it)
+            blinks(it)
+            opponent.life shouldBe 17
+            you.activates(it)
+            resolve()
+            opponent.life shouldBe 16
+        }
+    }
 })

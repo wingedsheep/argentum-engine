@@ -126,6 +126,7 @@ class GrantReplacementEffectExecutor(
             replacement = replacement,
             duration = effect.duration,
             referenceSnapshot = referenceSnapshot,
+            holderRef = state.objectRef(targetId),
         )
 
         val newState = state.copy(

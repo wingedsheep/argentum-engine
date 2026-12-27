@@ -597,7 +597,7 @@ class PreventDamageExecutor(
             sourceFilter != null && effect.direction == PreventionDirection.ToTarget &&
             effect.amount == null && !effect.nextInstanceOnly && effect.preventDamage &&
             !effect.halvePreventedDamage && !effect.gainLifeFromPrevented &&
-            effect.gainLifeFromColors.isEmpty() && effect.onPrevented == null &&
+            effect.gainLifeFromColors.isEmpty() &&
             // The Controller default is Fog's untargeted shape; "to you by <sources>" is
             // `alsoToYou`, so it stays an error here rather than a second spelling.
             effect.target != EffectTarget.Controller -> {
@@ -605,10 +605,7 @@ class PreventDamageExecutor(
                     ?: return EffectResult.success(state)
                 state.getEntity(targetId) ?: return EffectResult.success(state)
                 affectedEntities = setOf(targetId)
-                modification = SerializableModification.PreventAllDamageTo(
-                    combatOnly = effect.scope == PreventionScope.CombatOnly,
-                    sourceFilter = sourceFilter
-                )
+                modification = preventAllTo(state, effect, context, sourceFilter)
             }
 
             // Prevent all damage — not just combat damage — that a group of sources would deal,
@@ -659,11 +656,12 @@ class PreventDamageExecutor(
             effect.scope == PreventionScope.CombatOnly &&
             effect.direction == PreventionDirection.ToTarget &&
             effect.amount == null -> {
+                rejectReactionBesidesPreventAll(state, effect)?.let { return it }
                 val targetId = context.resolveTarget(effect.target, state)
                     ?: return EffectResult.success(state)
                 state.getEntity(targetId) ?: return EffectResult.success(state)
                 affectedEntities = setOf(targetId)
-                modification = SerializableModification.PreventAllDamageTo(combatOnly = true)
+                modification = preventAllTo(state, effect, context)
             }
 
             // Bidirectional combat damage prevention (to and by target)
@@ -728,14 +726,16 @@ class PreventDamageExecutor(
                 )
             }
 
-            // Prevent all damage TO target.
+            // Prevent all damage TO target, optionally with a reaction ("for each 1 damage prevented
+            // this way, put a +1/+1 counter on that creature", Brace for Impact).
             effect.direction == PreventionDirection.ToTarget &&
             effect.scope == PreventionScope.AllDamage -> {
+                rejectReactionBesidesPreventAll(state, effect)?.let { return it }
                 val targetId = context.resolveTarget(effect.target, state)
                     ?: return EffectResult.success(state)
                 state.getEntity(targetId) ?: return EffectResult.success(state)
                 affectedEntities = setOf(targetId)
-                modification = SerializableModification.PreventAllDamageTo()
+                modification = preventAllTo(state, effect, context)
             }
 
             else -> {
@@ -746,12 +746,13 @@ class PreventDamageExecutor(
         // A reaction only runs where the lowering keeps it; any other shape would drop it silently
         // and the card would read as a plain prevention.
         val keepsReaction = (modification as? SerializableModification.PreventAllDamageToGroup)?.onPrevented != null ||
+            (modification as? SerializableModification.PreventAllDamageTo)?.onPrevented != null ||
             (modification as? SerializableModification.PreventNextDamage)?.onPrevented != null
         if (effect.onPrevented != null && !keepsReaction) {
             return EffectResult.error(
                 state,
                 "PreventDamageEffect.onPrevented needs a Chosen source, FromTarget, a recipient-side shield (to you / to a group), " +
-                    "or an amount shield on one target"
+                    "or an amount or prevent-all shield on one target"
             )
         }
 
@@ -766,6 +767,37 @@ class PreventDamageExecutor(
 
         return EffectResult.success(newState)
     }
+
+    /** The prevent-all shield on one recipient, with its reaction and the targets that names. */
+    private fun preventAllTo(
+        state: GameState,
+        effect: PreventDamageEffect,
+        context: EffectContext,
+        sourceFilter: GameObjectFilter? = null,
+    ): SerializableModification.PreventAllDamageTo {
+        val shield = SerializableModification.PreventAllDamageTo(
+            combatOnly = effect.scope == PreventionScope.CombatOnly,
+            sourceFilter = sourceFilter,
+        )
+        return if (effect.onPrevented == null) shield else shield.copy(
+            onPrevented = effect.onPrevented,
+            onPreventedTargets = context.targets,
+            onPreventedNamedTargets = context.pipeline.namedTargets,
+            onPreventedBound = frozenBindings(state, context),
+        )
+    }
+
+    /** A reaction riding a prevent-all shield on one recipient must not hide a shape it would ignore. */
+    private fun rejectReactionBesidesPreventAll(state: GameState, effect: PreventDamageEffect): EffectResult? =
+        if (effect.onPrevented != null && (!effect.preventDamage || effect.nextInstanceOnly ||
+                effect.halvePreventedDamage || effect.gainLifeFromPrevented || effect.gainLifeFromColors.isNotEmpty())
+        ) {
+            EffectResult.error(
+                state,
+                "A prevent-all shield on one target with onPrevented supports no preventDamage = false, nextInstanceOnly, " +
+                    "halvePreventedDamage or life gain"
+            )
+        } else null
 
     /** Pins each battlefield target the reaction may name to the object it is now (CR 400.7). */
     private fun frozenBindings(state: GameState, context: EffectContext): List<CapturedObjectBinding> =

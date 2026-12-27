@@ -12,7 +12,9 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.dsl.Conditions
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.model.Deck
@@ -265,5 +267,19 @@ class EffectDurationBadgeTest : FunSpec({
             "The next time damage would be dealt to this permanent, destroy that creature instead (until end of turn)"
         driver.badges(once, other).shouldBeEmpty()
         driver.badges(once.copy(grantedReplacementEffects = listOf(grant, grant)), bears).single().name shouldBe "Next damage replaced x2"
+    }
+
+    test("a creature all damage to which is prevented, with a counter for each 1, shows the prevention") {
+        val driver = createDriver()
+        val bears = driver.putCreatureOnBattlefield(driver.player1, "Grizzly Bears")
+        val shield = SerializableModification.PreventAllDamageTo(
+            onPrevented = Effects.AddDynamicCounters(CounterType.PLUS_ONE_PLUS_ONE, DynamicAmounts.preventedDamage(), EffectTarget.TriggeringEntity),
+        )
+        val braced = driver.state.copy(
+            floatingEffects = listOf(floating(bears, driver.player1, shield, Duration.EndOfTurn, sourceName = "Brace for Impact", layer = Layer.ABILITY)),
+        )
+        val badge = driver.badges(braced, bears).single()
+        badge.name shouldBe "Brace for Impact"
+        badge.description shouldBe "damage to it is prevented (until end of turn)"
     }
 })
