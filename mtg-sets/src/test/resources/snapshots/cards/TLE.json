@@ -5438,6 +5438,30 @@
     ]
 }
 
+// Komodo Rhino
+{
+    "name": "Komodo Rhino",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Lizard Rhino",
+    "oracleText": "Trample (This creature can deal excess combat damage to the player it's attacking.)",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 2
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "metadata": {
+        "collectorNumber": "241",
+        "artist": "Alexander Forssberg",
+        "flavorText": "The Komodo Rhino embodies the spirit of Fire Nation soldiers. They are aggressive, disciplined, and feared.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/2/e2b84af1-b40b-476a-87b2-ee8e3a018171.jpg?1783904776"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Kyoshi Warrior Guard
 {
     "name": "Kyoshi Warrior Guard",
