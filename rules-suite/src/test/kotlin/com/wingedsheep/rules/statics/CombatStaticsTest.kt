@@ -122,6 +122,78 @@ class CombatStaticsTest : RulesTest({
             CanBlockAsThough(creatures.withKeyword(Keyword.FLYING), BlockingAssumption.BlockerHas(Keyword.REACH)), null, flyer)
         blocks("shadow, as though the attacker didn't have it",
             CanBlockAsThough(creatures, BlockingAssumption.AttackerLacks(Keyword.SHADOW)), null, creature(1, 1, Keyword.SHADOW))
+        val pastLandwalk = CanBlockAsThough(creatures, BlockingAssumption.AttackerLacks(Keyword.LANDWALK), Group.attachedCreature())
+        for ((walk, land) in listOf(
+            Keyword.SWAMPWALK to "Basic Land — Swamp",
+            Keyword.NONBASIC_LANDWALK to "Land",
+            Keyword.LEGENDARY_LANDWALK to "Legendary Land",
+            Keyword.SNOW_FORESTWALK to "Basic Snow Land — Forest",
+        )) {
+            rule("702.14c", "a creature with ${walk.displayName.lowercase()}, as though it had no landwalk, while enchanted") {
+                val walker = you.controls(creature(2, 2, walk))
+                val (enchanted, other) = List(2) { opponent.controls(vanilla) }
+                opponent.controls(land(land))
+                val savvy = you.resolves(aura { staticAbility { ability = pastLandwalk } }, enchanted)
+                attack(walker)
+                illegal { block(other to walker) }
+                illegal { block(enchanted to walker, other to walker) }
+                legal { block(enchanted to walker) }
+                you.does(savvy) { Effects.Destroy(it) }
+                illegal { block(enchanted to walker) }
+            }
+        }
+        rule("702.14c", "a creature with a landwalk that has no keyword, as though it had no landwalk") {
+            val snow = CantBeBlockedIfDefenderControls(Filter.Land.snow(), landwalk = true)
+            val artifacts = CantBeBlockedIfDefenderControls(Filter.Artifact)
+            val (musher, spy) = you.controls(having(snow)) to you.controls(having(artifacts))
+            val scout = opponent.controls(having(pastLandwalk.copy(filter = Group.source())))
+            val bear = opponent.controls(vanilla)
+            opponent.controls(land("Basic Snow Land — Island"))
+            opponent.controls(artifact())
+            attack(musher, spy)
+            illegal { block(bear to musher) }
+            illegal { block(scout to spy) }
+            block(scout to musher)
+        }
+        rule("702.14d", "only the landwalks named, and no other evasion ability") {
+            val scout = opponent.controls(having(CanBlockAsThough(creatures, BlockingAssumption.AttackerLacks(Keyword.SWAMPWALK))))
+            val swampwalker = you.controls(creature(2, 2, Keyword.SWAMPWALK))
+            val twoWalks = you.controls(creature(2, 2, Keyword.SWAMPWALK, Keyword.FORESTWALK))
+            val flyingWalker = you.controls(creature(2, 2, Keyword.SWAMPWALK, Keyword.FLYING))
+            opponent.controls(land("Basic Land — Swamp"))
+            opponent.controls(land("Basic Land — Forest"))
+            attack(swampwalker, twoWalks, flyingWalker)
+            illegal { block(scout to twoWalks) }
+            illegal { block(scout to flyingWalker) }
+            block(scout to swampwalker)
+        }
+        rule("702.111b", "a landwalker with menace, together with another creature that may") {
+            val walker = you.controls(creature(2, 2, Keyword.SWAMPWALK, Keyword.MENACE))
+            val scouts = List(2) { opponent.controls(having(pastLandwalk.copy(filter = Group.source()))) }
+            val bear = opponent.controls(vanilla)
+            opponent.controls(land("Basic Land — Swamp"))
+            attack(walker)
+            illegal { block(scouts[0] to walker) }
+            illegal { block(scouts[0] to walker, bear to walker) }
+            block(scouts[0] to walker, scouts[1] to walker)
+        }
+        rule("612.2", "\"landwalk abilities\" names no land type to change, a named landwalk does") {
+            val (all, forest) = List(2) { opponent.controls(vanilla) }
+            fun permission(walks: Set<Keyword>) =
+                aura { staticAbility { ability = pastLandwalk.copy(assumption = BlockingAssumption.AttackerLacks(walks)) } }
+            for (scout in listOf(all to Keyword.LANDWALK, forest to setOf(Keyword.FORESTWALK))) {
+                val text = you.resolves(permission(scout.second), scout.first)
+                you.does(text) { Effects.ChangeWordInText(setOf(TextWordCategory.BASIC_LAND_TYPE), it) }
+                changeWord("Forest", "Swamp")
+            }
+            val (forestwalker, swampwalker) = you.controls(creature(2, 2, Keyword.FORESTWALK)) to you.controls(creature(2, 2, Keyword.SWAMPWALK))
+            opponent.controls(land("Basic Land — Forest"))
+            opponent.controls(land("Basic Land — Swamp"))
+            attack(forestwalker, swampwalker)
+            illegal { block(forest to forestwalker) }
+            legal { block(all to swampwalker, forest to swampwalker) }
+            block(all to forestwalker, forest to swampwalker)
+        }
         fact("while tapped") {
             val blocker = opponent.controls(having(CanBlockAsThoughUntapped()), tapped = true)
             val attacker = you.controls(vanilla)

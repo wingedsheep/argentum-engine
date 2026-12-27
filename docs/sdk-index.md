@@ -172,7 +172,7 @@ Families:
 
 ## BlockingAssumption
 
-- `BlockingAssumption.AttackerLacks(keyword: Keyword)` — "… as though they didn't have keyword" — these attackers count as lacking keyword against the blocker.
+- `BlockingAssumption.AttackerLacks(keywords: Set<Keyword>)` — "… as though they didn't have keywords" — these attackers count as lacking keywords against the blocker.
 - `BlockingAssumption.BlockerHas(keyword: Keyword)` — "… as though it had keyword" — the blocker counts as having keyword against these attackers.
 
 ## CardDestination

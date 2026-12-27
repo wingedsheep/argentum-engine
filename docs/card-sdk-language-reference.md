@@ -14094,7 +14094,9 @@ in the declare-blockers step, even before the turn-based block action has comple
   `filter` can block attackers matching `attackers` as though `assumption` held, for that pair only.
   `assumption` is a `BlockingAssumption`:
   - `BlockerHas(keyword)` — "… as though it had *keyword*"; `Keyword.REACH` or `Keyword.SHADOW`.
-  - `AttackerLacks(keyword)` — "… as though they didn't have *keyword*"; `Keyword.SHADOW`.
+  - `AttackerLacks(keyword)` / `AttackerLacks(keywords)` — "… as though they didn't have *keyword(s)*";
+    `Keyword.SHADOW` or any landwalk. "Landwalk abilities" is the whole family,
+    `AttackerLacks(Keyword.LANDWALK)`.
 
   Any other keyword is rejected at construction (no blocking rule would read it). Dragon Hunter's
   "This creature can block Dragons as though it had reach" is
@@ -14104,17 +14106,24 @@ in the declare-blockers step, even before the turn-based block action has comple
   Heartwood Dryad's "… as though it had shadow" is the same with `BlockerHas(Keyword.SHADOW)`. The two
   shadow forms differ when the blocker itself has shadow: `BlockerHas` still blocks shadow creatures,
   `AttackerLacks` then blocks nothing (Aetherflame Wall's ruling) — shadow and non-shadow creatures
-  can't block one another (CR 702.28b). Shadow assumptions are read only for an attacker that has
+  can't block one another (CR 702.28b). Street Savvy's "enchanted creature … can block creatures with
+  landwalk abilities as though they didn't have those abilities" is
+  `CanBlockAsThough(GameObjectFilter.Creature, BlockingAssumption.AttackerLacks(Keyword.LANDWALK), GroupFilter.attachedCreature())`:
+  only the enchanted creature may block the landwalker (`SuppressLandwalkForGroup` below lets every
+  creature do so), the whole family also covers a landwalk with no keyword of its own
+  (`CantBeBlockedIfDefenderControls(…, landwalk = true)`, Zombie Musher), and naming single landwalks
+  leaves the others in force. A text change (Magical Hack) rewrites a landwalk named on its own, never
+  "landwalk abilities". Shadow assumptions are read only for an attacker that has
   shadow — a permission never makes a block against a non-shadow attacker illegal. It answers only that keyword's blocking question (flying/reach,
-  CR 702.9b / 702.17b; shadow) — no creature gains or loses the keyword (it doesn't count for
+  CR 702.9b / 702.17b; shadow; landwalk, CR 702.14c) — no creature gains or loses the keyword (it doesn't count for
   "creatures with reach"). Like reach itself, a reach assumption doesn't let the creature block one that
   "can't be blocked except by creatures with flying" (Treetop Rangers' ruling), and every other
   blocking restriction still applies. Both filters are read with the holder as predicate source
   (`youControl()` is the holder's controller). On an Aura spell `filter = GroupFilter.attachedCreature()`
   (Aether Web). The until-end-of-turn form is
   `Effects.GrantStaticAbility(CanBlockAsThough(attackers, assumption), target)`. Read at block
-  declaration by `BlockAsThough` (`blockerHas` / `attackerHas`) over `CombatStaticScan` — shared by
-  the engine's `FlyingRule` and `ShadowRule` and the AI's `CombatMath` — never through projection.
+  declaration by `BlockAsThough` (`blockerHas` / `attackerHas` / `attackerCountsAsLacking`) over
+  `CombatStaticScan` — shared by the engine's `FlyingRule`, `ShadowRule` and landwalk rules and the AI's `CombatMath` — never through projection.
 - `SuppressLandwalkForGroup(landwalks, filter = GroupFilter.AllCreatures)` — creatures matching
   `filter` can be blocked as though they didn't have the `landwalks` (members of `Keyword.LANDWALK`:
   Swampwalk … Desertwalk, Nonbasic landwalk, Legendary landwalk; anything else is rejected at construction). A
@@ -14125,7 +14134,8 @@ in the declare-blockers step, even before the turn-based block action has comple
   swampwalk"). Symmetric by default (it reaches the suppressor's controller's walkers too); narrow it
   with the filter — matched against the attacker with the holder as predicate source, so
   `youControl()` is the holder's controller. A text change (Magical Hack) rewrites the land type of a
-  basic landwalk it names. The until-end-of-turn form is
+  basic landwalk it names, but leaves the whole family ("landwalk abilities", Staff of the Ages) alone.
+  The until-end-of-turn form is
   `Effects.GrantStaticAbility(SuppressLandwalkForGroup(kw, GroupFilter.source()), target)`. Read at
   block declaration by `LandwalkSuppression` over `CombatStaticScan` (face-down, lost abilities, text
   changes, conditional/composite wrappers, Room faces, live runtime grants) — shared by the engine's

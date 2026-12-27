@@ -342,6 +342,16 @@ class CharacteristicStaticsTest : RulesTest({
             you.does(trail) { Effects.RemoveAllAbilities(it) }
             illegal { block(blocker to walker) }
         }
+        rule("612.2", "every landwalk switched off, whatever land type a text change names") {
+            val walker = you.controls(creature(2, 2, Keyword.FORESTWALK))
+            opponent.controls(land("Basic Land — Forest"))
+            val blocker = opponent.controls(creature(2, 2))
+            val staff = opponent.controls(static(SuppressLandwalkForGroup(Keyword.LANDWALK)))
+            you.does(staff) { Effects.ChangeWordInText(setOf(TextWordCategory.BASIC_LAND_TYPE), it) }
+            changeWord("Forest", "Swamp")
+            attack(walker)
+            block(blocker to walker)
+        }
         fact("Auras can't enchant it") {
             val bear = you.controls(having(PreventEnchantment()))
             illegal { you.casts(aura(), bear) }

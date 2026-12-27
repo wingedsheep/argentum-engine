@@ -20,6 +20,10 @@ import io.kotest.matchers.types.shouldBeInstanceOf
  * "Can block creatures with shadow as though they didn't have shadow" (Aetherflame Wall): the same
  * reading, and its combat math lets the Wall block a shadow creature through the engine's helper —
  * while a shadow creature still can't block one without shadow (CR 702.28b).
+ *
+ * "Can block creatures with landwalk abilities as though they didn't have those abilities" (Street
+ * Savvy): the enchanted creature can block a landwalker, a snow landwalker (Zombie Musher) included,
+ * and no other creature can.
  */
 class BlockAsThoughAiTest : ScenarioTestBase() {
 
@@ -53,6 +57,30 @@ class BlockAsThoughAiTest : ScenarioTestBase() {
             CombatMath.canBeBlockedBy(game.state, projected, slayer, game.findPermanent("Hill Giant")!!, cardRegistry) shouldBe false
             withClue("a shadow creature can't block a creature without shadow") {
                 CombatMath.canBeBlockedBy(game.state, projected, bears, game.findPermanent("Dauthi Horror")!!, cardRegistry) shouldBe false
+            }
+        }
+
+        test("combat math lets only the creature with Street Savvy block a landwalker") {
+            val game = scenario()
+                .withPlayers("Attacker", "AI")
+                .withCardOnBattlefield(1, "Bog Wraith")
+                .withCardOnBattlefield(1, "Zombie Musher")
+                .withCardOnBattlefield(2, "Hill Giant")
+                .withCardAttachedTo(2, "Street Savvy", "Hill Giant")
+                .withCardOnBattlefield(2, "Grizzly Bears")
+                .withCardOnBattlefield(2, "Snow-Covered Swamp")
+                .withActivePlayer(1)
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
+            val projected = game.state.projectedState
+            val giant = game.findPermanent("Hill Giant")!!
+            val bears = game.findPermanent("Grizzly Bears")!!
+            for (walker in listOf("Bog Wraith", "Zombie Musher")) {
+                withClue(walker) {
+                    val attacker = game.findPermanent(walker)!!
+                    CombatMath.canBeBlockedBy(game.state, projected, attacker, giant, cardRegistry) shouldBe true
+                    CombatMath.canBeBlockedBy(game.state, projected, attacker, bears, cardRegistry) shouldBe false
+                }
             }
         }
 
