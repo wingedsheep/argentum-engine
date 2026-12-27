@@ -1,0 +1,1 @@
+- Taps painless lands before Tomb of Urami, City of Brass, the Tempest pain lands, Grand Coliseum, Fogwell's Gym and Cryptolith Fragment when it pays a cost.

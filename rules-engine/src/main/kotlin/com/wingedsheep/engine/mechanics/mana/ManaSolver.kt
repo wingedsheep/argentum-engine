@@ -57,7 +57,10 @@ import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.DealDamageEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.Gate
+import com.wingedsheep.sdk.scripting.EventPattern
+import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
+import com.wingedsheep.sdk.scripting.effects.LoseLifeEffect
 import com.wingedsheep.sdk.scripting.values.ManaColorSet
 import com.wingedsheep.sdk.scripting.effects.ManaRestriction
 import com.wingedsheep.sdk.scripting.effects.ManaSpellRider
@@ -102,6 +105,12 @@ data class ManaSource(
     val hasPainCost: Boolean = false,
     /** Amount of life paid when tapping (for pain lands) */
     val painAmount: Int = 0,
+    /**
+     * Life its controller loses to its own "whenever this becomes tapped" trigger (City of Brass),
+     * whatever it is tapped for. Kept apart from [painAmount] because the trigger resolves only
+     * after the payment: it makes the source worse to tap, but takes no life the payment needs.
+     */
+    val tapTriggerPain: Int = 0,
     /** Whether this creature can attack (no summoning sickness or has haste) */
     val canAttack: Boolean = false,
     /**
@@ -1726,8 +1735,8 @@ class ManaSolver private constructor(
         }
 
         // Avoid pain lands (+15 + pain amount)
-        if (source.hasPainCost) {
-            priority += 15 + source.painAmount
+        if (source.hasPainCost || source.tapTriggerPain > 0) {
+            priority += 15 + source.painAmount + source.tapTriggerPain
         }
 
         // Preserve attackers (+20 for creatures that can attack)
@@ -2242,7 +2251,7 @@ class ManaSolver private constructor(
                 // Pain modeled as a self-damage side effect in the ability's effect chain
                 // (Battlefield Forge: "{T}: Add {R} or {W}. This land deals 1 damage to you.")
                 // counts the same as a PayLife cost atom.
-                val effectPain = selfDamageAmount(ability.effect)
+                val effectPain = selfInflictedPain(ability.effect, state, entityId, playerId)
                 if (effectPain > 0) {
                     abilityHasPainCost = true
                     abilityPainAmount += effectPain
@@ -2508,6 +2517,7 @@ class ManaSolver private constructor(
 
             colorlessLand(entityId, card.name, isBasicLand, hasNonManaAbilities)
         }.mapNotNull { withLifeTax(state, playerId, it) }
+            .map { withTapTriggerPain(state, playerId, it) }
             // Replacements change the source's production before any separate tap bonus mirrors it.
             .map { source -> augmentWithSourceTapManaMultiplier(state, source, manaStatics) }
             .let { sources ->
@@ -2647,37 +2657,38 @@ class ManaSolver private constructor(
                 it is AddManaOfChoiceEffect ||
                 it is AddDynamicManaEffect
         } ?: effect
-        is GatedEffect -> when (val gate = effect.gate) {
-            is Gate.WhenCondition -> {
-                val context = EffectContext(
-                    sourceId = sourceId,
-                    controllerId = playerId,
-                    targets = emptyList(),
-                    xValue = 0,
-                )
-                val branch = if (conditionEvaluator.evaluate(state, gate.condition, context)) effect.then
-                else effect.otherwise
-                branch?.let { manaProducingEffect(it, state, sourceId, playerId) } ?: effect
-            }
-            else -> effect
-        }
+        is GatedEffect -> branchTaken(effect, state, sourceId, playerId)
+            ?.let { manaProducingEffect(it, state, sourceId, playerId) } ?: effect
         else -> effect
     }
 
     /**
-     * Total fixed self-damage a mana ability's effect chain deals to its controller
-     * (Battlefield Forge: `AddMana(RED) then DealDamage(1, PlayerRef(You))`). Dynamic
-     * amounts are ignored (no printed mana ability self-damages a dynamic amount).
+     * Life [effect] costs [playerId], the controller of [sourceId], when it resolves right now: fixed
+     * damage or life loss (Battlefield Forge, Cryptolith Fragment), including behind a condition that
+     * currently holds (Tomb of Urami without an Ogre). Dynamic amounts are ignored (no printed mana
+     * ability has one).
      */
-    private fun selfDamageAmount(effect: Effect): Int = when (effect) {
-        is CompositeEffect -> effect.effects.sumOf { selfDamageAmount(it) }
-        is DealDamageEffect -> {
-            val target = effect.target
-            if (target is EffectTarget.PlayerRef && target.player == Player.You) {
-                (effect.amount as? DynamicAmount.Fixed)?.amount ?: 0
-            } else 0
+    private fun selfInflictedPain(effect: Effect, state: GameState, sourceId: EntityId, playerId: EntityId): Int {
+        fun fixedFor(target: EffectTarget, amount: DynamicAmount): Int {
+            val hitsYou = target == EffectTarget.Controller ||
+                target is EffectTarget.PlayerRef && (target.player == Player.You || target.player == Player.Each)
+            return if (hitsYou) (amount as? DynamicAmount.Fixed)?.amount ?: 0 else 0
         }
-        else -> 0
+        return when (effect) {
+            is CompositeEffect -> effect.effects.sumOf { selfInflictedPain(it, state, sourceId, playerId) }
+            is GatedEffect -> branchTaken(effect, state, sourceId, playerId)
+                ?.let { selfInflictedPain(it, state, sourceId, playerId) } ?: 0
+            is DealDamageEffect -> fixedFor(effect.target, effect.amount)
+            is LoseLifeEffect -> fixedFor(effect.target, effect.amount)
+            else -> 0
+        }
+    }
+
+    /** The branch of a conditional [effect] that would run now, or null if none would or its gate isn't a condition. */
+    private fun branchTaken(effect: GatedEffect, state: GameState, sourceId: EntityId, playerId: EntityId): Effect? {
+        val gate = effect.gate as? Gate.WhenCondition ?: return null
+        val context = EffectContext(sourceId = sourceId, controllerId = playerId, targets = emptyList(), xValue = 0)
+        return if (conditionEvaluator.evaluate(state, gate.condition, context)) effect.then else effect.otherwise
     }
 
     private fun extractManaRestriction(
@@ -3248,6 +3259,21 @@ class ManaSolver private constructor(
             colorPainCost = source.producesColors.associateWith { (source.colorPainCost[it] ?: 0) + tax },
             colorlessPainCost = if (source.producesColorless) source.colorlessPainCost + tax else source.colorlessPainCost,
         )
+    }
+
+    /** Record on [source] what its own "whenever this becomes tapped" trigger costs its controller (City of Brass). */
+    private fun withTapTriggerPain(state: GameState, playerId: EntityId, source: ManaSource): ManaSource {
+        val id = source.entityId
+        val card = state.getEntity(id)?.get<CardComponent>() ?: return source
+        val triggers = cardRegistry.getCard(card.cardDefinitionId)?.script?.triggeredAbilities.orEmpty().filter {
+            val trigger = it.trigger
+            it.binding == TriggerBinding.SELF && trigger is EventPattern.TapEvent && trigger.reason == null
+        }
+        if (triggers.isEmpty()) return source
+        val projected = state.projectedState
+        if (projected.hasLostAllAbilities(id) || projected.hasBasicLandTypesSetByEffect(id) ||
+            projected.getController(id) != playerId) return source
+        return source.copy(tapTriggerPain = triggers.sumOf { selfInflictedPain(it.effect, state, id, playerId) })
     }
 
     /**
