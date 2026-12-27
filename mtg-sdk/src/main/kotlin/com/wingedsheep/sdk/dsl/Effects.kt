@@ -6310,7 +6310,7 @@ object Effects {
     fun OpenLifeBid(
         onWin: Effect,
         participant: Player = Player.AnOpponent,
-        openingBid: Int = 1,
+        openingBid: Int? = 1,
         anyWinner: Boolean = false
     ): Effect = OpenLifeBidEffect(onWin, participant, openingBid, anyWinner)
 

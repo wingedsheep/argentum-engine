@@ -83,7 +83,9 @@ class CardSpecificContinuationResumer(
                 continuation
             }
             OpenLifeBidStage.AWAITING_BID_AMOUNT -> {
-                if (response !is NumberChosenResponse || response.number <= continuation.highBid) {
+                val opening = continuation.bidderToAsk == continuation.highBidder
+                val minimum = if (opening) 0 else continuation.highBid + 1
+                if (response !is NumberChosenResponse || response.number < minimum) {
                     return ExecutionResult.error(state, "Expected a bid higher than the previous bid")
                 }
                 continuation.copy(highBidder = continuation.bidderToAsk, highBid = response.number)

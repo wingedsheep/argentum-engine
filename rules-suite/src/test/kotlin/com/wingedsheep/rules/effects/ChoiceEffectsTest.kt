@@ -166,6 +166,17 @@ class ChoiceEffectsTest : RulesTest({
             chooseOption("Nonland")
             you.life shouldBe 21
         }
+        for (bid in listOf(0, 4)) fact("the opening bidder chooses $bid and wins when nobody raises") {
+            you.does(Effects.OpenLifeBid(
+                onWin = Effects.GainLife(1), participant = Player.Each, openingBid = null, anyWinner = true
+            ))
+            decision!!.playerId shouldBe you.id
+            chooseNumber(bid)
+            decision!!.playerId shouldBe opponent.id
+            no()
+            resolve()
+            you.life shouldBe 21 - bid
+        }
         fact("life bid for something, by everyone, whoever wins") {
             val creature = you.controls(creature(2, 2))
             you.does(creature) { Effects.OpenLifeBid(onWin = Effects.GainControl(it), participant = Player.Each, openingBid = 0, anyWinner = true) }
