@@ -11066,11 +11066,13 @@
                                         "predicates": [
                                             {
                                                 "type": "HasColor",
-                                                "color": "RED"
+                                                "color": "RED",
+                                                "fixedColor": true
                                             },
                                             {
                                                 "type": "HasColor",
-                                                "color": "WHITE"
+                                                "color": "WHITE",
+                                                "fixedColor": true
                                             }
                                         ]
                                     }

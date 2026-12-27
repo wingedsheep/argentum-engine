@@ -14280,74 +14280,30 @@
     "script": {
         "staticAbilities": [
             {
-                "type": "GrantColor",
-                "color": "WHITE",
+                "type": "SetColors",
+                "colors": [
+                    "WHITE",
+                    "BLUE",
+                    "BLACK",
+                    "RED",
+                    "GREEN"
+                ],
                 "filter": {
                     "baseFilter": "nonland permanent ctrl:you"
                 }
             },
             {
-                "type": "GrantColor",
-                "color": "BLUE",
-                "filter": {
-                    "baseFilter": "nonland permanent ctrl:you"
-                }
-            },
-            {
-                "type": "GrantColor",
-                "color": "BLACK",
-                "filter": {
-                    "baseFilter": "nonland permanent ctrl:you"
-                }
-            },
-            {
-                "type": "GrantColor",
-                "color": "RED",
-                "filter": {
-                    "baseFilter": "nonland permanent ctrl:you"
-                }
-            },
-            {
-                "type": "GrantColor",
-                "color": "GREEN",
-                "filter": {
-                    "baseFilter": "nonland permanent ctrl:you"
-                }
-            },
-            {
-                "type": "GrantSubtype",
-                "subtype": "Plains",
+                "type": "GrantAdditionalTypesToGroup",
                 "filter": {
                     "baseFilter": "land ctrl:you"
-                }
-            },
-            {
-                "type": "GrantSubtype",
-                "subtype": "Island",
-                "filter": {
-                    "baseFilter": "land ctrl:you"
-                }
-            },
-            {
-                "type": "GrantSubtype",
-                "subtype": "Swamp",
-                "filter": {
-                    "baseFilter": "land ctrl:you"
-                }
-            },
-            {
-                "type": "GrantSubtype",
-                "subtype": "Mountain",
-                "filter": {
-                    "baseFilter": "land ctrl:you"
-                }
-            },
-            {
-                "type": "GrantSubtype",
-                "subtype": "Forest",
-                "filter": {
-                    "baseFilter": "land ctrl:you"
-                }
+                },
+                "addSubtypes": [
+                    "Plains",
+                    "Island",
+                    "Swamp",
+                    "Mountain",
+                    "Forest"
+                ]
             }
         ],
         "beginOnBattlefield": {}
@@ -15560,13 +15516,28 @@
                                     "cardPredicates": [
                                         "IsLand",
                                         {
-                                            "type": "HasAnyOfSubtypes",
-                                            "subtypes": [
-                                                "Plains",
-                                                "Island",
-                                                "Swamp",
-                                                "Mountain",
-                                                "Forest"
+                                            "type": "Or",
+                                            "predicates": [
+                                                {
+                                                    "type": "HasBasicLandType",
+                                                    "landType": "Plains"
+                                                },
+                                                {
+                                                    "type": "HasBasicLandType",
+                                                    "landType": "Island"
+                                                },
+                                                {
+                                                    "type": "HasBasicLandType",
+                                                    "landType": "Swamp"
+                                                },
+                                                {
+                                                    "type": "HasBasicLandType",
+                                                    "landType": "Mountain"
+                                                },
+                                                {
+                                                    "type": "HasBasicLandType",
+                                                    "landType": "Forest"
+                                                }
                                             ]
                                         }
                                     ]
@@ -15586,7 +15557,7 @@
                                 }
                             },
                             "storeSelected": "found",
-                            "prompt": "Search your library for a Plains, Island, Swamp, Mountain, or Forest land card to put into your hand",
+                            "prompt": "Search your library for a land Plains or Island or Swamp or Mountain or Forest card to put into your hand",
                             "selectedLabel": "Put into your hand"
                         },
                         {

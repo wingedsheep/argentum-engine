@@ -10,6 +10,7 @@ import com.wingedsheep.engine.legalactions.AdditionalCostData
 import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.mechanics.SneakWindow
+import com.wingedsheep.engine.mechanics.withCastingCostsOf
 import com.wingedsheep.engine.state.components.identity.CardComponent
 
 /**
@@ -45,7 +46,7 @@ class SneakCastEnumerator : ActionEnumerator {
             if (cardComponent.typeLine.isLand) continue
             if (context.cantCastSpell(cardId)) continue
 
-            val cardDef = context.cardRegistry.getCard(cardComponent.name) ?: continue
+            val cardDef = context.cardRegistry.getCard(cardComponent.name)?.withCastingCostsOf(state, cardId) ?: continue
             // Printed Sneak. (Ninjutsu is a hand-activated ability, not a cast — CR 702.49a.)
             val sneakAbility = cardDef.keywordAbilities
                 .filterIsInstance<com.wingedsheep.sdk.scripting.KeywordAbility.Sneak>().firstOrNull() ?: continue
@@ -136,7 +137,7 @@ class SneakCastEnumerator : ActionEnumerator {
                 if (!cardComponent.typeLine.isCreature) continue
                 if (context.cantCastSpell(cardId)) continue
 
-                val cardDef = context.cardRegistry.getCard(cardComponent.name) ?: continue
+                val cardDef = context.cardRegistry.getCard(cardComponent.name)?.withCastingCostsOf(state, cardId) ?: continue
                 if (!context.legality.castRestrictionsMet(
                         state, playerId, cardDef.script.castRestrictions, cardId
                     )

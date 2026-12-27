@@ -57,6 +57,7 @@ import com.wingedsheep.sdk.scripting.conditions.EntityMatches
 import com.wingedsheep.sdk.scripting.conditions.NotCondition
 import com.wingedsheep.sdk.scripting.ControlEnchantedPermanent
 import com.wingedsheep.sdk.scripting.GrantActivatedAbility
+import com.wingedsheep.sdk.scripting.GrantAdditionalTypesToGroup
 import com.wingedsheep.sdk.scripting.GrantDynamicStats
 import com.wingedsheep.sdk.scripting.GrantProtection
 import com.wingedsheep.sdk.scripting.GrantSubtype
@@ -6095,6 +6096,10 @@ object TargetPolarityAnalyzer {
         // replaces the land's types is a different static and stays unread here.
         is GrantSubtype -> if (static.filter.scope != Scope.AttachedTo || static.subtype !in Subtype.ALL_BASIC_LAND_TYPES) null
             else TargetPolarity.BENEFICIAL
+        is GrantAdditionalTypesToGroup -> TargetPolarity.BENEFICIAL.takeIf {
+            static.filter.scope == Scope.AttachedTo && static.addCardTypes.isEmpty() &&
+                static.addSubtypes.isNotEmpty() && static.addSubtypes.all { it in Subtype.ALL_BASIC_LAND_TYPES }
+        }
         // Control Magic, Annex, Confiscate: the host changes sides.
         ControlEnchantedPermanent -> TargetPolarity.HARMFUL
         // A condition gates the ability without turning it around ("as long as enchanted creature

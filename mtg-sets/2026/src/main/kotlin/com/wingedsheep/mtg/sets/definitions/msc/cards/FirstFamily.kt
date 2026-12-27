@@ -18,9 +18,9 @@ val FirstFamily = card("First Family") {
 
     spell {
         val colors = Color.entries.map { color ->
-            val matching = GameObjectFilter.Any.withColor(color)
+            val matching = GameObjectFilter.Any.withColor(color, fixedColor = true)
             DynamicAmounts.conditional(
-                Conditions.Any(Conditions.YouControl(GameObjectFilter.Permanent.withColor(color)), Conditions.YouCastSpellsThisTurn(1, matching)),
+                Conditions.Any(Conditions.YouControl(GameObjectFilter.Permanent.withColor(color, fixedColor = true)), Conditions.YouCastSpellsThisTurn(1, matching)),
                 1, 0
             )
         }.reduce { a, b -> a + b }

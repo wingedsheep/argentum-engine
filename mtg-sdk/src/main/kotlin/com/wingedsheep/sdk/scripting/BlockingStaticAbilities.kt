@@ -1,10 +1,10 @@
 package com.wingedsheep.sdk.scripting
 
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.replaceWords
 import com.wingedsheep.sdk.scripting.util.pluralNounPhrase
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.values.EntityNumericProperty
@@ -393,7 +393,9 @@ data class CantBeBlockedWhilePropertyAtMost(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter === filter) this else copy(filter = newFilter)
+        val newProperties = properties.mapTo(linkedSetOf()) { it.applyTextReplacement(replacer) }
+        return if (newFilter === filter && newProperties == properties) this
+        else copy(filter = newFilter, properties = newProperties)
     }
 }
 
@@ -645,11 +647,7 @@ data class SuppressLandwalkForGroup(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        val newLandwalks = landwalks.mapTo(LinkedHashSet()) { walk ->
-            val landType = Subtype.ALL_BASIC_LAND_TYPES.firstOrNull { "${it.uppercase()}WALK" == walk.name }
-                ?: return@mapTo walk
-            Keyword.entries.firstOrNull { it.name == "${replacer.replaceCreatureType(landType).uppercase()}WALK" } ?: walk
-        }
+        val newLandwalks = landwalks.replaceWords(replacer)
         return if (newFilter === filter && newLandwalks == landwalks) this
         else copy(landwalks = newLandwalks, filter = newFilter)
     }

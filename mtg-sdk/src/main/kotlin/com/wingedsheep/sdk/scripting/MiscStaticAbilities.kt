@@ -256,7 +256,9 @@ data class ZoneScopedStaticAbility(
  * treat each layer as an independent effect: it re-resolves its own affected set per layer (so the
  * set can drift between layers) and drops the later-layer parts if the source loses the ability in
  * Layer 6. Bundling the parts here tags them as one grouped effect, so the engine locks the
- * affected set once at the first layer and keeps applying every layer to that same set.
+ * affected set once at the first layer and keeps applying every layer to that same set. Parts with
+ * different filters each keep their own set ("this creature gets +2/+2 and creatures you control
+ * have vigilance").
  *
  * Used for Bello, Bard of the Brambles: "each ... permanent ... is a 4/4 Elemental creature in
  * addition to its other types and has indestructible [and] haste" — one printed ability touching
@@ -475,9 +477,11 @@ data class AdditionalManaOnSourceTap(
         val newFilter = sourceFilter.applyTextReplacement(replacer)
         val newAmount = amount.applyTextReplacement(replacer)
         val newRider = rider?.applyTextReplacement(replacer)
-        return if (newFilter !== sourceFilter || newAmount !== amount || newRider !== rider) {
-            copy(sourceFilter = newFilter, amount = newAmount, rider = newRider)
-        } else this
+        val newRestriction = restriction?.applyTextReplacement(replacer)
+        return if (newFilter !== sourceFilter || newAmount !== amount || newRider !== rider ||
+            newRestriction !== restriction)
+            copy(sourceFilter = newFilter, amount = newAmount, rider = newRider,
+                restriction = newRestriction) else this
     }
 }
 
@@ -699,7 +703,9 @@ data class ReplaceLandManaColor(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newReplaces = replaces?.let(replacer::replaceColor)
+        return if (newFilter !== filter || newReplaces != replaces)
+            copy(filter = newFilter, replaces = newReplaces) else this
     }
 }
 
@@ -874,7 +880,9 @@ data class CastSpellTypesFromTopOfLibrary(
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
         val newCost = additionalCost?.applyTextReplacement(replacer)
-        return if (newFilter !== filter || newCost !== additionalCost) copy(filter = newFilter, additionalCost = newCost) else this
+        val newCastThisWayRider = castThisWayRider?.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newCost !== additionalCost || newCastThisWayRider !== castThisWayRider)
+            copy(filter = newFilter, additionalCost = newCost, castThisWayRider = newCastThisWayRider) else this
     }
 }
 
@@ -1005,9 +1013,11 @@ data class PlayLandsAndCastFilteredFromTopOfLibrary(
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newSpellFilter = spellFilter?.applyTextReplacement(replacer)
         val newLandFilter = landFilter.applyTextReplacement(replacer)
-        return if (newSpellFilter !== spellFilter || newLandFilter !== landFilter) {
-            copy(spellFilter = newSpellFilter, landFilter = newLandFilter)
-        } else this
+        val newCastThisWayRider = castThisWayRider?.applyTextReplacement(replacer)
+        return if (newSpellFilter !== spellFilter || newLandFilter !== landFilter ||
+            newCastThisWayRider !== castThisWayRider)
+            copy(spellFilter = newSpellFilter, landFilter = newLandFilter,
+                castThisWayRider = newCastThisWayRider) else this
     }
 }
 
@@ -1636,7 +1646,9 @@ data class SpendAnyManaTypeForActivatedAbilities(
                 "color to pay the activation costs of ${filter.description}'s abilities"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newSubstituteColor = substituteColor?.let(replacer::replaceColor)
+        return if (newFilter !== filter || newSubstituteColor != substituteColor)
+            copy(filter = newFilter, substituteColor = newSubstituteColor) else this
     }
 }
 
@@ -1844,6 +1856,11 @@ data object LoseLifeForUnspentMana : StaticAbility {
 data class ConvertEmptyingMana(val color: Color?) : StaticAbility {
     override val description: String =
         "If you would lose unspent mana, that mana becomes ${color?.name?.lowercase() ?: "colorless"} instead"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newColor = color?.let(replacer::replaceColor)
+        return if (newColor != color) copy(color = newColor) else this
+    }
 }
 
 /**
@@ -1863,6 +1880,11 @@ data class ConvertEmptyingMana(val color: Color?) : StaticAbility {
 @Serializable
 data class RetainUnspentColoredMana(val color: Color) : StaticAbility {
     override val description: String = "You don't lose unspent ${color.name.lowercase()} mana as steps and phases end"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newColor = replacer.replaceColor(color)
+        return if (newColor != color) copy(color = newColor) else this
+    }
 }
 
 /**

@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.shm.cards
 
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GrantAdditionalTypesToGroup
@@ -26,7 +27,7 @@ val PrismaticOmen = card("Prismatic Omen") {
     staticAbility {
         ability = GrantAdditionalTypesToGroup(
             filter = GroupFilter(GameObjectFilter.Land.youControl()),
-            addSubtypes = listOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+            addSubtypes = Subtype.ALL_BASIC_LAND_TYPES.toList()
         )
     }
 

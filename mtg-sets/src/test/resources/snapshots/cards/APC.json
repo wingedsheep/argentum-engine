@@ -1888,7 +1888,15 @@
                                                             "type": "ContextTarget",
                                                             "index": 0
                                                         },
-                                                        "filter": "white"
+                                                        "filter": {
+                                                            "cardPredicates": [
+                                                                {
+                                                                    "type": "HasColor",
+                                                                    "color": "WHITE",
+                                                                    "fixedColor": true
+                                                                }
+                                                            ]
+                                                        }
                                                     },
                                                     {
                                                         "type": "EntityMatches",
@@ -1896,7 +1904,15 @@
                                                             "type": "ContextTarget",
                                                             "index": 1
                                                         },
-                                                        "filter": "white"
+                                                        "filter": {
+                                                            "cardPredicates": [
+                                                                {
+                                                                    "type": "HasColor",
+                                                                    "color": "WHITE",
+                                                                    "fixedColor": true
+                                                                }
+                                                            ]
+                                                        }
                                                     }
                                                 ]
                                             },
@@ -1911,7 +1927,15 @@
                                                                 "type": "ContextTarget",
                                                                 "index": 0
                                                             },
-                                                            "filter": "white"
+                                                            "filter": {
+                                                                "cardPredicates": [
+                                                                    {
+                                                                        "type": "HasColor",
+                                                                        "color": "WHITE",
+                                                                        "fixedColor": true
+                                                                    }
+                                                                ]
+                                                            }
                                                         }
                                                     },
                                                     {
@@ -1922,7 +1946,15 @@
                                                                 "type": "ContextTarget",
                                                                 "index": 1
                                                             },
-                                                            "filter": "white"
+                                                            "filter": {
+                                                                "cardPredicates": [
+                                                                    {
+                                                                        "type": "HasColor",
+                                                                        "color": "WHITE",
+                                                                        "fixedColor": true
+                                                                    }
+                                                                ]
+                                                            }
                                                         }
                                                     }
                                                 ]
@@ -1941,7 +1973,15 @@
                                                             "type": "ContextTarget",
                                                             "index": 0
                                                         },
-                                                        "filter": "blue"
+                                                        "filter": {
+                                                            "cardPredicates": [
+                                                                {
+                                                                    "type": "HasColor",
+                                                                    "color": "BLUE",
+                                                                    "fixedColor": true
+                                                                }
+                                                            ]
+                                                        }
                                                     },
                                                     {
                                                         "type": "EntityMatches",
@@ -1949,7 +1989,15 @@
                                                             "type": "ContextTarget",
                                                             "index": 1
                                                         },
-                                                        "filter": "blue"
+                                                        "filter": {
+                                                            "cardPredicates": [
+                                                                {
+                                                                    "type": "HasColor",
+                                                                    "color": "BLUE",
+                                                                    "fixedColor": true
+                                                                }
+                                                            ]
+                                                        }
                                                     }
                                                 ]
                                             },
@@ -1964,7 +2012,15 @@
                                                                 "type": "ContextTarget",
                                                                 "index": 0
                                                             },
-                                                            "filter": "blue"
+                                                            "filter": {
+                                                                "cardPredicates": [
+                                                                    {
+                                                                        "type": "HasColor",
+                                                                        "color": "BLUE",
+                                                                        "fixedColor": true
+                                                                    }
+                                                                ]
+                                                            }
                                                         }
                                                     },
                                                     {
@@ -1975,7 +2031,15 @@
                                                                 "type": "ContextTarget",
                                                                 "index": 1
                                                             },
-                                                            "filter": "blue"
+                                                            "filter": {
+                                                                "cardPredicates": [
+                                                                    {
+                                                                        "type": "HasColor",
+                                                                        "color": "BLUE",
+                                                                        "fixedColor": true
+                                                                    }
+                                                                ]
+                                                            }
                                                         }
                                                     }
                                                 ]
@@ -1994,7 +2058,15 @@
                                                             "type": "ContextTarget",
                                                             "index": 0
                                                         },
-                                                        "filter": "black"
+                                                        "filter": {
+                                                            "cardPredicates": [
+                                                                {
+                                                                    "type": "HasColor",
+                                                                    "color": "BLACK",
+                                                                    "fixedColor": true
+                                                                }
+                                                            ]
+                                                        }
                                                     },
                                                     {
                                                         "type": "EntityMatches",
@@ -2002,7 +2074,15 @@
                                                             "type": "ContextTarget",
                                                             "index": 1
                                                         },
-                                                        "filter": "black"
+                                                        "filter": {
+                                                            "cardPredicates": [
+                                                                {
+                                                                    "type": "HasColor",
+                                                                    "color": "BLACK",
+                                                                    "fixedColor": true
+                                                                }
+                                                            ]
+                                                        }
                                                     }
                                                 ]
                                             },
@@ -2017,7 +2097,15 @@
                                                                 "type": "ContextTarget",
                                                                 "index": 0
                                                             },
-                                                            "filter": "black"
+                                                            "filter": {
+                                                                "cardPredicates": [
+                                                                    {
+                                                                        "type": "HasColor",
+                                                                        "color": "BLACK",
+                                                                        "fixedColor": true
+                                                                    }
+                                                                ]
+                                                            }
                                                         }
                                                     },
                                                     {
@@ -2028,7 +2116,15 @@
                                                                 "type": "ContextTarget",
                                                                 "index": 1
                                                             },
-                                                            "filter": "black"
+                                                            "filter": {
+                                                                "cardPredicates": [
+                                                                    {
+                                                                        "type": "HasColor",
+                                                                        "color": "BLACK",
+                                                                        "fixedColor": true
+                                                                    }
+                                                                ]
+                                                            }
                                                         }
                                                     }
                                                 ]
@@ -2047,7 +2143,15 @@
                                                             "type": "ContextTarget",
                                                             "index": 0
                                                         },
-                                                        "filter": "red"
+                                                        "filter": {
+                                                            "cardPredicates": [
+                                                                {
+                                                                    "type": "HasColor",
+                                                                    "color": "RED",
+                                                                    "fixedColor": true
+                                                                }
+                                                            ]
+                                                        }
                                                     },
                                                     {
                                                         "type": "EntityMatches",
@@ -2055,7 +2159,15 @@
                                                             "type": "ContextTarget",
                                                             "index": 1
                                                         },
-                                                        "filter": "red"
+                                                        "filter": {
+                                                            "cardPredicates": [
+                                                                {
+                                                                    "type": "HasColor",
+                                                                    "color": "RED",
+                                                                    "fixedColor": true
+                                                                }
+                                                            ]
+                                                        }
                                                     }
                                                 ]
                                             },
@@ -2070,7 +2182,15 @@
                                                                 "type": "ContextTarget",
                                                                 "index": 0
                                                             },
-                                                            "filter": "red"
+                                                            "filter": {
+                                                                "cardPredicates": [
+                                                                    {
+                                                                        "type": "HasColor",
+                                                                        "color": "RED",
+                                                                        "fixedColor": true
+                                                                    }
+                                                                ]
+                                                            }
                                                         }
                                                     },
                                                     {
@@ -2081,7 +2201,15 @@
                                                                 "type": "ContextTarget",
                                                                 "index": 1
                                                             },
-                                                            "filter": "red"
+                                                            "filter": {
+                                                                "cardPredicates": [
+                                                                    {
+                                                                        "type": "HasColor",
+                                                                        "color": "RED",
+                                                                        "fixedColor": true
+                                                                    }
+                                                                ]
+                                                            }
                                                         }
                                                     }
                                                 ]
@@ -2100,7 +2228,15 @@
                                                             "type": "ContextTarget",
                                                             "index": 0
                                                         },
-                                                        "filter": "green"
+                                                        "filter": {
+                                                            "cardPredicates": [
+                                                                {
+                                                                    "type": "HasColor",
+                                                                    "color": "GREEN",
+                                                                    "fixedColor": true
+                                                                }
+                                                            ]
+                                                        }
                                                     },
                                                     {
                                                         "type": "EntityMatches",
@@ -2108,7 +2244,15 @@
                                                             "type": "ContextTarget",
                                                             "index": 1
                                                         },
-                                                        "filter": "green"
+                                                        "filter": {
+                                                            "cardPredicates": [
+                                                                {
+                                                                    "type": "HasColor",
+                                                                    "color": "GREEN",
+                                                                    "fixedColor": true
+                                                                }
+                                                            ]
+                                                        }
                                                     }
                                                 ]
                                             },
@@ -2123,7 +2267,15 @@
                                                                 "type": "ContextTarget",
                                                                 "index": 0
                                                             },
-                                                            "filter": "green"
+                                                            "filter": {
+                                                                "cardPredicates": [
+                                                                    {
+                                                                        "type": "HasColor",
+                                                                        "color": "GREEN",
+                                                                        "fixedColor": true
+                                                                    }
+                                                                ]
+                                                            }
                                                         }
                                                     },
                                                     {
@@ -2134,7 +2286,15 @@
                                                                 "type": "ContextTarget",
                                                                 "index": 1
                                                             },
-                                                            "filter": "green"
+                                                            "filter": {
+                                                                "cardPredicates": [
+                                                                    {
+                                                                        "type": "HasColor",
+                                                                        "color": "GREEN",
+                                                                        "fixedColor": true
+                                                                    }
+                                                                ]
+                                                            }
                                                         }
                                                     }
                                                 ]

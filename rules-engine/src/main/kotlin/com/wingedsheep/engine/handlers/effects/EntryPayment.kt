@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects
 
+import com.wingedsheep.engine.state.components.identity.entryReplacements
 import com.wingedsheep.engine.core.AnswerContinuation
 import com.wingedsheep.engine.core.CardsSelectedResponse
 import com.wingedsheep.engine.core.DecisionContext
@@ -68,11 +69,15 @@ object EntryPayment {
         return PermanentEntryReplacements.sacrificeForDevour(state, zones, payer, sacrificed)
     }
 
-    /** The cost [cardDef]'s own [EntersOnlyIfPaid] asks for, or null when it has none. */
-    fun clauseOf(cardDef: CardDefinition?): EntersOnlyIfPaid? =
-        cardDef?.script?.replacementEffects?.filterIsInstance<EntersOnlyIfPaid>()?.firstOrNull()
+    /**
+     * The cost [cardDef]'s own [EntersOnlyIfPaid] asks for, or null when it has none. It reads as
+     * [entrantId]'s text will on the battlefield ([entryReplacements]; null for a token not created yet).
+     */
+    fun clauseOf(cardDef: CardDefinition?, state: GameState, entrantId: EntityId?): EntersOnlyIfPaid? =
+        cardDef.entryReplacements(state, entrantId).filterIsInstance<EntersOnlyIfPaid>().firstOrNull()
 
-    fun costOf(cardDef: CardDefinition?): PayCost? = clauseOf(cardDef)?.cost
+    fun costOf(cardDef: CardDefinition?, state: GameState, entrantId: EntityId?): PayCost? =
+        clauseOf(cardDef, state, entrantId)?.cost
 
     /**
      * The life [cardDef]'s own shock-land clause asks for — "As this land enters, you may pay 2 life.
@@ -93,7 +98,9 @@ object EntryPayment {
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator,
         entrantControllerId: EntityId? = null,
-    ): PayCost? = costOf(enteringDefinition(state, entityId, entryCopy, cardRegistry, predicateEvaluator, entrantControllerId))
+    ): PayCost? = costOf(
+        enteringDefinition(state, entityId, entryCopy, cardRegistry, predicateEvaluator, entrantControllerId), state, entityId
+    )
 
     /**
      * The definition [entityId] enters with (CR 614.12): the copied card's when it enters as a copy —
@@ -274,7 +281,7 @@ object EffectEntryPayments {
             if (answered.entryChoices[id]?.paidToEnter != null) continue
             val card = state.getEntity(id)?.get<com.wingedsheep.engine.state.components.identity.CardComponent>() ?: continue
             val enteringDef = EntryPayment.enteringDefinition(state, id, answered.entryCopies[id], registry, predicateEvaluator, controller)
-            val clause = EntryPayment.clauseOf(enteringDef)?.takeUnless {
+            val clause = EntryPayment.clauseOf(enteringDef, state, id)?.takeUnless {
                 EntryCharacteristics.wouldLoseAllAbilities(state, id, controller, registry, predicateEvaluator)
             }
             val onlyIfPaid = clause?.cost

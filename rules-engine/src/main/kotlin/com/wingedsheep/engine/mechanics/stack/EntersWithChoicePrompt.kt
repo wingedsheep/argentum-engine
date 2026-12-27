@@ -7,7 +7,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.*
-import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ChoiceType
 import com.wingedsheep.sdk.scripting.EntersWithChoice
@@ -129,7 +128,7 @@ internal class EntersWithChoicePrompt(
                         sourceName = cardComponent.name,
                         phase = DecisionPhase.RESOLUTION
                     ),
-                    availableColors = Color.entries.toSet() - choice.excludedColors,
+                    availableColors = choice.choosableColors,
                     maxColors = choice.colorCount,
                     minColors = choice.colorCount
                 )
@@ -504,17 +503,8 @@ internal class EntersWithChoicePrompt(
 }
 
 /**
- * The prompt for an [EntersWithChoice] of [ChoiceType.COLOR] — "Choose a color", or "Choose a color
- * other than red" when the choice excludes colors (the Thriving lands). The exclusion itself is
- * enforced by the decision's `availableColors`; this only keeps the prompt honest about it.
+ * The prompt for an [EntersWithChoice] of [ChoiceType.COLOR] — "Choose a color", "Choose a color other
+ * than red" (the Thriving lands) or "Choose black or red" (Mangara's Equity). The decision's
+ * `availableColors` enforces the restriction; this only keeps the prompt honest about it.
  */
-internal fun colorChoicePrompt(choice: EntersWithChoice): String {
-    val what = if (choice.colorCount == 1) "a color"
-        else "${com.wingedsheep.sdk.scripting.util.numberToWord(choice.colorCount)} colors"
-    return if (choice.excludedColors.isEmpty()) {
-        "Choose $what"
-    } else {
-        "Choose $what other than " +
-            choice.excludedColors.sortedBy { it.ordinal }.joinToString(" or ") { it.displayName.lowercase() }
-    }
-}
+internal fun colorChoicePrompt(choice: EntersWithChoice): String = "Choose ${choice.colorPhrase}"

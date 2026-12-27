@@ -636,7 +636,9 @@ data class CantAttackUnlessCoAttacker(
         else "can't attack unless at least $minimum other creatures also attack"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newCoAttackerFilter = coAttackerFilter.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newCoAttackerFilter !== coAttackerFilter)
+            copy(filter = newFilter, coAttackerFilter = newCoAttackerFilter) else this
     }
 }
 
@@ -721,7 +723,9 @@ data class CantBlockUnlessCoBlocker(
         else "can't block unless at least $minimum other creatures also block"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newCoBlockerFilter = coBlockerFilter.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newCoBlockerFilter !== coBlockerFilter)
+            copy(filter = newFilter, coBlockerFilter = newCoBlockerFilter) else this
     }
 }
 

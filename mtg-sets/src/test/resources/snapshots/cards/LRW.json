@@ -5601,64 +5601,17 @@
     "script": {
         "staticAbilities": [
             {
-                "type": "GrantProtection",
-                "color": "WHITE",
-                "filter": {
-                    "baseFilter": {
-                        "cardPredicates": [
-                            "IsCreature"
-                        ],
-                        "statePredicates": [
-                            "HasGreatestManaValueAmongAllCreatures"
-                        ]
-                    }
-                }
-            },
-            {
-                "type": "GrantProtection",
-                "color": "BLUE",
-                "filter": {
-                    "baseFilter": {
-                        "cardPredicates": [
-                            "IsCreature"
-                        ],
-                        "statePredicates": [
-                            "HasGreatestManaValueAmongAllCreatures"
-                        ]
-                    }
-                }
-            },
-            {
-                "type": "GrantProtection",
-                "color": "BLACK",
-                "filter": {
-                    "baseFilter": {
-                        "cardPredicates": [
-                            "IsCreature"
-                        ],
-                        "statePredicates": [
-                            "HasGreatestManaValueAmongAllCreatures"
-                        ]
-                    }
-                }
-            },
-            {
-                "type": "GrantProtection",
-                "color": "RED",
-                "filter": {
-                    "baseFilter": {
-                        "cardPredicates": [
-                            "IsCreature"
-                        ],
-                        "statePredicates": [
-                            "HasGreatestManaValueAmongAllCreatures"
-                        ]
-                    }
-                }
-            },
-            {
-                "type": "GrantProtection",
-                "color": "GREEN",
+                "type": "GrantProtectionFromToGroup",
+                "scope": {
+                    "type": "ProtectionScope.Colors",
+                    "colors": [
+                        "WHITE",
+                        "BLUE",
+                        "BLACK",
+                        "RED",
+                        "GREEN"
+                    ]
+                },
                 "filter": {
                     "baseFilter": {
                         "cardPredicates": [

@@ -32,15 +32,17 @@ internal fun giftEffect(kind: GiftKind): Effect {
             creatureTypes = setOf("Fish"),
             controller = recipient,
             tapped = true,
-            imageUri = "https://cards.scryfall.io/normal/front/d/e/de0d6700-49f0-4233-97ba-cef7821c30ed.jpg?1721431109"
-        ).copy(templateSource = TokenTemplateSource.KEYWORD)
+            imageUri = "https://cards.scryfall.io/normal/front/d/e/de0d6700-49f0-4233-97ba-cef7821c30ed.jpg?1721431109",
+            templateSource = TokenTemplateSource.NOT_PRINTED,
+        )
         GiftKind.OCTOPUS -> Effects.CreateToken(
             power = 8,
             toughness = 8,
             colors = setOf(Color.BLUE),
             creatureTypes = setOf("Octopus"),
-            controller = recipient
-        ).copy(templateSource = TokenTemplateSource.KEYWORD)
+            controller = recipient,
+            templateSource = TokenTemplateSource.NOT_PRINTED,
+        )
         GiftKind.EXTRA_TURN -> Effects.TakeExtraTurn(recipient)
     }
 }

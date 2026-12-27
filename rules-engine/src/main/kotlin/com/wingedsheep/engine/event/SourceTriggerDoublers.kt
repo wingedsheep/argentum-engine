@@ -53,7 +53,7 @@ internal class SourceTriggerDoublers(
             if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(permanentId)) continue
             val controllerId = projected.getController(permanentId) ?: continue
             val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
-            for (ability in RoomFaceStatics.activeStaticAbilities(container, cardDef)) {
+            for (ability in RoomFaceStatics.activeStaticAbilities(state, permanentId, container, cardDef)) {
                 if (ability is AdditionalSourceTriggers) addIfActive(state, permanentId, controllerId, ability, doublers)
             }
         }

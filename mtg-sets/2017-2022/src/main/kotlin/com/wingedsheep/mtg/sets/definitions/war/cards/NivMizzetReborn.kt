@@ -67,7 +67,8 @@ val NivMizzetReborn = card("Niv-Mizzet Reborn") {
                 val (_, rest) = chooseExactlySplit(
                     1,
                     from = pool,
-                    filter = GameObjectFilter.Any.withColor(first).withColor(second).exactlyColors(2),
+                    filter = GameObjectFilter.Any.withColor(first, fixedColor = true)
+                        .withColor(second, fixedColor = true).exactlyColors(2),
                     prompt = "Choose a ${first.displayName.lowercase()}-${second.displayName.lowercase()} " +
                         "card to put into your hand",
                     selectedLabel = "Put into hand",

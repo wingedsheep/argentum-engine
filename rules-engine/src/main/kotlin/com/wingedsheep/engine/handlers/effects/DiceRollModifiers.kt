@@ -29,7 +29,7 @@ object DiceRollModifiers {
             val entity = state.getEntity(permanentId) ?: return@sumOf 0
             if (entity.has<FaceDownComponent>() || projected.hasLostAllAbilities(permanentId)) return@sumOf 0
             val cardDef = entity.get<CardComponent>()?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: return@sumOf 0
-            RoomFaceStatics.activeStaticAbilities(entity, cardDef)
+            RoomFaceStatics.activeStaticAbilities(state, permanentId, entity, cardDef)
                 .filterIsInstance<RollAdditionalDice>()
                 .filterNot { it.planarOnly }
                 .sumOf { it.extraDice.coerceAtLeast(0) }

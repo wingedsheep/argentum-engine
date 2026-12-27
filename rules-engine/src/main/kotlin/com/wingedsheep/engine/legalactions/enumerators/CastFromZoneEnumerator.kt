@@ -6,6 +6,7 @@ import com.wingedsheep.engine.mechanics.cost.ManaSymbolCosts
 import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.mechanics.BeamMeUp
+import com.wingedsheep.engine.mechanics.withCastingCostsOf
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
 import com.wingedsheep.engine.state.components.battlefield.controlledActiveStaticAbilities
@@ -113,7 +114,7 @@ class CastFromZoneEnumerator(
         fun legsOf(offer: LegalAction): List<CostLeg> {
             val action = (offer.action as? CastSpell)?.takeIf { !it.castFaceDown } ?: return emptyList()
             val card = context.state.getEntity(action.cardId)?.get<CardComponent>() ?: return emptyList()
-            val definition = context.cardRegistry.getCard(card.cardDefinitionId) ?: return emptyList()
+            val definition = context.cardRegistry.getCard(card.cardDefinitionId)?.withCastingCostsOf(context.state, action.cardId) ?: return emptyList()
             return CostLegs.of(CastCharacteristics.scriptForCast(definition, action).additionalCosts)
         }
         val legCount = offers.maxOfOrNull { legsOf(it).size } ?: 0
@@ -197,7 +198,7 @@ class CastFromZoneEnumerator(
         return applyImproviseMetadata(context, result, creditAffordability = true).map { offer ->
             val action = offer.action as? CastSpell ?: return@map offer
             val card = state.getEntity(action.cardId)?.get<CardComponent>() ?: return@map offer
-            val cardDef = context.cardRegistry.getCard(card.cardDefinitionId)
+            val cardDef = context.cardRegistry.getCard(card.cardDefinitionId)?.withCastingCostsOf(state, action.cardId)
             val owed = costs.owedAdditionalCosts(state, action, cardDef)
             val counterMaxX = SpellCosts.additionalCostMaxX(
                 SpellCostEnumeration(context, action.cardId), owed, manaHasX = offer.hasXCost,
@@ -770,7 +771,7 @@ class CastFromZoneEnumerator(
                         )
                     )
                 } else {
-                    val cardDef = context.cardRegistry.getCard(cardComponent.name)
+                    val cardDef = context.cardRegistry.getCard(cardComponent.name)?.withCastingCostsOf(state, cardId)
                     for (option in exileCastFaceOptions(container, cardDef, permissions, fromGraveyard = sourceZoneLabel == "GRAVEYARD")) {
                         // The face this offer casts. A prepare-spell copy (Secrets of Strixhaven) is
                         // cast as the card's prepare spell, face 0; a permission pinning a face ("cast
@@ -1479,7 +1480,7 @@ class CastFromZoneEnumerator(
                 // Nor does a graveyard card's, once it has lost its abilities (Yixlid Jailer).
                 if (state.projectedState.hasLostAbilitiesInGraveyard(cardId)) continue
                 val cardComponent = container.get<CardComponent>() ?: continue
-                val cardDef = context.cardRegistry.getCard(cardComponent.name) ?: continue
+                val cardDef = context.cardRegistry.getCard(cardComponent.name)?.withCastingCostsOf(state, cardId) ?: continue
                 // The card grants its own cast-from-zone permission only if some MayCastSelfFromZones
                 // names this zone AND its optional condition (e.g. Undead Sprinter's "a non-Zombie
                 // creature died this turn") currently holds in the casting player's context. A
@@ -1776,7 +1777,7 @@ class CastFromZoneEnumerator(
         for (cardId in context.graveyardForPlay) {
             if (state.projectedState.hasLostAbilitiesInGraveyard(cardId)) continue
             val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: continue
-            val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
+            val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId)?.withCastingCostsOf(state, cardId) ?: continue
             if (cardDef.layout != com.wingedsheep.sdk.model.CardLayout.SPLIT) continue
             cardDef.cardFaces.forEachIndexed { faceIndex, face ->
                 if (!AftermathCasts.isAftermath(face)) return@forEachIndexed
@@ -2279,7 +2280,7 @@ class CastFromZoneEnumerator(
         for (cardId in graveyardCards) {
             val container = state.getEntity(cardId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
-            val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
+            val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId)?.withCastingCostsOf(state, cardId) ?: continue
 
             if (state.projectedState.hasLostAbilitiesInGraveyard(cardId)) continue
             val disturb = DisturbCasts.printedDisturb(cardDef) ?: continue
@@ -2572,7 +2573,7 @@ class CastFromZoneEnumerator(
             // Skip lands — warp is for spells only
             if (cardComponent.typeLine.isLand) continue
 
-            val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
+            val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId)?.withCastingCostsOf(state, cardId) ?: continue
 
             // Printed warp wins; otherwise consult battlefield grants
             // ([com.wingedsheep.sdk.scripting.GrantWarpToCardsInHand]). Granted warp is
@@ -2753,7 +2754,7 @@ class CastFromZoneEnumerator(
         for (cardId in context.state.getHand(context.playerId)) {
             val cardComponent = context.state.getEntity(cardId)?.get<CardComponent>() ?: continue
             if (cardComponent.typeLine.isLand) continue
-            val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
+            val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId)?.withCastingCostsOf(context.state, cardId) ?: continue
             val dash = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Dash>().firstOrNull() ?: continue
             enumerateKeywordAlternativeCast(
                 context, result, cardId, cardComponent, cardDef, Zone.HAND,
@@ -2779,7 +2780,7 @@ class CastFromZoneEnumerator(
         for (cardId in context.state.getHand(context.playerId)) {
             val cardComponent = context.state.getEntity(cardId)?.get<CardComponent>() ?: continue
             if (cardComponent.typeLine.isLand) continue
-            val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
+            val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId)?.withCastingCostsOf(context.state, cardId) ?: continue
             val surge = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Surge>().firstOrNull() ?: continue
             enumerateKeywordAlternativeCast(
                 context, result, cardId, cardComponent, cardDef, Zone.HAND,
@@ -2807,7 +2808,7 @@ class CastFromZoneEnumerator(
         for (cardId in context.state.getHand(context.playerId)) {
             val cardComponent = context.state.getEntity(cardId)?.get<CardComponent>() ?: continue
             if (cardComponent.typeLine.isLand) continue
-            val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
+            val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId)?.withCastingCostsOf(context.state, cardId) ?: continue
             val prowl = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Prowl>().firstOrNull() ?: continue
             if (!zones.prowlEnabled(context.state, context.playerId, cardId, cardComponent)) continue
             enumerateKeywordAlternativeCast(
@@ -2835,7 +2836,7 @@ class CastFromZoneEnumerator(
         for ((cardId, zone) in candidates) {
             val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: continue
             if (cardComponent.typeLine.isLand) continue
-            val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
+            val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId)?.withCastingCostsOf(state, cardId) ?: continue
             val blitz = context.grantedKeywordResolver.blitz(state, playerId, cardDef, cardId) ?: continue
             if (!zones.hasBlitzPermission(state, playerId, cardId)) continue
             enumerateKeywordAlternativeCast(
@@ -3042,7 +3043,7 @@ class CastFromZoneEnumerator(
             // Only creature spells
             if (!cardComponent.typeLine.isCreature) continue
 
-            val cardDef = context.cardRegistry.getCard(cardComponent.name) ?: continue
+            val cardDef = context.cardRegistry.getCard(cardComponent.name)?.withCastingCostsOf(state, cardId) ?: continue
 
             // Don't offer forage if it can't be paid (< 3 other graveyard cards and no Food).
             // The card being cast can't be one of the three it exiles, so it's excluded from the
@@ -3495,7 +3496,7 @@ class CastFromZoneEnumerator(
             val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: continue
             if (cardComponent.typeLine.isLand) continue
 
-            val cardDef = context.cardRegistry.getCard(cardComponent.name) ?: continue
+            val cardDef = context.cardRegistry.getCard(cardComponent.name)?.withCastingCostsOf(state, cardId) ?: continue
             val optionalCosts = com.wingedsheep.engine.mechanics.OffspringGrants.effectiveOptionalCosts(
                 state, cardId, cardDef, playerId, context.cardRegistry, context.predicateEvaluator, grants = offspringGrants
             )

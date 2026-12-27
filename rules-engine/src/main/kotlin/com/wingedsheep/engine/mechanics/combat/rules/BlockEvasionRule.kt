@@ -1,7 +1,7 @@
 package com.wingedsheep.engine.mechanics.combat.rules
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
-import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -39,11 +39,8 @@ data class BlockCheckContext(
      */
     fun printedStatics(entityId: EntityId): List<StaticAbility> {
         if (projected.hasLostAllAbilities(entityId)) return emptyList()
-        val printed = state.functioningCardDefinition(entityId, cardRegistry)?.staticAbilities.orEmpty()
-        if (printed.isEmpty()) return printed
-        // CR 612.1 — a changed word changes the restriction too ("can't be blocked by Elves").
-        val text = TextChanges.of(state, entityId) ?: return printed
-        return printed.map { it.applyTextReplacement(text) }
+        return state.functioningCardDefinition(entityId, cardRegistry)?.staticAbilities.orEmpty()
+            .withTextChangesOf(state, entityId)
     }
 }
 

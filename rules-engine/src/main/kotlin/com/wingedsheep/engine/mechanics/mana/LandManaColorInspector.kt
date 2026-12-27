@@ -8,6 +8,7 @@ import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ActivatedAbility
@@ -231,7 +232,7 @@ object LandManaColorInspector {
         if (IntrinsicManaAbilities.retainsIntrinsic(projected, entityId)) {
             abilities.addAll(IntrinsicManaAbilities.forEntity(state, projected, entityId))
         }
-        cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities
+        cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities?.withTextChangesOf(state, entityId)
             ?.filterTo(abilities) { IntrinsicManaAbilities.printedManaAbility(it, projected, entityId) }
 
         abilities.addAll(projected.selfGrantedManaAbilities(entityId))
@@ -239,7 +240,7 @@ object LandManaColorInspector {
             .filter {
                 it.entityId == entityId && it.ability.isManaAbility && !GrantDurationGate.activatedGrantLost(projected, it)
             }
-            .mapTo(abilities) { it.ability }
+            .mapTo(abilities) { it.abilityIn(state) }
 
         return abilities
     }

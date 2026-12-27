@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.optout
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.library.LibrarySearchRestrictions
@@ -68,7 +69,7 @@ object StaticEffectOptOuts {
         evaluator: ConditionEvaluator
     ): AdditionalCostData? {
         val source = state.getEntity(sourceId) ?: return null
-        val abilities = source.faceUpCardDefinition(registry)?.staticAbilities ?: return null
+        val abilities = source.faceUpCardDefinition(registry)?.staticAbilities?.withTextChangesOf(state, sourceId) ?: return null
         val projected = state.projectedState
         val lock = abilities.firstOrNull { ability ->
             when (ability) {

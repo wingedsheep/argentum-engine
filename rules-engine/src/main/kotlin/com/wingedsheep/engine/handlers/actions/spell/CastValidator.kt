@@ -2,6 +2,7 @@ package com.wingedsheep.engine.handlers.actions.spell
 
 import com.wingedsheep.engine.mechanics.BeamMeUp
 import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
+import com.wingedsheep.engine.mechanics.withCastingCostsOf
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
 import com.wingedsheep.engine.core.AdditionalCostSelectionKind
@@ -239,7 +240,7 @@ internal class CastValidator(
             ?: return "Card not found: ${action.cardId}"
         val cardComponent = container.get<CardComponent>()
             ?: return "Not a card: ${action.cardId}"
-        val printed = cardRegistry.getCard(cardComponent.cardDefinitionId)
+        val printed = cardRegistry.getCard(cardComponent.cardDefinitionId)?.withCastingCostsOf(state, action.cardId)
         com.wingedsheep.engine.mechanics.SplitSpellCasts.choiceFailure(inputState, printed, action)?.let { return it }
         // An invalid face would borrow the front's timing while skipping its cast restrictions.
         action.faceIndex?.let { index ->
@@ -1431,7 +1432,7 @@ internal class CastValidator(
     private fun announcedLegBlights(state: GameState, action: CastSpell): Boolean {
         if (action.costLeg == null) return false
         val cardDef = state.getEntity(action.cardId)?.get<CardComponent>()
-            ?.let { cardRegistry.getCard(it.cardDefinitionId) }
+            ?.let { cardRegistry.getCard(it.cardDefinitionId)?.withCastingCostsOf(state, action.cardId) }
         return com.wingedsheep.engine.mechanics.cost.spell.CostLegs.announced(action, cardDef)?.blight != null
     }
 }

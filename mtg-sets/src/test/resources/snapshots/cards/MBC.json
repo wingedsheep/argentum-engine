@@ -825,7 +825,8 @@
                                 "creatureTypes": [
                                     "Phyrexian",
                                     "Germ"
-                                ]
+                                ],
+                                "templateSource": "KEYWORD"
                             },
                             {
                                 "type": "AttachEquipment",
@@ -1302,6 +1303,7 @@
                             }
                         }
                     ],
+                    "templateSource": "KEYWORD",
                     "manaCost": "{1}{G}{G}"
                 },
                 "timing": "SorcerySpeed",

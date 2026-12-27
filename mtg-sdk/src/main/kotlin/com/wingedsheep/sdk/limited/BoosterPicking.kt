@@ -20,8 +20,8 @@ internal class RarityPicker(
         used.add(name)
     }
 
-    fun pick(rarity: Rarity): CardDefinition? {
-        val available = byRarity[rarity]?.filter { it.name !in used } ?: return null
+    fun pick(rarity: Rarity, among: (CardDefinition) -> Boolean = { true }): CardDefinition? {
+        val available = byRarity[rarity]?.filter { it.name !in used && among(it) } ?: return null
         if (available.isEmpty()) return null
         val picked = available.random(random)
         used.add(picked.name)

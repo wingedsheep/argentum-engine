@@ -30,6 +30,7 @@ import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.mechanics.mana.spellPaymentContextFor
 import com.wingedsheep.engine.mechanics.mana.spellSubtypesOf
 import com.wingedsheep.engine.mechanics.mana.withSpendingColors
+import com.wingedsheep.engine.mechanics.withCastingCostsOf
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.LifePaymentPurpose
@@ -40,6 +41,7 @@ import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
+import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.player.ManaSpentOnSpellsThisTurnComponent
 import com.wingedsheep.engine.state.components.stack.captureEntitySnapshots
@@ -54,6 +56,7 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AdditionalCost
 import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.text.replaceColorWords
 
 /** What paying a cast's costs produced, for the stages after it. */
 internal class CastPayment(
@@ -183,7 +186,7 @@ internal class CastCostPayer(
         val restricted = manaSourceRestriction(ledger.state, action, cardDef)
         val paymentState = restricted?.state ?: ledger.state
         val spellCtx = spellPaymentContext(ledger.state, action, cardComponent)
-        val restriction = xManaRestriction(action, cardDef)
+        val restriction = xManaRestriction(ledger.state, action, cardDef)
         val distinct = DistinctColorX.amountOwed(action, cardDef, cost)
         if (distinct > 0) {
             cost = DistinctColorX.payment(cost, distinct) {
@@ -532,11 +535,15 @@ internal class CastCostPayer(
 
     /**
      * "Spend only [colors] on X" (Soul Burn). Uses the cast face's script for split/adventure cards,
-     * otherwise the card's own.
+     * otherwise the card's own. The card is a spell by the time it is paid for, so its text changes reach
+     * these color words.
      */
-    fun xManaRestriction(action: CastSpell, cardDef: CardDefinition?): Set<Color> =
-        (action.faceIndex?.let { cardDef?.cardFaces?.getOrNull(it)?.script } ?: cardDef?.script)
-            ?.xManaRestriction ?: emptySet()
+    fun xManaRestriction(state: GameState, action: CastSpell, cardDef: CardDefinition?): Set<Color> {
+        val printed = (action.faceIndex?.let { cardDef?.cardFaces?.getOrNull(it)?.script } ?: cardDef?.script)
+            ?.xManaRestriction ?: return emptySet()
+        if (printed.isEmpty()) return printed
+        return TextChanges.forSpell(state, action.cardId)?.let(printed::replaceColorWords) ?: printed
+    }
 
     /**
      * True if mana of any type may be spent on this spell's mana cost (CR 118.14 / 609.4b). Two
@@ -717,7 +724,7 @@ internal class CastCostPayer(
         paymentXValue: Int = action.xValue ?: 0,
         allowOneSpellRider: Boolean = true,
     ): String? {
-        val cardDef = state.getEntity(action.cardId)?.get<CardComponent>()?.let { cardRegistry.getCard(it.cardDefinitionId) }
+        val cardDef = state.getEntity(action.cardId)?.get<CardComponent>()?.let { cardRegistry.getCard(it.cardDefinitionId)?.withCastingCostsOf(state, action.cardId) }
         val restricted = manaSourceRestriction(state, action, cardDef)
         return validateManaPaymentIn(restricted?.state ?: state, action, cost, paymentXValue, allowOneSpellRider)
     }
@@ -735,8 +742,8 @@ internal class CastCostPayer(
         )
 
         // "Spend only [colors] on X" restriction (Soul Burn) — limits which mana can pay X.
-        val cardDef = cardComponent?.let { cardRegistry.getCard(it.cardDefinitionId) }
-        val xManaRestriction = xManaRestriction(action, cardDef)
+        val cardDef = cardComponent?.let { cardRegistry.getCard(it.cardDefinitionId)?.withCastingCostsOf(state, action.cardId) }
+        val xManaRestriction = xManaRestriction(state, action, cardDef)
 
         val distinct = DistinctColorX.amountOwed(action, cardDef, effectiveCost)
         if (distinct > 0) {
