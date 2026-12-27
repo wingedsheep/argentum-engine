@@ -870,20 +870,34 @@
                             "ifNotEmpty": {
                                 "type": "ModifyStats",
                                 "powerModifier": {
-                                    "type": "EntityProperty",
-                                    "entity": {
-                                        "type": "PipelineTarget",
-                                        "collectionName": "moved1"
+                                    "type": "Max",
+                                    "left": {
+                                        "type": "Fixed",
+                                        "amount": 0
                                     },
-                                    "numericProperty": "Power"
+                                    "right": {
+                                        "type": "EntityProperty",
+                                        "entity": {
+                                            "type": "PipelineTarget",
+                                            "collectionName": "moved1"
+                                        },
+                                        "numericProperty": "Power"
+                                    }
                                 },
                                 "toughnessModifier": {
-                                    "type": "EntityProperty",
-                                    "entity": {
-                                        "type": "PipelineTarget",
-                                        "collectionName": "moved1"
+                                    "type": "Max",
+                                    "left": {
+                                        "type": "Fixed",
+                                        "amount": 0
                                     },
-                                    "numericProperty": "Toughness"
+                                    "right": {
+                                        "type": "EntityProperty",
+                                        "entity": {
+                                            "type": "PipelineTarget",
+                                            "collectionName": "moved1"
+                                        },
+                                        "numericProperty": "Toughness"
+                                    }
                                 },
                                 "target": "Self"
                             },
@@ -2276,36 +2290,37 @@
                     ]
                 },
                 "effect": {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Group",
-                        "filter": {
-                            "baseFilter": {
-                                "cardPredicates": [
-                                    "IsCreature",
-                                    {
-                                        "type": "CompareNumericProperty",
-                                        "property": "MANA_VALUE",
-                                        "operator": "EQ",
-                                        "amount": "XValue"
-                                    }
-                                ]
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "CantAttackGroup",
+                            "filter": {
+                                "baseFilter": {
+                                    "cardPredicates": [
+                                        "IsCreature",
+                                        {
+                                            "type": "ManaValueEqualsDynamic",
+                                            "amount": "XValue"
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            "type": "CantBlockGroup",
+                            "filter": {
+                                "baseFilter": {
+                                    "cardPredicates": [
+                                        "IsCreature",
+                                        {
+                                            "type": "ManaValueEqualsDynamic",
+                                            "amount": "XValue"
+                                        }
+                                    ]
+                                }
                             }
                         }
-                    },
-                    "body": {
-                        "type": "Composite",
-                        "effects": [
-                            {
-                                "type": "CantAttack",
-                                "target": "IterationEntity"
-                            },
-                            {
-                                "type": "CantBlockTargetCreatures",
-                                "target": "IterationEntity"
-                            }
-                        ]
-                    }
+                    ]
                 }
             }
         ]
@@ -3241,24 +3256,36 @@
                     ]
                 },
                 "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "MoveToZone",
-                            "target": "Self",
-                            "destination": "Exile"
-                        },
-                        {
-                            "type": "CreateDelayedTrigger",
-                            "step": "END",
-                            "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
                                 "type": "MoveToZone",
                                 "target": "Self",
-                                "destination": "Battlefield",
-                                "fromZone": "Exile"
+                                "destination": "Exile"
+                            },
+                            {
+                                "type": "CreateDelayedTrigger",
+                                "step": "END",
+                                "effect": {
+                                    "type": "MoveToZone",
+                                    "target": "Self",
+                                    "destination": "Battlefield",
+                                    "fromZone": "Exile"
+                                }
                             }
-                        }
-                    ]
+                        ]
+                    }
                 }
             }
         ]
@@ -5725,6 +5752,18 @@
             "type": "Composite",
             "effects": [
                 {
+                    "type": "StorePlayer",
+                    "storeAs": "players0",
+                    "player": {
+                        "type": "ControllerOf",
+                        "targetDescription": "target permanent",
+                        "entity": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                {
                     "type": "GatherCards",
                     "source": {
                         "type": "FromZone",
@@ -5750,12 +5789,12 @@
                             ]
                         }
                     },
-                    "storeAs": "gathered0",
+                    "storeAs": "gathered1",
                     "search": true
                 },
                 {
                     "type": "SelectFromCollection",
-                    "from": "gathered0",
+                    "from": "gathered1",
                     "selection": {
                         "type": "ChooseUpTo",
                         "count": {
@@ -5763,12 +5802,12 @@
                             "amount": 1
                         }
                     },
-                    "storeSelected": "selected1",
+                    "storeSelected": "selected2",
                     "prompt": "Search for a card with the same name as the target"
                 },
                 {
                     "type": "MoveCollection",
-                    "from": "selected1",
+                    "from": "selected2",
                     "destination": {
                         "type": "ToZone",
                         "zone": "Battlefield"
@@ -5777,17 +5816,11 @@
                 {
                     "type": "ShuffleLibrary",
                     "target": {
-                        "type": "PlayerRef",
-                        "player": {
-                            "type": "ControllerOf",
-                            "targetDescription": "target permanent",
-                            "entity": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            }
-                        }
+                        "type": "PipelineTarget",
+                        "collectionName": "players0"
                     }
-                }
+                },
+                "EmitLibrarySearchedEvent"
             ]
         },
         "targetRequirements": [
