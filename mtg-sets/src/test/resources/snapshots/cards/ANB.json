@@ -122,6 +122,42 @@
     ]
 }
 
+// Cruel Cut
+{
+    "name": "Cruel Cut",
+    "manaCost": "{1}{B}",
+    "typeLine": "Instant",
+    "oracleText": "Destroy target creature with power 2 or less.",
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Graveyard",
+            "byDestruction": true
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature pow<=2"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "47",
+        "artist": "Caio Monteiro",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/4/343bba3d-d235-4855-8ab2-cb715f29fb60.jpg?1783929822"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Shorecomber Crab
 {
     "name": "Shorecomber Crab",
