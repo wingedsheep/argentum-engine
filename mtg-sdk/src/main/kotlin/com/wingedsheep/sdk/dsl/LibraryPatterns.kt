@@ -20,6 +20,7 @@ import com.wingedsheep.sdk.scripting.effects.EmitScriedEventEffect
 import com.wingedsheep.sdk.scripting.effects.EmitSurveiledEventEffect
 import com.wingedsheep.sdk.scripting.effects.FaceDownMode
 import com.wingedsheep.sdk.scripting.effects.FilterCollectionEffect
+import com.wingedsheep.sdk.scripting.effects.LookAudience
 import com.wingedsheep.sdk.scripting.effects.ForEachEffect
 import com.wingedsheep.sdk.scripting.effects.ForEachPlayerEffect
 import com.wingedsheep.sdk.scripting.effects.ForEachTargetEffect
@@ -44,6 +45,18 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
  * reveal-until, look-at-top, shuffle-graveyard, and reorder operations.
  */
 object LibraryPatterns {
+
+    /**
+     * Seek picks matching cards at random without searching, revealing or reordering
+     * the library. Limit the pool before filtering for "among the top N cards".
+     * Any subsequent shuffle is a separate instruction.
+     */
+    fun seek(filter: GameObjectFilter, count: Int = 1, top: Int? = null): CompositeEffect = namedPattern {
+        val source = if (top == null) CardSource.FromZone(Zone.LIBRARY, Player.You) else CardSource.TopOfLibrary(top)
+        val library = gather(source, lookAudience = LookAudience.None)
+        val found = chooseRandom(count, library, filter)
+        move(found, CardDestination.ToZone(Zone.HAND))
+    }
 
     /** The cards the most recent [mill] put into the graveyard, as a typed handle. */
     val milled: CollectionSlot = CollectionSlot("milled")

@@ -4313,8 +4313,14 @@ object CardIntentAnalyzer {
         val leaves = readingLeaves(root)
         val fromOurTop = collectionsFromTop(leaves) { it == Player.You }
         val fromLibrary = collectionsFromTop(leaves, includeBottom = true) { true }
+        // Seek adds cards to our hand without giving us a choice of what to take.
+        val sought = leaves.filterIsInstance<SelectFromCollectionEffect>().filter { pick ->
+            pick.selection is SelectionMode.Random && leaves.any { gather ->
+                gather is GatherCardsEffect && gather.storeAs == pick.from && gather.isBlindLibraryPool()
+            }
+        }.map { it.storeSelected }
         val movesThemToOurHand = leaves.any {
-            it is MoveCollectionEffect && it.from in fromOurTop &&
+            it is MoveCollectionEffect && (it.from in fromOurTop || it.from in sought) &&
                 (it.destination as? CardDestination.ToZone)?.let { to -> to.zone == Zone.HAND && to.player == Player.You } == true
         }
         // A later Saga chapter can grant access to cards banked by an earlier chapter.
@@ -5481,7 +5487,8 @@ object CardIntentAnalyzer {
         // attacker's controller) is their gain, not ours.
         is GatherCardsEffect -> when (val source = effect.source) {
             is CardSource.FromZone ->
-                if (source.zone == Zone.LIBRARY && searchesOwnZones(effect, source.player)) setOf(IntentTag.TUTOR) else emptySet()
+                if (source.zone == Zone.LIBRARY && searchesOwnZones(effect, source.player) && !effect.isBlindLibraryPool())
+                    setOf(IntentTag.TUTOR) else emptySet()
             // "Search your library and/or graveyard for a card named …" (Vraska's Scorn, the
             // planeswalker-deck tutors): a search of our own zones that reaches the library is a
             // tutor. Searching an opponent's (Cranial Extraction, Lobotomy) is disruption, not this.
@@ -6735,6 +6742,12 @@ object CardIntentAnalyzer {
      * zones — disruption, whoever's spell it was. A search handed back as the price of what the
      * card took from that player (Settle the Wreckage) is read in [refundSearches].
      */
+    private fun GatherCardsEffect.isBlindLibraryPool(): Boolean {
+        val zone = source as? CardSource.FromZone ?: return false
+        return zone.zone == Zone.LIBRARY && zone.player == Player.You &&
+            !revealed && !search && lookAudience == com.wingedsheep.sdk.scripting.effects.LookAudience.None
+    }
+
     private fun searchesOwnZones(gather: GatherCardsEffect, owner: Player): Boolean =
         gather.searcher == owner && owner in SELF_SEARCHERS
 
