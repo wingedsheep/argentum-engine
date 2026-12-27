@@ -975,6 +975,65 @@
     ]
 }
 
+// In the Web of War
+{
+    "name": "In the Web of War",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a creature you control enters, it gets +2/+0 and gains haste until end of turn.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "In the Web of War:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ModifyStats",
+                            "powerModifier": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "toughnessModifier": {
+                                "type": "Fixed",
+                                "amount": 0
+                            },
+                            "target": "TriggeringEntity"
+                        },
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "HASTE",
+                            "target": "TriggeringEntity"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "108",
+        "rarity": "RARE",
+        "artist": "Ron Spencer",
+        "flavorText": "\"In desperation, Konda sent warriors to parley with the ogre-magi. No one knows whether they were slaughtered at Shinka or if they even reached its bloodstained walls.\"\n—*Observations of the Kami War*",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/1/f12b7124-d9d0-480c-b622-777a74d4f679.jpg?1783944189",
+        "rulings": [
+            {
+                "date": "2005-02-01",
+                "text": "In the Web of War doesn’t affect creatures you take control of which are already on the battlefield."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Indebted Samurai
 {
     "name": "Indebted Samurai",
