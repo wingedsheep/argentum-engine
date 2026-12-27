@@ -536,6 +536,62 @@
     ]
 }
 
+// Indebted Samurai
+{
+    "name": "Indebted Samurai",
+    "manaCost": "{3}{W}",
+    "typeLine": "Creature — Human Samurai",
+    "oracleText": "Bushido 1 (Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.)\nWhenever a Samurai you control dies, you may put a +1/+1 counter on this creature.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "keywords": [
+        "BUSHIDO"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "BUSHIDO",
+            "n": 1
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Indebted Samurai:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "permanent Samurai ctrl:you",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "Self"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "9",
+        "rarity": "UNCOMMON",
+        "artist": "Carl Critchlow",
+        "flavorText": "\"Forgive me, Saburo. I could not save you. But your blade will not rest in my hand.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/b/bb03bc2b-6d39-4315-964c-ca7db2db054a.jpg?1783944214"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Ink-Eyes, Servant of Oni
 {
     "name": "Ink-Eyes, Servant of Oni",
