@@ -571,6 +571,21 @@ class ChangedTextTest : RulesTest({
             islandsBecomeSwamps(walker)
             Keyword.LANDWALK.filter { walker has it } shouldBe listOf(Keyword.ISLANDWALK)
         }
+        unchanged("landwalk of the type of the land sacrificed") {
+            val island = you.controls(land("Basic Land — Island"))
+            val digger = you.controls(creature(2, 2) {
+                activatedAbility {
+                    cost = Costs.Sacrifice(Filter.Land)
+                    effect = Effects.Composite(listOf("Island" to Keyword.ISLANDWALK, "Swamp" to Keyword.SWAMPWALK).map { (type, walk) ->
+                        Effects.If(Conditions.SacrificedHadSubtype(type, fixedWord = true), Effects.GrantKeyword(walk, EffectTarget.Self, fixedWord = true))
+                    })
+                }
+            })
+            islandsBecomeSwamps(digger)
+            you.activates(digger) { copy(costPayment = costs(sacrificing = listOf(island))) }
+            resolve()
+            Keyword.LANDWALK.filter { digger has it } shouldBe listOf(Keyword.ISLANDWALK)
+        }
     }
 
     section("But not in text that prints no color word") {
