@@ -25956,6 +25956,110 @@
     "hasNoManaCost": true
 }
 
+// Unleash the Flux
+{
+    "name": "Unleash the Flux",
+    "manaCost": "",
+    "typeLine": "Phenomenon",
+    "oracleText": "When you encounter Unleash the Flux, each player sacrifices a nonland permanent of their choice, then you flip a coin. If you lose the flip, repeat this process. (Then planeswalk away from this phenomenon.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Unleash the Flux:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "ENCOUNTER"
+                },
+                "effect": {
+                    "type": "RepeatWhile",
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Players",
+                                    "players": "ActivePlayerFirst"
+                                },
+                                "body": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "GatherCards",
+                                            "source": {
+                                                "type": "BattlefieldMatching",
+                                                "group": {
+                                                    "baseFilter": "nonland permanent ctrl:you"
+                                                }
+                                            },
+                                            "storeAs": "gathered1"
+                                        },
+                                        {
+                                            "type": "SelectFromCollection",
+                                            "from": "gathered1",
+                                            "selection": {
+                                                "type": "ChooseExactly",
+                                                "count": {
+                                                    "type": "Fixed",
+                                                    "amount": 1
+                                                }
+                                            },
+                                            "storeSelected": "selected2",
+                                            "prompt": "Sacrifice a nonland permanent"
+                                        }
+                                    ]
+                                },
+                                "collectCollections": {
+                                    "selected2": "collected3"
+                                }
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "collected3",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard"
+                                },
+                                "moveType": "Sacrifice"
+                            },
+                            {
+                                "type": "FlipCoinsUntilLoss",
+                                "mayStop": false,
+                                "maxFlips": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            }
+                        ]
+                    },
+                    "repeatCondition": {
+                        "type": "WhileCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "VariableReference",
+                                "variableName": "wins"
+                            },
+                            "operator": "EQ",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 0
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "605",
+        "artist": "Shahab Alizadeh",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/e/8e3c04ad-a8b5-453a-aff4-dce743b1c693.jpg?1783914450"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Vashta Nerada
 {
     "name": "Vashta Nerada",
