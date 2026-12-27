@@ -13,6 +13,7 @@ import com.wingedsheep.engine.state.components.player.bindingCastBans
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
 import com.wingedsheep.engine.state.components.player.CantPlayLandsComponent
 import com.wingedsheep.engine.state.components.player.LandDropsComponent
@@ -63,14 +64,17 @@ object LandDropUtils {
             if (!ban.includesLandPlays) continue
             if (ban.spellFilter == GameObjectFilter.Any) return true
             if (landCardId == null) continue
+            val visible = if (state.getEntity(landCardId)?.has<FaceDownComponent>() == true) {
+                state.updateEntity(landCardId) { it.without<FaceDownComponent>() }
+            } else state
             val candidate = if (asBackFace) {
                 val card = state.getEntity(landCardId)?.get<CardComponent>() ?: continue
                 val definition = cardRegistry.getCard(card.cardDefinitionId) ?: continue
                 val back = ModalDfcCasts.landFace(definition) ?: continue
-                state.updateEntity(landCardId) {
+                visible.updateEntity(landCardId) {
                     it.with(buildCardComponentForDfcFace(card, back, dfcBackFaceManaValue(definition, card.manaValue)))
                 }
-            } else state
+            } else visible
             if (conditionEvaluator.predicates.matches(
                     candidate, projected, landCardId, ban.spellFilter,
                     PredicateContext(controllerId = ban.controllerId ?: playerId, sourceId = ban.sourceId)

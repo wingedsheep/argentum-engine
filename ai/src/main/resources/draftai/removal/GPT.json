@@ -34,7 +34,6 @@
   ],
   "Gruul Guildmage": [
     "removal",
-    "creature-removal",
     "planeswalker-removal"
   ],
   "Hypervolt Grasp": [
@@ -56,12 +55,14 @@
     "creature-removal",
     "enchantment-removal"
   ],
-  "Ogre Savant": [
+  "Niv-Mizzet, the Firemind": [
     "removal",
     "creature-removal",
-    "artifact-removal",
-    "enchantment-removal",
     "planeswalker-removal"
+  ],
+  "Ogre Savant": [
+    "removal",
+    "creature-removal"
   ],
   "Orzhov Euthanist": [
     "removal",
@@ -86,6 +87,13 @@
   "Pyromatics": [
     "removal",
     "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Repeal": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
     "planeswalker-removal"
   ],
   "Sanguine Praetor": [

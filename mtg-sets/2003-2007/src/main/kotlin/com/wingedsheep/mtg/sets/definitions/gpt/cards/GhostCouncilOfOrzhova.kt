@@ -1,5 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.gpt.cards
 
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
@@ -27,7 +29,10 @@ val GhostCouncilOfOrzhova = card("Ghost Council of Orzhova") {
 
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{1}"), Costs.Sacrifice(GameObjectFilter.Creature))
-        effect = Patterns.Exile.exileUntilEndStep(EffectTarget.Self)
+        effect = Effects.If(
+            Conditions.SourceInZone(Zone.BATTLEFIELD),
+            Patterns.Exile.exileUntilEndStep(EffectTarget.Self)
+        )
     }
 
     metadata {

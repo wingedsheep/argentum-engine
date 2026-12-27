@@ -7,13 +7,14 @@ import com.wingedsheep.engine.core.GameEvent as EngineGameEvent
 import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
-import com.wingedsheep.engine.handlers.effects.DamageUtils.dealDamageToTarget
 import com.wingedsheep.engine.handlers.effects.lkiSnapshotFor
 import com.wingedsheep.engine.state.components.battlefield.LastKnownPermanentComponent
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ObjectRef
+import com.wingedsheep.engine.state.components.stack.EntitySnapshot
+import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.DealDamageEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlin.reflect.KClass
@@ -117,21 +118,8 @@ class DealDamageExecutor(
                 ?: sourceId?.let(state::objectRef)
         }
 
-        // Resolve characteristics by object identity, never by a returned card's newer visit.
         val sourceReference = (damageSourceTarget ?: EffectTarget.Self) as? EffectTarget.SingleEntity
-        val sourceSnapshot = sourceId?.let { id ->
-            // A spell resolving on the stack is still its current object. Its cast-time
-            // snapshot must not hide keywords or colors granted since it was cast.
-            val departed = if (damageSourceRef != null) !state.isCurrentObject(damageSourceRef)
-            else state.getEntity(id) == null || (id !in state.getBattlefield() &&
-                state.getEntity(id)?.get<LastKnownPermanentComponent>() != null)
-            if (!departed) null else {
-                state.getEntity(id)?.get<LastKnownPermanentComponent>()?.snapshot
-                    ?.takeIf { damageSourceRef == null || it.objectRef == damageSourceRef }
-                    ?: sourceReference?.let { context.lkiSnapshotFor(it, id) }
-                        ?.takeIf { damageSourceRef == null || it.objectRef == null || it.objectRef == damageSourceRef }
-            }
-        }
+        val sourceSnapshot = context.damageSourceSnapshot(state, sourceId, damageSourceRef, sourceReference)
 
         val recipients = when (effect.target) {
             EffectTarget.EachDamagedBySourceThisGame -> resolveDamagedThisGame(state, sourceId, context)
@@ -201,4 +189,21 @@ class DealDamageExecutor(
         val projected = state.projectedState
         return recorded.filter { it in opponents || (it in battlefield && projected.isPlaneswalker(it)) }
     }
+}
+
+/** A live source uses its current characteristics. A departed one keeps those of its own visit. */
+internal fun EffectContext.damageSourceSnapshot(
+    state: GameState,
+    id: EntityId?,
+    sourceRef: ObjectRef?,
+    reference: EffectTarget.SingleEntity? = EffectTarget.Self,
+): EntitySnapshot? {
+    if (id == null) return null
+    if (sourceRef != null && state.isCurrentObject(sourceRef)) return null
+    val entity = state.getEntity(id)
+    val lastKnown = entity?.get<LastKnownPermanentComponent>()?.snapshot
+    if (sourceRef == null && entity != null && (lastKnown == null || id in state.getBattlefield())) return null
+    return lastKnown?.takeIf { sourceRef == null || it.objectRef == sourceRef }
+        ?: reference?.let { lkiSnapshotFor(it, id) }
+            ?.takeIf { sourceRef == null || it.objectRef == null || it.objectRef == sourceRef }
 }

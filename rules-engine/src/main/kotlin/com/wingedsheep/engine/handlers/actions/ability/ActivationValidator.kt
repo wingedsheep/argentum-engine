@@ -737,17 +737,15 @@ internal class ActivationValidator(
         return null
     }
 
-    /**
-     * Validate a client-supplied division — damage (Chandra, Flameshaper's −4) or counters (Ajani,
-     * Sleeper Agent's −3). The division is chosen as the ability is activated (CR 601.2d), so it
-     * arrives on the action rather than being asked for at resolution. Absence is legal — the
-     * executor then raises a resolution-time DistributeDecision, which is how non-interactive
-     * controllers divide — but anything present must be a well-formed division of exactly the total
-     * as activated — the printed number, or a dynamic total evaluated now (Lukka, Bound to Ruin's
-     * defined X).
-     */
+    /** A damage pool defined by the ability is fixed on activation, including each target's share. */
     private fun checkDamageDistribution(state: GameState, action: ActivateAbility, ability: ActivatedAbility): String? {
-        val distribution = action.damageDistribution ?: return null
+        val distribution = action.damageDistribution
+        if (distribution == null) {
+            if (ability.xDefinedAs != null && action.targets.size > 1 &&
+                AnnouncedDivision.ofActivation(ability.effect)?.let(AnnouncedDivision::dealsDamage) == true
+            ) return "Divide the damage among the chosen targets as you activate the ability"
+            return null
+        }
         val division = AnnouncedDivision.ofActivation(ability.effect)
             ?: return "This ability does not divide anything among its targets"
         val chosenTargetIds = action.targets.map { it.toEntityId() }.toSet()

@@ -50,6 +50,51 @@ class ZoneReplacementTest : RulesTest({
             phasedAuraHost.zone shouldBe Zone.GRAVEYARD
             theirs.zone shouldBe Zone.GRAVEYARD
         }
+        for (order in listOf("Auras first", "host first", "whole group", "whole collection")) {
+            fact("simultaneous deaths use the original controller, attachments and replacement sources ($order)") {
+                val host = opponent.controls(creature(2, 2))
+                val control = you.resolves(aura { staticAbility { ability = ControlEnchantedPermanent } }, host)
+                val redirect = you.resolves(aura {
+                    replacementEffect(RedirectZoneChange(
+                        Zone.HAND, dying.copy(filter = Filter.Creature.youControl().enchanted())
+                    ))
+                }, host)
+                host.controller shouldBe you
+                when (order) {
+                    "whole group" -> you.does(Effects.ForEachInGroup(Group(Filter.NonlandPermanent)) { Effects.Destroy(it) })
+                    "whole collection" -> you.does(Effects.DestroyAll(Filter.NonlandPermanent))
+                    else -> {
+                        val ordered = if (order == "host first") listOf(host, control, redirect) else listOf(control, redirect, host)
+                        you.resolves(instant {
+                            targets(TargetFilter.Permanent, count = 3)
+                            effect = Effects.ForEachTarget(Effects.Destroy(EffectTarget.ContextTarget(0)))
+                        }, *ordered.toTypedArray())
+                    }
+                }
+                opponent.hand shouldContain host
+                listOf(control.zone, redirect.zone) shouldBe listOf(Zone.GRAVEYARD, Zone.GRAVEYARD)
+            }
+        }
+        fact("the affected controller chooses between hand and exile, and neither move is a death") {
+            you.controls(replacing(RedirectZoneChange(
+                Zone.HAND, dying.copy(filter = Filter.Creature.youControl().enchanted())
+            )))
+            opponent.controls(replacing(RedirectZoneChange(
+                Zone.EXILE, EventPattern.ZoneChangeEvent(filter = Filter.Any.nontoken().ownedByOpponent(), to = Zone.GRAVEYARD)
+            )))
+            for (destination in listOf(Zone.HAND, Zone.EXILE)) {
+                val host = you.controls(creature(2, 2) {
+                    triggeredAbility { trigger = Triggers.self.dies(); effect = gainLife() }
+                })
+                you.resolves(aura(), host)
+                opponent.resolves(destroySpell, host)
+                pending<YesNoDecision>().playerId shouldBe you.id
+                if (destination == Zone.HAND) yes() else no()
+                resolve()
+                host.zone shouldBe destination
+                you.life shouldBe 20
+            }
+        }
         rule("614.1a", "creatures that would die are exiled, and remembered") {
             val gisa = you.controls(artifact {
                 replacementEffect(RedirectZoneChange(Zone.EXILE, dying, selfOnly = false, linkToSource = true))

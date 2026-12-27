@@ -10,7 +10,6 @@ import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val Mimeofacture = card("Mimeofacture") {
     manaCost = "{3}{U}"
@@ -25,13 +24,15 @@ val Mimeofacture = card("Mimeofacture") {
         val permanent = target(TargetFilter.PermanentOpponentControls)
         val opponent = Player.ControllerOf("target permanent", permanent)
         effect = Effects.Pipeline {
+            val searched = storePlayer(opponent)
             val matches = gather(
                 CardSource.FromZone(Zone.LIBRARY, opponent, GameObjectFilter.Permanent.sharingNameWith(permanent)),
                 search = true,
             )
             val copy = chooseUpTo(1, matches, prompt = "Search for a card with the same name as the target")
             move(copy, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))
-            run(Effects.ShuffleLibrary(EffectTarget.PlayerRef(opponent)))
+            run(Effects.ShuffleLibrary(searched.asTarget))
+            run(Effects.EmitLibrarySearched())
         }
     }
 

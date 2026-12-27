@@ -127,6 +127,16 @@ class ProtectionKeywordsTest : RulesTest({
             you.resolves(spell(Patterns.Group.dealDamageToAll(5, GroupFilter.AllCreatures), "{R}"))
             knight.onBattlefield shouldBe true
         }
+        rule("702.16e", "protection from instants prevents untargeted damage from an instant") {
+            val guard = you.controls(creature(2, 4) {
+                keywordAbility(KeywordAbility.Protection(ProtectionScope.CardType("Instant")))
+            })
+            val all = Patterns.Group.dealDamageToAll(2, GroupFilter.AllCreatures)
+            you.resolves(instant { effect = all })
+            guard.damage shouldBe 0
+            you.resolves(sorcery { effect = all })
+            guard.damage shouldBe 2
+        }
         rule("702.16f", "can't be blocked by creatures of the quality") {
             val knight = you.controls(knight())
             val goblin = opponent.controls(creature(1, 1, cost = "{R}"))

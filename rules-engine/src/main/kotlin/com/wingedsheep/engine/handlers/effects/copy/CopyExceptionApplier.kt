@@ -11,6 +11,7 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.TypeLine
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CharacteristicValue
 import com.wingedsheep.sdk.model.CreatureStats
 import com.wingedsheep.sdk.scripting.ActivatedAbility
@@ -59,14 +60,27 @@ object CopyExceptionApplier {
         ability: ActivatedAbility,
         registry: CardRegistry
     ): CardComponent {
-        val alreadyPresent = base.copyActivatedAbilities.any { it.id == ability.id } ||
-            registry.getCard(base.cardDefinitionId)?.activatedAbilities?.any { it.id == ability.id } == true
-        val added = if (alreadyPresent) {
-            ability.copy(id = ability.id.qualifiedBy("copy_act:${base.copyActivatedAbilities.size}"))
-        } else ability
-        return base.copy(
-            copyActivatedAbilities = base.copyActivatedAbilities + added,
+        val printed = registry.getCard(base.cardDefinitionId)?.activatedAbilities.orEmpty()
+        val occupied = (printed + base.copyActivatedAbilities).mapTo(mutableSetOf()) { it.id }
+        var id = ability.id
+        var index = base.copyActivatedAbilities.size
+        while (id in occupied) id = ability.id.qualifiedBy("copy_act:${index++}")
+        return base.withAddedActivations(listOf(ability.copy(id = id))).copy(
             flipSide = base.flipSide?.let { withRetainedAbility(it, ability, registry) }
+        )
+    }
+
+    /** Extend the face's intrinsic ability flags using the same criteria as CardDefinition. */
+    private fun CardComponent.withAddedActivations(added: List<ActivatedAbility>): CardComponent {
+        if (added.isEmpty()) return this
+        return copy(
+            copyActivatedAbilities = copyActivatedAbilities + added,
+            hasActivatedAbility = hasActivatedAbility || added.any {
+                it.activateFromZone == Zone.BATTLEFIELD || it.activateFromZone == Zone.GRAVEYARD
+            },
+            hasNonManaActivatedAbility = hasNonManaActivatedAbility || added.any {
+                !it.isManaAbility && !it.isPlaneswalkerAbility && it.activateFromZone == Zone.BATTLEFIELD
+            }
         )
     }
 
@@ -142,7 +156,10 @@ object CopyExceptionApplier {
             if (exceptions.retainResolvingTriggeredAbility && resolvingTrigger != null) listOf(resolvingTrigger)
             else emptyList()
         val typeLine = typeLine(base.typeLine, exceptions)
-        return base.copy(
+        val activated = exceptions.addedActivatedAbilities.mapIndexed { index, ability ->
+            ability.copy(id = ability.id.qualifiedBy("copy_act:${base.copyActivatedAbilities.size + index}"))
+        }
+        return base.withAddedActivations(activated).copy(
             flipSide = base.flipSide?.let { apply(it, exceptions, resolvingTrigger, copierColors, copierStats) },
             copyNumericKeywords = base.copyNumericKeywords + exceptions.addedNumericKeywords,
             copyStaticAbilities = base.copyStaticAbilities + exceptions.addedStaticAbilities,
@@ -151,9 +168,6 @@ object CopyExceptionApplier {
             // trigger. Plain subsequent copies retain these ids rather than adding instances.
             copyTriggeredAbilities = base.copyTriggeredAbilities + addedTriggers.mapIndexed { index, ability ->
                 ability.copy(id = ability.id.qualifiedBy("copy:${base.copyTriggeredAbilities.size + index}"))
-            },
-            copyActivatedAbilities = base.copyActivatedAbilities + exceptions.addedActivatedAbilities.mapIndexed { index, ability ->
-                ability.copy(id = ability.id.qualifiedBy("copy_act:${base.copyActivatedAbilities.size + index}"))
             },
             typeLine = typeLine,
             // "Its power and toughness are equal to this creature's" keeps the copier's own base

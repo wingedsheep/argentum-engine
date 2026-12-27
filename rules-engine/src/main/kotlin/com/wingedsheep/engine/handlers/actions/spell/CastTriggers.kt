@@ -12,7 +12,9 @@ import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.FlashTypeGrants
 import com.wingedsheep.engine.mechanics.ObjectNames
+import com.wingedsheep.engine.mechanics.OffspringGrants
 import com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver
+import com.wingedsheep.engine.mechanics.mana.ReplicateSource
 import com.wingedsheep.engine.mechanics.stack.StackResolver
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.AfterResolveDestinationComponent
@@ -147,6 +149,12 @@ internal class CastTriggers(
         )
     }
 
+    fun replicateSources(state: GameState, action: CastSpell, cardDef: CardDefinition?): List<ReplicateSource?> =
+        if (action.declaredCostSlot != ChoiceSlot.REPLICATED || cardDef == null) emptyList()
+        else grantedKeywordResolver.replicateSources(
+            state, action.playerId, OffspringGrants.spellForOptionalCosts(cardDef, action.faceIndex), action.cardId
+        )
+
     /**
      * Storm, conspire and casualty — each "copy this spell" trigger, reusing [StormCopyEffect] so
      * the retargeting, modal-copy, and stack-object clone plumbing is shared. A face-down spell has
@@ -165,7 +173,9 @@ internal class CastTriggers(
      * token permanents (CR 707.10f), and an Aura copy's enchant target is among
      * [CastSpellOnStack.targetRequirements], so each copy may choose a new host like any target.
      */
-    fun copyTriggers(state: GameState, spell: CastSpellOnStack, stormCount: Int): List<PendingTrigger> {
+    fun copyTriggers(
+        state: GameState, spell: CastSpellOnStack, stormCount: Int, lockedReplicateSources: List<ReplicateSource?>
+    ): List<PendingTrigger> {
         val action = spell.action
         val cardDef = spell.cardDef ?: return emptyList()
         val spellEffect = cardDef.script.spellEffect
@@ -195,7 +205,12 @@ internal class CastTriggers(
             val second = action.declaredSecondCostTimes
             val counts = action.additionalCostPayment?.replicatePayments.orEmpty()
                 .ifEmpty { listOf(action.declaredCostTimes - second, second) }
-            counts.filter { it > 0 }.map { times ->
+            // Payments stay locked. A static grant that ended during payment cannot trigger, and
+            // another grant at the same price cannot inherit its payments (CR 702.56b).
+            val live = if (lockedReplicateSources.any { it != null }) replicateSources(state, action, cardDef) else emptyList()
+            lockedReplicateSources.mapIndexedNotNull { index, source ->
+                val times = counts.getOrNull(index) ?: 0
+                if (times <= 0 || (source != null && source !in live)) return@mapIndexedNotNull null
                 selfTrigger(state, spell, "replicate", copyEffect(spell, spellEffect, times), "Replicate — copy $name $times time(s)")
             }
         } else emptyList()

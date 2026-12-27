@@ -2,12 +2,14 @@ package com.wingedsheep.rules.casting
 
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.core.AlternativeCostType.*
+import com.wingedsheep.engine.state.PendingNextSpellKeyword
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
 import com.wingedsheep.sdk.dsl.mechanics.squad
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.*
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetObject
@@ -224,6 +226,60 @@ class AdditionalCostsTest : RulesTest({
             you.resolves(sorcery("{0}") { effect = gainLife() }, with = paying(ChoiceSlot.REPLICATED))
             you.life shouldBe 23
         }
+        fact("granted replicate uses a spell face in hand or playable from exile") {
+            you.controls(grant)
+            val hand = you.holds(creature(2, 1, cost = "{4}") {
+                modalBack("Silence") { manaCost = "{1}"; typeLine = "Instant"; spell { effect = gainLife() } }
+            })
+            val exile = you.hasInExile(creature(2, 1, cost = "{4}") {
+                adventure("Quest") { manaCost = "{1}"; typeLine = "Sorcery — Adventure"; spell { effect = gainLife() } }
+            })
+            you.does(exile) { Effects.Pipeline { run(Effects.GrantMayPlayFromExile(gather(CardSource.ChosenTargets))) } }
+            for (card in listOf(hand, exile)) {
+                you.addMana("{2}")
+                val offer = you.legalActions.filterIsInstance<CastSpell>().single {
+                    it.cardId == card.id && it.declaredCostSlot == ChoiceSlot.REPLICATED
+                }
+                offer.faceIndex shouldBe 0
+                you.casts(card, paying = "") { offer }
+                resolve()
+            }
+            you.life shouldBe 24
+        }
+        fact("a free base cost leaves the replicate payment on the offer") {
+            you.controls(static(MayCastWithoutPayingManaCost()))
+            val spell = you.holds(sorcery("{2}", text = { keywordAbility(KeywordAbility.replicate("{2}")) }) {
+                effect = gainLife()
+            })
+            you.addMana("{2}")
+            val offer = you.legalActions.filterIsInstance<CastSpell>().single {
+                it.cardId == spell.id && it.declaredCostSlot == ChoiceSlot.REPLICATED
+            }
+            offer.useWithoutPayingManaCost shouldBe true
+            you.casts(spell, paying = "") { offer }
+            resolve()
+            you.life shouldBe 22
+        }
+        fact("a spell with granted replicate still asks for its printed sacrifice") {
+            you.controls(grant)
+            val spell = you.holds(sorcery("{1}", text = {
+                additionalCost(Costs.additional.SacrificePermanent(GameObjectFilter.Creature))
+            }) { effect = gainLife() })
+            you.addMana("{2}")
+            fun offers() = driver.legalActions(you.id).filter {
+                val cast = it.action as? CastSpell
+                it.affordable && cast?.cardId == spell.id && cast.declaredCostSlot == ChoiceSlot.REPLICATED
+            }
+            offers().size shouldBe 0
+            val victim = you.controls(creature(2, 2))
+            offers().single().additionalCostInfo!!.validSacrificeTargets shouldBe listOf(victim.id)
+            you.casts(spell, paying = "") {
+                copy(declaredCostSlot = ChoiceSlot.REPLICATED, additionalCostPayment = costs(sacrificing = listOf(victim)))
+            }
+            resolve()
+            victim.zone shouldBe Zone.GRAVEYARD
+            you.life shouldBe 22
+        }
         fact("a spell's X also sets its granted replicate cost") {
             you.controls(grant)
             you.resolves(sorcery("{X}") { effect = Effects.GainLife(DynamicAmounts.xValue()) },
@@ -239,6 +295,24 @@ class AdditionalCostsTest : RulesTest({
             stackSize shouldBe 3
             resolve()
             you.life shouldBe 24
+        }
+        fact("free replicate grants still offer the full range of payment counts") {
+            repeat(2) { you.controls(grant) }
+            val spell = you.holds(sorcery("{0}") { effect = gainLife() })
+            val payments = you.legalActions.filterIsInstance<CastSpell>()
+                .filter { it.cardId == spell.id && it.declaredCostSlot == ChoiceSlot.REPLICATED }
+            payments.map { it.declaredCostTimes }.toSet() shouldBe (1..GameLimits.MAX_TOKENS_PER_EFFECT).toSet()
+        }
+        fact("mixed payments do not displace larger affordable replication counts") {
+            you.controls(grant)
+            val spell = you.holds(sorcery("{U}", text = { keywordAbility(KeywordAbility.replicate("{U}")) }) {
+                effect = gainLife()
+            })
+            you.addMana("{U}".repeat(45))
+            val counts = you.legalActions.filterIsInstance<CastSpell>()
+                .filter { it.cardId == spell.id && it.declaredCostSlot == ChoiceSlot.REPLICATED }
+                .map { it.declaredCostTimes }.toSet()
+            counts shouldBe (1..44).toSet()
         }
         fact("two grants give separate triggers and identical splits appear only once") {
             repeat(2) { you.controls(grant) }
@@ -269,6 +343,88 @@ class AdditionalCostsTest : RulesTest({
             stackSize shouldBe 4
             resolve()
             you.life shouldBe 25
+        }
+        rule("702.56b", "sacrificing one granter leaves the full price due and only the surviving grant triggers") {
+            val granter = creature(1, 1) {
+                staticAbility { ability = GrantKeywordToOwnSpells(Keyword.REPLICATE, GameObjectFilter.InstantOrSorcery) }
+            }
+            val first = you.controls(granter)
+            you.controls(granter)
+            val spell = instant("{1}", text = {
+                additionalCost(Costs.additional.SacrificePermanent(GameObjectFilter.Creature))
+            }) { effect = gainLife() }
+            // Pay twice for the first grant and once for the second. Losing the first cannot shift the counts.
+            you.casts(spell, paying = "{4}") {
+                copy(declaredCostSlot = ChoiceSlot.REPLICATED, declaredCostTimes = 3, declaredSecondCostTimes = 1,
+                    additionalCostPayment = costs(sacrificing = listOf(first)))
+            }
+            first.inGraveyard shouldBe true
+            stackSize shouldBe 2
+            resolve()
+            you.life shouldBe 22
+        }
+        fact("equal-price grants can be chosen separately when one pays mana") {
+            val first = you.controls(artifact {
+                staticAbility { ability = GrantKeywordToOwnSpells(Keyword.REPLICATE, GameObjectFilter.InstantOrSorcery) }
+                activatedAbility {
+                    cost = Costs.Composite(Costs.Tap, Costs.SacrificeSelf)
+                    manaAbility = true
+                    effect = Effects.AddColorlessMana(1)
+                }
+            })
+            you.controls(grant)
+            val spell = you.holds(instant("{1}") { effect = gainLife() })
+            you.addMana("{2}")
+            val offers = you.legalActions.filterIsInstance<CastSpell>().filter {
+                it.cardId == spell.id && it.declaredCostSlot == ChoiceSlot.REPLICATED && it.declaredCostTimes == 1
+            }
+            offers.map { it.declaredSecondCostTimes }.toSet() shouldBe setOf(0, 1)
+            first.zone shouldBe Zone.BATTLEFIELD
+        }
+        rule("702.56b", "a mana payment pause keeps each replicate payment with its original grant") {
+            val first = you.controls(artifact {
+                staticAbility { ability = GrantKeywordToOwnSpells(Keyword.REPLICATE, GameObjectFilter.InstantOrSorcery) }
+                activatedAbility {
+                    cost = Costs.Composite(Costs.Tap, Costs.SacrificeSelf)
+                    manaAbility = true
+                    effect = Effects.AddColorlessMana(1)
+                }
+            })
+            you.controls(grant)
+            // Mana from hand makes the engine ask how to pay the last mana.
+            you.holds(creature(1, 1, cost = "{5}") {
+                activatedAbility {
+                    cost = Costs.ExileSelf
+                    manaAbility = true
+                    activateFromZone = Zone.HAND
+                    effect = Effects.AddMana(Color.RED)
+                }
+            })
+            you.casts(instant("{1}") { effect = gainLife() }, paying = "{3}") {
+                copy(paymentStrategy = PaymentStrategy.AutoPay, declaredCostSlot = ChoiceSlot.REPLICATED,
+                    declaredCostTimes = 3, declaredSecondCostTimes = 1)
+            }
+            payWith(first)
+            first.inGraveyard shouldBe true
+            you.floatingMana shouldBe 0
+            stackSize shouldBe 2
+            resolve()
+            you.life shouldBe 22
+        }
+        rule("702.56b", "printed and next-spell replicate survive the loss of a static grant") {
+            val granter = you.controls(grant)
+            val pending = PendingNextSpellKeyword(you.id, Keyword.REPLICATE, GameObjectFilter.Any, granter.id, grant.name)
+            driver.replaceState(state.copy(pendingNextSpellKeywords = listOf(pending)))
+            val spell = instant("{1}", text = {
+                keywordAbility(KeywordAbility.replicate("{1}"))
+                additionalCost(Costs.additional.SacrificePermanent(GameObjectFilter.Enchantment))
+            }) { effect = gainLife() }
+            val payment = costs(sacrificing = listOf(granter)).copy(replicatePayments = listOf(1, 1, 1))
+            you.casts(spell, paying = "{4}", with = paying(ChoiceSlot.REPLICATED, 3, payment))
+            stackSize shouldBe 3
+            state.pendingNextSpellKeywords.isEmpty() shouldBe true
+            resolve()
+            you.life shouldBe 23
         }
         fact("replicate alone keeps a spell's ordinary effect and targets") {
             you.controls(grant)

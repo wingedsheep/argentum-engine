@@ -346,13 +346,7 @@ internal class NonPermanentSpellResolver(
         if (state.logicalZone(spellId)?.zoneType != Zone.STACK) return ExecutionResult.success(state)
         var newState = if (spellId in state.stack) state.copy(stack = state.stack.filterNot { it == spellId }) else state
         val events = mutableListOf<GameEvent>()
-        // Rule 112.3b: a copy of a spell ceases to exist when it leaves the stack —
-        // it does not go to a graveyard or exile.
         val isCopy = newState.getEntity(spellId)?.has<CopyOfComponent>() == true
-        if (isCopy) {
-            newState = newState.removeEntity(spellId)
-            return ExecutionResult.success(newState, events)
-        }
 
         // Move to graveyard (or exile if selfExileOnResolve, flashback, or AfterResolveDestinationComponent)
         val ownerId = cardComponent?.ownerId ?: spellComponent.casterId
@@ -366,7 +360,7 @@ internal class NonPermanentSpellResolver(
         // exile below and takes precedence over it. Falls through to the normal destination if the
         // card can't enter transformed (non-DFC or non-permanent back face — official ruling).
         val returnTransformedSpec = resolvedScript?.returnTransformedFromGraveyardOnResolve
-        if (returnTransformedSpec != null && spellComponent.castFromZone == Zone.GRAVEYARD) {
+        if (!isCopy && returnTransformedSpec != null && spellComponent.castFromZone == Zone.GRAVEYARD) {
             val transformed = resolveSelfToBattlefieldTransformed(
                 newState, spellId, returnTransformedSpec.counters, events
             )
@@ -386,6 +380,14 @@ internal class NonPermanentSpellResolver(
             predicateEvaluator = predicateEvaluator
         )
         val destinationZone = redirect.destinationZone
+        // A resolving copy makes the redirected zone change too. Its watchers (Haunt) see that
+        // move before PhantomCardCopiesCheck removes it (CR 707.10a). It leaves no card for
+        // permissions, links or recasts. Use the state with the spell still on the stack.
+        if (isCopy) {
+            val (moved, event) = StackExitRider.moveOffStack(state, spellId, ownerId, destinationZone)
+                ?: return ExecutionResult.success(state)
+            return ExecutionResult.success(moved, listOf(event))
+        }
         val destZoneKey = ZoneKey(ownerId, destinationZone)
 
         newState = newState.updateEntity(spellId) { c ->

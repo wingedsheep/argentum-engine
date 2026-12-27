@@ -1168,7 +1168,7 @@ object TargetPolarityAnalyzer {
             // "Destroy target nonland permanent and all other permanents with the same name" (Maelstrom
             // Pulse, Sever the Bloodline) gathers the target and its namesakes in one board sweep.
             if (leaf is MoveCollectionEffect && removesForGood(leaf, effect)) {
-                for (slot in sweptTargetSlots(leaf.from, effect, requirements)) perSlot[slot] += TargetPolarity.HARMFUL
+                for ((slot, polarity) in sweptTargetSlots(leaf.from, effect, requirements)) perSlot[slot] += polarity
             }
             // "Exile X target cards from target player's graveyard. For each card exiled this way …"
             // (Suffer the Past) gathers its chosen graveyard cards and exiles them, to count what
@@ -2873,19 +2873,26 @@ object TargetPolarityAnalyzer {
      * alternative of its filter is the target itself ([StatePredicate.IsEntity]), beside what else
      * the sweep takes along ("… and all other creatures with the same name as that creature").
      */
-    private fun sweptTargetSlots(collection: String, effect: Effect, requirements: List<TargetRequirement>): List<Int> =
+    private fun sweptTargetSlots(
+        collection: String, effect: Effect, requirements: List<TargetRequirement>,
+    ): List<Pair<Int, TargetPolarity>> =
         EffectWalker.leaves(effect).filterIsInstance<GatherCardsEffect>()
             .filter { it.storeAs == collection }
             .flatMap { gather ->
                 when (val pool = gather.source) {
                     is CardSource.BattlefieldMatching -> namedMembers(pool.filter, requirements)
-                    // Moratorium Stone sweeps all namesakes, including the card it targets in a graveyard.
+                        .map { it to TargetPolarity.HARMFUL }
+                    // A name supplied by our own graveyard card can remove an opposing permanent.
+                    // Leave both graveyards open for simulation when the sweep reaches the battlefield.
                     is CardSource.FromMultipleZones -> {
                         if (pool.player != Player.Each || Zone.GRAVEYARD !in pool.zones) return@flatMap emptyList()
                         val same = pool.filter.cardPredicates.singleOrNull() as? CardPredicate.SharesNameWith
                             ?: return@flatMap emptyList()
                         if (pool.filter != GameObjectFilter.Any.sharingNameWith(same.entity)) return@flatMap emptyList()
-                        listOfNotNull(slotOf(same.entity, requirements)?.takeIf { it in hateGraveyardSlots(requirements) })
+                        val slot = slotOf(same.entity, requirements) ?: return@flatMap emptyList()
+                        if (slot !in hateGraveyardSlots(requirements)) return@flatMap emptyList()
+                        val polarity = if (Zone.BATTLEFIELD in pool.zones) TargetPolarity.FLEXIBLE else TargetPolarity.HARMFUL
+                        listOf(slot to polarity)
                     }
                     else -> emptyList()
                 }

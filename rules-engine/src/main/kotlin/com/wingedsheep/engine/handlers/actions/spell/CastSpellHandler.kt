@@ -70,6 +70,7 @@ import com.wingedsheep.engine.mechanics.mana.CostCalculator
 import com.wingedsheep.engine.mechanics.mana.LifePayableMana
 import com.wingedsheep.engine.mechanics.mana.ManaPool
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
+import com.wingedsheep.engine.mechanics.mana.ReplicateSource
 import com.wingedsheep.engine.mechanics.stack.StackResolver
 import com.wingedsheep.engine.mechanics.targeting.DynamicTargetCount
 import com.wingedsheep.engine.mechanics.targeting.TargetValidator
@@ -424,10 +425,13 @@ class CastSpellHandler(
 
     internal fun executeWithLockedManaCost(state: GameState, action: CastSpell, lockedCost: ManaCost?, lockedAdditionalCosts: List<AdditionalCost>? = null,
         assist: AssistPayment? = null,
-        selfGrantsAsTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null): ExecutionResult {
+        selfGrantsAsTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null,
+        lockedReplicateSources: List<ReplicateSource?>? = null,
+    ): ExecutionResult {
         val cast = resolveGraveyardAlternative(state, action)
             ?: return ExecutionResult.error(state, "No alternative casting cost available")
-        val result = executeAnnounced(state, cast, lockedCost, lockedAdditionalCosts, assist, selfGrantsWhenTargeted = selfGrantsAsTargeted)
+        val result = executeAnnounced(state, cast, lockedCost, lockedAdditionalCosts, assist,
+            selfGrantsWhenTargeted = selfGrantsAsTargeted, lockedReplicateSources = lockedReplicateSources)
         // An unfinished cost/target picker still presents a card in its original zone. Rebuild
         // the announcement when resumed; cancellation must not leave Aura characteristics behind.
         return if (action.cardId !in result.state.stack && action.cardId !in result.state.getBattlefield()) {
@@ -761,6 +765,7 @@ class CastSpellHandler(
         lockedAdditionalCosts: List<AdditionalCost>? = null,
         assist: AssistPayment? = null, assistAnswered: Boolean = false,
         selfGrantsWhenTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null,
+        lockedReplicateSources: List<ReplicateSource?>? = null,
     ): ExecutionResult {
         val contribution = assist?.share?.amount ?: 0
         val state = com.wingedsheep.engine.mechanics.CastCharacteristics.announce(inputState, declaration, cardRegistry)
@@ -888,6 +893,8 @@ class CastSpellHandler(
             )
         }
 
+        val replicateSources = lockedReplicateSources ?: castTriggers.replicateSources(announcedState, action, cardDef)
+
         // Mana auto-pay never spends — a life-funded mana action, a hand mana ability — is produced
         // by the player, so when auto-pay alone falls short surface the mana window
         // before any cost is committed, retaining both the announcement and its locked price.
@@ -923,7 +930,7 @@ class CastSpellHandler(
                         answer = com.wingedsheep.engine.core.ManaActionPaymentContinuation(action, cost, lockedCastCost = totalCost, lockedAdditionalCosts = owedCosts,
                             excludedSources = refused, assist = assist?.share,
                             paymentContext = castCostPayer.spellPaymentContext(announcedState, action, cardComponent),
-                            selfGrantsAsTargeted = selfGrantsAsTargeted),
+                            selfGrantsAsTargeted = selfGrantsAsTargeted, lockedReplicateSources = replicateSources),
                     )
                 }
             }
@@ -1041,7 +1048,7 @@ class CastSpellHandler(
         currentState = castRecords.consumeCastPermissions(
             afterManaRiders, state, action, cardDef, cardComponent, authorization
         )
-        val copyTriggers = castTriggers.copyTriggers(currentState, spell, stormCount)
+        val copyTriggers = castTriggers.copyTriggers(currentState, spell, stormCount, replicateSources)
         val afterRiders = castTriggers.consumeNextSpellRiders(currentState, spell, ledger.events + castResult.events)
         if (afterRiders.outcome !is Outcome.Done) return afterRiders
         currentState = afterRiders.newState

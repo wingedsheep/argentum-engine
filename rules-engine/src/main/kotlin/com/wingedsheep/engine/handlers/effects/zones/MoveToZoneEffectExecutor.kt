@@ -136,12 +136,14 @@ class MoveToZoneEffectExecutor(
             }
         }
 
+        val departureBoard = context.beforeDepartures?.takeIf { targetId in state.getBattlefield() }?.over(state)
         // byDestruction delegates to destroyPermanent (handles indestructible)
         if (effect.byDestruction) {
             return destroyPermanent(
                 zones, state, targetId,
                 lookBackGrants = context.lookBackGrants[targetId],
-                destroyedBy = context.effectControllerId ?: context.controllerId
+                destroyedBy = context.effectControllerId ?: context.controllerId,
+                lookupState = departureBoard ?: state
             )
         }
 
@@ -269,6 +271,7 @@ class MoveToZoneEffectExecutor(
         // Build ZoneEntryOptions based on placement and effect properties
         val entryOptions = buildEntryOptions(effect, libraryDepth, cardComponent, controllerId, context.controllerId)
             .copy(lookBackGrants = context.lookBackGrants[targetId], entryCopy = context.entryCopies[targetId], auraHostId = context.entryAuraHosts[targetId],
+                entryCounterReplacementState = departureBoard,
                 shuffleControllerId = context.effectControllerId ?: context.controllerId,
                 entryChoices = context.entryChoices[targetId]?.values.orEmpty(),
                 grantedRiotModes = context.entryChoices[targetId]?.riotModes.orEmpty(),

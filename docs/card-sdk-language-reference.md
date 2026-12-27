@@ -17824,13 +17824,15 @@ MacCready, Lamplight Mayor (granted).
   each time its replicate cost was paid. If the spell has any targets, you may choose new targets
   for any of the copies." Rides the `OptionalAdditionalCost` rail with `multi = true`,
   `keyword = Keyword.REPLICATE`, `branchesEffect = false` and `declaredSlot = ChoiceSlot.REPLICATED`
-  (so a replicated spell never reads as kicked). The cast declares the count as
-  `CastSpell.declaredCostTimes`; the handler charges the mana half `times` over
-  (`OptionalAdditionalCost.manaCostPaid(n)`) and the non-mana half as one cost of `n ×` its amount
-  (`additionalCostPaid(n)` — only pay-life and fixed pay-player-counters atoms scale, and a `multi`
-  cost is restricted to those at construction). `CastTriggers` then puts one self trigger above the
-  spell that makes `n` `StormCopyEffect` copies, each prompting for new targets. The enumerator
-  offers one cast variant per affordable count ("Cast X (Replicate ×2)") within the engine limit. Examples:
+  (so replicate alone does not count as kicker). The cast declares the total in
+  `CastSpell.declaredCostTimes`. For two instances, `declaredSecondCostTimes` gives the
+  second count. For three or more, `AdditionalCostPayment.replicatePayments` gives the
+  individual counts in ability order. Each paid instance triggers separately, making as
+  many copies as its own payment count, with new targets available for each copy.
+  `OptionalAdditionalCost.manaCostPaid(n)` and `additionalCostPaid(n)` scale the mana and
+  nonmana costs. Repeatable nonmana costs support fixed life and player counters, discards,
+  tapping permanents and eligible exile costs. Composites require distinct selection channels.
+  The menu groups equivalent payment splits and bounds the number of offers. Examples include
   Consign to Memory (`replicate("{1}")`), Reiterating Bolt
   (`replicate(Costs.additional.PayPlayerCounters(CounterType.ENERGY, 3))`). Declaring a count above 1
   on a once-only optional cost (kicker, bargain) is rejected. Multikicker shares the count plumbing;

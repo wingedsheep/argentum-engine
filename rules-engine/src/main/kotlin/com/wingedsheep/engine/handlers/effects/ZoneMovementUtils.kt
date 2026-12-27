@@ -1129,7 +1129,7 @@ object ZoneMovementUtils {
                 ?.filterIsInstance<RedirectZoneChange>()?.filter { it.selfOnly }
         } else container.get<com.wingedsheep.engine.state.components.identity.SelfZoneRedirectComponent>()?.redirects
         if (redirects != null &&
-            !(fromZone == Zone.BATTLEFIELD && state.projectedState.hasLostAllAbilities(entityId))
+            !(fromZone == Zone.BATTLEFIELD && battlefieldSourceState.projectedState.hasLostAllAbilities(entityId))
         ) {
             for (effect in redirects) {
                 // A printed "you may … instead" is asked about below, with the other optionals.
@@ -1200,7 +1200,7 @@ object ZoneMovementUtils {
         // replaces the event, a no leaves it to the others.
         var unasked: com.wingedsheep.engine.replacement.OptionalReplacementQuestion? = null
         if (fromZone == Zone.BATTLEFIELD) {
-            for (candidate in optionalRedirects(state, entityId, battlefieldSourceState, frozenOwnGrants)) {
+            for (candidate in optionalRedirects(entityId, battlefieldSourceState, frozenOwnGrants)) {
                 val (effect, chooserId, sourceId) = candidate
                 val event = effect.appliesTo as? com.wingedsheep.sdk.scripting.EventPattern.ZoneChangeEvent ?: continue
                 if (event.to != null && event.to != toZone) continue
@@ -1252,6 +1252,7 @@ object ZoneMovementUtils {
             }
         }
 
+        var firstSimpleDeathRedirect: ZoneChangeRedirectResult? = null
         for (permanentId in battlefieldSourceState.getBattlefield()) {
             val permContainer = battlefieldSourceState.getEntity(permanentId) ?: continue
             // The moving permanent's own granted abilities as they stood before a simultaneous
@@ -1296,12 +1297,33 @@ object ZoneMovementUtils {
                         // its exiled cards to the source (Valgavoth), carry the source id so the
                         // mover can attach the card to its LinkedExileComponent after the move.
                         val linkSource = if (effect.linkToSource && effect.newDestination == Zone.EXILE) permanentId else null
-                        return ZoneChangeRedirectResult(
+                        val redirect = ZoneChangeRedirectResult(
                             effect.newDestination,
                             linkSourceId = linkSource,
                             libraryPlacement = ZoneChangeRedirectResult.libraryPlacementOf(effect.placement),
                             reveal = effect.reveal
                         )
+                        // Two plain graveyard redirects are mutually exclusive. Whichever
+                        // the controller applies first, the other no longer matches.
+                        if (fromZone != Zone.BATTLEFIELD || event.to != Zone.GRAVEYARD || effect.linkToSource ||
+                            effect.reveal || (effect.newDestination != Zone.HAND && effect.newDestination != Zone.EXILE)
+                        ) return firstSimpleDeathRedirect ?: redirect
+                        val first = firstSimpleDeathRedirect
+                        if (first == null) firstSimpleDeathRedirect = redirect
+                        else if (first.destinationZone != redirect.destinationZone) {
+                            val ref = state.objectRef(entityId) ?: return first
+                            val chooser = battlefieldSourceState.projectedState.getController(entityId) ?: return first
+                            val instead = "return it to its owner's hand"
+                            val hand = state.replacementChoices.answerFor(ref, instead)
+                                ?: return ZoneChangeRedirectResult(Zone.EXILE, unaskedOptional = OptionalReplacementQuestion(
+                                    ref, chooser, null, Zone.GRAVEYARD, instead, declinedDestination = Zone.EXILE
+                                ))
+                            // Check the modified event for effects specific to its new destination.
+                            return mandatoryRedirect(
+                                state, entityId, container, fromZone, if (hand) Zone.HAND else Zone.EXILE,
+                                battlefieldSourceState, predicateEvaluator, null, frozenOwnGrants
+                            )
+                        }
                     }
                     is RedirectZoneChangeWith -> {
                         // selfOnly: only applies when the entity being moved IS this permanent
@@ -1318,7 +1340,7 @@ object ZoneMovementUtils {
                         // links its exiled cards to the source (The Darkness Crystal), carry the
                         // source id so the mover attaches the card to its LinkedExileComponent.
                         val linkSource = if (effect.linkToSource && effect.newDestination == Zone.EXILE) permanentId else null
-                        return ZoneChangeRedirectResult(
+                        return firstSimpleDeathRedirect ?: ZoneChangeRedirectResult(
                             effect.newDestination,
                             effect.additionalEffect,
                             sourceControllerId,
@@ -1332,13 +1354,15 @@ object ZoneMovementUtils {
             }
         }
 
+        firstSimpleDeathRedirect?.let { return it }
+
         // Granted (durational) replacement effects — e.g. Forgotten Cellar's "if a card would be
         // put into your graveyard from anywhere this turn, exile it instead". Recorded in
         // GameState.grantedReplacementEffects with the granting controller, and read here
         // alongside permanents' printed replacement effects. A `selfOnly` grant is an ability the
         // holder gained ("it gains 'If this creature would leave the battlefield, exile it
         // instead …'" — Elemental Expressionist), so it redirects only the holder itself.
-        for (grant in state.grantedReplacementEffects) {
+        for (grant in battlefieldSourceState.grantedReplacementEffects) {
             val effect = grant.replacement
             if (effect is RedirectZoneChangeWith) {
                 if (effect.selfOnly && grant.entityId != entityId) continue
@@ -1364,7 +1388,7 @@ object ZoneMovementUtils {
 
             if (event.to != null && event.to != toZone) continue
             if (event.from != null && event.from != fromZone) continue
-            if (!matchesZoneChangeFilter(state, entityId, container, event.filter, grant.controllerId, enteringIsCreature = enteringIsCreature)) continue
+            if (!matchesZoneChangeFilter(state, entityId, container, event.filter, grant.controllerId, battlefieldSourceState, enteringIsCreature = enteringIsCreature)) continue
             if (!causeSatisfied(state, entityId, container, effect.requiredCause)) continue
 
             return ZoneChangeRedirectResult(
@@ -1386,7 +1410,6 @@ object ZoneMovementUtils {
      * grants it still has the ability.
      */
     private fun optionalRedirects(
-        state: GameState,
         entityId: EntityId,
         battlefieldSourceState: GameState,
         frozenOwnGrants: List<com.wingedsheep.sdk.scripting.ReplacementEffect>?
@@ -1407,7 +1430,7 @@ object ZoneMovementUtils {
                     Triple(effect, chooser, entityId)
             }
         }
-        for (grant in state.grantedReplacementEffects) {
+        for (grant in battlefieldSourceState.grantedReplacementEffects) {
             val effect = grant.replacement as? RedirectZoneChange ?: continue
             if (!effect.optional || grant.entityId != entityId) continue
             (found ?: mutableListOf<Triple<RedirectZoneChange, Lazy<EntityId>, EntityId?>>().also { found = it }) +=
@@ -1484,8 +1507,8 @@ object ZoneMovementUtils {
 
         val cardComponent = container.get<CardComponent>() ?: return false
         val onBattlefield = when (entityId) {
-            in state.getBattlefield() -> state.projectedState
             in sourceState.getBattlefield() -> sourceState.projectedState
+            in state.getBattlefield() -> state.projectedState
             else -> null
         }
         fun hasType(type: String, printed: Boolean) = onBattlefield?.hasType(entityId, type) ?: printed
@@ -1567,8 +1590,8 @@ object ZoneMovementUtils {
                 // them, or it is face down (ruling: a permanent that lost cycling goes to the
                 // graveyard).
                 CardPredicate.HasCycling -> cardComponent.hasCycling &&
-                    !state.projectedState.hasLostAllAbilities(entityId) &&
-                    !state.projectedState.isFaceDown(entityId)
+                    onBattlefield?.hasLostAllAbilities(entityId) != true &&
+                    onBattlefield?.isFaceDown(entityId) != true
                 else -> true // For unhandled predicates, don't filter out
             }
             if (!matches) return false

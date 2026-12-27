@@ -1,6 +1,7 @@
 package com.wingedsheep.rules.effects
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.mechanics.combat.CombatDeclarationControl
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
@@ -221,6 +222,23 @@ class TurnAndPermissionTest : RulesTest({
             advanceTo(Step.PRECOMBAT_MAIN, you)
             you.plays(ours)
             you.casts(bear)
+        }
+        fact("a face-up play from hidden exile is checked by its proposed name") {
+            val land = you.hasInExile(land())
+            val spell = you.hasInExile(sorcery { effect = gainLife() })
+            for (card in listOf(land, spell)) {
+                you.does(card) { Effects.Pipeline { run(Effects.GrantMayPlayFromExile(gather(CardSource.ChosenTargets))) } }
+                driver.addComponent(card.id, FaceDownComponent)
+            }
+            you.canCast(spell) shouldBe true
+            you.legalActions.filterIsInstance<PlayLand>().map { it.cardId } shouldBe listOf(land.id)
+            for (card in listOf(land, spell)) {
+                you.does(Effects.CantPlayCards(EffectTarget.Controller, filter = Filter.Any.named(card.name!!)))
+            }
+            you.canCast(spell) shouldBe false
+            you.legalActions.filterIsInstance<PlayLand>().size shouldBe 0
+            illegal { you.casts(spell) }
+            illegal { you.plays(land) }
         }
         fact("a name prohibition checks only the land face being played") {
             val pathway = you.holds(CardDefinition.modalDoubleFacedLand(land(name = "North"), land(name = "South")))

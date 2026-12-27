@@ -39,7 +39,7 @@ class CardSpecificContinuationResumer(
             current
         } else {
             com.wingedsheep.engine.handlers.effects.stack.ContestedRetargetLogic
-                .rebuildTarget(state, selectedId, current)
+                .rebuildTarget(state, selectedId, current.takeUnless { continuation.allOrNone })
         }
 
         val result = com.wingedsheep.engine.handlers.effects.stack.ContestedRetargetLogic.advance(

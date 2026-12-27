@@ -20,6 +20,7 @@ import com.wingedsheep.engine.handlers.effects.library.KeywordActionAmountModifi
 import com.wingedsheep.engine.mechanics.stack.StackPlacement
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.ObjectRef
 import com.wingedsheep.engine.state.faceDownDisplayName
 import com.wingedsheep.engine.state.components.identity.CantBeCopiedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -85,6 +86,9 @@ class CopyForOtherPossibleTargetsExecutor(
 
     private val spellCopier = CopyTargetSpellExecutor(predicateEvaluator.amounts, targetFinder)
 
+    private fun CopyForOtherPossibleTargetsEffect.originalRef(context: EffectContext): ObjectRef? =
+        context.objectReferences.triggering?.takeIf { target == EffectTarget.TriggeringEntity }
+
     override fun execute(
         state: GameState,
         effect: CopyForOtherPossibleTargetsEffect,
@@ -93,12 +97,9 @@ class CopyForOtherPossibleTargetsExecutor(
         // "Copy that spell" names the triggering spell, which may have left the stack without
         // resolving (countered, bounced) and so become a new object (CR 400.7). The copy is then made
         // from the spell as it last existed on the stack (CR 608.2h), as for [CopyTargetSpellExecutor].
-        val originalId = context.resolveTarget(effect.target)
-            ?: context.objectReferences.triggering
-                ?.takeIf { effect.target == EffectTarget.TriggeringEntity }
-                ?.let(state::departedSpellEntity)
-            ?: return EffectResult.success(state)
-        val container = stackObjectOrLastKnown(state, originalId)
+        val originalRef = effect.originalRef(context)
+        val originalId = context.resolveTarget(effect.target) ?: originalRef?.entityId ?: return EffectResult.success(state)
+        val container = stackObjectOrLastKnown(state, originalId, originalRef)
             ?: return EffectResult.success(state)
         if (container.has<CantBeCopiedComponent>()) return EffectResult.success(state)
 
@@ -133,6 +134,7 @@ class CopyForOtherPossibleTargetsExecutor(
             filterSourceId = context.sourceId, includePlayers = effect.includePlayers,
             differentController = effect.differentController,
             targetingPlayerId = targetingPlayerId,
+            originalRef = originalRef,
         ).let { all -> if (among == null) all else all.filter { it in among } }
             .let { all ->
                 if (defender == null) all
@@ -213,7 +215,9 @@ class CopyForOtherPossibleTargetsExecutor(
         copierId: EntityId,
         copyTargets: List<EntityId>
     ): EffectResult {
-        val container = stackObjectOrLastKnown(state, originalId) ?: return EffectResult.success(state)
+        // The continuation carries the same reference even after the copier orders the targets.
+        val container = stackObjectOrLastKnown(state, originalId, effect.originalRef(context))
+            ?: return EffectResult.success(state)
         val isAbility = container.has<TriggeredAbilityOnStackComponent>() ||
             container.has<ActivatedAbilityOnStackComponent>()
         val original = container.get<TargetsComponent>() ?: return EffectResult.success(state)
@@ -274,6 +278,7 @@ class CopyForOtherPossibleTargetsExecutor(
         return StackPlacement.putSpellCopy(
             state = state,
             sourceSpellId = spellId,
+            originalSpell = container,
             targets = original.targets.map { copyTarget(state, candidateId) },
             targetRequirements = original.targetRequirements,
             modeTargetsOrdered = copyModeTargets,
@@ -288,10 +293,12 @@ class CopyForOtherPossibleTargetsExecutor(
          * The ability on the stack, or the spell as it is on the stack or — once it left without
          * resolving — as it last existed there ([GameState.spellOrLastKnown]).
          */
-        private fun stackObjectOrLastKnown(state: GameState, id: EntityId): ComponentContainer? =
-            state.getEntity(id)?.takeIf {
+        private fun stackObjectOrLastKnown(state: GameState, id: EntityId, ref: ObjectRef?): ComponentContainer? {
+            if (ref != null && !state.isCurrentObject(ref)) return state.departedSpell(ref)
+            return state.getEntity(id)?.takeIf {
                 it.has<TriggeredAbilityOnStackComponent>() || it.has<ActivatedAbilityOnStackComponent>()
             } ?: state.spellOrLastKnown(id)
+        }
 
         /**
          * The CR 707.10d candidate set for copying [originalId] (a spell or an ability on the stack):
@@ -313,8 +320,9 @@ class CopyForOtherPossibleTargetsExecutor(
             includePlayers: Boolean = false,
             differentController: Boolean = false,
             targetingPlayerId: EntityId = copierId,
+            originalRef: ObjectRef? = null,
         ): List<EntityId> {
-            val container = stackObjectOrLastKnown(state, originalId) ?: return emptyList()
+            val container = stackObjectOrLastKnown(state, originalId, originalRef) ?: return emptyList()
             val triggered = container.get<TriggeredAbilityOnStackComponent>()
             val activated = container.get<ActivatedAbilityOnStackComponent>()
             val targets = container.get<TargetsComponent>() ?: return emptyList()
@@ -322,8 +330,14 @@ class CopyForOtherPossibleTargetsExecutor(
 
             // Judge the slots actually filled, including filters that read earlier targets.
             // An unchosen optional slot imposes no restriction on the copies.
+            // Like SpellCopyTargets.preview, let protection read the spell's actual characteristics
+            // without treating the card in its current zone as the spell that left the stack.
+            val (judgeId, judgeState) = if (container !== state.getEntity(originalId)) {
+                val (id, scratch) = state.newEntity()
+                id to scratch.withEntity(id, container)
+            } else originalId to state
             val couldTarget = ChangeTargetExecutor.Judge(
-                state, originalId, targets.targetRequirements, targets.targets, targetingPlayerId, targetFinder,
+                judgeState, judgeId, targets.targetRequirements, targets.targets, targetingPlayerId, targetFinder,
                 container = container, targetingPlayer = targetingPlayerId,
             ).legalForEveryTarget()
 

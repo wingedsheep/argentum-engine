@@ -2002,14 +2002,11 @@ class PredicateEvaluator(
                         ?: return false
                     return playerMatchesControlLeaf(state, projected, lastController, predicate, context)
                 }
-                // Use projected controller if available; otherwise fall back to the base
-                // ControllerComponent, for stack objects (spells and abilities) the controllerId
-                // stored on their stack components, and for a departed permanent its last-known one.
-                val controllerId = projected.getController(entityId)
+                // A spell cast from someone else's hand can retain its owner's base controller.
+                // Keep the caller's projection for permanents, including mid-layer evaluations.
+                val controllerId = TargetResolutionUtils.stackObjectController(state, entityId)
+                    ?: projected.getController(entityId)
                     ?: container.get<ControllerComponent>()?.playerId
-                    ?: container.get<SpellOnStackComponent>()?.casterId
-                    ?: container.get<TriggeredAbilityOnStackComponent>()?.controllerId
-                    ?: container.get<ActivatedAbilityOnStackComponent>()?.controllerId
                     // An object that has left the battlefield answers with the controller it had
                     // there (CR 608.2h) — "a source you control" for a creature sacrificed to pay
                     // for its own damage ability (Fanatical Firebrand), which deals that damage

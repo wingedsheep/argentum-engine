@@ -8,6 +8,7 @@ import com.wingedsheep.engine.handlers.DecisionHandler
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.mechanics.ObjectNames
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.sba.SbaOrder
 import com.wingedsheep.engine.mechanics.sba.StateBasedActionCheck
@@ -132,18 +133,15 @@ class LegendRuleCheck(
 
             for (entityId in permanents) {
                 val container = state.getEntity(entityId) ?: continue
-                val cardComponent = container.get<CardComponent>() ?: continue
-
                 if (projected.isLegendary(entityId) &&
                     !isExemptFromLegendRule(state, projected, playerId, entityId, exemptionFilters)
                 ) {
-                    // Use the current (projected) name, not just the printed one: a Layer-3
-                    // SetName continuous effect (e.g. Witness Protection, "named Legitimate
-                    // Businessperson") can make two otherwise-distinct legendary permanents
-                    // share a name (CR 201.2a: "objects have the same name if they have at
-                    // least one name in common"), which triggers the legend rule (CR 704.5j).
-                    val currentName = projected.getName(entityId) ?: cardComponent.name
-                    legendaryByName.getOrPut(currentName) { mutableListOf() }.add(entityId)
+                    // A name-changing effect can name even a face-down permanent. Otherwise
+                    // use its actual names, which may be none or more than one.
+                    val currentName = projected.getName(entityId) ?: ObjectNames.of(container)
+                    for (name in ObjectNames.each(currentName).distinct()) {
+                        legendaryByName.getOrPut(name) { mutableListOf() }.add(entityId)
+                    }
                 }
             }
 

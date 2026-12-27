@@ -26,8 +26,8 @@ val Bioplasm = card("Bioplasm") {
             val exiled = moveTracked(top, CardDestination.ToZone(Zone.EXILE))
             ifNotEmpty(exiled, filter = GameObjectFilter.Creature) {
                 run(Effects.ModifyStats(
-                    DynamicAmounts.powerOf(exiled.asTarget),
-                    DynamicAmounts.toughnessOf(exiled.asTarget),
+                    DynamicAmounts.nonNegative(DynamicAmounts.powerOf(exiled.asTarget)),
+                    DynamicAmounts.nonNegative(DynamicAmounts.toughnessOf(exiled.asTarget)),
                     EffectTarget.Self
                 ))
             }

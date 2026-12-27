@@ -1,16 +1,48 @@
 package com.wingedsheep.engine.mechanics.targeting
 
+import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.SourceTypeTargeting
 import com.wingedsheep.engine.handlers.TargetingSourceType
+import com.wingedsheep.engine.mechanics.ManaValues
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
+import com.wingedsheep.engine.state.components.stack.EntitySnapshot
+import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
+
+/**
+ * Protection checks the object that was the ability's source (CR 113.7a, 702.16b). A death
+ * trigger can follow the card into the graveyard to move it, but still targets as the departed
+ * permanent. A later trigger from exile has its own origin, distinct from the creature that died.
+ */
+internal fun PredicateContext.departedTargetingSource(
+    state: GameState, sourceId: EntityId?, kind: TargetingSourceType
+): EntitySnapshot? {
+    if (kind != TargetingSourceType.TRIGGERED_ABILITY) return null
+    val origin = objectReferences.origin ?: return null
+    if (origin.entityId != sourceId || state.isCurrentObject(origin)) return null
+    lastKnownSourceSnapshot?.takeIf { it.objectRef == origin }?.let { return it }
+    val event = triggerContext ?: resolution?.triggerContext ?: return null
+    if (event.triggeringOrigin != origin) return null
+    event.triggeringLastKnownSnapshot?.takeIf { it.objectRef == origin }?.let { return it }
+
+    // A copy may have ceased to exist before its own stack-exit trigger chooses targets.
+    val spell = state.departedSpells[origin.entityId]?.takeIf { it.objectRef == origin }?.spell ?: return null
+    val card = spell.get<CardComponent>() ?: return null
+    return EntitySnapshot(
+        entityId = origin.entityId, objectRef = origin, controllerId = spell.get<SpellOnStackComponent>()?.casterId,
+        manaValue = ManaValues.ofStackSpell(spell),
+        colors = card.colors.mapTo(mutableSetOf()) { it.name }, typeLine = card.typeLine,
+        subtypes = card.typeLine.subtypes.mapTo(mutableSetOf()) { it.value },
+        supertypes = card.typeLine.supertypes.mapTo(mutableSetOf()) { it.name }
+    )
+}
 
 /**
  * Everything that stops an object from being targeted although it fits the requirement: hexproof,
@@ -28,13 +60,14 @@ class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) 
         sourceId: EntityId?,
         targetingSourceType: TargetingSourceType,
         /** The cast face's subtypes when it isn't the source's own face (a disturb Aura back). */
-        spellSubtypes: Set<String>? = null
+        spellSubtypes: Set<String>? = null,
+        xValue: Int? = null,
+        sourceSnapshot: EntitySnapshot? = null
     ): List<EntityId> {
         if (candidates.isEmpty()) return candidates
         val source = sourceId?.let { state.getEntity(it) }
-        val colors = if (source == null) emptySet() else
-            state.projectedState.colorsOf(sourceId).mapNotNullTo(mutableSetOf()) { name -> Color.entries.firstOrNull { it.name == name } }
-        val subtypes = spellSubtypes ?: when {
+        val colors = if (source == null || sourceSnapshot != null) emptySet() else state.projectedState.colorSetOf(sourceId)
+        val subtypes = sourceSnapshot?.subtypes ?: spellSubtypes ?: when {
             source == null -> emptySet()
             sourceId in state.getBattlefield() -> state.projectedState.getSubtypes(sourceId)
             else -> source.get<CardComponent>()?.typeLine?.subtypes.orEmpty().mapTo(mutableSetOf()) { it.value }
@@ -42,7 +75,8 @@ class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) 
         val battlefield = state.getBattlefield().toSet()
         return candidates.filter {
             it !in battlefield || error(
-                state, ChosenTarget.Permanent(it), requirement, controllerId, sourceId, targetingSourceType, colors, subtypes
+                state, ChosenTarget.Permanent(it), requirement, controllerId, sourceId, targetingSourceType,
+                colors, subtypes, xValue, sourceSnapshot
             ) == null
         }
     }
@@ -51,13 +85,14 @@ class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) 
     fun error(
         state: GameState,
         target: ChosenTarget,
-        requirement: TargetRequirement,
+        requirement: TargetRequirement?,
         casterId: EntityId,
         sourceId: EntityId?,
         targetingSourceType: TargetingSourceType,
         sourceColors: Set<Color>,
         sourceSubtypes: Set<String>,
-        xValue: Int? = null
+        xValue: Int? = null,
+        sourceSnapshot: EntitySnapshot? = null
     ): String? {
         // Check player-level protection, e.g. The One Ring's "protection from everything" (Rule 702.16),
         // and "hexproof from [quality]" (Veil of Summer, Rule 702.11d): both depend on the source.
@@ -80,10 +115,11 @@ class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) 
         if (spellTargetingError != null) return spellTargetingError
 
         // CantBeTargetedBy (Tetsuo Umezawa) — read against the face being cast.
+        val colors = sourceSnapshot?.colors ?: sourceColors.mapTo(mutableSetOf()) { it.name }
+        val lastKnownTypes = sourceSnapshot?.typeLine?.cardTypes?.mapTo(mutableSetOf()) { it.name }
         if (target is ChosenTarget.Permanent) {
             UntargetableByRules.targetingError(
-                state, target.entityId, sourceId, targetingSourceType, requirement, sourceSubtypes.ifEmpty { null },
-                sourceColors.mapTo(mutableSetOf()) { it.name }
+                state, target.entityId, sourceId, targetingSourceType, requirement, sourceSubtypes.ifEmpty { null }, colors
             )?.let { return it }
         }
 
@@ -91,7 +127,7 @@ class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) 
         // (Artifact Ward; Species 8472) — abilities only, keyed on the source's card type.
         if (target is ChosenTarget.Permanent &&
             SourceTypeTargeting.cantBeTargetedBySourceTypeAbility(
-                state, target.entityId, sourceId, casterId, targetingSourceType
+                state, target.entityId, sourceId, casterId, targetingSourceType, lastKnownTypes
             )
         ) {
             val cardName = state.getEntity(target.entityId)?.get<CardComponent>()?.name ?: "That permanent"
@@ -121,7 +157,8 @@ class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) 
         }
 
         // Check hexproof from a quality — color, non-color, card type (Rule 702.11d)
-        val hexproofError = checkHexproofFrom(state, target, casterId, sourceColors, sourceId)
+        val sourceKnown = sourceSnapshot != null || sourceId != null && state.getEntity(sourceId) != null
+        val hexproofError = checkHexproofFrom(state, target, casterId, colors, sourceId, lastKnownTypes, sourceKnown)
         if (hexproofError != null) return hexproofError
 
         // Protection / hexproof from a kind of source — spells, permanents cast this turn,
@@ -129,7 +166,7 @@ class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) 
         // Stormdrake; Lavabrink Venturer). A spell's announced X counts toward its mana value.
         if (target is ChosenTarget.Permanent) {
             SourceKindProtection.targetingError(
-                state, target.entityId, sourceId, casterId, targetingSourceType, predicateEvaluator, xValue
+                state, target.entityId, sourceId, casterId, targetingSourceType, predicateEvaluator, xValue, sourceSnapshot
             )?.let { return it }
         }
 
@@ -139,17 +176,21 @@ class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) 
 
         // Protection from a card type your opponents control (Crypsis)
         if (target is ChosenTarget.Permanent) {
-            OpponentCardTypeProtection.targetingError(state, target.entityId, sourceId, casterId)?.let { return it }
+            OpponentCardTypeProtection.targetingError(
+                state, target.entityId, sourceId, sourceSnapshot?.controllerId ?: casterId, lastKnownTypes
+            )?.let { return it }
         }
 
         // Check protection from a subtype or supertype, e.g. "protection from Goblins",
         // "protection from God creatures" (Rule 702.16)
-        val protectionFromTypeError = checkProtectionFromTypeQuality(state, target, sourceId, sourceSubtypes)
+        val protectionFromTypeError = checkProtectionFromTypeQuality(
+            state, target, sourceId, sourceSubtypes, sourceSnapshot?.supertypes, lastKnownTypes
+        )
         if (protectionFromTypeError != null) return protectionFromTypeError
 
         // Check protection from card type, e.g. "protection from instants and from sorceries"
         // (Rule 702.16). Sword of Wealth and Power.
-        val protectionFromCardTypeError = checkProtectionFromCardType(state, target, sourceId)
+        val protectionFromCardTypeError = checkProtectionFromCardType(state, target, sourceId, sourceSnapshot)
         if (protectionFromCardTypeError != null) return protectionFromCardTypeError
 
         // "Can't be enchanted" (CR 303.4): an Aura can't legally target a permanent with the
@@ -158,7 +199,7 @@ class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) 
         if (cantBeEnchantedError != null) return cantBeEnchantedError
 
         // Check protection from color and creature subtype (Rule 702.16)
-        return checkProtection(state, target, sourceColors, sourceSubtypes, sourceKnown = sourceId != null && state.getEntity(sourceId) != null)
+        return checkProtection(state, target, colors, sourceSubtypes, sourceKnown)
     }
 
     /** Host-side enchantment prohibitions restrict Aura spells, rather than abilities of Auras. */
@@ -190,16 +231,18 @@ class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) 
         state: GameState,
         target: ChosenTarget,
         sourceId: EntityId?,
-        sourceSubtypes: Set<String>
+        sourceSubtypes: Set<String>,
+        lastKnownSupertypes: Set<String>?,
+        lastKnownTypes: Set<String>?
     ): String? {
         val entityId = (target as? ChosenTarget.Permanent)?.entityId ?: return null
         if (entityId !in state.getBattlefield()) return null
         val projected = state.projectedState
         val onBattlefield = sourceId != null && sourceId in state.getBattlefield()
         val typeLine = sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.typeLine }
-        val supertypes = if (onBattlefield) projected.getSupertypes(sourceId)
+        val supertypes = lastKnownSupertypes ?: if (onBattlefield) projected.getSupertypes(sourceId)
             else typeLine?.supertypes?.map { it.name }.orEmpty()
-        val cardTypes = if (onBattlefield) projected.getTypes(sourceId)
+        val cardTypes = lastKnownTypes ?: if (onBattlefield) projected.getTypes(sourceId)
             else typeLine?.cardTypes?.map { it.name }.orEmpty()
         val quality = TypeQualityProtection.matchedQuality(projected, entityId, sourceSubtypes, supertypes, cardTypes)
             ?: return null
@@ -220,7 +263,8 @@ class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) 
     private fun checkProtectionFromCardType(
         state: GameState,
         target: ChosenTarget,
-        sourceId: EntityId?
+        sourceId: EntityId?,
+        sourceSnapshot: EntitySnapshot?
     ): String? {
         if (sourceId == null) return null
         val entityId = when (target) {
@@ -229,7 +273,7 @@ class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) 
         }
         if (entityId !in state.getBattlefield()) return null
 
-        val sourceCardTypes = state.getEntity(sourceId)
+        val sourceCardTypes = sourceSnapshot?.typeLine?.cardTypes ?: state.getEntity(sourceId)
             ?.get<CardComponent>()?.typeLine?.cardTypes ?: return null
         val projected = state.projectedState
         for (cardType in sourceCardTypes) {
@@ -308,8 +352,10 @@ class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) 
         state: GameState,
         target: ChosenTarget,
         casterId: EntityId,
-        sourceColors: Set<Color>,
-        sourceId: EntityId?
+        sourceColors: Set<String>,
+        sourceId: EntityId?,
+        lastKnownTypes: Set<String>?,
+        sourceKnown: Boolean
     ): String? {
         val entityId = (target as? ChosenTarget.Permanent)?.entityId ?: return null
         if (entityId !in state.getBattlefield()) return null
@@ -320,9 +366,9 @@ class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) 
         val quality = HexproofFromRules.blockingQuality(
             projected,
             entityId,
-            sourceColors = sourceColors.mapTo(mutableSetOf()) { it.name },
-            sourceCardTypes = sourceId?.let { SourceTypeTargeting.sourceCardTypes(state, it) }.orEmpty(),
-            sourceKnown = sourceId != null && state.getEntity(sourceId) != null
+            sourceColors = sourceColors,
+            sourceCardTypes = lastKnownTypes ?: sourceId?.let { SourceTypeTargeting.sourceCardTypes(state, it) }.orEmpty(),
+            sourceKnown = sourceKnown
         ) ?: return null
         val cardName = state.getEntity(entityId)?.get<CardComponent>()?.name ?: "target"
         return "$cardName has hexproof from $quality"
@@ -351,7 +397,7 @@ class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) 
     private fun checkProtection(
         state: GameState,
         target: ChosenTarget,
-        sourceColors: Set<Color>,
+        sourceColors: Set<String>,
         sourceSubtypes: Set<String> = emptySet(),
         sourceKnown: Boolean = false
     ): String? {
@@ -369,7 +415,7 @@ class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) 
 
         val projected = state.projectedState
         if (sourceKnown || sourceColors.isNotEmpty()) {
-            ColorProtection.matchedQuality(projected, entityId, sourceColors.map { it.name })?.let { quality ->
+            ColorProtection.matchedQuality(projected, entityId, sourceColors)?.let { quality ->
                 val cardName = state.getEntity(entityId)?.get<CardComponent>()?.name ?: "target"
                 return "$cardName has protection from ${ColorProtection.describe(quality)}"
             }

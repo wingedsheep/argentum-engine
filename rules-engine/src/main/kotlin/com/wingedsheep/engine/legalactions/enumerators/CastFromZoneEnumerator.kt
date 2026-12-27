@@ -3455,6 +3455,8 @@ class CastFromZoneEnumerator(
 
     private data class ZoneCastKey(
         val cardId: EntityId,
+        val faceIndex: Int?,
+        val free: Boolean,
         val rider: GraveyardCastRiderSelection?,
         val lifeCost: Int,
         val keyword: KeywordAbility?,
@@ -3478,11 +3480,12 @@ class CastFromZoneEnumerator(
         // Another face, such as an Adventure, has its own costs.
         val zoneCastActions = result.mapNotNull { offer ->
             val cast = offer.action as? CastSpell ?: return@mapNotNull null
-            if (!offer.affordable || offer.sourceZone == null || cast.faceIndex != null) return@mapNotNull null
+            if (!offer.affordable || offer.sourceZone == null || cast.castFaceDown) return@mapNotNull null
             if (offer.actionType != "CastSpell" && cast.flashbackAbility == null && cast.harmonizeAbility == null) return@mapNotNull null
             cast to offer
         }.distinctBy { (cast, _) ->
-            ZoneCastKey(cast.cardId, cast.graveyardCastRider, cast.graveyardLifeCost, cast.flashbackAbility ?: cast.harmonizeAbility)
+            ZoneCastKey(cast.cardId, cast.faceIndex, cast.useWithoutPayingManaCost, cast.graveyardCastRider,
+                cast.graveyardLifeCost, cast.flashbackAbility ?: cast.harmonizeAbility)
         }
 
         val kickerActions = mutableListOf<LegalAction>()
@@ -3490,13 +3493,16 @@ class CastFromZoneEnumerator(
 
         for ((originalCast, originalAction) in zoneCastActions) {
             val cardId = originalCast.cardId
-            val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: continue
+            val printed = state.getEntity(cardId)?.get<CardComponent>() ?: continue
+            val whole = context.cardRegistry.getCard(printed.name) ?: continue
+            val face = originalCast.faceIndex?.let { whole.cardFaces.getOrNull(it) ?: continue }
+            val cardComponent = face?.let { printed.copy(name = it.name, typeLine = it.typeLine, manaCost = it.manaCost) } ?: printed
             if (cardComponent.typeLine.isLand) continue
-
-            val cardDef = context.cardRegistry.getCard(cardComponent.name) ?: continue
+            val cardDef = face?.let { context.costCalculator.faceCharacteristics(whole, it) } ?: whole
             val optionalCosts = com.wingedsheep.engine.mechanics.OffspringGrants.effectiveOptionalCosts(
-                state, cardId, cardDef, playerId, context.cardRegistry, context.predicateEvaluator, grants = offspringGrants
-            )
+                state, cardId, whole, playerId, context.cardRegistry, context.predicateEvaluator,
+                faceIndex = originalCast.faceIndex, grants = offspringGrants
+            ).let { costs -> if (face == null) costs else costs.filter { it.declaredSlot == ChoiceSlot.REPLICATED } }
             if (optionalCosts.isEmpty()) continue
 
             val sourceZone = originalAction.sourceZone
@@ -3504,6 +3510,7 @@ class CastFromZoneEnumerator(
             val harmonize = originalCast.harmonizeAbility
             // Paying life in place of mana replaces only the base cost. Kicker still costs mana.
             val baseCost = when {
+                originalCast.useWithoutPayingManaCost -> ManaCost.ZERO
                 flashback != null -> flashback.cost
                 harmonize != null -> harmonize.cost
                 originalCast.graveyardCastRider?.additionalCost is AdditionalCost.PayLifeEqualToManaValueOfSpell -> ManaCost.ZERO
@@ -3532,7 +3539,7 @@ class CastFromZoneEnumerator(
             // bargain → BARGAINED, CR 702.166b), and one per combination of a two-kicker card's
             // kickers (CR 702.33b) — the same declarations the hand-cast enumerator offers.
             for ((declaredSlot, kickers, declaredIndices) in optionalCostDeclarations(optionalCosts)) {
-                val menu = OptionalCostMenu(kickers)
+                val menu = OptionalCostMenu(kickers, context, cardId, cardDef)
                 while (true) {
                     val plan = menu.next() ?: break
                     val times = plan.total
@@ -3546,9 +3553,12 @@ class CastFromZoneEnumerator(
                     // Calculate the cost for this branch — a declaration-gated reduction ("costs {2} less
                     // to cast if it's bargained") applies only to the variant that declares it.
                     // Priced by target count against the kicked spell's own requirements.
-                    val kickedManaCost = optionalCostsManaPaid(
+                    val optionalMana = optionalCostsManaPaid(
                         kickers.filter { it.keyword != Keyword.OFFSPRING }, times, second, plan.counts
                     ) ?: offspringAbility?.manaCost
+                    // A waived printed X also fixes X in the granted replicate cost.
+                    val kickedManaCost = if (originalCast.useWithoutPayingManaCost && cardDef.manaCost.hasX && cardDef.script.xDefinedByOpponent == null)
+                        optionalMana?.withXAs(0) else optionalMana
                     val kickedPricing = priceKickedCast(
                         context, cardId, cardDef, declaredSlot, kickedManaCost,
                         fromZone = sourceZone?.let { zone -> Zone.entries.firstOrNull { it.name == zone } },

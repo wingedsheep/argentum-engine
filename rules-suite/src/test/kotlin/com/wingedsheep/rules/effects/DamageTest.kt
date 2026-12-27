@@ -235,23 +235,44 @@ class DamageTest : RulesTest({
             you.does(source, shielded) { from, to -> Effects.DealDamage(2, to, damageSource = from) }
             shielded.damage shouldBe 0
         }
+        val divider = creature(3, 9) {
+            activatedAbility {
+                cost = Costs.Free
+                xDefinedAs = DynamicAmounts.sourcePower()
+                val victims = targets(TargetFilter.Creature, minCount = 0, unlimited = true, dynamicMaxCount = DynamicAmounts.sourcePower())
+                val victim = EffectTarget.IterationEntity
+                effect = Effects.DividedDamage(minTargets = 0, dynamicTotal = DynamicAmounts.xValue()) then
+                    Effects.ForEachTargetOf(victims, Effects.DealDamage(
+                        DynamicAmounts.powerOf(victim), EffectTarget.Self, damageSource = victim,
+                    ))
+            }
+        }
         fact("divided damage freezes power on activation while targets deal their current power back") {
-            val source = you.controls(creature(3, 9) {
-                activatedAbility {
-                    cost = Costs.Free
-                    xDefinedAs = DynamicAmounts.sourcePower()
-                    val victims = targets(TargetFilter.Creature, minCount = 0, unlimited = true, dynamicMaxCount = DynamicAmounts.sourcePower())
-                    val victim = EffectTarget.IterationEntity
-                    effect = Effects.DividedDamage(dynamicTotal = DynamicAmounts.xValue()) then
-                        Effects.ForEachTargetOf(victims, Effects.DealDamage(
-                            DynamicAmounts.powerOf(victim), EffectTarget.Self, damageSource = victim,
-                        ))
-                }
-            })
+            val source = you.controls(divider)
             val target = opponent.controls(creature(1, 9))
             you.activates(source, target)
             opponent.does(source, target) { a, b -> Effects.ModifyStats(2, 0, a) then Effects.ModifyStats(3, 0, b) }
             (target.damage to source.damage) shouldBe (3 to 4)
+        }
+        fact("damage defined by the source's power is divided before a target can leave in response") {
+            val source = you.controls(divider)
+            legal { you.activates(source) }
+            val (one, other) = List(2) { opponent.controls(creature(1, 9)) }
+            illegal { you.activates(source, one, other) }
+            you.activates(source, one, other) { copy(damageDistribution = mapOf(one.id to 1, other.id to 2)) }
+            opponent.does(one) { Effects.Exile(it) }
+            (other.damage to source.damage) shouldBe (2 to 1)
+        }
+        rule("702.15c", "divided damage uses the original source's lifelink after it leaves and returns") {
+            val source = you.controls(divider)
+            val target = opponent.controls(creature(1, 9))
+            you.does(source) { Effects.GrantKeyword(Keyword.LIFELINK, it) }
+            you.activates(source, target)
+            opponent.does(source) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }
+            source.onBattlefield shouldBe true
+            (source has Keyword.LIFELINK) shouldBe false
+            (target.damage to source.damage) shouldBe (3 to 0)
+            you.life shouldBe 23
         }
         fact("each deals its power to the other") {
             val (three, one) = you.controls(creature(3, 9)) to opponent.controls(creature(1, 9))

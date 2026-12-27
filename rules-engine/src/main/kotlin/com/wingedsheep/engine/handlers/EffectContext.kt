@@ -514,6 +514,9 @@ data class EffectContext(
      */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val programOrigin: com.wingedsheep.engine.core.ProgramOrigin? = null,
+    /** The battlefield before an atomic move over a group, retained across iteration pauses. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val beforeDepartures: com.wingedsheep.engine.handlers.effects.token.BoardBeforeTokens? = null,
 ) {
     /**
      * Who cast the resolving spell: its first controller, unless another player took it on the stack.

@@ -565,8 +565,9 @@ sealed interface PaymentStrategy {
  *           has the division chosen **as the ability is activated**, not when it resolves, so
  *           opponents responding by removing a target lose that damage entirely rather than letting
  *           the controller re-divide (Chandra, Flameshaper's −4). Omitted for every other ability;
- *           when omitted for a divided-damage ability the executor falls back to a resolution-time
- *           `DistributeDecision`, which is how non-interactive controllers (the built-in AI) divide.
+ *           when the ability itself defines X, multiple damage targets require a division.
+ *           One target receives the entire announced amount. Older chosen-X activations can
+ *           still fall back to a resolution-time `DistributeDecision`.
  */
 @Serializable
 @SerialName("ActivateAbility")

@@ -5,6 +5,7 @@ import com.wingedsheep.engine.core.ContestedRetargetContinuation
 import com.wingedsheep.engine.handlers.DecisionHandler
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.TargetFinder
+import com.wingedsheep.engine.handlers.continuations.entityIdToChosenTarget
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -245,18 +246,7 @@ object ContestedRetargetLogic {
         is ChosenTarget.Spell -> target.spellEntityId
     }
 
-    /**
-     * Rebuild a [ChosenTarget] for a newly selected entity, preserving the slot's target shape:
-     * a player id becomes [ChosenTarget.Player]; otherwise mirror the prior target's kind.
-     */
-    fun rebuildTarget(state: GameState, selectedId: EntityId, template: ChosenTarget): ChosenTarget = when {
-        state.turnOrder.contains(selectedId) -> ChosenTarget.Player(selectedId)
-        template is ChosenTarget.Spell -> ChosenTarget.Spell(selectedId)
-        template is ChosenTarget.Card -> ChosenTarget.Card(
-            cardId = selectedId,
-            ownerId = state.getEntity(selectedId)?.get<CardComponent>()?.ownerId ?: template.ownerId,
-            zone = template.zone
-        )
-        else -> ChosenTarget.Permanent(selectedId)
-    }
+    /** Keep the original binding on a keep. A replacement can be a different kind of target. */
+    fun rebuildTarget(state: GameState, selectedId: EntityId, keep: ChosenTarget?): ChosenTarget =
+        if (keep != null && selectedId == entityIdOf(keep)) keep else entityIdToChosenTarget(state, selectedId)
 }

@@ -26,7 +26,7 @@ A dying creature or a resolving spell goes to the graveyard, then a triggered ab
 
 Absolver Thrull, Belfry Spirit, Benediction of Moons, Blind Hunter, Cry of Contrition, Exhumer Thrull, Graven Dominator, Orzhov Euthanist, Orzhov Pontiff, Seize the Soul
 
-### - [x] Replicate (10 cards)
+### - [x] Replicate (9 spells, 1 grant)
 
 Each payment of `KeywordAbility.replicate` adds a copy when the cast trigger resolves. Copies can have different targets. Djinn Illuminatus grants replicate to instant and sorcery spells.
 

@@ -65,6 +65,11 @@ object OffspringGrants {
         }
     }
 
+    /** Match a grant against the type and mana cost of the face being cast. */
+    internal fun spellForOptionalCosts(cardDef: CardDefinition, faceIndex: Int?): CardDefinition =
+        faceIndex?.let { cardDef.cardFaces.getOrNull(it) }
+            ?.let { cardDef.copy(typeLine = it.typeLine, manaCost = it.manaCost, cardFaces = emptyList()) } ?: cardDef
+
     /**
      * Every optional additional cost [casterId] may declare while casting [cardId]: the card's
      * printed ones, in printed order and at the price "buyback costs cost {2} less" leaves them
@@ -83,9 +88,7 @@ object OffspringGrants {
         grants: List<GrantOffspringToOwnSpells> = grants(state, casterId, cardRegistry, predicateEvaluator),
     ): List<KeywordAbility.OptionalAdditionalCost> {
         val printed = cardDef?.keywordAbilities?.filterIsInstance<KeywordAbility.OptionalAdditionalCost>().orEmpty()
-        // Cast as one of its faces, the spell has only that face's type and mana cost.
-        val spell = faceIndex?.let { cardDef?.cardFaces?.getOrNull(it) }
-            ?.let { cardDef?.copy(typeLine = it.typeLine, manaCost = it.manaCost, cardFaces = emptyList()) } ?: cardDef
+        val spell = cardDef?.let { spellForOptionalCosts(it, faceIndex) }
         val priced = if (spell == null || printed.isEmpty()) printed else {
             val calculator = CostCalculator(cardRegistry, predicateEvaluator)
             printed.map { calculator.effectiveOptionalCost(state, it, spell, casterId, cardId) }

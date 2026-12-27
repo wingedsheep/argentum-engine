@@ -478,10 +478,14 @@ object DamageReplacementChain {
         if (!disabled && d.sourceId != null) {
             val source = d.sourceId
             val colors = projected.damageColors(d.sourceSnapshot?.colors ?: if (d.sourceSnapshot == null) projected.colorsOf(source) else emptySet())
-            val exiled = if (d.sourceSnapshot == null) DamageUtils.exiledSourceCard(state, source) else null
+            val offBattlefield = when {
+                d.sourceSnapshot != null -> null
+                SourceKindProtection.isSpell(viewState, source) -> viewState.getEntity(source)?.get<CardComponent>()
+                else -> DamageUtils.exiledSourceCard(state, source)
+            }
             val types = when {
                 d.sourceSnapshot != null -> d.sourceSnapshot.typeLine?.cardTypes.orEmpty().map { it.name }
-                exiled != null -> exiled.typeLine.cardTypes.map { it.name } + projected.crossZoneGrantedCardTypes(source)
+                offBattlefield != null -> offBattlefield.typeLine.cardTypes.map { it.name } + projected.crossZoneGrantedCardTypes(source)
                 else -> projected.getTypes(source)
             }
             val color = (d.sourceSnapshot != null || state.getEntity(source)?.get<CardComponent>() != null || colors.isNotEmpty()) && ColorProtection.isProtected(projected, d.targetId, colors)
@@ -489,8 +493,8 @@ object DamageReplacementChain {
                 d.sourceSnapshot != null -> TypeQualityProtection.matchedQuality(
                     projected, d.targetId, d.sourceSnapshot.subtypes, d.sourceSnapshot.supertypes, types
                 )
-                exiled != null -> TypeQualityProtection.matchedQuality(
-                    projected, d.targetId, projected.subtypesOf(state, source), exiled.typeLine.supertypes.map { it.name }, types
+                offBattlefield != null -> TypeQualityProtection.matchedQuality(
+                    projected, d.targetId, projected.subtypesOf(viewState, source), offBattlefield.typeLine.supertypes.map { it.name }, types
                 )
                 else -> TypeQualityProtection.matchedQuality(projected, d.targetId, source)
             } != null
