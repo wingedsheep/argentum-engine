@@ -8568,6 +8568,111 @@
     "hasNoManaCost": true
 }
 
+// You Will Know True Suffering
+{
+    "name": "You Will Know True Suffering",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, it deals damage equal to your commander's mana value to each noncommander creature your opponents control.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "You Will Know True Suffering:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromMultipleZones",
+                                "zones": [
+                                    "Command",
+                                    "Battlefield",
+                                    "Graveyard",
+                                    "Exile",
+                                    "Hand",
+                                    "Library",
+                                    "Stack"
+                                ],
+                                "player": "Each",
+                                "filter": {
+                                    "statePredicates": [
+                                        "IsCommander"
+                                    ],
+                                    "controllerPredicate": "OwnedByYou"
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Choose your commander"
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Group",
+                                "filter": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsCommander"
+                                            }
+                                        ],
+                                        "controllerPredicate": "ControlledByOpponent"
+                                    }
+                                }
+                            },
+                            "body": {
+                                "type": "DealDamage",
+                                "amount": {
+                                    "type": "EntityProperty",
+                                    "entity": {
+                                        "type": "PipelineTarget",
+                                        "collectionName": "selected1"
+                                    },
+                                    "numericProperty": "ManaValue"
+                                },
+                                "target": "IterationEntity"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "363",
+        "artist": "Pavel Kolomeyets",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/f/6fcc93c4-5aa8-42d8-8895-23a5bc4adf7c.jpg?1783909529",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "If you have more than one commander (because of a partner ability, for example), you choose one of your commanders when the ability resolves to determine how much damage the ability deals."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Zimone's Hypothesis
 {
     "name": "Zimone's Hypothesis",
