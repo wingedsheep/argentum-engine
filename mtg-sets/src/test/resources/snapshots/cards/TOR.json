@@ -5662,13 +5662,14 @@
                     "selection": {
                         "type": "ChooseExactly",
                         "count": {
-                            "type": "Fixed",
-                            "amount": 1
+                            "type": "AggregateBattlefield",
+                            "player": "You",
+                            "filter": "land Swamp"
                         }
                     },
                     "chooser": "TargetPlayer",
                     "storeSelected": "discarded",
-                    "prompt": "Choose 1 card to discard"
+                    "prompt": "Choose cards to discard"
                 },
                 {
                     "type": "MoveCollection",
