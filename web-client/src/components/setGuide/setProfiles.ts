@@ -2037,6 +2037,41 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Meld', inPlay: 'Rare pairs that combine into one huge threat. A build-around, not something to rely on in a normal deck.' },
     ],
   },
+  BBD: {
+    tagline: 'Two players can pay for one spell, and a creature can find its partner in a teammate’s library. Work out who should keep mana open before you attack.',
+    setting: 'The stadium of Valor’s Reach on Kylem, where pairs of fighters compete for the crowd.',
+    gameplay: 'Battlebond rewards teammates who plan their turns together. Warriors provide a fast start, while pairs like Pir and Toothy give slower decks a way to build a big lead. A spell with assist can come down early if another player helps pay. In a duel, budget for the entire cost yourself.',
+    tips: [
+      'A partner can let any player search. If your teammate has the other half of the pair, choose them.',
+      'Count Warriors on both sides of your team before attacking with Aurora Champion.',
+      'Check each hand size before resolving Khorvath’s Fury. A foe holding seven cards takes seven damage.',
+    ],
+    tryIf: 'playing in teams, finding creature pairs and negotiating over spells',
+    power: 4, speed: 3, complexity: 4,
+    themes: ['legends', 'tribal', 'counters'],
+    mechanics: [
+      { name: 'Partner with', inPlay: 'When one partner enters, the player you target can search their library for the other and put it into their hand.' },
+      { name: 'Assist', inPlay: 'Choose one other player to help pay a spell’s generic mana cost. They decide how much to contribute.' },
+      { name: 'Friend or foe', inPlay: 'You label every player, including yourself. Friends act first, then foes.' },
+    ],
+  },
+  JMP: {
+    tagline: 'Shuffle two themed packs together and play. Try pairing Goblins with a sacrifice theme, or give a flying army a second way to win.',
+    setting: 'The original Jumpstart brings together 46 themes from across Magic.',
+    gameplay: 'Each pack brings 20 cards, including lands. The combination determines how you win. Elves can produce mana for an expensive second theme, while a deck with lots of small creatures can take advantage of a single team-wide boost. Several themes have different versions, so even a familiar pairing can surprise you.',
+    tips: [
+      'Look for creatures that work with both halves of your deck. A flying Spirit can benefit from two different groups of cards.',
+      'Check the colours in your hand before you play a Thriving land. It can provide a second colour of your choice.',
+      'Save removal for the creature making the whole team stronger, like Goblin Chieftain.',
+    ],
+    tryIf: 'quick games, unexpected combinations and skipping deck construction',
+    power: 3, speed: 3, complexity: 2,
+    themes: ['tribal', 'tokens', 'bigThings'],
+    mechanics: [
+      { name: 'Themed packs', inPlay: 'Choose two packs to make a 40-card deck. The first can give you a way to win and the second can help you get there.' },
+      { name: 'Thriving lands', inPlay: 'These lands enter tapped. Choose a colour other than the one they already produce to cover both halves of your deck.' },
+    ],
+  },
   J22: {
     tagline: 'Pick two themed 20-card packs, shuffle them together and play. Each theme has a clear plan, so games are honest, synergy-driven and quick to learn.',
     setting: 'No single world: 46 themes from across Magic, from Dragons and Merfolk to Cats and Zombies.',

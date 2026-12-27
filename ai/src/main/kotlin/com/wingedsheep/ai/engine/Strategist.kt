@@ -3502,8 +3502,8 @@ class Strategist(
      * named beside an unbound X is refused, and the ability never scored.
      */
     private fun xGatesTargets(action: LegalAction): Boolean =
-        action.xConstrainsTargetManaValue || action.xConstrainsTargetManaValueExactly || action.xConstrainsTargetPower ||
-            action.targetRequirements.orEmpty().any { it.xConstrainsManaValue || it.xConstrainsManaValueExactly || it.xConstrainsPower }
+        action.xConstrainsTargetManaValue || action.xConstrainsTargetManaValueExactly || action.xConstrainsTargetPower || action.xConstrainsTargetPowerAtMost ||
+            action.targetRequirements.orEmpty().any { it.xConstrainsManaValue || it.xConstrainsManaValueExactly || it.xConstrainsPower || it.xConstrainsPowerAtMost }
 
     /**
      * Every activation of the Momir avatar worth simulating this turn — possibly none.

@@ -12,7 +12,7 @@ import type {
   GameAction,
   ClientGameState,
 } from '@/types'
-import type { AdditionalCostInfo } from '@/types/messages'
+import type { AdditionalCostInfo, LegalActionTargetInfo } from '@/types/messages'
 import { TAP_FOR_GENERIC_LABEL_IMPROVISE, TAP_FOR_GENERIC_LABEL_WATERBEND } from '@/types'
 import { materializeX, parseManaCost } from '@/utils/manaCost'
 import { castOfferFace } from '@/utils/castFace'
@@ -1170,9 +1170,10 @@ export function enterPhase(
           flags.isDiscardSelection = true
           // An exact X reads "Select cards to discard (0/2)"; only a range names the cost.
           if (xCount == null && costInfo.discardMaxCount != null) flags.targetDescription = costInfo.description
-          // Same-name discard: once a card is picked, only cards of its name stay selectable.
+          // The group rule is either "stay in this name" or "pick each name only once".
           if (costInfo.discardSelectionGroups) {
-            flags.selectionGroups = costInfo.discardSelectionGroups
+            if (costInfo.discardDistinctNames) flags.exclusiveGroups = costInfo.discardSelectionGroups
+            else flags.selectionGroups = costInfo.discardSelectionGroups
             flags.targetDescription = costInfo.description
           }
           break
@@ -1320,55 +1321,34 @@ export function enterPhase(
     }
 
     case 'targeting': {
-      // X-cost spells with "mana value X or less" target restrictions: the engine
-      // enumerates targets permissively because X is unbound at enumeration time.
-      // Once X has been chosen (cast-time or activation-time), narrow the candidate
-      // list to creatures whose mana value the chosen X actually covers.
+      // The server enumerates before X is chosen. Apply the announced value to the projected
+      // characteristics in every requirement, including later options keyed by earlier picks.
       const chosenX: number | null = gameState == null ? null : announcedX(action)
-      const filterByX = (
-        ids: readonly EntityId[],
-        constrained: boolean | undefined,
-      ): EntityId[] => {
-        if (!constrained || chosenX == null || gameState == null) return [...ids]
+      type XFilters = Pick<LegalActionTargetInfo,
+        'xConstrainsManaValue' | 'xConstrainsManaValueExactly' | 'xConstrainsPower' | 'xConstrainsPowerAtMost'>
+      const applyXFilters = (ids: readonly EntityId[], filters: XFilters): EntityId[] => {
+        if (chosenX == null || gameState == null) return [...ids]
         return ids.filter((id) => {
           const mv = gameState.cards[id]?.manaValue
-          return typeof mv === 'number' && mv <= chosenX
-        })
-      }
-      // Ent-Draught Basin: "target creature with power X" — keep only creatures whose
-      // (projected) power equals the chosen X. The server enumerates permissively before X
-      // is bound, so the client narrows the list once X is known.
-      const filterByPowerX = (
-        ids: readonly EntityId[],
-        constrained: boolean | undefined,
-      ): EntityId[] => {
-        if (!constrained || chosenX == null || gameState == null) return [...ids]
-        return ids.filter((id) => {
           const power = gameState.cards[id]?.power
-          return typeof power === 'number' && power === chosenX
+          return (!filters.xConstrainsManaValue || (typeof mv === 'number' && mv <= chosenX)) &&
+            (!filters.xConstrainsManaValueExactly || mv === chosenX) &&
+            (!filters.xConstrainsPower || power === chosenX) &&
+            (!filters.xConstrainsPowerAtMost || (typeof power === 'number' && power <= chosenX))
         })
       }
-      // Likeness Looter / Rydia: "with mana value X" is an *equality* filter, not "X or less".
-      const filterByExactManaValueX = (
-        ids: readonly EntityId[],
-        constrained: boolean | undefined,
-      ): EntityId[] => {
-        if (!constrained || chosenX == null || gameState == null) return [...ids]
-        return ids.filter((id) => {
-          const mv = gameState.cards[id]?.manaValue
-          return typeof mv === 'number' && mv === chosenX
-        })
+      const narrowRequirement = (req: LegalActionTargetInfo): LegalActionTargetInfo => {
+        if (chosenX == null || !(req.xConstrainsManaValue || req.xConstrainsManaValueExactly ||
+          req.xConstrainsPower || req.xConstrainsPowerAtMost)) return req
+        return {
+          ...req,
+          validTargets: applyXFilters(req.validTargets, req),
+          ...(req.validTargetsByPrefix ? {
+            validTargetsByPrefix: Object.fromEntries(Object.entries(req.validTargetsByPrefix)
+              .map(([prefix, ids]) => [prefix, applyXFilters(ids, req)])),
+          } : {}),
+        }
       }
-      const applyXFilters = (
-        ids: readonly EntityId[],
-        mvConstrained: boolean | undefined,
-        powerConstrained: boolean | undefined,
-        exactMvConstrained?: boolean | undefined,
-      ): EntityId[] =>
-        filterByExactManaValueX(
-          filterByPowerX(filterByX(ids, mvConstrained), powerConstrained),
-          exactMvConstrained,
-        )
 
       // When a requirement's max-count is X-driven (TargetObject.dynamicMaxCount =
       // XValue server-side), the static `count` field is just a placeholder (often
@@ -1400,7 +1380,8 @@ export function enterPhase(
         : {}
 
       if (actionInfo.targetRequirements && actionInfo.targetRequirements.length > 0) {
-        const firstReq = actionInfo.targetRequirements[0]!
+        const requirements = actionInfo.targetRequirements.map(narrowRequirement)
+        const firstReq = requirements[0]!
         const maxTargets = resolveMaxByX(
           firstReq.maxTargets,
           firstReq.xConstrainsCount,
@@ -1408,10 +1389,7 @@ export function enterPhase(
         )
         store.startTargeting({
           action,
-          validTargets: reachableUnderX(
-            applyXFilters(firstReq.validTargets, firstReq.xConstrainsManaValue, firstReq.xConstrainsPower, firstReq.xConstrainsManaValueExactly),
-            actionInfo.targetRequirements, 0, [], chosenX,
-          ),
+          validTargets: reachableUnderX([...firstReq.validTargets], requirements, 0, [], chosenX),
           selectedTargets: [],
           selectionGroups: firstReq.selectionGroups ?? null,
           exclusiveGroups: firstReq.exclusiveGroups ?? null,
@@ -1420,7 +1398,7 @@ export function enterPhase(
           maxTargets,
           currentRequirementIndex: 0,
           allSelectedTargets: [],
-          targetRequirements: actionInfo.targetRequirements,
+          targetRequirements: requirements,
           ...(firstReq.targetZone ? { targetZone: firstReq.targetZone } : {}),
           targetDescription: withChosenX(firstReq.description, firstReq.xConstrainsCount),
           totalRequirements: actionInfo.targetRequirements.length,
@@ -1433,7 +1411,12 @@ export function enterPhase(
         const rawMin = actionInfo.minTargets ?? rawMax
         store.startTargeting({
           action,
-          validTargets: applyXFilters(actionInfo.validTargets ?? [], actionInfo.xConstrainsTargetManaValue, actionInfo.xConstrainsTargetPower, actionInfo.xConstrainsTargetManaValueExactly),
+          validTargets: applyXFilters(actionInfo.validTargets ?? [], {
+            xConstrainsManaValue: actionInfo.xConstrainsTargetManaValue ?? false,
+            xConstrainsManaValueExactly: actionInfo.xConstrainsTargetManaValueExactly ?? false,
+            xConstrainsPower: actionInfo.xConstrainsTargetPower ?? false,
+            xConstrainsPowerAtMost: actionInfo.xConstrainsTargetPowerAtMost ?? false,
+          }),
           selectedTargets: [],
           minTargets: resolveMinByX(rawMin, maxTargets, actionInfo.xConstrainsTargetCountExactly),
           maxTargets,

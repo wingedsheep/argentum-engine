@@ -627,10 +627,31 @@ describe('enterPhase — X-driven target counts', () => {
       ...over,
     })
     const action = { type: 'CastSpell', playerId: 'p1', cardId: 'c1', xValue } as unknown as LegalActionInfo['action']
-    const gameState = { cards: {}, players: [] } as unknown as Parameters<typeof enterPhase>[4]
+    const gameState = {
+      cards: { a: { power: -1 }, b: { power: 2 }, c: { power: 3 } },
+      players: [],
+    } as unknown as Parameters<typeof enterPhase>[4]
     enterPhase({ type: 'targeting' }, info, action, store, gameState)
     return captured
   }
+
+  it('keeps lower powers for Gang Up and only the exact power for Ent-Draught Basin', () => {
+    const ceiling = { xConstrainsTargetCount: false, xConstrainsTargetPowerAtMost: true }
+    expect(captureXTargeting(ceiling, 2)?.validTargets).toEqual(['a', 'b'])
+    expect(captureXTargeting(ceiling, 0)?.validTargets).toEqual(['a'])
+    expect(captureXTargeting({ xConstrainsTargetPower: true }, 2)?.validTargets).toEqual(['b'])
+  })
+
+  it('checks power ceilings on later targets with a per-prefix choice list', () => {
+    const first = { index: 0, description: 'player', minTargets: 1, maxTargets: 1, validTargets: ['p1'] }
+    const second = {
+      ...first, index: 1, description: 'creature', validTargets: ['a', 'b', 'c'],
+      validTargetsByPrefix: { p1: ['b', 'c'] }, xConstrainsPowerAtMost: true,
+    }
+    expect(captureXTargeting({ targetRequirements: [first, second] }, 2)).toMatchObject({
+      targetRequirements: [first, { validTargets: ['a', 'b'], validTargetsByPrefix: { p1: ['b'] } }],
+    })
+  })
 
   it('"up to X" lets the player pick anywhere from zero to X', () => {
     expect(captureXTargeting({}, 2)).toMatchObject({ minTargets: 0, maxTargets: 2 })
@@ -850,7 +871,27 @@ describe('Discard X cards — exact-X discard picker', () => {
   })
 })
 
-describe('Same-name discard cost picker', () => {
+describe('Name-constrained discard cost picker', () => {
+  it('prevents paying a different-names cost twice from the same name group', () => {
+    const groups = [['bear1', 'bear2'], ['shock'], ['forest']]
+    const info = castAction({
+      additionalCostInfo: {
+        costType: 'DiscardCard',
+        description: 'Discard three cards with different names',
+        validDiscardTargets: groups.flat(),
+        discardCount: 3,
+        discardSelectionGroups: groups,
+        discardDistinctNames: true,
+      },
+    })
+    let captured: Record<string, unknown> | null = null
+    const store = {
+      startTargeting: (arg: Record<string, unknown>) => { captured = arg },
+    } as unknown as Parameters<typeof enterPhase>[3]
+    enterPhase({ type: 'costPayment' }, info, info.action, store, undefined)
+    expect(captured).toMatchObject({ minTargets: 3, maxTargets: 3, isDiscardSelection: true, exclusiveGroups: groups })
+  })
+
   it('narrows picks to one name group', () => {
     const info = castAction({
       description: 'Activate Sphinx of the Chimes',

@@ -240,6 +240,20 @@ class XCostSelectionTest : ScenarioTestBase() {
                 XCostSelection.candidateXValues(b.state, action) shouldBe listOf(2, 0)
             }
 
+            test("'power X or less' keeps smaller creatures and pays only the necessary X") {
+                val b = board()
+                val action = castAction(
+                    maxAffordableX = 2,
+                    validTargets = listOf(b.thopter, b.bears, b.giant),
+                    requiresTargets = true,
+                ).copy(xConstrainsTargetPowerAtMost = true)
+                XCostSelection.candidateXValues(b.state, action) shouldBe listOf(2, 0)
+                XCostSelection.narrowToX(b.state, action, 2)!!.validTargets shouldBe listOf(b.thopter, b.bears)
+                XCostSelection.narrowToX(b.state, action, 0)!!.validTargets shouldBe listOf(b.thopter)
+                XCostSelection.candidateXValues(b.state, action.copy(minX = 1)) shouldBe listOf(2, 1)
+            }
+
+
             test("'power X' derives candidates from projected power") {
                 val b = board()
                 val action = castAction(

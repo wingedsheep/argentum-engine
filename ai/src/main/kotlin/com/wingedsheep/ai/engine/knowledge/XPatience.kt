@@ -78,9 +78,9 @@ object XPatience {
     /** Whether some requirement's legal targets depend on X — see the class KDoc. */
     private fun xGatesTargets(action: LegalAction): Boolean =
         action.xConstrainsTargetManaValue || action.xConstrainsTargetManaValueExactly ||
-            action.xConstrainsTargetPower ||
+            action.xConstrainsTargetPower || action.xConstrainsTargetPowerAtMost ||
             action.targetRequirements.orEmpty().any {
-                it.xConstrainsManaValue || it.xConstrainsManaValueExactly || it.xConstrainsPower
+                it.xConstrainsManaValue || it.xConstrainsManaValueExactly || it.xConstrainsPower || it.xConstrainsPowerAtMost
             }
 
     /**

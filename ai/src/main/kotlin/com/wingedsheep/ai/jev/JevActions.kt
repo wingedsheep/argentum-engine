@@ -73,7 +73,9 @@ internal class JevActions(
                 maxTargets = info.targetCount, validTargets = info.validTargets.orEmpty(),
                 xConstrainsManaValue = info.xConstrainsTargetManaValue,
                 xConstrainsManaValueExactly = info.xConstrainsTargetManaValueExactly,
-                xConstrainsPower = info.xConstrainsTargetPower, xConstrainsCount = info.xConstrainsTargetCount,
+                xConstrainsPower = info.xConstrainsTargetPower,
+                xConstrainsPowerAtMost = info.xConstrainsTargetPowerAtMost,
+                xConstrainsCount = info.xConstrainsTargetCount,
                 xConstrainsCountExactly = info.xConstrainsTargetCountExactly,
             )) else emptyList(), x)
         val targets = targetGroups.flatten()
@@ -127,7 +129,8 @@ internal class JevActions(
                 val card = state.cards[id]
                 (x == null || !r.xConstrainsManaValue || card == null || card.manaValue <= x) &&
                     (x == null || !r.xConstrainsManaValueExactly || card?.manaValue == x) &&
-                    (x == null || !r.xConstrainsPower || card?.power == x)
+                    (x == null || !r.xConstrainsPower || card?.power == x) &&
+                    (x == null || !r.xConstrainsPowerAtMost || card?.power?.let { it <= x } == true)
             }
             val max = if (r.xConstrainsCount && x != null) x else r.maxTargets
             val min = if (r.xConstrainsCountExactly && x != null) x else minOf(r.minTargets, max)

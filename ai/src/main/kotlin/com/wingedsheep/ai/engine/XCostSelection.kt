@@ -261,6 +261,7 @@ object XCostSelection {
             atMostManaValue = requirement.xConstrainsManaValue,
             exactManaValue = requirement.xConstrainsManaValueExactly,
             exactPower = requirement.xConstrainsPower,
+            atMostPower = requirement.xConstrainsPowerAtMost,
         )
         // An X-driven cap *replaces* the enumerator's placeholder rather than clamping it: at
         // enumeration time the count could not be resolved, so the static value carries no
@@ -299,6 +300,7 @@ object XCostSelection {
         xConstrainsManaValue = action.xConstrainsTargetManaValue,
         xConstrainsManaValueExactly = action.xConstrainsTargetManaValueExactly,
         xConstrainsPower = action.xConstrainsTargetPower,
+        xConstrainsPowerAtMost = action.xConstrainsTargetPowerAtMost,
         xConstrainsCount = action.xConstrainsTargetCount,
         xConstrainsCountExactly = action.xConstrainsTargetCountExactly,
     )
@@ -328,6 +330,8 @@ object XCostSelection {
                         requirement.xConstrainsManaValue || requirement.xConstrainsManaValueExactly ->
                             manaValueOf(state, id)
                         requirement.xConstrainsPower -> state.projectedState.getPower(id)
+                        requirement.xConstrainsPowerAtMost ->
+                            state.projectedState.getPower(id)?.coerceAtLeast(action.minX.coerceAtLeast(0))
                         else -> null
                     }
                 }
@@ -338,7 +342,7 @@ object XCostSelection {
 
     /** Whether this requirement's legal targets depend on the chosen X, rather than only its count. */
     private val TargetInfo.gatesTargetLegalityOnX: Boolean
-        get() = xConstrainsManaValue || xConstrainsManaValueExactly || xConstrainsPower
+        get() = xConstrainsManaValue || xConstrainsManaValueExactly || xConstrainsPower || xConstrainsPowerAtMost
 
     /** Every requirement of [action], in either shape, as one list. */
     private fun allRequirements(action: LegalAction): List<TargetInfo> =
@@ -353,14 +357,16 @@ object XCostSelection {
         atMostManaValue: Boolean,
         exactManaValue: Boolean,
         exactPower: Boolean,
+        atMostPower: Boolean,
     ): List<EntityId> {
-        if (!atMostManaValue && !exactManaValue && !exactPower) return ids
+        if (!atMostManaValue && !exactManaValue && !exactPower && !atMostPower) return ids
         return ids.filter { id ->
             (!atMostManaValue || (manaValueOf(state, id) ?: return@filter false) <= x) &&
                 (!exactManaValue || manaValueOf(state, id) == x) &&
                 // Power is a projected characteristic — a lord's +1/+1 changes what "power X" can
                 // reach, so this must not read the printed stats.
-                (!exactPower || state.projectedState.getPower(id) == x)
+                (!exactPower || state.projectedState.getPower(id) == x) &&
+                (!atMostPower || (state.projectedState.getPower(id) ?: return@filter false) <= x)
         }
     }
 

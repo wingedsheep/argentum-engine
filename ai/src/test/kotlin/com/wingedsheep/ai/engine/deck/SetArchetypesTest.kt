@@ -56,6 +56,23 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Battlebond maps allied gold uncommons and enemy partner pairs" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("BBD"))
+        synergies.setName shouldBe "Battlebond"
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Winged reinforcements" to setOf(Color.WHITE, Color.BLUE),
+            "Bounce and discard" to setOf(Color.BLUE, Color.BLACK),
+            "Warriors with haste" to setOf(Color.BLACK, Color.RED),
+            "Dragon mana" to setOf(Color.RED, Color.GREEN),
+            "Support and flight" to setOf(Color.GREEN, Color.WHITE),
+            "Warrior tokens" to setOf(Color.WHITE, Color.BLACK),
+            "Chakram volleys" to setOf(Color.BLUE, Color.RED),
+            "Deathtouch counters" to setOf(Color.BLACK, Color.GREEN),
+            "Tapping blockers" to setOf(Color.RED, Color.WHITE),
+            "Weaver ramp" to setOf(Color.GREEN, Color.BLUE),
+        )
+    }
+
     "Darksteel has ten colour pairs built around artifacts and their answers" {
         val synergies = requireNotNull(SetArchetypes.getForSet("dst"))
         synergies.setName shouldBe "Darksteel"

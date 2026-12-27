@@ -894,6 +894,15 @@ object TargetPolarityAnalyzer {
                     continue
                 }
                 for (inner in EffectWalker.payoffLeaves(leaf.body)) {
+                    // A group of our team's creatures can lend their power to one bite (Combo
+                    // Attack). The victim is still the separate slot named by the damage effect.
+                    if (iterated >= 0 && inner is DealDamageEffect && inner.damageSource == EffectTarget.IterationEntity) {
+                        val filter = objectFilter(requirements[iterated])
+                        if (filter != null && filter.alternatives.isEmpty() &&
+                            (isOwnSide(requirements[iterated]) ||
+                                filter.baseFilter.controllerPredicate == ControllerPredicate.Not(ControllerPredicate.ControlledByOpponent))
+                        ) biteSources += iterated
+                    }
                     // A group of returns benefits the owner of the cards just as a single return
                     // does. Bind the iterated card to its own requirement for the zone check.
                     if (inner is MoveToZoneEffect && inner.target == EffectTarget.IterationEntity && iterated >= 0 &&
@@ -2190,6 +2199,22 @@ object TargetPolarityAnalyzer {
                 players is Player.BoundVariable && victim.target != EffectTarget.BoundVariable(players.name)
             ) return listOf(slot to TargetPolarity.FLEXIBLE)
         }
+        // Huddle Up stores the targeted players, then visits that same collection in turn order.
+        // The payoff is for each player in the original declaration, regardless of pick order.
+        if (players == Player.EachTargetedPlayer) {
+            val stored = each.body as? StorePlayerEffect
+            if (stored?.player == Player.You) {
+                val collection = each.collectCollections[stored.storeAs] ?: return emptyList()
+                val readings = leaves.filterIsInstance<ForEachEffect>().filter {
+                    (it.space as? IterationSpace.Players)?.players == Player.InCollection(collection)
+                }.map { controllerPolarity(it.body) ?: TargetPolarity.UNKNOWN }
+                val polarity = combine(readings)
+                if (polarity != TargetPolarity.UNKNOWN) {
+                    return requirements.indices.filter { requirements[it] is TargetPlayer }.map { it to polarity }
+                }
+            }
+        }
+
         if (players == Player.TriggeringPlayer) {
             return body.flatMap { tapOrUntapTargets(it) }.mapNotNull { target ->
                 slotOf(target, requirements)?.let { it to TargetPolarity.FLEXIBLE }
