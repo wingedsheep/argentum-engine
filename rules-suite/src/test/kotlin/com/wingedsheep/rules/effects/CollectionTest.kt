@@ -774,6 +774,18 @@ class CollectionTest : RulesTest({
             choose(twin)
             twin.zone shouldBe Zone.HAND
         }
+        fact("a search showing an opposing library still shows the cards when none match") {
+            opponent.hasOnTopOfLibrary(creature(1, 1))
+            you.does(Effects.Pipeline {
+                val cards = gather(CardSource.FromZone(Zone.LIBRARY, Player.AnOpponent), search = true)
+                chooseUpTo(1, cards, filter = Filter.Artifact, showAllCards = true)
+            })
+            val look = pending<SelectCardsDecision>()
+            look.options shouldBe emptyList()
+            look.nonSelectableOptions.size shouldBe opponent.library.size
+            look.librarySearch shouldBe true
+            choose()
+        }
         fact("one of each kind asked for, or none of a kind you don't care for") {
             val (relic, bear) = you.controls(artifact()) to you.controls(creature(1, 1))
             you.does(Effects.Pipeline { exile(chooseOnePerCategory(gather(Zone.BATTLEFIELD), listOf(Filter.Artifact, Filter.Creature), optional = true)) })

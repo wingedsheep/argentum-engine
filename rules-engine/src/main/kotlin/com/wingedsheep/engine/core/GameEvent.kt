@@ -1845,6 +1845,7 @@ data class PermanentUnattachedEvent(
     val attachmentName: String,
     val attachedToId: EntityId,
     val controllerId: EntityId,
+    val formerHost: com.wingedsheep.engine.state.ObjectRef? = null,
 ) : GameEvent
 
 /**

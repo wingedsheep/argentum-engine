@@ -1,9 +1,11 @@
 package com.wingedsheep.mtg.sets.definitions.`5dn`.cards
 
-import com.wingedsheep.sdk.dsl.Patterns
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.CardSource
 
 val SteelshapersGift = card("Steelshaper's Gift") {
     manaCost = "{W}"
@@ -12,7 +14,16 @@ val SteelshapersGift = card("Steelshaper's Gift") {
     oracleText = "Search your library for an Equipment card, reveal that card, put it into your hand, then shuffle."
 
     spell {
-        effect = Patterns.Library.searchLibrary(GameObjectFilter.Any.withSubtype("Equipment"), reveal = true)
+        effect = Effects.Pipeline {
+            val library = gather(CardSource.FromZone(Zone.LIBRARY), search = true)
+            val chosen = chooseUpTo(
+                1, library, filter = GameObjectFilter.Any.withSubtype("Equipment"), showAllCards = true,
+                prompt = "Search for an Equipment card"
+            )
+            toHand(chosen, revealed = true)
+            run(Effects.ShuffleLibrary())
+            run(Effects.EmitLibrarySearched())
+        }
     }
 
     metadata {

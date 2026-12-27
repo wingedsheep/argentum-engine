@@ -78,6 +78,54 @@ class DelayedTriggersTest : RulesTest({
         }
     }
 
+    section("Returning a dead creature under the control of a chosen opponent") {
+        val grant = enchantment {
+            staticAbility {
+                ability = GrantTriggeredAbility(
+                    grantedTriggeredAbility {
+                        trigger = Triggers.self.dies()
+                        val recipient = target(Targets.Opponent)
+                        effect = Effects.CreateDelayedTrigger(
+                            step = Step.END,
+                            effect = Effects.Move(EffectTarget.Self, Zone.BATTLEFIELD,
+                                fromZone = Zone.GRAVEYARD, controllerOverride = recipient)
+                        )
+                    },
+                    Group.AllCreatures
+                )
+            }
+        }
+
+        fact("the creature's controller chooses the opponent as the death trigger goes on the stack", players = 3) {
+            val source = you.controls(grant)
+            val bear = opponent.controls(creature(2, 2))
+            you.does(bear) { Effects.Destroy(it) }
+            pending<ChooseTargetsDecision>().playerId shouldBe opponent.id
+            chooseTargets(thirdPlayer)
+            resolve()
+            you.does(source) { Effects.Destroy(it) }
+            bear.inGraveyard shouldBe true
+            advanceTo(Step.END)
+            resolve()
+            bear.controller shouldBe thirdPlayer
+            bear.owner shouldBe opponent
+        }
+        rule("603.7c", "a later visit to the same graveyard is a different object") {
+            val source = you.controls(grant)
+            val bear = you.controls(creature(2, 2))
+            you.does(bear) { Effects.Destroy(it) }
+            if (decision != null) chooseTargets(opponent)
+            resolve()
+            you.does(source) { Effects.Destroy(it) }
+            you.does(bear) { Effects.PutOntoBattlefieldFromGraveyard(it) }
+            bear.onBattlefield shouldBe true
+            you.does(bear) { Effects.Destroy(it) }
+            advanceTo(Step.END)
+            resolve()
+            bear.inGraveyard shouldBe true
+        }
+    }
+
     section("Watching one creature") {
         rule("603.7a", "for what it blocks or is blocked by") {
             val bear = you.controls(creature(2, 2))

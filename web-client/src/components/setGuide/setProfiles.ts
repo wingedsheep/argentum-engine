@@ -760,6 +760,25 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Morph', inPlay: 'Still around from Onslaught, so face-down 2/2s and flip tricks remain part of every board.' },
     ],
   },
+  '5DN': {
+    tagline: 'Cast a five-mana flier with five colours and watch it enter as a 5/5.',
+    setting: 'A green sun rises over Mirrodin as Glissa and her companions face Memnarch at the heart of the plane.',
+    gameplay: 'Sunburst rewards a wide range of mana colours. Start with two colours and pick up ways to make the others before committing to expensive artifacts.',
+    tips: [
+      'Use Trinket Mage to find Wayfarer’s Bauble, then fetch a basic land in a colour you lack.',
+      'Pay two different colours for Pentad Prism. Its two counters can supply two new colours for Skyreach Manta.',
+      'Cast Serum Visions before playing a land. If you draw the land you need, scry away extra copies.',
+    ],
+    tryIf: 'five-colour decks, artifact combos and scry',
+    power: 4, speed: 3, complexity: 4,
+    themes: ['artifacts', 'counters', 'multicolor'],
+    mechanics: [
+      { name: 'Sunburst', inPlay: 'Each colour of mana spent to cast the spell adds a +1/+1 counter to a creature or a charge counter to a noncreature as it enters.' },
+      { name: 'Scry', inPlay: 'After Magma Jet deals damage, look at your top two cards. Put any number on the bottom and the rest back on top in any order.' },
+      { name: 'Affinity', inPlay: 'Every artifact you control cuts one generic mana from the cost of Qumulox.' },
+      { name: 'Entwine', inPlay: 'Pay extra for Rain of Rust to destroy both an artifact and a land.' },
+    ],
+  },
   MRD: {
     tagline: 'An artifact-heavy format where tempo rules. Cheap Equipment like Bonesplitter turns small creatures into threats, and decks that waste early turns fall behind fast.',
     setting: 'Mirrodin, an artificial plane of metal where artifacts fill every colour.',

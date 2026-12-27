@@ -281,6 +281,15 @@ class CounterTest : RulesTest({
             (bear.counters() to sealed.counters()) shouldBe (1 to 0)
             you.life shouldBe 21
         }
+        fact("entry counters apply to negative printed toughness before checking for lethal toughness") {
+            val alive = you.resolves(creature(-1, -1) {
+                replacementEffect(EntersWithCounters(count = 2, selfOnly = true))
+            })
+            val dead = you.resolves(creature(-1, -1) {
+                replacementEffect(EntersWithCounters(count = 1, selfOnly = true))
+            })
+            (alive.zone to dead.zone) shouldBe (Zone.BATTLEFIELD to Zone.GRAVEYARD)
+        }
         rule("614.12", "one more on this creature, but not on others, or as it enters itself") {
             val mowu = you.resolves(creature(1, 1) {
                 replacementEffect(EntersWithCounters(count = 1, selfOnly = true))

@@ -47,6 +47,30 @@ class StackEffectsTest : RulesTest({
                 opponent.life shouldBe if (uncounterable) 21 else 20
             }
         }
+        fact("only the controller of a spell actually countered this way gets the follow-up choice") {
+            val answer = instant {
+                val spell = target(TargetFilter.SpellOnStack)
+                effect = Effects.Pipeline {
+                    val caster = storePlayer(Player.ControllerOf("that spell", spell))
+                    val countered = runStoringCollection { Effects.CounterSpell(storeCounteredAs = it) }
+                    ifThen(Conditions.CollectionContainsMatch(countered)) {
+                        forEachPlayer(caster.asPlayers) { run(Patterns.Hand.putFromHand(Filter.Land)) }
+                    }
+                }
+            }
+            val land = opponent.holds(land())
+            val sure = opponent.casts(instant(text = { cantBeCountered = true }) { effect = gainLife() })
+            you.resolves(answer, sure)
+            opponent.life shouldBe 21
+            land.zone shouldBe Zone.HAND
+
+            val spell = opponent.casts(spell(gainLife()))
+            you.resolves(answer, spell)
+            spell.inGraveyard shouldBe true
+            pending<SelectCardsDecision>().playerId shouldBe opponent.id
+            choose(land)
+            land.controller shouldBe opponent
+        }
         fact("into exile, a hand, a library or onto the battlefield") {
             fun Game.countered(effect: Effect): Obj {
                 val bear = opponent.casts(creature(1, 1))
