@@ -7382,7 +7382,7 @@ Dread Return
 Dread Rider
 Dread Shade
 Dread Slag
-Dread Slaver	intent: AddCreatureTypeEffect; intent: MoveToZoneEffect
+Dread Slaver
 Dread Specter
 Dread Statuary
 Dread Summons
@@ -17329,7 +17329,7 @@ Mire in Misery
 Mire's Grasp
 Mire's Malice
 Mire's Toll
-Mirelurk Queen	polarity: AddCountersEffect
+Mirelurk Queen
 Miren, the Moaning Well
 Miriam, Herd Whisperer
 Mirko Vosk, Mind Drinker
@@ -18497,7 +18497,7 @@ Nighthawk, Dark Defender
 Nighthaze
 Nighthowl Pursuer
 Nighthowler
-Nightkin Ambusher	polarity: AddCountersEffect
+Nightkin Ambusher
 Nightmare
 Nightmare Incursion
 Nightmare Lash
@@ -26896,7 +26896,7 @@ Survival of the Fittest
 Survive the Night
 Survivor of Korlis
 Survivor of the Unseen
-Survivor's Med Kit	polarity: RemoveAllCountersOfTypeEffect
+Survivor's Med Kit
 Survivors' Bond
 Survivors' Encampment
 Susan Foreman
@@ -27934,7 +27934,7 @@ The Master, Formed Anew
 The Master, Gallifrey's End
 The Master, Mesmerist
 The Master, Multiplied
-The Master, Transcendent	polarity: AddCountersEffect
+The Master, Transcendent
 The Masters of Evil
 The Matrix of Time
 The Measure of a Man
@@ -28390,7 +28390,7 @@ Thunder-Thrash Elder
 Thunderblade Charge
 Thunderblust
 Thunderbolt
-Thunderbolts Conspiracy	intent: AddCreatureTypeEffect; intent: MoveToZoneEffect
+Thunderbolts Conspiracy
 Thunderbreak Regent
 Thunderclap
 Thunderclap Drake
