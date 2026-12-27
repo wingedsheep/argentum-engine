@@ -53,7 +53,7 @@ val QueenMarchesa = card("Queen Marchesa") {
     }
 
     metadata {
-        rarity = Rarity.RARE
+        rarity = Rarity.MYTHIC
         collectorNumber = "78"
         artist = "Kieran Yanner"
         imageUri = "https://cards.scryfall.io/normal/front/0/3/03f4341c-088b-4f35-b82b-3d98d8a93de4.jpg?1783937339"

@@ -14,7 +14,8 @@ val SulfuricVortex = card("Sulfuric Vortex") {
     manaCost = "{1}{R}{R}"
     colorIdentity = "R"
     typeLine = "Enchantment"
-    oracleText = "At the beginning of each player's upkeep, Sulfuric Vortex deals 2 damage to that player.\nIf a player would gain life, that player gains no life instead."
+    oracleText = "At the beginning of each player's upkeep, this enchantment deals 2 damage to that player.\n" +
+        "If a player would gain life, that player gains no life instead."
 
     triggeredAbility {
         trigger = Triggers.anyPlayer.beginningOf(Step.UPKEEP)

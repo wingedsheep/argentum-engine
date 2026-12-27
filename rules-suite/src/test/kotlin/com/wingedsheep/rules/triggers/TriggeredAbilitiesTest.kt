@@ -63,6 +63,27 @@ class TriggeredAbilitiesTest : RulesTest({
             you.resolves(artifact())
             you.life shouldBe 21
         }
+        rule("603.8", "a state trigger chooses its targets before the sacrifice on resolution") {
+            val source = you.controls(enchantment {
+                stateTriggeredAbility {
+                    condition = Conditions.YouControl(Filter.Artifact)
+                    targets(TargetFilter.Creature, count = 2, optional = true)
+                    effect = Effects.IfYouDo(
+                        Effects.SacrificeTarget(EffectTarget.Self),
+                        Effects.Pipeline { destroy(gather(CardSource.ChosenTargets)) },
+                        successCriterion = SuccessCriterion.PermanentsSacrificed
+                    )
+                }
+            })
+            val first = opponent.controls(bear)
+            val second = opponent.controls(bear)
+            you.casts(artifact())
+            resolveTop()
+            chooseTargets(first, second)
+            source.onBattlefield shouldBe true
+            resolve()
+            listOf(first, second, source).map { it.zone } shouldBe List(3) { Zone.GRAVEYARD }
+        }
         rule("603.8", "a state trigger goes off as soon as the state is true, and again only once it has left the stack") {
             val fish = you.controls(creature(3, 3) {
                 stateTriggeredAbility { condition = Conditions.YouControl(Filter.Artifact); effect = gainLife() then Effects.SacrificeTarget(EffectTarget.Self) }

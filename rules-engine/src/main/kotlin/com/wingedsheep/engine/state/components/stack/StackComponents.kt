@@ -569,6 +569,8 @@ data class ActivatedAbilityOnStackComponent(
      * Null for every ability without that cost. Mirrors [lastKnownSourceCounters].
      */
     val revealedNotedCreatureType: String? = null,
+    /** Card announced to determine X. Copies of the ability inherit the same choice. */
+    val xCardId: EntityId? = null,
     val revealedOpponent: EntityId? = null,
     /** Optional human-readable description from `ActivatedAbility.descriptionOverride`,
      *  used when displaying the ability on the stack instead of the auto-generated effect text. */

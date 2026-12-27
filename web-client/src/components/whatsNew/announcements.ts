@@ -180,6 +180,26 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     tryIf: 'madness, Nightmares and heavy-black decks',
   },
   {
+    id: 'set-cn2',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'CN2',
+    title: 'Conspiracy: Take the Crown is complete',
+    body:
+      'Take the crown for an extra card each turn, then see how long you can keep it. Goad the most dangerous attacker into challenging someone else.',
+    tryIf: 'multiplayer politics and stealing the throne',
+  },
+  {
+    id: 'set-cns',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'CNS',
+    title: 'Conspiracy is complete',
+    body:
+      'Trade Cogwork Librarian for an extra pick, hide a bonus for your favourite common and vote on which threat leaves the battlefield.',
+    tryIf: 'secret agendas and a draft where the cards change the rules',
+  },
+  {
     id: 'set-dst',
     date: '2026-12-26',
     kind: 'set',

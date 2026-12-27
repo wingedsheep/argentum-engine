@@ -252,7 +252,7 @@ class TriggerDetector(
                         // A card exiled face down has no printed abilities (CR 406.3a), and under
                         // "Cards in graveyards lose all abilities" (Yixlid Jailer) neither does a
                         // graveyard card — "put into a graveyard from anywhere" doesn't look back.
-                        ownAbilities = lostAt == null && (zone != Zone.EXILE || !container.has<FaceDownComponent>()),
+                        ownAbilities = lostAt == null && (zone == Zone.GRAVEYARD || !container.has<FaceDownComponent>()),
                     ).filter { zone in it.activeZones && (lostAt == null || !grantLostInGraveyard(state, entityId, it, lostAt)) }
                     if (abilities.isEmpty()) continue
                     // The controller of a card outside the battlefield is its owner.
@@ -450,7 +450,7 @@ class TriggerDetector(
                 detectTriggersForEvent(beforePhasing.first, event, beforePhasing.second)
             } else {
                 detectTriggersForEvent(state, judged, eventIndexed, samePlayerDrawsLaterInBatch, battlefieldDepartures, indexBefore) +
-                    detectDepartedObserversOfEntry(state, eventIndex, judged, departedObservers, index)
+                    detectDepartedObservers(state, eventIndex, judged, departedObservers, index)
             }
             val detected = foldSimultaneousEvents(state, matching, event, triggers, foldedSlots, damageInstruction)
             triggers.addAll(detected.mapNotNull { pending ->
@@ -2694,7 +2694,7 @@ class TriggerDetector(
                     sourceName = cardComponent.name,
                     carriedPipeline = (event as? com.wingedsheep.engine.core.VotingFinishedEvent)?.let { vote ->
                         val mine = vote.ballots.filter { it.playerId == controllerId }.map { it.choice }.toSet()
-                        val opponents = vote.ballots.filter { it.playerId != controllerId }
+                        val opponents = vote.ballots.filter { state.areOpponents(controllerId, it.playerId) }
                         val (same, different) = opponents.partition { it.choice in mine }
                         com.wingedsheep.engine.handlers.PipelineState(storedCollections = mapOf(
                             com.wingedsheep.sdk.scripting.effects.IterationSpace.VOTED_TOGETHER to same.map { it.playerId }.distinct(),
@@ -2728,21 +2728,29 @@ class TriggerDetector(
     }
 
     /**
-     * The enters abilities of permanents that were on the battlefield as [event] put something there
-     * and have left it since, the entrant's own among them. See [DepartedEntryObservers].
+     * The abilities of permanents that were on the battlefield as [event] put something there (the
+     * entrant's own among them) or ended a vote, and have left it since. See [DepartedEntryObservers].
      */
-    private fun detectDepartedObserversOfEntry(
+    private fun detectDepartedObservers(
         state: GameState,
         eventIndex: Int,
         event: EngineGameEvent,
         departed: DepartedEntryObservers,
         index: TriggerIndex,
     ): List<PendingTrigger> {
-        if (departed.visits.isEmpty() || event !is ZoneChangeEvent || event.toZone != Zone.BATTLEFIELD) return emptyList()
+        val entry = (event as? ZoneChangeEvent)?.takeIf { it.toZone == Zone.BATTLEFIELD }
+        val visits = when {
+            entry != null -> departed.visits
+            event is com.wingedsheep.engine.core.VotingFinishedEvent -> departed.voteVisits
+            else -> return emptyList()
+        }
+        if (visits.isEmpty()) return emptyList()
         val triggers = mutableListOf<PendingTrigger>()
-        for (visit in departed.visits) {
+        for (visit in visits) {
             if (!visit.saw(eventIndex, event)) continue
-            val observer = visit.observer(state, index, listOf(event), abilityResolver, cardRegistry) ?: continue
+            val observer = (if (entry != null) visit.observer(state, index, listOf(entry), abilityResolver, cardRegistry)
+                else visit.observer(state, index, emptyList(), abilityResolver, cardRegistry) { it == EventPattern.VotingFinished })
+                ?: continue
             for (ability in observer.abilities) {
                 if (matcher.matchesTrigger(ability.trigger, ability.binding, event, observer.entityId, observer.controllerId, state)) {
                     val firstNew = triggers.size
@@ -3271,8 +3279,17 @@ class TriggerDetector(
                         sourceId = global.sourceId,
                         sourceName = global.sourceName,
                         controllerId = global.controllerId,
-                        triggerContext = TriggerContext.fromEvent(event)
-                            .withAttackersAgainstYou(ability.trigger, event, global.sourceId, global.controllerId, state)
+                        triggerContext = TriggerContext.fromEvent(event).let { context ->
+                            val targets = (event as? SpellCastEvent)?.let {
+                                matcher.capturedCastTargets(ability.trigger, it, state, global.sourceId, global.controllerId)
+                            }
+                            if (targets == null) context.withAttackersAgainstYou(
+                                ability.trigger, event, global.sourceId, global.controllerId, state
+                            ) else context.copy(
+                                capturedEntityIds = targets,
+                                capturedEntitySnapshots = copiableSnapshots(state, targets)
+                            )
+                        }
                     )
                 )
             }

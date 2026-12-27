@@ -196,6 +196,12 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
  * Carried on [com.wingedsheep.ai.engine.AiProfile.holdExpiringGrantsForCombat].
  */
 internal object ExpiringGrantWindow {
+    fun controlsVotes(effect: Effect): Boolean =
+        effect is GrantStaticAbilityEffect && effect.target == EffectTarget.Controller &&
+            effect.duration == Duration.EndOfTurn &&
+            (effect.ability as? com.wingedsheep.sdk.scripting.GrantKeyword)?.keyword ==
+                com.wingedsheep.sdk.core.AbilityFlag.CONTROL_VOTES.name
+
 
     /**
      * Whether activating [ability] **here** is dominated by activating it at a later window this

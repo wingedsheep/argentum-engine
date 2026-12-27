@@ -65,6 +65,7 @@ class LobbySharedContext(
 
     fun broadcastLobbyUpdate(lobby: TournamentLobby) {
         lobby.players.forEach { (playerId, playerState) ->
+            if (lobby.isSeatVacant(playerId)) return@forEach
             val ws = playerState.identity.webSocketSession
             if (ws != null && ws.isOpen) {
                 sender.send(ws, lobby.buildLobbyUpdate(playerId, aiGameManager::isAiPlayer))

@@ -21,7 +21,7 @@ class GameMulliganTest : GameServerTestBase() {
                 val original = client.latestMulliganDecision()!!
                 original.canExileAndRedraw shouldBe true
 
-                client.send(ClientMessage.ExileAndRedraw)
+                client.send(ClientMessage.ExileAndRedraw())
                 eventually(5.seconds) {
                     val decision = client.latestMulliganDecision()!!
                     decision.hand shouldHaveSize 7
@@ -46,7 +46,7 @@ class GameMulliganTest : GameServerTestBase() {
                     client.latestMulliganDecision()!!.hand shouldHaveSize 6
                     client.latestMulliganDecision()!!.canExileAndRedraw shouldBe true
                 }
-                client.send(ClientMessage.ExileAndRedraw)
+                client.send(ClientMessage.ExileAndRedraw())
                 eventually(5.seconds) {
                     val decision = client.latestMulliganDecision()!!
                     decision.hand shouldHaveSize 6
@@ -54,7 +54,7 @@ class GameMulliganTest : GameServerTestBase() {
                     decision.mulliganCount shouldBe 1
                     decision.cardsToPutOnBottom shouldBe 0
                 }
-                client.send(ClientMessage.KeepHand)
+                client.send(ClientMessage.KeepHand())
                 eventually(5.seconds) {
                     client.messages.any { it is ServerMessage.MulliganComplete } shouldBe true
                 }
@@ -73,7 +73,7 @@ class GameMulliganTest : GameServerTestBase() {
             test("keeping opening hand with no mulligans completes immediately") {
                 val ctx = setupGame(monoGreenLands, skipMulligan = false)
                 val client = ctx.player1.client
-                client.send(ClientMessage.KeepHand)
+                client.send(ClientMessage.KeepHand())
 
                 eventually(5.seconds) {
                     client.messages.any { it is ServerMessage.MulliganComplete } shouldBe true
@@ -114,7 +114,7 @@ class GameMulliganTest : GameServerTestBase() {
                 }
 
                 // Then keep
-                client.send(ClientMessage.KeepHand)
+                client.send(ClientMessage.KeepHand())
                 eventually(5.seconds) {
                     client.messages.filterIsInstance<ServerMessage.ChooseBottomCards>().isNotEmpty() shouldBe true
                 }

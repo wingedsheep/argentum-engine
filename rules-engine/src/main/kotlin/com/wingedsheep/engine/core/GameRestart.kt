@@ -1,5 +1,8 @@
 package com.wingedsheep.engine.core
 
+import com.wingedsheep.engine.state.components.player.DraftNotesComponent
+import com.wingedsheep.sdk.model.DraftSetup
+import com.wingedsheep.sdk.model.DraftNotes
 import com.wingedsheep.engine.handlers.PipelineState
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.ComponentContainer
@@ -101,7 +104,9 @@ class GameRestarter(
             .copy(mainGame = state.mainGame)
 
         // The cards each involved player owns, with the zone each starts the new game in.
-        val cardsByOwner = newGame.cardsInGame(state, involved.toSet()).groupBy { it.owner }
+        val cardsByOwner = newGame.cardsInGame(state, involved.toSet())
+            .filterNot { it.container.has<ConspiracyComponent>() }
+            .groupBy { it.owner }
         val idMap = mutableMapOf<EntityId, EntityId>()
         for ((owner, cards) in cardsByOwner) {
             val placed = cards.map { card ->
@@ -123,6 +128,21 @@ class GameRestarter(
                 playerId,
                 if (playerId in involved) newGame.newPlayer(old, playerId == starting, idMap) else old
             )
+        }
+        // CR 315.3, 728.2: a conspiracy participates in the new game but can never be
+        // shuffled into a deck. Fresh command-zone objects keep the names and numbers chosen for the
+        // first game: the restart has no step at which the players could choose again.
+        // Cards previously exiled have become cards of the new game, not new pregame exiles.
+        for (owner in involved) {
+            val agendas = state.getZone(owner, Zone.COMMAND).mapNotNull { state.getEntity(it)?.get<ConspiracyComponent>() }
+            val notes = state.getEntity(owner)?.get<DraftNotesComponent>()
+            if (agendas.isEmpty() && notes == null) continue
+            val setup = DraftSetup(
+                conspiracies = agendas.map { it.choice },
+                entirePool = agendas.any { it.rules.needsEntirePool && it.poolConditionMet },
+                notes = notes?.notes ?: DraftNotes()
+            )
+            fresh = fresh.prepareDraft(owner, setup, cardRegistry)
         }
         // Cards outside the game (CR 100.4) aren't involved in it and stay where they are, as they are.
         for ((key, ids) in state.zones) {

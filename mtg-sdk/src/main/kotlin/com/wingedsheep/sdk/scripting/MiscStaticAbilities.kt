@@ -207,7 +207,8 @@ data class ConditionalStaticAbility(
  * **Scope.** Only [SUPPORTED_ZONES] are accepted — the zones the engine scans for these
  * abilities — and only two kinds of wrapped ability function from them: abilities that project
  * through the layer system (keyword grants, stat changes, …), read by the state projector, and
- * spell-cost modifiers ([ModifySpellCost]), read by the cost calculator. The engine refuses any
+ * spell-cost modifiers ([ModifySpellCost]), read by the cost calculator. A conspiracy in the command
+ * zone may also carry [PlayersCantCastSpells] and [SpendAnyManaTypeForSpells]. The engine refuses any
  * other wrapped ability rather than letting it sit inert. Widen the readers and this list
  * together when a card needs it.
  *

@@ -64,7 +64,7 @@ fun nameVisibleToAll(state: GameState, entityId: EntityId, fallback: String): St
 internal fun faceDownDisplayName(state: GameState, entityId: EntityId): String? =
     when (faceDownZone(state, entityId)) {
         Zone.STACK, Zone.BATTLEFIELD -> FACE_DOWN_DISPLAY_NAME
-        Zone.EXILE -> FACE_DOWN_CARD_DISPLAY_NAME
+        Zone.EXILE, Zone.COMMAND -> FACE_DOWN_CARD_DISPLAY_NAME
         else -> null
     }
 
@@ -85,6 +85,7 @@ internal fun faceDownZone(state: GameState, entityId: EntityId): Zone? {
 
     if (!container.has<FaceDownComponent>()) return null
 
+    if (container.has<com.wingedsheep.engine.core.ConspiracyComponent>()) return Zone.COMMAND
     if (entityId in state.getBattlefield()) return Zone.BATTLEFIELD
     // Only phased-out permanents are missing from the memoized accessor above, so the unmemoized
     // physical-zone scan is reached only for them.

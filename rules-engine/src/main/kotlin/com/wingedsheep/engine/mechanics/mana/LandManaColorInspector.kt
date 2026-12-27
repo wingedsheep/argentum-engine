@@ -4,6 +4,7 @@ import com.wingedsheep.engine.state.components.battlefield.chosenColor
 
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.mechanics.commandZoneActivatedGrants
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -125,8 +126,12 @@ object LandManaColorInspector {
             colorsLandsCouldProduce(state, projected, lands, cardRegistry, predicateEvaluator, chain)
         }
         val colors = mutableSetOf<Color>()
-        for (ability in manaAbilities(state, projected, entityId, cardRegistry)) {
-            collectColors(ability.effect, container, colors, reflect)
+        for (ability in manaAbilities(state, projected, entityId, cardRegistry, predicateEvaluator)) {
+            collectColors(ability.effect, container, colors, reflect) { abilityId ->
+                projected.getController(entityId)?.let { state.getEntity(it) }
+                    ?.get<com.wingedsheep.engine.state.components.player.DraftNotesComponent>()
+                    ?.notes?.colors?.get(abilityId).orEmpty()
+            }
         }
         return colors
     }
@@ -164,7 +169,7 @@ object LandManaColorInspector {
         visiting: Set<EntityId> = emptySet(),
     ): Boolean {
         val chain = visiting + entityId
-        return manaAbilities(state, projected, entityId, cardRegistry).any { ability ->
+        return manaAbilities(state, projected, entityId, cardRegistry, predicateEvaluator).any { ability ->
             if (!producesColorless(ability.effect)) return@any false
             val gate = reflectedColorlessGate(ability) ?: return@any true
             // A reflective gate whose player names no land scope fails closed rather than
@@ -222,6 +227,7 @@ object LandManaColorInspector {
         projected: ProjectedState,
         entityId: EntityId,
         cardRegistry: CardRegistry,
+        predicateEvaluator: PredicateEvaluator,
     ): List<ActivatedAbility> {
         val container = state.getEntity(entityId) ?: return emptyList()
         val card = container.get<CardComponent>() ?: return emptyList()
@@ -241,6 +247,9 @@ object LandManaColorInspector {
                 it.entityId == entityId && it.ability.isManaAbility && !GrantDurationGate.activatedGrantLost(projected, it)
             }
             .mapTo(abilities) { it.abilityIn(state) }
+        for (grant in state.commandZoneActivatedGrants()) {
+            grant.abilitiesOn(state, projected, entityId, predicateEvaluator).filterTo(abilities) { it.isManaAbility }
+        }
 
         return abilities
     }
@@ -287,18 +296,19 @@ object LandManaColorInspector {
         sourceContainer: com.wingedsheep.engine.state.ComponentContainer,
         out: MutableSet<Color>,
         reflect: (ManaColorSet.LandsCouldProduce) -> Set<Color>,
+        drafted: (com.wingedsheep.sdk.model.DraftAbility) -> Set<Color>,
     ) {
         when (effect) {
             is AddManaEffect -> out.add(effect.color)
             is AddColorlessManaEffect -> Unit
-            is AddManaOfChoiceEffect -> collectChoiceColors(effect.colorSet, sourceContainer, out, reflect)
+            is AddManaOfChoiceEffect -> collectChoiceColors(effect.colorSet, sourceContainer, out, reflect, drafted)
             is AddDynamicManaEffect -> out.addAll(effect.allowedColors)
             is CompositeEffect -> {
-                for (sub in effect.effects) collectColors(sub, sourceContainer, out, reflect)
+                for (sub in effect.effects) collectColors(sub, sourceContainer, out, reflect, drafted)
             }
-            is ChooseColorThenEffect -> collectColors(effect.then, sourceContainer, out, reflect)
+            is ChooseColorThenEffect -> collectColors(effect.then, sourceContainer, out, reflect, drafted)
             is AnyPlayerMayPayEffect -> listOfNotNull(effect.consequence, effect.consequenceIfNonePaid)
-                .forEach { collectColors(it, sourceContainer, out, reflect) }
+                .forEach { collectColors(it, sourceContainer, out, reflect, drafted) }
             else -> Unit
         }
     }
@@ -316,17 +326,19 @@ object LandManaColorInspector {
         sourceContainer: com.wingedsheep.engine.state.ComponentContainer,
         out: MutableSet<Color>,
         reflect: (ManaColorSet.LandsCouldProduce) -> Set<Color>,
+        drafted: (com.wingedsheep.sdk.model.DraftAbility) -> Set<Color>,
     ) {
         when (colorSet) {
             is ManaColorSet.AnyColor -> out.addAll(Color.entries)
             is ManaColorSet.Specific -> out.addAll(colorSet.colors)
             is ManaColorSet.SacrificedLand, is ManaColorSet.UntappedLand -> Unit
+            is ManaColorSet.Drafted -> out.addAll(drafted(colorSet.ability))
             is ManaColorSet.SourceChosenColor -> {
                 sourceContainer.chosenColor()?.let { out.add(it) }
             }
-            is ManaColorSet.Union -> colorSet.members.forEach { collectChoiceColors(it, sourceContainer, out, reflect) }
+            is ManaColorSet.Union -> colorSet.members.forEach { collectChoiceColors(it, sourceContainer, out, reflect, drafted) }
             // No resolution-time choice exists outside an effect, so nothing is removed.
-            is ManaColorSet.ExceptChosenColor -> collectChoiceColors(colorSet.base, sourceContainer, out, reflect)
+            is ManaColorSet.ExceptChosenColor -> collectChoiceColors(colorSet.base, sourceContainer, out, reflect, drafted)
             is ManaColorSet.LandsCouldProduce -> out.addAll(reflect(colorSet))
             is ManaColorSet.CommanderIdentity,
             is ManaColorSet.AmongPermanents,

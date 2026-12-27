@@ -1144,6 +1144,7 @@ fun SerializableModification.toModification(): Modification = when (this) {
         MustAttackDefender.PlayerOtherThanYou ->
             otherThan?.let { Modification.SetMustAttackOtherThan(it) } ?: Modification.SetMustAttack
         // Never built: MustAttackGroupEffect rejects it, as a resolved effect has no attached source.
+        MustAttackDefender.NotedPlayer,
         MustAttackDefender.OpponentWithMostLife,
         MustAttackDefender.EnchantedCreatureController -> Modification.SetMustAttack
         // MustAttackGroupExecutor always records the source; without one there's nothing to attack.

@@ -23,6 +23,12 @@ enum class AbilityFlag(val displayName: String) {
      */
     DEFENDER_ASSIGNS_ATTACKER_DAMAGE("You assign the combat damage of creatures attacking you"),
     ADDITIONAL_VILLAINOUS_CHOICE("Opponents face each villainous choice an additional time"),
+    ADDITIONAL_VOTE("While voting, you get an additional vote"),
+    /**
+     * Read only from a player: grant it to one with `Effects.GrantStaticAbility` (Illusion of Choice).
+     * It does nothing on a permanent, unlike the other two voting flags.
+     */
+    CONTROL_VOTES("You choose how each player votes"),
     MAY_VOTE_AGAIN("While voting, you may vote an additional time"),
     ATTACKER_CHOOSES_BLOCKERS("The attacking player chooses how each creature blocks"),
     FULL_TEXT_OF_TOP_CREATURE("Has the full text of the top card of your graveyard if it is a creature card"),

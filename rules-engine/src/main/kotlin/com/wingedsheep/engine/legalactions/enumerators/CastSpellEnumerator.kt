@@ -4062,7 +4062,12 @@ class CastSpellEnumerator(
         // conditional mana ("spend only to cast …") is judged identically on both sides and the
         // X ceiling below can never offer more than validation will accept.
         val spellContext = context.paymentFor(cardId, cardComponent)
-        val canAfford = costsPayable && context.canPayForSpell(state, effectiveCost, spellContext)
+        // Relaxed for payment only: the offer keeps showing the printed cost.
+        val payableCost = context.castPermissionUtils.relaxSpellCostColorsIfAny(
+            state, playerId, cardId, effectiveCost, CastSpell(playerId, cardId, faceIndex = 0)
+        )
+        val canAfford = costsPayable && (context.canPayForSpell(state, effectiveCost, spellContext) ||
+            payableCost != effectiveCost && context.canPayForSpell(state, payableCost, spellContext))
         if (!canAfford) {
             // Secondary face is unaffordable. If the primary face is affordable, still surface
             // this face as a grayed-out option so the drag-to-play menu presents both and the
@@ -4085,7 +4090,7 @@ class CastSpellEnumerator(
         val targetReqs = face.script.targetRequirements
         val autoTapPreview = if (context.skipAutoTapPreview) null else {
             context.manaSolver
-                .solve(state, playerId, effectiveCost, spellContext = context.paymentFor(cardId), precomputedSources = cachedSources)
+                .solve(state, playerId, payableCost, spellContext = context.paymentFor(cardId), precomputedSources = cachedSources)
                 ?.sources?.map { it.entityId }
         }
         val manaCostString = effectiveCost.toString()

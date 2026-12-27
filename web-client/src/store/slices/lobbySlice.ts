@@ -1,6 +1,7 @@
 /**
  * Lobby slice - handles tournament lobbies, spectating, and lobby management.
  */
+import type { DraftSelections } from '@/types'
 import type {
   SliceCreator,
   LobbyState,
@@ -68,7 +69,7 @@ export interface LobbySliceActions {
   /** Host picks what one AI seat plays (premade-decks lobbies — elsewhere it builds from its pool). */
   setLobbyAiDeck: (playerId: string, spec: AiDeckSpec) => void
   readyForNextRound: () => void
-  submitMatchDeck: (deck: Readonly<Record<string, number>>, playFirst?: boolean) => void
+  submitMatchDeck: (deck: Readonly<Record<string, number>>, playFirst?: boolean, draftSelections?: DraftSelections) => void
   editMatchDeck: () => void
   addExtraRound: () => void
   spectateGame: (gameSessionId: string) => void
@@ -168,8 +169,8 @@ export const createLobbySlice: SliceCreator<LobbySlice> = (set, get) => ({
     getWebSocket()?.send(createReadyForNextRoundMessage())
   },
 
-  submitMatchDeck: (deck, playFirst) => {
-    getWebSocket()?.send(createSubmitMatchDeckMessage(deck, playFirst))
+  submitMatchDeck: (deck, playFirst, draftSelections) => {
+    getWebSocket()?.send(createSubmitMatchDeckMessage(deck, playFirst, draftSelections))
   },
 
   editMatchDeck: () => {

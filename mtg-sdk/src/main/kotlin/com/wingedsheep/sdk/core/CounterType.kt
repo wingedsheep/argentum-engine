@@ -121,6 +121,7 @@ value class CounterType(val name: String) {
         val POISON = CounterType("POISON")
         val SILVER = CounterType("SILVER")
         val GOLD = CounterType("GOLD")
+        val PLOT = CounterType("PLOT")
         val PLAGUE = CounterType("PLAGUE")
         val FURY = CounterType("FURY")
         val SPITE = CounterType("SPITE")
@@ -1209,6 +1210,7 @@ value class CounterType(val name: String) {
             POISON,
             SILVER,
             GOLD,
+            PLOT,
             PLAGUE,
             FURY,
             SPITE,

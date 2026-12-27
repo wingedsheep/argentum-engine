@@ -21,7 +21,8 @@ val NobleTemplar = card("Noble Templar") {
     typeLine = "Creature — Human Cleric Soldier"
     power = 3
     toughness = 6
-    oracleText = "Vigilance\nPlainscycling {2}"
+    oracleText = "Vigilance\n" +
+        "Plainscycling {2} ({2}, Discard this card: Search your library for a Plains card, reveal it, put it into your hand, then shuffle.)"
 
     keywords(Keyword.VIGILANCE)
 
@@ -30,7 +31,7 @@ val NobleTemplar = card("Noble Templar") {
     metadata {
         rarity = Rarity.COMMON
         collectorNumber = "19"
-        artist = "Arnie Swekel"
+        artist = "Alex Horley-Orlandelli"
         flavorText = "His faith in Ixidor's dream inspired others to follow him into the unknown."
         imageUri = "https://cards.scryfall.io/normal/front/6/a/6a9ede92-e64f-44a5-afb6-c7495077fb0b.jpg?1562530174"
     }

@@ -19,6 +19,7 @@ import com.wingedsheep.engine.state.components.identity.TeamComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.state.components.identity.VanguardAvatarComponent
 import com.wingedsheep.engine.state.components.player.AttemptedDrawFromEmptyLibraryComponent
+import com.wingedsheep.engine.state.components.player.DraftNotesComponent
 import com.wingedsheep.engine.state.components.player.HotseatControlComponent
 import com.wingedsheep.engine.state.components.player.LandDropsComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
@@ -184,6 +185,9 @@ internal class NewGameProcedure(private val cardRegistry: CardRegistry) {
             ),
         )
         old.get<TeamComponent>()?.let { container = container.with(it) }
+        // What a player noted while drafting still counts. The cards they exiled before the last game
+        // were not exiled before this one.
+        old.get<DraftNotesComponent>()?.let { container = container.with(it.copy(exiled = emptyMap(), revealedBeforeShuffle = emptyList())) }
         old.get<HotseatControlComponent>()?.let { container = container.with(it) }
         old.get<CommanderRegistryComponent>()?.let { registry ->
             container = container.with(CommanderRegistryComponent(registry.commanderIds.mapNotNull { idMap[it] }))
@@ -230,7 +234,16 @@ internal class NewGameProcedure(private val cardRegistry: CardRegistry) {
             events += LibraryShuffledEvent(playerId, ShuffleCause.GAME_SETUP)
         }
         for (playerId in players) {
-            val (drawn, drawEvents) = GameInitializer.drawCards(current, playerId, MulliganStateComponent.STARTING_HAND_SIZE)
+            val rules = current.conspiraciesOf(playerId).map { it.rules }
+            val size = rules.mapNotNull { it.startingHand }.minOrNull() ?: MulliganStateComponent.STARTING_HAND_SIZE
+            val mulligans = current.getEntity(playerId)?.get<MulliganStateComponent>()
+            val extras = if (mulligans?.skipped == false) rules.sumOf { it.additionalHands } else 0
+            if (rules.isNotEmpty() && mulligans != null) {
+                current = current.updateEntity(playerId) {
+                    it.with(mulligans.copy(startingHandSize = size, extraHands = extras))
+                }
+            }
+            val (drawn, drawEvents) = GameInitializer.drawCards(current, playerId, size + 7 * extras)
             current = drawn
             events += drawEvents
             if (drawEvents.any { it is DrawFailedEvent }) {

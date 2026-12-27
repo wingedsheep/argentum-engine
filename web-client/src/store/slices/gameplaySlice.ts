@@ -97,8 +97,8 @@ export interface GameplaySliceActions {
   ) => void
   submitCancelDecision: (decisionId: string) => void
   submitSplitPilesDecision: (decisionId: string, piles: readonly (readonly EntityId[])[]) => void
-  keepHand: () => void
-  mulligan: (exileAndRedraw?: boolean) => void
+  keepHand: (handIndex?: number) => void
+  mulligan: (exileAndRedraw?: boolean, handIndex?: number) => void
   chooseBottomCards: (cardIds: readonly EntityId[]) => void
   toggleMulliganCard: (cardId: EntityId) => void
   concede: () => void
@@ -553,12 +553,12 @@ export const createGameplaySlice: SliceCreator<GameplaySlice> = (set, get) => ({
     get().submitAction(action, decisionInteractionEpoch(action.response.decisionId))
   },
 
-  keepHand: () => {
-    getWebSocket()?.send(createKeepHandMessage())
+  keepHand: (handIndex) => {
+    getWebSocket()?.send(createKeepHandMessage(handIndex))
   },
 
-  mulligan: (exileAndRedraw = false) => {
-    getWebSocket()?.send(createMulliganMessage(exileAndRedraw))
+  mulligan: (exileAndRedraw = false, handIndex) => {
+    getWebSocket()?.send(createMulliganMessage(exileAndRedraw, handIndex))
   },
 
   chooseBottomCards: (cardIds) => {

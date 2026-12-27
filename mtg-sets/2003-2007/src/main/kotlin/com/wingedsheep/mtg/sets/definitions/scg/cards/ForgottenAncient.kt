@@ -23,7 +23,8 @@ val ForgottenAncient = card("Forgotten Ancient") {
     typeLine = "Creature — Elemental"
     power = 0
     toughness = 3
-    oracleText = "Whenever a player casts a spell, you may put a +1/+1 counter on Forgotten Ancient.\nAt the beginning of your upkeep, you may move any number of +1/+1 counters from Forgotten Ancient onto other creatures."
+    oracleText = "Whenever a player casts a spell, you may put a +1/+1 counter on this creature.\n" +
+        "At the beginning of your upkeep, you may move any number of +1/+1 counters from this creature onto other creatures."
 
     triggeredAbility {
         trigger = Triggers.anyPlayer.casts()

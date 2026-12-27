@@ -3,7 +3,6 @@ package com.wingedsheep.mtg.sets.definitions.cns.cards
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
@@ -24,7 +23,11 @@ val CustodiSoulbinders = card("Custodi Soulbinders") {
         "{2}{W}, Remove a +1/+1 counter from this creature: Create a 1/1 white Spirit creature token with " +
         "flying."
 
-    replacementEffect(EntersWithDynamicCounters(count = DynamicAmounts.count(Player.Each, Zone.BATTLEFIELD, GameObjectFilter.Creature)))
+    replacementEffect(
+        EntersWithDynamicCounters(
+            count = DynamicAmounts.battlefield(Player.Each, GameObjectFilter.Creature, excludeSelf = true).count()
+        )
+    )
 
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{2}{W}"), Costs.RemoveCounterFromSelf(CounterType.PLUS_ONE_PLUS_ONE))
