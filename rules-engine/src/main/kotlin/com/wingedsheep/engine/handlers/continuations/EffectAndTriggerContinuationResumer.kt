@@ -74,6 +74,8 @@ class EffectAndTriggerContinuationResumer(
                 val context = com.wingedsheep.engine.handlers.PredicateContext(
                     controllerId = continuation.controllerId,
                     sourceId = continuation.sourceId,
+                    objectReferences = continuation.objectReferences,
+                    lastKnownSourceSnapshot = continuation.lastKnownSourceSnapshot,
                     triggeringEntityId = continuation.triggerContext?.triggeringEntityId,
                     triggeringPlayerId = continuation.triggerContext?.triggeringPlayerId,
                     triggerContext = continuation.triggerContext,

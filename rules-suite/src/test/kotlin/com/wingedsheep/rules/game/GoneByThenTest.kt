@@ -78,6 +78,24 @@ class GoneByThenTest : RulesTest({
     }
 
     section("Its own source") {
+        for (sacrificeSource in listOf(true, false)) {
+            fact("exile until the end step only moves a source still on the battlefield (sacrifice source = $sacrificeSource)") {
+                val spirit = you.controls(creature(4, 4) {
+                    activatedAbility {
+                        cost = Costs.Sacrifice(Filter.Creature)
+                        effect = Effects.If(Conditions.SourceInZone(Zone.BATTLEFIELD), Patterns.Exile.exileUntilEndStep(self))
+                    }
+                })
+                val victim = if (sacrificeSource) spirit else you.controls(creature(2, 2))
+                you.activates(spirit) { copy(costPayment = costs(sacrificing = listOf(victim))) }
+                resolve()
+                spirit.zone shouldBe (if (sacrificeSource) Zone.GRAVEYARD else Zone.EXILE)
+                advanceTo(Step.END)
+                resolve()
+                victim.zone shouldBe Zone.GRAVEYARD
+                spirit.zone shouldBe (if (sacrificeSource) Zone.GRAVEYARD else Zone.BATTLEFIELD)
+            }
+        }
         for ((what, effect) in effects) rule("400.7", what) {
             val before = battlefield
             val (_, untouched) = after(Effects.Nothing)

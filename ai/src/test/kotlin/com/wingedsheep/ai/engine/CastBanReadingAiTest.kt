@@ -103,6 +103,13 @@ class CastBanReadingAiTest : ScenarioTestBase() {
             tags("Nevermore") shouldContain IntentTag.CAST_BAN
         }
 
+        test("a temporary ban on a chosen name is disruption without a whole turn of denial") {
+            val ban = cardRegistry.getCard("Conjurer's Ban")!!
+            CardIntentAnalyzer.analyze(ban).tags shouldContain IntentTag.CAST_BAN
+            val game = decree("Grizzly Bears")(scenario())
+            CastBanWindow.deniesATurn(game.state, game.player1Id, ban) shouldBe false
+        }
+
         test("Orim's Chant's target player is aimed at an opponent") {
             intents.spellTargetPolarities("Orim's Chant") shouldBe listOf(TargetPolarity.HARMFUL)
         }

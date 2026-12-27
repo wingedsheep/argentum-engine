@@ -1,5 +1,8 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.ai.audit.AiReadingAudit
+import com.wingedsheep.ai.engine.knowledge.TargetPolarity
+import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
 import com.wingedsheep.ai.puzzles.AiPuzzle
 import com.wingedsheep.ai.puzzles.PuzzleCategory
 import com.wingedsheep.ai.puzzles.PuzzleRunner
@@ -47,6 +50,12 @@ class DrawAndLoseLifeReadingAiTest : ScenarioTestBase() {
             withClue("a card for 1 life at 20 is a gift, not a ping: picked $picked, AI is ${game.player1Id}") {
                 picked shouldBe listOf(game.player1Id)
             }
+        }
+
+        test("drawing cards followed by damage can benefit either player") {
+            val card = cardRegistry.requireCard("Cerebral Vortex")
+            TargetPolarityAnalyzer.forSpell(card) shouldBe listOf(TargetPolarity.FLEXIBLE)
+            AiReadingAudit.read(card).readFully shouldBe true
         }
 
         test("Sign in Blood still goes to the opponent's face when the life loss is lethal") {

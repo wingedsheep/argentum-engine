@@ -6,6 +6,7 @@ import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.handlers.effects.departedSourceSnapshot
 import com.wingedsheep.engine.handlers.effects.lastKnownRead
 import com.wingedsheep.engine.handlers.effects.lkiSnapshotFor
+import com.wingedsheep.engine.handlers.predicates.isAura
 import com.wingedsheep.engine.mechanics.ControllerGrants
 import com.wingedsheep.engine.mechanics.ManaValues
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
@@ -22,6 +23,7 @@ import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.GrantsStationUsingToughnessComponent
 import com.wingedsheep.engine.state.components.battlefield.IncreasesDevotionComponent
+import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
 import com.wingedsheep.engine.state.components.identity.CommanderRegistryComponent
@@ -2035,19 +2037,20 @@ class DynamicAmountEvaluator(
 
             is EntityNumericProperty.AttachmentCount -> {
                 val attachedIds = state.getEntity(entityId)?.get<AttachmentsComponent>()?.attachedIds ?: emptyList()
-                // Attachments live on the battlefield, so narrow by *projected* subtype (a continuous
-                // effect can turn a permanent into/out of an Equipment or Aura), falling back to the
-                // printed subtypes when projection is empty.
                 val projection = resolveProjection(state, explicitProjected)
-                fun hasAttachmentSubtype(id: EntityId, subtype: Subtype): Boolean {
-                    val projected = projection.getSubtypes(id)
-                    if (projected.isNotEmpty()) return projected.any { it.equals(subtype.value, ignoreCase = true) }
-                    return state.getEntity(id)?.get<CardComponent>()?.typeLine?.hasSubtype(subtype) == true
-                }
                 val controllers = attachmentControllers(state, property, context, projection)
+                val subtype = attachmentKindSubtype(property.kind)
                 attachedIds.count { id ->
-                    (controllers == null || projection.getController(id) in controllers) &&
-                        attachmentKindSubtype(property.kind).let { it == null || hasAttachmentSubtype(id, it) }
+                    // Phasing preserves the link but removes the attachment from play.
+                    val attachment = state.getEntity(id) ?: return@count false
+                    if (attachment.has<PhasedOutComponent>()) return@count false
+                    if (controllers != null && projection.getController(id) !in controllers) return@count false
+                    when {
+                        subtype == null -> true
+                        subtype == Subtype.AURA -> isAura(state, projection, id)
+                        projection.getProjectedValues(id) != null -> projection.hasSubtype(id, subtype.value)
+                        else -> attachment.get<CardComponent>()?.typeLine?.hasSubtype(subtype) == true
+                    }
                 }
             }
 

@@ -4,6 +4,7 @@ import com.wingedsheep.engine.mechanics.targeting.ColorProtection
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.state.components.identity.ownCardUnderTextExchange
 import com.wingedsheep.engine.mechanics.combat.BandsWithOtherRules
+import com.wingedsheep.engine.handlers.actions.spell.usesOptionalSpellText
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
 import com.wingedsheep.engine.handlers.effects.FaceDownTurnUp
@@ -44,6 +45,7 @@ import com.wingedsheep.sdk.core.Supertype
 import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.MayCastSelfFromZones
+import com.wingedsheep.sdk.dsl.HAUNTED_CREATURE
 import com.wingedsheep.sdk.dsl.RIOT_MODE_COUNTER
 import com.wingedsheep.sdk.dsl.RIOT_MODE_HASTE
 import com.wingedsheep.sdk.model.CardDefinition
@@ -537,7 +539,7 @@ internal class CardProjector(
             zone = frame.zoneKey,
             attachedTo = container.get<AttachedToComponent>()?.targetId,
             attachments = attachmentsOf(frame.state, frame.entityId),
-            linkedExile = container.get<LinkedExileComponent>()?.exiledIds ?: emptyList(),
+            linkedExile = linkedExileOf(frame),
             isFaceDown = true,
             faceDownMode = frame.faceDownDisplayMode?.name,
             morphCost = null, // Opponent can't see morph cost
@@ -681,8 +683,7 @@ internal class CardProjector(
             zone = frame.zoneKey,
             attachedTo = container.get<AttachedToComponent>()?.targetId,
             attachments = attachments,
-            // Linked exile (cards exiled by this permanent, e.g., Suspension Field)
-            linkedExile = container.get<LinkedExileComponent>()?.exiledIds ?: emptyList(),
+            linkedExile = linkedExileOf(frame),
             isFaceDown = frame.isFaceDown,
             faceDownMode = if (frame.isFaceDown) frame.faceDownDisplayMode?.name else null,
             isSuspected = frame.projectedValues?.isSuspected == true,
@@ -808,6 +809,26 @@ internal class CardProjector(
                 ?.let { ClientBestow(it.cost.toString(), it.additionalCost?.description) },
             mutate = com.wingedsheep.engine.mechanics.MutateCasts.mutateOf(cardDef)?.cost?.toString()
         )
+    }
+
+    /**
+     * Show haunt next to its host like other face-up exiled cards. This is a display link only:
+     * the haunted permanent's own abilities have no access to the card haunting it.
+     */
+    private fun linkedExileOf(frame: CardFrame): List<EntityId> {
+        val linked = frame.container.get<LinkedExileComponent>()?.exiledIds.orEmpty()
+        val state = frame.state
+        if (state.sourceObjectRecords.isEmpty() || frame.zoneKey.zoneType != Zone.BATTLEFIELD) return linked
+        val host = state.objectRef(frame.entityId) ?: return linked
+        val haunting = state.sourceObjectRecords.values.mapNotNull { record ->
+            val card = record.source.entityId
+            card.takeIf {
+                host in record.slots[HAUNTED_CREATURE].orEmpty() &&
+                    state.isCurrentObject(record.source) && state.logicalZone(card)?.zoneType == Zone.EXILE &&
+                    state.getEntity(card)?.has<FaceDownComponent>() == false
+            }
+        }
+        return if (haunting.isEmpty()) linked else linked + haunting
     }
 
     /** Compute what's attached to this card. */
@@ -1121,7 +1142,7 @@ internal class CardProjector(
     private fun distributionUnit(spellOnStack: SpellOnStackComponent?, cardDef: CardDefinition?): String? {
         if (spellOnStack?.damageDistribution.isNullOrEmpty()) return null
         val script = cardDef?.script
-        val effect = script?.kickerSpellEffect?.takeIf { spellOnStack?.declaredCostSlot != null } ?: script?.spellEffect
+        val effect = script?.kickerSpellEffect?.takeIf { (spellOnStack?.declaredCostSlot).usesOptionalSpellText } ?: script?.spellEffect
         return AnnouncedDivision.ofSpell(effect)?.let(AnnouncedDivision::unit)
     }
 }

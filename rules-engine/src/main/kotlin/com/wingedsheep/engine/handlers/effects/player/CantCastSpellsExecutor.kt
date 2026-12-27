@@ -71,6 +71,7 @@ class CantCastSpellsExecutor(
                 val existing = container.get<CantCastSpellsComponent>()?.restrictions.orEmpty()
                 container.with(CantCastSpellsComponent(existing + SpellCastRestriction(
                     spellFilter = spellFilter,
+                    includesLandPlays = effect.includesLandPlays,
                     removeOn = removeOn,
                     sourceId = context.sourceId,
                     controllerId = context.controllerId,

@@ -80,6 +80,14 @@ class SpellKeywordsTest : RulesTest({
     }
 
     keyword(Keyword.STORM) {
+        fact("an instance granted by a stolen permanent counts for its new controller") {
+            val granter = opponent.controls(static(GrantKeywordToOwnSpells(Keyword.STORM, GameObjectFilter.InstantOrSorcery)))
+            you.does(granter) { Effects.GainControl(it) }
+            you.does(gainLife())
+            you.life shouldBe 22
+            opponent.does(gainLife())
+            opponent.life shouldBe 21
+        }
         rule("702.40a", "is copied for each spell cast before it this turn, by any player") {
             you.resolves(spell(Effects.Composite(emptyList())))
             opponent.resolves(spell(Effects.Composite(emptyList())))

@@ -50,6 +50,16 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     tryIf: 'hand-size puzzles, legendary Spirits and epic spells',
   },
   {
+    id: 'set-gpt',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'GPT',
+    title: 'Guildpact is complete',
+    body:
+      "Three more guilds take to the streets of Ravnica. Hit first to grow a Gruul bloodthirst creature, spend your spare mana to replicate an Izzet spell, or haunt a creature with an Orzhov ghost and collect again when it dies.",
+    tryIf: 'colourful guild decks and getting a second use out of a favourite spell',
+  },
+  {
     id: 'set-5dn',
     date: '2026-12-27',
     kind: 'set',

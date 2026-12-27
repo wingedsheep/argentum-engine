@@ -21,7 +21,7 @@ import io.kotest.matchers.shouldBe
  * Focus: the battlefield-to-battlefield land copy with `affected = Self` and
  * `retainActivatingAbility` — the Stage takes the target's copiable values (name, subtypes), stays
  * tapped (ruling 2018-12-07: it doesn't untap on becoming a copy), and keeps its `{2}, {T}` ability
- * through the durable granted-ability record.
+ * as part of the copied characteristics.
  */
 class ThespiansStageScenarioTest : ScenarioTestBase() {
 
@@ -64,9 +64,7 @@ class ThespiansStageScenarioTest : ScenarioTestBase() {
                     game.state.getEntity(stage)!!.has<TappedComponent>() shouldBe true
                 }
                 withClue("the {2}, {T} ability is retained through the copy") {
-                    game.state.grantedActivatedAbilities.count {
-                        it.entityId == stage && it.ability.id == copyAbilityId
-                    } shouldBe 1
+                    card.copyActivatedAbilities.single().id shouldBe copyAbilityId
                 }
                 withClue("the target Forest is untouched") {
                     game.state.getEntity(forest)!!.get<CardComponent>()!!.name shouldBe "Forest"
