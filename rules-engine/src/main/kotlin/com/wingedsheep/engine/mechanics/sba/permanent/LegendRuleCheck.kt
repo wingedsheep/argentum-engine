@@ -4,6 +4,7 @@ import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.core.DecisionPhase
 import com.wingedsheep.engine.core.ExecutionResult
+import com.wingedsheep.engine.core.LegendDuplicates
 import com.wingedsheep.engine.core.LegendRuleContinuation
 import com.wingedsheep.engine.event.LookBackGrants
 import com.wingedsheep.engine.handlers.DecisionHandler
@@ -25,6 +26,9 @@ import com.wingedsheep.sdk.scripting.StaticAbility
 /**
  * 704.5j - Legend rule: If a player controls two or more legendary permanents
  * with the same name, that player chooses one and puts the rest into graveyard.
+ *
+ * With several sets of duplicates, each player chooses for all of theirs in APNAP order (CR 101.4),
+ * and then all the rest leave together (CR 704.3).
  */
 class LegendRuleCheck(
     private val decisionHandler: DecisionHandler,
@@ -122,10 +126,27 @@ class LegendRuleCheck(
 
     override fun check(state: GameState): ExecutionResult = check(state, state)
 
+    /**
+     * The rule applies to what the pass found at its start (CR 704.3), so the duplicates and the
+     * exemptions are read off [passStartState]. Legends that only become duplicates because of what
+     * this pass has already moved — the creature exempting them just died — wait for the next pass.
+     */
     override fun check(state: GameState, passStartState: GameState): ExecutionResult {
-        if (!state.projectedState.anyHasType("LEGENDARY")) return ExecutionResult.success(state)
+        val duplicates = stillDuplicated(state, findDuplicates(passStartState, state.apnapOrder))
+        if (duplicates.isEmpty()) return ExecutionResult.success(state)
+        // The answers come after this pass is over, so remember its start now, for every set at once:
+        // they all leave in the one event.
+        val lookBack = LookBackGrants.frozen(
+            passStartState, duplicates.flatMap { it.legendIds }, cardRegistry, predicateEvaluator.conditions
+        )
+        return ask(decisionHandler, state, duplicates, lookBack)
+    }
+
+    /** Every set of same-named legends a player of [players] has to choose from, in that order. */
+    private fun findDuplicates(state: GameState, players: List<EntityId>): List<LegendDuplicates> {
         val projected = state.projectedState
-        for (playerId in state.apnapOrder) {
+        if (!projected.anyHasType("LEGENDARY")) return emptyList()
+        return players.flatMap { playerId ->
             // The rule counts the legends a player *controls* (CR 704.5j), not the ones they own.
             val permanents = state.controlledBattlefield(playerId)
 
@@ -151,38 +172,54 @@ class LegendRuleCheck(
                 }
             }
 
-            for ((name, entityIds) in legendaryByName) {
-                if (entityIds.size > 1) {
-                    val decisionResult = decisionHandler.createCardSelectionDecision(
-                        state = state,
-                        playerId = playerId,
-                        sourceId = null,
-                        sourceName = null,
-                        prompt = "Choose which $name to keep (legend rule)",
-                        options = entityIds,
-                        minSelections = 1,
-                        maxSelections = 1,
-                        ordered = false,
-                        phase = DecisionPhase.STATE_BASED,
-                        useTargetingUI = true,
-                        answer = LegendRuleContinuation(
-                            playerId = playerId,
-                            allDuplicates = entityIds,
-                            // The answer comes after this pass is over, so remember its start now.
-                            lookBack = LookBackGrants.frozen(
-                                passStartState, entityIds, cardRegistry, predicateEvaluator.conditions
-                            )
-                        ),
-                    )
+            legendaryByName.filterValues { it.size > 1 }.map { (name, ids) -> LegendDuplicates(playerId, name, ids) }
+        }
+    }
 
-                    return ExecutionResult.propagatePause(
-                        decisionResult.state,
-                        decisionResult.events
-                    )
-                }
-            }
+    companion object {
+        /** The sets of [duplicates] that still leave their player a choice, as far as they are still there. */
+        fun stillDuplicated(state: GameState, duplicates: List<LegendDuplicates>): List<LegendDuplicates> {
+            if (duplicates.isEmpty()) return duplicates
+            val battlefield = state.getBattlefield().toSet()
+            return duplicates
+                .filter { it.playerId in state.activePlayers }
+                .map { set -> set.copy(legendIds = set.legendIds.filter { it in battlefield }) }
+                .filter { it.legendIds.size > 1 }
         }
 
-        return ExecutionResult.success(state)
+        /**
+         * Ask which legend of the first of [duplicates] (not empty) to keep. The others wait their
+         * turn in the continuation, with the already [discarded] legends, which stay on the
+         * battlefield until every set has been answered.
+         */
+        fun ask(
+            decisionHandler: DecisionHandler,
+            state: GameState,
+            duplicates: List<LegendDuplicates>,
+            lookBack: Map<EntityId, LookBackGrants>,
+            discarded: List<EntityId> = emptyList()
+        ): ExecutionResult {
+            val asked = duplicates.first()
+            return decisionHandler.createCardSelectionDecision(
+                state = state,
+                playerId = asked.playerId,
+                sourceId = null,
+                sourceName = null,
+                prompt = "Choose which ${asked.name} to keep (legend rule)",
+                options = asked.legendIds,
+                minSelections = 1,
+                maxSelections = 1,
+                ordered = false,
+                phase = DecisionPhase.STATE_BASED,
+                useTargetingUI = true,
+                answer = LegendRuleContinuation(
+                    playerId = asked.playerId,
+                    allDuplicates = asked.legendIds,
+                    lookBack = lookBack,
+                    discarded = discarded,
+                    unasked = duplicates.drop(1)
+                ),
+            )
+        }
     }
 }

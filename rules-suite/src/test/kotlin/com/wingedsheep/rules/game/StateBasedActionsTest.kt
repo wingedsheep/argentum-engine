@@ -94,21 +94,54 @@ class StateBasedActionsTest : RulesTest({
             (you.creatures to jace.inGraveyard) shouldBe (emptyList<Obj>() to true)
             you.life shouldBe 21
         }
+        /** Gives legends +2/+0 and "when this leaves the battlefield, you gain 1 life". */
+        fun legendLord() = creature(1, 1) {
+            val legends = Group(Filter.Creature.legendary(), excludeSelf = true)
+            staticAbility { ability = ModifyStats(2, 0, legends) }
+            staticAbility { ability = GrantTriggeredAbility(TriggeredAbility.create(Triggers.self.leaves(), gainLife()), legends) }
+        }
+        /** Gains its controller life equal to its power when it dies. */
+        fun legend(name: String) = creature(1, 1, type = "Legendary Creature — Human", name = name) {
+            triggeredAbility { trigger = Triggers.self.dies(); effect = Effects.GainLife(DynamicAmounts.sourcePower()) }
+        }
         rule("704.3", "all at once, so a legend that isn't kept is what it was before its lord died alongside") {
-            val lord = you.controls(creature(1, 1) {
-                val legends = Group(Filter.Creature.legendary(), excludeSelf = true)
-                staticAbility { ability = ModifyStats(2, 0, legends) }
-                staticAbility { ability = GrantTriggeredAbility(TriggeredAbility.create(Triggers.self.leaves(), gainLife()), legends) }
-            })
-            val urza = you.controls(creature(1, 1, type = "Legendary Creature — Human", name = "Urza") {
-                triggeredAbility { trigger = Triggers.self.dies(); effect = Effects.GainLife(DynamicAmounts.sourcePower()) }
-            })
+            val lord = you.controls(legendLord())
+            val urza = you.controls(legend("Urza"))
             you.does(lord) { Effects.DealDamage(1, it) then Effects.CreateTokenCopyOfTarget(EffectTarget.SpecificEntity(urza.id)) }
             lord.inGraveyard shouldBe true
             choose(you.creatures.single { it.isToken })
             resolve()
             urza.inGraveyard shouldBe true
             you.life shouldBe 24
+        }
+        rule("704.3", "all at once, so legends of several names and players that aren't kept leave together, and with their lord") {
+            val lord = you.controls(legendLord())
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.oneOrMore(Filter.Creature.legendary()).die(); effect = gainLife(100) } })
+            val (urza, mishra) = listOf("Urza", "Mishra").map { you.controls(legend(it)) }
+            val gix = opponent.controls(legend("Gix"))
+            fun copy(of: Obj, controller: EffectTarget? = null) =
+                Effects.CreateTokenCopyOfTarget(EffectTarget.SpecificEntity(of.id), controller = controller)
+            you.does(lord) {
+                Effects.DealDamage(1, it) then copy(urza) then copy(mishra) then copy(gix, EffectTarget.PlayerRef(Player.EachOpponent))
+            }
+            choose(urza)
+            choose(mishra)
+            (you.creatures.size to opponent.creatures.size) shouldBe (4 to 2)
+            choose(gix)
+            resolve()
+            (you.creatures to opponent.creatures) shouldBe (listOf(urza, mishra) to listOf(gix))
+            (you.life to opponent.life) shouldBe (128 to 24)
+        }
+        rule("704.3", "one check at a time, so legends spared until their exemption and lord died are chosen among only after that") {
+            val lord = you.controls(legendLord())
+            val exemption = you.controls(creature(1, 1) { staticAbility { ability = LegendRuleDoesNotApplyTo(Filter.Permanent) } })
+            val urzas = List(2) { you.controls(legend("Urza")) }
+            you.resolves(spell(Effects.ForEachInGroup(Group(Filter.Creature.nonlegendary())) { Effects.DealDamage(1, it) }))
+            listOf(lord, exemption).all { it.inGraveyard } shouldBe true
+            choose(urzas[0])
+            resolve()
+            urzas.map { it.onBattlefield } shouldBe listOf(true, false)
+            you.life shouldBe 21
         }
         rule("704.4", "not in the middle of a spell: one with lethal damage takes more after a choice, then all die together") {
             fun mourner(toughness: Int) = you.controls(creature(0, toughness) { triggeredAbility { trigger = Triggers.a(Filter.Creature).dies(); effect = gainLife() } })
