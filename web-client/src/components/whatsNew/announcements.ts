@@ -30,6 +30,36 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-bok',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'BOK',
+    title: 'Betrayers of Kamigawa is complete',
+    body:
+      'Send a flier past your opponent’s blockers, then swap it for Ninja of the Deep Hours to draw a card. Even with your lands tapped, a Shoal in hand can change the fight.',
+    tryIf: 'ninjutsu, surprise spells and tricky combat',
+  },
+  {
+    id: 'set-sok',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'SOK',
+    title: 'Saviors of Kamigawa is complete',
+    body:
+      'Return Mountains to your hand with Barrel Down Sokenzan and watch Kagemaro grow. Or commit to one epic spell and get a copy every upkeep for the rest of the game.',
+    tryIf: 'hand-size puzzles, legendary Spirits and epic spells',
+  },
+  {
+    id: 'set-ddj',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'DDJ',
+    title: 'Duel Decks: Izzet vs. Golgari is complete',
+    body:
+      'Two ready-made Ravnica decks built to face each other: Izzet instants and sorceries against Golgari creatures that come back from the graveyard.',
+    tryIf: 'an evenly matched duel with no deckbuilding',
+  },
+  {
     id: 'set-bbd',
     date: '2026-12-27',
     kind: 'set',

@@ -805,6 +805,8 @@ export const PASSIVE_COUNTER_TYPES: readonly CounterType[] = [
   CounterType.SOUL,
   CounterType.FETCH,
   CounterType.DIVINITY,
+  // Kamigawa's Baku and flip creatures: spent for X effects, or two to flip.
+  CounterType.KI,
   CounterType.POSSESSION,
   CounterType.LANDMARK,
   CounterType.LEVEL,

@@ -482,7 +482,8 @@ sealed interface Modification : TextReplaceable<Modification> {
     data class AddChosenSubtype(
         val includeControlledSpells: Boolean = false,
         val includeOwnedCardsOutsideBattlefield: Boolean = false,
-        val replacesCreatureTypes: Boolean = false
+        val replacesCreatureTypes: Boolean = false,
+        val cardZone: com.wingedsheep.sdk.core.Zone? = null
     ) : Modification {
         override val layer get() = Layer.TYPE
     }

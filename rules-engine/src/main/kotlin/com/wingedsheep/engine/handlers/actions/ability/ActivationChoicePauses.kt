@@ -691,7 +691,7 @@ internal class ActivationChoicePauses(
     private fun revealChoice(state: GameState, activation: Activation): ExecutionResult? {
         val action = activation.action
         val revealCost = activation.effectiveCost.extractRevealFromHandCost() ?: return null
-        if (!action.costPayment?.revealedCards.isNullOrEmpty()) return null
+        if (revealCost.entireHand || !action.costPayment?.revealedCards.isNullOrEmpty()) return null
         val hand = state.getZone(com.wingedsheep.engine.state.ZoneKey(action.playerId, Zone.HAND))
         val candidates = com.wingedsheep.engine.mechanics.cost.SharedColorRevealCost.eligible(
             state, revealCost,

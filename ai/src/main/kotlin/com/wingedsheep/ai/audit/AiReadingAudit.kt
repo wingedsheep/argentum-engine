@@ -179,6 +179,7 @@ import com.wingedsheep.sdk.scripting.effects.EmitSurveiledEventEffect
 import com.wingedsheep.sdk.scripting.effects.TapUntapEffect
 import com.wingedsheep.sdk.scripting.effects.TheRingTemptsYouEffect
 import com.wingedsheep.sdk.scripting.effects.ReturnSelfFromExileTransformedEffect
+import com.wingedsheep.sdk.scripting.effects.FlipEffect
 import com.wingedsheep.sdk.scripting.effects.TransformEffect
 import com.wingedsheep.sdk.scripting.effects.TurnFaceDownEffect
 import com.wingedsheep.sdk.scripting.effects.VentureIntoTheDungeonEffect
@@ -1196,8 +1197,9 @@ object AiReadingAudit {
             // "This land becomes a 1/1 black Skeleton creature with '{B}: Regenerate this creature'
             // until end of turn" (Spawning Pool): the granted ability lives on the body the same effect
             // animates and leaves with it at cleanup, so it is timed as the animation is.
-            val ridesOnAnimation = expiring is GrantActivatedAbilityEffect &&
-                leaves.any { it is BecomeCreatureEffect && it.duration == Duration.EndOfTurn && it.target == expiring.target && isRead(it) }
+            val ridesOnAnimation = ExpiringGrantWindow.animationGrantTarget(expiring)?.let { host ->
+                leaves.any { it is BecomeCreatureEffect && it.duration == Duration.EndOfTurn && it.target == host && isRead(it) }
+            } == true
             if (isRead(leaf) || ExpiringGrantWindow.controlsVotes(expiring) || ridesOnRemoval || ridesOnCopy || spentWithCast || flashSpentWithCast || forageCastSpentWithCast || colourOnly || ridesOnGrant || ridesOnSelfGrant || ridesOnBaseSet || ridesOnAnimation || ridesOnCounter || ridesOnDamage || ridesOnDividedDamage || ridesOnCastLock || ridesOnGraveyardAccess) {
                 sink += Finding(
                     Check.TIMING, read = true, reason = "knows when to spend this until-end-of-turn effect",
@@ -1528,6 +1530,8 @@ object AiReadingAudit {
         // no spell to time: its payoff is the face it becomes, which the simulation sees on the board.
         // Transforming another permanent stays flagged.
         if (leaf is TransformEffect && leaf.target == EffectTarget.Self) return true
+        // A flip card likewise trades its own characteristics with no target to aim.
+        if (leaf is FlipEffect && leaf.target == EffectTarget.Self) return true
         // A permanent becoming monstrous itself (CR 701.37b, the designation half of monstrosity) has
         // no target and nothing to hold: the counters beside it are read on their own leaf, and what
         // the designation unlocks — "as long as it's monstrous" statics, becomes-monstrous

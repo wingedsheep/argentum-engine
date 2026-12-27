@@ -1596,18 +1596,20 @@ data class PreventDamageByRemovingCounter(
     /**
      * The rest of the replacement after the removal — Bloatfly Swarm's "…, then give each player
      * a rad counter for each +1/+1 counter removed this way". Part of the same replacement, so it
-     * is a replacement rider (no stack, no priority), run once per application that removed at
-     * least one counter, with the number removed readable as
-     * `DynamicAmounts.triggerCountersRemoved()`. It runs even when the damage can't be prevented,
-     * because the counters are still removed (the Bloatfly ruling).
+     * is a replacement rider (no stack, no priority), run once per application, even when no counter
+     * was left to remove and even when the damage can't be prevented. It can read both numbers: the
+     * counters removed as `DynamicAmounts.triggerCountersRemoved()`, and the whole incoming damage
+     * event, before prevention, as `DynamicAmounts.wouldBeDamage()` (Sekki, Seasons' Guide).
      */
-    val onRemoved: Effect? = null
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val andThen: Effect? = null
 ) : ReplacementEffect {
     override val description: String = buildString {
         append("If ${appliesTo.description}")
         if (requiresCounter) append(" while it has a ${counterType.printed} counter on it")
         append(", prevent that damage")
-        append(if (onRemoved != null) ", remove " else " and remove ")
+        append(if (andThen != null) ", remove " else " and remove ")
         append(
             when (removalAmount) {
                 CounterRemovalAmount.One -> "a ${counterType.printed} counter"
@@ -1615,14 +1617,14 @@ data class PreventDamageByRemovingCounter(
             }
         )
         append(" from it")
-        onRemoved?.let { append(", then ${it.description}") }
+        andThen?.let { append(", then ${it.description}") }
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newOnRemoved = onRemoved?.applyTextReplacement(replacer)
-        return if (newAppliesTo !== appliesTo || newOnRemoved !== onRemoved)
-            copy(appliesTo = newAppliesTo, onRemoved = newOnRemoved) else this
+        val newAndThen = andThen?.applyTextReplacement(replacer)
+        return if (newAppliesTo !== appliesTo || newAndThen !== andThen)
+            copy(appliesTo = newAppliesTo, andThen = newAndThen) else this
     }
 }
 

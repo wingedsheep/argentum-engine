@@ -374,6 +374,15 @@ class DamageTest : RulesTest({
             bites()
             opponent.life shouldBe 14
         }
+        fact("a source-specific multiplier doubles every hit from that permanent this turn") {
+            val bear = you.controls(creature(2, 2))
+            val other = you.controls(creature(2, 2))
+            you.does(bear) { Effects.DoubleDamageThisTurn(EventPattern.DamageEvent(), onlyFromSource = it) }
+            for (source in listOf(bear, other, bear)) {
+                you.does(source, opponent) { from, to -> Effects.DealDamage(2, to, damageSource = from) }
+            }
+            opponent.life shouldBe 10
+        }
         fact("the next combat damage multiplier ignores a previous hit and expires after first strike") {
             val striker = you.controls(creature(2, 2, Keyword.DOUBLE_STRIKE))
             you.does(striker) { Effects.DoubleNextDamageFrom(it, DamageType.Combat) }

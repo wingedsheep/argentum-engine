@@ -439,9 +439,9 @@ object Effects {
      *
      * - Insult // Injury (Insult): `DoubleDamageThisTurn(DamageEvent(source = GameObjectFilter.Any.youControl()))`.
      */
-    fun DoubleDamageThisTurn(appliesTo: EventPattern.DamageEvent): Effect =
+    fun DoubleDamageThisTurn(appliesTo: EventPattern.DamageEvent, onlyFromSource: EffectTarget? = null): Effect =
         com.wingedsheep.sdk.scripting.effects.AmplifyDamageThisTurnEffect(
-            DynamicAmount.Fixed(0), appliesTo, multiplier = 2
+            DynamicAmount.Fixed(0), appliesTo, multiplier = 2, onlyFromSource = onlyFromSource
         )
 
     fun MultiplyDamageThisTurn(multiplier: Int, appliesTo: EventPattern.DamageEvent): Effect =
@@ -6381,7 +6381,7 @@ object Effects {
     fun OpenLifeBid(
         onWin: Effect,
         participant: Player = Player.AnOpponent,
-        openingBid: Int = 1,
+        openingBid: Int? = 1,
         anyWinner: Boolean = false
     ): Effect = OpenLifeBidEffect(onWin, participant, openingBid, anyWinner)
 
@@ -8038,7 +8038,7 @@ object Effects {
      * Choose the source during resolution, independently of the ability's targets, and redirect its
      * damage to [protectedTarget] (and every permanent matching [protectedFilter]) to [redirectTo]:
      * its next instance (Beacon of Destiny), with [amount] the next [amount] damage it would deal
-     * (Harm's Way), or with [scope] `CONTINUOUS` all of it for the [duration] (Kor Dirge).
+     * (Harm's Way, counted once as the shield is made), or with [scope] `CONTINUOUS` all of it for the [duration] (Kor Dirge).
      * A null [protectedTarget] covers any recipient. A null [redirectTo] redirects damage to
      * the chosen source's controller at damage time (Reflect Damage).
      */
@@ -8046,7 +8046,7 @@ object Effects {
         protectedTarget: EffectTarget?,
         redirectTo: EffectTarget?,
         duration: Duration = Duration.EndOfTurn,
-        amount: Int? = null,
+        amount: DynamicAmount? = null,
         protectedFilter: GameObjectFilter? = null,
         scope: com.wingedsheep.sdk.scripting.effects.RedirectScope =
             com.wingedsheep.sdk.scripting.effects.RedirectScope.NEXT_INSTANCE,
@@ -8322,6 +8322,13 @@ object Effects {
 
     /** Flip a flip-card permanent (CR 710) — "flip this creature". One-way; keeps mana cost and colour. */
     fun Flip(target: EffectTarget = EffectTarget.Self): Effect = com.wingedsheep.sdk.scripting.effects.FlipEffect(target)
+
+    /**
+     * "When this creature dies, return it to the battlefield flipped." The text names no controller, so
+     * it enters under the control of the player whose trigger returns it (CR 110.2a), not its owner.
+     */
+    val ReturnSelfFromGraveyardFlipped: Effect =
+        ReturnSelfFromZoneTransformedEffect(flipped = true, controllerOverride = EffectTarget.Controller)
 
     /** Turn a face-down permanent face up (Break Open). */
     fun TurnFaceUp(target: EffectTarget): Effect = com.wingedsheep.sdk.scripting.effects.TurnFaceUpEffect(target)

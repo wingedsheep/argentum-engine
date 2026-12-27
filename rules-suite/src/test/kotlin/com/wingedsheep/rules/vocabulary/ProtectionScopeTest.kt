@@ -52,6 +52,8 @@ class ProtectionScopeTest : RulesTest({
         from("colored spells", ProtectionScope.ColoredSpells, kill("{U}"), mage("{U}"))
         from("a card type", ProtectionScope.CardType("Creature"), mage(), kill("{0}"))
         from("a creature type", ProtectionScope.Subtype("Wizard"), mage(), mage(type = "Creature — Elf"))
+        from("creatures without a subtype", ProtectionScope.Subtype("Spirit", "Creature", negated = true),
+            mage(), mage(type = "Creature — Spirit"))
         rule("702.16b", "a dies trigger keeps the counters of its departed source when choosing targets") {
             val warded = opponent.controls(creature(1, 1) {
                 keywordAbility(KeywordAbility.Protection(ProtectionScope.WithCounter(CounterType.CORRUPTION)))

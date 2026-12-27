@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.m10.cards
 
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.card
@@ -30,7 +31,7 @@ val HarmsWay = card("Harm's Way") {
         effect = Effects.RedirectDamageFromChosenSource(
             protectedTarget = EffectTarget.Controller,
             redirectTo = victim,
-            amount = 2,
+            amount = DynamicAmounts.fixed(2),
             protectedFilter = GameObjectFilter.Permanent.youControl(),
         )
     }

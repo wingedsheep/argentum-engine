@@ -2985,6 +2985,7 @@ class ManaSolver private constructor(
 
             val effectContext = EffectContext(
                 sourceId = entry.sourceId,
+                triggeringEntityId = source.entityId,
                 controllerId = tappingPlayerId,
                 targets = emptyList(),
                 xValue = null
