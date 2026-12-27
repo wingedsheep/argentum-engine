@@ -7220,6 +7220,97 @@
     ]
 }
 
+// Princess Yue
+{
+    "name": "Princess Yue",
+    "manaCost": "{2}{U}",
+    "typeLine": "Legendary Creature — Human Noble Ally",
+    "oracleText": "When Princess Yue dies, if she was a nonland creature, return this card to the battlefield tapped under your control. She's a land named Moon. She gains \"{T}: Add {C}.\" (She's still legendary.)\n{T}: Scry 2.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Princess Yue:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature nonland",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": "Self",
+                            "destination": "Battlefield",
+                            "placement": "Tapped",
+                            "controllerOverride": "Controller",
+                            "fromZone": "Graveyard",
+                            "entersWith": {
+                                "cardTypes": [
+                                    "LAND"
+                                ],
+                                "name": "Moon"
+                            }
+                        },
+                        {
+                            "type": "GrantActivatedAbility",
+                            "ability": {
+                                "id": "Princess Yue:1",
+                                "cost": "CostTap",
+                                "effect": {
+                                    "type": "AddColorlessMana",
+                                    "amount": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "timing": "ManaAbility",
+                                "isManaAbility": true
+                            },
+                            "target": "Self",
+                            "duration": "Permanent"
+                        }
+                    ]
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Princess Yue:3",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Scry",
+                    "count": 2
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "95",
+        "rarity": "UNCOMMON",
+        "artist": "Masateru Ikeda",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/e/1ebccc72-45d3-441c-9680-704f9f61ce67.jpg?1783904827",
+        "rulings": [
+            {
+                "date": "2025-10-02",
+                "text": "You cannot have multiple legendary permanents with the same name on the battlefield at the same time. However, Princess Yue's name becomes Moon when she returns to the battlefield as a land. Notably, you can control a legendary creature named Princess Yue and a legendary land named Moon at the same time."
+            },
+            {
+                "date": "2025-10-02",
+                "text": "When Princess Yue returns to the battlefield as a land named Moon, she is no longer a creature. That's rough, buddy."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // The Cabbage Merchant
 {
     "name": "The Cabbage Merchant",
