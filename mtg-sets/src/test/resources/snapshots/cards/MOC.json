@@ -8281,6 +8281,50 @@
     "hasNoManaCost": true
 }
 
+// Spatial Merging
+{
+    "name": "Spatial Merging",
+    "manaCost": "",
+    "typeLine": "Phenomenon",
+    "oracleText": "When you encounter Spatial Merging, reveal cards from the top of your planar deck until you reveal two plane cards. Simultaneously planeswalk to both of them. Put all other cards revealed this way on the bottom of your planar deck in any order.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Spatial Merging:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "ENCOUNTER"
+                },
+                "effect": {
+                    "type": "VariantDeckEffect",
+                    "operation": "MERGE"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "158",
+        "artist": "Gabor Szikszai",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/c/ac3d5e6a-64e6-4888-915f-874109e7830a.jpg?1783917209",
+        "rulings": [
+            {
+                "date": "2012-06-01",
+                "text": "Until a player planeswalks, the game will exist on both planes. The abilities of both plane cards can affect the game."
+            },
+            {
+                "date": "2012-06-01",
+                "text": "The next time a player planeswalks, they planeswalk away from both planes. Their owner puts them on the bottom of their planar deck in an order of their choice. This order isn't revealed to other players."
+            },
+            {
+                "date": "2012-06-01",
+                "text": "If a player rolls {CHAOS}, both chaos abilities will trigger. The player may put those abilities on the stack in any order."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Teferi's Talent
 {
     "name": "Teferi's Talent",
