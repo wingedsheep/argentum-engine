@@ -1,0 +1,1 @@
+- #5487 When the AI must pick one of its own permanents and an opponent then gets it (Risky Move), it offers the one it values least instead of its best.

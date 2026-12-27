@@ -850,6 +850,13 @@ class DecisionResponder(
                 val cheapest = SelectionCostPayment.CandidateOrder(state, playerId, intents).permanents(options)
                 return CardsSelectedResponse(decision.id, cheapest.take(1))
             }
+            // "Choose a creature you control … that opponent gains control of that creature" (Risky Move).
+            if (program != null && EffectWalker.givesPickAway(program.root, sourceChoice.storeSelected) &&
+                options.all { state.projectedState.getController(it) == playerId }
+            ) {
+                val cheapest = SelectionCostPayment.CandidateOrder(state, playerId, intents).permanents(options)
+                return CardsSelectedResponse(decision.id, cheapest.take(min))
+            }
             val pick = EffectWalker.untapSelection(leaves)
             if (pick?.storeSelected == sourceChoice.storeSelected) {
                 // Fill excess mandatory picks with already untapped permanents before helping an opponent.

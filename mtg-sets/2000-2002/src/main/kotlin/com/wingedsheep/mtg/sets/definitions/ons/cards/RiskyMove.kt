@@ -4,11 +4,12 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.ControlChangeDirection
 import com.wingedsheep.sdk.core.Step
-import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 /**
  * Risky Move
@@ -36,15 +37,27 @@ val RiskyMove = card("Risky Move") {
 
     // Ability 2: When you gain control of this from another player, choose a creature
     // you control and an opponent. Flip a coin. If you lose, opponent gets the creature.
+    // Neither is a target: both are chosen as the ability resolves.
     triggeredAbility {
         trigger = Triggers.self.controlChanges(ControlChangeDirection.GAINED)
-        val t = target(TargetFilter.CreatureYouControl)
-        effect = Effects.ChooseOpponent() then Effects.FlipCoin(
-            lostEffect = Effects.GiveControl(
-                permanent = t,
-                newController = EffectTarget.PlayerRef(Player.ChosenOpponent)
+        effect = Effects.Pipeline {
+            val creatures = gather(CardSource.ControlledPermanents(filter = GameObjectFilter.Creature))
+            val wagered = chooseExactly(
+                1,
+                from = creatures,
+                prompt = "Choose a creature an opponent gains control of if you lose the flip",
+                useTargetingUI = true
             )
-        )
+            run(Effects.ChooseOpponent())
+            run(
+                Effects.FlipCoin(
+                    lostEffect = Effects.GiveControl(
+                        permanent = wagered.asTarget,
+                        newController = EffectTarget.PlayerRef(Player.ChosenOpponent)
+                    )
+                )
+            )
+        }
     }
 
     metadata {
