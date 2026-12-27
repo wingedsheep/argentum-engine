@@ -3710,6 +3710,57 @@
     ]
 }
 
+// Fire Nation Sentinels
+{
+    "name": "Fire Nation Sentinels",
+    "manaCost": "{3}{B}{B}",
+    "typeLine": "Creature — Human Soldier",
+    "oracleText": "Whenever a nontoken creature an opponent controls dies, put a +1/+1 counter on each creature you control.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Fire Nation Sentinels:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature nontoken ctrl:opponent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        }
+                    },
+                    "body": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "230",
+        "rarity": "RARE",
+        "artist": "Tition",
+        "flavorText": "\"The Fire Nation shall be victorious by any means necessary.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/a/4a08c7c4-d20f-4c5b-a308-b8c84c9030a9.jpg?1783904781"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Hei Bai, Forest Guardian
 {
     "name": "Hei Bai, Forest Guardian",
