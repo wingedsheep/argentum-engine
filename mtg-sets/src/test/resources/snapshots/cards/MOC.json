@@ -9453,6 +9453,139 @@
     "hasNoManaCost": true
 }
 
+// The Pit
+{
+    "name": "The Pit",
+    "manaCost": "",
+    "typeLine": "Plane — The Abyss",
+    "oracleText": "When you planeswalk to The Pit, each player creates their choice of a 3/3 white Angel creature token with flying or a 6/6 black Demon creature token with flying, trample, and \"At the beginning of your upkeep, sacrifice another creature. If you can't, this token deals 6 damage to you.\"\nWhenever chaos ensues, each player sacrifices a nonartifact creature of their choice.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Pit:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "ARRIVE"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "Each"
+                    },
+                    "body": {
+                        "type": "ChooseAction",
+                        "choices": [
+                            {
+                                "label": "Create a 3/3 Angel",
+                                "effect": {
+                                    "type": "CreateToken",
+                                    "power": 3,
+                                    "toughness": 3,
+                                    "colors": [
+                                        "WHITE"
+                                    ],
+                                    "creatureTypes": [
+                                        "Angel"
+                                    ],
+                                    "keywords": [
+                                        "FLYING"
+                                    ],
+                                    "imageUri": "https://cards.scryfall.io/normal/front/e/c/ecba3428-716d-4dab-b2ee-baf8d9bf5ec8.jpg?1783916655"
+                                }
+                            },
+                            {
+                                "label": "Create a 6/6 Demon",
+                                "effect": {
+                                    "type": "CreateToken",
+                                    "power": 6,
+                                    "toughness": 6,
+                                    "colors": [
+                                        "BLACK"
+                                    ],
+                                    "creatureTypes": [
+                                        "Demon"
+                                    ],
+                                    "keywords": [
+                                        "FLYING",
+                                        "TRAMPLE"
+                                    ],
+                                    "imageUri": "https://cards.scryfall.io/normal/front/5/9/598e58b8-d26f-4bbf-a002-a93cac642a17.jpg?1783916649",
+                                    "triggeredAbilities": [
+                                        {
+                                            "id": "The Pit:1",
+                                            "trigger": {
+                                                "type": "StepEvent",
+                                                "step": "UPKEEP"
+                                            },
+                                            "binding": "ANY",
+                                            "effect": {
+                                                "type": "Gated",
+                                                "gate": {
+                                                    "type": "Gate.DoAction",
+                                                    "action": {
+                                                        "type": "Sacrifice",
+                                                        "filter": "creature",
+                                                        "excludeSource": true
+                                                    },
+                                                    "successCriterion": "SuccessCriterion.PermanentsSacrificed"
+                                                },
+                                                "then": {
+                                                    "type": "Composite",
+                                                    "effects": []
+                                                },
+                                                "otherwise": {
+                                                    "type": "DealDamage",
+                                                    "amount": {
+                                                        "type": "Fixed",
+                                                        "amount": 6
+                                                    },
+                                                    "target": "Controller"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "id": "The Pit:3",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "Each"
+                    },
+                    "body": {
+                        "type": "Sacrifice",
+                        "filter": "creature nonartifact"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "63",
+        "artist": "Dave Kendall",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/d/fd571dc7-b0b0-49a2-938a-d4336efe5e76.jpg?1783917264",
+        "rulings": [
+            {
+                "date": "2023-04-14",
+                "text": "To resolve the first ability, starting with you and proceeding in turn order, each player chooses which creature token they're creating. Then all creature tokens are created and enter the battlefield at the same time."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Uncivil Unrest
 {
     "name": "Uncivil Unrest",
