@@ -10445,7 +10445,8 @@ left the battlefield uses what it could produce as it left (Mana Web).
 **Graveyard order.** Pair `triggerZone = Zone.GRAVEYARD` with
 `interveningIf = Conditions.SourceInGraveyardWithAbove(GameObjectFilter.Creature)`
 for Death Spark and Krovikan Horror. `SourceInZone.directlyAbove` tests the immediately
-newer card in the same graveyard, both when the ability triggers and when it resolves.
+newer card in the same graveyard, both when the ability triggers and when it resolves. A phased-out
+source is in no zone for `SourceInZone`.
 
 **Eminence** (CR 207.2c — an ability word, no rules meaning of its own) is just
 `triggerZones = setOf(Zone.BATTLEFIELD, Zone.COMMAND)`; there is no eminence keyword or engine type.
@@ -15745,7 +15746,9 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   unit is flexible for the solver). The aura is the bonus mana's source (CR 106.3), so a **snow**
   aura's bonus is snow mana, whether or not the land is snow: it floats marked snow and counts as
   `{S}` spent. When auto-pay taps a snow land for a `{S}` pip, it also spends that land's any-color
-  snow-aura bonus on a further `{S}` pip (a fixed-color bonus floats instead). (Elvish Guidance = fixed `{G}`; **Fertile
+  snow-aura bonus on a further `{S}` pip (a fixed-color bonus floats instead). A land borrowed
+  through `TapForManaPermanentsYouDontControl` gives the bonus to its own controller, tapped by hand or by
+  auto-pay; auto-pay asks for that player's colors once the payment is made. (Elvish Guidance = fixed `{G}`; **Fertile
   Ground** = `anyColor`; **Market Festival** = `anyColor`, `amount = 2`; **Glittering Frost** = `anyColor` + `GrantSupertype("SNOW")` on a snow Aura)
 - `AdditionalManaOnSourceTap(sourceFilter, color = null, amount = 1, rider = null, whenProducing = TappedForManaType.ANY, optional = false, restriction = null, recipient = BonusManaRecipient.TAPPING_PLAYER)` — global: "Whenever
   a `<sourceFilter>` is tapped for mana, that player adds …". `color = null` mirrors the produced color.

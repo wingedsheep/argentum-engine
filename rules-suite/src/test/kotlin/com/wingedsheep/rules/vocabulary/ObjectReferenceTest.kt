@@ -440,6 +440,18 @@ class ObjectReferenceTest : RulesTest({
             }, obj(state.stack.last()))
             (relic.zone to opponent.life) shouldBe (Zone.EXILE to 20)
         }
+        rule("400.7", "not the permanent that card became after its ability was activated in a graveyard") {
+            val relic = opponent.hasInGraveyard(artifact { activatedAbility { cost = Costs.Free; activateFromZone = Zone.GRAVEYARD; effect = gainLife() } })
+            opponent.activates(relic)
+            val ability = obj(state.stack.last())
+            you.casts(instant {
+                target(TargetFilter.ActivatedOrTriggeredAbilityOnStack)
+                effect = Effects.Exile(EffectTarget.SourceOfAbility()) then Effects.CounterAbility()
+            }, ability)
+            opponent.casts(targeting(TargetFilter.CardInGraveyard) { Effects.PutOntoBattlefield(it) }, relic)
+            resolve()
+            (relic.onBattlefield to opponent.life) shouldBe (true to 20)
+        }
         fact("the controller of the target, or of what triggered the ability") {
             opponent.casts(instant { effect = gainLife() }).let { spell ->
                 you.does(spell) { Effects.DealDamage(2, EffectTarget.TargetController) then Effects.CounterSpell() }

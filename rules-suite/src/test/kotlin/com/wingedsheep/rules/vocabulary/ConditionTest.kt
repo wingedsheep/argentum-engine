@@ -700,6 +700,18 @@ class ConditionTest : RulesTest({
     }
 
     section("The object a trigger is about") {
+        rule("702.26b", "its source is not on the battlefield while phased out") {
+            for (phases in listOf(false, true)) {
+                val before = you.life
+                val bear = you.controls(creature(2, 2) {
+                    activatedAbility { cost = Costs.Free; effect = Effects.If(Conditions.SourceInZone(Zone.BATTLEFIELD), gainLife()) }
+                })
+                you.activates(bear)
+                if (phases) opponent.casts(targeting(TargetFilter.Creature) { Effects.PhaseOut(it) }, bear)
+                resolve()
+                you.life - before shouldBe if (phases) 0 else 1
+            }
+        }
         fact("dying with counters, or of a type") {
             fun Game.gains(condition: Condition, victim: Obj): Int {
                 val watcher = you.controls(watcher(Triggers.a(creatureCard).dies(), condition))

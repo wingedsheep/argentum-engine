@@ -198,6 +198,11 @@ class MoveToZoneEffectExecutor(
         ) {
             return EffectResult.success(state)
         }
+        if (effect.destination == Zone.BATTLEFIELD && currentZone.zoneType != Zone.BATTLEFIELD &&
+            EntryLocks.controllerHasLeft(state, controllerId)
+        ) {
+            return EffectResult.success(state)
+        }
 
         // "Enters as a copy" applies first (CR 616.1c): every later question — and whether a
         // replacement sends the card elsewhere instead — is about the card as it would enter.
