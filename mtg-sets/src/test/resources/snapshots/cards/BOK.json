@@ -1548,6 +1548,33 @@
     ]
 }
 
+// Ribbons of the Reikai
+{
+    "name": "Ribbons of the Reikai",
+    "manaCost": "{4}{U}",
+    "typeLine": "Sorcery — Arcane",
+    "oracleText": "Draw a card for each Spirit you control.",
+    "script": {
+        "spellEffect": {
+            "type": "DrawCards",
+            "count": {
+                "type": "AggregateBattlefield",
+                "player": "You",
+                "filter": "permanent Spirit"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "50",
+        "artist": "Martina Pilcerova",
+        "flavorText": "\"If wisdom is a river, then we cup our hands, reach in, and drink from it in sips. The kami, however, are like fish, swimming, breathing, surrounded in its presence.\"\n—Dosan the Falling Leaf",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/7/e7a3b0da-026e-4ea9-8035-38c909e5f9a4.jpg?1783944203"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Sakiko, Mother of Summer
 {
     "name": "Sakiko, Mother of Summer",
