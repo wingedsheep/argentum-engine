@@ -32,7 +32,7 @@ val WalkingArchive = card("Walking Archive") {
         trigger = Triggers.anyPlayer.beginningOf(Step.UPKEEP)
         effect = Effects.DrawCards(
             DynamicAmounts.countersOnSelf(CounterType.PLUS_ONE_PLUS_ONE),
-            EffectTarget.PlayerRef(Player.ActivePlayer)
+            EffectTarget.PlayerRef(Player.TriggeringPlayer)
         )
     }
 

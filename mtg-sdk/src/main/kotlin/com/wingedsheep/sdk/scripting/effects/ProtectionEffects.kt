@@ -223,7 +223,14 @@ data class GrantPlayerProtectionEffect(
 fun ProtectionScope.protectsPlayers(): Boolean = when (this) {
     ProtectionScope.ActivatedAbilities, ProtectionScope.TriggeredAbilities -> false
     is ProtectionScope.CardType -> !spellsOnly
-    else -> true
+    is ProtectionScope.Color, is ProtectionScope.Colors, is ProtectionScope.NonColor,
+    ProtectionScope.Multicolored, ProtectionScope.Monocolored,
+    is ProtectionScope.ChosenCardType, is ProtectionScope.ChosenSubtype, is ProtectionScope.ChosenCardName,
+    is ProtectionScope.Subtype, is ProtectionScope.Supertype,
+    ProtectionScope.Everything, ProtectionScope.EachOpponent,
+    ProtectionScope.Spells, ProtectionScope.ColoredSpells,
+    ProtectionScope.PermanentsCastThisTurn, ProtectionScope.RingBearers,
+    is ProtectionScope.ManaValueParity, is ProtectionScope.ManaValue -> true
 }
 
 /** Human-readable "from X" phrase for a [ProtectionScope], reused in effect descriptions. */

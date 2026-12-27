@@ -4684,8 +4684,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   opponents) for exactly that long. A one-shot reveal is remembered until its owner plays a same-named card; this one
   neither lapses early that way nor outlives its duration, so afterwards the table knows the card only if it learned
   it some other way (it returned from a public zone).
-  Same object scope and durations as a card-targeted `CantPlayCardsFromHand`, plus
-  `Duration.UntilStepOtherThan(step)` — "until a step or phase that isn't an upkeep step begins". Facade:
+  Same object scope and durations as a card-targeted `CantPlayCardsFromHand`;
+  `Duration.UntilStepOtherThan(step)` is "until a step or phase that isn't an upkeep step begins". Facade:
   `Effects.RevealCardInHand(target, duration)`. Firestorm Phoenix pairs the two as a `WITH_REPLACEMENT` rider of
   `RedirectZoneChangeWith(newDestination = Zone.HAND, …)`:
   `Effects.RevealCardInHand(EffectTarget.Self, Duration.UntilAffectedOwnersNextTurn) then
@@ -15261,7 +15261,8 @@ staticAbility {
   `ConditionalStaticAbility`. `PlayerProtectionRules.isProtectedFromSource` unions
   these battlefield-sourced scopes with any one-shot `PlayerProtectionComponent` on the player, so the
   protection appears/disappears with the permanent (no cleanup). General over any `ProtectionScope` but
-  the ability kinds `ActivatedAbilities` / `TriggeredAbilities`, which are no quality of a source
+  the ability kinds `ActivatedAbilities` / `TriggeredAbilities`, which are no quality of a source, and
+  spells of a card type (`CardType(…, spellsOnly = true)`)
   (single color, `Everything`, `EachOpponent`, the entry choices `ChosenCardType` — Serra's Emissary — and
   `ChosenCardName` — Runed Halo, …), mirroring the controller-grant statics
   `GrantHexproofToController` / `GrantShroudToController`.

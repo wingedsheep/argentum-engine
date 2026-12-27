@@ -331,7 +331,9 @@ class ManaAbilityEnumerator(
                                     }
                                     is CostAtom.TapPermanents -> {
                                         tapCost = atom
-                                        tapTargets = context.costUtils.tapCostCandidates(state, playerId, atom, entityId)
+                                        tapTargets = context.costUtils.tapCostCandidates(
+                                            state, playerId, atom, entityId, sourcePaysTapSymbol = hasTapCost
+                                        )
                                         if (tapTargets.size < atom.count) {
                                             affordable = false; break
                                         }

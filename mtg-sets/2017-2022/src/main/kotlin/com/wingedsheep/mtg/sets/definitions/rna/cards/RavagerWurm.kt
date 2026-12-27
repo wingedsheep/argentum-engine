@@ -17,7 +17,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *
  * Riot, plus an ETB "choose up to one" modal trigger (`chooseCount = 1, minChooseCount = 0`):
  * fight a creature you don't control, or destroy a land that has a non-mana activated ability
- * ([CardPredicate.HasNonManaActivatedAbility], the same predicate Tsabo's Web reads).
+ * (`withActivatedAbility(excludeManaAbilities = true)`, granted abilities included).
  */
 val RavagerWurm = card("Ravager Wurm") {
     manaCost = "{3}{R}{G}{G}"

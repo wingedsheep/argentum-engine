@@ -44,7 +44,8 @@ fun CardBuilder.forecast(cost: AbilityCost, init: ActivatedAbilityBuilder.() -> 
             ActivationRestriction.OncePerTurn,
         )
         if (description == null) {
-            description = "Forecast — ${cost.description}, ${revealed.description}: ${effect?.description.orEmpty()}"
+            description = "Forecast — ${cost.description}, ${revealed.description}: " +
+                effect?.description.orEmpty().replaceFirstChar { it.uppercase() }
         }
     }
 }

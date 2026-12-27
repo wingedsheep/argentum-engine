@@ -234,7 +234,7 @@ class StackTest : RulesTest({
             val archive = you.controls(artifact {
                 triggeredAbility {
                     trigger = Triggers.anyPlayer.beginningOf(Step.UPKEEP)
-                    effect = Effects.DrawCards(DynamicAmounts.countersOnSelf(CounterType.CHARGE), EffectTarget.PlayerRef(Player.ActivePlayer))
+                    effect = Effects.DrawCards(DynamicAmounts.countersOnSelf(CounterType.CHARGE), EffectTarget.PlayerRef(Player.TriggeringPlayer))
                 }
             }).withCounters(CounterType.CHARGE, 1)
             advanceTo(Step.UPKEEP, opponent)

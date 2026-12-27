@@ -372,6 +372,20 @@ class ActivationCostsTest : RulesTest({
             you.activates(you.controls(engine(Costs.TapPermanents(2)))) { copy(costPayment = costs(tapping = crew.take(2))) }
             crew.map { it.isTapped } shouldBe listOf(true, true, false)
         }
+        fact("tapping itself and a creature, for mana: itself is no such creature") {
+            val dryad = you.controls(creature(1, 1) {
+                activatedAbility {
+                    cost = Costs.Composite(Costs.Tap, Costs.TapPermanents(1))
+                    manaAbility = true
+                    effect = Effects.AddMana(Color.GREEN, 1)
+                }
+            })
+            fun candidates() = driver.legalActions(you.id).singleOrNull { (it.action as? ActivateAbility)?.sourceId == dryad.id }
+                ?.additionalCostInfo?.validTapTargets
+            candidates() shouldBe null
+            val bear = you.controls(creature(2, 2))
+            candidates() shouldBe listOf(bear.id)
+        }
         fact("tapping creatures, for a card in your hand or graveyard") {
             val crew = List(3) { you.controls(creature(1, 1), summoningSick = true) }
             val blue = Costs.TapPermanents(2, creatures.withColor(Color.BLUE))

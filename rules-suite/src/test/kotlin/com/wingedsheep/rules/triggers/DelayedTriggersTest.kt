@@ -126,7 +126,7 @@ class DelayedTriggersTest : RulesTest({
             }, it)
         }
 
-        rule("603.7a", "a creature it damaged is destroyed, though it died dealing that damage") {
+        rule("113.7a", "a creature it damaged is destroyed, though it died dealing that damage") {
             val basilisk = you.controls(creature(1, 1))
             val wall = opponent.controls(creature(1, 9))
             petrifies(basilisk)

@@ -15,6 +15,7 @@ import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
 import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
 import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
@@ -39,6 +40,12 @@ class ProtectionScopeTest : RulesTest({
     }
 
     section("Protection from") {
+        fact("an ability kind or the spells of a card type is nothing a player can have") {
+            listOf(ProtectionScope.ActivatedAbilities, ProtectionScope.TriggeredAbilities, ProtectionScope.CardType("INSTANT", spellsOnly = true)).forEach {
+                shouldThrow<IllegalArgumentException> { GrantProtectionToController(it) }
+                shouldThrow<IllegalArgumentException> { Effects.GrantPlayerProtection(scope = it) }
+            }
+        }
         fun kill(cost: String) = targeting(TargetFilter.Creature, cost) { Effects.Destroy(it) }
         from("several colors", ProtectionScope.Colors(setOf(Color.RED, Color.BLUE)), kill("{U}"), kill("{G}"))
         from("multicolored", ProtectionScope.Multicolored, kill("{U}{G}"), kill("{U}"))
