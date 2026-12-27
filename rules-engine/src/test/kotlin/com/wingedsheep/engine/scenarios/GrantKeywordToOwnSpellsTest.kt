@@ -97,6 +97,7 @@ class GrantKeywordToOwnSpellsTest : FunSpec({
         val resolver = GrantedKeywordResolver(driver.cardRegistry)
         val beneficiary = driver.cardRegistry.requireCard("Convoke Beneficiary")
         val noncreature = driver.cardRegistry.requireCard("Convoke Noncreature")
+        val beneficiaryCard = driver.putCardInHand(caster, "Convoke Beneficiary")
         val noncreatureCard = driver.putCardInHand(caster, "Convoke Noncreature")
 
         resolver.hasKeyword(driver.state, caster, beneficiary, Keyword.CONVOKE, beneficiaryCard) shouldBe true

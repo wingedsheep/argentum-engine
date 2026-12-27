@@ -1,6 +1,7 @@
 package com.wingedsheep.rules.stack
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.state.components.identity.RoomFaceId
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
