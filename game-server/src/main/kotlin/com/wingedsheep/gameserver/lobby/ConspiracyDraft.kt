@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.model.DraftAbility
 import com.wingedsheep.sdk.model.DraftAbility.*
 import com.wingedsheep.sdk.model.DraftNotes
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.KeywordAbility
 import kotlinx.serialization.Serializable
 
 /** Only this projection, never the table or its private notes, goes over the wire. */
@@ -339,11 +340,15 @@ class ConspiracyDraft {
             DraftStep.REMOVE -> if (index != 0) {
                 val a = DraftAbility.valueOf(values[index - 1])
                 val card = p.cardPool.last { it.name == item }
-                val keywords = if (a == ANIMUS_OF_PREDATION && card.isCreature) card.keywords else emptySet()
+                val shares = a == ANIMUS_OF_PREDATION && card.isCreature
+                val keywords = if (shares) card.keywords else emptySet()
+                val hexproofFrom = if (shares) card.keywordAbilities.filterIsInstance<KeywordAbility.Hexproof>().map { it.scope } else emptyList()
                 p.draftNotes = n.copy(
                     removed = n.removed + (a to (n.removed[a].orEmpty() + item)),
                     creatureKeywords = if (keywords.isEmpty()) n.creatureKeywords
                     else n.creatureKeywords + (a to (n.creatureKeywords[a].orEmpty() + keywords)),
+                    creatureHexproofFrom = if (hexproofFrom.isEmpty()) n.creatureHexproofFrom
+                    else n.creatureHexproofFrom + (a to (n.creatureHexproofFrom[a].orEmpty() + hexproofFrom)),
                 )
                 // A removed face-up card leaves the drafted pile (CR 905.2c).
                 card.script.draftAbility?.let { removed ->
@@ -424,6 +429,7 @@ class ConspiracyDraft {
                 names = n.names - old, colors = n.colors - old,
                 numbers = n.numbers - old, removed = n.removed - old,
                 creatureTypes = n.creatureTypes - old, creatureKeywords = n.creatureKeywords - old,
+                creatureHexproofFrom = n.creatureHexproofFrom - old,
                 trackers = if (old == COGWORK_TRACKER) emptySet() else n.trackers,
             )
         }
@@ -436,6 +442,7 @@ class ConspiracyDraft {
                 removed = n.removed.join(from.removed, a) { mine, theirs -> mine + theirs },
                 creatureTypes = n.creatureTypes.join(from.creatureTypes, a) { mine, theirs -> mine + theirs },
                 creatureKeywords = n.creatureKeywords.join(from.creatureKeywords, a) { mine, theirs -> mine + theirs },
+                creatureHexproofFrom = n.creatureHexproofFrom.join(from.creatureHexproofFrom, a) { mine, theirs -> mine + theirs },
                 trackers = if (a == COGWORK_TRACKER) n.trackers + from.trackers else n.trackers,
             )
         }

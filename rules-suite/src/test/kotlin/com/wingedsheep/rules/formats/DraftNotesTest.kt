@@ -12,7 +12,6 @@ import com.wingedsheep.sdk.model.DraftAbility
 import com.wingedsheep.sdk.model.DraftField
 import com.wingedsheep.sdk.model.DraftNotes
 import com.wingedsheep.sdk.scripting.*
-import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
@@ -63,17 +62,26 @@ class DraftNotesTest : RulesTest({
         you.life shouldBe 22
     }
 
-    rule("905.2c", "only keywords present on removed creatures are granted") {
+    rule("905.2c", "only keywords present on removed creatures are granted, hexproof with its quality") {
+        fun beast() = creature(1, 1) {
+            staticAbility { ability = GainKeywordsOfCards(listOf(Keyword.FLYING, Keyword.MENACE),
+                families = setOf(KeywordFamily.HEXPROOF), cards = KeywordCardPool.CREATURE_CARDS_REMOVED_FROM_DRAFT) }
+        }
         val kind = DraftAbility.ANIMUS_OF_PREDATION
-        you.noted(DraftNotes(creatureKeywords = mapOf(kind to setOf(Keyword.FLYING))))
-        val bearer = you.controls(creature(1, 1) {
-            for (keyword in listOf(Keyword.FLYING, Keyword.MENACE)) staticAbility {
-                condition = Conditions.CompareAmounts(DynamicAmount.DraftCount(kind, keyword), ComparisonOperator.GTE, 1)
-                ability = GrantKeyword(keyword, GroupFilter.source())
-            }
-        })
+        you.noted(DraftNotes(
+            creatureKeywords = mapOf(kind to setOf(Keyword.FLYING, Keyword.REACH)),
+            creatureHexproofFrom = mapOf(kind to setOf(ProtectionScope.Color(Color.WHITE))),
+        ))
+        val bearer = you.controls(beast())
         (bearer has Keyword.FLYING) shouldBe true
         (bearer has Keyword.MENACE) shouldBe false
+        (bearer has Keyword.REACH) shouldBe false
+        (bearer has Keyword.HEXPROOF) shouldBe false
+        fun bolt(cost: String) = damageSpell(1, cost)
+        illegal { opponent.casts(bolt("{W}"), bearer) }
+        opponent.casts(bolt("{B}"), bearer)
+        // Notes are the controller's: another player's copy has none of these.
+        (opponent.controls(beast()) has Keyword.FLYING) shouldBe false
     }
 
     rule("905.2b", "a correct guess is remembered independently of the source") {

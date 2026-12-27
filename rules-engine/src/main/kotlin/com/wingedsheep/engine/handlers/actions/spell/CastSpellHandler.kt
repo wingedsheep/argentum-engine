@@ -905,7 +905,7 @@ class CastSpellHandler(
         // by the player, so when auto-pay alone falls short surface the mana window
         // before any cost is committed, retaining both the announcement and its locked price.
         if ((lockedCost == null || assistAnswered) && action.paymentStrategy is com.wingedsheep.engine.core.PaymentStrategy.AutoPay &&
-            com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow.hasManualOnlyMana(announcedState, action.playerId, cardRegistry)) {
+            com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow.hasManualOnlyMana(announcedState, action.playerId, cardRegistry, manaSolver)) {
             val computed = castCostTotaller.validationCost(announcedState, action, cardDef, cardComponent, playForFree,
                 zoneResolver.hasCommanderCastPermission(announcedState, action.playerId, action.cardId))
                 ?.let { it.copy(cost = it.cost.reduceGeneric(contribution)) }

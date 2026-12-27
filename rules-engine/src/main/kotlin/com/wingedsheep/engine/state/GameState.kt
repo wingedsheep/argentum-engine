@@ -707,7 +707,7 @@ data class GameState(
     val entryCopyOrders: com.wingedsheep.engine.handlers.effects.copy.EntryCopyOrders? = null,
 
     /**
-     * A resolved "restart the game" (CR 727) waiting for its resolution to finish; the settle
+     * A resolved "restart the game" (CR 728) waiting for its resolution to finish; the settle
      * boundary carries it out through [com.wingedsheep.engine.core.GameRestarter].
      */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
@@ -715,7 +715,7 @@ data class GameState(
 
     /**
      * The rest of the instructions of the ability that restarted the game, followed just before the
-     * new game's first untap step (CR 727.4) by
+     * new game's first untap step (CR 728.4) by
      * [com.wingedsheep.engine.handlers.MulliganHandler.beginFirstTurn].
      */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)

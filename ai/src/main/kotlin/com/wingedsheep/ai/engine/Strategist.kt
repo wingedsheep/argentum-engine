@@ -86,6 +86,7 @@ import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TimingRule
+import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.effects.CantBeRegeneratedEffect
 import com.wingedsheep.sdk.scripting.effects.DrawCardsEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
@@ -491,8 +492,8 @@ class Strategist(
             dropped?.add(droppedOption(evaluationState, action, action.action, note = "not searched — $why", submittable = false))
         }
         var searched = 0
-        // Leaves whose line starts with a sacrifice-mana activation rather than the action itself —
-        // see [sacrificeManaFirst]. Keyed by identity: the leaf is scored as the cast it leads to.
+        // Leaves whose line starts with mana made by hand (a sacrifice, life paid) rather than the action
+        // itself — see [manaByHandFirst]. Keyed by identity: the leaf is scored as the cast it leads to.
         val manaFirst = java.util.IdentityHashMap<LegalAction, LegalAction>()
         if (pass != null) {
             val passSimulation = simulator.simulate(evaluationState, pass.action)
@@ -512,8 +513,8 @@ class Strategist(
             searched++
             val (materialized, materializedSimulation) = materialize(evaluationState, action, playerId, budget, here)
             // Only on failure, so a cast auto-pay can cover costs nothing extra.
-            val rescue = if (materializedSimulation is SimulationResult.Illegal && !forcedPlay) {
-                sacrificeManaFirst(evaluationState, legalActions, action, materialized, materializedSimulation)
+            val rescue = if (!forcedPlay && failsForMana(evaluationState, legalActions, materialized, playerId, materializedSimulation)) {
+                manaByHandFirst(evaluationState, legalActions, action, materialized, playerId)
             } else null
             val simulation = rescue?.second ?: materializedSimulation
             val flips = if (rescue == null) otherFlips(evaluationState, materialized, playerId, simulation) else emptyList()
@@ -930,7 +931,7 @@ class Strategist(
      * way, giving the two sides equal weight; for several it is [FLIP_SAMPLES] independent replays.
      * Reseeding is a fixed function of the state, so every candidate of a decision sees the same coins.
      *
-     * Not replayed: a line paid for with sacrificed mana ([sacrificeManaFirst]), and a follow-up
+     * Not replayed: a line paid for with mana made by hand ([manaByHandFirst]), and a follow-up
      * credited to a line that flipped. Both keep the one result the state's generator gave.
      */
     private fun otherFlips(
@@ -976,8 +977,32 @@ class Strategist(
     }
 
     /**
+     * Whether auto-pay couldn't pay for [payment]: the engine refused it, or (when life can make the
+     * rest of the mana) stopped to ask for that mana, which the responder declines.
+     */
+    private fun failsForMana(
+        state: GameState,
+        legalActions: List<LegalAction>,
+        payment: GameAction,
+        playerId: EntityId,
+        result: SimulationResult,
+    ): Boolean {
+        val autoPaid = when (payment) {
+            is CastSpell -> payment.paymentStrategy == PaymentStrategy.AutoPay
+            is ActivateAbility -> payment.paymentStrategy == PaymentStrategy.AutoPay
+            else -> false
+        }
+        if (!autoPaid) return false
+        // Every refusal of an unpayable cost names mana; anything else is not a payment problem.
+        if (result is SimulationResult.Illegal && result.reason.contains("mana", ignoreCase = true)) return true
+        return legalActions.any { it.isManaAbility && it.affordable && costsOnlyLife(state, it.action) } &&
+            simulator.asksForManaByHand(state, payment, playerId)
+    }
+
+    /**
      * Rescue an affordable action whose auto-pay failed because part of its mana can only come from
-     * **sacrificing** a source — Treasure, Gold, Eldrazi Spawn and Scion tokens.
+     * **sacrificing** a source — Treasure, Gold, Eldrazi Spawn and Scion tokens — or from paying
+     * life to one that needs no tap (Treasonous Ogre), which is used as often as the cost needs.
      *
      * The enumerator counts that mana (`ManaSolver.canPay`), but auto-pay never sacrifices a
      * permanent on the player's behalf, so the submitted AutoPay action is refused and the candidate
@@ -985,32 +1010,32 @@ class Strategist(
      * had to come from a Spawn. Mana abilities are not candidates of their own (see
      * [candidatesFrom]), so nothing else would float that mana either.
      *
-     * The sources are activated cheapest first — tokens before anything else, then by board value —
-     * and only until the action simulates legal, an any-color source naming a color of the cost.
+     * The sources are activated cheapest first — tokens before anything else, then life, then by
+     * board value; what the life is worth is the leaf's to judge — and only until the action
+     * simulates legal, an any-color source naming a color of the cost.
      * Returns the first activation to commit with the simulation of the whole line, or null when no
      * prefix of sacrifices makes the action payable. The caller commits only that activation: the
      * mana floats, and on the next decision the cast is plain auto-pay, which spends the pool first.
      */
-    private fun sacrificeManaFirst(
+    private fun manaByHandFirst(
         state: GameState,
         legalActions: List<LegalAction>,
         candidate: LegalAction,
         payment: GameAction,
-        failure: SimulationResult.Illegal,
+        playerId: EntityId,
     ): Pair<LegalAction, SimulationResult>? {
-        val autoPaid = when (payment) {
-            is CastSpell -> payment.paymentStrategy == PaymentStrategy.AutoPay
-            is ActivateAbility -> payment.paymentStrategy == PaymentStrategy.AutoPay
-            else -> false
-        }
-        // Every refusal of an unpayable cost names mana; anything else is not a payment problem.
-        if (!autoPaid || !failure.reason.contains("mana", ignoreCase = true)) return null
         val ownSource = (payment as? ActivateAbility)?.sourceId
         val projected = state.projectedState
         val sources = legalActions
-            .filter { it.isManaAbility && it.affordable && sacrificesItself(state, it.action) }
-            .filter { (it.action as ActivateAbility).sourceId != ownSource }
-            .sortedWith(compareBy({ !isToken(state, it) }, { sacrificeCost(state, projected, it) }))
+            .filter { it.isManaAbility && it.affordable }
+            .filter { costsOnlyLife(state, it.action) ||
+                (sacrificesItself(state, it.action) && (it.action as ActivateAbility).sourceId != ownSource) }
+            .sortedWith(compareBy(
+                { if (costsOnlyLife(state, it.action)) 1 else if (isToken(state, it)) 0 else 2 },
+                { if (costsOnlyLife(state, it.action)) 0.0 else sacrificeCost(state, projected, it) },
+            ))
+            // A life ability can be used again and again, and stops being legal when it can't.
+            .flatMap { source -> List(if (costsOnlyLife(state, source.action)) MAX_LIFE_MANA_USES else 1) { source } }
         if (sources.isEmpty()) return null
 
         val costColors = candidate.manaCostString?.let { ManaCost.parse(it).colors }.orEmpty()
@@ -1025,7 +1050,7 @@ class Strategist(
                 val activated = simulator.simulate(current, activation)
                 if (activated !is SimulationResult.Terminal) continue
                 val line = simulator.simulate(activated.state, payment)
-                if (line !is SimulationResult.Illegal) {
+                if (line !is SimulationResult.Illegal && !simulator.asksForManaByHand(activated.state, payment, playerId)) {
                     return (first ?: source.copy(action = activation)) to line
                 }
                 if (fallback == null) fallback = activated.state to activation
@@ -1067,18 +1092,25 @@ class Strategist(
         return existing.copy(exiledCards = ranked.take(info.exileMinCount.coerceAtLeast(1)))
     }
 
+    /** The printed cost of the ability [action] activates, or null when it activates none. */
+    private fun activationCost(state: GameState, action: GameAction): AbilityCost? {
+        val activation = action as? ActivateAbility ?: return null
+        val card = state.getEntity(activation.sourceId)?.get<CardComponent>() ?: return null
+        return simulator.cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities
+            ?.firstOrNull { it.id == activation.abilityId }?.cost
+    }
+
+    /** Whether [action] activates an ability paid for with life and nothing else. */
+    private fun costsOnlyLife(state: GameState, action: GameAction): Boolean =
+        (activationCost(state, action) as? AbilityCost.Atom)?.atom is CostAtom.PayLife
+
     /** Whether [action] activates a mana ability whose cost sacrifices its own source. */
-    private fun sacrificesItself(state: GameState, action: GameAction): Boolean {
-        val activation = action as? ActivateAbility ?: return false
-        val card = state.getEntity(activation.sourceId)?.get<CardComponent>() ?: return false
-        val ability = simulator.cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities
-            ?.firstOrNull { it.id == activation.abilityId } ?: return false
-        return when (val cost = ability.cost) {
+    private fun sacrificesItself(state: GameState, action: GameAction): Boolean =
+        when (val cost = activationCost(state, action)) {
             is AbilityCost.SacrificeSelf -> true
             is AbilityCost.Composite -> cost.costs.any { it is AbilityCost.SacrificeSelf }
             else -> false
         }
-    }
 
     private fun isToken(state: GameState, source: LegalAction): Boolean =
         state.getEntity((source.action as ActivateAbility).sourceId)?.has<TokenComponent>() == true
@@ -3632,6 +3664,9 @@ class Strategist(
 
         /** Replays [otherFlips] tries for a single coin's other side; each lands on it half the time. */
         const val MAX_REFLIPS = 8
+
+        /** Most uses of one life-for-mana ability [manaByHandFirst] tries to pay for one action with. */
+        const val MAX_LIFE_MANA_USES = 6
 
         /** Replays [otherFlips] averages when several coins are flipped. */
         const val FLIP_SAMPLES = 4

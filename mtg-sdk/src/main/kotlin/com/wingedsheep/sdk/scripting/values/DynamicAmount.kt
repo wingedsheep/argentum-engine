@@ -924,13 +924,8 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
      */
     @SerialName("DraftCount")
     @Serializable
-    data class DraftCount(
-        val ability: com.wingedsheep.sdk.model.DraftAbility,
-        val removedKeyword: com.wingedsheep.sdk.core.Keyword? = null
-    ) : DynamicAmount {
-        override val description: String = if (removedKeyword != null)
-            "whether you removed a creature card with ${removedKeyword.displayName.lowercase()}"
-        else "the number you noted during the draft"
+    data class DraftCount(val ability: com.wingedsheep.sdk.model.DraftAbility) : DynamicAmount {
+        override val description: String = "the number you noted during the draft"
     }
 
     /** Number of cards the player began the game with, including designated commanders. */

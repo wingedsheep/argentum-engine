@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.ProtectionScope
 import kotlinx.serialization.Serializable
 
 /**
@@ -69,6 +70,8 @@ enum class DraftField(val description: String) {
  * Information noted by a player while drafting, shared across all copies of the same name.
  *
  * @property numbers The highest number noted, or 1 for a correct [DraftAbility.SPIRE_PHANTASM] guess.
+ * @property creatureKeywords The keywords of the creature cards removed face up, by the card that removed them.
+ * @property creatureHexproofFrom The same cards' "hexproof from [quality]" abilities, by quality.
  */
 @Serializable
 data class DraftNotes(
@@ -79,6 +82,7 @@ data class DraftNotes(
     val trackers: Set<EntityId> = emptySet(),
     val creatureTypes: Map<DraftAbility, Set<String>> = emptyMap(),
     val creatureKeywords: Map<DraftAbility, Set<Keyword>> = emptyMap(),
+    val creatureHexproofFrom: Map<DraftAbility, Set<ProtectionScope>> = emptyMap(),
 ) {
     /** CR 905.2b. Public notes never include a peek or the names of face-down removals. */
     fun publicEntries(playerName: (EntityId) -> String): List<String> = buildList {

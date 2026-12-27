@@ -53,6 +53,21 @@ class CharacteristicStaticsTest : RulesTest({
             you.does(Effects.DestroyAll(Filter.Creature.named("Champion")))
             hero.inGraveyard shouldBe true
         }
+        rule("201.2a", "a static ability that names one card sees the additional names too") {
+            you.holds(creature(3, 3, name = "Fox"))
+            you.holds(creature(3, 3, type = "Legendary Creature", name = "Hero"))
+            fun boosts(name: String) = having(ModifyStats(1, 1, Group(Filter.Creature.named(name))))
+            fun counts(name: String) = having(ConditionalStaticAbility(ModifyStats(1, 1, self), Conditions.YouControl(Filter.Creature.named(name))))
+            val (fox, hero) = listOf("Fox", "Hero").map { you.controls(counts(it)) }
+            you.controls(boosts("Fox"))
+            you.controls(boosts("Hero"))
+            val other = you.controls(creature(2, 2, name = "Owl"))
+            val bear = enchanted(SetName(addNonlegendaryCreatureNames = true), creature(2, 2, name = "Wolf"))
+            bear.power shouldBe 3
+            other.power shouldBe 2
+            fox.power shouldBe 3
+            hero.power shouldBe 2
+        }
         fact("a color, a supertype, a subtype, a card type or a name") {
             enchanted(GrantColor(Color.RED)).colors shouldBe setOf("GREEN", "RED")
             enchanted(GrantSupertype("LEGENDARY")).types shouldContain "LEGENDARY"

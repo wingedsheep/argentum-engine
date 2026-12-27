@@ -1112,7 +1112,7 @@ class GameSession(
         val state = gameState ?: return ActionResult.Failure("Game not started")
 
         // Opening hands are decided through the mulligan messages, and nobody has priority until
-        // every seat has kept (a restarted game, CR 727, is back at that point mid-session).
+        // every seat has kept (a restarted game, CR 728, is back at that point mid-session).
         if (isMulliganPhase && action !is Concede) return ActionResult.Failure("Mulligan phase not complete")
 
         // Only the current input authority may submit a player's actions.
@@ -1551,7 +1551,7 @@ class GameSession(
         // Can't auto-pass if game is over
         if (state.gameOver) return null
 
-        // Nor while opening hands are being decided — a restarted game (CR 727) is back there.
+        // Nor while opening hands are being decided — a restarted game (CR 728) is back there.
         if (isMulliganPhase) return null
 
         // Nobody may pass priority while the game is waiting on a decision. This used to be

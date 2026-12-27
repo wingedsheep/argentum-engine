@@ -390,8 +390,16 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
     data class NameEquals(
         val name: String,
         /** An additional name counted by this spell only while that card has its printed graveyard ability. */
-        val alsoCountsInGraveyard: String? = null
+        val alsoCountsInGraveyard: String? = null,
+        /**
+         * Whether [name] is a nonlegendary creature card's, so an object with "all names of
+         * nonlegendary creature cards" (Spy Kit) has it. The engine fills this in as it reads a
+         * card's static abilities, which are matched where no card registry is at hand. Cards never set it.
+         */
+        val nonlegendaryCreatureName: Boolean = false
     ) : CardPredicate {
+        override fun applyTextReplacement(replacer: TextReplacer): CardPredicate = replacer.replaceName(this)
+
         override val description: String =
             "named $name" + alsoCountsInGraveyard?.let { " (counting $it cards in graveyards)" }.orEmpty()
     }

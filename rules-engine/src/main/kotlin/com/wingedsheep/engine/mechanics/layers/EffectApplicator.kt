@@ -245,6 +245,22 @@ internal class EffectApplicator(
                 ?.entityIds
                 ?.filter { state.getEntity(it)?.get<CardComponent>()?.typeLine?.isCreature == true }
                 .orEmpty()
+        // Those cards aren't in the game: [removedFromDraftKeywords] reads the notes about them.
+        KeywordCardPool.CREATURE_CARDS_REMOVED_FROM_DRAFT -> emptyList()
+    }
+
+    /** What [mod] shares of the keywords [playerId] noted for creature cards removed from the draft. */
+    private fun removedFromDraftKeywords(mod: Modification.GrantKeywordsOfCards, state: GameState, playerId: EntityId?): Set<String> {
+        val notes = playerId?.let(state::getEntity)
+            ?.get<com.wingedsheep.engine.state.components.player.DraftNotesComponent>()?.notes ?: return emptySet()
+        val hexproof = KeywordFamily.HEXPROOF in mod.families
+        return buildSet {
+            notes.creatureKeywords.values.flatten()
+                .filter { it.name in mod.keywords || (hexproof && it == Keyword.HEXPROOF) }
+                .mapTo(this) { it.name }
+            if (hexproof) notes.creatureHexproofFrom.values.flatten()
+                .flatMapTo(this, com.wingedsheep.engine.mechanics.targeting.HexproofFromRules::keywordsFor)
+        }
     }
 
     fun applyEffect(
@@ -601,6 +617,10 @@ internal class EffectApplicator(
                     val pool = keywordDonors(mod.cards, effect, state, projectedValues)
                     val landwalk = KeywordFamily.LANDWALK in mod.families
                     val hexproof = KeywordFamily.HEXPROOF in mod.families
+                    if (mod.cards == KeywordCardPool.CREATURE_CARDS_REMOVED_FROM_DRAFT) {
+                        val controller = projectedValues[effect.sourceId]?.controllerId ?: effect.controllerId
+                        removedFromDraftKeywords(mod, state, controller).forEach { addKeyword(values, it) }
+                    }
                     for (cardId in pool) {
                         val container = state.getEntity(cardId) ?: continue
                         val required = mod.requiredCounter
