@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.otj.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -16,8 +17,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * When this enchantment enters, exile target artifact or creature an opponent controls
  * until this enchantment leaves the battlefield.
  *
- * Banishing Light shape: an ETB exile-until-leaves linked to the source's departure
- * ([Effects.ExileUntilLeaves] / [Effects.ReturnLinkedExileUnderOwnersControl]), here
+ * Banishing Light shape: an ETB exile bounded by this enchantment
+ * ([Effects.MoveUntilSourceLeaves]), here
  * scoped to "artifact or creature an opponent controls" ([GameObjectFilter.CreatureOrArtifact]).
  * The "pay {2} more to cast as though it had flash" rider is the Rout / Ghitu Fire pattern:
  * [KeywordAbility.flashKicker] — paying the extra cost unlocks instant-speed casting without
@@ -36,12 +37,7 @@ val MysticalTether = card("Mystical Tether") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val permanent = target(TargetFilter(GameObjectFilter.CreatureOrArtifact.opponentControls()))
-        effect = Effects.ExileUntilLeaves(permanent)
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(permanent, Zone.EXILE)
     }
 
     metadata {

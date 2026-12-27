@@ -41,6 +41,7 @@ import com.wingedsheep.sdk.scripting.AdditionalCostPayment
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TapReason
 import com.wingedsheep.sdk.scripting.AdditionalCost
+import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.costs.PermanentCostAction
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
@@ -113,6 +114,10 @@ internal fun exileFromOwnZone(ledger: SpellCostLedger, cardIds: List<EntityId>, 
 
 /** "Sacrifice a creature" (Natural Order). */
 internal object SacrificeCostKind : SpellCostKind<CostAtom.Sacrifice> {
+    // A land being sacrificed can be tapped for this spell's mana first (CR 601.2g), which automatic
+    // payment needs when the caster has no lands to spare (Tectonic Split).
+    override fun payAfterMana(cost: CostAtom.Sacrifice) = CardPredicate.IsLand in cost.filter.cardPredicates
+
     override fun canPay(state: GameState, payerId: EntityId, cost: CostAtom.Sacrifice, costHandler: CostHandler) =
         costHandler.findSacrificeCostCandidates(state, payerId, cost.filter).size >= cost.count
 

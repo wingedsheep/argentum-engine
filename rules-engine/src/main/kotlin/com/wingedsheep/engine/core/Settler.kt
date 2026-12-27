@@ -75,7 +75,7 @@ class Settler(
      * effect, so the results its prevention owes are run here, before detection and SBAs.
      */
     private val effectExecutor: ((GameState, Effect, EffectContext) -> EffectResult)? = null,
-    /** Carries out a "restart the game" once the resolution that asked for it is over (CR 727). */
+    /** Carries out a "restart the game" once the resolution that asked for it is over (CR 728). */
     private val gameRestarter: GameRestarter? = null,
     /** Starts a subgame once the effect that created it has run, and ends it when it's over (CR 729). */
     private val subgames: Subgames? = null
@@ -234,7 +234,7 @@ class Settler(
     }
 
     /**
-     * A "restart the game" effect (CR 727) records its request while its ability resolves; the game
+     * A "restart the game" effect (CR 728) records its request while its ability resolves; the game
      * is restarted once that resolution is over, whether or not it stopped to ask a question first.
      */
     private fun restartIfRequested(result: ExecutionResult): ExecutionResult {

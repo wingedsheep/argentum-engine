@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.xln.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -18,13 +19,13 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * the battlefield. You may cast that card for as long as it remains exiled, and mana of any type
  * can be spent to cast that spell.
  *
- * The Banisher Priest shape — [Effects.ExileUntilLeaves] links the exiled card to Hostage Taker
- * (and does nothing if Hostage Taker already left before the trigger resolved, per the ruling),
- * and the leaves trigger returns whatever is *still* in the linked pile under its owner's control.
- * The cast permission is then granted from that same linked pile (Thief of Sanity's
+ * The Banisher Priest shape — [Effects.MoveUntilSourceLeaves] exiles the card for as long as Hostage
+ * Taker stays on the battlefield (and does nothing if it already left before the trigger resolved, per
+ * the ruling) and links it to Hostage Taker.
+ * The cast permission is then granted from that linked pile (Thief of Sanity's
  * `Permanent` + `withAnyManaType` grant): it goes to the trigger's controller at resolution, so it
- * isn't tied to who controls Hostage Taker later. Casting the card moves it off the exile pile, so
- * the leaves trigger no longer finds it and it stays with its caster. `nonLandOnly` carries the
+ * isn't tied to who controls Hostage Taker later. Casting the card moves it out of exile, so nothing
+ * returns when Hostage Taker leaves and it stays with its caster. `nonLandOnly` carries the
  * "cast" wording for an exiled artifact land. A token exiled this way ceases to exist, so the
  * linked pile is empty and nothing is granted.
  */
@@ -41,7 +42,7 @@ val HostageTaker = card("Hostage Taker") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val hostage = target(TargetFilter.CreatureOrArtifact.other())
-        effect = Effects.ExileUntilLeaves(hostage) then Effects.Pipeline {
+        effect = Effects.MoveUntilSourceLeaves(hostage, Zone.EXILE) then Effects.Pipeline {
             val taken = gather(CardSource.FromLinkedExile())
             run(Effects.GrantMayPlayFromExile(
                 taken,
@@ -53,11 +54,6 @@ val HostageTaker = card("Hostage Taker") {
         description = "When this creature enters, exile another target creature or artifact until " +
             "this creature leaves the battlefield. You may cast that card for as long as it remains " +
             "exiled, and mana of any type can be spent to cast that spell."
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
     }
 
     metadata {

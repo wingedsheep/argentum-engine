@@ -266,7 +266,7 @@ Families:
 - `CardPredicate.ManaValueEqualsDynamic(amount: DynamicAmount)` — Mana value *exactly* equal to a DynamicAmount resolved when the predicate is checked — the equality sibling of ManaValueAtMostDynamic, and the open-ended counterpart of the fixed ManaValueEquals /…
 - `CardPredicate.ManaValueIsEven`
 - `CardPredicate.ManaValueIsOdd`
-- `CardPredicate.NameEquals(name: String, alsoCountsInGraveyard: String?)` — Matches an object that has name as one of its names.
+- `CardPredicate.NameEquals(name: String, alsoCountsInGraveyard: String?, nonlegendaryCreatureName: Boolean)` — Matches an object that has name as one of its names.
 - `CardPredicate.NameEqualsChosen(variableName: String)` — Matches cards whose name equals the value stored in `chosenValuesvariableName` — a card name chosen earlier in the pipeline (via com.wingedsheep.sdk.scripting.effects.OptionType.CARD_NAME or com.wi…
 - `CardPredicate.NameEqualsChosenComponent(slot: ChoiceSlot)` — Matches cards whose name equals a name **durably chosen by the source permanent** as it entered — read from that permanent's com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent…
 - `CardPredicate.NameNotSharedWithControlledRoom` — Matches a card whose name is **not** shared with any Room the evaluating player controls (CR 709).
@@ -526,7 +526,7 @@ Families:
 - `CostAtom.RevealChosenOpponent` — Publish the source's private opponent choice and bind it to the activation.
 - `CostAtom.RevealFromHand(filter: GameObjectFilter, count: Int, sharedColor: Boolean, entireHand: Boolean)` — Reveal count cards matching filter from your hand (the cards stay in hand).
 - `CostAtom.RevealNotedCreatureType` — "Reveal the creature type you chose" — turn the source permanent's *secret* noted creature type (see com.wingedsheep.sdk.scripting.effects.NoteCreatureTypeEffect with `secret = true`) into public i…
-- `CostAtom.Sacrifice(filter: GameObjectFilter, count: Int, excludeSelf: Boolean, distinctNames: Boolean)` — Sacrifice count permanents matching filter.
+- `CostAtom.Sacrifice(filter: GameObjectFilter, count: Int, excludeSelf: Boolean, distinctNames: Boolean, halfRoundedUp: Boolean)` — Sacrifice count permanents matching filter.
 - `CostAtom.SacrificeAll(filter: GameObjectFilter)` — Sacrifice **every** permanent you control matching filter — "as an additional cost to cast this spell, sacrifice all creatures you control" (Soulblast).
 - `CostAtom.TapPermanents(count: Int, filter: GameObjectFilter, excludeSelf: Boolean, sharedCreatureType: Boolean, direction: TapCostDirection)` — Tap count untapped permanents matching filter you control.
 - `CostAtom.Unattach(ofGrantingPermanent: Boolean)` — Unattach the ability's source — or, with ofGrantingPermanent, the permanent that granted the ability — from what it is attached to (CR 701.3d) — "Unattach this Equipment" (Sunforger).
@@ -699,7 +699,7 @@ Families:
 - `DynamicAmount.DistinctEntitiesInCollections(collections: List<String>)` — Number of *distinct* entities across several named pipeline collections.
 - `DynamicAmount.DistinctNamesInCollections(collections: List<String>)` — Number of distinct *names* among the cards in the named pipeline collections (the union of every collection, de-duplicated by card name).
 - `DynamicAmount.Divide(numerator: DynamicAmount, denominator: DynamicAmount, roundUp: Boolean)` — Divide one dynamic amount by another, with configurable rounding.
-- `DynamicAmount.DraftCount(ability: DraftAbility, removedKeyword: Keyword?)` — A count or a yes/no result (1 or 0) from the player's draft (CR 905.2b).
+- `DynamicAmount.DraftCount(ability: DraftAbility)` — A count or a yes/no result (1 or 0) from the player's draft (CR 905.2b).
 - `DynamicAmount.DungeonsCompleted(player: Player, dungeon: String?, distinctNames: Boolean)` — How many dungeons player has completed this game (CR 309.7 — a player completes a dungeon as it is removed from the game).
 - `DynamicAmount.EntityProperty(entity: EffectTarget.SingleEntity, numericProperty: EntityNumericProperty)` — Read a numeric property from a referenced entity.
 - `DynamicAmount.ExtraTurnsBegunThisGame(player: Player)` — How many extra turns a player has *begun* this game — counted when such a turn actually starts, so an extra turn that was created but never began (prevented by Ugin's Nexus, or the game ended first…
@@ -921,7 +921,7 @@ Families:
 - `ExileSpellsOnStackEffect(opponentsOnly: Boolean, excludeSource: Boolean)` — Exile every spell on the stack matching the controller scope.
 - `ExileTargetSpellEffect(makePlotted: Boolean, fixedAlternativeManaCost: ManaCost?, emitAirbend: Boolean, linkToSource: Boolean, delayCounters: DynamicAmount?, spell: CounterTargetSource)` — Exile target spell on the stack (CR 718 "exile target spell" — Aven Interrupter).
 - `ExileTopCardContestEffect(players: Player, storeWinnerAs: String, storeExiledAs: String)` — Each player in players exiles the top card of their library face up; the one who exiled the card with the **greatest mana value** wins, and their player entity id is published as the only member of…
-- `ExileUntilLeavesEffect(target: EffectTarget)` — Exile target until this permanent leaves the battlefield, linking the exiled card to the source so a leaves-the-battlefield trigger can return it (pair with com.wingedsheep.sdk.dsl.Effects.ReturnLi…
+- `ExileUntilLeavesEffect(target: EffectTarget)` — Exile target, linking the exiled card to the source so a separately printed ability can return it (pair with com.wingedsheep.sdk.dsl.Effects.ReturnLinkedExileUnderOwnersControl or a ReturnLinkedExi…
 - `ExileWithAurasNotingCountersEffect(target: EffectTarget)` — Exile target creature and all Auras attached to it, linking every exiled card to the source permanent (com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent) and noting the numbe…
 - `ExploreEffect(target: EffectTarget, replacementsApplied: Boolean)` — Target creature explores.
 - `FightEffect(target1: EffectTarget, target2: EffectTarget, excessDamageVariable: String?, pairCollections: Boolean)` — Two creatures fight — each deals damage equal to its power to the other.
@@ -1107,7 +1107,7 @@ Families:
 - `ReplaceNextDrawWithEffect(replacementEffect: Effect, player: EffectTarget, span: DrawReplacementSpan)` — Generic draw-replacement effect for the "Words of" cycle.
 - `ReselectAttackDefenderEffect(target: EffectTarget, assignment: AttackAssignment)` — The effect controller reselects what target is attacking.
 - `ReselectTargetRandomlyEffect(spell: EffectTarget, everyTarget: Boolean, excluding: Player?)` — Reselect the target of spell at random.
-- `RestartGameEffect(exempt: String?, afterRestart: Effect?)` — Restart the game (CR 727).
+- `RestartGameEffect(exempt: String?, afterRestart: Effect?)` — Restart the game (CR 728).
 - `ResumeDelayedSpellEffect` — One upkeep of a spell exiled with delay counters.
 - `RetainUnspentManaEffect(colors: Set<Color>)` — "Until end of turn, you don't lose unspent colors mana as steps and phases end." The colour-filtered, single-player, turn-scoped counterpart of the permanent-static com.wingedsheep.sdk.scripting.Pr…
 - `ReturnCreaturesPutInGraveyardThisTurnEffect(player: Player)` — Return to owner's hand all creature cards in a player's graveyard that were put there from anywhere this turn.
@@ -1369,7 +1369,7 @@ Families:
 - `EventPattern.VenturedIntoDungeonEvent(player: Player)` — Whenever a player ventures into the dungeon (CR 701.49) — once per venture, whether it entered a dungeon's first room or moved the marker on, and for "venture into Undercity" too.
 - `EventPattern.VotingFinished`
 - `EventPattern.YouAttackEvent(minAttackers: Int, attackerFilter: GameObjectFilter?, player: Player, attackedPlayer: Player?, includePlaneswalkers: Boolean)` — When you attack with at least minAttackers creatures.
-- `EventPattern.ZoneChangeEvent(filter: GameObjectFilter, from: Zone?, to: Zone?, excludeTo: Zone?, excludeSacrifice: Boolean, requireCraftMaterial: Boolean, requireEmergeSacrifice: Boolean, destroyedByOpponent: Boolean, movedByOpponentEffect: Boolean, recordedAs: String?, excludeFrom: Zone?)` — When an object changes zones.
+- `EventPattern.ZoneChangeEvent(filter: GameObjectFilter, from: Zone?, to: Zone?, excludeTo: Zone?, excludeSacrifice: Boolean, requireCraftMaterial: Boolean, requireEmergeSacrifice: Boolean, destroyedByOpponent: Boolean, movedByOpponentEffect: Boolean, recordedAs: String?, excludeFrom: Zone?, batch: Boolean)` — When an object changes zones.
 
 ## ExtraPhaseAnchor
 

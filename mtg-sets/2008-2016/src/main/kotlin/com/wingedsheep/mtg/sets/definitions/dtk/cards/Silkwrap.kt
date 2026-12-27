@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.dtk.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -13,8 +14,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * When this enchantment enters, exile target creature with mana value 3 or less an opponent
  * controls until this enchantment leaves the battlefield.
  *
- * Banishing Light's two-trigger shape: the enters trigger links the exiled card, the leaves
- * trigger returns everything linked under its owner's control.
+ * The exile lasts as long as this enchantment does ([Effects.MoveUntilSourceLeaves]): the creature returns under its
+ * owner's control the moment it leaves.
  */
 val Silkwrap = card("Silkwrap") {
     manaCost = "{1}{W}"
@@ -26,12 +27,7 @@ val Silkwrap = card("Silkwrap") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val creature = target(TargetFilter.Creature.manaValueAtMost(3).opponentControls())
-        effect = Effects.ExileUntilLeaves(creature)
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(creature, Zone.EXILE)
     }
 
     metadata {

@@ -1803,7 +1803,8 @@ class TriggerMatcher(
      * player ("whenever a player mills a nonland card", CR 603.2c — one event, several
      * occurrences); or, for [EventPattern.MillEvent.batch], a single firing for the whole mill
      * instruction carrying the matching cards as its captured collection ("whenever one or more
-     * nonland cards are milled"). Empty when nothing matches.
+     * nonland cards are milled"), or one for each opponent who milled when it names "an opponent"
+     * (Lo and Li, Royal Advisors). Empty when nothing matches.
      */
     fun millTriggerContexts(
         trigger: EventPattern.MillEvent,
@@ -1816,10 +1817,14 @@ class TriggerMatcher(
         if (matching.isEmpty()) return emptyList()
         val ownerOf = event.cardIds.zip(event.ownerIds).toMap()
         if (trigger.batch) {
-            return listOf(TriggerContext(
-                triggeringPlayerId = matching.map { ownerOf.getValue(it) }.distinct().singleOrNull(),
-                capturedEntityIds = matching
-            ))
+            val firings = if (trigger.player == Player.EachOpponent) matching.groupBy { ownerOf.getValue(it) }.values
+                else listOf(matching)
+            return firings.map { cards ->
+                TriggerContext(
+                    triggeringPlayerId = cards.map { ownerOf.getValue(it) }.distinct().singleOrNull(),
+                    capturedEntityIds = cards
+                )
+            }
         }
         return matching.map { TriggerContext(triggeringEntityId = it, triggeringPlayerId = ownerOf.getValue(it)) }
     }
@@ -3128,11 +3133,15 @@ class TriggerMatcher(
 
 /**
  * The leaves-the-battlefield atoms of [trigger] — a zone change from the battlefield, or such an
- * atom inside a disjunction. Empty for every other trigger.
+ * atom inside a disjunction, or "is put into a library from anywhere" (Wan Shi Tong, All-Knowing), which
+ * looks back at a permanent it moves the same way (CR 603.10a). Empty for every other trigger.
  */
 internal fun battlefieldExitAtoms(trigger: EventPattern): List<EventPattern.ZoneChangeEvent> = when (trigger) {
     is EventPattern.ZoneChangeEvent ->
-        if (trigger.from == Zone.BATTLEFIELD) listOf(trigger) else emptyList()
+        if (trigger.from == Zone.BATTLEFIELD || putsIntoHiddenZoneFromAnywhere(trigger)) listOf(trigger) else emptyList()
     is EventPattern.AnyOf -> trigger.events.flatMap(::battlefieldExitAtoms)
     else -> emptyList()
 }
+
+private fun putsIntoHiddenZoneFromAnywhere(trigger: EventPattern.ZoneChangeEvent): Boolean =
+    trigger.from == null && trigger.excludeFrom != Zone.BATTLEFIELD && (trigger.to == Zone.LIBRARY || trigger.to == Zone.HAND)

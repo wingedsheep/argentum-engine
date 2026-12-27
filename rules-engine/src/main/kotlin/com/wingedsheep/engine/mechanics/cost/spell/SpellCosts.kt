@@ -2,6 +2,8 @@ package com.wingedsheep.engine.mechanics.cost.spell
 
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.handlers.CostHandler
+import com.wingedsheep.engine.handlers.PredicateContext
+import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.legalactions.AdditionalCostData
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.sdk.model.EntityId
@@ -19,6 +21,22 @@ import kotlin.reflect.KClass
  * new subtype without a kind fails the build instead of silently doing nothing.
  */
 object SpellCosts {
+    /** Resolve proportional costs into ordinary fixed payments for the picker and the validator. */
+    fun resolveCounts(
+        costs: List<AdditionalCost>, state: GameState, payer: EntityId, evaluator: PredicateEvaluator,
+    ): List<AdditionalCost> {
+        if (costs.none { ((it as? AdditionalCost.Atom)?.atom as? CostAtom.Sacrifice)?.halfRoundedUp == true }) return costs
+        val projected = state.projectedState
+        val context = PredicateContext(controllerId = payer)
+        return costs.mapNotNull { cost ->
+            val atom = (cost as? AdditionalCost.Atom)?.atom as? CostAtom.Sacrifice
+            if (atom?.halfRoundedUp != true) return@mapNotNull cost
+            val total = projected.getBattlefieldControlledBy(payer).count {
+                evaluator.matches(state, projected, it, atom.filter, context)
+            }
+            if (total == 0) null else AdditionalCost.Atom(atom.copy(count = (total + 1) / 2, halfRoundedUp = false))
+        }
+    }
 
     private val kinds: Map<KClass<*>, SpellCostKind<*>> = buildMap {
         // Shared atoms carried by AdditionalCost.Atom.
@@ -96,7 +114,8 @@ object SpellCosts {
      */
     fun enumerateAll(env: SpellCostEnumeration, costs: List<AdditionalCost>, offer: SpellCostOffer): Boolean {
         var payable = com.wingedsheep.engine.mechanics.cost.PlayerCounterPayment.canAffordSpell(env.state, env.playerId, costs, env.castCardId)
-        for (cost in costs.flatMap { if (it is AdditionalCost.Composite) it.steps else listOf(it) }) {
+        val counted = resolveCounts(costs, env.state, env.playerId, env.predicateEvaluator)
+        for (cost in counted.flatMap { if (it is AdditionalCost.Composite) it.steps else listOf(it) }) {
             if (!enumerate(env, cost, offer)) payable = false
         }
         return payable

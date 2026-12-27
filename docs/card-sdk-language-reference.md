@@ -389,8 +389,10 @@ across copies. The controller's record applies even when the controller did not 
 
 - `DynamicAmounts.draftCount(ability)` returns the highest recorded pick count, the number of removed
   cards for **Cogwork Grinder**, or 1 for a correct **Spire Phantasm** guess. Missing values read as 0.
-  Pass `removedKeyword = Keyword.FLYING` to check whether any creature removed for **Animus of Predation**
-  has flying. Keywords and types are noted per ability, like names and colors. Use `Conditions.CompareAmounts` with a threshold of 1 to gate a grant.
+  Use `Conditions.CompareAmounts` with a threshold of 1 to gate a grant. The keywords of the creatures
+  removed for **Animus of Predation** are shared by `GainKeywordsOfCards(cards =
+  KeywordCardPool.CREATURE_CARDS_REMOVED_FROM_DRAFT, families = setOf(KeywordFamily.HEXPROOF), …)`,
+  which gives "hexproof from white" as printed.
 - `inDraftRecord(ability, field)` adds `CardPredicate.InDraftRecord` to an object or target filter.
   Use `DraftField.NAME` for a noted name, `COLOR` for any overlap with the chosen colors, `SUBTYPE` for
   creature types and `EXILED` for the actual objects set aside in exile for that ability.
@@ -1401,6 +1403,10 @@ picker is offered, and a payment that names the cards is rejected (CR 701.9b). T
 - `Costs.additional.SacrificePermanent(filter = Any, count = 1)` — sacrifice exactly `count` distinct
   matching permanents you control as a casting cost. Extra selections and repeated entities are rejected
   before payment; the battlefield picker uses the same fixed count.
+- `Costs.additional.SacrificeHalfRoundedUp(filter)` — "sacrifice half the lands you control, rounded up"
+  (**Tectonic Split**). The number is fixed when the total cost is determined (CR 601.2f), wherever the spell is
+  cast from; every matching permanent counts, even one that can't be sacrificed. Controlling none pays it for
+  nothing. Backed by `CostAtom.Sacrifice(halfRoundedUp = true)`, which only spell costs read.
 
 - `Costs.additional.ReturnXToHand(filter)` — return exactly X matching permanents you control.
   The player announces X before targeting and chooses the permanents when paying. The maximum is the
@@ -2564,22 +2570,23 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   sequence via `TurnManager.performEndTheTurn` once the current resolution finishes (so it can exile the *rest* of
   the stack and drop the pending triggers). Compose after a board wipe with
   `Effects.DestroyAll(...) then Effects.EndTheTurn`.
-- `RestartGame(exempt?, afterRestart?)` — restart the game (CR 727; `RestartGameEffect`): the game ends with no
+- `RestartGame(exempt?, afterRestart?)` — restart the game (CR 728; `RestartGameEffect`): the game ends with no
   winner, loser or draw and every player still in it begins a new one by the CR 103 procedure — every card they own
   that is in the game (any zone, including the stack) becomes a card of its owner's deck as printed (ownership never
-  changes, CR 727.2); tokens, copies of cards and emblems are gone; starting life, shuffled libraries, seven-card
+  changes, CR 728.2); tokens, copies of cards and emblems are gone; starting life, shuffled libraries, seven-card
   hands, mulligans and opening-hand actions (Leylines) follow (a game set up with `skipMulligans` skips them again);
-  the sideboard stays outside the game; a commander goes back to the command zone with no commander tax. The effect's **controller is the starting player** (CR 727.1a). `exempt` is a pipeline
-  collection whose cards are **left in exile** instead (CR 727.5). `afterRestart` is the rest of the ability's text:
-  it runs once the pre-game procedure is over, just before the new game's first untap step (CR 727.4), with the
+  the sideboard stays outside the game; a commander goes back to the command zone with no commander tax. The effect's **controller is the starting player** (CR 728.1a). `exempt` is a pipeline
+  collection whose cards are **left in exile** instead (CR 728.5). `afterRestart` is the rest of the ability's text:
+  it runs once the pre-game procedure is over, just before the new game's first untap step (CR 728.4), with the
   controller as its controller and `exempt` readable under the same slot; the first untap step is then performed,
   so permanents it put onto the battlefield untap and aren't summoning sick, and their triggers go on the stack in
-  the first upkeep. A player whose deck can't supply seven cards loses at that first upkeep (CR 727.3). Like
+  the first upkeep. A player whose deck can't supply seven cards loses at that first upkeep (CR 728.3). Like
   `EndTheTurn`, the executor only records a request (`GameState.pendingRestart`) that the settle boundary carries
   out through `GameRestarter` once the resolution finishes — so it must be the ability's **last** instruction;
   anything after it belongs in `afterRestart`. Every card gets a fresh entity id, minted in a shuffled order, so
   ids public in the old game don't name cards in new hands. The server re-sends each seat its mulligan decision on
-  the `GameRestartedEvent`. **Karn Liberated** −14:
+  the `GameRestartedEvent`. A player with conspiracies first chooses new names (hidden and double agenda) and numbers
+  for them (CR 728.1, 702.106a), privately and before the new game is built. **Karn Liberated** −14:
   `Pipeline { val exiled = gather(CardSource.FromLinkedExile()); val kept = filter(exiled, Permanent.notSubtype(AURA)); run(Effects.RestartGame(kept, afterRestart = Pipeline { move(kept, ToZone(BATTLEFIELD, Player.You)) })) }`.
 - `PlaySubgame { nonWinners -> afterSubgame }` — players play a Magic subgame using their libraries as their decks
   (CR 729; `PlaySubgameEffect`). Every player still in the game takes part; each one's main-game library becomes
@@ -2595,7 +2602,7 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   only then does the spell finish resolving and go to the graveyard (it waits on the stack throughout). Like
   `RestartGame`, the executor only records a request (`GameState.pendingSubgame`) that the settle boundary carries
   out through `Subgames`, so it must be the **last** instruction. A subgame can be created within a subgame (CR
-  729.6), and restarting a subgame leaves its main game alone (CR 727.6). `Concede(player, includingMainGames)`
+  729.6), and restarting a subgame leaves its main game alone (CR 728.6). `Concede(player, includingMainGames)`
   concedes just the subgame or the whole table. **Shahrazad**:
   `Effects.PlaySubgame { nonWinners -> Effects.ForEachPlayer(nonWinners.asPlayers, Effects.LoseHalfLife(roundUp = true)) }`.
 - `ForceExileMultiZone(count, target)` — exile from hand/battlefield/graveyard combined (Lich's Mastery shape).
@@ -2724,7 +2731,7 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   Voyage**: `EntryCounter(PLUS_ONE_PLUS_ONE, count = voyage.amount)` after
   `storeNumber(countersOnSelf(VOYAGE))`; the exiled card's counters are gone once it leaves exile). A
   count of zero or less places none.
-- `EntersWithCharacteristics(addedCardTypes, addedSubtypes, addedColors, power?, toughness?, creatureSubtypes?, overrideColors?, onlyIf?)` — characteristics
+- `EntersWithCharacteristics(addedCardTypes, addedSubtypes, addedColors, power?, toughness?, creatureSubtypes?, overrideColors?, onlyIf?, cardTypes?, name?)` — characteristics
   a card an effect puts onto the battlefield has **as it enters**, carried as `entersWith` on `MoveToZoneEffect`
   (also `Effects.Move(…, entersWith = …)` and `Effects.PutOntoBattlefieldFromGraveyard(…, entersWith = …)`) and `MoveCollectionEffect` (pipeline
   `move` / `moveTracked`). Everything *adds* — "in addition to their other types" — and `power`/`toughness`
@@ -2756,6 +2763,9 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   exactly that set (empty = colorless), applied before `addedColors` — "That creature is black and is a Nightmare in
   addition to its other creature types" is `EntersWithCharacteristics(overrideColors = setOf(BLACK), addedSubtypes =
   setOf(NIGHTMARE))` (**Chainer, Dementia Master**).
+  `cardTypes` replaces the card types as it enters — subtypes of the lost types go with them (CR 205.1a), supertypes and
+  printed abilities stay — and `name` replaces its name: "She's a land named Moon. (She's still legendary.)" is
+  `EntersWithCharacteristics(cardTypes = setOf(CardType.LAND), name = "Moon")` (**Princess Yue**).
   `onlyIf` gates the whole rider on the card as it enters — "if it's a creature, it's a Zombie in addition to its other
   creature types": `adding(Subtype.ZOMBIE, onlyIf = GameObjectFilter.Creature)` (**Lim-Dûl the Necromancer**; an animated
   land that died returns as a plain land). Asked once, of the card as it would exist on the battlefield (CR 614.12) without
@@ -2777,7 +2787,7 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
 - `MoveUntilOpponentBecomesMonarch(target, destination)` — "exile target creature **until an opponent becomes the
   monarch**" (Palace Jailer; `MoveUntilSourceLeavesEffect.untilOpponentIsMonarch`). The object returns at that moment
   without using the stack, whether or not the source is still around.
-- `ExileUntilLeaves(target)` — linked exile; the exiled card returns when the source leaves the battlefield (pair with `ReturnLinkedExile*` on the source's `LeavesBattlefield` trigger). The target is normally a **battlefield** permanent (O-Ring: Liminal Hold, Driftgloom Coyote), but a **graveyard card** is also legal — the executor moves the target to exile from whichever of those two zones it is in, so a cross-zone union `target(...)` ("creature on the battlefield **or** creature card from a graveyard") works directly (Savior of Ollenbock). Other zones are ignored.
+- `ExileUntilLeaves(target)` — linked exile for cards that **print a separate return ability** ("When this leaves the battlefield, return the exiled card…"): pair with `ReturnLinkedExile*` on the source's `LeavesBattlefield` trigger. For "exile … **until** this leaves the battlefield" use `MoveUntilSourceLeaves`: a return trigger is lost when its controller leaves the game, a duration isn't (CR 610.3). The target is normally a **battlefield** permanent (Journey to Nowhere, Fiend Hunter), but a **graveyard card** is also legal — the executor moves the target to exile from whichever of those two zones it is in, so a cross-zone union `target(...)` ("creature on the battlefield **or** creature card from a graveyard") works directly (Savior of Ollenbock). Other zones are ignored.
 - `ExileWithAurasNotingCounters(target = ContextTarget(0))` / `ReturnNotedExileTappedWithAuras()` — the state-preserving "blink that remembers counters and Auras" pair (Tawnos's Coffin). The exile half exiles the target creature **and all Auras attached to it** (all linked to the source via `LinkedExileComponent`) and records the creature's identity + its `kind→count` counter snapshot on the source via `NotedExileComponent` (captures the Auras *before* exiling the creature, so the unattached-Aura SBA can't pre-empt them). The return half (a no-op when nothing is noted, so it's safe to fire from **both** a `LeavesBattlefield` and a `BecomesUntapped` trigger — whichever fires first returns the cards) returns the noted creature **tapped under its owner's control** with the noted counters restored, then returns the linked Auras attached to it; Auras that can't legally re-attach go to their owners' graveyards via the CR 704.5m unattached-Aura SBA (the "If you don't …" fallback). `NotedExileComponent` is preserved across the source's own zone change (like `LinkedExileComponent`) so the leaves-the-battlefield return still reads it, and stripped on battlefield re-entry (Rule 400.7).
 - `ExileLinkedToSource(target)` — exile a target **permanently** and record it in the source's linked-exile pile (`LinkedExileComponent`). Unlike `MoveUntilSourceLeaves` there's no automatic return — the link just lets later abilities reference the exiled card (Territory Forge's "this permanent has all activated abilities of the exiled card").
 - `RecordSourceObjects(from, key, on = null)` — append distinct current battlefield object identities from a pipeline collection to a named history owned by the ability's original source visit. Pass `on` to record on the current object named by a single-entity reference instead. An absent reference writes nothing, so `on = exiled.asTarget` after `moveTracked` records only on the newly exiled card. `from` accepts a string or `CollectionSlot`. Records survive the source leaving, blinking, or ceasing to exist, so delayed abilities retain the old history. A new visit starts a separate history. Repeated writes of the same object are idempotent.
@@ -3090,7 +3100,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 - `ReturnLinkedExile()` — return all from source's linked exile, under controller.
 - `ReturnLinkedExileUnderOwnersControl()` — return under each card's owner. `CardSource.FromLinkedExile()` and `linkToSource` pipeline moves retain the resolving ability's original battlefield source visit: a source that blinks gets a new pile, while its old return trigger reads the departed visit's pile. A token source may cease to exist before that trigger resolves. Leaving exile invalidates the old link even if the same card later returns to exile.
 - `ReturnLinkedExileToHand()` — return all from linked exile to hand.
-- `ReturnLinkedExileToZoneExiledFrom()` — return each linked-exiled card to **the zone it was exiled from** (CR 610.3 "this second one-shot effect returns the object to its previous zone"), under its owner's control when that zone is the battlefield (CR 610.3c). For an exile-until clause whose exile half can reach more than one zone: **Cloak and Dagger, Entwined** exiles either a nonland card from an opponent's *hand* or the chosen creature from the *battlefield*, and one leaves-the-battlefield trigger puts each back where it belongs. Built on `CardDestination.ToZoneExiledFrom` (below); prefer the fixed-destination siblings when the card names one zone explicitly. Recorded origins are honoured as-is (battlefield, hand, graveyard, library, command zone, sideboard), with two special cases: a card recorded as exiled from the **stack**, or with no recorded origin at all, falls back to the battlefield, and a card exiled **from exile** (CR 406.7) stays put.
+- `ReturnLinkedExileToZoneExiledFrom()` — return each linked-exiled card to **the zone it was exiled from** (CR 610.3 "this second one-shot effect returns the object to its previous zone"), under its owner's control when that zone is the battlefield (CR 610.3c). For a printed return ability whose exile half can reach more than one zone. An "until this leaves the battlefield" clause doesn't need it: `MoveUntilSourceLeaves` already returns each card to its previous zone (**Cloak and Dagger, Entwined**). Built on `CardDestination.ToZoneExiledFrom` (below); prefer the fixed-destination siblings when the card names one zone explicitly. Recorded origins are honoured as-is (battlefield, hand, graveyard, library, command zone, sideboard), with two special cases: a card recorded as exiled from the **stack**, or with no recorded origin at all, falls back to the battlefield, and a card exiled **from exile** (CR 406.7) stays put.
 - `ReturnOneFromLinkedExile()` — return one chosen card.
 - `MayPlayExpiry.UntilControllerStep(Step.UNTAP, includeCurrentTurn = false)` ends a play permission as the controller's next turn begins, before upkeep priority (Three Wishes). The look permission from `lookableInExile` lasts until the cards leave exile.
 - `Effects.GrantMayPlayFromExile(cards, nonLandOnly = true, maxPlays = 1, withoutPayingManaCost = true)`
@@ -5460,7 +5470,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   `attachTo` supplies the host instead of asking. Simultaneous entrants cannot host each other;
   choices preserve the full effect context across save/restore, then normal entry applies copied
   abilities, attachment events, tapped/counter riders, and actual-moved collection bookkeeping.
-- `BecomeCopyOfLinkedExileEffect(affected = AttachedToTriggeringPermanent)` — facade `Effects.BecomeCopyOfLinkedExile(affected)`. The `affected` permanent becomes a copy of the first creature card in the effect's **source's linked exile** (`LinkedExileComponent` — the card the source banished via `Effects.ExileUntilLeaves`), copiable values only (Rule 707.2). Baked into the affected permanent's `CardComponent` like Clone, but tagged with a `CopyWhileAttachedComponent(sourceId)`; the `AttachedCopyExpiryCheck` state-based action reverts the copy (restoring the pre-copy snapshot) the moment the source stops being attached to it — detach, re-attach elsewhere, or source leaving (CR 611.2b, one-way). No-op when the source's linked exile holds no creature card. Used by Assimilation Aegis ("for as long as this Equipment remains attached to it, that creature becomes a copy of a creature card exiled with this Equipment").
+- `BecomeCopyOfLinkedExileEffect(affected = AttachedToTriggeringPermanent)` — facade `Effects.BecomeCopyOfLinkedExile(affected)`. The `affected` permanent becomes a copy of the first creature card in the effect's **source's linked exile** (`LinkedExileComponent` — the card the source banished via `Effects.MoveUntilSourceLeaves`), copiable values only (Rule 707.2). Baked into the affected permanent's `CardComponent` like Clone, but tagged with a `CopyWhileAttachedComponent(sourceId)`; the `AttachedCopyExpiryCheck` state-based action reverts the copy (restoring the pre-copy snapshot) the moment the source stops being attached to it — detach, re-attach elsewhere, or source leaving (CR 611.2b, one-way). No-op when the source's linked exile holds no creature card. Used by Assimilation Aegis ("for as long as this Equipment remains attached to it, that creature becomes a copy of a creature card exiled with this Equipment").
 - `AnimateLandEffect(target, subtypes, keywords, duration)` — land becomes a creature.
 - `MassAnimateEffect(filter, power, toughness, loseAllAbilities = true, duration = EndOfTurn)` — facade `Effects.MassAnimate(filter, power, toughness, loseAllAbilities, duration)`. One-shot: animate **every** permanent matching `filter` into a creature for `duration`, setting each one's base power and toughness to the `power`/`toughness` **`DynamicAmount`s** — resolved per affected permanent (Layer 7b `SetPowerToughnessDynamic`), so `EntityProperty(AffectedEntity, ManaValue)` gives "each equal to its own mana value" — and, when `loseAllAbilities`, stripping all of its abilities (Layer 6 `RemoveAllAbilities`); Layer 4 `AddType("CREATURE")` makes them creatures. The affected set is captured **once** at resolution against the current battlefield (CR 611.2c) and locked in for the duration. This is the fixed-set, one-shot companion to expressing the same effect *continuously* via the `GrantCardType` + `LoseAllAbilities` + `SetBasePowerToughnessDynamicStatic` group statics on a permanent (which take the same `DynamicAmount` P/T), bundled in one `CompositeStaticAbility` so every layer reaches the same objects (CR 613.6) — use the statics for the while-on-battlefield behavior and this effect for the "this effect continues until end of turn" linger when the generating permanent leaves. Used by **Titania's Song** ("Each noncreature artifact loses all abilities and becomes an artifact creature with power and toughness each equal to its mana value. If this enchantment leaves the battlefield, this effect continues until end of turn.") — a `LeavesBattlefield(SELF)` trigger replays the static set as until-EOT floating effects with `power = toughness = EntityProperty(AffectedEntity, ManaValue)`. The dynamic-P/T floating effect resolves its controller from the effect's captured controller (`ContinuousEffect.controllerId`) when the source has already left the battlefield.
 - `ExploreEffect(target)` — Explore mechanic (reveal top; land → battlefield, else hand + counter).
@@ -6609,9 +6619,9 @@ one-off pipeline belongs inline in the card file via `Effects.Pipeline { }` (§5
   `revealHand = false` drops the leading reveal and keeps only the choose-and-exile tail, for a card
   whose reveal is unconditional while the exile sits behind a "you may" or a mode — bundling the
   reveal in would make it conditional too. `linkToSource = true` files the exiled card in the source
-  permanent's linked-exile pile so an "… until this leaves the battlefield" clause can find it again;
-  `Effects.ExileUntilLeaves` only accepts battlefield permanents and graveyard cards, so this flag is
-  how a **hand** exile joins the same pile. Cloak and Dagger, Entwined uses both.
+  permanent's linked-exile pile so its other abilities can refer to the card (Isochron Scepter uses
+  both). For "… until this leaves the battlefield", exile the chosen card with
+  `Effects.MoveUntilSourceLeaves` instead (Brain Maggot, Cloak and Dagger, Entwined).
 
 **Sacrifice / destroy**
 
@@ -8935,7 +8945,9 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
 - `.namedInGraveyard(name, alsoCounts)` counts a companion card as the named card while
   its printed graveyard ability is active. Use it in a graveyard gather for the specific
   spell (Flame Burst with Pardic Firecat). Other name checks remain unchanged.
-- `.named(name)` — `CardPredicate.NameEquals`: matches a fixed card name.
+- `.named(name)` — `CardPredicate.NameEquals`: matches a fixed card name. An object with "all names of nonlegendary
+  creature cards" (Spy Kit) matches every such name, in a static ability too: the engine marks those names
+  (`nonlegendaryCreatureName`) when it reads the ability, so cards never set that field.
 - `.notNamed(name)` — `CardPredicate.Not(NameEquals)`: matches cards whose name is **not** `name`. Use for
   "… that don't have the same name as this creature" wording (Marvin, Murderous Mimic — creatures you control
   not named "Marvin, Murderous Mimic").
@@ -10319,7 +10331,9 @@ only, `beginningOf(step)` (the enchanted creature's controller's step) and
 
 **Batch verbs** (`oneOrMore` / `oneOrMoreOther`): `enter()`, `die()`, `leaveWithoutDying()`,
 `dealCombatDamageToAPlayer()`, `dealCombatDamageToAnOpponent()`, `dealCombatDamageToAPlayerOrBattle()`, `dealCombatDamageToOneOrMorePlayers()`, `dealCombatDamageToOneOrMoreOpponents()`, `dealCombatDamageToYou(perSourceController = false, orPlaneswalkersYouControl = false)`, `becomeTapped(reason?)`, `becomeUntapped()`,
-`putIntoYourGraveyard(fromLibrary?, firstTimeEachTurn?)`, `putIntoGraveyards()`, `leaveYourGraveyard()`, `putIntoExile(from, includeTokens)`.
+`putIntoYourGraveyard(fromLibrary?, firstTimeEachTurn?)`, `putIntoGraveyards()`, `leaveYourGraveyard()`, `putIntoExile(from, includeTokens)`,
+`putIntoLibrary()` ("are put into a library from anywhere" — any player's, once per library; moving cards within a library, as
+scry and surveil do, isn't putting them there: **Wan Shi Tong, All-Knowing**).
 For `enter()` and `die()`, a filter with no controller predicate means "you control"; say
 `.youControl()` anyway.
 
@@ -11365,6 +11379,8 @@ owner); a card a replacement sent to exile instead is still milled (CR 701.17c).
   cards are the trigger's captured collection (`CollectionSlot.TriggerCaptured`), so "that many" is
   `DynamicAmounts.distinctEntitiesIn(CollectionSlot.TriggerCaptured)`. Mirelurk Queen adds
   `oncePerTurn = true` for "This ability triggers only once each turn."
+  On `anOpponent` the batch fires once for *each* opponent who milled — "whenever an opponent mills one or more
+  cards" (**Lo and Li, Royal Advisors**).
 As a replacement filter the same pattern is the mill announcement (`ModifyKeywordActionAmount`);
 `cardFilter` and `batch` don't apply there.
 
@@ -13349,6 +13365,8 @@ staticAbility {
   without delving, or re-entered the battlefield since (CR 400.7) has an empty pool.
   `OPPOSING_CREATURES_WITH_DIFFERENT_NAME` is the creatures opponents control not named like the source, read by
   the keywords they have rather than the printed ones (**Escaped Shapeshifter**).
+  `CREATURE_CARDS_REMOVED_FROM_DRAFT` is the creature cards the source's controller removed from the draft for it
+  (CR 905.2c), as their `DraftNotes` recorded them — hexproof-from qualities included (**Animus of Predation**).
   `families` (`KeywordFamily.LANDWALK` / `PROTECTION` / `COLOR_PROTECTION` (only "from [a color]") / `HEXPROOF`) are printed words naming every
   keyword of a family: each landwalk found (`*WALK`), each printed protection *with its quality*
   (`PROTECTION_FROM_<X>`), plain hexproof plus each hexproof-from quality (`HEXPROOF_FROM_<X>`) — per

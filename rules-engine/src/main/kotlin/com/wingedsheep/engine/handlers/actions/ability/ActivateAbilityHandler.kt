@@ -272,7 +272,7 @@ class ActivateAbilityHandler(
         val paymentContext =
             buildAbilityPaymentContext(activation.cardComponent, state.projectedState, action.sourceId, activation.ability, action.playerId)
         if (lockedCost == null && action.paymentStrategy is com.wingedsheep.engine.core.PaymentStrategy.AutoPay &&
-            com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow.hasManualOnlyMana(state, action.playerId, cardRegistry)) {
+            com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow.hasManualOnlyMana(state, action.playerId, cardRegistry, manaSolver)) {
             var previewMana = activation.effectiveCost.extractManaCost()
             val alternative = action.alternativePayment
             if (previewMana != null && alternative != null && !alternative.isEmpty) {

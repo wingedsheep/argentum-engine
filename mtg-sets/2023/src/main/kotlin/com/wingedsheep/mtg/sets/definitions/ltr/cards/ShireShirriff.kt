@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.ltr.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -36,14 +37,8 @@ val ShireShirriff = card("Shire Shirriff") {
             action = Effects.SacrificeOwn(filter = GameObjectFilter.Token),
             optional = true) {
             val creatureOpponentControls = target(TargetFilter.CreatureOpponentControls)
-            effect = Effects.ExileUntilLeaves(creatureOpponentControls)
+            effect = Effects.MoveUntilSourceLeaves(creatureOpponentControls, Zone.EXILE)
         }
-    }
-
-    // When this creature leaves the battlefield, return the exiled card.
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
     }
 
     metadata {

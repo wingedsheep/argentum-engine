@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.dft.cards
 
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -22,10 +23,9 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Max speed — {T}: Put a +1/+1 counter on target creature or Vehicle you control. Activate only as
  * a sorcery.
  *
- * An Oblivion Ring on the exile side: [Effects.ExileUntilLeaves] parks the permanent in the
- * source's linked-exile pile, and the paired leaves-the-battlefield trigger returns it under its
- * *owner's* control (CR 610.3) — so bouncing the Snare in response to its own ETB trigger still
- * gives the card back.
+ * A Banishing Light on the exile side: [Effects.MoveUntilSourceLeaves] returns the permanent under its
+ * *owner's* control the moment the Snare leaves (CR 610.3), and exiles nothing if the Snare was
+ * bounced in response to its own ETB trigger.
  *
  * The second ability lives in a [maxSpeed] block, which folds "your speed is 4" into the ability's
  * activation condition rather than checking it once — dropping out of max speed turns the ability
@@ -47,14 +47,9 @@ val PerilousSnare = card("Perilous Snare") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val exiled = target(TargetFilter(GameObjectFilter.NonlandPermanent.opponentControls()))
-        effect = Effects.ExileUntilLeaves(exiled)
+        effect = Effects.MoveUntilSourceLeaves(exiled, Zone.EXILE)
         description = "When this artifact enters, exile target nonland permanent an opponent " +
             "controls until this artifact leaves the battlefield."
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
     }
 
     maxSpeed {

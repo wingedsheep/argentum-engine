@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.bro.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -29,17 +30,12 @@ val StaticNet = card("Static Net") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val permanent = target(TargetFilter.NonlandPermanentOpponentControls)
-        effect = Effects.ExileUntilLeaves(permanent)
+        effect = Effects.MoveUntilSourceLeaves(permanent, Zone.EXILE)
     }
 
     triggeredAbility {
         trigger = Triggers.self.enters()
         effect = Effects.GainLife(2) then Effects.CreatePowerstone(tapped = true)
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
     }
 
     metadata {

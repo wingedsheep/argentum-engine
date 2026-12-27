@@ -1072,7 +1072,7 @@ class GamePlayHandler(
             // has re-seated behind the overlay) but before the spectator feed.
             notifyEliminatedSeats(gameSession)
 
-            // A restarted game (CR 727) and a subgame (CR 729) both begin with mulligans.
+            // A restarted game (CR 728) and a subgame (CR 729) both begin with mulligans.
             if (allEvents.any { it is GameRestartedEvent || it is SubgameStartedEvent }) beginRestartedGameMulligans(gameSession)
 
             // Update spectators. (Replay recording no longer happens here — the compact replay
@@ -1105,7 +1105,7 @@ class GamePlayHandler(
     }
 
     /**
-     * A card restarted the game (CR 727): the new game starts with mulligans like any other, so
+     * A card restarted the game (CR 728): the new game starts with mulligans like any other, so
      * every seat gets its opening-hand decision again — AI seats answer it through the same
      * message — and the "everyone has kept" broadcast is re-armed for this round.
      */

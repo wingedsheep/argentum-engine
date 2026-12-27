@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.one.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -19,7 +20,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * When this creature enters, exile target artifact or creature an opponent controls with
  * mana value 3 or less until this creature leaves the battlefield.
  *
- * Modeled with ETB + LTB triggers linked through LinkedExileComponent.
+ * The exile lasts as long as this creature does ([Effects.MoveUntilSourceLeaves]).
  */
 val AnnexSentry = card("Annex Sentry") {
     manaCost = "{2}{W}"
@@ -37,12 +38,7 @@ val AnnexSentry = card("Annex Sentry") {
         val permanent = target(
             TargetFilter((GameObjectFilter.Artifact or GameObjectFilter.Creature).opponentControls().manaValueAtMost(3))
         )
-        effect = Effects.ExileUntilLeaves(permanent)
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(permanent, Zone.EXILE)
     }
 
     metadata {

@@ -10,8 +10,11 @@ import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.tokens.PredefinedTokens
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Costs
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
@@ -27,7 +30,8 @@ import io.kotest.matchers.types.shouldBeInstanceOf
  * sacrifices a permanent on its own, so the AI's AutoPay cast came back illegal and was dropped.
  * An MH3 deck held Devourer of Destiny for four turns because its second {C} had to come from a
  * Spawn. The AI now activates the cheapest sacrifice source first, then casts with the floating
- * mana on its next decision.
+ * mana on its next decision. Life is paid the same way to a source with no {T} in its cost
+ * (Treasonous Ogre), which auto-pay leaves to the player.
  */
 class SacrificeManaPaymentAiTest : FunSpec({
 
@@ -46,8 +50,20 @@ class SacrificeManaPaymentAiTest : FunSpec({
         toughness = 3
     }
 
+    val shaman = card("Life Test Shaman") {
+        manaCost = "{3}{R}"
+        typeLine = "Creature — Ogre Shaman"
+        power = 2
+        toughness = 3
+        activatedAbility {
+            cost = Costs.PayLife(1)
+            manaAbility = true
+            effect = Effects.AddMana(Color.RED)
+        }
+    }
+
     fun driver(): GameTestDriver = GameTestDriver().apply {
-        registerCards(TestCards.all + listOf(PredefinedTokens.Treasure, PredefinedTokens.EldraziSpawn, ogre, eldrazi))
+        registerCards(TestCards.all + listOf(PredefinedTokens.Treasure, PredefinedTokens.EldraziSpawn, ogre, eldrazi, shaman))
         initMirrorMatch(Deck.of("Mountain" to 20))
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -102,5 +118,33 @@ class SacrificeManaPaymentAiTest : FunSpec({
         driver.bothPass()
         driver.findPermanent(player, "Sacrifice Test Eldrazi") shouldBe spell
         driver.state.getZone(ZoneKey(player, Zone.BATTLEFIELD)).contains(spawn) shouldBe false
+    }
+
+    test("pays life to a source without {T} as often as the cast needs") {
+        val driver = driver()
+        val player = driver.activePlayer!!
+        driver.putLandOnBattlefield(player, "Mountain")
+        val source = driver.putCreatureOnBattlefield(player, "Life Test Shaman")
+        driver.tapPermanent(source)
+        val spell = driver.putCardInHand(player, "Sacrifice Test Ogre")
+
+        val submitted = driver.aiPlaysUntilCast(player, spell)
+
+        submitted.dropLast(1).map { (it as ActivateAbility).sourceId } shouldBe listOf(source, source)
+        submitted.last().shouldBeInstanceOf<CastSpell>()
+        driver.state.lifeTotal(player) shouldBe 18
+    }
+
+    test("keeps its last life rather than spend it on mana") {
+        val driver = driver()
+        val player = driver.activePlayer!!
+        driver.putLandOnBattlefield(player, "Mountain")
+        driver.putCreatureOnBattlefield(player, "Life Test Shaman")
+        driver.setLifeTotal(player, 2)
+        val spell = driver.putCardInHand(player, "Sacrifice Test Ogre")
+
+        driver.aiPlaysUntilCast(player, spell, maxDecisions = 1)
+
+        driver.state.lifeTotal(player) shouldBe 2
     }
 })

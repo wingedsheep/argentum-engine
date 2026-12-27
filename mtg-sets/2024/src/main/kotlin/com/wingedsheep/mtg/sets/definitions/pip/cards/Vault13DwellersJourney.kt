@@ -26,9 +26,9 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *
  * - Chapter I is the per-player distribution of Sheoldred's chapter I widened to every player
  *   (you included): up to one target per player, no two sharing a controller, the Saga itself
- *   excluded ("other"). Each target is exiled with [Effects.ExileUntilLeaves], which links it to the
- *   Saga and does nothing if the Saga already left (2024-03-08 ruling). The leaves trigger returns
- *   whatever is still linked — so after chapter III, when the Saga is sacrificed, it finds nothing.
+ *   excluded ("other"). Each target is exiled with [Effects.MoveUntilSourceLeaves], which links it to
+ *   the Saga and does nothing if the Saga already left (2024-03-08 ruling). Only cards still in exile
+ *   return when the Saga leaves, so after chapter III its sacrifice returns nothing.
  * - Chapter III: you choose two of the linked cards (all of them when two or fewer) and return them
  *   under their owners' control. The rest go to the bottom of their owners' libraries, each owner
  *   ordering their own cards (2024-03-08 ruling) — one pass per owner still in the linked pile.
@@ -51,7 +51,7 @@ val Vault13DwellersJourney = card("Vault 13: Dweller's Journey") {
             dynamicMaxCount = DynamicAmounts.playerCount(Player.Each),
             differentControllers = true,
         )
-        effect = Effects.ForEachTarget(Effects.ExileUntilLeaves(EffectTarget.ContextTarget(0)))
+        effect = Effects.ForEachTarget(Effects.MoveUntilSourceLeaves(EffectTarget.ContextTarget(0), Zone.EXILE))
     }
 
     sagaChapter(2) {
@@ -77,11 +77,6 @@ val Vault13DwellersJourney = card("Vault 13: Dweller's Journey") {
                 toLibraryBottom(owned, Player.You, CardOrder.OwnerChooses)
             }
         )
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
     }
 
     metadata {

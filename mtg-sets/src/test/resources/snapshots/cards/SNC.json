@@ -9351,10 +9351,32 @@
                     "type": "ForEach",
                     "space": "IterationSpace.Targets",
                     "body": {
-                        "type": "ExileUntilLeaves",
-                        "target": {
-                            "type": "ContextTarget",
-                            "index": 0
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.WhenCondition",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": {
+                                    "type": "ContextTarget",
+                                    "index": 0
+                                },
+                                "filter": "own:you"
+                            }
+                        },
+                        "then": {
+                            "type": "ExileUntilLeaves",
+                            "target": {
+                                "type": "ContextTarget",
+                                "index": 0
+                            }
+                        },
+                        "otherwise": {
+                            "type": "MoveUntilSourceLeaves",
+                            "target": {
+                                "type": "ContextTarget",
+                                "index": 0
+                            },
+                            "destination": "Exile"
                         }
                     }
                 },
@@ -11142,11 +11164,12 @@
                             "storeAs": "gathered0"
                         },
                         {
-                            "type": "ExileUntilLeaves",
+                            "type": "MoveUntilSourceLeaves",
                             "target": {
                                 "type": "BoundVariable",
                                 "name": "t0"
-                            }
+                            },
+                            "destination": "Exile"
                         },
                         {
                             "type": "GatherCards",
@@ -11199,11 +11222,12 @@
                             "storeAs": "gathered0"
                         },
                         {
-                            "type": "ExileUntilLeaves",
+                            "type": "MoveUntilSourceLeaves",
                             "target": {
                                 "type": "BoundVariable",
                                 "name": "t1"
-                            }
+                            },
+                            "destination": "Exile"
                         },
                         {
                             "type": "GatherCards",
@@ -11242,32 +11266,6 @@
                         "excludeSelf": true
                     },
                     "id": "t1"
-                }
-            },
-            {
-                "id": "Mysterious Limousine:3",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "from": "Battlefield"
-                },
-                "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": "FromLinkedExile",
-                            "storeAs": "linked_return"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "linked_return",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Battlefield"
-                            },
-                            "underOwnersControl": true
-                        }
-                    ]
                 }
             }
         ]

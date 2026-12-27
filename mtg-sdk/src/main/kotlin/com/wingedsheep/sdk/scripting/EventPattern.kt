@@ -238,6 +238,8 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         val recordedAs: String? = null,
         /** A zone to omit from an otherwise unrestricted origin, e.g. non-battlefield cards. */
         val excludeFrom: Zone? = null,
+        /** One trigger for cards entering the same destination in a simultaneous instruction. */
+        val batch: Boolean = false,
     ) : EventPattern {
         override val description: String = buildString {
             append(describeObjectForEvent(filter))
@@ -487,7 +489,8 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
      * card (Glowing One), binding that card as the triggering entity. [batch] is "one or more
      * [cardFilter] cards are milled": once per mill instruction, however many players it made mill
      * (CR 603.2c — "each player mills a card" is one event), with the matching cards as the
-     * trigger's captured collection (Mirelurk Queen, The Wise Mothman).
+     * trigger's captured collection (Mirelurk Queen, The Wise Mothman). "An opponent mills one or
+     * more cards" fires once for each opponent who milled (Lo and Li, Royal Advisors).
      */
     @SerialName("MillEvent")
     @Serializable

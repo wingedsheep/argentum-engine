@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.tla.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -17,9 +18,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * an opponent controls with mana value 3 or greater until this creature leaves the
  * battlefield.
  *
- * "Up to one target" is an optional target ([TargetPermanent.optional]); the exile is
- * linked to this creature via [Effects.ExileUntilLeaves], and the LeavesBattlefield
- * trigger returns the card with [Effects.ReturnLinkedExileUnderOwnersControl].
+ * "Up to one target" is an optional target ([TargetPermanent.optional]); the exile lasts as long as
+ * this creature does ([Effects.MoveUntilSourceLeaves]).
  */
 val EarthKingdomJailer = card("Earth Kingdom Jailer") {
     manaCost = "{2}{W}"
@@ -39,12 +39,7 @@ val EarthKingdomJailer = card("Earth Kingdom Jailer") {
             ),
             optional = true,
         )
-        effect = Effects.ExileUntilLeaves(permanent)
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(permanent, Zone.EXILE)
     }
 
     metadata {

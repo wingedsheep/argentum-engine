@@ -1213,7 +1213,9 @@ internal class AffectsFilterResolver(
             if (isFaceDown) false
             else card.manaCost.coloredSymbolCount(predicate.colors.toSet()) >= predicate.min
         // Face-down objects have no name (CR 708.2).
-        is CardPredicate.NameEquals -> !isFaceDown && ObjectNames.share(ObjectNames.of(container, projected?.name), predicate.name)
+        is CardPredicate.NameEquals -> !isFaceDown &&
+            (ObjectNames.share(ObjectNames.of(container, projected?.name), predicate.name) ||
+                (predicate.nonlegendaryCreatureName && projected?.hasNonlegendaryCreatureNames == true))
         // Room-name distinctness is a resolution-time search filter, not a continuous/static
         // affects-filter concern.
         CardPredicate.NameNotSharedWithControlledRoom -> false

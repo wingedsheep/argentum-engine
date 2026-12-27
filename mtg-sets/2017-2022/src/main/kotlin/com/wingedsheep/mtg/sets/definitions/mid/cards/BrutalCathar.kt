@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.mid.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -22,9 +23,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Back (3/3): First strike. Ward—Pay 3 life. Nightbound.
  *
  * "Enters or transforms into" is two triggers sharing one effect (Huntmaster of the Fells). The
- * linked exile (`LinkedExileComponent`) lives on the permanent and survives a transform — transforming
- * isn't leaving the battlefield — so both faces carry the leaves-the-battlefield return: the creature
- * may leave on either face, and the departed face's own abilities are the ones that look back.
+ * exile is a duration bounded by the permanent ([Effects.MoveUntilSourceLeaves]), and transforming isn't
+ * leaving the battlefield, so the creature stays exiled until the permanent leaves on either face.
  */
 private const val EXILE_TEXT = "Whenever this creature enters or transforms into Brutal Cathar, exile target " +
     "creature an opponent controls until this creature leaves the battlefield."
@@ -41,20 +41,15 @@ private val BrutalCatharFront = card("Brutal Cathar") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val creature = target(TargetFilter.CreatureOpponentControls)
-        effect = Effects.ExileUntilLeaves(creature)
+        effect = Effects.MoveUntilSourceLeaves(creature, Zone.EXILE)
         description = EXILE_TEXT
     }
 
     triggeredAbility {
         trigger = Triggers.self.transforms(intoBackFace = false)
         val creature = target(TargetFilter.CreatureOpponentControls)
-        effect = Effects.ExileUntilLeaves(creature)
+        effect = Effects.MoveUntilSourceLeaves(creature, Zone.EXILE)
         description = EXILE_TEXT
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
     }
 
     daybound()
@@ -80,12 +75,6 @@ private val MoonrageBrute = card("Moonrage Brute") {
 
     keywords(Keyword.FIRST_STRIKE)
     keywordAbility(KeywordAbility.Ward(WardCost.Life(3)))
-
-    // Brutal Cathar's exile lasts until the permanent leaves, whichever face is up when it does.
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
-    }
 
     nightbound()
 

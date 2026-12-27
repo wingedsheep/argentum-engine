@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.emn.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -18,10 +19,8 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  * battlefield.
  * Enchanted creature gets +2/+2.
  *
- * The exile-until-leaves interaction reuses the standard [Effects.ExileUntilLeaves] /
- * [Effects.ReturnLinkedExileUnderOwnersControl] pair (Banishing Light family): the ETB links an
- * exiled opponent's creature to this Aura, and the Aura's leave trigger returns it. The +2/+2 is a
- * fixed static buff on the enchanted creature.
+ * The exile lasts as long as this Aura does ([Effects.MoveUntilSourceLeaves], the Banishing Light
+ * family). The +2/+2 is a fixed static buff on the enchanted creature.
  */
 val FaithUnbroken = card("Faith Unbroken") {
     manaCost = "{3}{W}"
@@ -37,11 +36,7 @@ val FaithUnbroken = card("Faith Unbroken") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val exiled = target(TargetFilter.CreatureOpponentControls)
-        effect = Effects.ExileUntilLeaves(exiled)
-    }
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(exiled, Zone.EXILE)
     }
 
     staticAbility {

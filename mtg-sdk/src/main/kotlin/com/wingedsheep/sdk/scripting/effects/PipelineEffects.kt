@@ -576,9 +576,9 @@ sealed interface CardDestination {
      *
      * Unlike [ToZone] the destination is *per card*, read from the `ExiledFromZoneComponent` the
      * engine stamps as an object enters the exile zone. That makes it the right destination for a
-     * single exile clause that can reach more than one zone — Cloak and Dagger, Entwined exiles
-     * either a card from an opponent's **hand** or a creature from the **battlefield**, and a single
-     * leaves-the-battlefield trigger has to put each back where it belongs.
+     * linked exile that can reach more than one zone, where a single printed return ability has to
+     * put each card back where it belongs. ("Until this leaves the battlefield" returns cards to
+     * their previous zones by itself: [MoveUntilSourceLeavesEffect].)
      *
      * Semantics worth stating, because they aren't obvious:
      *  - A card returning to the battlefield returns as a **new object** (CR 400.7) under its

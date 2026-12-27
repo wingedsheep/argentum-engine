@@ -2,6 +2,7 @@ package com.wingedsheep.mtg.sets.definitions.mh3.cards
 
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -20,9 +21,9 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * enchantment leaves the battlefield. You get {E}{E} (two energy counters).
  * At the beginning of your first main phase, sacrifice this enchantment unless you pay {E}.
  *
- * "Your first main phase" is the precombat main phase (CR 505.1a). The exile is the linked
- * "until leaves" shape: the ETB exiles and a leaves trigger returns the card. If the target is
- * illegal on resolution the whole ability fizzles, so no energy is gained either (ruling).
+ * "Your first main phase" is the precombat main phase (CR 505.1a). The exile is
+ * [Effects.MoveUntilSourceLeaves]. If the target is illegal on resolution the whole ability fizzles,
+ * so no energy is gained either (ruling).
  */
 val StaticPrison = card("Static Prison") {
     manaCost = "{W}"
@@ -35,12 +36,7 @@ val StaticPrison = card("Static Prison") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val permanent = target(TargetFilter(GameObjectFilter.NonlandPermanent.opponentControls()))
-        effect = Effects.ExileUntilLeaves(permanent) then Effects.GetEnergy(2)
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(permanent, Zone.EXILE) then Effects.GetEnergy(2)
     }
 
     triggeredAbility {

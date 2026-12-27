@@ -116,6 +116,29 @@ class EntryReplacementTest : RulesTest({
             if (decision is SelectCardsDecision) choose(fuel)
             listOf(paid.onBattlefield, fuel.inGraveyard) shouldBe listOf(true, true)
         }
+        rule("614.12a", "the cost is asked for as it returns because what exiled it left") {
+            fun returned(pay: Boolean): Obj {
+                val fuel = opponent.holds(land())
+                val diamond = opponent.controls(artifact { replacementEffect(EntersOnlyIfPaid(Costs.pay.Discard(Filter.Land))) })
+                val jail = you.resolves(enchantment {
+                    triggeredAbility {
+                        trigger = Triggers.self.enters()
+                        val t = target(TargetFilter.Artifact)
+                        effect = Effects.MoveUntilSourceLeaves(t, Zone.EXILE)
+                    }
+                })
+                chooseTargets(diamond)
+                resolve()
+                diamond.zone shouldBe Zone.EXILE
+                you.does(jail) { Effects.Destroy(it) }
+                pending<SelectCardsDecision>().playerId shouldBe opponent.id
+                if (pay) choose(fuel) else choose()
+                fuel.inGraveyard shouldBe pay
+                return diamond
+            }
+            returned(pay = true).onBattlefield shouldBe true
+            returned(pay = false).inGraveyard shouldBe true
+        }
         rule("707.5", "it may be a copy") {
             val giant = opponent.controls(creature(6, 6, Keyword.FLYING))
             val clone = you.casts(creature(0, 1) { replacementEffect(EntersAsCopy(additionalKeywords = listOf(Keyword.HASTE))) })

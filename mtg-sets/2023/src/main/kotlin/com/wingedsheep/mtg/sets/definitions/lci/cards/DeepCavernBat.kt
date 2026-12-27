@@ -22,16 +22,14 @@ import com.wingedsheep.sdk.scripting.effects.Chooser
  * When this creature enters, look at target opponent's hand. You may exile a
  * nonland card from it until this creature leaves the battlefield.
  *
- * The exile-until-leaves linkage is wired via `MoveCollectionEffect.linkToSource`
- * (storing chosen IDs in the bat's `LinkedExileComponent`) and
- * `Effects.ReturnLinkedExileToHand()` on the LeavesBattlefield trigger.
+ * The exile is a duration ([Effects.MoveUntilSourceLeaves]): the card goes back to its owner's hand
+ * the moment the bat leaves, without using the stack.
  *
  * The exile half is gated on the bat still being on the battlefield. "…until this creature leaves
  * the battlefield" is a duration, so a bat that is already gone when the trigger resolves has no
  * duration left to exile for: you still look at the hand, but you exile nothing (the 2023-11-10
- * ruling below). Without the gate the card was exiled by a dead bat and never came back, because
- * the LeavesBattlefield trigger that returns the linked pile had already resolved. The gate also
- * keeps the "you may exile" prompt from being offered for a bat that can no longer hold anything.
+ * ruling below). The gate keeps the "you may exile" prompt from being offered for a bat that can no
+ * longer hold anything.
  */
 val DeepCavernBat = card("Deep-Cavern Bat") {
     manaCost = "{1}{B}"
@@ -62,14 +60,9 @@ val DeepCavernBat = card("Deep-Cavern Bat") {
                         showAllCards = true,
                         alwaysPrompt = true
                     )
-                    exile(exiledCard, opponent.asPlayer, linkToSource = true)
+                    run(Effects.MoveUntilSourceLeaves(exiledCard.asTarget, Zone.EXILE))
                 }
             )
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileToHand()
     }
 
     metadata {

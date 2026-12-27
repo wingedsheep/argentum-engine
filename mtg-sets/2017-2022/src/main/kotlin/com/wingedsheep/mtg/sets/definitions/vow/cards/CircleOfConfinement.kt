@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.vow.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -18,10 +19,10 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * Whenever an opponent casts a Vampire spell with the same name as a card exiled with this
  * enchantment, you gain 2 life.
  *
- * The exile is linked (CR 610.3) — the Glass Casket shape: the leaves trigger returns only what
- * this enchantment exiled. The life trigger reads that same linked pile through
- * [EffectTarget.LinkedExiledCard], so it fires only while the prisoner is still exiled; once the
- * Circle leaves and the card returns, the reference resolves to nothing and no spell matches.
+ * The exile is a duration (CR 610.3) — the Glass Casket shape. The life trigger reads this
+ * enchantment's linked-exile pile through [EffectTarget.LinkedExiledCard], so it fires only while the
+ * prisoner is still exiled; once the Circle leaves and the card returns, the reference resolves to
+ * nothing and no spell matches.
  */
 val CircleOfConfinement = card("Circle of Confinement") {
     manaCost = "{1}{W}"
@@ -35,12 +36,7 @@ val CircleOfConfinement = card("Circle of Confinement") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val t = target(TargetFilter.Creature.manaValueAtMost(3).opponentControls())
-        effect = Effects.ExileUntilLeaves(t)
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(t, Zone.EXILE)
     }
 
     triggeredAbility {

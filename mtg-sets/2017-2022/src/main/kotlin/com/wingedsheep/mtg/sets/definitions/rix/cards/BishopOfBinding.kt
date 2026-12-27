@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.rix.cards
 
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -21,8 +22,8 @@ import com.wingedsheep.sdk.scripting.values.EntityNumericProperty
  * Whenever this creature attacks, target Vampire gets +X/+X until end of turn, where X is the
  * power of the exiled card.
  *
- * The "until" duration is the linked-exile pair ([Effects.ExileUntilLeaves] plus a leaves trigger
- * returning the pile). X reads the power of the card in that pile ([EffectTarget.LinkedExiledCard])
+ * The "until" duration is [Effects.MoveUntilSourceLeaves], which also files the card in this creature's
+ * linked-exile pile. X reads the power of the card in that pile ([EffectTarget.LinkedExiledCard])
  * as the attack trigger resolves — 0 when nothing is exiled with it. "Target Vampire" is the bare
  * tribal noun, so any Vampire permanent is a legal target.
  */
@@ -40,12 +41,7 @@ val BishopOfBinding = card("Bishop of Binding") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val t = target(TargetFilter.CreatureOpponentControls)
-        effect = Effects.ExileUntilLeaves(t)
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(t, Zone.EXILE)
     }
 
     triggeredAbility {

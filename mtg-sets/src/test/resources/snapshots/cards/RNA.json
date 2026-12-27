@@ -9674,39 +9674,14 @@
                                 "collection": "selected1"
                             },
                             "body": {
-                                "type": "ExileUntilLeaves",
-                                "target": "IterationEntity"
+                                "type": "MoveUntilSourceLeaves",
+                                "target": "IterationEntity",
+                                "destination": "Exile"
                             }
                         }
                     ]
                 },
                 "descriptionOverride": "When this creature enters, exile any number of other nontoken creatures you control until it leaves the battlefield."
-            },
-            {
-                "id": "Lumbering Battlement:2",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "from": "Battlefield"
-                },
-                "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": "FromLinkedExile",
-                            "storeAs": "linked_return"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "linked_return",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Battlefield"
-                            },
-                            "underOwnersControl": true
-                        }
-                    ]
-                }
             }
         ],
         "staticAbilities": [

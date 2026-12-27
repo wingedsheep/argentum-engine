@@ -26,7 +26,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *
  * The enters trigger doesn't target: like Glorious Protector, it gathers your other nontoken
  * creatures on resolution and lets you pick any number. Each pick goes through
- * [Effects.ExileUntilLeaves], which links it to the Battlement (and does nothing if the Battlement
+ * [Effects.MoveUntilSourceLeaves], which links it to the Battlement (and does nothing if the Battlement
  * already left — first ruling). The bonus counts the cards in exile that are still linked to it
  * (`exiledWithSource()`), so a card that leaves exile stops counting (third ruling).
  */
@@ -57,15 +57,10 @@ val LumberingBattlement = card("Lumbering Battlement") {
                 useTargetingUI = true,
                 prompt = "Exile any number of other nontoken creatures you control until Lumbering Battlement leaves the battlefield"
             )
-            run(Effects.ForEachInCollection(exiled, Effects.ExileUntilLeaves(EffectTarget.IterationEntity)))
+            run(Effects.ForEachInCollection(exiled, Effects.MoveUntilSourceLeaves(EffectTarget.IterationEntity, Zone.EXILE)))
         }
         description = "When this creature enters, exile any number of other nontoken creatures you " +
             "control until it leaves the battlefield."
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
     }
 
     val bonus = DynamicAmounts.count(Player.Each, Zone.EXILE, GameObjectFilter.Any.exiledWithSource()) * 2

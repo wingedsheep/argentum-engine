@@ -81,6 +81,7 @@ import com.wingedsheep.sdk.scripting.GrantChosenColor
 import com.wingedsheep.sdk.scripting.CantBeTurnedFaceUp
 import com.wingedsheep.sdk.scripting.LoseAllAbilities
 import com.wingedsheep.sdk.scripting.SetName
+import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.TransformPermanent
 import com.wingedsheep.sdk.scripting.SetBasePowerToughnessDynamicStatic
 import com.wingedsheep.sdk.scripting.SetBasePowerToughnessStatic
@@ -221,8 +222,8 @@ class StaticAbilityHandler(
     private val cardRegistry: CardRegistry
 ) {
     companion object {
-        // Lowering never reads the registry (only the definition lookups above it do), so a
-        // registry-free instance serves callers that have none — the projector.
+        // Lowering reads the registry only to classify the card names an ability mentions
+        // ([nameClassifier]), so a registry-free instance serves callers that have none — the projector.
         private val lowering by lazy { StaticAbilityHandler(CardRegistry()) }
 
         /**
@@ -639,9 +640,20 @@ class StaticAbilityHandler(
      */
     private fun List<StaticAbility>.toGroupedEffectData(): List<ContinuousEffectData> =
         flatMapIndexed { index, ability ->
-            val effects = convertStaticAbilities(ability)
+            val effects = convertStaticAbilities(ability.applyTextReplacement(nameClassifier))
             if (effects.size > 1) effects.map { it.copy(groupId = "g$index") } else effects
         }
+
+    /** Marks the names of nonlegendary creature cards, which the registry-free projector can't look up. */
+    private val nameClassifier = object : com.wingedsheep.sdk.scripting.text.TextReplacer {
+        override fun replaceCreatureType(subtype: String) = subtype
+        override fun replaceSubtype(subtype: com.wingedsheep.sdk.core.Subtype) = subtype
+        override fun replaceColor(color: com.wingedsheep.sdk.core.Color) = color
+        override fun replaceName(predicate: CardPredicate.NameEquals): CardPredicate.NameEquals {
+            val type = cardRegistry.getCard(predicate.name)?.typeLine ?: return predicate
+            return if (type.isCreature && !type.isLegendary) predicate.copy(nonlegendaryCreatureName = true) else predicate
+        }
+    }
 
     /**
      * Convert a static ability to a list of ContinuousEffectData.

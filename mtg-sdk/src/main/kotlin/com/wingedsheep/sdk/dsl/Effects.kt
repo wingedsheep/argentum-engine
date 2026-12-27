@@ -628,9 +628,9 @@ object Effects {
     fun GameIsDraw(): Effect = com.wingedsheep.sdk.scripting.effects.GameIsDrawEffect
 
     /**
-     * Restart the game (CR 727), the controller taking the first turn. The cards in pipeline
+     * Restart the game (CR 728), the controller taking the first turn. The cards in pipeline
      * collection [exempt] stay in exile through the restart; [afterRestart] is the ability's remaining
-     * text, followed just before the new game's first untap step (CR 727.4) with [exempt] still
+     * text, followed just before the new game's first untap step (CR 728.4) with [exempt] still
      * readable under the same slot. Must be the ability's last instruction (Karn Liberated).
      */
     fun RestartGame(exempt: CollectionSlot? = null, afterRestart: Effect? = null): Effect =
@@ -1340,7 +1340,12 @@ object Effects {
     fun MoveUntilOpponentBecomesMonarch(target: EffectTarget, destination: Zone): Effect =
         com.wingedsheep.sdk.scripting.effects.MoveUntilSourceLeavesEffect(target, destination, untilOpponentIsMonarch = true)
 
-    /** Exile and link to this source; a separate printed return ability must retrieve the card. */
+    /**
+     * Exile and link to this source; a separate **printed** return ability must retrieve the card
+     * ("When this leaves the battlefield, return the exiled card…", Journey to Nowhere). For "exile
+     * … **until** this leaves the battlefield" use [MoveUntilSourceLeaves]: a return trigger is lost
+     * when its controller leaves the game, a duration isn't.
+     */
     fun ExileUntilLeaves(target: EffectTarget): Effect =
         ExileUntilLeavesEffect(target)
 
@@ -1430,10 +1435,10 @@ object Effects {
 
     /**
      * Return every card in the source's linked exile to **the zone it was exiled from** — the
-     * generic "return it to its previous zone" of CR 610.3, for an exile-until clause whose exile
-     * half can reach more than one zone (Cloak and Dagger, Entwined: a card from an opponent's hand
-     * *or* a creature from the battlefield). Cards going back to the battlefield return as new
-     * objects (CR 400.7) under their owners' control (CR 610.3c).
+     * generic "return it to its previous zone" of CR 610.3, for a printed return ability whose exile
+     * half can reach more than one zone. Cards going back to the battlefield return as new
+     * objects (CR 400.7) under their owners' control (CR 610.3c). "Until this leaves the
+     * battlefield" needs no return ability at all: use [MoveUntilSourceLeaves].
      *
      * Prefer the fixed-destination [ReturnLinkedExile] / [ReturnLinkedExileUnderOwnersControl] /
      * [ReturnLinkedExileToHand] when the card names one zone explicitly ("return the exiled card to

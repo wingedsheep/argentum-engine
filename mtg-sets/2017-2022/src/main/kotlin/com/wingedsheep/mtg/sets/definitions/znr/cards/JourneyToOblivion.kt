@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.znr.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -20,9 +21,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * enchantment leaves the battlefield.
  *
  * The discount is a self-cast [ModifySpellCost] reading [DynamicAmounts.partySize] for the caster;
- * it reduces only the generic part, so a full party casts it for {W}. The exile is the Banishing
- * Light pair: [Effects.ExileUntilLeaves] links the exiled permanent, and the leave trigger returns
- * it with [Effects.ReturnLinkedExileUnderOwnersControl].
+ * it reduces only the generic part, so a full party casts it for {W}. The exile is Banishing
+ * Light's [Effects.MoveUntilSourceLeaves].
  */
 val JourneyToOblivion = card("Journey to Oblivion") {
     manaCost = "{4}{W}"
@@ -45,12 +45,7 @@ val JourneyToOblivion = card("Journey to Oblivion") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val permanent = target(TargetFilter.NonlandPermanentOpponentControls)
-        effect = Effects.ExileUntilLeaves(permanent)
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(permanent, Zone.EXILE)
     }
 
     metadata {
