@@ -410,17 +410,18 @@ class ConditionTest : RulesTest({
             fun answers(condition: (Player) -> Condition) = everyone.map { holds(condition(it)) }
             val histories = listOf<(Player) -> Condition>(
                 { PermanentLeftBattlefieldThisTurn(it) },
-                { PlayerDrewCardsThisTurn(it) },
                 { PlayerCommittedCrimeThisTurn(it) },
                 { PlayerCastSpellsThisTurn(it, atLeast = 1) },
             )
-            histories.map { answers(it) } shouldBe List(4) { listOf(false, false, false, false) }
-            thirdPlayer.does(Effects.DrawCards(1))
+            histories.map { answers(it) } shouldBe List(3) { listOf(false, false, false, false) }
             thirdPlayer.resolves(destroySpell, you.controls(creature(1, 1)))
             answers(histories[0]) shouldBe listOf(true, false, false, true)
             thirdPlayer.resolves(destroySpell, thirdPlayer.controls(creature(1, 1)))
-            histories.drop(1).map { answers(it) } shouldBe List(3) { listOf(false, true, true, true) }
+            histories.drop(1).map { answers(it) } shouldBe List(2) { listOf(false, true, true, true) }
             answers(histories[0]) shouldBe listOf(true, true, true, true)
+            holds(PlayerDrewCardsThisTurn(Player.EachOpponent)) shouldBe false
+            thirdPlayer.does(Effects.DrawCards(1))
+            holds(PlayerDrewCardsThisTurn(Player.EachOpponent)) shouldBe true
         }
         fact("two opponents with one spell each are not an opponent with two", players = 3) {
             fun twice() = holds(PlayerCastSpellsThisTurn(Player.AnOpponent, atLeast = 2))
