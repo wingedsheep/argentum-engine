@@ -620,7 +620,7 @@ class StateProjector {
         projectedValues: MutableMap<EntityId, MutableProjectedValues>,
         dynamicStatEntities: MutableList<Pair<EntityId, CardComponent>>,
     ) {
-        for (entityId in state.getBattlefield()) {
+        for (entityId in state.abilitySources()) {
             val container = state.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
 
@@ -1055,7 +1055,7 @@ class StateProjector {
         val globalText = state.globalTextChanges
 
         // 1. Collect effects from static abilities on permanents
-        for (entityId in state.getBattlefield()) {
+        for (entityId in state.abilitySources()) {
             val container = state.getEntity(entityId) ?: continue
             val continuousEffectComponent = container.get<ContinuousEffectSourceComponent>()
             if (continuousEffectComponent != null) {

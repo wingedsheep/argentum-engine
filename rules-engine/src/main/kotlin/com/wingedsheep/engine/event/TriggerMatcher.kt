@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.event
 
+import com.wingedsheep.sdk.scripting.VariantEventKind
+import com.wingedsheep.engine.core.VariantDeckEvent
 import com.wingedsheep.engine.handlers.predicates.matchesFilterTree
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
@@ -503,6 +505,12 @@ class TriggerMatcher(
             }
             // Retaking the initiative still triggers (CR 726.5); becoming the monarch again emits
             // no event at all, so a monarch match is always a real hand-off (CR 725.3).
+            is EventPattern.Variant -> event is VariantDeckEvent &&
+                event.kind == trigger.kind && controllerId == event.playerId &&
+                (event.faceUpSchemes == null || sourceId !in state.variants?.schemes.orEmpty() || sourceId in event.faceUpSchemes) &&
+                (binding == TriggerBinding.ANY || event.cardId == sourceId ||
+                    (event.kind == VariantEventKind.ROLL || event.kind == VariantEventKind.BLANK) &&
+                        sourceId in state.variants?.planes.orEmpty())
             is EventPattern.DesignationTakenEvent -> when (trigger.designation) {
                 com.wingedsheep.sdk.core.PlayerDesignation.INITIATIVE ->
                     event is com.wingedsheep.engine.core.InitiativeTakenEvent &&
@@ -1297,6 +1305,12 @@ class TriggerMatcher(
         controllerId: EntityId,
         state: GameState,
     ): Boolean {
+        // A planar roll is a roll of one die, with no numerical result (CR 901.9d).
+        if (event is VariantDeckEvent && event.kind == VariantEventKind.ROLL) {
+            return trigger.minimumResult == null && trigger.maximumResult == null &&
+                !trigger.highestNatural && trigger.naturalResult == null &&
+                matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId)
+        }
         return if (trigger.batch) {
             event is com.wingedsheep.engine.core.DiceRolledEvent &&
                 matchesPlayer(state, trigger.player, event.playerId, controllerId)

@@ -1,0 +1,327 @@
+package com.wingedsheep.rules.designations
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.state.components.battlefield.playerModes
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.CardDefinition
+import com.wingedsheep.sdk.model.Deck
+import com.wingedsheep.sdk.model.GameRng
+import com.wingedsheep.sdk.scripting.CostModification
+import com.wingedsheep.sdk.scripting.DoubleDamage
+import com.wingedsheep.sdk.scripting.EventPattern
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.GrantHexproofToController
+import com.wingedsheep.sdk.scripting.ModifySpellCost
+import com.wingedsheep.sdk.scripting.ScaleCounterPlacement
+import com.wingedsheep.sdk.scripting.SpellCostTarget
+import com.wingedsheep.sdk.scripting.VariantEventKind
+import com.wingedsheep.sdk.scripting.events.Recipient
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import io.kotest.matchers.shouldBe
+
+class VariantDeckTest : RulesTest({
+    val plane = card("Quiet Plane") {
+        typeLine = "Plane — Far Away"
+        triggeredAbility {
+            trigger = VariantTriggers.planeswalkTo()
+            effect = Effects.GainLife(2)
+        }
+        triggeredAbility {
+            trigger = VariantTriggers.chaos()
+            effect = Effects.GainLife(3)
+        }
+    }
+    val phenomenon = card("Brief Encounter") {
+        typeLine = "Phenomenon"
+        triggeredAbility {
+            trigger = VariantTriggers.encounter()
+            effect = Effects.GainLife(5)
+        }
+    }
+    val scheme = card("Sudden Advantage") {
+        typeLine = "Scheme"
+        triggeredAbility {
+            trigger = VariantTriggers.setInMotion()
+            effect = Effects.GainLife(4)
+        }
+    }
+    val ongoing = card("Lingering Advantage") {
+        typeLine = "Ongoing Scheme"
+        triggeredAbility {
+            trigger = Triggers.you.beginningOf(Step.END)
+            effect = VariantEffects.abandonScheme()
+        }
+    }
+
+    fun Game.start(planes: List<CardDefinition> = emptyList(), schemes: List<CardDefinition> = emptyList()) {
+        (planes + schemes).distinct().forEach(::register)
+        val library = Deck(you.library.map { it.name!! })
+        val config = GameConfig(
+            players = seats.map { PlayerConfig("Seat ${it.id}", library) },
+            startingPlayerIndex = 0, startingHandSize = 0, skipMulligans = true, seed = 17,
+            planarDeck = planes.map { it.name }, schemeDeck = schemes.map { it.name }
+        )
+        val game = GameInitializer(driver.cardRegistry).initializeGame(config)
+        driver.replaceState(ActionProcessor(driver.services).beginGame(game.state, game.events).state)
+        advanceTo(Step.PRECOMBAT_MAIN)
+    }
+
+    fun Game.roll(face: Int) {
+        val rng = generateSequence(0L) { it + 1 }.map { GameRng.seeded(it) }.first { it.nextInt(6).first == face }
+        driver.replaceState(state.copy(rng = rng))
+        val action = driver.legalActions(activePlayer.id).single { it.action is TakePlayerAction && it.affordable }
+        submit(action.action)
+    }
+
+    section("Planechase") {
+        fact("each player records their own answer on the current plane") {
+            val choices = card("Changing Choices") {
+                typeLine = "Plane — Far Away"
+                triggeredAbility {
+                    trigger = VariantTriggers.chaos()
+                    effect = VariantEffects.recordMode("sky")
+                }
+            }
+            start(listOf(choices))
+            val id = state.faceUpVariants.single()
+            you.does(VariantEffects.chaos())
+            state.getEntity(id)!!.playerModes() shouldBe mapOf(you.id to "sky")
+            advanceToNextTurn()
+            opponent.does(VariantEffects.chaos())
+            state.getEntity(id)!!.playerModes() shouldBe mapOf(you.id to "sky", opponent.id to "sky")
+        }
+        fact("an invitation to planeswalk has no effect outside Planechase") {
+            you.does(Effects.May(VariantEffects.planeswalk()))
+            decision shouldBe null
+            state.variants shouldBe null
+        }
+
+        rule("901.5", "the starting plane does not trigger and never becomes a permanent") {
+            start(listOf(phenomenon, plane))
+            val id = state.faceUpVariants.single()
+            obj(id).name shouldBe plane.name
+            obj(id).zone shouldBe Zone.COMMAND
+            state.getBattlefield().contains(id) shouldBe false
+            you.life shouldBe 20
+            plane.typeLine.subtypes.single().value shouldBe "Far Away"
+            you.does(VariantEffects.chaos())
+            you.life shouldBe 23
+            advanceToNextTurn()
+            state.projectedState.getController(id) shouldBe opponent.id
+            opponent.does(VariantEffects.chaos())
+            opponent.life shouldBe 23
+        }
+        rule("901.7", "a plane reduces the cost of matching spells from the command zone") {
+            val cheap = card("Low Gravity") {
+                typeLine = "Plane — Far Away"
+                staticAbility {
+                    ability = ModifySpellCost(
+                        SpellCostTarget.AnyCaster(GameObjectFilter.Creature), CostModification.ReduceGeneric(2)
+                    )
+                }
+            }
+            start(listOf(cheap))
+            you.resolves(creature(1, 1, cost = "{3}"), paying = "{1}").onBattlefield shouldBe true
+        }
+        rule("901.7", "a plane grants ascend without contributing to the permanent count") {
+            val high = card("High Ground") {
+                typeLine = "Plane — Far Away"
+                keywords(Keyword.ASCEND)
+            }
+            start(listOf(high))
+            repeat(9) { you.controls(land()) }
+            you.does(Effects.If(Conditions.YouHaveCitysBlessing, Effects.GainLife(1)))
+            you.life shouldBe 20
+            you.resolves(artifact())
+            you.does(Effects.If(Conditions.YouHaveCitysBlessing, Effects.GainLife(1)))
+            you.life shouldBe 21
+        }
+        rule("901.7", "a plane can hold creatures phased out until a player planeswalks") {
+            val mist = card("Passing Mist") {
+                typeLine = "Plane — Far Away"
+                triggeredAbility {
+                    trigger = VariantTriggers.chaos()
+                    effect = Effects.Pipeline {
+                        val all = gather(GameObjectFilter.Creature)
+                        run(Effects.ForEachInCollection(all, Effects.PhaseOutUntilLeaves(EffectTarget.IterationEntity)))
+                    }
+                }
+            }
+            start(listOf(mist, mist))
+            val bear = you.controls(creature(2, 2))
+            you.does(VariantEffects.chaos())
+            state.getBattlefield().contains(bear.id) shouldBe false
+            you.does(VariantEffects.planeswalk())
+            state.getBattlefield().contains(bear.id) shouldBe true
+        }
+        rule("702.26a", "a plane's phase-in lock ends on departure even if the return trigger is countered") {
+            val fog = card("Lingering Fog") {
+                typeLine = "Plane — Far Away"
+                triggeredAbility {
+                    trigger = VariantTriggers.chaos()
+                    effect = Effects.Pipeline {
+                        val all = gather(GameObjectFilter.Creature)
+                        run(Effects.ForEachInCollection(all, Effects.PhaseOutUntilLeaves(
+                            EffectTarget.IterationEntity, returnsByAbility = true,
+                        )))
+                    }
+                }
+                triggeredAbility {
+                    trigger = VariantTriggers.planeswalkAway()
+                    effect = Effects.PhaseInLinkedToSource()
+                }
+            }
+            start(listOf(fog, fog))
+            val bear = opponent.controls(creature(2, 2))
+            you.does(VariantEffects.chaos())
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            (bear in opponent.battlefield) shouldBe false
+            opponent.casts(spell(VariantEffects.planeswalk()))
+            resolveTop()
+            stackSize shouldBe 1
+            you.resolves(targeting(TargetFilter.ActivatedOrTriggeredAbilityOnStack) {
+                Effects.CounterAbility()
+            }, obj(state.stack.last()))
+            (bear in opponent.battlefield) shouldBe false
+            advanceToNextTurn()
+            advanceToNextTurn()
+            (bear in opponent.battlefield) shouldBe true
+        }
+        rule("901.7", "a plane replaces damage and counters for both players") {
+            val double = card("Mirror World") {
+                typeLine = "Plane — Far Away"
+                replacementEffect(DoubleDamage(appliesTo = EventPattern.DamageEvent()))
+                replacementEffect(ScaleCounterPlacement(
+                    appliesTo = EventPattern.CounterPlacementEvent(counterType = null, recipient = Recipient.AnyPermanent),
+                    effectsOnly = true
+                ))
+            }
+            start(listOf(double))
+            val theirs = opponent.controls(creature(1, 1))
+            you.does(theirs) { Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, it) }
+            theirs.counters() shouldBe 2
+            you.resolves(damageSpell(3), opponent)
+            opponent.life shouldBe 14
+        }
+        rule("901.9", "the first roll is free, the next costs one, and a new turn resets the count") {
+            start(listOf(plane, plane))
+            roll(1)
+            stackSize shouldBe 1
+            resolve()
+            you.life shouldBe 23
+            state.variants!!.rolls shouldBe 1
+            driver.legalActions(you.id).any { it.action is TakePlayerAction && it.affordable } shouldBe false
+            you.addMana("{1}")
+            roll(3)
+            stackSize shouldBe 0
+            state.variants!!.rolls shouldBe 2
+            advanceToNextTurn()
+            state.variants!!.rolls shouldBe 0
+            roll(2)
+        }
+        rule("312.7", "the die uses the stack and a phenomenon waits for its encounter ability") {
+            start(listOf(plane, phenomenon))
+            val first = state.faceUpVariants.single()
+            roll(0)
+            state.faceUpVariants.single() shouldBe first
+            resolveTop()
+            obj(state.faceUpVariants.single()).name shouldBe phenomenon.name
+            resolve()
+            obj(state.faceUpVariants.single()).name shouldBe plane.name
+            you.life shouldBe 27
+        }
+    }
+
+    section("Schemes") {
+        rule("904.8", "a face-up scheme protects its controller only until it is abandoned") {
+            val shield = card("Temporary Shield") {
+                typeLine = "Ongoing Scheme"
+                staticAbility { ability = GrantHexproofToController }
+                triggeredAbility {
+                    trigger = Triggers.you.beginningOf(Step.END)
+                    effect = VariantEffects.abandonScheme()
+                }
+            }
+            start(schemes = listOf(shield))
+            illegal { opponent.casts(damageSpell(1), you) }
+            you.resolves(damageSpell(1), you)
+            you.life shouldBe 19
+            advanceTo(Step.END)
+            resolve()
+            opponent.resolves(damageSpell(1), you)
+            you.life shouldBe 18
+        }
+        rule("701.32b", "setting a face-up scheme in motion again repeats its trigger without drawing another scheme") {
+            val echo = card("Echo") {
+                typeLine = "Ongoing Scheme"
+                triggeredAbility {
+                    trigger = VariantTriggers.nonOngoingSchemeSetInMotion()
+                    effect = VariantEffects.abandonScheme() then VariantEffects.repeatScheme()
+                }
+            }
+            start(schemes = listOf(echo))
+            register(scheme)
+            driver.replaceState(state.copy(variants = state.variants!!.copy(schemeDeck = listOf(scheme.name))))
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            if (decision is OrderTriggersDecision) {
+                answer(TriggerOrderResponse(pending<OrderTriggersDecision>().id, listOf(0, 1)))
+            }
+            resolve()
+            you.life shouldBe 28
+            state.faceUpVariants.size shouldBe 0
+            state.variants!!.schemeDeck shouldBe listOf(echo.name, scheme.name)
+        }
+        rule("701.32c", "a scheme revealed second only sees the third scheme set in motion") {
+            val instant = card("No Effect") { typeLine = "Scheme" }
+            val observer = card("Witness") {
+                typeLine = "Ongoing Scheme"
+                triggeredAbility {
+                    trigger = VariantTriggers.nonOngoingSchemeSetInMotion()
+                    effect = Effects.GainLife(1)
+                }
+            }
+            start(schemes = listOf(instant))
+            register(observer)
+            driver.replaceState(state.copy(variants = state.variants!!.copy(
+                schemeDeck = listOf(instant.name, observer.name, instant.name)
+            )))
+            you.does(VariantEffects.tripleNextScheme())
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            state.faceUpVariants.size shouldBe 3
+            stackSize shouldBe 1
+            resolve()
+            you.life shouldBe 21
+            obj(state.faceUpVariants.single()).name shouldBe observer.name
+            state.variants!!.tripleNextScheme shouldBe false
+        }
+        rule("904.10", "the scheme waits for its trigger before returning to the bottom") {
+            start(schemes = listOf(scheme))
+            stackSize shouldBe 1
+            obj(state.faceUpVariants.single()).zone shouldBe Zone.COMMAND
+            resolve()
+            you.life shouldBe 24
+            state.faceUpVariants.size shouldBe 0
+            state.variants!!.schemeDeck shouldBe listOf(scheme.name)
+            driver.events.filterIsInstance<VariantDeckEvent>().last().kind shouldBe VariantEventKind.COMPLETE
+            advanceToNextTurn()
+            stackSize shouldBe 0
+        }
+        rule("904.11", "an ongoing scheme has abilities until it is abandoned") {
+            start(schemes = listOf(ongoing))
+            state.faceUpVariants.size shouldBe 1
+            advanceTo(Step.END)
+            resolve()
+            state.faceUpVariants.size shouldBe 0
+            state.variants!!.schemeDeck shouldBe listOf(ongoing.name)
+            driver.events.filterIsInstance<VariantDeckEvent>().last().kind shouldBe VariantEventKind.ABANDON
+        }
+    }
+})

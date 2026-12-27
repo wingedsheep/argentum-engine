@@ -182,6 +182,7 @@ val engineSerializersModule = SerializersModule {
         subclass(CitysBlessingGainedEvent::class)
         subclass(MonarchChangedEvent::class)
         subclass(InitiativeTakenEvent::class)
+        subclass(VariantDeckEvent::class)
         subclass(VenturedIntoDungeonEvent::class)
         subclass(DungeonCompletedEvent::class)
         subclass(EnduringStoryGainedEvent::class)

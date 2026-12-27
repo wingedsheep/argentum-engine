@@ -125,7 +125,7 @@ class DrawCardPrimitive(
         val drawCountBefore = draws.count
         val increment = if (newState.nextDrawIsFirstInOwnDrawStep(playerId)) 0 else 1
         newState = newState.updateEntity(playerId) { container ->
-            container.with(CardsDrawnThisTurnComponent(drawCountBefore + 1, draws.outsideNormalDrawCount + increment))
+            container.with(draws.copy(count = drawCountBefore + 1, outsideNormalDrawCount = draws.outsideNormalDrawCount + increment))
         }
 
         val events = mutableListOf<GameEvent>(

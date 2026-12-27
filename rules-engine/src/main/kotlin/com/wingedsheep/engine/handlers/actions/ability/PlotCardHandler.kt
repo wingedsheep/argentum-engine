@@ -18,7 +18,6 @@ import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.PlayWithoutPayingCostComponent
 import com.wingedsheep.engine.state.components.identity.PlottedComponent
@@ -123,8 +122,8 @@ class PlotCardHandler(
             for (sourceId in action.paymentStrategy.manaAbilitiesToActivate) {
                 val sourceContainer = state.getEntity(sourceId)
                     ?: return "Mana source not found: $sourceId"
-                if (sourceContainer.has<TappedComponent>()) {
-                    return "Mana source is already tapped: $sourceId"
+                if (!state.canTapForCost(sourceId, sourceContainer)) {
+                    return state.tapCostError(sourceId, "Mana source is already tapped: $sourceId")
                 }
             }
         } else if (!manaSolver.canPay(state, action.playerId, source.cost)) {

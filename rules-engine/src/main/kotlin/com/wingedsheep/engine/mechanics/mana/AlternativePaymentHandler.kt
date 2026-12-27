@@ -8,7 +8,6 @@ import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.BattlefieldEntryTimestampComponent
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
@@ -203,8 +202,8 @@ class AlternativePaymentHandler(
         ) {
             return "$name isn't a permanent you control"
         }
-        if (container.has<TappedComponent>()) {
-            return "$name is already tapped, so it can't be tapped for $mechanic"
+        if (!state.canTapForCost(entityId, container)) {
+            return state.tapCostError(entityId, "$name is already tapped, so it can't be tapped for $mechanic")
         }
         return null
     }
@@ -352,7 +351,7 @@ class AlternativePaymentHandler(
             if (creatureId !in currentState.getZone(battlefieldZone)) continue
             val container = currentState.getEntity(creatureId) ?: continue
             if (!projected.isCreature(creatureId)) continue
-            if (container.has<TappedComponent>()) continue
+            if (!currentState.canTapForCost(creatureId, container)) continue
             if (projected.getController(creatureId) != playerId) continue
 
             // Tap the creature
@@ -399,7 +398,7 @@ class AlternativePaymentHandler(
             ?: return AlternativePaymentResult(cost, state, emptyList())
         val projected = state.projectedState
         if (!projected.isCreature(creatureId)) return AlternativePaymentResult(cost, state, emptyList())
-        if (container.has<TappedComponent>()) return AlternativePaymentResult(cost, state, emptyList())
+        if (!state.canTapForCost(creatureId, container)) return AlternativePaymentResult(cost, state, emptyList())
         if (projected.getController(creatureId) != playerId) {
             return AlternativePaymentResult(cost, state, emptyList())
         }
@@ -531,7 +530,7 @@ class AlternativePaymentHandler(
         fun tappableCreature(entityId: EntityId): Boolean {
             if (entityId !in battlefield) return false
             val container = state.getEntity(entityId) ?: return false
-            return projected.isCreature(entityId) && !container.has<TappedComponent>() &&
+            return projected.isCreature(entityId) && state.canTapForCost(entityId, container) &&
                 projected.getController(entityId) == playerId
         }
         var total = 0
@@ -563,7 +562,7 @@ class AlternativePaymentHandler(
             effectivelyHasKeyword(state, playerId, cardDef, Keyword.IMPROVISE, cardId)
         ) {
             total += payment.tapForGenericPermanents.distinct().count { entityId ->
-                entityId in battlefield && state.getEntity(entityId)?.has<TappedComponent>() == false &&
+                entityId in battlefield && state.canTapForCost(entityId) &&
                     TapForGeneric.IMPROVISE.matches(projected, entityId) &&
                     projected.getController(entityId) == playerId
             }
@@ -818,7 +817,7 @@ class AlternativePaymentHandler(
 
             // Must be an untapped, eligible permanent the player controls.
             if (!eligibility.matches(projected, permanentId)) continue
-            if (container.has<TappedComponent>()) continue
+            if (!currentState.canTapForCost(permanentId, container)) continue
             if (projected.getController(permanentId) != playerId) continue
 
             val (tappedState, tapEvent) = tap(currentState, permanentId)

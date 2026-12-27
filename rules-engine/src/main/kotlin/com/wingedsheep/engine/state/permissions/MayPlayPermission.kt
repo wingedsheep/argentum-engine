@@ -278,7 +278,11 @@ data class MayPlayPermission(
      * for the rest of the turn. See [oncePerTurnGranterToSpend].
      */
     val oncePerTurn: Boolean = false,
-    val timestamp: Long
+    val timestamp: Long,
+    /** Additional cards covered while the grant remains live, sharing its play budget. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val includeMatchingExiledCards: com.wingedsheep.sdk.scripting.GameObjectFilter? = null,
 ) {
     /**
      * Whether this permission's spell riders ([castColorRestriction], [castColorCount],

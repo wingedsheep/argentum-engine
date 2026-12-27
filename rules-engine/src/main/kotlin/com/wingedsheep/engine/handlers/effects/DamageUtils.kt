@@ -1801,7 +1801,7 @@ object DamageUtils {
         val projected = state.projectedState
         val doublers = mutableListOf<ActiveDamageDoubler>()
 
-        for (entityId in state.getBattlefield()) {
+        for (entityId in state.abilitySources()) {
             val container = state.getEntity(entityId) ?: continue
             val replacementComponent = state.activeReplacementSource(entityId) ?: continue
             val hostControllerId = replacementHostController(state, entityId) ?: continue

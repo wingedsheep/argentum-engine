@@ -696,6 +696,9 @@ data class TriggerContext(
                 )
                 is BecomesTargetEvent -> fromBecomesTargetEvent(event)
                 // "That player" is the one who just took the designation.
+                is com.wingedsheep.engine.core.VariantDeckEvent -> TriggerContext(
+                    triggeringEntityId = event.cardId, triggeringPlayerId = event.playerId
+                )
                 is com.wingedsheep.engine.core.MonarchChangedEvent -> TriggerContext(
                     triggeringPlayerId = event.newMonarchId
                 )

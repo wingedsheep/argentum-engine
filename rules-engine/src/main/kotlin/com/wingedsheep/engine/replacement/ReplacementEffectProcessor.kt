@@ -431,7 +431,7 @@ class ReplacementEffectProcessor(
         context: EffectContext? = null
     ): List<GatheredReplacement> {
         val results = mutableListOf<GatheredReplacement>()
-        val battlefieldSet = state.getBattlefield().toSet()
+        val battlefieldSet = state.abilitySources().toSet()
         val holders = state.emblemReplacementHolders.let { if (it.isEmpty()) battlefieldSet else battlefieldSet + it }
 
         // Scan once, and only if a battlefield source needs its text read.

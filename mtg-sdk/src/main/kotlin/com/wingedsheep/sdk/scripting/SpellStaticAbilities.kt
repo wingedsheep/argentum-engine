@@ -384,15 +384,19 @@ data class GrantKeywordToOwnSpells(
     val firstEachTurn: Boolean = false,
     /** An explicit cost including colored mana, e.g. replicate {2}{U}. */
     val keywordCost: ManaCost? = null,
+    /** Which players' spells receive the keyword, relative to the source controller. */
+    val player: Player = Player.You,
 ) : StaticAbility {
     init {
+        require(player == Player.You || player == Player.Each || player == Player.EachOpponent)
         require(keyword != Keyword.RIPPLE || keywordParameter != null) { "Granted ripple needs a keywordParameter" }
     }
     override val description: String = buildString {
         val noun = if (firstEachTurn) "spell" else "spells"
         val covered = if (spellFilter == GameObjectFilter.Any) noun else "${spellFilter.description} $noun"
         append(if (firstEachTurn) "The first $covered" else covered.replaceFirstChar { it.uppercase() })
-        append(" you cast")
+        if (player == Player.You) append(" you cast")
+        if (player == Player.EachOpponent) append(" your opponents cast")
         fromZone?.let { append(" from ${it.displayName.lowercase()}") }
         append(if (firstEachTurn) " each turn has " else " have ")
         append(keyword.displayName.lowercase())

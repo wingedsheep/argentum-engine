@@ -85,6 +85,7 @@ internal class NewGameProcedure(private val cardRegistry: CardRegistry) {
             .values.flatten() + state.stack + meldPartners
         return candidates.distinct().mapNotNull { id ->
             val container = state.getEntity(id) ?: return@mapNotNull null
+            if (id in state.faceUpVariants) return@mapNotNull null
             if (container.has<VanguardAvatarComponent>()) return@mapNotNull null
             val card = container.get<CardComponent>() ?: return@mapNotNull null
             if (container.has<TokenComponent>() || container.has<EmblemSourceComponent>()) return@mapNotNull null

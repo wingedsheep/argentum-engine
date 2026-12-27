@@ -180,7 +180,7 @@ class TriggerDetector(
         val damageObs = mutableListOf<TriggerIndex.IndexedEntity>()
         val deathTrackers = mutableListOf<TriggerIndex.IndexedEntity>()
 
-        for (entityId in state.getBattlefield()) {
+        for (entityId in state.abilitySources()) {
             val container = state.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
             val controllerId = projected.getController(entityId) ?: continue
@@ -649,6 +649,9 @@ class TriggerDetector(
 
         // The initiative's inherent triggers that fire off events (CR 726.2) — the venture on
         // taking it, and the batched combat-damage steal.
+        if (state.variants != null) {
+            com.wingedsheep.engine.mechanics.variants.VariantDeckService.detectDetached(events, triggers, cardRegistry)
+        }
         InitiativeAbilities.detectTakeVentures(events, triggers)
         InitiativeAbilities.detectCombatDamageSteals(state, events, triggers)
 

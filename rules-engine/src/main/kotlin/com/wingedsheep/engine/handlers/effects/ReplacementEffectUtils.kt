@@ -93,7 +93,7 @@ object ReplacementEffectUtils {
 
         val sources = replacementSourceState ?: state
         // 1. Static battlefield replacement effects (Hardened Scales, Doubling Season, …).
-        val sourceIds = sources.getBattlefield()
+        val sourceIds = sources.abilitySources()
         val entrantSelfSource = targetId.takeIf { replacementSourceState != null && it !in sourceIds }
         for (entityId in sourceIds + listOfNotNull(entrantSelfSource)) {
             val selfEntry = entityId == entrantSelfSource

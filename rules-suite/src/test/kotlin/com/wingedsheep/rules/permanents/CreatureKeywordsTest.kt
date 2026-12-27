@@ -79,6 +79,21 @@ class CreatureKeywordsTest : RulesTest({
     }
 
     keyword(Keyword.DEVOUR) {
+        fact("devour granted to a creature spell applies as it enters") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.anyPlayer.casts(GameObjectFilter.Creature)
+                    effect = Effects.GrantReplacementEffect(EntersWithDevour(3), EffectTarget.TriggeringEntity)
+                }
+            })
+            val meal = you.controls(creature(1, 1))
+            val eater = you.casts(creature(2, 2))
+            resolve()
+            choose(meal)
+            eater.stats shouldBe (5 to 5)
+            meal.inGraveyard shouldBe true
+        }
+
         rule("702.82a", "enters with counters for each creature sacrificed to it") {
             val snacks = List(2) { you.controls(creature(1, 1)) }
             val wurm = you.casts(creature(5, 5) {

@@ -15,9 +15,11 @@ import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.TargetFinder
 import com.wingedsheep.engine.handlers.TargetingSourceType
+import com.wingedsheep.engine.handlers.continuations.entityIdToChosenTarget
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.handlers.effects.library.KeywordActionAmountModifier
+import com.wingedsheep.engine.handlers.effects.stack.SpellCopyTargets.entityId
 import com.wingedsheep.engine.mechanics.stack.StackPlacement
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
@@ -251,7 +253,7 @@ class CopyForOtherPossibleTargetsExecutor(
     }
 
     private fun copyTarget(state: GameState, id: EntityId): ChosenTarget =
-        if (id in state.turnOrder) ChosenTarget.Player(id) else ChosenTarget.Permanent(id)
+        entityIdToChosenTarget(state, id)
 
     private fun pushSpellCopy(
         state: GameState,
@@ -365,15 +367,7 @@ class CopyForOtherPossibleTargetsExecutor(
             }
 
             // "each other …" — drop what the original already targets.
-            val alreadyTargeted = targetsComponent?.targets.orEmpty()
-                .mapNotNull {
-                    when (it) {
-                        is ChosenTarget.Permanent -> it.entityId
-                        is ChosenTarget.Player -> it.playerId
-                        else -> null
-                    }
-                }
-                .toSet()
+            val alreadyTargeted = targetsComponent?.targets.orEmpty().mapTo(mutableSetOf()) { it.entityId() }
 
             // `candidates` is card text on the *ability's* source, so "this creature" in it is that
             // permanent (Ivy, Gleeful Spellthief: "The copy targets Ivy" is `Creature.sourceItself()`),
@@ -383,7 +377,9 @@ class CopyForOtherPossibleTargetsExecutor(
             val excludedControllers = if (differentController) alreadyTargeted.mapNotNull { projected.getController(it) } else emptyList()
             return couldTarget.filter { candidateId ->
                 candidateId !in alreadyTargeted && if (candidateId in state.turnOrder) includePlayers
-                else candidateId in state.getBattlefield() &&
+                // The unqualified “each other object” includes spells and cards in other
+                // zones. Their legality has already been checked against the original target.
+                else (candidates == GameObjectFilter.Any || candidateId in state.getBattlefield()) &&
                     (!differentController || projected.getController(candidateId) !in excludedControllers) &&
                     predicateEvaluator.matches(state, projected, candidateId, candidates, predicateContext)
             }

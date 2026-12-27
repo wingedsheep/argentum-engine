@@ -82,7 +82,7 @@ object ActiveReplacements {
     fun all(state: GameState, accept: (ReplacementEffect) -> Boolean = { true }): List<ActiveReplacement> {
         val results = mutableListOf<ActiveReplacement>()
 
-        for (entityId in state.getBattlefield()) {
+        for (entityId in state.abilitySources()) {
             val container = state.getEntity(entityId) ?: continue
             // Filter on the base component first: reading the active source projects the state. A
             // permanent with no printed match may still hold a granted one (GrantReplacementEffect).

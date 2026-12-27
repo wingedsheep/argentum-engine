@@ -74,7 +74,7 @@ object MaximumHandSize {
             candidates += it.timestamp to Op.NoMaximum
         }
         val projected = state.projectedState
-        for (permanentId in state.getBattlefield()) {
+        for (permanentId in state.abilitySources()) {
             val controllerId = projected.getController(permanentId) ?: continue
             val projectedAbilities = projectedTimestamps(state, permanentId)
             val printed = state.functioningCardDefinition(permanentId, cardRegistry)?.script?.staticAbilities.orEmpty()

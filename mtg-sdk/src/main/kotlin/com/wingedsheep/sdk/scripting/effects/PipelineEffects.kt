@@ -2200,8 +2200,16 @@ data class GrantMayPlayFromExileEffect(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val withoutPayingManaCost: Boolean = false,
+    /** Extend the cast window to matching cards in the recipient's exile, even ones exiled later. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val includeMatchingExiledCards: GameObjectFilter? = null,
 ) : Effect {
     init {
+        require(includeMatchingExiledCards == null || (withoutPayingManaCost && !ownerControls &&
+            !onePerCardType && onPlayRider == null && insteadOfGraveyard == null)) {
+            "A live exile pool needs one recipient and a free-cast permission without per-card riders"
+        }
         require(!(withAnyManaColor && spendAsAnyColor != null)) {
             "withAnyManaColor already lets all mana stand in for a color; spendAsAnyColor narrows it — set one"
         }

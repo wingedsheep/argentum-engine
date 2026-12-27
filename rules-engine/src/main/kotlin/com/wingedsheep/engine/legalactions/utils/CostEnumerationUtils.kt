@@ -175,7 +175,7 @@ class CostEnumerationUtils(
             if (entityId == excludeEntityId) return@filter false
             val container = state.getEntity(entityId) ?: return@filter false
             container.get<CardComponent>() ?: return@filter false
-            if (container.has<TappedComponent>()) return@filter false
+            if (!state.canTapForCost(entityId, container)) return@filter false
             predicateEvaluator.matches(state, projected, entityId, filter, predicateContext)
         }
     }
@@ -328,7 +328,7 @@ class CostEnumerationUtils(
             val container = state.getEntity(entityId) ?: return@mapNotNull null
             val cardComponent = container.get<CardComponent>() ?: return@mapNotNull null
             if (!projected.isCreature(entityId)) return@mapNotNull null
-            if (container.has<TappedComponent>()) return@mapNotNull null
+            if (!state.canTapForCost(entityId, container)) return@mapNotNull null
             // Projected colours, so the list offered here is the list `AlternativePaymentHandler`
             // will accept — a creature turned another colour convokes for that colour.
             ConvokeCreatureData(entityId, cardComponent.name, projectedColorsOf(projected, entityId))
@@ -409,7 +409,7 @@ class CostEnumerationUtils(
             val container = state.getEntity(entityId) ?: return@mapNotNull null
             val cardComponent = container.get<CardComponent>() ?: return@mapNotNull null
             if (!eligibility.matches(projected, entityId)) return@mapNotNull null
-            if (container.has<TappedComponent>()) return@mapNotNull null
+            if (!state.canTapForCost(entityId, container)) return@mapNotNull null
             TapForGenericPermanentData(entityId, cardComponent.name, projected.isCreature(entityId))
         }
     }
@@ -457,7 +457,7 @@ class CostEnumerationUtils(
             val container = state.getEntity(entityId) ?: return@mapNotNull null
             val cardComponent = container.get<CardComponent>() ?: return@mapNotNull null
             if (!projected.isCreature(entityId)) return@mapNotNull null
-            if (container.has<TappedComponent>()) return@mapNotNull null
+            if (!state.canTapForCost(entityId, container)) return@mapNotNull null
             val power = (projected.getPower(entityId) ?: 0).coerceAtLeast(0)
             HarmonizeCreatureData(entityId, cardComponent.name, power)
         }
@@ -612,7 +612,7 @@ class CostEnumerationUtils(
      */
     fun canPayTapCost(state: GameState, entityId: EntityId): Boolean {
         val container = state.getEntity(entityId) ?: return false
-        if (container.has<TappedComponent>()) return false
+        if (!state.canTapForCost(entityId, container)) return false
         // Read creature-ness / haste from projected state so a Vehicle or animated permanent
         // that is currently a creature is gated. Gating on `isCreature` alone (no `isLand`
         // carve-out) is already correct for plain lands — a land that isn't also a creature
@@ -633,7 +633,7 @@ class CostEnumerationUtils(
         val attachedId = container.get<AttachedToComponent>()?.targetId
             ?: return false
         val attachedEntity = state.getEntity(attachedId) ?: return false
-        if (attachedEntity.has<TappedComponent>()) return false
+        if (!state.canTapForCost(attachedId, attachedEntity)) return false
         return true
     }
 

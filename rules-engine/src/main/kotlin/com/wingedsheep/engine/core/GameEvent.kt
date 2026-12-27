@@ -26,6 +26,17 @@ import com.wingedsheep.sdk.scripting.OnceOnlyAbilityKind
 @Serializable
 sealed interface GameEvent
 
+@Serializable
+@SerialName("VariantDeckEvent")
+data class VariantDeckEvent(
+    val playerId: EntityId,
+    val kind: com.wingedsheep.sdk.scripting.VariantEventKind,
+    val cardId: EntityId? = null,
+    val cardName: String? = null,
+    /** Schemes already face up at this step of a multi-scheme instruction (CR 701.32c). */
+    val faceUpSchemes: List<EntityId>? = null,
+) : GameEvent
+
 /** A turn occurrence was replaced before it began; it consumes no turn number. */
 @Serializable
 @SerialName("TurnSkippedEvent")

@@ -41,8 +41,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.Scope
  * spell ([SpellGrantedKeywordsComponent]), or when a permanent its controller controls grants it
  * through `GrantKeywordToOwnSpells` (Samut, Tyrant of Naktamun), or while the condition on its own
  * "if this spell was kicked, it has split second" holds (Molten Disaster — a
- * [ConditionalStaticAbility] over a self-scoped [GrantKeyword]). A face-down spell has no
- * abilities (CR 708.2), so it never locks. Only spells count — an ability on the stack can't have
+ * [ConditionalStaticAbility] over a self-scoped [GrantKeyword]). A face-down spell has no printed
+ * abilities (CR 708.2), but can receive an external grant. Only spells count — an ability on the stack can't have
  * split second.
  */
 object SplitSecond {
@@ -76,14 +76,18 @@ object SplitSecond {
     ): Boolean {
         val container = state.getEntity(stackObjectId) ?: return false
         val spell = container.get<SpellOnStackComponent>() ?: return false
-        if (container.isFaceDownObject) return false
+        val controllerId = container.get<ControllerComponent>()?.playerId ?: spell.casterId
+        if (container.isFaceDownObject) {
+            return GrantedKeywordResolver(cardRegistry).hasKeyword(
+                state, controllerId, FaceDownSpell.definition, Keyword.SPLIT_SECOND, stackObjectId,
+            )
+        }
         if (container.get<SpellGrantedKeywordsComponent>()?.keywords?.contains(Keyword.SPLIT_SECOND.name) == true) {
             return true
         }
         val cardDef = container.get<CardComponent>()
             ?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: return false
         if (ownConditionGivesSplitSecond(state, cardDef, conditions, stackObjectId, spell)) return true
-        val controllerId = container.get<ControllerComponent>()?.playerId ?: spell.casterId
         return GrantedKeywordResolver(cardRegistry).hasKeyword(state, controllerId, cardDef, Keyword.SPLIT_SECOND, stackObjectId)
     }
 

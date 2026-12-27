@@ -194,6 +194,24 @@ class GraveyardKeywordsTest : RulesTest({
     }
 
     keyword(Keyword.EMBALM) {
+        fact("a graveyard grant prices each activation from the recipient's mana cost") {
+            you.controls(static(GrantActivatedAbility(
+                embalmAbility(),
+                GroupFilter(Filter.Creature.ownedByYou()),
+                recipientZone = Zone.GRAVEYARD,
+            )))
+            val small = you.hasInGraveyard(creature(1, 1, cost = "{U}"))
+            val large = you.hasInGraveyard(creature(4, 4, cost = "{2}{G}"))
+            illegal { you.activates(large, paying = "{U}") }
+            you.activates(small, paying = "{U}")
+            resolve()
+            small.zone shouldBe Zone.EXILE
+            you.activates(large, paying = "{2}{G}")
+            resolve()
+            large.zone shouldBe Zone.EXILE
+            you.tokens.map { it.stats }.toSet() shouldBe setOf(1 to 1, 4 to 4)
+        }
+
         rule("702.128a", "creates a white Zombie copy with no mana cost") {
             val cleric = you.hasInGraveyard(creature(2, 3, Keyword.LIFELINK, cost = "{B}", type = "Creature — Human") {
                 embalm("{1}")

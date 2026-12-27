@@ -20,7 +20,6 @@ import com.wingedsheep.engine.mechanics.mana.SpecialActionCostReducer
 import com.wingedsheep.engine.state.components.identity.roomDoors
 import com.wingedsheep.sdk.scripting.SpecialActionKind
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.RoomComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
@@ -124,8 +123,8 @@ class UnlockRoomDoorHandler(
                 for (sourceId in action.paymentStrategy.manaAbilitiesToActivate) {
                     val sourceContainer = state.getEntity(sourceId)
                         ?: return "Mana source not found: $sourceId"
-                    if (sourceContainer.has<TappedComponent>()) {
-                        return "Mana source is already tapped: $sourceId"
+                    if (!state.canTapForCost(sourceId, sourceContainer)) {
+                        return state.tapCostError(sourceId, "Mana source is already tapped: $sourceId")
                     }
                 }
                 val chosen = action.paymentStrategy.manaAbilitiesToActivate.toSet()

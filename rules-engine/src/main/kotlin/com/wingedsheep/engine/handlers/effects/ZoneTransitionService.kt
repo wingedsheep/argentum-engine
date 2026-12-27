@@ -343,6 +343,9 @@ class ZoneTransitionService(
         options: ZoneEntryOptions = ZoneEntryOptions(),
         fromZoneKey: ZoneKey? = null
     ): ZoneTransitionResult {
+        if (state.variants != null && entityId in state.faceUpVariants) {
+            return ZoneTransitionResult(state, emptyList())
+        }
         val moved = move(state, entityId, destinationZone, options, fromZoneKey)
         // An optional replacement ("you may … instead") this move met: record the question it
         // couldn't ask, or the accepted arrival, for the action processor (OptionalReplacements).

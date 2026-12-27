@@ -43,14 +43,15 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *
  * This factory is shared by printed embalm ([embalm] below) and the runtime grant
  * ([com.wingedsheep.sdk.scripting.effects.GrantEmbalmEffect], Cursecloth Wrappings), so both
- * produce exactly the same ability. The id is keyword-scoped rather than minted from the card being
+ * produce exactly the same ability. Omit [cost] for a continuous grant whose cost is the
+ * recipient's own mana cost, as on Naktamun. The id is keyword-scoped rather than minted from the card being
  * built, because the engine builds the granted one mid-game, with no card around it; the cost is part
  * of it so a card with printed embalm that is granted a different embalm keeps the two apart.
  */
-fun embalmAbility(cost: ManaCost): ActivatedAbility = ActivatedAbility(
-    id = AbilityId("embalm_$cost"),
+fun embalmAbility(cost: ManaCost? = null): ActivatedAbility = ActivatedAbility(
+    id = AbilityId("embalm_${cost ?: "own"}"),
     cost = AbilityCost.Composite(
-        listOf(AbilityCost.Atom(CostAtom.Mana(cost)), AbilityCost.ExileSelf)
+        listOf(cost?.let { AbilityCost.Atom(CostAtom.Mana(it)) } ?: AbilityCost.OwnManaCost, AbilityCost.ExileSelf)
     ),
     effect = CreateTokenCopyOfTargetEffect(
         templateSource = TokenTemplateSource.KEYWORD,
@@ -63,7 +64,7 @@ fun embalmAbility(cost: ManaCost): ActivatedAbility = ActivatedAbility(
     timing = TimingRule.SorcerySpeed,
     activateFromZone = Zone.GRAVEYARD,
     keyword = Keyword.EMBALM,
-    descriptionOverride = "Embalm $cost (Exile this card from your graveyard and pay its embalm " +
+    descriptionOverride = "Embalm ${cost ?: "— its mana cost"} (Exile this card from your graveyard and pay its embalm " +
         "cost: Create a token that's a copy of it, except it's a white Zombie in addition to its " +
         "other types and has no mana cost. Embalm only as a sorcery.)",
 )

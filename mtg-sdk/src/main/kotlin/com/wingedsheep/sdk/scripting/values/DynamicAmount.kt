@@ -278,6 +278,7 @@ enum class TurnTracker {
      * Powers "equal to the number of cards you've drawn this turn" (Duelist of the Mind).
      */
     CARDS_DRAWN,
+    CARDS_DRAWN_LAST_TURN,
     /**
      * Number of cards the player has discarded this turn (CR 701.8). Backed by
      * `CardsDiscardedThisTurnComponent`, reset to an empty list for every player at the start of
@@ -493,6 +494,7 @@ enum class TurnTracker {
             "the number of cards that were put into ${player.possessive} graveyard from their hand this turn"
         CARDS_PUT_INTO_GRAVEYARD ->
             "the number of cards put into ${player.possessive} graveyard from anywhere this turn"
+        CARDS_DRAWN_LAST_TURN -> "the number of cards ${player.description} drew last turn"
         CARDS_DRAWN -> "the number of cards ${player.description} have drawn this turn"
         CARDS_DISCARDED -> "the number of cards ${player.description} have discarded this turn"
         CARDS_PUT_INTO_EXILE -> "the number of cards put into exile this turn"

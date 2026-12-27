@@ -5566,8 +5566,10 @@ object Effects {
         grantsUndaunted: Boolean = false,
         foretellCostReduction: Int? = null,
         withoutPayingManaCost: Boolean = false,
+        includeMatchingExiledCards: GameObjectFilter? = null,
     ): Effect = GrantMayPlayFromExileEffect(
         withoutPayingManaCost = withoutPayingManaCost,
+        includeMatchingExiledCards = includeMatchingExiledCards,
         affinityFor = affinityFor, genericCostReduction = genericCostReduction,
         grantsUndaunted = grantsUndaunted,
         foretellCostReduction = foretellCostReduction,

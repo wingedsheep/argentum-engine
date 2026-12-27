@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.core
 
+import com.wingedsheep.engine.mechanics.variants.VariantDeckService
 import com.wingedsheep.engine.handlers.effects.copy.copyExpiryEvents
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
@@ -129,6 +130,8 @@ class TurnManager(
     /**
      * Start a new turn for a player.
      */
+    internal fun startVariants(state: GameState): GameState = VariantDeckService.beginTurn(state, zones)
+
     fun startTurn(state: GameState, playerId: EntityId): ExecutionResult {
         // [GameState.turnNumber] counts player turns, so every turn that begins gets the next
         // number — a four-player pod's opening round is turns 1..4, and an extra turn (CR 500.7)
@@ -236,7 +239,8 @@ class TurnManager(
         // because "each turn" means every turn transition resets the count
         for (pid in state.turnOrder) {
             newState = newState.updateEntity(pid) { container ->
-                container.with(CardsDrawnThisTurnComponent(count = 0))
+                val drawn = container.get<CardsDrawnThisTurnComponent>()?.count ?: 0
+                container.with(CardsDrawnThisTurnComponent(lastTurnCount = drawn))
                     .with(CardsPutIntoExileThisTurnComponent(count = 0))
                     .with(ManaSpentOnSpellsThisTurnComponent(totalSpent = 0))
                     .with(EquipActivationsThisTurnComponent(count = 0))
@@ -309,6 +313,7 @@ class TurnManager(
             }
         }
 
+        newState = startVariants(newState)
         val events = mutableListOf<GameEvent>(TurnChangedEvent(newState.turnNumber, playerId))
 
         // Activate a Mindslaver-style *turn*-scoped hijack scheduled on this player. Per Scryfall
@@ -1031,6 +1036,11 @@ class TurnManager(
             }
 
             Step.PRECOMBAT_MAIN -> {
+                if (newState.variants?.archenemy == activePlayer) {
+                    val schemes = VariantDeckService.setInMotion(newState, zones)
+                    newState = schemes.state
+                    events.addAll(schemes.events)
+                }
                 val sagaLoreResult = beginningPhaseManager.addLoreCountersToSagas(newState, activePlayer)
                 newState = sagaLoreResult.newState
                 events.addAll(sagaLoreResult.events)

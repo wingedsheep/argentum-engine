@@ -627,7 +627,9 @@ internal class PermanentSpellResolver(
         // Pauses for the controller to pick which permanents to sacrifice; the resumer
         // sacrifices them, places multiplier × count counters on the entering spell
         // entity, then completes the entry.
-        val devourEffect = cardDef.script.replacementEffects
+        val entryGrants = state.getEntity(spellId)?.get<com.wingedsheep.engine.state.components.stack.SpellOnStackComponent>()
+            ?.entryReplacementGrants.orEmpty()
+        val devourEffect = (entryGrants.asSequence() + cardDef.script.replacementEffects.asSequence())
             .filterIsInstance<com.wingedsheep.sdk.scripting.EntersWithDevour>().firstOrNull()
         if (devourEffect != null) {
             val candidates = com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements

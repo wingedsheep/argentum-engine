@@ -48,6 +48,7 @@ enum class AbilityFlag(val displayName: String) {
      * untap path routes through.
      */
     CANT_BECOME_UNTAPPED("Can't become untapped"),
+    CANT_TAP_EXCEPT_TO_ATTACK("Can't become tapped except while being declared as an attacker"),
 
     /**
      * "Can't be the target of spells" — spells only, so abilities may still target this permanent.
