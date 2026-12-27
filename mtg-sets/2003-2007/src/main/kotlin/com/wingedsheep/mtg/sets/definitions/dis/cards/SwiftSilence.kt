@@ -11,7 +11,6 @@ val SwiftSilence = card("Swift Silence") {
     oracleText = "Counter all other spells. Draw a card for each spell countered this way."
 
     spell {
-        // Swift Silence has left the stack by the time it resolves, so "other" needs no filter.
         effect = Effects.Pipeline {
             val countered = runStoringCollection {
                 Effects.CounterAllStackObjects(abilities = false, storeCountAs = it)

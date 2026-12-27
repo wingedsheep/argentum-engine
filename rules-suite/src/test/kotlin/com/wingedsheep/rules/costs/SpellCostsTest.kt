@@ -389,6 +389,25 @@ class SpellCostsTest : RulesTest({
             you.casts(limited { castOnlyDuring(Step.DECLARE_ATTACKERS) })
             you.casts(limited { castOnlyDuring(Phase.COMBAT) })
         }
+        fact("only during combat after blockers are declared, even on another player's turn") {
+            val steps = arrayOf(Step.DECLARE_BLOCKERS, Step.FIRST_STRIKE_COMBAT_DAMAGE, Step.COMBAT_DAMAGE, Step.END_COMBAT)
+            val card = opponent.holds(limited { castOnlyIf(Conditions.IsInStep(*steps, yoursOnly = false)) })
+            fun offered(): Boolean {
+                givePriorityTo(opponent)
+                return opponent.canCast(card).also { if (!it) illegal { opponent.casts(card) } }
+            }
+            offered() shouldBe false
+            attack(you.controls(creature(1, 1)))
+            offered() shouldBe false
+            advanceTo(Step.DECLARE_BLOCKERS)
+            opponent.canCast(card) shouldBe false // they haven't been declared yet
+            block()
+            offered() shouldBe true
+            advanceTo(Step.END_COMBAT)
+            offered() shouldBe true
+            advanceTo(Step.POSTCOMBAT_MAIN)
+            offered() shouldBe false
+        }
         rule("205.4e", "a legendary instant or sorcery, only while you control a legendary creature or planeswalker") {
             val card = you.holds(instant(type = "Legendary Instant") { effect = gainLife() })
             you.controls(artifact())

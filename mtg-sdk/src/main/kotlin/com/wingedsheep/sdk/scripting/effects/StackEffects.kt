@@ -470,7 +470,8 @@ data class ExileSpellsOnStackEffect(
 
 /**
  * Counter every spell and/or ability on the stack matching the controller filter.
- * Non-targeted — resolves against whatever is on the stack at resolution time.
+ * Non-targeted — resolves against whatever is on the stack at resolution time, except the spell this
+ * effect is resolving from ("counter all other spells", Swift Silence).
  *
  * Used by "mass counter" effects like Glen Elendra's Answer:
  * "Counter all spells your opponents control and all abilities your opponents control."

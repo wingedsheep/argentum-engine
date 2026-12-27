@@ -663,6 +663,15 @@ class DamageTest : RulesTest({
             combatDamage()
             opponent.life shouldBe 12
         }
+        rule("615.1", "only combat damage, to one creature") {
+            val attacker = you.controls(creature(2, 9))
+            attack(attacker)
+            block(opponent.controls(creature(3, 9)) to attacker)
+            you.does(attacker) { Effects.PreventDamage(target = it, combatOnly = true) }
+            opponent.resolves(damageSpell(1), attacker)
+            combatDamage()
+            attacker.damage shouldBe 1
+        }
         rule("615.1", "from one creature, or one source of your choice") {
             val (bear, wolf) = List(2) { opponent.controls(creature(2, 2)) }
             fun bites(from: Obj) = opponent.does(from, you) { source, to -> Effects.DealDamage(2, to, damageSource = source) }
