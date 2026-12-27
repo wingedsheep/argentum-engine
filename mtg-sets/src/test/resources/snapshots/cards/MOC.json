@@ -670,6 +670,46 @@
     ]
 }
 
+// Chaotic Aether
+{
+    "name": "Chaotic Aether",
+    "manaCost": "",
+    "typeLine": "Phenomenon",
+    "oracleText": "When you encounter Chaotic Aether, each blank roll of the planar die is a {CHAOS} roll until a player planeswalks away from a plane. (Then planeswalk away from this phenomenon.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Chaotic Aether:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "ENCOUNTER"
+                },
+                "effect": {
+                    "type": "VariantDeckEffect",
+                    "operation": "BLANKS_CHAOS"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "141",
+        "artist": "Dan Murayama Scott",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/6/e6632cd1-aa23-46d0-8e72-0850de4873e1.jpg?1783917226",
+        "rulings": [
+            {
+                "date": "2012-06-01",
+                "text": "While Chaotic Aether's effect applies, rolling any blank face of the planar die will cause chaos abilities to trigger."
+            },
+            {
+                "date": "2012-06-01",
+                "text": "Planeswalking away from a phenomenon (as you do when resolving Chaotic Aether's ability) doesn't cause Chaotic Aether's effect to expire."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Chivalric Alliance
 {
     "name": "Chivalric Alliance",
