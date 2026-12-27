@@ -2353,6 +2353,69 @@
     ]
 }
 
+// Dai Li Censor
+{
+    "name": "Dai Li Censor",
+    "manaCost": "{1}{B}",
+    "typeLine": "Creature — Human Soldier Advisor",
+    "oracleText": "{1}, Sacrifice another creature: This creature gets +2/+2 until end of turn. Activate only once each turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Dai Li Censor:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomSacrifice",
+                                "filter": "creature",
+                                "excludeSelf": true
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": "Self"
+                },
+                "restrictions": [
+                    "OncePerTurn"
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "102",
+        "artist": "HAIKEI",
+        "flavorText": "The Dai Li are the cultural authority of Ba Sing Se and guardians of all Earth Kingdom traditions.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/e/3e1b9878-62b4-45eb-943e-0230a6e78764.jpg?1783904827"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Earthbending Student
 {
     "name": "Earthbending Student",
