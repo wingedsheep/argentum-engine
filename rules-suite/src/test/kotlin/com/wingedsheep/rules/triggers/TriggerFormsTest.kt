@@ -547,6 +547,12 @@ class TriggerFormsTest : RulesTest({
         }
         amounts("the die showed", Triggers.you.rollsDie(), DynamicAmounts.triggerDieResult(), 1) { you.does(Effects.RollDice(sides = 1)) }
         amounts("its power was", Triggers.a().dies(), DynamicAmounts.triggeringPower(), 2) { you.does(you.controls(bear)) { Effects.Destroy(it) } }
+        // The creature that gives the bonus comes first.
+        fun Game.lordFirst() = you.creatures.sortedByDescending { it.toughness == 1 }
+        fun Game.payWithAll(price: AbilityCost, paid: (List<Obj>) -> AdditionalCostPayment) {
+            val altar = you.controls(artifact { activatedAbility { cost = price; effect = gainLife() } })
+            you.activates(altar) { copy(costPayment = paid(lordFirst())) }
+        }
         for ((words, event) in listOf<Pair<String, Game.() -> Unit>>(
             "destroyed" to { you.does(Effects.DestroyAll(creatures)) },
             "exiled" to { you.does(Effects.Pipeline { exile(gather(CardSource.BattlefieldMatching(creatures))) }) },
@@ -561,6 +567,11 @@ class TriggerFormsTest : RulesTest({
             "targeted and each destroyed" to {
                 you.casts(instant { targets(TargetFilter.Creature, count = 3); effect = Effects.ForEachTarget(Effects.Destroy(EffectTarget.ContextTarget(0))) }, *you.creatures.toTypedArray())
             },
+            "sacrificed to pay a cost" to { payWithAll(Costs.SacrificeMultiple(3, creatures)) { costs(sacrificing = it) } },
+            "sacrificed in any number to pay a cost" to { payWithAll(Costs.SacrificePermanents(creatures)) { costs(choosing = it) } },
+            "exiled to pay a cost" to { payWithAll(Costs.ExilePermanentsFixed(3, creatures)) { costs(exiling = it) } },
+            "exiled in any number to pay a cost" to { payWithAll(Costs.ExilePermanents(creatures)) { costs(choosing = it) } },
+            "returned to hand to pay a cost" to { payWithAll(Costs.ReturnToHand(creatures, 3)) { costs(returning = it) } },
         )) rule("603.10a", "its power was, bonus included, when it and the creature that gave the bonus are $words together") {
             val scarred = creature(2, 2) {
                 triggeredAbility { trigger = Triggers.self.leaves(); effect = Effects.AddDynamicCounters(CounterType.ENERGY, DynamicAmounts.triggeringPower(), EffectTarget.Controller) }
