@@ -5279,8 +5279,11 @@ object Effects {
      * are one sentence ("deals 2 damage to target creature and 3 damage to its controller") and are
      * dealt as one damage event; a second sentence that deals damage again ("Blooming Blast also
      * deals 3 damage to that creature's controller", Goblin Barrage's kicked half) is a separate
-     * event — its own replacement choices, lifelink gain and damage triggers. Each sentence runs as
-     * its own sequence, so a damage step never continues into the next sentence.
+     * event — its own replacement choices, lifelink gain and damage triggers. Adjacent moves off the
+     * battlefield are one sentence the same way ("destroy target creature and target land"), and
+     * "destroy target land. If this spell was kicked, destroy another target land" is two, as is
+     * "destroy …, then destroy …". Each sentence runs as its own sequence, so a damage or move step
+     * never continues into the next sentence.
      */
     fun Sentences(vararg sentences: Effect): Effect {
         require(sentences.size >= 2) { "Sentences takes two or more sentences" }
@@ -5858,7 +5861,8 @@ object Effects {
      * an additional +1/+1 counter" (the filter is read off projected state as the card lands);
      * [entryCounters] lists several such counters, each with its own condition — "an additional
      * +1/+1 counter if it's a creature and an additional loyalty counter if it's a planeswalker"
-     * (Semester's End).
+     * (Semester's End). [entersWith] is what the card already is as it enters the battlefield — "That
+     * creature is a Hero in addition to its other types" (Thunderbolts Conspiracy, CR 611.2e).
      */
     fun Move(
         target: EffectTarget,
@@ -5874,7 +5878,8 @@ object Effects {
         addCounterIf: GameObjectFilter? = null,
         entryCounters: List<EntryCounter> = emptyList(),
         attackDefender: com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender =
-            com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender.JOIN_SOURCE
+            com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender.JOIN_SOURCE,
+        entersWith: com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics? = null
     ): Effect {
         require(addCounterIf == null || addCounterType != null) { "addCounterIf needs an addCounterType" }
         return MoveToZoneEffect(
@@ -5888,7 +5893,8 @@ object Effects {
             linkToSource = linkToSource,
             positionFromTop = positionFromTop?.let(DynamicAmount::Fixed),
             entryCounters = listOfNotNull(addCounterType?.let { EntryCounter(it, addCounterIf) }) + entryCounters,
-            attackDefender = attackDefender
+            attackDefender = attackDefender,
+            entersWith = entersWith
         )
     }
 

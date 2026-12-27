@@ -95,7 +95,7 @@ class GroupGrantLookBackTest : FunSpec({
         spell {
             val first = target(TargetFilter(GameObjectFilter.Creature))
             val second = target(TargetFilter(GameObjectFilter.Creature))
-            effect = Effects.Composite(listOf(Effects.Destroy(first), Effects.Destroy(second)))
+            effect = Effects.Sentences(Effects.Destroy(first), Effects.Destroy(second))
         }
     }
 

@@ -28,7 +28,9 @@ class SagaSacrificeCheck(
     override val name = "714.4 Saga Sacrifice"
     override val order = SbaOrder.SAGA_SACRIFICE
 
-    override fun check(state: GameState): ExecutionResult {
+    override fun check(state: GameState): ExecutionResult = check(state, state)
+
+    override fun check(state: GameState, passStartState: GameState): ExecutionResult {
         if (!state.anyEntityHas<SagaComponent>()) return ExecutionResult.success(state)
         var newState = state
         val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
@@ -56,14 +58,14 @@ class SagaSacrificeCheck(
             val hasChapterWaiting = newState.waitingTriggers.any { it.sourceId == entityId }
             if (hasChapterOnStack || hasChapterWaiting) continue
 
-            (newState.projectedState.getController(entityId) ?: cardComponent.ownerId)?.let { controllerId ->
+            (passStartState.projectedState.getController(entityId) ?: cardComponent.ownerId)?.let { controllerId ->
                 newState = ZoneTransitionService.trackPermanentSacrifice(newState, listOf(entityId), controllerId)
                 events.add(PermanentsSacrificedEvent(controllerId, listOf(entityId), listOf(cardComponent.name)))
             }
 
             val result = SbaZoneMovementHelper.putPermanentInGraveyard(
                 zones,
-                newState, entityId, cardComponent
+                newState, entityId, cardComponent, passStartState
             )
             newState = result.newState
             events.addAll(result.events)

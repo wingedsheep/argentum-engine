@@ -39,8 +39,8 @@ val BlasterHulk = card("Blaster Hulk") {
         trigger = Triggers.self.attacks()
         effect = Effects.GetEnergy(2) then Effects.ReflexiveTrigger(
             action = Effects.PayExactCounters(CounterType.ENERGY, 8),
-            reflexiveEffect = Effects.DividedDamage(total = 8, minTargets = 1, maxTargets = 8),
-            reflexiveTargetRequirements = listOf(AnyTarget(count = 8, minCount = 1)),
+            reflexiveEffect = Effects.DividedDamage(total = 8, minTargets = 0, maxTargets = 8),
+            reflexiveTargetRequirements = listOf(AnyTarget(count = 8, minCount = 0, optional = true)),
         )
     }
 

@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -25,8 +26,8 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * (`Triggers.<subject>.leaves(to, excludeTo, excludeSacrifice)` to [Zone.GRAVEYARD], ANY binding) whose filter restricts to
  * nontoken, non-Angel creatures the controller controls. [EffectTarget.TriggeringEntity] is
  * the dying card, now in the graveyard; [Effects.Move] returns it to the battlefield (under
- * its owner's control — the reanimation default), then a +1/+1 counter and two
- * [Duration.Permanent] continuous grants (Angel creature type + flying) apply to that
+ * its owner's control — the reanimation default) already an Angel, then a +1/+1 counter and
+ * a [Duration.Permanent] grant of flying apply to that
  * returned object for as long as it remains on the battlefield (CR 611.2b — the effect has
  * no duration and modifies the object created by the resolution).
  */
@@ -41,11 +42,15 @@ val ValkyriesCall = card("Valkyrie's Call") {
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Creature.nontoken().youControl().notSubtype(Subtype.ANGEL)).dies()
         // Return that card to the battlefield under its owner's control.
-        effect = Effects.Move(EffectTarget.TriggeringEntity, Zone.BATTLEFIELD) then
+        effect = Effects.Move(
+            EffectTarget.TriggeringEntity,
+            Zone.BATTLEFIELD,
+            // It ... is an Angel in addition to its other types.
+            entersWith = EntersWithCharacteristics.adding(Subtype.ANGEL)
+        ) then
             // ... with a +1/+1 counter on it.
             Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.TriggeringEntity) then
-            // It has flying and is an Angel in addition to its other types.
-            Effects.AddCreatureType("Angel", EffectTarget.TriggeringEntity, Duration.Permanent) then
+            // It has flying.
             Effects.GrantKeyword(Keyword.FLYING, EffectTarget.TriggeringEntity, Duration.Permanent)
     }
 

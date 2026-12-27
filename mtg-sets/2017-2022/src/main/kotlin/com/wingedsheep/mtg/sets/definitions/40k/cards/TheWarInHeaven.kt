@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.`40k`.cards
 
+import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.DynamicAmounts
@@ -7,6 +8,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TotalCap
@@ -37,8 +39,9 @@ val TheWarInHeaven = card("The War in Heaven") {
         )
         effect = Effects.ForEachTarget(Effects.Move(
             EffectTarget.ContextTarget(0), Zone.BATTLEFIELD, fromZone = Zone.GRAVEYARD,
-            addCounterType = CounterType.NECRODERMIS
-        ) then Effects.AddCardType("ARTIFACT", EffectTarget.ContextTarget(0)))
+            addCounterType = CounterType.NECRODERMIS,
+            entersWith = EntersWithCharacteristics(addedCardTypes = setOf(CardType.ARTIFACT))
+        ))
     }
 
     metadata {

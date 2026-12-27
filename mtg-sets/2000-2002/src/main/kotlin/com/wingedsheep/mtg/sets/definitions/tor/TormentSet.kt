@@ -21,7 +21,7 @@ object TormentSet : MtgSet {
     override val displayName = "Torment"
     override val releaseDate = "2002-02-04"
     override val block = "Odyssey"
-    override val basicLandsFallbackCode = "POR"
+    override val basicLandsFallbackCode = "ODY"
 
     // Each foil takes a slot of its own rarity, and every pack has a common of each color (mtg.wtf/pack/tor).
     override val boosterStrategy: BoosterStrategy =

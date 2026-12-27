@@ -6,6 +6,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.replacement.ReplacementRiders
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+import com.wingedsheep.engine.mechanics.sba.SbaOrder
 import com.wingedsheep.engine.mechanics.sba.StateBasedActionRegistry
 import com.wingedsheep.engine.mechanics.sba.creature.CreatureSbaModule
 import com.wingedsheep.engine.mechanics.sba.game.GameSbaModule
@@ -156,13 +157,14 @@ class StateBasedActionChecker(
         pendingTriggerSources: Set<com.wingedsheep.engine.state.ObjectRef>
     ): ExecutionResult {
         var newState = state
+        // Everything this pass performs is one simultaneous event (CR 704.3), so a check that must
+        // see the battlefield as it stood before the batch started gets it rather than
+        // reconstructing it. The checks below FIRST_ACTION aren't part of that event but overdue.
+        var passStartState = state
         val events = mutableListOf<GameEvent>()
 
         for (check in registry.allChecks()) {
-            // `state` is the pass-start snapshot: everything this pass performs is one
-            // simultaneous event (CR 704.3), so a check that must see the battlefield as it
-            // stood before the batch started gets it rather than reconstructing it.
-            val result = check.check(newState, state, pendingTriggerSources)
+            val result = check.check(newState, passStartState, pendingTriggerSources)
 
             if (result.outcome !is Outcome.Done) {
                 // Paused (or rejected): return it with the events accumulated so far + this check's
@@ -170,6 +172,7 @@ class StateBasedActionChecker(
             }
 
             newState = result.newState
+            if (check.order < SbaOrder.FIRST_ACTION) passStartState = newState
             if (result.events.isNotEmpty()) events.addAll(result.events)
         }
 

@@ -3,6 +3,7 @@ package com.wingedsheep.engine.event
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.handlers.effects.captureDeparture
 import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.mechanics.layers.LayerTimestamps
@@ -15,6 +16,7 @@ import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.NumericKeywordValuesComponent
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.engine.state.components.identity.withTextChangesOf
+import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityId
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
@@ -63,6 +65,10 @@ import kotlinx.serialization.Serializable
  *   leaves-the-battlefield abilities of every permanent on the battlefield at the time
  *   ([ConditionalSelfGrants.observers]). A source that stays put is judged by the state before the
  *   event as well — Relic Vial's "as long as you control a Cleric" still holds for the dying Cleric.
+ * - [permanent] — the permanent itself as it was then, for one of several leaving at once: its power
+ *   with the bonus of a lord that leaves with it, its controller while the Aura that gave them
+ *   control was still there. Null for a lone move. It becomes the exit snapshot, which doesn't
+ *   carry it a second time.
  *
  * [ZoneTransitionService][com.wingedsheep.engine.handlers.effects.ZoneTransitionService] freezes
  * this onto the exit snapshot. A caller that moves several objects as one simultaneous event (a
@@ -80,6 +86,9 @@ data class LookBackGrants(
     val providedTriggerGrants: List<GrantTriggeredAbility> = emptyList(),
     val providedAt: Long? = null,
     val event: Long? = null,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val permanent: EntitySnapshot? = null,
     /** Numeric keywords whose values depended on the battlefield at departure (soulshift X). */
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
@@ -131,17 +140,25 @@ data class LookBackGrants(
          * [of] for each of [entityIds], taken from one [state] before any of them moves — the
          * look-back for a batch that leaves as one simultaneous event. Every member gets an entry,
          * grants or not, so each carries the event's [event].
+         *
+         * [withPermanents] freezes each [permanent] as well. Turn it off when something else happens
+         * to the members between now and their moves, which their last-known information has to show.
          */
         fun frozen(
             state: GameState,
             entityIds: Collection<EntityId>,
             cardRegistry: CardRegistry,
             conditionEvaluator: ConditionEvaluator,
+            withPermanents: Boolean = true,
         ): Map<EntityId, LookBackGrants> = buildMap {
             val observers = ConditionalSelfGrants.observers(state, cardRegistry, conditionEvaluator)
             val statics = BattlefieldStaticsIndex.build(state, cardRegistry, conditionEvaluator.predicates)
+            val battlefield = if (withPermanents && entityIds.size > 1) state.getBattlefield().toSet() else emptySet()
             for (id in entityIds) {
-                put(id, of(state, id, cardRegistry, conditionEvaluator, observers, statics))
+                val grants = of(state, id, cardRegistry, conditionEvaluator, observers, statics)
+                // A lone permanent is read off the state it leaves, which nothing has changed yet.
+                put(id, if (id !in battlefield) grants
+                    else grants.copy(permanent = captureDeparture(state, id, cardRegistry, conditionEvaluator.predicates)))
             }
         }
     }

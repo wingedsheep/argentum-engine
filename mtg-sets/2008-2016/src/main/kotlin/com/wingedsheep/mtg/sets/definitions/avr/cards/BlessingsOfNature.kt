@@ -15,8 +15,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Miracle {G} (You may cast this card for its miracle cost when you draw it if it's the first card you drew this turn.)
  *
  * Defend the Celestus's distribution shape: "any number" of targets is capped at four because each
- * target must receive at least one counter, and the split is announced as the spell is cast. At
- * least one target is required — there is nothing to distribute four counters among otherwise.
+ * target must receive at least one counter, and the split is announced as the spell is cast. "Any
+ * number" includes zero (CR 107.1c).
  */
 val BlessingsOfNature = card("Blessings of Nature") {
     manaCost = "{4}{G}"
@@ -27,7 +27,7 @@ val BlessingsOfNature = card("Blessings of Nature") {
         "first card you drew this turn.)"
 
     spell {
-        targets(TargetFilter.Creature, count = 4, minCount = 1)
+        targets(TargetFilter.Creature, count = 4, minCount = 0, optional = true)
         effect = Effects.DistributeCountersAmongTargets(totalCounters = 4)
     }
 

@@ -75,7 +75,8 @@ class EffectExecutorRegistry(
     val stateTriggerPoller = StateTriggerPoller(cardRegistry, predicateEvaluator.conditions)
 
     /** The one interpreter every effect program runs and resumes through. */
-    val programs = EffectProgramInterpreter(::execute, stateTriggerPoller)
+    val programs = EffectProgramInterpreter(::execute, stateTriggerPoller,
+        com.wingedsheep.engine.handlers.effects.composite.MoveInstructions(zones))
 
     init {
         // Every module that runs sub-effects receives [recurse] at construction; the reference is

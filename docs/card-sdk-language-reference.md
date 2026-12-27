@@ -2217,6 +2217,16 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   key inside one `runStoringCollection` to record everyone dealt damage by the whole instruction
   (Flamebreak). Changing or dropping that key starts a new event. A step with `damageDealtVariable`,
   `excessDamageVariable` or an excess split is always an event of its own.
+- **Adjacent moves are one move instruction.** A step that destroys, exiles, returns or otherwise takes
+  permanents off the battlefield (a single `Destroy(target)`, a loop over targets or a group whose body
+  is one, a pipeline's move of a collection) directly after another with the same destination and manner
+  in the same sequence is the rest of one printed sentence: `Destroy(creature) then Destroy(land)` is
+  Spiteful Blow's "destroy target creature and target land". All of them leave as one simultaneous event,
+  so each is remembered as it was before the first left (CR 603.10a), with the bonus of a lord and under
+  the control an Aura gave, and each sees the others leave. Any other step in between opens a new event,
+  and so does a second printed sentence or a printed "then" ("Destroy target creature of your choice, then
+  destroy target creature of an opponent's choice", Diaochan, Artful Beauty): write those with
+  `Effects.Sentences(first, second)`. A `stopOnError` sequence keeps every move apart.
 - Harsh Justice composes `CreateDelayedTrigger` with a combat-damage observer and `DealDamage` from
   `TriggeringEntity` to its controller; the returned damage is a separate, noncombat event.
 - `DealDamageExcessToController(amount, target, damageSource?)` — deal damage to a creature; any amount beyond
@@ -2712,9 +2722,9 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   Voyage**: `EntryCounter(PLUS_ONE_PLUS_ONE, count = voyage.amount)` after
   `storeNumber(countersOnSelf(VOYAGE))`; the exiled card's counters are gone once it leaves exile). A
   count of zero or less places none.
-- `EntersWithCharacteristics(addedCardTypes, addedSubtypes, addedColors, power?, toughness?, creatureSubtypes?, onlyIf?)` — characteristics
+- `EntersWithCharacteristics(addedCardTypes, addedSubtypes, addedColors, power?, toughness?, creatureSubtypes?, overrideColors?, onlyIf?)` — characteristics
   a card an effect puts onto the battlefield has **as it enters**, carried as `entersWith` on `MoveToZoneEffect`
-  (also `Effects.PutOntoBattlefieldFromGraveyard(…, entersWith = …)`) and `MoveCollectionEffect` (pipeline
+  (also `Effects.Move(…, entersWith = …)` and `Effects.PutOntoBattlefieldFromGraveyard(…, entersWith = …)`) and `MoveCollectionEffect` (pipeline
   `move` / `moveTracked`). Everything *adds* — "in addition to their other types" — and `power`/`toughness`
   (set together) set base P/T in layer 7b; types/subtypes go in layer 4, colors in layer 5. Unlike moving and then
   `BecomeCreature`, the permanent is already a creature when it arrives, as the rulings demand ("they don't enter as
@@ -2736,8 +2746,14 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   `EntersWithCharacteristics.creature(power, toughness, vararg subtypes)` builds the common shape. **Dance of the
   Manse** (`If(X ≥ 6, move(targets, entersWith = creature(4, 4)), otherwise = move(targets))`), **Relive the Past**
   (`move(gather(ChosenTargets), BATTLEFIELD, entersWith = creature(5, 5, "Elemental"))`).
-  `creatureSubtypes` is the one axis that *replaces*: the card's creature types become exactly that set (non-creature
-  subtypes stay; a changeling loses the rest too), applied before `addedSubtypes`.
+  **Which cards take it (CR 611.2e):** an effect that puts a card onto the battlefield and says it "**is**" or "it**'s**"
+  something ("That creature is a black Zombie in addition to its other colors and types", Rise from the Grave) applies as
+  the permanent enters, so it is this rider. "It **becomes** …" and "it **gains** …" apply afterwards: a following effect.
+  Two axes *replace*. `creatureSubtypes`: the card's creature types become exactly that set (non-creature
+  subtypes stay; a changeling loses the rest too), applied before `addedSubtypes`. `overrideColors`: its colors become
+  exactly that set (empty = colorless), applied before `addedColors` — "That creature is black and is a Nightmare in
+  addition to its other creature types" is `EntersWithCharacteristics(overrideColors = setOf(BLACK), addedSubtypes =
+  setOf(NIGHTMARE))` (**Chainer, Dementia Master**).
   `onlyIf` gates the whole rider on the card as it enters — "if it's a creature, it's a Zombie in addition to its other
   creature types": `adding(Subtype.ZOMBIE, onlyIf = GameObjectFilter.Creature)` (**Lim-Dûl the Necromancer**; an animated
   land that died returns as a plain land). Asked once, of the card as it would exist on the battlefield (CR 614.12) without

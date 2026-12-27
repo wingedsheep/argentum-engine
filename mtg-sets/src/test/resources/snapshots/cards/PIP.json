@@ -11804,55 +11804,25 @@
                 "id": "The Master, Transcendent:2",
                 "cost": "CostTap",
                 "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "MoveToZone",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t1"
-                            },
-                            "destination": "Battlefield",
-                            "controllerOverride": "Controller",
-                            "fromZone": "Graveyard"
-                        },
-                        {
-                            "type": "ChangeColor",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t1"
-                            },
-                            "colors": [
-                                "GREEN"
-                            ],
-                            "duration": "Permanent"
-                        },
-                        {
-                            "type": "SetCreatureSubtypes",
-                            "subtypes": [
-                                "Mutant"
-                            ],
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t1"
-                            }
-                        },
-                        {
-                            "type": "SetBaseStats",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t1"
-                            },
-                            "power": {
-                                "type": "Fixed",
-                                "amount": 3
-                            },
-                            "toughness": {
-                                "type": "Fixed",
-                                "amount": 3
-                            }
-                        }
-                    ]
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    },
+                    "destination": "Battlefield",
+                    "controllerOverride": "Controller",
+                    "fromZone": "Graveyard",
+                    "entersWith": {
+                        "addedSubtypes": [
+                            "Mutant"
+                        ],
+                        "power": 3,
+                        "toughness": 3,
+                        "creatureSubtypes": [],
+                        "overrideColors": [
+                            "GREEN"
+                        ]
+                    }
                 },
                 "targetRequirements": [
                     {

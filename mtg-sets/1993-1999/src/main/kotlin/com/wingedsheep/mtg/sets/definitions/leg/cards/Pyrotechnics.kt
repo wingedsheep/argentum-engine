@@ -20,10 +20,10 @@ val Pyrotechnics = card("Pyrotechnics") {
     oracleText = "Pyrotechnics deals 4 damage divided as you choose among any number of targets."
 
     spell {
-        target = AnyTarget(count = 4, minCount = 1)
+        target = AnyTarget(count = 4, minCount = 0, optional = true)
         effect = Effects.DividedDamage(
             total = 4,
-            minTargets = 1,
+            minTargets = 0,
             maxTargets = 4
         )
     }

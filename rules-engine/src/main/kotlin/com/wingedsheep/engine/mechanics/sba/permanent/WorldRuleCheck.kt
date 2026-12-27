@@ -29,7 +29,9 @@ class WorldRuleCheck(private val zones: ZoneTransitionService) : StateBasedActio
     override val name = "704.5k World Rule"
     override val order = SbaOrder.WORLD_RULE
 
-    override fun check(state: GameState): ExecutionResult {
+    override fun check(state: GameState): ExecutionResult = check(state, state)
+
+    override fun check(state: GameState, passStartState: GameState): ExecutionResult {
         if (!state.projectedState.anyHasType("WORLD")) return ExecutionResult.success(state)
         val projected = state.projectedState
         val worlds = state.getBattlefield().filter { projected.isWorld(it) }
@@ -50,7 +52,7 @@ class WorldRuleCheck(private val zones: ZoneTransitionService) : StateBasedActio
         for (entityId in worlds) {
             if (entityId == survivor) continue
             val cardComponent = newState.getEntity(entityId)?.get<CardComponent>() ?: continue
-            val result = SbaZoneMovementHelper.putPermanentInGraveyard(zones, newState, entityId, cardComponent)
+            val result = SbaZoneMovementHelper.putPermanentInGraveyard(zones, newState, entityId, cardComponent, passStartState)
             newState = result.newState
             events.addAll(result.events)
         }

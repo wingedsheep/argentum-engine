@@ -4211,7 +4211,7 @@ object TargetPolarityAnalyzer {
 
     /**
      * A counter kind's polarity for the permanent or player it lands on. Stat counters read by their
-     * sign, a shield or keyword counter is a gift, and a stun, finality or poison counter is a curse.
+     * sign, a shield or keyword counter is a gift, and a stun, finality, poison or rad counter is a curse.
      * A time counter is either ([TWO_SIDED_COUNTERS]), so it reads [TargetPolarity.FLEXIBLE]. Every
      * other kind — the bespoke ones — means whatever its card makes of it, and stays unread.
      */
@@ -4393,6 +4393,8 @@ object TargetPolarityAnalyzer {
         CounterType.BRIBERY,
         // Only ever put on a player, as a clock: "target opponent gets a poison counter".
         CounterType.POISON,
+        // Rad counters mill their player and cost them life each turn (CR 729.1).
+        CounterType.RAD,
         // A blaze counter put on another permanent marks it to burn its controller each upkeep
         // (Obsidian Fireheart's lands). Five-Alarm Fire's blaze counters go on itself as fuel, but a
         // counter on its own source never reaches a target slot, so the harmful reading only aims slots.

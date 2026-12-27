@@ -2,18 +2,18 @@ package com.wingedsheep.mtg.sets.definitions.znr.cards
 
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.Chooser
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Drana, the Last Bloodchief — Zendikar Rising #98
@@ -25,8 +25,8 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * Vampire in addition to its other types.
  *
  * The trigger is untargeted: the defending player picks on resolution (O-Kagachi Made Manifest's
- * shape), and the chosen card enters with the counter in the same move. Only a card that actually
- * arrived gains the Vampire type, and permanently — it stays a Vampire after Drana leaves.
+ * shape), and the chosen card enters with the counter and as a Vampire in the same move. It stays a
+ * Vampire after Drana leaves.
  */
 val DranaTheLastBloodchief = card("Drana, the Last Bloodchief") {
     manaCost = "{3}{B}{B}"
@@ -52,16 +52,11 @@ val DranaTheLastBloodchief = card("Drana, the Last Bloodchief") {
                 filter = GameObjectFilter.Creature.nonlegendary(),
                 prompt = "Choose a nonlegendary creature card for the attacking player to return to the battlefield",
             )
-            val returned = moveTracked(
+            move(
                 chosen,
                 CardDestination.ToZone(Zone.BATTLEFIELD, Player.You),
                 addCounterType = CounterType.PLUS_ONE_PLUS_ONE,
-            )
-            run(
-                Effects.ForEachInCollection(
-                    returned,
-                    Effects.AddCreatureType("Vampire", EffectTarget.IterationEntity, Duration.Permanent),
-                )
+                entersWith = EntersWithCharacteristics.adding(Subtype.VAMPIRE),
             )
         }
         description = "Whenever Drana attacks, defending player chooses a nonlegendary creature card in your " +

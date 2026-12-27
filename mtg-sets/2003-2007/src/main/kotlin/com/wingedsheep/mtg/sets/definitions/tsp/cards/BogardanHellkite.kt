@@ -31,8 +31,8 @@ val BogardanHellkite = card("Bogardan Hellkite") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        target = AnyTarget(count = 5, minCount = 1)
-        effect = Effects.DividedDamage(total = 5, minTargets = 1, maxTargets = 5)
+        target = AnyTarget(count = 5, minCount = 0, optional = true)
+        effect = Effects.DividedDamage(total = 5, minTargets = 0, maxTargets = 5)
     }
 
     metadata {

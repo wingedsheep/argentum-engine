@@ -1,15 +1,15 @@
 package com.wingedsheep.mtg.sets.definitions.war.cards
 
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantKeyword
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
@@ -25,7 +25,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * The static is an [Conditions.IsYourTurn]-gated lifelink grant over creatures *and* planeswalkers
  * you control (Nahiri's shape), so Sorin's own +2 gains you 1 life on your turn. The −X targets with
  * `manaValueEqualsX()` (Tamiyo, Compleated Sage's shape) and, like Liliana, Death's Majesty, the
- * Vampire rider has no duration: a [Duration.Permanent] subtype grant on the returned object.
+ * creature is already a Vampire as it enters ([EntersWithCharacteristics]).
  */
 val SorinVengefulBloodlord = card("Sorin, Vengeful Bloodlord") {
     manaCost = "{2}{W}{B}"
@@ -54,8 +54,10 @@ val SorinVengefulBloodlord = card("Sorin, Vengeful Bloodlord") {
     //     That creature is a Vampire in addition to its other types.
     loyaltyAbilityX {
         val creatureCard = target(TargetFilter.CreatureInYourGraveyard.manaValueEqualsX())
-        effect = Effects.Move(creatureCard, Zone.BATTLEFIELD) then
-            Effects.AddCreatureType("Vampire", creatureCard, Duration.Permanent)
+        effect = Effects.PutOntoBattlefieldFromGraveyard(
+            creatureCard,
+            entersWith = EntersWithCharacteristics.adding(Subtype.VAMPIRE)
+        )
         description = "Return target creature card with mana value X from your graveyard to the " +
             "battlefield. That creature is a Vampire in addition to its other types."
     }
