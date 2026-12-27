@@ -1971,6 +1971,44 @@
     ]
 }
 
+// Ogre Recluse
+{
+    "name": "Ogre Recluse",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Ogre Warrior",
+    "oracleText": "Whenever a player casts a spell, tap this creature.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ogre Recluse:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "TapUntap",
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "113",
+        "rarity": "UNCOMMON",
+        "artist": "Jim Murray",
+        "flavorText": "\"Those ogres who did not embrace oni worship were cast out, cursed, and forced into hermitage, waiting for the day the oni would come for them.\"\n—*The History of Kamigawa*",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/a/aa425203-71fc-4d19-8014-871d16b11bfd.jpg?1783944187"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Okiba-Gang Shinobi
 {
     "name": "Okiba-Gang Shinobi",
