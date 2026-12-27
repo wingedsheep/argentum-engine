@@ -1056,6 +1056,8 @@ class DynamicAmountEvaluator(
                     if (snapshot?.typeLine?.isCreature == false) return 0
                     snapshot?.baseToughness?.let { return it }
                 }
+                is EntityNumericProperty.KeywordValue ->
+                    snapshot?.lookBackGrants?.dynamicKeywordValues?.get(property.keyword)?.let { return it }
                 is EntityNumericProperty.ManaValue -> snapshot?.manaValue?.let { return it }
                 is EntityNumericProperty.TimesMutated -> snapshot?.timesMutated?.let { return it }
                 is EntityNumericProperty.ColorCount -> snapshot?.colors?.let { return it.size }
