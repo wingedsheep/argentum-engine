@@ -8941,6 +8941,99 @@
     "hasNoManaCost": true
 }
 
+// The Caldaia
+{
+    "name": "The Caldaia",
+    "manaCost": "",
+    "typeLine": "Plane — Capenna",
+    "oracleText": "Creature spells you cast from your hand have blitz {3}. (If you cast a spell for its blitz cost, it gains haste and \"When this creature dies, draw a card.\" Sacrifice it at the beginning of the next end step.)\nWhenever chaos ensues, return target creature card from your graveyard to your hand.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Caldaia:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Hand",
+                    "fromZone": "Graveyard"
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature own:you",
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeywordToOwnSpells",
+                "keyword": "BLITZ",
+                "fromZone": "Hand",
+                "keywordCost": "{3}"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "47",
+        "artist": "Julian Kok Joon Wen",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/e/de4c566d-85ef-49af-a5cb-bcfa4aaba245.jpg?1783917282",
+        "rulings": [
+            {
+                "date": "2022-04-29",
+                "text": "If a creature enters the battlefield as a copy of or becomes a copy of a creature whose blitz cost was paid, the copy won't have haste, won't be sacrificed, and its controller won't draw a card when it dies."
+            },
+            {
+                "date": "2022-04-29",
+                "text": "You don't have to attack with the creature with blitz unless another ability says you do."
+            },
+            {
+                "date": "2022-04-29",
+                "text": "If you choose to pay the blitz cost rather than the mana cost, you're still casting the spell. It goes on the stack and can be responded to and countered. You can cast a creature spell for its blitz cost only if you could cast that creature spell. Most of the time, this means during your main phase when the stack is empty."
+            },
+            {
+                "date": "2022-04-29",
+                "text": "If you pay the blitz cost to cast a creature spell, that permanent will be sacrificed only if it's still on the battlefield when that triggered ability resolves. If it dies or goes to another zone before then, it will stay where it is."
+            },
+            {
+                "date": "2022-04-29",
+                "text": "The triggered ability that lets its controller draw a card triggers when it dies for any reason, not just when you sacrifice it during the end step."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "If a creature enters the battlefield as a copy of or becomes a copy of a creature whose blitz cost was paid, the copy won’t have haste, won’t be sacrificed, and its controller won’t draw a card when it dies."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "If you pay the blitz cost to cast a creature spell, that permanent will be sacrificed only if it’s still on the battlefield when that triggered ability resolves. If it dies or goes to another zone before then, it will stay where it is."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "If you choose to pay the blitz cost rather than the mana cost, you’re still casting the spell. It goes on the stack and can be responded to and countered. You can cast a creature spell for its blitz cost only if you could cast that creature spell. Most of the time, this means during your main phase when the stack is empty."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "The triggered ability that lets the creature’s controller draw a card triggers when it dies for any reason, not just when you sacrifice it during the end step."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "You don’t have to attack with the creature with blitz unless another ability says you do."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Uncivil Unrest
 {
     "name": "Uncivil Unrest",
