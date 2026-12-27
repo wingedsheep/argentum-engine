@@ -8523,6 +8523,51 @@
     "hasNoManaCost": true
 }
 
+// You Live Only Because I Will It
+{
+    "name": "You Live Only Because I Will It",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, you may redistribute any number of life totals. (Each affected player or team gets one of those life totals back.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "You Live Only Because I Will It:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": "RedistributeLifeTotals"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "362",
+        "artist": "Samuel Araya",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/f/3feca7ae-e3ab-42a7-812a-b7729af00318.jpg?1783909531",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "In a game with shared life totals (such as a game of Commander Archenemy), each team has a single life total."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "When life totals are redistributed, each player gains or loses the amount of life necessary to equal the other player's life total. For example, if one player has 10 life and the other has 17 life, the first player gains 7 life and the other one loses 7 life. Replacement effects may modify these gains and losses, and triggered abilities may trigger on them."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "You choose which player or team gets which life total when the ability resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Zimone's Hypothesis
 {
     "name": "Zimone's Hypothesis",
