@@ -1637,6 +1637,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             }
         }
         boosterGenerator.getBasicLands("JUD").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+        jud.basicLands.all { it.setCode == "ODY" } shouldBe true
     }
 
     test("Torment packs draw eleven commons, one of each color, three uncommons and a rare from all 143 cards") {
@@ -1680,6 +1681,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             }
         }
         boosterGenerator.getBasicLands("TOR").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+        tor.basicLands.all { it.setCode == "ODY" } shouldBe true
     }
 
     test("Tempest packs draw eleven commons, three uncommons and a rare from the whole set") {

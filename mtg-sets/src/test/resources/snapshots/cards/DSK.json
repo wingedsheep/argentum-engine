@@ -6890,37 +6890,14 @@
                                 "type": "ToZone",
                                 "zone": "Battlefield"
                             },
-                            "storeMovedAs": "moved1",
                             "addCounterType": "FLYING",
-                            "filter": "creature"
-                        },
-                        {
-                            "type": "ForEach",
-                            "space": {
-                                "type": "IterationSpace.Collection",
-                                "collection": "moved1"
-                            },
-                            "body": {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "SetBaseStats",
-                                        "target": "IterationEntity",
-                                        "power": {
-                                            "type": "Fixed",
-                                            "amount": 1
-                                        },
-                                        "toughness": {
-                                            "type": "Fixed",
-                                            "amount": 1
-                                        }
-                                    },
-                                    {
-                                        "type": "AddCreatureType",
-                                        "subtype": "Spirit",
-                                        "target": "IterationEntity"
-                                    }
-                                ]
+                            "filter": "creature",
+                            "entersWith": {
+                                "addedSubtypes": [
+                                    "Spirit"
+                                ],
+                                "power": 1,
+                                "toughness": 1
                             }
                         },
                         {

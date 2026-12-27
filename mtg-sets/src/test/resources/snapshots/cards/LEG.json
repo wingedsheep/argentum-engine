@@ -11479,13 +11479,15 @@
         "spellEffect": {
             "type": "DividedDamage",
             "totalDamage": 4,
+            "minTargets": 0,
             "maxTargets": 4
         },
         "targetRequirements": [
             {
                 "type": "AnyTarget",
                 "count": 4,
-                "minCount": 1
+                "minCount": 0,
+                "optional": true
             }
         ]
     },

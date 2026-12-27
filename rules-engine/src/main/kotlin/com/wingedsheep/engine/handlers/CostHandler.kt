@@ -1439,7 +1439,8 @@ class CostHandler(
         // the ability's own source, exactly as it was enumerated.
         val context = PredicateContext(controllerId = controllerId, sourceId = sourceId)
         val projected = state.projectedState
-        // All permanents sacrificed for this one cost leave together, even if a watcher moves first.
+        // All permanents sacrificed for this one cost leave together, even if a watcher moves first:
+        // each is remembered as it was before any left.
         val lookBack = zones.freezeLookBack(state, toSacrificeList)
         var newState = state
         val events = mutableListOf<GameEvent>()
@@ -1614,6 +1615,7 @@ class CostHandler(
         val projected = state.projectedState
         var newState = state
         val events = mutableListOf<GameEvent>()
+        val lookBack = zones.freezeLookBack(state, toPay)
         for (id in toPay) {
             val container = newState.getEntity(id)
                 ?: return CostPaymentResult.failure("Permanent to exile not found")
@@ -1628,7 +1630,7 @@ class CostHandler(
             if (excludeSelf && id == sourceId) {
                 return CostPaymentResult.failure("Cannot exile the source permanent for this cost")
             }
-            val transitionResult = zones.moveToZone(newState, id, Zone.EXILE)
+            val transitionResult = zones.moveToZone(newState, id, Zone.EXILE, ZoneEntryOptions(lookBackGrants = lookBack[id]))
             newState = transitionResult.state
             events.addAll(transitionResult.events)
         }
@@ -1731,6 +1733,7 @@ class CostHandler(
         var newState = state
         val allEvents = mutableListOf<GameEvent>()
 
+        val lookBack = zones.freezeLookBack(state, toBounceList)
         for (toBounce in toBounceList) {
             newState.getEntity(toBounce)
                 ?: return CostPaymentResult.failure("Bounce target not found")
@@ -1744,7 +1747,7 @@ class CostHandler(
 
             // Delegate zone movement to ZoneTransitionService for full cleanup
             val transitionResult = zones.moveToZone(
-                newState, toBounce, Zone.HAND
+                newState, toBounce, Zone.HAND, ZoneEntryOptions(lookBackGrants = lookBack[toBounce])
             )
             newState = transitionResult.state
             allEvents.addAll(transitionResult.events)
@@ -1866,6 +1869,7 @@ class CostHandler(
         var newState = state
         val events = mutableListOf<GameEvent>()
 
+        val lookBack = if (fromZone == Zone.BATTLEFIELD) zones.freezeLookBack(state, toExile) else emptyMap()
         for (cardId in toExile) {
             val owner = ownerOf.getValue(cardId)
             if (fromZone == Zone.STACK) {
@@ -1883,7 +1887,7 @@ class CostHandler(
                 // last-known snapshot the resolving ability reads "the exiled creature" from.
                 // A processor cost's card goes to its owner's graveyard the same way, so a
                 // graveyard replacement (Rest in Peace) still applies to it.
-                val transition = zones.moveToZone(newState, cardId, atom.destination)
+                val transition = zones.moveToZone(newState, cardId, atom.destination, ZoneEntryOptions(lookBackGrants = lookBack[cardId]))
                 newState = transition.state
                 events.addAll(transition.events)
                 continue

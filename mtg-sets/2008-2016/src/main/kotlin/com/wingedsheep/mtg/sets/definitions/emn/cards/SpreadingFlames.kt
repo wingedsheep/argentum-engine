@@ -22,8 +22,8 @@ val SpreadingFlames = card("Spreading Flames") {
     oracleText = "Spreading Flames deals 6 damage divided as you choose among any number of target creatures."
 
     spell {
-        target = TargetObject(filter = TargetFilter.Creature, count = 6, minCount = 1)
-        effect = Effects.DividedDamage(total = 6, minTargets = 1, maxTargets = 6)
+        target = TargetObject(filter = TargetFilter.Creature, count = 6, minCount = 0, optional = true)
+        effect = Effects.DividedDamage(total = 6, minTargets = 0, maxTargets = 6)
     }
 
     metadata {

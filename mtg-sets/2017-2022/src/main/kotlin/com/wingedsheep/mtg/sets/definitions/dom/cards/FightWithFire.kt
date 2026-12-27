@@ -32,10 +32,10 @@ val FightWithFire = card("Fight with Fire") {
         effect = Effects.DealDamage(5, creature)
 
         // Kicked: 10 damage divided among any number of targets (up to 10)
-        kickerTarget = AnyTarget(count = 10, minCount = 1)
+        kickerTarget = AnyTarget(count = 10, minCount = 0, optional = true)
         kickerEffect = Effects.DividedDamage(
             total = 10,
-            minTargets = 1,
+            minTargets = 0,
             maxTargets = 10
         )
     }

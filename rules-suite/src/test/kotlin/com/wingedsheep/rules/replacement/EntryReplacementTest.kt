@@ -59,6 +59,30 @@ class EntryReplacementTest : RulesTest({
             bear has Keyword.HASTE shouldBe true
             listOf("Mutant" in bear.subtypes, "BLUE" in bear.colors) shouldBe listOf(true, true)
         }
+        rule("611.2e", "as what the effect putting it there says it is, before what it says it becomes") {
+            fun arriving(color: Color) = entering(creatures.withColor(color))
+            you.controls(replacing(EntersWithCounters(count = 1, appliesTo = entering(creatures.withColor(Color.BLACK).withSubtype("Nightmare")))))
+            you.controls(replacing(PermanentsEnterTapped(arriving(Color.GREEN))))
+            val nightmare = EntersWithCharacteristics(overrideColors = setOf(Color.BLACK), addedSubtypes = setOf(Subtype("Nightmare")))
+            val green = creature(2, 2, cost = "{G}")
+            val (alone, together, turned) = List(3) { opponent.hasInGraveyard(green) }
+            you.does(alone) { Effects.PutOntoBattlefieldFromGraveyard(it, underYourControl = true, entersWith = nightmare) }
+            you.does(together) { Effects.Pipeline { move(gather(CardSource.ChosenTargets), CardDestination.ToZone(Zone.BATTLEFIELD), entersWith = nightmare) } }
+            you.does(turned) { Effects.Move(it, Zone.BATTLEFIELD) then Effects.ChangeColor(it, setOf(Color.BLACK), Duration.Permanent) then Effects.AddCreatureType("Nightmare", it) }
+            for (it in listOf(alone, together, turned)) {
+                (it.colors to it.subtypes) shouldBe (setOf("BLACK") to setOf("Bear", "Nightmare"))
+            }
+            listOf(alone, together, turned).map { it.counters() to it.isTapped } shouldBe listOf(1 to false, 1 to false, 0 to true)
+        }
+        rule("105.3", "with other colors in place of its own, or with none") {
+            fun Game.returned(entersWith: EntersWithCharacteristics, faceDown: FaceDownMode? = null) = you.hasInGraveyard(creature(2, 2, cost = "{G}")).also {
+                you.does(it) { Effects.Pipeline { move(gather(CardSource.ChosenTargets), CardDestination.ToZone(Zone.BATTLEFIELD), faceDown = faceDown, entersWith = entersWith) } }
+            }
+            returned(EntersWithCharacteristics(overrideColors = emptySet())).colors shouldBe emptySet()
+            val both = EntersWithCharacteristics(overrideColors = setOf(Color.RED), addedColors = setOf(Color.WHITE))
+            returned(both).colors shouldBe setOf("RED", "WHITE")
+            returned(both, FaceDownMode.HIDDEN).colors shouldBe setOf("RED", "WHITE")
+        }
         rule("614.1c", "with counters for cards it exiles") {
             val fuel = List(3) { you.hasInGraveyard(bear) }
             val eater = you.casts(creature(0, 0) { replacementEffect(EntersWithExileCounters(creatures, maxCards = Amount.Fixed(2))) })

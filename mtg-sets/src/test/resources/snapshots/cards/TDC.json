@@ -136,18 +136,10 @@
                         "type": "ToZone",
                         "zone": "Battlefield"
                     },
-                    "storeMovedAs": "moved1"
-                },
-                {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Collection",
-                        "collection": "moved1"
-                    },
-                    "body": {
-                        "type": "AddCreatureType",
-                        "subtype": "Zombie",
-                        "target": "IterationEntity"
+                    "entersWith": {
+                        "addedSubtypes": [
+                            "Zombie"
+                        ]
                     }
                 }
             ]

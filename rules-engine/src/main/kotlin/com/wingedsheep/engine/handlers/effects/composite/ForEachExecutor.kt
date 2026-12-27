@@ -29,6 +29,8 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.effects.CantBeRegeneratedEffect
+import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.ForEachEffect
 import com.wingedsheep.sdk.scripting.effects.IterationSpace
@@ -113,26 +115,25 @@ class ForEachExecutor(
         val space = effect.space
         val markedState = markCantBeRegenerated(state, space, items, context)
 
-        // A group loop is one simultaneous event: freeze each member's look-back grants
-        // before the first iteration moves anything, for its leaves-the-battlefield look-back
-        // (CR 603.10a). Carried on the outer context, so it survives a mid-loop pause.
-        val lookBackContext = if (space is IterationSpace.Group && cardRegistry != null) {
-            val frozen = com.wingedsheep.engine.event.LookBackGrants.frozen(
-                state, items.mapNotNull { (it as? ForEachItem.OfEntity)?.entityId },
-                cardRegistry, predicateEvaluator.conditions
-            )
-            if (frozen.isEmpty()) context else context.copy(lookBackGrants = context.lookBackGrants + frozen)
-        } else context
+        // A single move of a group, a collection or all chosen targets is one instruction, and so one
+        // simultaneous event. A per-target composite still executes its instructions in sequence and
+        // must finalize each move before the next instruction reads the graveyard.
+        val member = if (space == IterationSpace.Targets) EffectTarget.ContextTarget(0) else EffectTarget.IterationEntity
+        val move = memberMoveOf(effect)
 
-        val move = effect.body as? com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
-        // An atomic move over a group or all chosen targets is one instruction. A
-        // per-target composite still executes its instructions in sequence and must
-        // finalize each move before the next instruction reads the graveyard.
-        val simultaneousMove = move?.destination == Zone.GRAVEYARD && when (space) {
-            is IterationSpace.Group, is IterationSpace.TargetsOf -> move.target == EffectTarget.IterationEntity
-            IterationSpace.Targets -> move.target == EffectTarget.ContextTarget(0)
-            else -> false
-        }
+        // A group loop is one simultaneous event whatever it does: freeze each member's look-back
+        // grants before the first iteration moves anything, for its leaves-the-battlefield look-back
+        // (CR 603.10a). Carried on the outer context, so it survives a mid-loop pause.
+        val oneEvent = space is IterationSpace.Group || move != null
+        val lookBackContext = if (oneEvent && cardRegistry != null) {
+            val frozen = com.wingedsheep.engine.event.LookBackGrants.frozen(
+                state, items.mapNotNull { (it as? ForEachItem.OfEntity)?.entityId ?: (it as? ForEachItem.OfTarget)?.target?.toEntityId() },
+                cardRegistry, predicateEvaluator.conditions,
+                withPermanents = departingFirst(effect.body) == member
+            )
+            if (frozen.isEmpty()) context else context.remembering(state, frozen)
+        } else context
+        val simultaneousMove = move?.let(::wayOf)?.first == Zone.GRAVEYARD && space !is IterationSpace.Collection && oneEvent
         // Start a fresh aggregate on entry only. A paused loop resumes in processItems
         // with earlier players' picks intact.
         val outputs = effect.collectCollections.values
@@ -302,23 +303,7 @@ class ForEachExecutor(
         is IterationSpace.Targets ->
             context.targets.map { ForEachItem.OfTarget(it) }
 
-        // One declaration's targets, in slot order: the named-target map holds only still-legal
-        // targets (it is built from the 608.2b-aligned list), so an illegal one is never visited.
-        is IterationSpace.TargetsOf -> {
-            val named = context.pipeline.namedTargets
-            val single = named[space.group]
-            if (single != null) listOf(ForEachItem.OfEntity(single.toEntityId()))
-            else {
-                val prefix = "${space.group}["
-                named.entries
-                    .mapNotNull { (key, target) ->
-                        key.takeIf { it.startsWith(prefix) && it.endsWith("]") }
-                            ?.substring(prefix.length, key.length - 1)?.toIntOrNull()?.let { it to target }
-                    }
-                    .sortedBy { it.first }
-                    .map { ForEachItem.OfEntity(it.second.toEntityId()) }
-            }
-        }
+        is IterationSpace.TargetsOf -> declaredTargets(space, context).map { ForEachItem.OfEntity(it) }
 
         is IterationSpace.Players ->
             space.readsCollections.toSet().let { kept ->
@@ -528,4 +513,14 @@ class ForEachExecutor(
             context = context
         )
     }
+}
+
+/**
+ * What the move that opens [body], a loop's instruction for each member, takes: whatever else it does,
+ * it does to something that has already left. Null when the member could change before it moves.
+ */
+private fun departingFirst(body: Effect): EffectTarget? = when (body) {
+    is CompositeEffect -> body.effects.firstOrNull { it !is CantBeRegeneratedEffect }
+        ?.let(::departingFirst)
+    else -> movedBy(body)
 }

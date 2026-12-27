@@ -65,7 +65,7 @@ object EntryCharacteristics {
     ): com.wingedsheep.engine.mechanics.layers.ProjectedState? {
         val choice = GrantedEntryCopy.find(state, entityId, predicateEvaluator, controllerId)?.chosen(entryCopy) ?: entryCopy
         val scratch = choice?.takeIf { it.copiedCard != null }
-            ?.let { EffectCopyEntry.apply(state, entityId, it) } ?: state
+            ?.let { EffectCopyEntry.apply(state, entityId, it, cardRegistry) } ?: state
         val container = scratch.getEntity(entityId) ?: return null
         val controller = controllerId
             ?: container.get<ControllerComponent>()?.playerId

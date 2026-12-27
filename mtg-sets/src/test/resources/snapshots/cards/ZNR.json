@@ -4043,19 +4043,11 @@
                                 "type": "ToZone",
                                 "zone": "Battlefield"
                             },
-                            "storeMovedAs": "moved2",
-                            "addCounterType": "PLUS_ONE_PLUS_ONE"
-                        },
-                        {
-                            "type": "ForEach",
-                            "space": {
-                                "type": "IterationSpace.Collection",
-                                "collection": "moved2"
-                            },
-                            "body": {
-                                "type": "AddCreatureType",
-                                "subtype": "Vampire",
-                                "target": "IterationEntity"
+                            "addCounterType": "PLUS_ONE_PLUS_ONE",
+                            "entersWith": {
+                                "addedSubtypes": [
+                                    "Vampire"
+                                ]
                             }
                         }
                     ]

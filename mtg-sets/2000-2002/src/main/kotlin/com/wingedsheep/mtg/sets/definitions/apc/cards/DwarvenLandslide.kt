@@ -25,7 +25,7 @@ val DwarvenLandslide = card("Dwarven Landslide") {
 
         val first = kickerTarget(TargetFilter.Land)
         val second = kickerTarget(TargetOther(TargetObject(filter = TargetFilter.Land)))
-        kickerEffect = Effects.Destroy(first) then Effects.Destroy(second)
+        kickerEffect = Effects.Sentences(Effects.Destroy(first), Effects.Destroy(second))
     }
 
     metadata {

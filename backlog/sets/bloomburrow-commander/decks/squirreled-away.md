@@ -107,7 +107,7 @@
 - [ ] 4 Swamp
 - [ ] 4 Swamp
 - [ ] 1 Swarmyard
-- [ ] 1 Tainted Wood
+- [x] 1 Tainted Wood
 - [x] 1 Temple of Malady
 - [x] 1 Terramorphic Expanse
 - [x] 1 Tranquil Thicket

@@ -35,7 +35,7 @@ val DiaochanArtfulBeauty = card("Diaochan, Artful Beauty") {
         )
         val mine = target(TargetFilter.Creature)
         val theirs = target(TargetFilter.Creature, chooser = TargetChooser.Opponent)
-        effect = Effects.Destroy(mine) then Effects.Destroy(theirs)
+        effect = Effects.Sentences(Effects.Destroy(mine), Effects.Destroy(theirs))
         description = "{T}: Destroy target creature of your choice, then destroy target creature of an opponent's choice. Activate only during your turn, before attackers are declared."
     }
 

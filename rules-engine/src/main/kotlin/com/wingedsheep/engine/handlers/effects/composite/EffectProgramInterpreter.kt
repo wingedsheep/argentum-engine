@@ -56,10 +56,12 @@ import kotlin.reflect.KClass
  * @param stateTriggerPoller asked after each leaf, because a state trigger triggers as soon as the
  *   game state matches, even if a later instruction of the same resolution changes it back
  *   (CR 603.8). What it finds waits in [GameState.pendingTriggers] for the settle boundary.
+ * @param moveInstructions which adjacent moves are one instruction.
  */
 class EffectProgramInterpreter(
     private val effectExecutor: (GameState, Effect, EffectContext) -> EffectResult,
     private val stateTriggerPoller: StateTriggerPoller,
+    private val moveInstructions: MoveInstructions,
 ) {
 
     /**
@@ -190,10 +192,14 @@ class EffectProgramInterpreter(
                         // An empty composite has finished as soon as it starts.
                         leave(aborted = false)?.let { return it }
                     } else {
-                        // Adjacent damage steps of one sentence are one leaf, finished at the last of them.
-                        val damageSteps = damageInstructionAt(scopes.last().composite.effects, path.last())
-                        val leaf = if (damageSteps.size < 2) node else CompositeEffect(damageSteps)
-                        if (damageSteps.size > 1) path = path.dropLast(1) + (path.last() + damageSteps.size - 1)
+                        // Adjacent damage steps, or moves, of one sentence are one leaf, finished at the last of
+                        // them. In a cost-then-payoff sequence every move is a step of its own.
+                        val inner = scopes.last().composite
+                        val steps = damageInstructionAt(inner.effects, path.last()).ifEmpty {
+                            if (inner.stopOnError) emptyList() else moveInstructions.at(state, inner.effects, path.last(), context)
+                        }
+                        val leaf = if (steps.size < 2) node else CompositeEffect(steps)
+                        if (steps.size > 1) path = path.dropLast(1) + (path.last() + steps.size - 1)
                         when (runLeaf(leaf, path)) {
                             LeafOutcome.EXIT -> return exitResult
                             LeafOutcome.ABANDON_SCOPE -> {
