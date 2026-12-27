@@ -187,8 +187,11 @@ object TargetResolutionUtils {
         val triggered = ability.get<TriggeredAbilityOnStackComponent>()
         val sourceId = activated?.sourceId ?: triggered?.sourceId ?: return null
         if (sourceId !in state.getBattlefield()) return null
-        // A source that left and came back since the ability was put on the stack is a new object
-        // (CR 400.7): it isn't the permanent whose ability this is.
+        // A source that left and came back since the ability was put on the stack, or that entered
+        // since it was activated from another zone, is a new object (CR 400.7): it isn't the
+        // permanent whose ability this is.
+        val origin = (activated?.objectReferences ?: triggered?.objectReferences)?.origin
+        if (origin != null && !state.isCurrentObject(origin)) return null
         val stamped = activated?.sourceBattlefieldTimestamp ?: triggered?.sourceBattlefieldTimestamp
         val current = state.getEntity(sourceId)
             ?.get<com.wingedsheep.engine.state.components.battlefield.BattlefieldEntryTimestampComponent>()?.timestamp

@@ -65,6 +65,26 @@ class StateBasedActionsTest : RulesTest({
             thirdPlayer.resolves(damageSpell(20), opponent)
             (mine.controller to theirs.onBattlefield) shouldBe (you to false)
         }
+        rule("800.4b", "leaves a card where it is that would enter under the control of a player who has left", players = 3) {
+            val bear = you.controls(creature(2, 2) {
+                triggeredAbility {
+                    trigger = Triggers.self.dies()
+                    val heir = target(Targets.Opponent)
+                    effect = Effects.CreateDelayedTrigger(
+                        step = Step.END,
+                        effect = Effects.Move(EffectTarget.Self, fromZone = Zone.GRAVEYARD, destination = Zone.BATTLEFIELD, controllerOverride = heir),
+                    )
+                }
+            })
+            you.casts(targeting(TargetFilter.Creature) { Effects.Destroy(it) }, bear)
+            resolveTop()
+            chooseTargets(opponent)
+            resolve()
+            opponent.does(Effects.LoseGame(EffectTarget.Controller))
+            advanceTo(Step.END)
+            resolve()
+            bear.zone shouldBe Zone.GRAVEYARD
+        }
     }
 
     section("Creatures") {

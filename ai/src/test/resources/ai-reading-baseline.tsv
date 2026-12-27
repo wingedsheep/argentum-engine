@@ -620,6 +620,7 @@ Allied Reinforcements
 Allied Strategies
 Allies at Last
 Allosaurus Rider
+Allosaurus Shepherd
 Alloy Animist
 Alloy Golem
 Alloy Myr
@@ -884,6 +885,7 @@ Angelic Protector
 Angelic Purge
 Angelic Quartermaster
 Angelic Renewal
+Angelic Reward
 Angelic Sell-Sword
 Angelic Shield
 Angelic Skirmisher
@@ -1240,6 +1242,7 @@ Ardoz, Cobbler of War
 Ardyn, the Usurper
 Arena
 Arena Athlete
+Arena Rector
 Arena Trickster
 Arena of Glory
 Arena of the Ancients
@@ -1626,6 +1629,7 @@ Aurochs Herd
 Auron's Inspiration
 Auron, Venerated Guardian
 Aurora Awakener
+Aurora Champion
 Aurora Eidolon
 Aurora Griffin
 Aurora Phoenix
@@ -1814,6 +1818,8 @@ Azorius Locket
 Azorius Ploy
 Azorius Signet
 Azorius Skyguard
+Azra Bladeseeker
+Azra Oddsmaker
 Azra Smokeshaper
 Azula Always Lies
 Azula, Cunning Usurper
@@ -2569,6 +2575,8 @@ Blanchwood Armor
 Blanchwood Prowler
 Blanchwood Treefolk
 Blanket of Night
+Blaring Captain
+Blaring Recruiter
 Blasphemous Act
 Blasphemous Edict
 Blast Zone
@@ -2773,6 +2781,7 @@ Blood-Toll Harpy
 Bloodboil Sorcerer
 Bloodbond March
 Bloodbond Vampire
+Bloodborn Scoundrels
 Bloodbraid Challenger
 Bloodbraid Elf
 Bloodbraid Marauder
@@ -3055,6 +3064,7 @@ Bonny Pall, Clearcutter
 Bontu the Glorified
 Bontu's Last Reckoning
 Bontu's Monument
+Bonus Round
 Booby Trap
 Book Burning
 Book Devourer
@@ -3356,6 +3366,7 @@ Brightfield Mustang
 Brightflame
 Brightglass Gearhulk
 Brighthearth Banneret
+Brightling
 Brightmare
 Brightspear Zealot
 Brightstone Ritual
@@ -3390,6 +3401,7 @@ Brine Shaman
 Brinebarrow Intruder
 Brineborn Cutthroat
 Brinelin, the Moon Kraken
+Bring Down
 Bring Low
 Bring the Ending
 Bring to Light
@@ -3525,6 +3537,7 @@ Bull Elephant
 Bull Hippo
 Bull Rush
 Bull's Strength
+Bull-Rush Bruiser
 Bullseye, Death Dealer
 Bullwhip
 Bulwark
@@ -4223,6 +4236,7 @@ Chainsaw
 Chainweb Aracnir
 Chainwhip Cyclops
 Chakram Retriever
+Chakram Slinger
 Chalice of Life
 Chalice of the Void
 Chalk Outline
@@ -4362,6 +4376,7 @@ Charge of the Mites
 Charge the Sanctum
 Charging Badger
 Charging Bandits
+Charging Binox
 Charging Cinderhorn
 Charging Griffin
 Charging Hooligan
@@ -4412,6 +4427,7 @@ Checkpoint Officer
 Cheeky House-Mouse
 Cheerful Osteomancer
 Cheering Crowd
+Cheering Fanatic
 Chef's Kiss
 Chekov and McCoy
 Chelonian Tackle
@@ -4945,6 +4961,7 @@ Combat Thresher
 Combat Tutorial
 Combine Chrysalis
 Combine Guildmage
+Combo Attack
 Combust
 Combustible Gearhulk
 Combustion Man	polarity: ChooseActionEffect
@@ -5067,6 +5084,7 @@ Conformer Shuriken
 Confound
 Confounding Conundrum
 Confounding Riddle
+Confront the Assault
 Confront the Past
 Confront the Unknown
 Confusion in the Ranks
@@ -6328,6 +6346,7 @@ Decompose
 Decomposition
 Deconstruct
 Deconstruction Hammer
+Decorated Champion
 Decorated Griffin
 Decorum Dissertation
 Decoy Gambit
@@ -7611,6 +7630,7 @@ Dwarven Hammer
 Dwarven Hold
 Dwarven Landslide
 Dwarven Lieutenant
+Dwarven Lightsmith
 Dwarven Mattock
 Dwarven Mauler
 Dwarven Mine
@@ -8926,6 +8946,7 @@ Famished Ghoul
 Famished Paladin
 Famished Worldsire
 Fan Bearer
+Fan Favorite
 Fanatic of Mogis
 Fanatic of Rhonas
 Fanatic of Xenagos
@@ -9178,6 +9199,7 @@ Feral Krushok
 Feral Maaka
 Feral Prowler
 Feral Ridgewolf
+Feral Roar
 Feral Shadow
 Feral Thallid
 Feral Throwback	intent: ProvokeEffect; polarity: ProvokeEffect
@@ -10107,6 +10129,7 @@ Fully Grown
 Fulminator Mage
 Fulminous Forte
 Fumarole
+Fumble
 Fume Spitter
 Fumigate
 Fumiko the Lowblood
@@ -10272,6 +10295,7 @@ Galvanizing Sawship
 Galvanizing Tenor
 Galvanoth
 Gamble
+Game Plan
 Game Preserve
 Game Trail
 Game of Chaos
@@ -10289,6 +10313,7 @@ Gandalf, Spark Starter
 Gandalf, Wandering Wizard
 Gandalf, Westward Voyager
 Gandalf, White Rider
+Gang Up
 Gang of Devils
 Gang of Elk
 Gangly Stompling
@@ -11310,6 +11335,7 @@ Gorilla Warrior
 Goring Ceratops
 Goring Warplow
 Gorion, Wise Mentor
+Gorm the Great
 Gorma, the Gullet
 Gorn Captain
 Gornog, the Red Reaper
@@ -12839,6 +12865,7 @@ Huatli, Radiant Champion
 Huatli, Warrior Poet
 Huatli, the Sun's Heart
 Hubris
+Huddle Up
 Hugh, First of Many
 Hugs, Grisly Guardian
 Hulk's Thunderclap
@@ -13162,6 +13189,7 @@ Imminent Doom
 Immobilizer Eldrazi
 Immobilizing Ink
 Immolating Glare
+Immolating Gyre
 Immolating Souleater
 Immolation
 Immolation Shaman
@@ -13211,6 +13239,7 @@ Imperious Oligarch
 Imperious Perfect
 Impervious Greatwurm
 Impetuous Devils
+Impetuous Protege
 Impetuous Sunchaser
 Implement of Combustion
 Implement of Examination
@@ -13436,6 +13465,7 @@ Inner Struggle
 Inner-Chamber Guard
 Inner-Flame Acolyte
 Inner-Flame Igniter
+Inniaz, the Gale Force
 Innkeeper's Talent
 Innocence Kami
 Innocent Blood
@@ -13500,6 +13530,7 @@ Inspiring Bard
 Inspiring Call
 Inspiring Captain
 Inspiring Cleric
+Inspiring Commander
 Inspiring Leader
 Inspiring Overseer
 Inspiring Paladin
@@ -14154,6 +14185,7 @@ Jungle Lion
 Jungle Patrol
 Jungle Shrine
 Jungle Troll
+Jungle Wayfinder
 Jungle Weaver
 Jungle Wurm
 Jungleborn Pioneer
@@ -14490,6 +14522,7 @@ Kellan, the Fae-Blooded
 Kellan, the Kid
 Kellogg, Dangerous Mind
 Kelpie Guide
+Kels, Fight Fixer
 Kelsien, the Plague
 Kelsinko Ranger
 Kemba's Banner
@@ -14553,6 +14586,8 @@ Kheru Goldkeeper
 Kheru Lich Lord
 Kheru Mind-Eater
 Kheru Spellsnatcher
+Khorvath Brightflame
+Khorvath's Fury
 Khârn the Betrayer
 Kianne, Corrupted Memory
 Kianne, Dean of Substance
@@ -14648,6 +14683,7 @@ Kiora, Sovereign of the Deep
 Kiora, the Crashing Wave
 Kiora, the Rising Tide
 Kira Nerys, Firebrand
+Kira, Great Glass-Spinner
 Kird Ape
 Kird Chieftain
 Kiri-Onna
@@ -14924,6 +14960,7 @@ Kraul Warrior
 Kraul Whipcracker
 Kraum, Ludevic's Opus
 Kraum, Violent Cacophony
+Krav, the Unredeemed
 Kraven the Hunter
 Kraven's Cats
 Kraven's Last Hunt
@@ -15159,6 +15196,7 @@ Last Laugh
 Last Light of Durin's Day
 Last March of the Ents
 Last Night Together
+Last One Standing
 Last Rites
 Last Stand
 Last Thoughts
@@ -15200,6 +15238,7 @@ Lava Spike
 Lava Storm
 Lava Tubes
 Lava Zombie
+Lava-Field Overlord
 Lavaball Trap
 Lavabelly Sliver
 Lavaborn Muse
@@ -15371,6 +15410,7 @@ Levitating Statue
 Levitation
 Ley Druid
 Ley Line
+Ley Weaver
 Leyline Axe
 Leyline Binding
 Leyline Dowser
@@ -15504,6 +15544,7 @@ Lightning Hounds
 Lightning Javelin
 Lightning Mare
 Lightning Mauler
+Lightning Phoenix
 Lightning Prowess
 Lightning Reaver
 Lightning Reflexes
@@ -15800,6 +15841,7 @@ Lord of the Unreal
 Lord of the Void
 Lore Broker
 Lore Drakkis
+Lore Weaver
 Lore, Positronic Provocateur
 Lorehold Apprentice	intent: GrantActivatedAbilityToGroupEffect
 Lorehold Archivist
@@ -16111,6 +16153,7 @@ Magitek Infantry
 Magitek Scythe
 Magma Burst
 Magma Giant
+Magma Hellion
 Magma Jet
 Magma Mine
 Magma Opus
@@ -18208,6 +18251,7 @@ Nexus of Becoming
 Nexus of Fate
 Neyali, Suns' Vanguard
 Neyam Shai Murad
+Neyith of the Dire Hunt
 Nezahal, Primal Tide
 Nezumi Bladeblesser
 Nezumi Bone-Reader
@@ -18334,6 +18378,7 @@ Nimble Trapfinder
 Nimble-Blade Khenra
 Nimbleclaw Adept
 Nimblewright Schematic
+Nimbus Champion
 Nimbus Maze
 Nimbus Naiad
 Nimbus Swimmer
@@ -18427,6 +18472,7 @@ Noble's Purse
 Nobody
 Noctis, Heir Apparent
 Noctis, Prince of Lucis
+Nocturnal Feeder
 Nocturnal Hunger
 Nocturnal Raid
 Noetic Scales
@@ -18761,6 +18807,7 @@ Ojutai's Breath
 Ojutai's Command
 Ojutai's Summons
 Ojutai, Soul of Winter
+Okaun, Eye of Chaos
 Oketra the True
 Oketra's Attendant
 Oketra's Avenger
@@ -19057,6 +19104,7 @@ Orim, Samite Healer
 Orion
 Oriq Loremage
 Oriss, Samite Guardian
+Ormos, Archive Keeper
 Ornamental Courage
 Ornery Dilophosaur
 Ornery Goblin
@@ -19128,6 +19176,7 @@ Ouroboroid
 Oust
 Out Cold
 Out of Air
+Out of Bounds
 Out of Time
 Out of the Tombs
 Out of the Way
@@ -19861,6 +19910,8 @@ Piper's Melody
 Pippin's Bravery
 Pippin, Guard of the Citadel	combat: GrantProtectionFromChosenCardTypeEffect; intent: GrantProtectionFromChosenCardTypeEffect; polarity: GrantProtectionFromChosenCardTypeEffect; timing: GrantProtectionFromChosenCardTypeEffect
 Pippin, Warden of Isengard
+Pir's Whim
+Pir, Imaginative Rascal
 Piracy	intent: TapForManaPermanentsYouDontControlEffect
 Piracy Charm
 Piranha Fly
@@ -19990,6 +20041,7 @@ Platoon Dispenser
 Platypus-Bear
 Plaxcaster Frogling
 Plaxmanta
+Play of the Game
 Play with Fire
 Playful Shove
 Plaza of Harmony
@@ -20443,6 +20495,7 @@ Proteus Staff
 Protocol Knight
 Protomatter Powder
 Prototype Portal
+Proud Mentor
 Proud Pack-Rhino
 Proud Wildbonder
 Proven Combatant
@@ -21469,6 +21522,8 @@ Regenerations Restored
 Regenesis
 Regent's Authority
 Regisaur Alpha
+Regna's Sanction
+Regna, the Redeemer
 Regress
 Regrowth
 Rehearsed Debater
@@ -22104,6 +22159,7 @@ River Sneak
 River Song
 River Song's Diary
 River of Tears
+River's Favor
 River's Grasp
 River's Rebuke	polarity: Pipeline(BattlefieldMatching→hand)
 Riverchurn Monument
@@ -22506,6 +22562,7 @@ Rush of Inspiration
 Rush of Knowledge
 Rush of Vitality
 Rush the Room
+Rushblade Commander
 Rushed Rebirth	polarity: CreateDelayedTriggerEffect
 Rushing River
 Rushwood Dryad
@@ -23081,6 +23138,7 @@ Scholar of Combustion
 Scholar of New Horizons
 Scholar of Stars
 Scholar of the Ages
+Scholar of the Lost Trove
 Scholarship Sponsor
 School Daze
 School of Piranha
@@ -23536,6 +23594,7 @@ Sentinel Sarah Lyons
 Sentinel Sliver
 Sentinel Spider
 Sentinel Totem
+Sentinel Tower
 Sentinel of Lost Lore
 Sentinel of the Eternal Watch
 Sentinel of the Nameless City
@@ -24107,6 +24166,7 @@ Sickbay
 Sickbay Orderly
 Sicken
 Sickening Dreams
+Sickle Dancer
 Sickle Ripper
 Sickleslicer
 Sidar Jabari
@@ -24610,6 +24670,7 @@ Skysovereign, Consul Flagship
 Skyspear Cavalry
 Skystinger
 Skystreak Engineer
+Skystreamer
 Skystrike Officer
 Skyswimmer Koi
 Skyswirl Harrier
@@ -24859,6 +24920,7 @@ Soaring Hope
 Soaring Lightbringer
 Soaring Sandwing
 Soaring Seacliff
+Soaring Show-Off
 Soaring Stoneglider
 Soaring Thought-Thief
 Social Climber
@@ -25083,7 +25145,9 @@ Soul-Guide Lantern	intent: ExileOpponentsGraveyardsEffect
 Soul-Scar Mage
 Soul-Shackled Zombie
 Soul-Strike Technique
+Soulblade Corrupter
 Soulblade Djinn
+Soulblade Renewer
 Soulblast
 Soulbound Guardians
 Soulbright Flamekin
@@ -25283,6 +25347,7 @@ Spellskite
 Spellstutter Sprite
 Spelltithe Enforcer
 Spelltwine
+Spellweaver Duo
 Spellweaver Eternal
 Spellweaver Helix
 Spellweaver Volute
@@ -25653,6 +25718,7 @@ Stabilizer
 Stable Wormhole
 Stadium Headliner
 Stadium Tidalmage
+Stadium Vendors
 Staff of Compleation
 Staff of Domination
 Staff of Nin
@@ -26233,6 +26299,7 @@ Stump Stomp
 Stumpsquall Hydra
 Stun
 Stun Sniper
+Stunning Reversal
 Stunning Shot
 Stunning Strike
 Stunted Growth
@@ -26715,6 +26782,7 @@ Sylvan Scrying
 Sylvan Shepherd
 Sylvan Tutor
 Sylvan Yeti
+Sylvia Brightspear
 Sylvia Tilly, Joy of Discovery
 Sylvok Battle-Chair
 Sylvok Explorer
@@ -26794,6 +26862,7 @@ Tablet of Epityr
 Tablet of the Guilds
 Taborax, Hope's Demise
 Tackle Artist
+Tactical Advantage
 Tactical Officer
 Taeko, the Patient Avalanche
 Tah-Crop Elite
@@ -27453,6 +27522,7 @@ The Cloning of Shredder
 The Coming of Galactus
 The Council of Four
 The Creation of Avacyn
+The Crowd Goes Wild
 The Cruelty of Gix
 The Crystal's Chosen
 The Curse of Fenric
@@ -27948,6 +28018,7 @@ Thranduil, Sindarin Liege
 Thranduil, the Elvenking
 Thrash // Threat
 Thrash of Raptors
+Thrasher Brute
 Thrashing Brontodon
 Thrashing Frontliner
 Thrashing Mossdog
@@ -28222,6 +28293,7 @@ Tinker's Tote
 Tinybones Joins Up
 Tinybones, Bauble Burglar
 Tinybones, Pocket Nuisance
+Tinybones, Trinket Thief
 Tinybones, the Pickpocket
 Tip the Scales
 Tippy-Toe, Terrific Partner
@@ -28352,6 +28424,7 @@ Tooth and Claw
 Tooth and Nail
 Tooth of Chiss-Goria
 Tooth of Ramos
+Toothy, Imaginary Friend
 Topan Ascetic
 Topan Freeblade
 Topaz Dragon
@@ -29503,6 +29576,7 @@ Valorous Steed
 Vampire Aristocrat
 Vampire Bats
 Vampire Champion
+Vampire Charmseeker
 Vampire Cutthroat
 Vampire Envoy
 Vampire Gourmand
@@ -29986,6 +30060,8 @@ Virtue of Strength
 Virtue's Ruin
 Virtuous Charge
 Virtuous Variant
+Virtus the Veiled
+Virtus's Maneuver
 Virulent Emissary
 Virulent Plague
 Virulent Silencer
@@ -31651,6 +31727,7 @@ Zephid's Embrace
 Zephyr Boots
 Zephyr Charge
 Zephyr Falcon
+Zephyr Gull
 Zephyr Net	polarity: Aura>GrantKeyword
 Zephyr Scribe
 Zephyr Sentinel
@@ -31703,6 +31780,7 @@ Zinnia, Valley's Voice
 Zirda, the Dawnwaker
 Zirilan of the Claw
 Zndrsplt's Judgment
+Zndrsplt, Eye of Wisdom
 Zo-Zu the Punisher
 Zoanthrope
 Zodiac Dog
