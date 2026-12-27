@@ -4015,6 +4015,48 @@
     "hasNoManaCost": true
 }
 
+// My Wealth Will Bury You
+{
+    "name": "My Wealth Will Bury You",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, create a number of Treasure tokens equal to the number of artifacts and enchantments your opponents control. If they control fewer than four artifacts and enchantments, create four Treasure tokens instead. (Treasure tokens are artifacts with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "My Wealth Will Bury You:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "CreatePredefinedToken",
+                    "tokenType": "Treasure",
+                    "dynamicCount": {
+                        "type": "Max",
+                        "left": {
+                            "type": "AggregateBattlefield",
+                            "player": "EachOpponent",
+                            "filter": "artifact|enchantment"
+                        },
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 4
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "346",
+        "artist": "Valera Lutfullina",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/7/a72d9f7d-9a07-4875-94c1-c4193ca46b75.jpg?1783909546"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Persistent Constrictor
 {
     "name": "Persistent Constrictor",
