@@ -134,7 +134,7 @@ internal class StackTextRenderer(
         effect: Effect,
         context: EffectContext
     ): Effect {
-        effect.asConditional()?.takeIf { CastSettledConditions.isSettled(it.condition) }?.let { conditional ->
+        effect.asConditional()?.takeIf { CastSettledConditions.isSettled(it.condition, context.sacrificedPermanents.size) }?.let { conditional ->
             val taken = if (conditionEvaluator.evaluate(state, conditional.condition, context)) {
                 conditional.then
             } else {

@@ -111,6 +111,98 @@
     ]
 }
 
+// Anthem of Rakdos
+{
+    "name": "Anthem of Rakdos",
+    "manaCost": "{2}{B}{R}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a creature you control attacks, it gets +2/+0 until end of turn and this enchantment deals 1 damage to you.\nHellbent — As long as you have no cards in hand, if a source you control would deal damage to a permanent or player, it deals double that damage to that permanent or player instead.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Anthem of Rakdos:1",
+                "trigger": {
+                    "type": "AttackEvent",
+                    "filter": "creature ctrl:you"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ModifyStats",
+                            "powerModifier": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "toughnessModifier": {
+                                "type": "Fixed",
+                                "amount": 0
+                            },
+                            "target": "TriggeringEntity"
+                        },
+                        {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "target": "Controller"
+                        }
+                    ]
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "DoubleDamage",
+                "restrictions": [
+                    {
+                        "type": "Exists",
+                        "player": "You",
+                        "zone": "Hand",
+                        "negate": true
+                    }
+                ],
+                "appliesTo": {
+                    "type": "DamageEvent",
+                    "source": {
+                        "controllerPredicate": "ControlledByYou"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "102",
+        "rarity": "RARE",
+        "artist": "Ralph Horsley",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/a/ea00d757-0ea9-4123-89f6-0a437d7fd33d.jpg?1783943407",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "The hellbent ability doubles the damage dealt to you by Anthem of Rakdos itself."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "The first ability triggers once for each creature you attack with. If you attack with three creatures, for example, they’ll each get +2/+0 and you’ll be dealt 3 damage."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "If damage that would be dealt to a player or creature is affected by both Anthem of Rakdos and a damage prevention effect, that player or that creature’s controller chooses the order to apply the effects. In most cases that player will want to prevent damage, then double what’s left."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "If a source you control would deal damage to multiple creatures and/or players simultaneously, all of that damage is doubled."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
 // Aquastrand Spider
 {
     "name": "Aquastrand Spider",
@@ -337,6 +429,54 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Avatar of Discord
+{
+    "name": "Avatar of Discord",
+    "manaCost": "{B/R}{B/R}{B/R}",
+    "typeLine": "Creature — Avatar",
+    "oracleText": "({B/R} can be paid with either {B} or {R}.)\nFlying\nWhen this creature enters, sacrifice it unless you discard two cards.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Avatar of Discord:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomDiscard",
+                            "count": 2
+                        }
+                    },
+                    "suffer": "SacrificeSelf"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "140",
+        "rarity": "RARE",
+        "artist": "rk post",
+        "flavorText": "Such is the power of Rakdos that even his shadow takes on a cruel life of its own.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/6/06824d21-600b-44cd-8b51-0d8379cb0b47.jpg?1783943389"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
     ]
 }
 
@@ -663,14 +803,20 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "SacrificeTarget",
-                    "target": "Self"
-                },
-                "interveningIf": {
-                    "type": "Not",
-                    "condition": {
-                        "type": "ManaSpentToCastIncludes",
-                        "requiredBlue": 1
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Not",
+                            "condition": {
+                                "type": "ManaSpentToCastIncludes",
+                                "requiredBlue": 1
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "SacrificeTarget",
+                        "target": "Self"
                     }
                 }
             }
@@ -1039,6 +1185,378 @@
     ]
 }
 
+// Bond of Agony
+{
+    "name": "Bond of Agony",
+    "manaCost": "{X}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "As an additional cost to cast this spell, pay X life.\nEach other player loses X life.",
+    "script": {
+        "spellEffect": {
+            "type": "LoseLife",
+            "amount": "XValue",
+            "target": {
+                "type": "PlayerRef",
+                "player": "EachOtherPlayer"
+            }
+        },
+        "additionalCosts": [
+            "PayXLife"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "38",
+        "rarity": "UNCOMMON",
+        "artist": "Luca Zontini",
+        "flavorText": "The Rakdos are unique in designing torture equipment they can operate while \"suffering\" alongside their victims.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/3/832acb3f-4dd4-4bf1-b990-7cc7a68a1d57.jpg?1783943432",
+        "rulings": [
+            {
+                "date": "2013-04-15",
+                "text": "You must pay both X life and {X}{B}. For example, if you want each other player to lose 2 life when Bond of Agony resolves, you must pay {2}{B} and 2 life."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "You can't choose an X that's greater than your life total."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "You can choose an X that's equal to your life total. If you do, you'll pay that much life when the spell is cast and will lose the game before it resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Bound // Determined
+{
+    "name": "Bound // Determined",
+    "manaCost": "{3}{B}{G}{G}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Sacrifice a creature. Return up to X cards from your graveyard to your hand, where X is the number of colors that creature was. Exile this card.\n//\nOther spells you control can't be countered this turn.\nDraw a card.",
+    "metadata": {
+        "collectorNumber": "149",
+        "rarity": "RARE",
+        "artist": "Jim Nelson",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/d/9dc20e14-e304-4c14-a87b-322a76e214d5.jpg?1783943387",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "Spells you control may be countered by spells or abilities while Determined is on the stack, waiting to resolve."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "The cards in the graveyard that you return as part of Bound's effect aren't targeted. They're chosen when the spell resolves. The creature you sacrificed may be one of them."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "After Determined resolves, any spells or abilities that would counter a spell you control that turn will still resolve. They just won't counter that spell."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "The creature is sacrificed when Bound resolves. It's not an additional cost. It's not optional. If you can't sacrifice a creature or a colorless creature is sacrificed, no cards are returned."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK",
+        "GREEN"
+    ],
+    "layout": "SPLIT",
+    "cardFaces": [
+        {
+            "name": "Bound",
+            "manaCost": "{3}{B}{G}",
+            "typeLine": "Instant",
+            "oracleText": "Sacrifice a creature. Return up to X cards from your graveyard to your hand, where X is the number of colors that creature was. Exile this card.",
+            "script": {
+                "spellEffect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "StoreNumber",
+                            "name": "number0",
+                            "amount": "PermanentsSacrificedThisWay"
+                        },
+                        {
+                            "type": "Sacrifice",
+                            "filter": "creature"
+                        },
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Graveyard"
+                            },
+                            "storeAs": "gathered2"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered2",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Conditional",
+                                    "condition": {
+                                        "type": "Compare",
+                                        "left": {
+                                            "type": "VariableReference",
+                                            "variableName": "number0"
+                                        },
+                                        "operator": "EQ",
+                                        "right": {
+                                            "type": "Fixed",
+                                            "amount": 0
+                                        }
+                                    },
+                                    "ifTrue": {
+                                        "type": "EntityProperty",
+                                        "entity": "SacrificedAsCost",
+                                        "numericProperty": "ColorCount"
+                                    },
+                                    "ifFalse": {
+                                        "type": "Conditional",
+                                        "condition": {
+                                            "type": "Compare",
+                                            "left": {
+                                                "type": "VariableReference",
+                                                "variableName": "number0"
+                                            },
+                                            "operator": "EQ",
+                                            "right": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "ifTrue": {
+                                            "type": "EntityProperty",
+                                            "entity": {
+                                                "type": "SacrificedAsCost",
+                                                "index": 1
+                                            },
+                                            "numericProperty": "ColorCount"
+                                        },
+                                        "ifFalse": {
+                                            "type": "Conditional",
+                                            "condition": {
+                                                "type": "Compare",
+                                                "left": {
+                                                    "type": "VariableReference",
+                                                    "variableName": "number0"
+                                                },
+                                                "operator": "EQ",
+                                                "right": {
+                                                    "type": "Fixed",
+                                                    "amount": 2
+                                                }
+                                            },
+                                            "ifTrue": {
+                                                "type": "EntityProperty",
+                                                "entity": {
+                                                    "type": "SacrificedAsCost",
+                                                    "index": 2
+                                                },
+                                                "numericProperty": "ColorCount"
+                                            },
+                                            "ifFalse": {
+                                                "type": "Conditional",
+                                                "condition": {
+                                                    "type": "Compare",
+                                                    "left": {
+                                                        "type": "VariableReference",
+                                                        "variableName": "number0"
+                                                    },
+                                                    "operator": "EQ",
+                                                    "right": {
+                                                        "type": "Fixed",
+                                                        "amount": 3
+                                                    }
+                                                },
+                                                "ifTrue": {
+                                                    "type": "EntityProperty",
+                                                    "entity": {
+                                                        "type": "SacrificedAsCost",
+                                                        "index": 3
+                                                    },
+                                                    "numericProperty": "ColorCount"
+                                                },
+                                                "ifFalse": {
+                                                    "type": "Fixed",
+                                                    "amount": 0
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "storeSelected": "selected3",
+                            "prompt": "Choose cards to return to your hand"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected3",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        }
+                    ],
+                    "descriptionOverride": "Sacrifice a creature. Return up to X cards from your graveyard to your hand, where X is the number of colors that creature was"
+                },
+                "selfExileOnResolve": true
+            }
+        },
+        {
+            "name": "Determined",
+            "manaCost": "{G}{U}",
+            "typeLine": "Instant",
+            "oracleText": "Other spells you control can't be countered this turn.\nDraw a card.",
+            "script": {
+                "spellEffect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GrantSpellsCantBeCountered",
+                            "spellFilter": {}
+                        },
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        }
+                    ]
+                }
+            }
+        }
+    ]
+}
+
+// Brain Pry
+{
+    "name": "Brain Pry",
+    "manaCost": "{1}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Choose a nonland card name. Target player reveals their hand. That player discards a card with that name. If they can't, you draw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ChooseOption",
+                    "optionType": "CARD_NAME",
+                    "storeAs": "cardName0",
+                    "cardNamePool": "NONLAND"
+                },
+                {
+                    "type": "RevealHand",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Hand",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "filter": {
+                            "cardPredicates": [
+                                {
+                                    "type": "NameEqualsChosen",
+                                    "variableName": "cardName0"
+                                }
+                            ]
+                        }
+                    },
+                    "storeAs": "gathered2"
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "gathered2",
+                    "selection": {
+                        "type": "ChooseExactly",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "chooser": "TargetPlayer",
+                    "storeSelected": "selected3",
+                    "prompt": "Choose a card to discard"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "selected3",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "moveType": "Discard"
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Not",
+                            "condition": {
+                                "type": "CollectionContainsMatch",
+                                "collection": "selected3"
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "39",
+        "rarity": "UNCOMMON",
+        "artist": "Jim Nelson",
+        "flavorText": "To the Rakdos, the fun is in the shakedown. The loot is usually discarded.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/a/ca65692f-fabc-4b56-a0f6-d623ed069cb8.jpg?1783943434",
+        "rulings": [
+            {
+                "date": "2014-02-01",
+                "text": "If you target yourself with this spell, you must reveal your entire hand to the other players just as any other player would."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "You name the card during Brain Pry’s resolution, then the player reveals their hand and discards if appropriate. There is no way for the player to do anything between you naming the card and the player discarding."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Breeding Pool
 {
     "name": "Breeding Pool",
@@ -1072,6 +1590,132 @@
     "colorIdentityOverride": [
         "GREEN",
         "BLUE"
+    ]
+}
+
+// Bronze Bombshell
+{
+    "name": "Bronze Bombshell",
+    "manaCost": "{4}",
+    "typeLine": "Artifact Creature — Construct",
+    "oracleText": "When a player other than this creature's owner controls it, that player sacrifices it. If the player does, this creature deals 7 damage to the player.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 1
+    },
+    "script": {
+        "stateTriggeredAbilities": [
+            {
+                "id": "Bronze Bombshell:1",
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": {
+                        "controllerPredicate": {
+                            "type": "ControllerNot",
+                            "predicate": "OwnedByYou"
+                        }
+                    }
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.DoAction",
+                        "action": {
+                            "type": "SacrificeTarget",
+                            "target": "Self"
+                        },
+                        "successCriterion": "SuccessCriterion.PermanentsSacrificed"
+                    },
+                    "then": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 7
+                        },
+                        "target": "Controller"
+                    }
+                },
+                "descriptionOverride": "When a player other than this creature's owner controls it, that player sacrifices it. If the player does, this creature deals 7 damage to the player."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "160",
+        "rarity": "RARE",
+        "artist": "Martina Pilcerova",
+        "flavorText": "\"Ooh, shiny! Let's pull off the chain and take her with us.\"\n—Ukl, Gruul raider, last words",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/f/0f2ec20d-b862-4f13-989c-aa88efa51cdf.jpg?1783943383",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "This ability is a state trigger. Once it triggers, it won't trigger again while the ability is on the stack. If the triggered ability leaves the stack and the creature is still on the battlefield under the control of a player other than its owner, the ability will immediately trigger again."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "Bronze Bombshell deals 7 damage only if it was sacrificed as a result of its ability. If it leaves the battlefield or changes controllers before the ability resolves, it can't be sacrificed and won't deal damage."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
+// Cackling Flames
+{
+    "name": "Cackling Flames",
+    "manaCost": "{3}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Cackling Flames deals 3 damage to any target.\nHellbent — Cackling Flames deals 5 damage instead if you have no cards in hand.",
+    "script": {
+        "spellEffect": {
+            "type": "Gated",
+            "gate": {
+                "type": "Gate.WhenCondition",
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Hand",
+                    "negate": true
+                }
+            },
+            "then": {
+                "type": "DealDamage",
+                "amount": {
+                    "type": "Fixed",
+                    "amount": 5
+                },
+                "target": {
+                    "type": "BoundVariable",
+                    "name": "t0"
+                }
+            },
+            "otherwise": {
+                "type": "DealDamage",
+                "amount": {
+                    "type": "Fixed",
+                    "amount": 3
+                },
+                "target": {
+                    "type": "BoundVariable",
+                    "name": "t0"
+                }
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "59",
+        "artist": "Shishizaru",
+        "flavorText": "\"I like a little entertainment with my dinner.\"\n—Rakdos",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/5/a54a371e-fb82-41f1-892c-975f932b668e.jpg?1783943423"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -1420,14 +2064,20 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "SacrificeTarget",
-                    "target": "Self"
-                },
-                "interveningIf": {
-                    "type": "Not",
-                    "condition": {
-                        "type": "ManaSpentToCastIncludes",
-                        "requiredWhite": 1
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Not",
+                            "condition": {
+                                "type": "ManaSpentToCastIncludes",
+                                "requiredWhite": 1
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "SacrificeTarget",
+                        "target": "Self"
                     }
                 }
             }
@@ -1448,6 +2098,225 @@
     "colorIdentityOverride": [
         "WHITE",
         "BLUE"
+    ]
+}
+
+// Crime // Punishment
+{
+    "name": "Crime // Punishment",
+    "manaCost": "{3}{W}{B}{X}{B}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Put target creature or enchantment card from an opponent's graveyard onto the battlefield under your control.\n//\nDestroy each artifact, creature, and enchantment with mana value X.",
+    "metadata": {
+        "collectorNumber": "150",
+        "rarity": "RARE",
+        "artist": "Randy Gallegos",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/e/2edeab08-86eb-4fa8-ba24-23dacb32e0fd.jpg?1783943387"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLACK",
+        "GREEN"
+    ],
+    "layout": "SPLIT",
+    "cardFaces": [
+        {
+            "name": "Crime",
+            "manaCost": "{3}{W}{B}",
+            "typeLine": "Sorcery",
+            "oracleText": "Put target creature or enchantment card from an opponent's graveyard onto the battlefield under your control.",
+            "script": {
+                "spellEffect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Battlefield",
+                    "controllerOverride": "Controller"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature|enchantment own:opponent",
+                            "zone": "Graveyard"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        },
+        {
+            "name": "Punishment",
+            "manaCost": "{X}{B}{G}",
+            "typeLine": "Sorcery",
+            "oracleText": "Destroy each artifact, creature, and enchantment with mana value X.",
+            "script": {
+                "spellEffect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            {
+                                                "type": "Or",
+                                                "predicates": [
+                                                    "IsArtifact",
+                                                    "IsCreature",
+                                                    "IsEnchantment"
+                                                ]
+                                            },
+                                            {
+                                                "type": "CompareNumericProperty",
+                                                "property": "MANA_VALUE",
+                                                "operator": "EQ",
+                                                "amount": "XValue"
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "storeAs": "destroyAll_gathered"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "destroyAll_gathered",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Destroy"
+                        }
+                    ]
+                }
+            }
+        }
+    ]
+}
+
+// Crypt Champion
+{
+    "name": "Crypt Champion",
+    "manaCost": "{3}{B}",
+    "typeLine": "Creature — Zombie",
+    "oracleText": "Double strike\nWhen this creature enters, each player puts a creature card with mana value 3 or less from their graveyard onto the battlefield.\nWhen this creature enters, sacrifice it unless {R} was spent to cast it.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "DOUBLE_STRIKE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Crypt Champion:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Graveyard",
+                                            "filter": "creature mv<=3"
+                                        },
+                                        "storeAs": "gathered1"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered1",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "selected2",
+                                        "prompt": "Choose a creature card with mana value 3 or less to put onto the battlefield"
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "selected2": "collected3"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected3",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            },
+                            "underOwnersControl": true
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "Crypt Champion:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Not",
+                            "condition": {
+                                "type": "ManaSpentToCastIncludes",
+                                "requiredRed": 1
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "SacrificeTarget",
+                        "target": "Self"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "40",
+        "rarity": "UNCOMMON",
+        "artist": "Pete Venters",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/d/ed424a46-8bac-4a3c-a6e6-87d02a20b292.jpg?1783943431",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "The first triggered ability isn't targeted, so the creature cards aren't chosen until the ability resolves. Each player chooses which creature card from their own graveyard to return. If a player doesn't have an applicable creature card, that player does nothing. If a player does have any applicable cards, that player must return one to the battlefield."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "If this enters in a way other than announcing it as a spell, then the appropriate mana can't have been paid, and you'll have to sacrifice it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
     ]
 }
 
@@ -1953,6 +2822,211 @@
     ]
 }
 
+// Delirium Skeins
+{
+    "name": "Delirium Skeins",
+    "manaCost": "{2}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Each player discards three cards.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Hand"
+                                },
+                                "storeAs": "hand"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "hand",
+                                "selection": {
+                                    "type": "ChooseExactly",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 3
+                                    }
+                                },
+                                "storeSelected": "chosenToDiscard",
+                                "prompt": "Choose 3 cards to discard"
+                            }
+                        ]
+                    },
+                    "collectCollections": {
+                        "chosenToDiscard": "discarded_by_each_player"
+                    }
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "discarded_by_each_player",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard"
+                    },
+                    "moveType": "Discard"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "41",
+        "artist": "Aleksi Briclot",
+        "flavorText": "There came a rush, a sudden fire in the mind. Then the two saw only the sooty fog of madness, heard only the crackling of their last thoughts burning away.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/a/3a480f1d-1959-4318-bf66-680266fcefd0.jpg?1783943430",
+        "rulings": [
+            {
+                "date": "2017-03-14",
+                "text": "When Delirium Skeins resolves, first the player whose turn it is chooses three cards to discard, then each other player in turn order chooses three cards to discard, then all of those cards are discarded simultaneously. No one sees what the other players are discarding before deciding which cards to discard."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Demon's Jester
+{
+    "name": "Demon's Jester",
+    "manaCost": "{3}{B}",
+    "typeLine": "Creature — Imp",
+    "oracleText": "Flying\nHellbent — This creature gets +2/+1 as long as you have no cards in hand.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 2,
+                    "toughnessBonus": 1,
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Hand",
+                    "negate": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "42",
+        "artist": "Pete Venters",
+        "flavorText": "They knock 'em dead, with or without the punch line.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/0/90a3f694-0cf3-4d25-8ab0-36a3f637ff9a.jpg?1783943431"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Demonfire
+{
+    "name": "Demonfire",
+    "manaCost": "{X}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Demonfire deals X damage to any target. If a creature dealt damage this way would die this turn, exile it instead.\nHellbent — If you have no cards in hand, this spell can't be countered and the damage can't be prevented.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Exists",
+                            "player": "You",
+                            "zone": "Hand",
+                            "negate": true
+                        }
+                    },
+                    "then": {
+                        "type": "DealDamage",
+                        "amount": "XValue",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "cantBePrevented": true,
+                        "storeDamagedAs": "stored0"
+                    },
+                    "otherwise": {
+                        "type": "DealDamage",
+                        "amount": "XValue",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "storeDamagedAs": "stored0"
+                    }
+                },
+                {
+                    "type": "FilterCollection",
+                    "from": "stored0",
+                    "filter": "creature",
+                    "storeMatching": "matching1"
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Collection",
+                        "collection": "matching1"
+                    },
+                    "body": {
+                        "type": "MarkExileOnDeath",
+                        "target": "IterationEntity"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ],
+        "cantBeCounteredIf": {
+            "type": "Exists",
+            "player": "You",
+            "zone": "Hand",
+            "negate": true
+        }
+    },
+    "metadata": {
+        "collectorNumber": "60",
+        "rarity": "RARE",
+        "artist": "Greg Staples",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/f/af2ad333-722e-4d7e-972a-903c24068931.jpg?1783943425"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Dovescape
 {
     "name": "Dovescape",
@@ -2028,6 +3102,61 @@
     "colorIdentityOverride": [
         "WHITE",
         "BLUE"
+    ]
+}
+
+// Dread Slag
+{
+    "name": "Dread Slag",
+    "manaCost": "{3}{B}{R}",
+    "typeLine": "Creature — Horror",
+    "oracleText": "Trample\nThis creature gets -4/-4 for each card in your hand.",
+    "creatureStats": {
+        "power": 9,
+        "toughness": 9
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "Self"
+                },
+                "powerBonus": {
+                    "type": "Multiply",
+                    "amount": {
+                        "type": "AggregateZone",
+                        "player": "You",
+                        "zone": "Hand"
+                    },
+                    "multiplier": -4
+                },
+                "toughnessBonus": {
+                    "type": "Multiply",
+                    "amount": {
+                        "type": "AggregateZone",
+                        "player": "You",
+                        "zone": "Hand"
+                    },
+                    "multiplier": -4
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "109",
+        "rarity": "RARE",
+        "artist": "Anthony S. Waters",
+        "flavorText": "A thousand phobias sopped from the city and wrung from Rix Maadi as one.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/3/e3cdad60-3a73-49ac-bbbd-679254b6ba9e.jpg?1783943403"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
     ]
 }
 
@@ -2558,6 +3687,176 @@
     ]
 }
 
+// Flame-Kin War Scout
+{
+    "name": "Flame-Kin War Scout",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Elemental Scout",
+    "oracleText": "When another creature enters, sacrifice this creature. If you do, this creature deals 4 damage to that creature.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Flame-Kin War Scout:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature",
+                    "to": "Battlefield"
+                },
+                "binding": "OTHER",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.DoAction",
+                        "action": {
+                            "type": "SacrificeTarget",
+                            "target": "Self"
+                        },
+                        "successCriterion": "SuccessCriterion.PermanentsSacrificed"
+                    },
+                    "then": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 4
+                        },
+                        "target": "TriggeringEntity"
+                    }
+                },
+                "descriptionOverride": "When another creature enters, sacrifice this creature. If you do, this creature deals 4 damage to that creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "61",
+        "rarity": "UNCOMMON",
+        "artist": "Fred Hooper",
+        "flavorText": "\"The forward flame-kin are popping. We have incoming!\"\n—Svar, Boros signaler",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/8/c8092518-99ba-43b8-b5e9-8b46f1679696.jpg?1783943423",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "If multiple creatures enter at the same time, Flame-Kin War Scout's ability will trigger multiple times. When the first of these triggers resolves, if Flame Kin War Scout can be sacrificed by the ability's controller, it will be sacrificed and deal 4 damage. When the other triggers resolve, it won't be on the battlefield, so it can't be sacrificed and the other creatures won't be dealt any damage."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Flaring Flame-Kin
+{
+    "name": "Flaring Flame-Kin",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Elemental Warrior",
+    "oracleText": "As long as this creature is enchanted, it gets +2/+2, has trample, and has \"{R}: This creature gets +1/+0 until end of turn.\"",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 2,
+                    "toughnessBonus": 2,
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": {
+                        "statePredicates": [
+                            "IsEnchanted"
+                        ]
+                    }
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "TRAMPLE",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": {
+                        "statePredicates": [
+                            "IsEnchanted"
+                        ]
+                    }
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantActivatedAbility",
+                    "ability": {
+                        "id": "Flaring Flame-Kin:1",
+                        "cost": {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{R}"
+                            }
+                        },
+                        "effect": {
+                            "type": "ModifyStats",
+                            "powerModifier": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "toughnessModifier": {
+                                "type": "Fixed",
+                                "amount": 0
+                            },
+                            "target": "Self"
+                        },
+                        "descriptionOverride": "{R}: This creature gets +1/+0 until end of turn."
+                    },
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": {
+                        "statePredicates": [
+                            "IsEnchanted"
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "62",
+        "rarity": "UNCOMMON",
+        "artist": "Brian Hagan",
+        "flavorText": "A flame-kin is always formidable, but feeding its fire with a sorcerous gift grants it the power to devastate armies.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/9/d98a6c69-4100-42fc-b71e-381696f73852.jpg?1783943423"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Flash Foliage
 {
     "name": "Flash Foliage",
@@ -2935,6 +4234,81 @@
         ]
     },
     "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Gobhobbler Rats
+{
+    "name": "Gobhobbler Rats",
+    "manaCost": "{B}{R}",
+    "typeLine": "Creature — Rat",
+    "oracleText": "Hellbent — As long as you have no cards in hand, this creature gets +1/+0 and has \"{B}: Regenerate this creature.\" (The next time it would be destroyed this turn, instead tap it, remove it from combat, and heal all damage on it.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 1,
+                    "toughnessBonus": 0,
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Hand",
+                    "negate": true
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantActivatedAbility",
+                    "ability": {
+                        "id": "Gobhobbler Rats:1",
+                        "cost": {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{B}"
+                            }
+                        },
+                        "effect": {
+                            "type": "Regenerate",
+                            "target": "Self"
+                        },
+                        "descriptionOverride": "{B}: Regenerate this creature."
+                    },
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Hand",
+                    "negate": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "111",
+        "artist": "Michael Sutfin",
+        "flavorText": "Lyzolda's pet rats eat better than the average citizen. In fact, they can usually be found eating the average citizen.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/e/ae123ca6-2b96-4bbe-82b2-0be294edff80.jpg?1783943401"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
         "RED"
     ]
 }
@@ -3401,6 +4775,497 @@
     ]
 }
 
+// Hellhole Rats
+{
+    "name": "Hellhole Rats",
+    "manaCost": "{2}{B}{R}",
+    "typeLine": "Creature — Rat",
+    "oracleText": "Haste\nWhen this creature enters, target player discards a card. This creature deals damage to that player equal to that card's mana value.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Hellhole Rats:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "storeAs": "hand"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "hand",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "chooser": "TargetPlayer",
+                            "storeSelected": "discarded",
+                            "prompt": "Choose 1 card to discard"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "discarded",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "moveType": "Discard"
+                        },
+                        {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "StoredCardManaValue",
+                                "collectionName": "discarded"
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "113",
+        "rarity": "UNCOMMON",
+        "artist": "Kev Walker",
+        "flavorText": "\"I must speak with Momir Vig about creating a water-spouting watchdog.\"\n—Mathvan, Prahv scrollwarden",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/e/6e1eb937-21d4-44b1-85e7-b95995865f44.jpg?1783943401"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
+// Hide // Seek
+{
+    "name": "Hide // Seek",
+    "manaCost": "{R}{W}{W}{B}",
+    "typeLine": "Instant",
+    "oracleText": "Put target artifact or enchantment on the bottom of its owner's library.\n//\nSearch target opponent's library for a card and exile it. You gain life equal to its mana value. Then that player shuffles.",
+    "metadata": {
+        "collectorNumber": "151",
+        "rarity": "RARE",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/c/ac347ec8-4537-4cdf-aeff-44da1f7be01b.jpg?1783943386"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLACK",
+        "RED"
+    ],
+    "layout": "SPLIT",
+    "cardFaces": [
+        {
+            "name": "Hide",
+            "manaCost": "{R}{W}",
+            "typeLine": "Instant",
+            "oracleText": "Put target artifact or enchantment on the bottom of its owner's library.",
+            "script": {
+                "spellEffect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Library",
+                    "placement": "Bottom"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "artifact|enchantment"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        },
+        {
+            "name": "Seek",
+            "manaCost": "{W}{B}",
+            "typeLine": "Instant",
+            "oracleText": "Search target opponent's library for a card and exile it. You gain life equal to its mana value. Then that player shuffles.",
+            "script": {
+                "spellEffect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Library",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
+                            },
+                            "storeAs": "gathered0",
+                            "search": true
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Search your opponent's library for a card to exile"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
+                            }
+                        },
+                        {
+                            "type": "GainLife",
+                            "amount": {
+                                "type": "StoredCardManaValue",
+                                "collectionName": "selected1"
+                            }
+                        },
+                        {
+                            "type": "ShuffleLibrary",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            }
+                        },
+                        "EmitLibrarySearchedEvent"
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetOpponent",
+                        "id": "t1"
+                    }
+                ]
+            }
+        }
+    ]
+}
+
+// Hit // Run
+{
+    "name": "Hit // Run",
+    "manaCost": "{1}{B}{R}{3}{R}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Target player sacrifices an artifact or creature of their choice. Hit deals damage to that player equal to that permanent's mana value.\n//\nAttacking creatures you control get +1/+0 until end of turn for each other attacking creature.",
+    "metadata": {
+        "collectorNumber": "152",
+        "rarity": "UNCOMMON",
+        "artist": "Darrell Riche",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/4/b44c30a9-1af4-4287-a809-d2de4e8b4070.jpg?1783943385"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED",
+        "GREEN"
+    ],
+    "layout": "SPLIT",
+    "cardFaces": [
+        {
+            "name": "Hit",
+            "manaCost": "{1}{B}{R}",
+            "typeLine": "Instant",
+            "oracleText": "Target player sacrifices an artifact or creature of their choice. Hit deals damage to that player equal to that permanent's mana value.",
+            "script": {
+                "spellEffect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "StoreNumber",
+                            "name": "number0",
+                            "amount": "PermanentsSacrificedThisWay"
+                        },
+                        {
+                            "type": "ForceSacrifice",
+                            "filter": "creature|artifact",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "Conditional",
+                                "condition": {
+                                    "type": "Compare",
+                                    "left": {
+                                        "type": "VariableReference",
+                                        "variableName": "number0"
+                                    },
+                                    "operator": "EQ",
+                                    "right": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    }
+                                },
+                                "ifTrue": {
+                                    "type": "EntityProperty",
+                                    "entity": "SacrificedAsCost",
+                                    "numericProperty": "ManaValue"
+                                },
+                                "ifFalse": {
+                                    "type": "Conditional",
+                                    "condition": {
+                                        "type": "Compare",
+                                        "left": {
+                                            "type": "VariableReference",
+                                            "variableName": "number0"
+                                        },
+                                        "operator": "EQ",
+                                        "right": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        }
+                                    },
+                                    "ifTrue": {
+                                        "type": "EntityProperty",
+                                        "entity": {
+                                            "type": "SacrificedAsCost",
+                                            "index": 1
+                                        },
+                                        "numericProperty": "ManaValue"
+                                    },
+                                    "ifFalse": {
+                                        "type": "Conditional",
+                                        "condition": {
+                                            "type": "Compare",
+                                            "left": {
+                                                "type": "VariableReference",
+                                                "variableName": "number0"
+                                            },
+                                            "operator": "EQ",
+                                            "right": {
+                                                "type": "Fixed",
+                                                "amount": 2
+                                            }
+                                        },
+                                        "ifTrue": {
+                                            "type": "EntityProperty",
+                                            "entity": {
+                                                "type": "SacrificedAsCost",
+                                                "index": 2
+                                            },
+                                            "numericProperty": "ManaValue"
+                                        },
+                                        "ifFalse": {
+                                            "type": "Conditional",
+                                            "condition": {
+                                                "type": "Compare",
+                                                "left": {
+                                                    "type": "VariableReference",
+                                                    "variableName": "number0"
+                                                },
+                                                "operator": "EQ",
+                                                "right": {
+                                                    "type": "Fixed",
+                                                    "amount": 3
+                                                }
+                                            },
+                                            "ifTrue": {
+                                                "type": "EntityProperty",
+                                                "entity": {
+                                                    "type": "SacrificedAsCost",
+                                                    "index": 3
+                                                },
+                                                "numericProperty": "ManaValue"
+                                            },
+                                            "ifFalse": {
+                                                "type": "Fixed",
+                                                "amount": 0
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ],
+                    "descriptionOverride": "Target player sacrifices an artifact or creature of their choice. Hit deals damage to that player equal to that permanent's mana value"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ]
+            }
+        },
+        {
+            "name": "Run",
+            "manaCost": "{3}{R}{G}",
+            "typeLine": "Instant",
+            "oracleText": "Attacking creatures you control get +1/+0 until end of turn for each other attacking creature.",
+            "script": {
+                "spellEffect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature attacking ctrl:you"
+                        }
+                    },
+                    "body": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "Subtract",
+                            "left": {
+                                "type": "AggregateBattlefield",
+                                "player": "Each",
+                                "filter": "creature attacking"
+                            },
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        "toughnessModifier": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        }
+    ]
+}
+
+// Ignorant Bliss
+{
+    "name": "Ignorant Bliss",
+    "manaCost": "{1}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Exile all cards from your hand face down. At the beginning of the next end step, return those cards to your hand, then draw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Hand"
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Exile"
+                    },
+                    "faceDown": "HIDDEN"
+                },
+                {
+                    "type": "CreateDelayedTrigger",
+                    "step": "END",
+                    "effect": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "MoveCollection",
+                                "from": "gathered0",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Hand"
+                                }
+                            },
+                            {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            }
+                        ]
+                    },
+                    "carryCollections": [
+                        "gathered0"
+                    ]
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "64",
+        "rarity": "UNCOMMON",
+        "artist": "Jeff Miracola",
+        "flavorText": "\"A quick step beyond oblivion lies a place so full of thoughts that it leaves no room for your own.\"\n—Quyzl, chronarch prodigy",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/a/1a2db886-d394-4a8b-8fe0-dc2613500adc.jpg?1783943420",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "No player may look at the cards while they're face down."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "If you cast this during the End step, you won't return the cards to your hand or draw a card until the next turn's End step."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "If the delayed triggered ability is countered (for example, with Voidslime), the cards remain exiled forever."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Indrik Stomphowler
 {
     "name": "Indrik Stomphowler",
@@ -3447,6 +5312,152 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Infernal Tutor
+{
+    "name": "Infernal Tutor",
+    "manaCost": "{1}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Reveal a card from your hand. Search your library for a card with the same name as that card, reveal it, put it into your hand, then shuffle.\nHellbent — If you have no cards in hand, instead search your library for a card, put it into your hand, then shuffle.",
+    "script": {
+        "spellEffect": {
+            "type": "Gated",
+            "gate": {
+                "type": "Gate.WhenCondition",
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Hand",
+                    "negate": true
+                }
+            },
+            "then": {
+                "type": "Composite",
+                "effects": [
+                    {
+                        "type": "GatherCards",
+                        "source": {
+                            "type": "FromZone",
+                            "zone": "Library"
+                        },
+                        "storeAs": "gathered0",
+                        "search": true
+                    },
+                    {
+                        "type": "SelectFromCollection",
+                        "from": "gathered0",
+                        "selection": {
+                            "type": "ChooseExactly",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        "storeSelected": "selected1",
+                        "prompt": "Choose a card to put into your hand"
+                    },
+                    {
+                        "type": "MoveCollection",
+                        "from": "selected1",
+                        "destination": {
+                            "type": "ToZone",
+                            "zone": "Hand"
+                        }
+                    },
+                    "ShuffleLibrary",
+                    "EmitLibrarySearchedEvent"
+                ]
+            },
+            "otherwise": {
+                "type": "Composite",
+                "effects": [
+                    {
+                        "type": "GatherCards",
+                        "source": {
+                            "type": "FromZone",
+                            "zone": "Hand"
+                        },
+                        "storeAs": "gathered0"
+                    },
+                    {
+                        "type": "SelectFromCollection",
+                        "from": "gathered0",
+                        "selection": {
+                            "type": "ChooseExactly",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        "storeSelected": "selected1",
+                        "prompt": "Choose a card to reveal"
+                    },
+                    {
+                        "type": "RevealCollection",
+                        "from": "selected1",
+                        "fromZone": "Hand"
+                    },
+                    {
+                        "type": "StoreCardName",
+                        "from": "selected1",
+                        "storeAs": "cardName3"
+                    },
+                    {
+                        "type": "GatherCards",
+                        "source": {
+                            "type": "FromZone",
+                            "zone": "Library",
+                            "filter": {
+                                "cardPredicates": [
+                                    {
+                                        "type": "NameEqualsChosen",
+                                        "variableName": "cardName3"
+                                    }
+                                ]
+                            }
+                        },
+                        "storeAs": "gathered4",
+                        "search": true
+                    },
+                    {
+                        "type": "SelectFromCollection",
+                        "from": "gathered4",
+                        "selection": {
+                            "type": "ChooseUpTo",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        "storeSelected": "selected5",
+                        "prompt": "Search your library for a card with the same name as the revealed card",
+                        "selectedLabel": "Put into your hand"
+                    },
+                    {
+                        "type": "MoveCollection",
+                        "from": "selected5",
+                        "destination": {
+                            "type": "ToZone",
+                            "zone": "Hand"
+                        },
+                        "revealed": true
+                    },
+                    "ShuffleLibrary",
+                    "EmitLibrarySearchedEvent"
+                ]
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "46",
+        "rarity": "RARE",
+        "artist": "Kev Walker",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/a/6a4e4be5-e057-4b50-9f86-76bc0b9987de.jpg?1783943429"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -3568,6 +5579,238 @@
     "colorIdentityOverride": [
         "WHITE",
         "BLUE"
+    ]
+}
+
+// Jagged Poppet
+{
+    "name": "Jagged Poppet",
+    "manaCost": "{1}{B}{R}",
+    "typeLine": "Creature — Ogre Warrior",
+    "oracleText": "Whenever this creature is dealt damage, discard that many cards.\nHellbent — Whenever this creature deals combat damage to a player, if you have no cards in hand, that player discards cards equal to the damage.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Jagged Poppet:1",
+                "trigger": "DamageReceivedEvent",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand"
+                            },
+                            "storeAs": "hand"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "hand",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "ContextProperty",
+                                    "key": "TRIGGER_DAMAGE_AMOUNT"
+                                }
+                            },
+                            "storeSelected": "discarded",
+                            "prompt": "Choose cards to discard"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "discarded",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Discard"
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "Jagged Poppet:2",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand",
+                                "player": "TriggeringPlayer"
+                            },
+                            "storeAs": "hand"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "hand",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "ContextProperty",
+                                    "key": "TRIGGER_DAMAGE_AMOUNT"
+                                }
+                            },
+                            "chooser": "TriggeringPlayer",
+                            "storeSelected": "discarded",
+                            "prompt": "Choose cards to discard"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "discarded",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard",
+                                "player": "TriggeringPlayer"
+                            },
+                            "moveType": "Discard"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Hand",
+                    "negate": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "115",
+        "rarity": "UNCOMMON",
+        "artist": "Jeff Miracola",
+        "flavorText": "Few puppets are so willing.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/7/e796a838-3599-4769-b90b-9bbbaad76fcb.jpg?1783943400"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
+// Kindle the Carnage
+{
+    "name": "Kindle the Carnage",
+    "manaCost": "{1}{R}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Discard a card at random. If you do, Kindle the Carnage deals damage equal to that card's mana value to each creature. You may repeat this process any number of times.",
+    "script": {
+        "spellEffect": {
+            "type": "RepeatWhile",
+            "body": {
+                "type": "Composite",
+                "effects": [
+                    {
+                        "type": "GatherCards",
+                        "source": {
+                            "type": "FromZone",
+                            "zone": "Hand"
+                        },
+                        "storeAs": "gathered0"
+                    },
+                    {
+                        "type": "SelectFromCollection",
+                        "from": "gathered0",
+                        "selection": {
+                            "type": "Random",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        "storeSelected": "selected1",
+                        "randomDiscard": true
+                    },
+                    {
+                        "type": "MoveCollection",
+                        "from": "selected1",
+                        "destination": {
+                            "type": "ToZone",
+                            "zone": "Graveyard"
+                        },
+                        "moveType": "Discard"
+                    },
+                    {
+                        "type": "ConditionalOnCollection",
+                        "collection": "selected1",
+                        "ifNotEmpty": {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Group",
+                                "filter": {
+                                    "baseFilter": "creature"
+                                }
+                            },
+                            "body": {
+                                "type": "DealDamage",
+                                "amount": {
+                                    "type": "StoredCardManaValue",
+                                    "collectionName": "selected1"
+                                },
+                                "target": "IterationEntity"
+                            }
+                        }
+                    }
+                ]
+            },
+            "repeatCondition": {
+                "type": "PlayerChooses",
+                "decider": "Controller",
+                "prompt": "Discard another card at random to repeat this process?",
+                "onlyIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateZone",
+                        "player": "You",
+                        "zone": "Hand"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "66",
+        "rarity": "UNCOMMON",
+        "artist": "Dany Orizio",
+        "flavorText": "\"Start knockin' heads, boys, and don't stop 'til the ragamuffyn sings!\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/b/4b5dfa91-8f93-41b7-95e9-3374550f1617.jpg?1783943419",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "You decide whether to repeat the process after each iteration. In other words, you discard a card, see what it is, Kindle the Carnage deals damage, then you decide whether to continue. If so, you discard a card, see what it is, Kindle the Carnage deals damage, then you decide whether to continue, and so on."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "A creature that's been dealt lethal damage by an iteration of this effect will remain on the battlefield and be dealt more damage by any further iterations. After you stop, all creatures that have been dealt lethal damage are put into their owners' graveyards at the same time."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "All the damage has the same source. However, each iteration of this process is a separate instance of damage. An effect that prevents damage the \"next time\" this card would deal it will prevent damage from only one iteration."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -3713,6 +5956,117 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Lyzolda, the Blood Witch
+{
+    "name": "Lyzolda, the Blood Witch",
+    "manaCost": "{1}{B}{R}",
+    "typeLine": "Legendary Creature — Human Cleric",
+    "oracleText": "{2}, Sacrifice a creature: Lyzolda deals 2 damage to any target if the sacrificed creature was red. Draw a card if the sacrificed creature was black.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Lyzolda, the Blood Witch:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomSacrifice",
+                                "filter": "creature"
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "EntityMatches",
+                                    "entity": "SacrificedAsCost",
+                                    "filter": "red"
+                                }
+                            },
+                            "then": {
+                                "type": "DealDamage",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "EntityMatches",
+                                    "entity": "SacrificedAsCost",
+                                    "filter": "black"
+                                }
+                            },
+                            "then": {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "AnyTarget",
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{2}, Sacrifice a creature: Lyzolda deals 2 damage to any target if the sacrificed creature was red. Draw a card if the sacrificed creature was black."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "117",
+        "rarity": "RARE",
+        "artist": "Jim Nelson",
+        "flavorText": "Sacrificial rites take place before an audience of cheering cultists, each begging to be the next on stage.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/8/18df285f-4cb9-4998-bd26-eefbe28f80c7.jpg?1783943400",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "You can sacrifice any creature you control to pay for this ability. If the creature was neither red nor black, the ability has no effect."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "You must choose a target for the ability, even if the creature you sacrifice isn't red. If the target becomes illegal before the ability resolves, the ability won't resolve; you won't draw a card, even if the creature you sacrificed was black."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
     ]
 }
 
@@ -4131,6 +6485,381 @@
     ]
 }
 
+// Muse Vessel
+{
+    "name": "Muse Vessel",
+    "manaCost": "{4}",
+    "typeLine": "Artifact",
+    "oracleText": "{3}, {T}: Target player exiles a card from their hand. Activate only as a sorcery.\n{1}: Choose a card exiled with this artifact. You may play that card this turn.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Muse Vessel:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{3}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "chooser": "TargetPlayer",
+                            "storeSelected": "selected1",
+                            "prompt": "Choose a card to exile"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "linkToSource": true
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "descriptionOverride": "{3}, {T}: Target player exiles a card from their hand. Activate only as a sorcery."
+            },
+            {
+                "id": "Muse Vessel:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "FromLinkedExile",
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Choose a card you may play this turn"
+                        },
+                        {
+                            "type": "GrantMayPlayFromExile",
+                            "from": "selected1"
+                        }
+                    ]
+                },
+                "descriptionOverride": "{1}: Choose a card exiled with this artifact. You may play that card this turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "163",
+        "rarity": "RARE",
+        "artist": "Christopher Rush",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/0/10482209-19b1-4941-9133-f2764eeba092.jpg?1783943382",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "Only cards exiled as a result of the first ability can be played as a result of the second ability."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
+// Nettling Curse
+{
+    "name": "Nettling Curse",
+    "manaCost": "{2}{B}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nWhenever enchanted creature attacks or blocks, its controller loses 3 life.\n{1}{R}: Enchanted creature attacks this turn if able.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Nettling Curse:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        "AttackEvent",
+                        "BlockEvent"
+                    ]
+                },
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "target": "ControllerOfTriggeringEntity"
+                },
+                "descriptionOverride": "Whenever enchanted creature attacks or blocks, its controller loses 3 life."
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Nettling Curse:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}{R}"
+                    }
+                },
+                "effect": {
+                    "type": "MarkMustAttack",
+                    "target": "EnchantedCreature"
+                },
+                "descriptionOverride": "{1}{R}: Enchanted creature attacks this turn if able."
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "48",
+        "artist": "Jeremy Jarvis & Wayne Reynolds",
+        "flavorText": "\"I call them 'Poke' and 'Prod.'\"\n—Chagrach, Rakdos cursemage",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/9/69bf458c-9e2c-4d36-90c5-d9b772f99d3c.jpg?1783943427"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
+// Nightcreep
+{
+    "name": "Nightcreep",
+    "manaCost": "{B}{B}",
+    "typeLine": "Instant",
+    "oracleText": "Until end of turn, all creatures become black and all lands become Swamps.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ChangeGroupColor",
+                    "colors": [
+                        "BLACK"
+                    ],
+                    "filter": {
+                        "baseFilter": "creature"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "land"
+                        }
+                    },
+                    "body": {
+                        "type": "SetLandType",
+                        "landType": "Swamp",
+                        "target": "IterationEntity"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "49",
+        "rarity": "UNCOMMON",
+        "artist": "Jeff Miracola",
+        "flavorText": "\"Please tell me I'm hallucinating. I'd rather be crazy than here.\"\n—Gorev Hadszak, Wojek investigator",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/5/55f7f7f7-c7eb-466c-bfe6-0ef586284ee9.jpg?1783943427",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "This effect overwrites all creatures' colors. Creatures will be black instead of any other color or colors."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "This effect overwrites all lands' land types. Lands will be Swamps instead of any other land types. This won't affect a land's supertypes (such as basic or legendary). Lands will lose their normal abilities and have the ability \"{T}: Add {B}\" instead."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "If a permanent is both a creature and a land, Nightcreep replaces all of its land types with Swamp, but it doesn't affect its creature types. The creature land loses all abilities generated by its rules text and its previous land types but retains any abilities granted to it by other effects. For example, an animated Blinkmoth Nexus becomes a black creature land with the land subtype Swamp whose only abilities are flying and \"{T}: Add {B}.\""
+            },
+            {
+                "date": "2006-05-01",
+                "text": "A land or creature that enters after Nightcreep resolves won't be affected by it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Nihilistic Glee
+{
+    "name": "Nihilistic Glee",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Enchantment",
+    "oracleText": "{2}{B}, Discard a card: Target opponent loses 1 life and you gain 1 life.\nHellbent — {1}, Pay 2 life: Draw a card. Activate only if you have no cards in hand.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Nihilistic Glee:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}{B}"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": "AtomDiscard"
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "LoseLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "GainLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetOpponent",
+                        "id": "t0"
+                    }
+                ]
+            },
+            {
+                "id": "Nihilistic Glee:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomPayLife",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                }
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "restrictions": [
+                    {
+                        "type": "ActivationOnlyIfCondition",
+                        "condition": {
+                            "type": "Exists",
+                            "player": "You",
+                            "zone": "Hand",
+                            "negate": true
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "50",
+        "rarity": "RARE",
+        "artist": "Ron Spears & Wayne Reynolds",
+        "flavorText": "\"All ends in obliteration—love in hatred, life in death, and light in empty darkness.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/6/f603486d-c8d7-4a02-bdb3-c25d2bc62ba6.jpg?1783943427"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Novijen Sages
 {
     "name": "Novijen Sages",
@@ -4393,6 +7122,87 @@
     ]
 }
 
+// Odds // Ends
+{
+    "name": "Odds // Ends",
+    "manaCost": "{U}{R}{3}{R}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Flip a coin. If it comes up heads, counter target instant or sorcery spell. If it comes up tails, copy that spell and you may choose new targets for the copy.\n//\nTarget player sacrifices two attacking creatures of their choice.",
+    "metadata": {
+        "collectorNumber": "153",
+        "rarity": "RARE",
+        "artist": "Michael Sutfin",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/b/4bb07091-86d6-4735-82b6-6e71e26710f4.jpg?1783943385",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "The Odds coin flip has no winner or loser, and no player calls \"heads\" or \"tails.\""
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE",
+        "RED"
+    ],
+    "layout": "SPLIT",
+    "cardFaces": [
+        {
+            "name": "Odds",
+            "manaCost": "{U}{R}",
+            "typeLine": "Instant",
+            "oracleText": "Flip a coin. If it comes up heads, counter target instant or sorcery spell. If it comes up tails, copy that spell and you may choose new targets for the copy.",
+            "script": {
+                "spellEffect": {
+                    "type": "FlipCoin",
+                    "wonEffect": "Counter",
+                    "lostEffect": {
+                        "type": "CopyTargetSpell",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "hasWinner": false
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "instant|sorcery",
+                            "zone": "Stack"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        },
+        {
+            "name": "Ends",
+            "manaCost": "{3}{R}{W}",
+            "typeLine": "Instant",
+            "oracleText": "Target player sacrifices two attacking creatures of their choice.",
+            "script": {
+                "spellEffect": {
+                    "type": "ForceSacrifice",
+                    "filter": "creature attacking",
+                    "count": 2,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t1"
+                    }
+                ]
+            }
+        }
+    ]
+}
+
 // Ogre Gatecrasher
 {
     "name": "Ogre Gatecrasher",
@@ -4576,6 +7386,101 @@
     "colorIdentityOverride": [
         "WHITE",
         "BLUE"
+    ]
+}
+
+// Pain Magnification
+{
+    "name": "Pain Magnification",
+    "manaCost": "{1}{B}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever an opponent is dealt 3 or more damage by a single source, that player discards a card.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Pain Magnification:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "EachOpponent"
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand",
+                                "player": "TriggeringPlayer"
+                            },
+                            "storeAs": "hand"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "hand",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "chooser": "TriggeringPlayer",
+                            "storeSelected": "discarded",
+                            "prompt": "Choose 1 card to discard"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "discarded",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard",
+                                "player": "TriggeringPlayer"
+                            },
+                            "moveType": "Discard"
+                        }
+                    ]
+                },
+                "triggerRestriction": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "ContextProperty",
+                        "key": "TRIGGER_DAMAGE_AMOUNT"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                },
+                "descriptionOverride": "Whenever an opponent is dealt 3 or more damage by a single source, that player discards a card."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "121",
+        "rarity": "UNCOMMON",
+        "artist": "Aleksi Briclot",
+        "flavorText": "The Rakdos make sure their victims remember their pain—or at least give up a little bit of their sanity in order to forget.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/4/844801e4-cf37-4f20-9149-b58a57b9276e.jpg?1783943398",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "This triggers only if all 3 or more damage is dealt at the same time. It doesn't trigger if damage that adds up to 3 or more is dealt at different times by the same source."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "If a source deals 3 or more damage to multiple opponents at the same time, this ability will trigger once for each of those opponents. They will each have to discard a card."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
     ]
 }
 
@@ -4779,14 +7684,20 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "SacrificeTarget",
-                    "target": "Self"
-                },
-                "interveningIf": {
-                    "type": "Not",
-                    "condition": {
-                        "type": "ManaSpentToCastIncludes",
-                        "requiredBlue": 1
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Not",
+                            "condition": {
+                                "type": "ManaSpentToCastIncludes",
+                                "requiredBlue": 1
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "SacrificeTarget",
+                        "target": "Self"
                     }
                 }
             }
@@ -5024,14 +7935,20 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "SacrificeTarget",
-                    "target": "Self"
-                },
-                "interveningIf": {
-                    "type": "Not",
-                    "condition": {
-                        "type": "ManaSpentToCastIncludes",
-                        "requiredGreen": 1
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Not",
+                            "condition": {
+                                "type": "ManaSpentToCastIncludes",
+                                "requiredGreen": 1
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "SacrificeTarget",
+                        "target": "Self"
                     }
                 }
             }
@@ -5555,6 +8472,330 @@
     ]
 }
 
+// Psychotic Fury
+{
+    "name": "Psychotic Fury",
+    "manaCost": "{1}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Target multicolored creature gains double strike until end of turn.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GrantKeyword",
+                    "keyword": "DOUBLE_STRIKE",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            "IsMulticolored"
+                        ]
+                    }
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "68",
+        "artist": "Kev Walker",
+        "flavorText": "\"Rage, my servants. Our ancient power is renewed in blood.\"\n—Rakdos",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/f/4f626c70-1ede-4b00-bd95-d6ee26371131.jpg?1783943419"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Pure // Simple
+{
+    "name": "Pure // Simple",
+    "manaCost": "{1}{R}{G}{1}{G}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Destroy target multicolored permanent.\n//\nDestroy all Auras and Equipment.",
+    "metadata": {
+        "collectorNumber": "154",
+        "rarity": "UNCOMMON",
+        "artist": "Paolo Parente",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/3/b3a5d913-0b78-4918-87cf-0bb33b9d120e.jpg?1783943385"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "RED",
+        "GREEN"
+    ],
+    "layout": "SPLIT",
+    "cardFaces": [
+        {
+            "name": "Pure",
+            "manaCost": "{1}{R}{G}",
+            "typeLine": "Sorcery",
+            "oracleText": "Destroy target multicolored permanent.",
+            "script": {
+                "spellEffect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsMulticolored"
+                                ]
+                            }
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        },
+        {
+            "name": "Simple",
+            "manaCost": "{1}{G}{W}",
+            "typeLine": "Sorcery",
+            "oracleText": "Destroy all Auras and Equipment.",
+            "script": {
+                "spellEffect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": "permanent Aura|Equipment"
+                                }
+                            },
+                            "storeAs": "destroyAll_gathered"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "destroyAll_gathered",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Destroy"
+                        }
+                    ]
+                }
+            }
+        }
+    ]
+}
+
+// Ragamuffyn
+{
+    "name": "Ragamuffyn",
+    "manaCost": "{2}{B}",
+    "typeLine": "Creature — Zombie Cleric",
+    "oracleText": "Hellbent — {T}, Sacrifice a creature or land: Draw a card. Activate only if you have no cards in hand.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Ragamuffyn:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomSacrifice",
+                                "filter": "creature|land"
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "restrictions": [
+                    {
+                        "type": "ActivationOnlyIfCondition",
+                        "condition": {
+                            "type": "Exists",
+                            "player": "You",
+                            "zone": "Hand",
+                            "negate": true
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "51",
+        "rarity": "UNCOMMON",
+        "artist": "rk post",
+        "flavorText": "They cut the stitches and give her sips of her brew. Then they sew her up again, and she's back to stirring.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/d/2db5cccc-e9e4-4db8-affb-93d629d67b91.jpg?1783943426"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Rakdos Augermage
+{
+    "name": "Rakdos Augermage",
+    "manaCost": "{B}{B}{R}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "First strike\n{T}: Reveal your hand and discard a card of target opponent's choice. Then that player reveals their hand and discards a card of your choice. Activate only as a sorcery.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "keywords": [
+        "FIRST_STRIKE"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Rakdos Augermage:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "RevealHand",
+                            "target": "Controller"
+                        },
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand"
+                            },
+                            "storeAs": "gathered1"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered1",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "chooser": "TargetPlayer",
+                            "storeSelected": "selected2",
+                            "prompt": "Choose a card for your opponent to discard"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected2",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Discard"
+                        },
+                        {
+                            "type": "RevealHand",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "storeAs": "gathered5"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered5",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected6",
+                            "prompt": "Choose a card for that player to discard"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected6",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "moveType": "Discard"
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetOpponent",
+                        "id": "t0"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "descriptionOverride": "{T}: Reveal your hand and discard a card of target opponent's choice. Then that player reveals their hand and discards a card of your choice. Activate only as a sorcery."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "127",
+        "rarity": "RARE",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "\"Great minds bleed alike.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/5/b5507ec6-430e-41bf-8ac8-42a79f11012d.jpg?1783943395"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
 // Rakdos Carnarium
 {
     "name": "Rakdos Carnarium",
@@ -5751,6 +8992,293 @@
     ]
 }
 
+// Rakdos Ickspitter
+{
+    "name": "Rakdos Ickspitter",
+    "manaCost": "{1}{B}{R}",
+    "typeLine": "Creature — Thrull",
+    "oracleText": "{T}: This creature deals 1 damage to target creature and that creature's controller loses 1 life.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Rakdos Ickspitter:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "LoseLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "target": "TargetController"
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "128",
+        "artist": "Christopher Rush",
+        "flavorText": "\"Our thrulls dissolve from the inside out in a matter of days. Shoddy work, but they're a scream while they last.\"\n—Uzric, Rakdos guildmage",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/0/c007b10b-2701-4bac-8b95-8fc7dcfb9e21.jpg?1783943395"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
+// Rakdos Pit Dragon
+{
+    "name": "Rakdos Pit Dragon",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Creature — Dragon",
+    "oracleText": "{R}{R}: This creature gains flying until end of turn.\n{R}: This creature gets +1/+0 until end of turn.\nHellbent — This creature has double strike as long as you have no cards in hand.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Rakdos Pit Dragon:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{R}{R}"
+                    }
+                },
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "FLYING",
+                    "target": "Self"
+                }
+            },
+            {
+                "id": "Rakdos Pit Dragon:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{R}"
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": "Self"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "DOUBLE_STRIKE",
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Hand",
+                    "negate": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "69",
+        "rarity": "RARE",
+        "artist": "Kev Walker",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/4/e47bdc80-26e9-4119-9dda-476aac8447ba.jpg?1783943419",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "If Rakdos Pit Dragon loses double strike after first strike combat damage has been dealt, it won't deal damage during the normal combat damage step."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Rakdos Riteknife
+{
+    "name": "Rakdos Riteknife",
+    "manaCost": "{2}",
+    "typeLine": "Artifact — Equipment",
+    "oracleText": "Equipped creature gets +1/+0 for each blood counter on this Equipment and has \"{T}, Sacrifice a creature: Put a blood counter on Rakdos Riteknife.\"\n{B}{R}, Sacrifice this Equipment: Target player sacrifices a permanent of their choice for each blood counter on this Equipment.\nEquip {2}",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Rakdos Riteknife:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{B}{R}"
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "ForceSacrifice",
+                    "filter": "permanent",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "dynamicCount": {
+                        "type": "EntityProperty",
+                        "entity": "Self",
+                        "numericProperty": {
+                            "type": "CounterCount",
+                            "counterType": "BLOOD"
+                        }
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{B}{R}, Sacrifice this Equipment: Target player sacrifices a permanent of their choice for each blood counter on this Equipment."
+            },
+            {
+                "id": "Rakdos Riteknife:3",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "creature you control"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "creature you control"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isEquipAbility": true
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                },
+                "powerBonus": {
+                    "type": "EntityProperty",
+                    "entity": "Self",
+                    "numericProperty": {
+                        "type": "CounterCount",
+                        "counterType": "BLOOD"
+                    }
+                },
+                "toughnessBonus": {
+                    "type": "Fixed",
+                    "amount": 0
+                }
+            },
+            {
+                "type": "GrantActivatedAbility",
+                "ability": {
+                    "id": "Rakdos Riteknife:1",
+                    "cost": {
+                        "type": "CostComposite",
+                        "costs": [
+                            "CostTap",
+                            {
+                                "type": "CostAtomWrapper",
+                                "atom": {
+                                    "type": "AtomSacrifice",
+                                    "filter": "creature"
+                                }
+                            }
+                        ]
+                    },
+                    "effect": {
+                        "type": "AddCounters",
+                        "counterType": "BLOOD",
+                        "count": 1,
+                        "target": "GrantingSource"
+                    },
+                    "descriptionOverride": "{T}, Sacrifice a creature: Put a blood counter on Rakdos Riteknife."
+                }
+            }
+        ]
+    },
+    "equipCost": "{2}",
+    "metadata": {
+        "collectorNumber": "164",
+        "rarity": "RARE",
+        "artist": "Jim Nelson",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/f/7fb6e10a-3df1-4c6f-bf4c-d4a2a0467c60.jpg?1783943382"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
 // Rakdos Signet
 {
     "name": "Rakdos Signet",
@@ -5797,6 +9325,134 @@
         "artist": "Greg Hildebrandt",
         "flavorText": "Made of bone and boiled in blood, a Rakdos signet is not considered finished until it has been used as a murder weapon.",
         "imageUri": "https://cards.scryfall.io/normal/front/1/7/17a3f95c-5a05-46ea-8dc6-b77b59324035.jpg?1783943381"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
+// Rakdos the Defiler
+{
+    "name": "Rakdos the Defiler",
+    "manaCost": "{2}{B}{B}{R}{R}",
+    "typeLine": "Legendary Creature — Demon",
+    "oracleText": "Flying, trample\nWhenever Rakdos attacks, sacrifice half the non-Demon permanents you control, rounded up.\nWhenever Rakdos deals combat damage to a player, that player sacrifices half the non-Demon permanents they control of their choice, rounded up.",
+    "creatureStats": {
+        "power": 7,
+        "toughness": 6
+    },
+    "keywords": [
+        "FLYING",
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Rakdos the Defiler:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ForceSacrifice",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsPermanent",
+                            {
+                                "type": "NotSubtype",
+                                "subtype": "Demon"
+                            }
+                        ]
+                    },
+                    "target": "Controller",
+                    "dynamicCount": {
+                        "type": "Divide",
+                        "numerator": {
+                            "type": "AggregateBattlefield",
+                            "player": "You",
+                            "filter": {
+                                "cardPredicates": [
+                                    "IsPermanent",
+                                    {
+                                        "type": "NotSubtype",
+                                        "subtype": "Demon"
+                                    }
+                                ]
+                            }
+                        },
+                        "denominator": {
+                            "type": "Fixed",
+                            "amount": 2
+                        }
+                    },
+                    "countPerPlayer": true
+                },
+                "descriptionOverride": "Whenever Rakdos attacks, sacrifice half the non-Demon permanents you control, rounded up."
+            },
+            {
+                "id": "Rakdos the Defiler:2",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "ForceSacrifice",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsPermanent",
+                            {
+                                "type": "NotSubtype",
+                                "subtype": "Demon"
+                            }
+                        ]
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "TriggeringPlayer"
+                    },
+                    "dynamicCount": {
+                        "type": "Divide",
+                        "numerator": {
+                            "type": "AggregateBattlefield",
+                            "player": "You",
+                            "filter": {
+                                "cardPredicates": [
+                                    "IsPermanent",
+                                    {
+                                        "type": "NotSubtype",
+                                        "subtype": "Demon"
+                                    }
+                                ]
+                            }
+                        },
+                        "denominator": {
+                            "type": "Fixed",
+                            "amount": 2
+                        }
+                    },
+                    "countPerPlayer": true
+                },
+                "descriptionOverride": "Whenever Rakdos deals combat damage to a player, that player sacrifices half the non-Demon permanents they control of their choice, rounded up."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "129",
+        "rarity": "RARE",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/a/5a4c4be4-06ae-4737-a3b0-818edadaf2e0.jpg?1783943394",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "To calculate the number of permanents that must be sacrificed, count the number of permanents the affected player controls that don't have the subtype Demon, then divide that number in half and round up. For example, a player who controls eleven non-Demon permanents will need to sacrifice six of them."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "A permanent with the subtype Demon, including Rakdos the Defiler itself, can't be sacrificed this way."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "BLACK",
@@ -5885,6 +9541,129 @@
     ]
 }
 
+// Research // Development
+{
+    "name": "Research // Development",
+    "manaCost": "{G}{U}{3}{U}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Shuffle up to four cards you own from outside the game into your library.\n//\nCreate a 3/1 red Elemental creature token unless any opponent has you draw a card. Repeat this process two more times.",
+    "metadata": {
+        "collectorNumber": "155",
+        "rarity": "RARE",
+        "artist": "Greg Staples",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/d/5d48ee48-aaeb-4907-b9dc-32f22e95ae4c.jpg?1783943384",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "A card \"from outside the game\" may be a card from your collection or a card from your sideboard. In tournament play, you can't choose a card from your collection. The cards you choose don't all have to come from the same place."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "The exile zone is a part of the game, so you can't get exiled cards."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "Development's effect is repeated three times no matter which option the opponent chooses. The opponent may choose a different option each time. You'll wind up with three Elemental tokens, two tokens and a card, one token and two cards, or three cards, whichever your opponent chooses."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "In a multiplayer game, each opponent, in turn, has the option to let you draw a card. If no opponent does, you put a token onto the battlefield. Then the process repeats two more times. A different opponent may let you draw a card each time."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "RED",
+        "BLUE"
+    ],
+    "layout": "SPLIT",
+    "cardFaces": [
+        {
+            "name": "Research",
+            "manaCost": "{G}{U}",
+            "typeLine": "Instant",
+            "oracleText": "Shuffle up to four cards you own from outside the game into your library.",
+            "script": {
+                "spellEffect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Sideboard"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 4
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Choose up to four cards from outside the game to shuffle into your library"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Library",
+                                "placement": "Shuffled"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "Development",
+            "manaCost": "{3}{U}{R}",
+            "typeLine": "Instant",
+            "oracleText": "Create a 3/1 red Elemental creature token unless any opponent has you draw a card. Repeat this process two more times.",
+            "script": {
+                "spellEffect": {
+                    "type": "RepeatDynamicTimes",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "body": {
+                        "type": "AnyPlayerMayPay",
+                        "cost": null,
+                        "consequence": {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        "consequenceIfNonePaid": {
+                            "type": "CreateToken",
+                            "power": 3,
+                            "toughness": 1,
+                            "colors": [
+                                "RED"
+                            ],
+                            "creatureTypes": [
+                                "Elemental"
+                            ],
+                            "imageUri": "https://cards.scryfall.io/normal/front/9/d/9d952cde-4b40-4a05-833e-029da3554c6d.jpg?1783931101"
+                        },
+                        "eligiblePlayers": "EachOpponent",
+                        "prompt": "Have your opponent draw a card? If no one does, they create a 3/1 red Elemental."
+                    }
+                }
+            }
+        }
+    ]
+}
+
 // Riot Spikes
 {
     "name": "Riot Spikes",
@@ -5915,6 +9694,140 @@
     "colorIdentityOverride": [
         "BLACK",
         "RED"
+    ]
+}
+
+// Rise // Fall
+{
+    "name": "Rise // Fall",
+    "manaCost": "{U}{B}{B}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Return target creature card from a graveyard and target creature on the battlefield to their owners' hands.\n//\nTarget player reveals two cards at random from their hand, then discards each nonland card revealed this way.",
+    "metadata": {
+        "collectorNumber": "156",
+        "rarity": "UNCOMMON",
+        "artist": "Pete Venters",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/6/a6bd585d-0155-4ed8-8b8a-9c0b7604e942.jpg?1783943383"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED",
+        "BLUE"
+    ],
+    "layout": "SPLIT",
+    "cardFaces": [
+        {
+            "name": "Rise",
+            "manaCost": "{U}{B}",
+            "typeLine": "Sorcery",
+            "oracleText": "Return target creature card from a graveyard and target creature on the battlefield to their owners' hands.",
+            "script": {
+                "spellEffect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "destination": "Hand"
+                        },
+                        {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            },
+                            "destination": "Hand"
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature",
+                            "zone": "Graveyard"
+                        },
+                        "id": "t0"
+                    },
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t1"
+                    }
+                ]
+            }
+        },
+        {
+            "name": "Fall",
+            "manaCost": "{B}{R}",
+            "typeLine": "Sorcery",
+            "oracleText": "Target player reveals two cards at random from their hand, then discards each nonland card revealed this way.",
+            "script": {
+                "spellEffect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t2"
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "Random",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                }
+                            },
+                            "storeSelected": "selected1"
+                        },
+                        {
+                            "type": "RevealCollection",
+                            "from": "selected1"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "selected1",
+                            "filter": "nonland",
+                            "storeMatching": "matching3"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "matching3",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t2"
+                                }
+                            },
+                            "moveType": "Discard"
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t2"
+                    }
+                ]
+            }
+        }
     ]
 }
 
@@ -7134,6 +11047,134 @@
     ]
 }
 
+// Slaughterhouse Bouncer
+{
+    "name": "Slaughterhouse Bouncer",
+    "manaCost": "{4}{B}",
+    "typeLine": "Creature — Ogre Warrior",
+    "oracleText": "Hellbent — When this creature dies, if you have no cards in hand, target creature gets -3/-3 until end of turn.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Slaughterhouse Bouncer:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": -3
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": -3
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                },
+                "interveningIf": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Hand",
+                    "negate": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "54",
+        "artist": "Greg Staples",
+        "flavorText": "A Rakdos party is a flop if anyone lives to talk about it.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/7/b70e71c1-5d95-44f3-99f1-b3b6eda8b26c.jpg?1783943426"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Slithering Shade
+{
+    "name": "Slithering Shade",
+    "manaCost": "{B}",
+    "typeLine": "Creature — Shade",
+    "oracleText": "Defender (This creature can't attack.)\n{B}: This creature gets +1/+1 until end of turn.\nHellbent — This creature can attack as though it didn't have defender as long as you have no cards in hand.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 1
+    },
+    "keywords": [
+        "DEFENDER"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Slithering Shade:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{B}"
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": "Self"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "CanAttackDespiteDefender",
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Hand",
+                    "negate": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "55",
+        "rarity": "UNCOMMON",
+        "artist": "Daren Bader",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/c/5c216194-0c6b-4c03-9262-bd2613e17d9a.jpg?1783943426",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "If you declare Slithering Shade as an attacker, then a card is put into your hand, the Shade won't be removed from combat. It continues to attack."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Soulsworn Jury
 {
     "name": "Soulsworn Jury",
@@ -7388,6 +11429,103 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Squealing Devil
+{
+    "name": "Squealing Devil",
+    "manaCost": "{1}{R}",
+    "typeLine": "Creature — Devil",
+    "oracleText": "Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)\nWhen this creature enters, you may pay {X}. If you do, target creature gets +X/+0 until end of turn.\nWhen this creature enters, sacrifice it unless {B} was spent to cast it.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "FEAR"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Squealing Devil:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayPayX",
+                    "then": {
+                        "type": "ModifyStats",
+                        "powerModifier": "XValue",
+                        "toughnessModifier": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "Squealing Devil:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Not",
+                            "condition": {
+                                "type": "ManaSpentToCastIncludes",
+                                "requiredBlack": 1
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "SacrificeTarget",
+                        "target": "Self"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "72",
+        "rarity": "UNCOMMON",
+        "artist": "Matt Cavotta",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/b/1b445a0e-798d-4f82-88cc-04f600d38e49.jpg?1783943418",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "For this creature to not be sacrificed, {B} must have been spent on the {1}{R} mana cost. It doesn't matter if {B} is spent on {X}."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "You choose the value of X as Squealing Devil's ability resolves. X can be 0."
+            },
+            {
+                "date": "2006-05-01",
+                "text": "If this enters in a way other than announcing it as a spell, then the appropriate mana can't have been paid, and you'll have to sacrifice it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
     ]
 }
 
@@ -7647,6 +11785,265 @@
     ]
 }
 
+// Stormscale Anarch
+{
+    "name": "Stormscale Anarch",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Creature — Lizard Shaman",
+    "oracleText": "{2}{R}, Discard a card at random: This creature deals 2 damage to any target. If the discarded card was multicolored, this creature deals 4 damage instead.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Stormscale Anarch:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}{R}"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomDiscard",
+                                "random": true
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "EntityMatches",
+                            "entity": "DiscardedAsCost",
+                            "filter": {
+                                "cardPredicates": [
+                                    "IsMulticolored"
+                                ]
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 4
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "otherwise": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "AnyTarget",
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{2}{R}, Discard a card at random: This creature deals 2 damage to any target. If the discarded card was multicolored, this creature deals 4 damage instead."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "74",
+        "rarity": "RARE",
+        "artist": "Ralph Horsley",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/0/00dbd0ef-9888-4489-ba4a-65128308fb11.jpg?1783943417",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "You can't discard a card at random, see what it is, and then decide whether or not to pay the mana. Mana abilities must be activated before costs are paid. At the time you pay the cost of discarding a card, you either have enough mana to pay the {2}{R}, in which case you must continue no matter what you discarded, or you don't have enough mana to pay the {2}{R}, in which case you must back up no matter what you discarded."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Street Savvy
+{
+    "name": "Street Savvy",
+    "manaCost": "{G}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature gets +0/+2 and can block creatures with landwalk abilities as though they didn't have those abilities.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 0,
+                "toughnessBonus": 2
+            },
+            {
+                "type": "CanBlockAsThough",
+                "attackers": {
+                    "cardPredicates": [
+                        "IsCreature"
+                    ]
+                },
+                "assumption": {
+                    "type": "AttackerLacks",
+                    "keywords": [
+                        "SWAMPWALK",
+                        "FORESTWALK",
+                        "ISLANDWALK",
+                        "MOUNTAINWALK",
+                        "PLAINSWALK",
+                        "DESERTWALK",
+                        "NONBASIC_LANDWALK",
+                        "LEGENDARY_LANDWALK",
+                        "SNOW_PLAINSWALK",
+                        "SNOW_ISLANDWALK",
+                        "SNOW_SWAMPWALK",
+                        "SNOW_MOUNTAINWALK",
+                        "SNOW_FORESTWALK"
+                    ]
+                },
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "97",
+        "artist": "Kev Walker",
+        "flavorText": "\"It takes more than swift feet and dark shadows to slip by me unnoticed.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/9/19b5b4fc-e1de-4520-9524-f9c4aa89b252.jpg?1783943407",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "“Landwalk abilities” are abilities such as “forestwalk” or “legendary landwalk” that have “walk” in the name."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Supply // Demand
+{
+    "name": "Supply // Demand",
+    "manaCost": "{X}{G}{W}{1}{W}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Create X 1/1 green Saproling creature tokens.\n//\nSearch your library for a multicolored card, reveal it, put it into your hand, then shuffle.",
+    "metadata": {
+        "collectorNumber": "157",
+        "rarity": "UNCOMMON",
+        "artist": "Daren Bader",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/4/d4628887-bda4-47e4-84d1-d31a8298f9e5.jpg?1783943383"
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "BLUE",
+        "WHITE"
+    ],
+    "layout": "SPLIT",
+    "cardFaces": [
+        {
+            "name": "Supply",
+            "manaCost": "{X}{G}{W}",
+            "typeLine": "Sorcery",
+            "oracleText": "Create X 1/1 green Saproling creature tokens.",
+            "script": {
+                "spellEffect": {
+                    "type": "CreateToken",
+                    "count": "XValue",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "GREEN"
+                    ],
+                    "creatureTypes": [
+                        "Saproling"
+                    ]
+                }
+            }
+        },
+        {
+            "name": "Demand",
+            "manaCost": "{1}{W}{U}",
+            "typeLine": "Sorcery",
+            "oracleText": "Search your library for a multicolored card, reveal it, put it into your hand, then shuffle.",
+            "script": {
+                "spellEffect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Library",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsMulticolored"
+                                    ]
+                                }
+                            },
+                            "storeAs": "searchable",
+                            "search": true
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "searchable",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "found",
+                            "prompt": "Search your library for a multicolored card to put into your hand",
+                            "selectedLabel": "Put into your hand"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "found",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            },
+                            "revealed": true
+                        },
+                        "ShuffleLibrary",
+                        "EmitLibrarySearchedEvent"
+                    ]
+                }
+            }
+        }
+    ]
+}
+
 // Swift Silence
 {
     "name": "Swift Silence",
@@ -7683,6 +12080,52 @@
     "colorIdentityOverride": [
         "WHITE",
         "BLUE"
+    ]
+}
+
+// Taste for Mayhem
+{
+    "name": "Taste for Mayhem",
+    "manaCost": "{R}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature gets +2/+0.\nHellbent — Enchanted creature gets an additional +2/+0 as long as you have no cards in hand.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 2,
+                "toughnessBonus": 0
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 2,
+                    "toughnessBonus": 0
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Hand",
+                    "negate": true
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "75",
+        "artist": "Greg Hildebrandt",
+        "flavorText": "The taste of blood breaks down what little self-control the Rakdos possess.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/0/20fbb2eb-5738-46e5-a0a6-8ee98c7c8cfb.jpg?1783943417"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -7965,6 +12408,179 @@
     "colorIdentityOverride": [
         "GREEN",
         "BLUE"
+    ]
+}
+
+// Twinstrike
+{
+    "name": "Twinstrike",
+    "manaCost": "{3}{B}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Twinstrike deals 2 damage to each of two target creatures.\nHellbent — Destroy those creatures instead if you have no cards in hand.",
+    "script": {
+        "spellEffect": {
+            "type": "Gated",
+            "gate": {
+                "type": "Gate.WhenCondition",
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Hand",
+                    "negate": true
+                }
+            },
+            "then": {
+                "type": "Composite",
+                "effects": [
+                    {
+                        "type": "GatherCards",
+                        "source": "ChosenTargets",
+                        "storeAs": "gathered0"
+                    },
+                    {
+                        "type": "MoveCollection",
+                        "from": "gathered0",
+                        "destination": {
+                            "type": "ToZone",
+                            "zone": "Graveyard"
+                        },
+                        "moveType": "Destroy"
+                    }
+                ]
+            },
+            "otherwise": {
+                "type": "ForEach",
+                "space": "IterationSpace.Targets",
+                "body": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": {
+                        "type": "ContextTarget",
+                        "index": 0
+                    }
+                }
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "count": 2,
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "134",
+        "rarity": "UNCOMMON",
+        "artist": "Christopher Rush",
+        "flavorText": "They're dying left and right.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/d/0dfc8ebe-58f4-450f-abdc-8d558f6f5551.jpg?1783943393"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
+// Unliving Psychopath
+{
+    "name": "Unliving Psychopath",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Creature — Zombie Assassin",
+    "oracleText": "{B}: This creature gets +1/-1 until end of turn.\n{B}, {T}: Destroy target creature with power less than this creature's power.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 4
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Unliving Psychopath:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{B}"
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": -1
+                    },
+                    "target": "Self"
+                }
+            },
+            {
+                "id": "Unliving Psychopath:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{B}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    {
+                                        "type": "PowerLessThanEntity",
+                                        "reference": "Self"
+                                    }
+                                ]
+                            }
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "56",
+        "rarity": "RARE",
+        "artist": "Greg Staples",
+        "flavorText": "\"The victim bears the marks of the 'Ktozok Impaler'. . . but he was executed years ago!\"\n—Gorev Hadszak, Wojek investigator",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/9/694bbf39-fd66-4ff4-9cc3-ec75b1fb3a51.jpg?1783943424",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "The creature must have less power than Unliving Psychopath both when the ability is activated and when it resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -8710,6 +13326,129 @@
     "colorIdentityOverride": [
         "WHITE",
         "BLUE"
+    ]
+}
+
+// War's Toll
+{
+    "name": "War's Toll",
+    "manaCost": "{3}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever an opponent taps a land for mana, tap all lands that player controls.\nIf a creature an opponent controls attacks, all creatures that opponent controls attack if able.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "War's Toll:1",
+                "trigger": {
+                    "type": "PermanentTappedForMana",
+                    "player": "EachOpponent",
+                    "permanentFilter": {
+                        "cardPredicates": [
+                            "IsLand"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": "land"
+                                },
+                                "player": "TriggeringPlayer"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "TapUntapCollection",
+                            "collectionName": "gathered0"
+                        }
+                    ]
+                },
+                "descriptionOverride": "Whenever an opponent taps a land for mana, tap all lands that player controls."
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "MustAttack",
+                "filter": {
+                    "baseFilter": "creature ctrl:opponent"
+                },
+                "joins": "MemberWithSameController"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "77",
+        "rarity": "RARE",
+        "artist": "Dana Knutson",
+        "flavorText": "Razia, archangel of war, demands total commitment.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/e/de5f6c39-55eb-4d8d-83cf-94652b07bc46.jpg?1783943416",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "Your opponent can tap lands for mana in response to the triggered ability. The effect won't prevent your opponent from casting spells or activating abilities, but it will make it difficult for that player to cast other spells or activate abilities later in the turn because unspent mana is lost at the end of each step."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Weight of Spires
+{
+    "name": "Weight of Spires",
+    "manaCost": "{R}",
+    "typeLine": "Instant",
+    "oracleText": "Weight of Spires deals damage to target creature equal to the number of nonbasic lands that creature's controller controls.",
+    "script": {
+        "spellEffect": {
+            "type": "DealDamage",
+            "amount": {
+                "type": "AggregateBattlefield",
+                "player": {
+                    "type": "ControllerOf",
+                    "targetDescription": "target creature"
+                },
+                "filter": {
+                    "cardPredicates": [
+                        "IsLand",
+                        {
+                            "type": "Not",
+                            "predicate": "IsBasicLand"
+                        }
+                    ]
+                }
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "78",
+        "rarity": "UNCOMMON",
+        "artist": "Michael Sutfin",
+        "flavorText": "\"Finally, a good use for an Azorius courthouse.\"\n—Ghut Rak, Gruul guildmage",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/5/d5f26a87-4562-450c-800b-7d4acc1ae17b.jpg?1783943416"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 

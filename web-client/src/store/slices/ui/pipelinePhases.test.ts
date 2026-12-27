@@ -750,6 +750,33 @@ describe('Casualty — sacrifice picker', () => {
   })
 })
 
+describe('X life beside an {X} mana cost (Bond of Agony)', () => {
+  const bond = (overrides: Partial<LegalActionInfo> = {}) => castAction({
+    description: 'Cast Bond of Agony', manaCostString: '{X}{B}', hasXCost: true, maxAffordableX: 4, xAlsoPaidInLife: true, ...overrides,
+  })
+
+  it('asks for X once', () => {
+    expect(computePhases(bond(), { autoTapEnabled: true })).toEqual([{ type: 'xSelection' }])
+  })
+
+  it('announces that one X on the cast, with no life amount of its own', () => {
+    const merged = mergeResult(bond().action, bond(), { type: 'xSelection', xValue: 3 }, {} as never)
+    expect(merged).toMatchObject({ xValue: 3 })
+    expect(merged).not.toHaveProperty('additionalCostPayment')
+  })
+
+  it('offers up to the server maximum but starts at no life paid', () => {
+    let captured: Record<string, unknown> | null = null
+    const store = {
+      startXSelection: (arg: Record<string, unknown>) => { captured = arg },
+    } as unknown as Parameters<typeof enterPhase>[3]
+    enterPhase({ type: 'xSelection' }, bond(), bond().action, store, undefined)
+    expect(captured).toMatchObject({ minX: 0, maxX: 4, selectedX: 0 })
+    enterPhase({ type: 'xSelection' }, bond({ xAlsoPaidInLife: false }), bond().action, store, undefined)
+    expect(captured).toMatchObject({ selectedX: 4 })
+  })
+})
+
 describe('Sacrifice X creatures — exact-X sacrifice picker', () => {
   function sacrificeXAction(): LegalActionInfo {
     return castAction({

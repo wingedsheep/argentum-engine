@@ -150,6 +150,17 @@ class CombatCombinationsTest : RulesTest({
             combatDamage()
             opponent.life shouldBe 18
         }
+        rule("702.4c", "a creature that loses double strike after dealing first-strike damage doesn't deal damage again") {
+            val dragon = you.controls(creature(3, 3) {
+                staticAbility { condition = Conditions.EmptyHand; ability = GrantKeyword(Keyword.DOUBLE_STRIKE, GroupFilter.source()) }
+            })
+            attack(dragon)
+            advanceTo(Step.FIRST_STRIKE_COMBAT_DAMAGE)
+            opponent.life shouldBe 17
+            you.holds(land())
+            combatDamage()
+            opponent.life shouldBe 17
+        }
         rule("702.2b", "deathtouch still kills when its damage is dealt as -1/-1 counters") {
             for (form in listOf(Keyword.WITHER, Keyword.INFECT)) {
                 val wall = opponent.controls(creature(0, 9))

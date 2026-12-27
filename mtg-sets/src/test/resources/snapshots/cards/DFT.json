@@ -8276,8 +8276,9 @@
                     "gate": {
                         "type": "Gate.WhenCondition",
                         "condition": {
-                            "type": "SacrificedPermanentHadSubtype",
-                            "subtype": "Vehicle"
+                            "type": "EntityMatches",
+                            "entity": "SacrificedAsCost",
+                            "filter": "Vehicle"
                         }
                     },
                     "then": {

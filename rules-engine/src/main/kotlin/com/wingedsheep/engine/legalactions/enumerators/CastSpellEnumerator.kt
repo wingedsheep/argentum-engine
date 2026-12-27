@@ -862,20 +862,13 @@ class CastSpellEnumerator(
      * still owe (CR 118.9d): "discard X cards" is announced however the spell is paid for.
      */
     private fun askAdditionalCostX(context: EnumerationContext, offers: List<LegalAction>): List<LegalAction> {
-        val costs by lazy {
-            com.wingedsheep.engine.handlers.actions.spell.CastAdditionalCosts(
-                context.cardRegistry, context.costCalculator,
-                com.wingedsheep.engine.handlers.actions.spell.CastZoneResolver(context.cardRegistry, context.conditionEvaluator, context.legality),
-                context.predicateEvaluator,
-            )
-        }
         return offers.map { offer ->
             val cast = (offer.action as? CastSpell)
                 ?.takeIf { !offer.hasXCost && !it.castFaceDown && (it.useAlternativeCost || it.useWithoutPayingManaCost) } ?: return@map offer
             val card = context.state.getEntity(cast.cardId)?.get<CardComponent>() ?: return@map offer
             val cardDef = context.cardRegistry.getCard(card.cardDefinitionId)?.withCastingCostsOf(context.state, cast.cardId) ?: return@map offer
             val maxX = SpellCosts.additionalCostMaxX(
-                SpellCostEnumeration(context, cast.cardId), costs.owedAdditionalCosts(context.state, cast, cardDef),
+                SpellCostEnumeration(context, cast.cardId), context.additionalCosts.owedAdditionalCosts(context.state, cast, cardDef),
                 manaHasX = false, beside = CastCharacteristics.costsBesidePrintedX(cardDef, cast),
             ) ?: return@map offer
             offer.copy(hasXCost = true, maxAffordableX = maxX)

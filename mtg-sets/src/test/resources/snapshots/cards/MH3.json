@@ -17476,8 +17476,9 @@
                     "gate": {
                         "type": "Gate.WhenCondition",
                         "condition": {
-                            "type": "SacrificedPermanentHadSubtype",
-                            "subtype": "Angel"
+                            "type": "EntityMatches",
+                            "entity": "SacrificedAsCost",
+                            "filter": "Angel"
                         }
                     },
                     "then": {

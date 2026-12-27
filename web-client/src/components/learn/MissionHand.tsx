@@ -5,7 +5,7 @@
  * colour. Finished missions are foil and sealed; the next one to play glows. The same card, at
  * thumbnail size, is the strip on every brief ({@link MiniHand}).
  */
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { MISSIONS, learnHref, type Mission, type MissionFrame, type MissionId } from '@/learn/missions'
 import styles from './learn.module.css'
 

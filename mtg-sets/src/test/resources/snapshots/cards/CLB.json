@@ -19317,8 +19317,9 @@
                                 "gate": {
                                     "type": "Gate.WhenCondition",
                                     "condition": {
-                                        "type": "SacrificedPermanentHadSubtype",
-                                        "subtype": "Hamster"
+                                        "type": "EntityMatches",
+                                        "entity": "SacrificedAsCost",
+                                        "filter": "Hamster"
                                     }
                                 },
                                 "then": {

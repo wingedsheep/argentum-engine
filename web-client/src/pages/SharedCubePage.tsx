@@ -9,7 +9,7 @@
  * everything else.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router'
 import { type SharedCubeView, getSharedCube } from '@/api/account'
 import type { CardSummary } from '@/components/deckbuilder/cardFilter'
 import { CubeColumns, CubeColumnsToolbar, CubeRailPreview, useCubeColumns } from '@/components/cube/CubeColumns'

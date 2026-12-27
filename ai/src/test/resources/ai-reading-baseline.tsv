@@ -945,6 +945,7 @@ Antagonism
 Antagonist Incorporator
 Antagonize
 Anthem of Champions
+Anthem of Rakdos
 Anthousa, Setessan Hero
 Anthropede
 Anthroplasm
@@ -1635,6 +1636,7 @@ Avatar Destiny
 Avatar Enthusiasts
 Avatar Kyoshi, Earthbender
 Avatar of Burgeoning Echoes
+Avatar of Discord
 Avatar of Fury
 Avatar of Hope
 Avatar of Might
@@ -2927,6 +2929,7 @@ Bombard
 Bomber Corps
 Bombur, Gentle Dreamer
 Bond Beetle
+Bond of Agony
 Bond of Discipline
 Bond of Flourishing
 Bond of Insight
@@ -3092,6 +3095,7 @@ Boulderfall
 Bounce Off
 Bouncer's Beatdown
 Bouncing Beebles
+Bound // Determined
 Bound by Moonsilver
 Bound in Gold
 Bound in Silence
@@ -3130,6 +3134,7 @@ Braidwood Sextant
 Brain Freeze
 Brain Gorgers
 Brain Maggot
+Brain Pry
 Brain Weevil
 Brain in a Jar
 Brainbite
@@ -3345,6 +3350,7 @@ Brokers Initiate
 Brokers Veteran
 Brokkos, Apex of Forever
 Brontotherium	intent: ProvokeEffect; polarity: ProvokeEffect
+Bronze Bombshell
 Bronze Cudgels
 Bronze Guardian
 Bronze Horse
@@ -3570,6 +3576,7 @@ Cache Raiders
 Cached Defenses
 Cackling Counterpart
 Cackling Fiend
+Cackling Flames
 Cackling Imp
 Cackling Prowler
 Cackling Slasher
@@ -5366,6 +5373,7 @@ Crested Sunmare
 Crevasse
 Crew Captain
 Crib Swap
+Crime // Punishment
 Crime Novelist
 Crimestopper Sprite
 Criminal Enterprise
@@ -5498,6 +5506,7 @@ Cryoshatter
 Cryotheory Adept
 Crypsis
 Crypt Angel
+Crypt Champion
 Crypt Cobra
 Crypt Creeper
 Crypt Feaster
@@ -6325,6 +6334,7 @@ Delighted Halfling
 Delightful Discovery
 Delina, Wild Mage
 Delirium
+Delirium Skeins
 Deliver Unto Evil
 Deliver from Chaos
 Delivery Moogle
@@ -6363,6 +6373,8 @@ Demon's Due
 Demon's Grasp
 Demon's Herald
 Demon's Horn
+Demon's Jester
+Demonfire
 Demonic Appetite
 Demonic Attorney	intent: ForEach>Pipeline(TopOfLibrary→ante)
 Demonic Bargain
@@ -7149,6 +7161,7 @@ Dread Reaper
 Dread Return
 Dread Rider
 Dread Shade
+Dread Slag
 Dread Slaver	intent: AddCreatureTypeEffect; intent: MoveToZoneEffect
 Dread Specter
 Dread Statuary
@@ -9311,6 +9324,7 @@ Flame Wave
 Flame of Anor
 Flame-Blessed Bolt
 Flame-Chain Mauler
+Flame-Kin War Scout
 Flame-Kin Zealot
 Flame-Wreathed Phoenix
 Flameblade Adept
@@ -9358,6 +9372,7 @@ Flare of Faith
 Flare of Fortitude	timing: ForEach>GrantKeywordEffect; timing: LockLifeGainEffect; timing: LockLifeLossEffect
 Flare of Malice
 Flaring Cinder
+Flaring Flame-Kin
 Flaring Pain
 Flash
 Flash Conscription	polarity: mixed(GainControlEffect+GrantKeywordEffect+GrantTriggeredAbilityEffect+TapUntapEffect); timing: GrantTriggeredAbilityEffect
@@ -10775,6 +10790,7 @@ Go-Shintai of Shared Purpose
 Goatnap
 Goatnapper
 Gobbling Ooze
+Gobhobbler Rats
 Goblin Anarchomancer
 Goblin Archaeologist
 Goblin Arsonist
@@ -10874,7 +10890,7 @@ Goblin Outlander
 Goblin Patrol
 Goblin Picker
 Goblin Piker
-Goblin Piledriver	intent: ModifyStatsEffect
+Goblin Piledriver
 Goblin Plate Mail
 Goblin Psychopath	intent: RedirectCombatDamageToControllerEffect
 Goblin Pyromancer
@@ -12065,6 +12081,7 @@ Helldozer
 Hellfire
 Hellfire Mongrel
 Hellhole Flailer
+Hellhole Rats
 Hellion Crucible
 Hellion Eruption
 Hellish Rebuke	intent: ForEach>GrantTriggeredAbilityEffect
@@ -12230,6 +12247,7 @@ Hidden Stag
 Hidden Stockpile
 Hidden Strings
 Hidden Volcano
+Hide // Seek
 Hide in Plain Sight
 Hide on the Ceiling
 Hideous End
@@ -12312,6 +12330,7 @@ Historian of Zhalfir
 Historian's Boon
 Historian's Wisdom
 History of Benalia
+Hit // Run
 Hit It!
 Hit the Mother Lode
 Hit-Monkey
@@ -12818,6 +12837,7 @@ Ignite the Beacon
 Ignite the Future
 Ignoble Hierarch
 Ignoble Soldier
+Ignorant Bliss
 Iguana Parrot
 Ihsan's Shade
 Ikiral Outrider
@@ -13073,6 +13093,7 @@ Infernal Reckoning
 Infernal Scarring
 Infernal Sovereign
 Infernal Tribute
+Infernal Tutor
 Infernal Vessel
 Inferno
 Inferno Elemental
@@ -13607,6 +13628,7 @@ Jadzi, Steward of Fate
 Jadzia Dax, Living Legacy
 Jagged Barrens
 Jagged Lightning
+Jagged Poppet
 Jagged-Scar Archers
 Jagwasp Swarm
 Jaheira's Respite
@@ -14281,6 +14303,7 @@ Kin-Tree Warden
 Kinbinding
 Kindercatch
 Kindle
+Kindle the Carnage
 Kindle the Inner Flame
 Kindled Fury
 Kindled Heroism
@@ -15674,6 +15697,7 @@ Lys Alana Huntmaster
 Lys Alana Informant
 Lys Alana Scarblade
 Lyse Hext
+Lyzolda, the Blood Witch
 Lórien Revealed
 M'Baku, Jabari Chieftain
 M'Ress, Crew Coordinator
@@ -17357,6 +17381,7 @@ Muscle Burst
 Muscle Sliver
 Muse Drake
 Muse Seeker
+Muse Vessel
 Muse Vortex
 Muse's Encouragement
 Museum Nightwatch
@@ -17778,6 +17803,7 @@ Nettle Swine
 Nettlecyst
 Nettletooth Djinn
 Nettlevine Blight	polarity: Aura>GrantTriggeredAbility
+Nettling Curse
 Nettling Imp
 Nettling Nuisance
 Network Disruptor
@@ -17869,6 +17895,7 @@ Night of the Sweets' Revenge
 Night's Whisper
 Nightbird's Clutches
 Nightblade Brigade
+Nightcreep
 Nightdrinker Moroii
 Nightfire Giant
 Nightguard Patrol
@@ -17910,6 +17937,7 @@ Nightwhorl Hermit
 Nightwind Glider
 Nightwing Shade
 Nihil Spellbomb
+Nihilistic Glee
 Nihilith
 Nihiloor
 Nikara, Lair Scavenger
@@ -18299,6 +18327,7 @@ Octopus Umbra
 Ocular Halo
 Oculus
 Oculus Whelp
+Odds // Ends
 Odious Trow
 Odric's Outrider
 Odric, Blood-Cursed
@@ -18844,6 +18873,7 @@ Pain // Suffering
 Pain 101
 Pain Distributor
 Pain Kami
+Pain Magnification
 Pain Seer
 Pain for All
 Painbringer
@@ -20058,6 +20088,7 @@ Psychogenic Probe
 Psychomancer
 Psychosis Crawler
 Psychotic Episode
+Psychotic Fury
 Psychotic Haze
 Psychotrope Thallid
 Pterafractyl
@@ -20114,6 +20145,7 @@ Puppet Strings
 Puppet's Verdict
 Puppeteer
 Puppeteer Clique
+Pure // Simple
 Pure Energy
 Pure Reflection
 Purelace
@@ -20410,6 +20442,7 @@ Rafter Demon
 Rag Dealer
 Rag Man
 Ragamuffin Raptor
+Ragamuffyn
 Ragavan, Nimble Pilferer
 Rage Extractor
 Rage Forger
@@ -20484,6 +20517,7 @@ Raka Disciple
 Raka Sanctuary
 Rakalite
 Rakavolver
+Rakdos Augermage
 Rakdos Cackler
 Rakdos Carnarium
 Rakdos Charm
@@ -20492,15 +20526,19 @@ Rakdos Drake
 Rakdos Firewheeler
 Rakdos Guildgate
 Rakdos Guildmage
+Rakdos Ickspitter
 Rakdos Joins Up
 Rakdos Keyrune
 Rakdos Locket
+Rakdos Pit Dragon
 Rakdos Ragemutt
 Rakdos Ringleader
+Rakdos Riteknife
 Rakdos Roustabout
 Rakdos Shred-Freak
 Rakdos Signet
 Rakdos Trumpeter
+Rakdos the Defiler
 Rakdos's Return
 Rakdos, Lord of Riots
 Rakdos, Patron of Chaos
@@ -21180,6 +21218,7 @@ Rescue, Pepper Potts
 Rescuer Chwinga
 Rescuer Sphinx
 Resculpt
+Research // Development
 Research Assistant
 Research Thief
 Research the Deep
@@ -21527,6 +21566,7 @@ Riptide Shapeshifter
 Riptide Survivor
 Riptide Turtle
 Risa
+Rise // Fall
 Rise Again
 Rise and Shine
 Rise from the Grave
@@ -23173,7 +23213,7 @@ Shacklegeist
 Shackles
 Shackles of Treachery	polarity: mixed(GainControlEffect+GrantKeywordEffect+GrantTriggeredAbilityEffect+TapUntapEffect)
 Shade of Trokair
-Shade's Breath	timing: ChangeGroupColorEffect; timing: SetGroupCreatureSubtypesEffect
+Shade's Breath	timing: SetGroupCreatureSubtypesEffect
 Shade's Form
 Shadewing Laureate
 Shadow Alley Denizen
@@ -23229,7 +23269,7 @@ Shakedown Heavy
 Shalai and Hallar
 Shalai's Acolyte
 Shalai, Voice of Plenty
-Shaleskin Bruiser	intent: ModifyStatsEffect
+Shaleskin Bruiser
 Shaleskin Plower
 Shallow Grave
 Shaman en-Kor
@@ -24111,6 +24151,7 @@ Slaughter Specialist
 Slaughter the Strong
 Slaughter-Priest of Mogis
 Slaughterhorn
+Slaughterhouse Bouncer
 Slave of Bolas
 Slavering Branchsnapper
 Slavering Nulls
@@ -24178,6 +24219,7 @@ Slith Strider
 Slither Blade
 Slitherhead
 Slithering Cryptid
+Slithering Shade
 Slithermuse
 Slitherwisp
 Slithery Stalker
@@ -25055,6 +25097,7 @@ Squash
 Squawkroaster
 Squeaking Pie Grubfellows
 Squeaking Pie Sneak
+Squealing Devil
 Squee's Embrace
 Squee's Revenge
 Squee's Toy
@@ -25502,6 +25545,7 @@ Stormkeld Vanguard
 Stormplain Detainment
 Stormrider Rig
 Stormrider Spirit
+Stormscale Anarch
 Stormscale Scion
 Stormscape Apprentice
 Stormscape Battlemage
@@ -25554,6 +25598,7 @@ Stream of Life
 Stream of Unconsciousness
 Streambed Aquitects
 Street Riot
+Street Savvy
 Street Spasm
 Street Sweeper
 Street Urchin
@@ -25893,6 +25938,7 @@ Suplex
 Supper for Spiders
 Supplant Form
 Supplementation Node
+Supply // Demand
 Supply Caravan
 Supply Drop
 Supply Runners
@@ -26384,6 +26430,7 @@ Task Force
 Task Mage Assembly
 Taskmaster, Mercenary Mimic
 Tasseled Dromedary
+Taste for Mayhem
 Taste of Blood
 Taste of Death
 Taste of Paradise
@@ -27014,7 +27061,7 @@ The Queen of Dale
 The Rack
 The Rani
 The Raven Man
-The Raven's Warning	intent: Pipeline(sideboard→library)
+The Raven's Warning
 The Reality Chip
 The Reaper, King No More
 The Reaver Cleaver
@@ -28267,6 +28314,7 @@ Twins of Discord
 Twins of Maurer Estate
 Twinscroll Shaman
 Twinshot Sniper
+Twinstrike
 Twist Reality
 Twisted Abomination
 Twisted Embrace
@@ -28587,6 +28635,7 @@ Unlicensed Hearse
 Unlikely Aid
 Unlikely Alliance
 Unliving Legionnaire
+Unliving Psychopath
 Unlucky Cabbage Merchant
 Unlucky Drop
 Unlucky Witness
@@ -29788,6 +29837,7 @@ War Screecher
 War Squeak
 War Tax
 War of the Last Alliance
+War's Toll
 War-Name Aspirant
 War-Spike Changeling
 War-Torch Goblin
@@ -30055,6 +30105,7 @@ Wei Strike Force
 Weigh Down
 Weight of Conscience
 Weight of Memory
+Weight of Spires
 Weight of the Underworld
 Weird Harvest
 Weirded Vampire

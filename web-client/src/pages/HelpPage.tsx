@@ -9,7 +9,7 @@
  * links existed but there was no way to get one out of the page.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router'
 import {
   HELP_SECTIONS,
   HELP_TOPICS,

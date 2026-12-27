@@ -1474,8 +1474,12 @@ picker is offered, and a payment that names the cards is rejected (CR 701.9b). T
   The caster declares X at cast time (capped at their current life total) and X is fed to the spell's
   effects through the resolution **X value** — i.e. read it with `DynamicAmount.XValue` and filter with
   `manaValueAtMostX()` (Vicious Rivalry: "pay X life; destroy all
-  artifacts and creatures with mana value X or less"). A card using this cost must **not** also have an
-  `{X}` in its mana cost — both write the same X slot. The client asks for X before targeting and division.
+  artifacts and creatures with mana value X or less"). The client asks for X before targeting and division.
+  Beside an `{X}` in the mana cost (Bond of Agony, `{X}{B}`: "pay X life. Each other player loses X life.") both are
+  the one X announced with the cast (`CastSpell.xValue`, CR 107.3a/107.3i): nothing extra to author. The offer then
+  has no life picker; it carries `hasXCost` and `xAlsoPaidInLife`, with `maxAffordableX` capped by the mana and by the
+  life left for it (not life the cast's other costs or its mana sources take). Paid for without the `{X}`, X is 0 and
+  costs no life (CR 107.3b). A cost reduction or tax changes only the mana.
   Fire Covenant uses `DynamicAmounts.xValue()` for both the creature requirement's `dynamicMaxCount`
   and the `dynamicTotal` of `Effects.DividedDamage`. The same life payment determines both limits.
 - `Costs.additional.PayLifePerTarget(amountPerTarget)` — "this spell costs N life more to cast for
@@ -4482,6 +4486,11 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   enforced by `AttackPhaseManager` and removed during cleanup. It composes with the token pipeline for “that
   token attacks this combat if able”: create the token, then target
   `PipelineTarget(CREATED_TOKENS, 0)` with this facade.
+  `EffectTarget.EnchantedCreature` / `EquippedCreature` marks the host the Aura or Equipment has as the ability
+  resolves, or the one it last had once it has left the battlefield (CR 608.2h): "{1}{R}: Enchanted creature
+  attacks this turn if able" (Nettling Curse) is `MarkMustAttackThisTurn(EffectTarget.EnchantedCreature)`. The
+  same holds for the other single-creature combat orders: `MustBeBlocked`, `ForceBlock`, `Goad`, `CantAttack`,
+  `CantBlock` and `MarkMustBlock`.
 - `Effects.MarkMustAttackThisTurn(target, defender)` (`MarkMustAttackEffect.defender`) —
   "it attacks **that player** this turn if able" (encore's token copies, CR 702.141a). `defender` is resolved
   when the effect resolves — to a player, or to a permanent on the battlefield (a planeswalker, e.g.
@@ -6778,6 +6787,7 @@ with cards):
 | `gatherSubtypes(from)` | `GatherSubtypesEffect` |
 | `storeCardName(from)` | `StoreCardNameEffect` |
 | `storeNumber(amount)` | `StoreNumberEffect` |
+| `sacrificing(sacrifice)` → `SacrificedHere` — runs an effect that sacrifices one permanent and hands back that permanent, told apart from up to three permanents sacrificed to cast the spell (casualty, Drought; listed first): `.amount { DynamicAmounts.manaValueOf(it) }` ("damage equal to that permanent's mana value", Hit // Run) and `.matches(filter)` ("if a Goblin is sacrificed this way", Warren Weirding). For spells, not abilities. Pair it with a `descriptionOverride` | `StoreNumberEffect` + the sacrifice; an index choice over `EffectTarget.SacrificedAsCost` |
 | `runStoringNumber { Effects.ChooseSpellCastThisTurn(caster, spellFilter, it) }` → the damage dealt by the spell the controller picks among `caster`'s matching spells cast this turn (its cast record's total over every recipient while it was a spell; no prompt when they all dealt the same, 0 with none). Backdraft: `selectTarget(TargetPlayer(restriction = Conditions.candidateCastSpellsThisTurn(Sorcery)), nonTargeting = true)`, then this, then `DealDamage(damage.amount / 2, player.asTarget)` | `ChooseSpellCastThisTurnEffect` |
 | `storePlayer(player = You, onlyIf?, times?)` → the players recorded (a `CollectionSlot`; with `onlyIf`, only when the condition holds then). Inside `forEachPlayerCollecting` it records the iterated player, so the aggregate is "each player who …" snapshotted before anyone acts — Plaguecrafter: `filter(ActivePlayerFirst, YouControl(CreatureOrPlaneswalker, negate = true))` then sacrifice, then `ForEachPlayer(cant.asPlayers, discard)`. With `times`, the player is recorded that many times — a tally each player reads back with `DynamicAmounts.tallyIn(slot)` inside `forEachPlayer { }` (a bare `ForEachPlayer` wipes the collections it would read). Plague of Vermin ("starting with you, each player may pay any amount of life. Repeat this process until no one pays life. Each player creates a 1/1 black Rat … for each 1 life they paid this way"): `repeatCollecting(repeatWhile = { (paid) -> WhileCondition(CollectionContainsMatch(paid)) }) { listOf(collectFrom(EachStartingWithYou) { MayPayAnyAmountOfLife(Pipeline { storePlayer(times = xValue) }) … }) }` then `forEachPlayer(EachStartingWithYou) { run(CreateToken(count = tallyIn(lifePaid))) }` | `StorePlayerEffect` (wrapped in `Effects.If` for `onlyIf`) |
 | `storeEntity(entity = IterationEntity, onlyIf?)` → the object recorded (a `CollectionSlot`; with `onlyIf`, only when the condition holds then) — `storePlayer`'s object twin. Inside `collectFrom(group)` it records the visited member, so the aggregate is "each creature whose …" (Rakdos, the Showstopper's tails) | `GatherCardsEffect(CardSource.Entity)` (wrapped in `Effects.If` for `onlyIf`) |
@@ -7259,7 +7269,9 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   was paid — `EntityProperty(SacrificedAsCost(), ManaValue)` for "the sacrificed creature's mana
   value" (Sidisi, Regent of the Mire). A pipeline `sacrifice(...)` step earlier in the same resolution
   appends to the same list, so "you may sacrifice X. If you do, … it …" reads it too (The Gitrog,
-  Ravenous Ride; Braids, Arisen Nightmare). The snapshot carries the projected type line, so a
+  Ravenous Ride; Braids, Arisen Nightmare). Costs come first, a casualty creature included, so a
+  **spell** that reads what its own instruction sacrificed uses the pipeline's `sacrificing(...)` (§5.5 step
+  table), never index 0. The snapshot carries the projected type line, so a
   `sharingCardTypeWith(SacrificedAsCost())` filter compares the types the permanent last had, and its
   frozen copiable values let `CreateTokenCopyOfTarget(SacrificedAsCost())` copy it once it's gone — a token
   included. A `ReflexiveTriggerEffect`'s reflexive half still reads what its action (or the resolving
@@ -12503,8 +12515,8 @@ Dominant back faces that "stay" instead self-exile on their final chapter, dodgi
   delayed ability remembers ("return **those cards**" — CR 603.7c): their entity ids are frozen onto
   the `DelayedTriggeredAbility` and seeded into the pipeline its `effect` resolves in, under the same
   names, so the effect can `MoveCollection(from = "<name>")` or `PipelineTarget("<name>")` them; an
-  object that has since changed zones (a new object) or ceased to exist is dropped when it fires
-  (Flickerform). An amount in `effect` that reads a collection the creating pipeline holds ("for each
+  object that has since changed zones (a new object) or ceased to exist is dropped, as the trigger fires
+  and again as it resolves (Flickerform; Ignorant Bliss leaves behind a card that left exile in response). An amount in `effect` that reads a collection the creating pipeline holds ("for each
   creature returned **this way**") is frozen at scheduling; one reading a collection it doesn't hold —
   the firing's own `CollectionSlot.TriggerCaptured`, and for a filter-scoped event trigger always its
   own — stays late-bound, so "whenever one or more nontoken creatures attack this turn, create **that
@@ -13858,6 +13870,11 @@ staticAbility {
   `MustAttackDefender.Source` is rejected here; only the resolved group effect names its source.
   `joins = JoinAttackOf.AnyMember` binds the group only when one of its creatures attacks: "If a creature with a magnet counter
   on it attacks, all creatures with magnet counters on them attack if able" (**Magnetic Web**).
+  `joins = JoinAttackOf.MemberWithSameController` scopes that to one player at a time: "If a creature an opponent
+  controls attacks, all creatures that opponent controls attack if able" is `MustAttack(GroupFilter(
+  GameObjectFilter.Creature.opponentControls()), joins = JoinAttackOf.MemberWithSameController)` (**War's Toll**).
+  In a shared team turn, a teammate's attack doesn't bind the other head's creatures. The rule belongs to the
+  source, not to the creatures, so one that loses all abilities is still bound; attacking with nothing stays legal.
   `MustAttack(GroupFilter.AllCreaturesYouControl, joins = JoinAttackOf.Source)` requires the group
   to attack if able when the source joins the proposed attack (Viashino Bey).
   Grant it for a
@@ -14160,7 +14177,9 @@ in the declare-blockers step, even before the turn-based block action has comple
   `filter` can block attackers matching `attackers` as though `assumption` held, for that pair only.
   `assumption` is a `BlockingAssumption`:
   - `BlockerHas(keyword)` — "… as though it had *keyword*"; `Keyword.REACH` or `Keyword.SHADOW`.
-  - `AttackerLacks(keyword)` — "… as though they didn't have *keyword*"; `Keyword.SHADOW`.
+  - `AttackerLacks(keyword)` / `AttackerLacks(keywords)` — "… as though they didn't have *keyword(s)*";
+    `Keyword.SHADOW` or any landwalk. "Landwalk abilities" is the whole family,
+    `AttackerLacks(Keyword.LANDWALK)`.
 
   Any other keyword is rejected at construction (no blocking rule would read it). Dragon Hunter's
   "This creature can block Dragons as though it had reach" is
@@ -14170,17 +14189,24 @@ in the declare-blockers step, even before the turn-based block action has comple
   Heartwood Dryad's "… as though it had shadow" is the same with `BlockerHas(Keyword.SHADOW)`. The two
   shadow forms differ when the blocker itself has shadow: `BlockerHas` still blocks shadow creatures,
   `AttackerLacks` then blocks nothing (Aetherflame Wall's ruling) — shadow and non-shadow creatures
-  can't block one another (CR 702.28b). Shadow assumptions are read only for an attacker that has
+  can't block one another (CR 702.28b). Street Savvy's "enchanted creature … can block creatures with
+  landwalk abilities as though they didn't have those abilities" is
+  `CanBlockAsThough(GameObjectFilter.Creature, BlockingAssumption.AttackerLacks(Keyword.LANDWALK), GroupFilter.attachedCreature())`:
+  only the enchanted creature may block the landwalker (`SuppressLandwalkForGroup` below lets every
+  creature do so), the whole family also covers a landwalk with no keyword of its own
+  (`CantBeBlockedIfDefenderControls(…, landwalk = true)`, Zombie Musher), and naming single landwalks
+  leaves the others in force. A text change (Magical Hack) rewrites a landwalk named on its own, never
+  "landwalk abilities". Shadow assumptions are read only for an attacker that has
   shadow — a permission never makes a block against a non-shadow attacker illegal. It answers only that keyword's blocking question (flying/reach,
-  CR 702.9b / 702.17b; shadow) — no creature gains or loses the keyword (it doesn't count for
+  CR 702.9b / 702.17b; shadow; landwalk, CR 702.14c) — no creature gains or loses the keyword (it doesn't count for
   "creatures with reach"). Like reach itself, a reach assumption doesn't let the creature block one that
   "can't be blocked except by creatures with flying" (Treetop Rangers' ruling), and every other
   blocking restriction still applies. Both filters are read with the holder as predicate source
   (`youControl()` is the holder's controller). On an Aura spell `filter = GroupFilter.attachedCreature()`
   (Aether Web). The until-end-of-turn form is
   `Effects.GrantStaticAbility(CanBlockAsThough(attackers, assumption), target)`. Read at block
-  declaration by `BlockAsThough` (`blockerHas` / `attackerHas`) over `CombatStaticScan` — shared by
-  the engine's `FlyingRule` and `ShadowRule` and the AI's `CombatMath` — never through projection.
+  declaration by `BlockAsThough` (`blockerHas` / `attackerHas` / `attackerCountsAsLacking`) over
+  `CombatStaticScan` — shared by the engine's `FlyingRule`, `ShadowRule` and landwalk rules and the AI's `CombatMath` — never through projection.
 - `SuppressLandwalkForGroup(landwalks, filter = GroupFilter.AllCreatures)` — creatures matching
   `filter` can be blocked as though they didn't have the `landwalks` (members of `Keyword.LANDWALK`:
   Swampwalk … Desertwalk, Nonbasic landwalk, Legendary landwalk; anything else is rejected at construction). A
@@ -14191,7 +14217,8 @@ in the declare-blockers step, even before the turn-based block action has comple
   swampwalk"). Symmetric by default (it reaches the suppressor's controller's walkers too); narrow it
   with the filter — matched against the attacker with the holder as predicate source, so
   `youControl()` is the holder's controller. A text change (Magical Hack) rewrites the land type of a
-  basic landwalk it names. The until-end-of-turn form is
+  basic landwalk it names, but leaves the whole family ("landwalk abilities", Staff of the Ages) alone.
+  The until-end-of-turn form is
   `Effects.GrantStaticAbility(SuppressLandwalkForGroup(kw, GroupFilter.source()), target)`. Read at
   block declaration by `LandwalkSuppression` over `CombatStaticScan` (face-down, lost abilities, text
   changes, conditional/composite wrappers, Room faces, live runtime grants) — shared by the engine's
@@ -19263,10 +19290,11 @@ helper over it:
 | `Conditions.TargetMatchesFilter(f, i)` | `EntityMatches(EffectTarget.ContextTarget(i), f)` |
 | `Conditions.TriggeringSpellMatches(f)` | `EntityMatches(EffectTarget.TriggeringEntity, f)` |
 | `Conditions.DiscardedCardMatches(f, i = 0)` | `EntityMatches(EffectTarget.DiscardedAsCost(i), f)` |
+| `Conditions.SacrificedPermanentMatches(f, i = 0)` | `EntityMatches(EffectTarget.SacrificedAsCost(i), f)` |
 
 The entity role fixes *when* the condition can be answered: `Self` and the enchanted/equipped
 attachment roles evaluate in both resolution and static-ability projection; `ContextTarget`,
-`TriggeringEntity`, and `DiscardedAsCost` are resolution-only (false under projection).
+`TriggeringEntity`, `DiscardedAsCost` and `SacrificedAsCost` are resolution-only (false under projection).
 The evaluator also answers `EffectTarget.SpecificEntity` (an engine-pinned object, e.g. cipher's
 encoded card) wherever the object is — projected on the battlefield, printed elsewhere. Only
 engine-synthesized abilities use it; the `CardLinter` still rejects it on a card. Use `Conditions.EntityMatches`
@@ -20468,9 +20496,21 @@ default to "you" so card authors don't need to pass it explicitly.
   than `ControlledCreatureDiedThisTurn`. Backed by `PermanentLeftBattlefieldThisTurnComponent`,
   incremented by `ZoneTransitionService` whenever a permanent leaves the battlefield, credited to
   its last-known controller. Used by Shortcut to Mushrooms (LTR). Dual-mode.
-- `SacrificedHadSubtype(subtype, fixedWord = false)` — intervening-if "if an X was sacrificed this way". Reads
-  `EffectContext.sacrificedPermanents` snapshots captured at cost/effect-time (cost-payment or
-  edict-sacrifice both populate the same list). Used by Thallid Omnivore (DOM).
+- `SacrificedPermanentMatches(filter, index = 0)` — "if the sacrificed creature was red" (Lyzolda, the
+  Blood Witch): the permanent sacrificed to pay this spell's or ability's cost, or by an earlier
+  instruction of the same resolution, matched `filter` as it was sacrificed. Reads last-known
+  information (CR 608.2h), so colors and types an effect gave it count and a token is read like a card.
+  Resolution-only; false when nothing was sacrificed. Costs come first, a casualty creature included: a
+  spell asking about the permanent its own instruction sacrificed ("if a Goblin is sacrificed this way",
+  Warren Weirding) uses the pipeline's `sacrificing(...)` and its `matches(filter)`. Backed by
+  `EntityMatches(EffectTarget.SacrificedAsCost(index), filter)`. Answers types, supertypes, subtypes,
+  colors, name, keywords, power/toughness/mana value against fixed numbers, token-ness, controller,
+  owner, counters, attachments, combat and tapped status, and "this turn" history; a predicate the
+  record doesn't hold (one comparing with another object or a dynamic amount, `HasAdventure`, …) is a
+  `CardLinter` error (§21). `SacrificedHadSubtype(subtype, fixedWord = false)`, `SacrificedWasLegendary` and
+  `SacrificedWasSuspected` are this with a fixed filter. For "was it *any* of several sacrificed",
+  combine indices with `Any`. To choose by color, don't gather `CardSource.SacrificedThisWay`: that is
+  the cards they became, which misses tokens and color changes.
 - `ExiledAsCostHadSubtype(subtype)` — intervening-if "if the exiled creature was a X"; the exile
   counterpart of `SacrificedHadSubtype`, reading what an **exile additional cost**
   (`Costs.additional.ExileCards`) just ate, for a spell or an activated ability. The cost is paid on
@@ -20490,15 +20530,6 @@ default to "you" so card authors don't need to pass it explicitly.
   Priest ("{1}: Add {W}. If this ability has been activated four or more times this turn, sacrifice this
   creature at the beginning of the next end step.") and Initiates of the Ebon Hand (the same clause on
   {B}) — the clause *reads* a tally rather than imposing a limit, which is exactly why the opt-in exists.
-- `SacrificedWasLegendary` — intervening-if "if the sacrificed creature was legendary". Same
-  snapshot path as `SacrificedHadSubtype`, but reads `supertypes` instead of subtypes. Used by
-  Nasty End and Gríma Wormtongue (LTR).
-- `SacrificedWasSuspected` — intervening-if "if the sacrificed creature was suspected" (CR 701.60a).
-  Same snapshot path again, reading `EntitySnapshot.wasSuspected`, which `captureEntitySnapshots`
-  freezes from `ProjectedState.isSuspected` at cost-payment time. It *has* to be last-known
-  information (CR 608.2h): the designation is a floating effect keyed on the entity, so it is gone
-  with the creature by the time the ability resolves. Asks "was it suspected", not "did it have
-  menace". Used by Agency Coroner (MKM).
 - `YouSacrificedThisWay` — intervening-if "if you sacrificed a creature this way". Filters
   `EffectContext.sacrificedPermanents` for snapshots whose last-known controller is the source's
   controller — the gate on the personal half of a symmetric edict. Used by Rise of the Witch-king
@@ -25258,9 +25289,11 @@ levels, saga chapters, faces — is covered automatically. What it checks:
   the hygiene net sees it).
 - **`EntityMatches` entity roles** — the condition's `entity` must be a role the
   `ConditionEvaluator` dispatches (`Self`, `EnchantedPermanent`, `EnchantedCreature`,
-  `EquippedCreature`, `ContextTarget`, `TriggeringEntity`); any other `EffectTarget` would be a
-  silent constant `false` and is an **error**. Extending the evaluator to a new role must extend
-  `CardLinter.supportedEntityMatchesRoles` in the same change.
+  `EquippedCreature`, `ContextTarget`, `TriggeringEntity`, `SacrificedAsCost`, …); any other
+  `EffectTarget` would be a silent constant `false` and is an **error**. Extending the evaluator to a
+  new role must extend `CardLinter.supportedEntityMatchesRoles` in the same change. Over
+  `SacrificedAsCost` the filter may only use predicates the permanent's last-known information answers
+  (`CardLinter.predicatesAnsweredByLastKnownInformation`); any other is an **error** too.
 - **Mana-ability classification (CR 605.1a)** — the `isManaAbility` flag is a *consequence* of the
   ability, not an authoring choice, so it is checked in **both** directions and each mismatch is an
   **error**. An activated ability that could add mana (`AddMana`, `AddColorlessMana`,

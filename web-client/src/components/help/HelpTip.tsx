@@ -9,7 +9,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { topicById, helpHref } from '@/help/topics'
 import { useHelpUi } from '@/help/helpStore'
 import styles from './help.module.css'

@@ -524,7 +524,11 @@ class CastSpellHandler(
         val printed = action.faceIndex?.let { cardDef.cardFaces.getOrNull(it)?.manaCost }
             ?: (transformedFace ?: cardDef).manaCost
         val manaCap = when {
-            charged?.hasX == true -> xManaCeiling(state, action.playerId, charged)
+            charged?.hasX == true -> xManaCeiling(state, action.playerId, charged).let { ceiling ->
+                val life = com.wingedsheep.engine.mechanics.CastCharacteristics.xAlsoPaidInLife(cardDef, action)
+                    ?: return@let ceiling
+                manaSolver.maxXAlsoPaidInLife(state, action.playerId, ceiling, charged, announcement.lifeOwedBeside(life))
+            }
             printed.hasX && SpellCosts.xIsZero(
                 announcement,
                 action.faceIndex?.let { cardDef.cardFaces.getOrNull(it)?.script?.additionalCosts }
@@ -1256,7 +1260,7 @@ class CastSpellHandler(
         val castTimeScript = action.faceIndex?.let { cardDef?.cardFaces?.getOrNull(it)?.script } ?: cardDef?.script
         val payXLifeAmount: Int? =
             if (castTimeScript?.additionalCosts?.any { it is AdditionalCost.PayXLife } == true) {
-                action.additionalCostPayment?.payXLifeAmount ?: 0
+                cardDef?.let { castValidator.announcedX(action, it) } ?: 0
             } else null
 
         val manaSpentEvent = paid.manaSpentEvent

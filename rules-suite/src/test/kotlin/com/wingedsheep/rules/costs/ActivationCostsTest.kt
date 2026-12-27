@@ -235,6 +235,22 @@ class ActivationCostsTest : RulesTest({
             you.activates(you.controls(engine(Costs.PutFromHandOnTopOfLibrary()))) { copy(costPayment = costs(puttingOnLibrary = listOf(card))) }
             you.library.first() shouldBe card
         }
+        rule("602.1b", "\"activate only if\" is asked as the ability is activated, and not again as it resolves") {
+            val source = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Free
+                    restrictions = listOf(ActivationRestriction.OnlyIfCondition(Conditions.EmptyHand))
+                    effect = gainLife()
+                }
+            })
+            you.holds(land())
+            illegal { you.activates(source) }
+            you.does(Effects.Discard(1))
+            you.activates(source)
+            you.holds(land())
+            resolve()
+            you.life shouldBe 21
+        }
         fact("threshold is checked before paying, and the payer privately orders the cards before the ability resolves") {
             val source = you.controls(creature(1, 1) {
                 activatedAbility {

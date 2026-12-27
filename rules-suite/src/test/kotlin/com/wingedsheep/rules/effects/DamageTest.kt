@@ -62,6 +62,44 @@ class DamageTest : RulesTest({
                 (you.life to you.counters(CounterType.ENERGY)) shouldBe (28 to 1)
                 driver.events.filterIsInstance<DamageDealtEvent>().map { it.continuesInstruction } shouldBe listOf(false, true)
             }
+        /** "Deals [amount] damage to target creature. If a creature dealt damage this way would die this turn, exile it instead." */
+        fun fire(amount: Int) = targeting(TargetFilter.Creature) { victim ->
+            Effects.Pipeline {
+                val damaged = runStoringCollection {
+                    Effects.If(
+                        Conditions.EmptyHand,
+                        then = Effects.DealDamage(amount, victim, cantBePrevented = true, storeDamagedAs = it),
+                        otherwise = Effects.DealDamage(amount, victim, storeDamagedAs = it)
+                    )
+                }
+                run(Effects.ForEachInCollection(filter(damaged, creatures), Effects.MarkExileOnDeath(EffectTarget.IterationEntity)))
+            }
+        }
+        rule("704.4", "the damage that kills a creature can still be what exiles it instead, from either branch of an if") {
+            for (emptyHanded in listOf(true, false)) {
+                if (!emptyHanded) you.holds(land())
+                val victim = wall(2)
+                you.resolves(fire(2), victim)
+                victim.zone shouldBe Zone.EXILE
+            }
+        }
+        rule("120.8", "a creature dealt 0 damage isn't one dealt damage this way") {
+            val unhurt = wall()
+            you.resolves(fire(0), unhurt)
+            you.resolves(destroySpell, unhurt)
+            unhurt.zone shouldBe Zone.GRAVEYARD
+        }
+        rule("615.6", "nor is one whose damage was prevented, but it is when the damage can't be prevented") {
+            for (preventable in listOf(false, true)) {
+                if (preventable) you.holds(land())
+                val shielded = wall()
+                you.does(shielded) { Effects.PreventNextDamage(2, it) }
+                you.resolves(fire(2), shielded)
+                shielded.damage shouldBe if (preventable) 0 else 2
+                you.resolves(destroySpell, shielded)
+                shielded.zone shouldBe if (preventable) Zone.GRAVEYARD else Zone.EXILE
+            }
+        }
         fact("separate recipient collections keep adjacent damage instructions apart") {
             val victim = wall()
             you.does(Effects.Pipeline {

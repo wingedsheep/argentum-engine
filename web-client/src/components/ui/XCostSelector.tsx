@@ -124,6 +124,10 @@ export function XCostSelector() {
           </p>
         )}
 
+        {xSelectionState.actionInfo.xAlsoPaidInLife && (
+          <p style={{ ...styles.manaInfo, color: '#ccc', marginBottom: 4 }}>You pay {selectedX} life</p>
+        )}
+
         <p style={styles.manaInfo}>
           {maxLabel}: {maxX}
         </p>

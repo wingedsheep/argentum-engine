@@ -8,7 +8,7 @@
  * course is a thing you did, not a thing to hide, and this row is the landing page's only pointer
  * at `/learn` (the `/help` guide has the other one).
  */
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { COURSE_COUNT_WORD, COURSE_MINUTES, MISSIONS } from '@/learn/missions'
 import { hasStarted, nextIncomplete, useLearnProgress } from '@/learn/progressStore'
 import styles from './LearnCallout.module.css'
