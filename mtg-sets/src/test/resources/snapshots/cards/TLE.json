@@ -504,6 +504,55 @@
     ]
 }
 
+// Animal Attendant
+{
+    "name": "Animal Attendant",
+    "manaCost": "{1}{G}",
+    "typeLine": "Creature — Human Citizen",
+    "oracleText": "{T}: Add one mana of any color. If that mana is spent to cast a non-Human creature spell, that creature enters with an additional +1/+1 counter on it.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Animal Attendant:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddManaOfChoice",
+                    "riders": [
+                        {
+                            "type": "EntersWithCountersWhenSpent",
+                            "spellFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    {
+                                        "type": "NotSubtype",
+                                        "subtype": "Human"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "128",
+        "rarity": "UNCOMMON",
+        "artist": "Phima",
+        "flavorText": "Despite a lack of funds, the elderly zookeeper tried his very best to care for his animals.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/3/a3e6ff4d-bf7d-488f-a02f-f40e7f8761ca.jpg?1783904817"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Avatar Kyoshi, Earthbender
 {
     "name": "Avatar Kyoshi, Earthbender",
