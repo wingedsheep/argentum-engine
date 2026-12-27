@@ -405,6 +405,31 @@ class ConditionTest : RulesTest({
             advanceTo(Step.UPKEEP, opponent)
             history.filter { holds(it) } shouldBe emptyList()
         }
+        fact("any one of the players a condition names will do", players = 3) {
+            val everyone = listOf(Player.You, Player.AnOpponent, Player.EachOpponent, Player.Each)
+            fun answers(condition: (Player) -> Condition) = everyone.map { holds(condition(it)) }
+            val histories = listOf<(Player) -> Condition>(
+                { PermanentLeftBattlefieldThisTurn(it) },
+                { PlayerDrewCardsThisTurn(it) },
+                { PlayerCommittedCrimeThisTurn(it) },
+                { PlayerCastSpellsThisTurn(it, atLeast = 1) },
+            )
+            histories.map { answers(it) } shouldBe List(4) { listOf(false, false, false, false) }
+            thirdPlayer.does(Effects.DrawCards(1))
+            thirdPlayer.resolves(destroySpell, you.controls(creature(1, 1)))
+            answers(histories[0]) shouldBe listOf(true, false, false, true)
+            thirdPlayer.resolves(destroySpell, thirdPlayer.controls(creature(1, 1)))
+            histories.drop(1).map { answers(it) } shouldBe List(3) { listOf(false, true, true, true) }
+            answers(histories[0]) shouldBe listOf(true, true, true, true)
+        }
+        fact("two opponents with one spell each are not an opponent with two", players = 3) {
+            fun twice() = holds(PlayerCastSpellsThisTurn(Player.AnOpponent, atLeast = 2))
+            opponent.resolves(instant { effect = gainLife() })
+            thirdPlayer.resolves(instant { effect = gainLife() })
+            twice() shouldBe false
+            thirdPlayer.resolves(instant { effect = gainLife() })
+            twice() shouldBe true
+        }
         fact("a land leaving doesn't turn on void") {
             you.resolves(destroySpell, you.controls(land()))
             holds(VoidCondition) shouldBe false
@@ -528,6 +553,13 @@ class ConditionTest : RulesTest({
             attack(you.controls(creature(1, 1)))
             resolve()
             opponent.life shouldBe 21
+        }
+        fact("an opponent attacked you, whichever one it was", players = 3) {
+            advanceTo(Step.PRECOMBAT_MAIN, thirdPlayer)
+            holds(PlayerAttackedPlayer(Player.AnOpponent, Player.You)) shouldBe false
+            attack(thirdPlayer.controls(creature(1, 1)), defender = you)
+            holds(PlayerAttackedPlayer(Player.AnOpponent, Player.You)) shouldBe true
+            holds(PlayerAttackedPlayer(Player.AnOpponent, Player.You), by = opponent) shouldBe false
         }
         fact("who attacked whom on their last turn") {
             val elf = you.controls(creature(2, 2))

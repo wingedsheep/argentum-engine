@@ -56,13 +56,10 @@ import com.wingedsheep.sdk.scripting.references.Player
  *    scenario coverage is two-player.) Rule 611.2c dynamics come free: a creature they cast later
  *    that turn (e.g. with haste) is also restricted.
  *  - **Back static** — [PlayersCantCastSpells] scoped to opponents, conditioned on
- *    [Conditions.PlayerAttackedPlayer] (attacker = [Player.AnOpponent], defender = you).
- *    The per-turn attacked-players record ("attacked [a player]", CR 508.6) already counts attacks
- *    on you *or a planeswalker you control* — the defending player of an attack on a planeswalker
- *    is that planeswalker's controller (CR 508.5).
- *    Exact in two-player games ("an opponent" = the only opponent, who is also the only candidate
- *    caster); a multiplayer-exact per-caster scoping would need the cast-legality check to bind
- *    the casting player into the condition context.
+ *    [Conditions.PlayerAttackedPlayer] (attacker = [Player.Candidate], the player casting;
+ *    defender = you).
+ *    The attack record holds players attacked directly; an attack on a planeswalker you control
+ *    is not in it yet.
  */
 
 private val UnstableGlyphbridgeFront = card("Unstable Glyphbridge") {
@@ -144,7 +141,7 @@ private val SandswirlWanderglyph = card("Sandswirl Wanderglyph") {
         ability = PlayersCantCastSpells(
             affected = Player.EachOpponent,
             condition = Conditions.PlayerAttackedPlayer(
-                attacker = Player.AnOpponent,
+                attacker = Player.Candidate,
                 defender = Player.You
             )
         )

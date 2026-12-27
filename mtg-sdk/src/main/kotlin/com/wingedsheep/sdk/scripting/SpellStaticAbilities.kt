@@ -1383,6 +1383,8 @@ data class MayCastWithoutPayingManaCost(
  * @property affected Who is forbidden, relative to the source's controller.
  * @property spellFilter Which spells are forbidden (matched against the card being cast).
  * @property condition Optional timing/state gate, evaluated in the controller's context; null = always.
+ *   [Player.Candidate] in it is the player casting: "each opponent who attacked you this turn can't
+ *   cast spells" is `PlayerAttackedPlayer(attacker = Player.Candidate)` (Sandswirl Wanderglyph).
  * @property conditionFromCaster When true, [condition] is evaluated in the *casting player's*
  *   context instead, so `IsYourTurn` reads "during their own turn".
  * @property fromZones The **where** axis — the zones a forbidden spell is cast *from*, read off

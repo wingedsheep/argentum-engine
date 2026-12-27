@@ -15705,7 +15705,10 @@ staticAbility {
   — correct in multiplayer, where a controller-relative pair of statics is not); Angelic Arbiter's
   "each opponent who attacked with a creature this turn can't cast spells" =
   `PlayersCantCastSpells(Player.EachOpponent, condition = YouAttackedThisTurn, conditionFromCaster = true)`
-  (the per-player attack record — an attacking token that has since ceased to exist still counts). **where**
+  (the per-player attack record — an attacking token that has since ceased to exist still counts).
+  `Player.Candidate` in the condition is the player casting, for a gate that names both players: "each
+  opponent who attacked you this turn can't cast spells" = `PlayersCantCastSpells(Player.EachOpponent,
+  condition = PlayerAttackedPlayer(attacker = Player.Candidate, defender = Player.You))`. **where**
   (`fromZones`, the zones the card is cast *from*, read before it moves to the stack; `null` = any):
   Soulless Jailer = `PlayersCantCastSpells(Player.Each, GameObjectFilter.Noncreature, fromZones =
   setOf(Zone.GRAVEYARD, Zone.EXILE))`; Drannith Magistrate ("can't cast spells from anywhere other than
@@ -20771,6 +20774,13 @@ default to "you" so card authors don't need to pass it explicitly.
   `PredicateEvaluator.matchesSnapshot` against its last-known snapshot. Any filter a snapshot can answer
   composes (`Creature.withSubtype(...).notNamed(...)`, `.nontoken()`, `.withKeyword(...)`); predicates
   it can't (a chosen name, a stored collection) never match.
+- **Player-scoped conditions and plural players.** A condition that takes a `player` (`PlayerDrewCardsThisTurn`,
+  `PlayerAttackedPlayer`, `PlayerCommittedCrimeThisTurn`, `PermanentLeftBattlefieldThisTurn`, …) is true when it
+  holds for *one* of the players named: `Player.AnOpponent` / `Player.EachOpponent` = "an opponent …",
+  `Player.Each` / `Player.Any` = "a player …". "No permanents left the battlefield this turn" is
+  `Not(PermanentLeftBattlefieldThisTurn(Player.Each))` (Sarevok, Deathbringer). Exception:
+  `PlayerAttackedWithCreaturesThisTurn` adds the creatures of a plural group together ("three or more
+  creatures attacked this turn"); only `Player.AnOpponent` there means one opponent's own creatures.
 - `YouHadPermanentLeaveBattlefieldThisTurn` — intervening-if "if a permanent you controlled left
   the battlefield this turn". Per-player, scoped to the source's controller. Counts every permanent
   type (creatures, lands, artifacts, enchantments, planeswalkers) and includes tokens — broader
