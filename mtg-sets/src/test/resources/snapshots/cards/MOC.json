@@ -2365,6 +2365,120 @@
     "hasNoManaCost": true
 }
 
+// Esper
+{
+    "name": "Esper",
+    "manaCost": "",
+    "typeLine": "Plane — Alara",
+    "oracleText": "Artifact spells cost {1} less to cast.\nWhenever chaos ensues, creatures you control that are white, blue, and/or black become artifacts in addition to their other types until end of turn. Then each artifact creature you control gains vigilance, menace, and lifelink until end of turn.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Esper:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Group",
+                                "filter": {
+                                    "baseFilter": "creature white|blue|black ctrl:you"
+                                }
+                            },
+                            "body": {
+                                "type": "AddCardType",
+                                "cardType": "Artifact",
+                                "target": "IterationEntity",
+                                "duration": "EndOfTurn"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Group",
+                                "filter": {
+                                    "baseFilter": "artifact creature ctrl:you"
+                                }
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GrantKeyword",
+                                        "keyword": "VIGILANCE",
+                                        "target": "IterationEntity"
+                                    },
+                                    {
+                                        "type": "GrantKeyword",
+                                        "keyword": "MENACE",
+                                        "target": "IterationEntity"
+                                    },
+                                    {
+                                        "type": "GrantKeyword",
+                                        "keyword": "LIFELINK",
+                                        "target": "IterationEntity"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifySpellCost",
+                "target": {
+                    "type": "AnyCaster",
+                    "filter": "artifact"
+                },
+                "modification": {
+                    "type": "ReduceGeneric",
+                    "amount": 1
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "49",
+        "artist": "Bruce Brenneise",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/f/ffdf27d3-80b4-4aa1-b943-d247e502d32c.jpg?1783917283",
+        "rulings": [
+            {
+                "date": "2023-04-14",
+                "text": "If there are additional costs to cast an artifact spell, or if the cost to cast a spell is increased by an effect (such as the one created by Thalia, Guardian of Thraben’s ability), apply those increases before applying cost reductions."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "That ability can’t reduce the amount of colored mana players pay for a spell. It reduces only the generic component of that cost."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "Esper’s first ability doesn’t change the mana cost or mana value of any artifact spell. It changes only the total cost players pay."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "The cost reduction can apply to alternative costs such as prototype costs."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "The set of artifact creatures affected by the chaos ability is determined as that ability resolves. Artifact creatures you begin to control later in the turn and permanents that become artifact creatures later in the turn won’t get the bonuses."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "If a spell you cast has {X} in its mana cost, you choose the value of X before calculating the spell’s total cost. For example, if an artifact spell’s mana cost is {X}{X}, you could choose 2 as the value of X and pay {3} to cast the spell."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Excise the Imperfect
 {
     "name": "Excise the Imperfect",
