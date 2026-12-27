@@ -738,6 +738,54 @@
     ]
 }
 
+// Kitsune Loreweaver
+{
+    "name": "Kitsune Loreweaver",
+    "manaCost": "{1}{W}",
+    "typeLine": "Creature — Fox Cleric",
+    "oracleText": "{1}{W}: This creature gets +0/+X until end of turn, where X is the number of cards in your hand.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Kitsune Loreweaver:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}{W}"
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "toughnessModifier": {
+                        "type": "AggregateZone",
+                        "player": "You",
+                        "zone": "Hand"
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "17",
+        "artist": "Eric Polak",
+        "flavorText": "\"Know your history. The lessons of the past will shield you in times of doubt.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/1/c11d4490-fe4f-4526-befd-f4c9c22c76a6.jpg?1783944170"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Michiko Konda, Truth Seeker
 {
     "name": "Michiko Konda, Truth Seeker",
