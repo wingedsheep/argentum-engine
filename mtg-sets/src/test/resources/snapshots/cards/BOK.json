@@ -1,3 +1,49 @@
+// Bile Urchin
+{
+    "name": "Bile Urchin",
+    "manaCost": "{B}",
+    "typeLine": "Creature — Spirit",
+    "oracleText": "Sacrifice this creature: Target player loses 1 life.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Bile Urchin:1",
+                "cost": "CostSacrificeSelf",
+                "effect": {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "61",
+        "artist": "Dany Orizio",
+        "flavorText": "\"The two youths argued and tempers flared. One youth opened his mouth to utter a vile curse, but what he spat out instead was a kami of poison and filth.\"\n—Sensei Golden-Tail",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/0/801c2b46-c7a7-44d6-ae38-5d34bf00c404.jpg?1783944200"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Day of Destiny
 {
     "name": "Day of Destiny",
