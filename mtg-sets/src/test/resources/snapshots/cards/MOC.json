@@ -4356,6 +4356,96 @@
     "hasNoManaCost": true
 }
 
+// Jund
+{
+    "name": "Jund",
+    "manaCost": "",
+    "typeLine": "Plane — Alara",
+    "oracleText": "Whenever a player casts a creature spell that's black, red, or green, it gains devour 5. (As that creature enters, you may sacrifice any number of creatures. It enters with five times that many +1/+1 counters on it.)\nWhenever chaos ensues, create two 1/1 red Goblin creature tokens.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Jund:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    {
+                                        "type": "HasColor",
+                                        "color": "BLACK"
+                                    },
+                                    {
+                                        "type": "HasColor",
+                                        "color": "RED"
+                                    },
+                                    {
+                                        "type": "HasColor",
+                                        "color": "GREEN"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "GrantReplacementEffect",
+                    "replacement": {
+                        "type": "EntersWithDevour",
+                        "multiplier": 5
+                    },
+                    "target": "TriggeringEntity"
+                }
+            },
+            {
+                "id": "Jund:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "RED"
+                    ],
+                    "creatureTypes": [
+                        "Goblin"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/9/c/9cb4069a-0ec9-415d-8a2c-82f4a9f3ea2b.jpg?1783916647"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "148",
+        "artist": "Aleksi Briclot",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/8/585fde63-4cb5-4235-8c95-2a7a511e7c3f.jpg?1783917215",
+        "rulings": [
+            {
+                "date": "2012-06-01",
+                "text": "Casting a multicolor spell will cause the first ability to trigger as long as that spell is black, red, or green. It can be other colors as well."
+            },
+            {
+                "date": "2012-06-01",
+                "text": "If the creature spell already has devour, you may sacrifice creatures using either ability. Each creature you sacrifice counts for only one devour ability. Under most circumstances, you'll pick the devour ability that gives the greatest number of +1/+1 counters."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Kasla, the Broken Halo
 {
     "name": "Kasla, the Broken Halo",
