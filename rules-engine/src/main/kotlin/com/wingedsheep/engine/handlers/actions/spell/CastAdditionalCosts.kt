@@ -61,7 +61,7 @@ class CastAdditionalCosts(
                     state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator, action.faceIndex
                 )
             ),
-            action.declaredCostTimes
+            action.declaredCostTimes, action.declaredSecondCostTimes, action.additionalCostPayment?.replicatePayments.orEmpty()
         )
 
     /**

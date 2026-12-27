@@ -300,8 +300,11 @@ class CastPermissionUtils(
         // prohibited X.
         val xCount = if (castCard.manaValueOverride == null && castCard.manaCost.hasX) castCard.manaCost.xCount else 0
         fun restrictionWith(card: CardComponent): String? {
-            val matchingState = if (card == current) announced else announced.updateEntity(action.cardId) {
-                it.with(card)
+            // The marker hides a card in exile. A face-up spell proposed from there has a
+            // name, even though viewers must keep seeing the hidden card until it is cast.
+            val faceUp = !action.castFaceDown && announced.getEntity(action.cardId)?.has<FaceDownComponent>() == true
+            val matchingState = if (card == current && !faceUp) announced else announced.updateEntity(action.cardId) {
+                if (faceUp) it.without<FaceDownComponent>().with(card) else it.with(card)
             }
             // The candidate is outside the battlefield; the existing projection is sufficient and
             // its absence for this entity makes the predicate read the announced CardComponent.

@@ -80,6 +80,7 @@ data class ContestedRetargetContinuation(
     val newTargets: List<ChosenTarget>,
     val currentSlot: Int,
     val sourceId: EntityId?,
+    val allOrNone: Boolean = false,
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
 ) : AnswerContinuation
 

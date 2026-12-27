@@ -47,6 +47,30 @@ class StackEffectsTest : RulesTest({
                 opponent.life shouldBe if (uncounterable) 21 else 20
             }
         }
+        fact("only the controller of a spell actually countered this way gets the follow-up choice") {
+            val answer = instant {
+                val spell = target(TargetFilter.SpellOnStack)
+                effect = Effects.Pipeline {
+                    val caster = storePlayer(Player.ControllerOf("that spell", spell))
+                    val countered = runStoringCollection { Effects.CounterSpell(storeCounteredAs = it) }
+                    ifThen(Conditions.CollectionContainsMatch(countered)) {
+                        forEachPlayer(caster.asPlayers) { run(Patterns.Hand.putFromHand(Filter.Land)) }
+                    }
+                }
+            }
+            val land = opponent.holds(land())
+            val sure = opponent.casts(instant(text = { cantBeCountered = true }) { effect = gainLife() })
+            you.resolves(answer, sure)
+            opponent.life shouldBe 21
+            land.zone shouldBe Zone.HAND
+
+            val spell = opponent.casts(spell(gainLife()))
+            you.resolves(answer, spell)
+            spell.inGraveyard shouldBe true
+            pending<SelectCardsDecision>().playerId shouldBe opponent.id
+            choose(land)
+            land.controller shouldBe opponent
+        }
         fact("into exile, a hand, a library or onto the battlefield") {
             fun Game.countered(effect: Effect): Obj {
                 val bear = opponent.casts(creature(1, 1))
@@ -340,6 +364,24 @@ class StackEffectsTest : RulesTest({
     }
 
     section("Copying") {
+        rule("112.2", "a spell cast from another player's hand counts as a spell the caster controls") {
+            val copier = artifact {
+                activatedAbility {
+                    cost = Costs.Free
+                    val spell = target(TargetFilter.InstantSpellOnStack.youControl())
+                    effect = Effects.CopyTargetSpell(spell)
+                }
+            }
+            val ours = you.controls(copier)
+            val theirs = opponent.controls(copier)
+            val borrowed = opponent.holds(spell(gainLife()))
+            you.does(opponent) { Effects.GrantStaticAbility(PlayFromHandOf(it), EffectTarget.Controller) }
+            you.casts(borrowed)
+            illegal { opponent.activates(theirs, borrowed) }
+            you.activates(ours, borrowed)
+            resolve()
+            (you.life to opponent.life) shouldBe (22 to 20)
+        }
         rule("707.10", "a copy of a spell resolves too, and isn't cast") {
             val gain = you.casts(spell(gainLife(3)))
             opponent.does(gain) { Effects.CopyTargetSpell(it) }
@@ -396,6 +438,129 @@ class StackEffectsTest : RulesTest({
             }, obj(state.stack.last()))
             resolve()
             you.life shouldBe 22
+        }
+        fun copyForEachCreature() = creature(0, 9) {
+            triggeredAbility {
+                trigger = Triggers.anyPlayer.casts(Filter.Instant)
+                interveningIf = Conditions.TriggeringSpellMatches(Filter.Any.targetsOnly(Filter.Permanent.sourceItself()))
+                effect = Effects.CopyForEachOtherPossibleTarget(creatures, targetingPlayer = Player.TriggeringPlayer)
+            }
+        }
+        fact("the original caster determines the possible targets even when someone else controls every copy") {
+            val host = you.controls(copyForEachCreature())
+            val ours = you.controls(creature(0, 9))
+            val theirs = opponent.controls(creature(0, 9))
+            opponent.casts(instant {
+                val victim = target(TargetFilter.CreatureOpponentControls)
+                effect = Effects.DealDamage(2, victim)
+            }, host)
+            resolveTop()
+            // Only our second creature qualified. The copy now targets its controller's own creature.
+            state.spellsControlledBy(you.id).size shouldBe 1
+            resolve()
+            listOf(host.damage, ours.damage, theirs.damage) shouldBe listOf(2, 0, 0)
+        }
+        fact("each copy points every target at one legal object in the copier's chosen order") {
+            driver.replaceState(state.withManualTriggerOrdering(you.id, true))
+            val host = you.controls(copyForEachCreature())
+            val first = opponent.controls(creature(0, 9))
+            val last = you.controls(creature(0, 9))
+            val shielded = you.controls(creature(0, 9, Keyword.HEXPROOF))
+            val twice = instant {
+                val a = target(TargetFilter.Creature)
+                val b = target(TargetFilter.Creature)
+                effect = Effects.DealDamage(1, a) then Effects.DealDamage(1, b)
+            }
+            opponent.casts(twice, host, host)
+            resolveTop()
+            val order = pending<OrderObjectsDecision>()
+            order.playerId shouldBe you.id
+            order.objects.toSet() shouldBe setOf(first.id, last.id)
+            choose(first, last)
+            resolveTop()
+            listOf(first.damage, last.damage, host.damage) shouldBe listOf(2, 0, 0)
+            resolve()
+            listOf(first.damage, last.damage, host.damage, shielded.damage) shouldBe listOf(2, 2, 2, 0)
+            opponent.casts(twice, host, first)
+            stackSize shouldBe 1
+            resolve()
+        }
+        fact("copies use the original X and only the slots the caster chose") {
+            val host = you.controls(copyForEachCreature())
+            val cheap = you.controls(creature(0, 9, cost = "{2}"))
+            val expensive = opponent.controls(creature(0, 9, cost = "{3}"))
+            opponent.casts(instant("{X}") {
+                val victim = target(TargetFilter.Creature.manaValueAtMostX())
+                val trinket = target(TargetFilter.Artifact, optional = true)
+                effect = Effects.DealDamage(2, victim) then Effects.Tap(trinket)
+            }, host, x = 2)
+            resolveTop()
+            state.spellsControlledBy(you.id).size shouldBe 1
+            resolve()
+            listOf(host.damage, cheap.damage, expensive.damage) shouldBe listOf(2, 2, 0)
+        }
+        fact("a countered original can still be copied using its last targets") {
+            val host = you.controls(copyForEachCreature())
+            val other = opponent.controls(creature(0, 9))
+            val original = opponent.casts(damageSpell(2), host)
+            you.resolves(instant { target(TargetFilter.SpellOnStack); effect = Effects.CounterSpell() }, original)
+            listOf(host.damage, other.damage) shouldBe listOf(0, 2)
+        }
+        fact("ordering copies uses the first cast's targets and X after the same card is cast again") {
+            driver.replaceState(state.withManualTriggerOrdering(you.id, true))
+            val host = you.controls(copyForEachCreature())
+            val first = opponent.controls(creature(0, 9))
+            val second = you.controls(creature(0, 9))
+            val original = opponent.casts(instant("{X}") {
+                val target = target(Targets.Any)
+                effect = Effects.DealDamage(DynamicAmounts.xValue(), target)
+            }, host, x = 2)
+            you.casts(instant { target(TargetFilter.SpellOnStack); effect = Effects.CounterSpellToHand() }, original)
+            resolveTop()
+            original.zone shouldBe Zone.HAND
+            opponent.casts(original, you, x = 1)
+            resolveTop()
+            you.life shouldBe 19
+            resolveTop()
+            pending<OrderObjectsDecision>().objects.toSet() shouldBe setOf(first.id, second.id)
+            choose(first, second)
+            resolve()
+            listOf(host.damage, first.damage, second.damage) shouldBe listOf(0, 2, 2)
+        }
+        rule("707.10d", "protection counts a countered spell's X before copies are created") {
+            val host = you.controls(copyForEachCreature())
+            val other = opponent.controls(creature(0, 9))
+            val protected = you.controls(creature(0, 9) {
+                keywordAbility(KeywordAbility.Protection(ProtectionScope.ManaValueParity(Parity.ODD)))
+            })
+            val original = opponent.casts(damageSpell(2, "{X}{2}"), host, x = 1)
+            you.casts(counterSpell, original)
+            resolveTop()
+            resolveTop()
+            state.spellsControlledBy(you.id).size shouldBe 1
+            resolve()
+            listOf(host.damage, other.damage, protected.damage) shouldBe listOf(0, 2, 0)
+        }
+        fact("a resolution-time mana value threshold counts the countered spell's chosen X") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.you.casts(Filter.Instant)
+                    effect = Effects.If(Conditions.TriggeringSpellMatches(Filter.Any.manaValueAtLeast(5)), gainLife())
+                }
+            })
+            for (x in listOf(1, 2)) {
+                val original = you.casts(spell(gainLife(5), "{X}{3}"), x = x)
+                opponent.resolves(counterSpell, original)
+                you.life shouldBe if (x == 2) 21 else 20
+            }
+        }
+        fact("a triggering spell's targets are checked again after a redirection") {
+            val host = you.controls(copyForEachCreature())
+            val other = opponent.controls(creature(0, 9))
+            val original = opponent.casts(damageSpell(2), host)
+            stackSize shouldBe 2
+            you.does(original, other) { spell, target -> Effects.ChangeTarget(spell = spell, to = target) }
+            listOf(host.damage, other.damage) shouldBe listOf(0, 2)
         }
         fact("for each other thing it could target") {
             val bears = List(3) { opponent.controls(creature(0, 9)) }
@@ -716,6 +881,100 @@ class StackEffectsTest : RulesTest({
             (you.life to bear.zone) shouldBe (20 to Zone.GRAVEYARD)
             you.graveyard.count { it == bolt } shouldBe 1
             stackSize shouldBe 0
+        }
+        fact("changing every target or none preserves separate instances of target") {
+            val (one, other) = List(2) { opponent.controls(creature(0, 9)) }
+            val twice = instant {
+                val left = target(TargetFilter.Creature)
+                val right = target(TargetFilter.Creature)
+                effect = Effects.DealDamage(1, left) then Effects.DealDamage(2, right)
+            }
+            fun retarget() {
+                val spell = opponent.casts(twice, one, one)
+                you.does(spell) { Effects.ChangeTriggeringObjectTargets(spell = it, allOrNone = true) }
+            }
+            retarget()
+            choose()
+            resolve()
+            (one.damage to other.damage) shouldBe (3 to 0)
+            retarget()
+            illegal { choose(one) }
+            choose(other)
+            illegal { choose(one) }
+            illegal { choose() }
+            choose(other)
+            resolve()
+            (one.damage to other.damage) shouldBe (3 to 3)
+        }
+        rule("115.7e", "a change can swap cards in one graveyard but cannot mix graveyards") {
+            val (one, two) = List(2) { opponent.hasInGraveyard(land()) }
+            val lone = you.hasInGraveyard(land())
+            val spell = opponent.casts(instant {
+                targets(TargetFilter.CardInGraveyard, count = 4, optional = true, sameOwner = true)
+                effect = Effects.ForEachTarget(Effects.Move(EffectTarget.ContextTarget(0), Zone.EXILE))
+            }, one, two)
+            you.does(spell) { Effects.ChangeTriggeringObjectTargets(spell = it, allOrNone = true) }
+            illegal { choose(lone) }
+            choose(two)
+            illegal { choose(lone) }
+            choose(one)
+            resolve()
+            listOf(one.zone, two.zone, lone.zone) shouldBe listOf(Zone.EXILE, Zone.EXILE, Zone.GRAVEYARD)
+        }
+        rule("115.7e", "a card in the chosen player's graveyard follows the new player") {
+            val ours = you.hasInGraveyard(land())
+            val theirs = opponent.hasInGraveyard(land())
+            val spell = opponent.casts(instant {
+                target(Targets.Player)
+                val card = target(TargetFilter(Filter.Any.ownedByTargetPlayer(), zone = Zone.GRAVEYARD))
+                effect = Effects.Move(card, Zone.EXILE)
+            }, you, ours)
+            you.does(spell) { Effects.ChangeTriggeringObjectTargets(spell = it, allOrNone = true) }
+            choose(opponent)
+            choose(theirs)
+            resolve()
+            (ours.zone to theirs.zone) shouldBe (Zone.GRAVEYARD to Zone.EXILE)
+        }
+        rule("115.7a", "a spell or creature target can change in either direction") {
+            val bounce = instant {
+                val target = target(TargetSpellOrPermanent(permanentFilter = creatures))
+                effect = Effects.ReturnSpellOrPermanentToOwnersHand(target)
+            }
+            for (toSpell in listOf(false, true)) {
+                val body = opponent.controls(creature(1, 1))
+                val gain = opponent.casts(spell(gainLife()))
+                val spell = opponent.casts(bounce, if (toSpell) body else gain)
+                you.does(spell) { Effects.ChangeTriggeringObjectTargets(spell = it, allOrNone = true) }
+                choose(if (toSpell) gain else body)
+                resolve()
+                body.zone shouldBe if (toSpell) Zone.BATTLEFIELD else Zone.HAND
+                gain.zone shouldBe if (toSpell) Zone.HAND else Zone.GRAVEYARD
+            }
+        }
+        rule("115.7f", "changing all targets keeps both the number of targets and their divided shares") {
+            val (one, other) = List(2) { opponent.controls(creature(0, 9)) }
+            val spell = opponent.casts(instant {
+                targets(TargetFilter.Creature, count = 3, minCount = 1)
+                effect = Effects.DividedDamage(4, maxTargets = 3)
+            }, one, other) { copy(damageDistribution = mapOf(one.id to 1, other.id to 3)) }
+            you.does(spell) { Effects.ChangeTriggeringObjectTargets(spell = it, allOrNone = true) }
+            choose(other)
+            illegal { choose(other) }
+            choose(one)
+            resolve()
+            (one.damage to other.damage) shouldBe (3 to 1)
+        }
+        fact("an unchangeable target prevents changing any of them") {
+            val bear = opponent.controls(creature(0, 9))
+            val spell = opponent.casts(instant {
+                val player = target(Targets.Player)
+                val body = target(TargetFilter.Creature)
+                effect = Effects.DealDamage(2, player) then Effects.DealDamage(1, body)
+            }, you, bear)
+            you.does(spell) { Effects.ChangeTriggeringObjectTargets(spell = it, allOrNone = true) }
+            decision shouldBe null
+            resolve()
+            (you.life to bear.damage) shouldBe (18 to 1)
         }
         fact("changed by whoever owns a chosen card") {
             opponent.hasOnTopOfLibrary(artifact("{5}"))

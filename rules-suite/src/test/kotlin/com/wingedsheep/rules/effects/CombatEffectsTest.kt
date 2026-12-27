@@ -36,6 +36,27 @@ class CombatEffectsTest : RulesTest({
             you.does(Effects.CantAttackGroup(Group(creatures)))
             illegal { attack(other) }
         }
+        fact("a restriction fixes X but checks mana value when attackers and blockers are declared") {
+            val two = creature(2, 2, Keyword.HASTE, cost = "{2}")
+            val changing = you.controls(two)
+            val source = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Mana("{X}")
+                    val group = Group(creatures.manaValueEqualsDynamic(DynamicAmounts.xValue()))
+                    effect = Effects.CantAttackGroup(group) then Effects.CantBlockGroup(group)
+                }
+            })
+            you.activates(source, x = 2, paying = "{X}")
+            resolve()
+            val lateAttacker = you.controls(two)
+            val lateBlocker = opponent.controls(two)
+            you.does(changing, you.controls(bear)) { copy, model ->
+                Effects.EachPermanentBecomesCopyOfTarget(model, affected = copy)
+            }
+            illegal { attack(lateAttacker) }
+            attack(changing)
+            illegal { block(lateBlocker to changing) }
+        }
         fact("creatures not chosen can't attack, on that player's next turn") {
             val mine = you.controls(bear)
             val (chosen, other) = List(2) { opponent.controls(bear) }
@@ -154,6 +175,17 @@ class CombatEffectsTest : RulesTest({
             illegal { block() }
             illegal { block(blocker to second) }
             block(blocker to attacker)
+        }
+        fact("a lone blocker must satisfy either of two competing block requirements") {
+            val (one, other) = List(2) { you.controls(bear) }
+            val blocker = opponent.controls(bear)
+            for (attacker in listOf(one, other)) {
+                you.does(blocker, attacker) { b, a -> Effects.ForceBlock(b, a) }
+            }
+            attack(one, other)
+            illegal { block() }
+            legal { block(blocker to one) }
+            block(blocker to other)
         }
         fact("no more than some number of blockers") {
             val (one, two) = List(2) { you.controls(bear) }

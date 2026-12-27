@@ -101,10 +101,8 @@ class LikenessLooterScenarioTest : ScenarioTestBase() {
                 game.resolveStack()
                 game.state.getEntity(looter)!!.get<CardComponent>()!!.name shouldBe "Grizzly Bears"
 
-                withClue("the retained ability is granted durably, not left on the replaced card") {
-                    game.state.grantedActivatedAbilities.count {
-                        it.entityId == looter && it.ability.id == copyAbilityId
-                    } shouldBe 1
+                withClue("the copy keeps the activated ability in its copiable text") {
+                    game.state.getEntity(looter)!!.get<CardComponent>()!!.copyActivatedAbilities.single().id shouldBe copyAbilityId
                 }
 
                 // Now copy the MV-4 card. This only works because the ability came back.
@@ -112,7 +110,7 @@ class LikenessLooterScenarioTest : ScenarioTestBase() {
                 withClue("second activation should succeed: ${again.error}") { again.error shouldBe null }
                 if (game.getPendingDecision() is SelectManaSourcesDecision) game.submitManaSourcesAutoPay()
 
-                // This activation came from the runtime grant retained by the first copy. Its
+                // This activation came from the ability retained by the first copy. Its
                 // concrete id still routes "this ability", but pairing it with Grizzly Bears'
                 // definition would fabricate semantic identity.
                 val secondStackAbility = game.state.getEntity(game.state.stack.last())
@@ -127,10 +125,8 @@ class LikenessLooterScenarioTest : ScenarioTestBase() {
                 withClue("still flying") {
                     game.state.projectedState.hasKeyword(looter, Keyword.FLYING) shouldBe true
                 }
-                withClue("the grant is idempotent — re-activating must not stack a second copy") {
-                    game.state.grantedActivatedAbilities.count {
-                        it.entityId == looter && it.ability.id == copyAbilityId
-                    } shouldBe 1
+                withClue("a fresh copy of the second creature has just one retained ability") {
+                    card.copyActivatedAbilities.single().id shouldBe copyAbilityId
                 }
             }
 

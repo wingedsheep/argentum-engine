@@ -32,6 +32,13 @@ class BoardWideTypeGrantReadingAiTest : ScenarioTestBase() {
             }
         }
 
+        test("making every nonland permanent legendary rewrites characteristics on both sides") {
+            val leyline = card("Leyline of Singularity")
+            CardIntentAnalyzer.analyze(leyline).tags shouldContain IntentTag.RECOLOR
+            AiCardRating.of(leyline, listOf("GPT")).intent.unrecognised shouldBe false
+            CardIntentAnalyzer.analyze(card("On Serra's Wings")).tags shouldNotContain IntentTag.RECOLOR
+        }
+
         test("a board-wide creature grant is a type rewrite, and March of the Machines is understood") {
             CardIntentAnalyzer.analyze(card("March of the Machines")).tags shouldContain IntentTag.RECOLOR
             AiCardRating.of(card("March of the Machines"), listOf("MRD")).intent.unrecognised shouldBe false

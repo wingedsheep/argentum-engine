@@ -31,6 +31,7 @@ val Repeal = card("Repeal") {
         rarity = Rarity.COMMON
         collectorNumber = "32"
         artist = "Dan Murayama Scott"
+        flavorText = "\"Your deed cannot be undone. You, however, can be.\"\n—Agosto, Azorius imperator"
         imageUri = "https://cards.scryfall.io/normal/front/9/e/9e7dd929-4bba-46a6-86c9-b8ed853eb721.jpg?1593272056"
     }
 }

@@ -262,6 +262,11 @@ internal object ExpiringGrantWindow {
                     val trigger = state.getEntity(id)?.get<TriggeredAbilityOnStackComponent>()
                     trigger?.sourceId == activation.sourceId && EffectWalker.leaves(trigger.effect).any { it is DealDamageEffect }
                 }
+                // An attackers-only pump does nothing before the declaration and would
+                // improve the opponent's attack if spent on their turn.
+                GroupWindow.ATTACKERS -> return !state.isActiveTurnFor(playerId) ||
+                    state.step !in FIGHT_STILL_AHEAD ||
+                    state.getBattlefield().none { state.getEntity(it)?.has<AttackingComponent>() == true }
                 // The price of a block is paid at declaration. Wait to see the attackers.
                 GroupWindow.BLOCK_TAX -> return !state.isActiveTurnFor(playerId) ||
                     state.step != Step.DECLARE_ATTACKERS ||
@@ -1337,12 +1342,16 @@ internal object ExpiringGrantWindow {
         !ability.isManaAbility &&
             expiringPayoffs(ability.effect)?.all { it.kind == PayoffKind.CREATURE && !it.animates } == true
 
-    private enum class GroupWindow { ATTACK_TAX, SELF_SHIELD, BLOCK_TAX, TARGETING, PROTECTION, GRAVEYARD }
+    private enum class GroupWindow { ATTACK_TAX, SELF_SHIELD, ATTACKERS, BLOCK_TAX, TARGETING, PROTECTION, GRAVEYARD }
     private val MAIN_STEPS = setOf(Step.PRECOMBAT_MAIN, Step.POSTCOMBAT_MAIN)
 
     // Read a permission and the accompanying replacement as a unit. The exile
     // rider on Magus of the Will is spent on the same turn as the permission.
     private fun groupActivationWindow(effect: Effect): GroupWindow? {
+        val pump = storedGroupPump(effect)
+        if ((pump?.space as? IterationSpace.Group)?.filter == GroupFilter.AttackingCreatures) {
+            return GroupWindow.ATTACKERS
+        }
         if (EffectWalker.leaves(effect).let { leaves ->
                 leaves.isNotEmpty() && leaves.all {
                     it is GrantPlayerProtectionEffect && it.duration == Duration.EndOfTurn && it.fromPlayer != null
@@ -1376,7 +1385,8 @@ internal object ExpiringGrantWindow {
         return null
     }
 
-    fun readsGroupActivationWindow(effect: Effect): Boolean = groupActivationWindow(effect) != null
+    fun readsGroupActivationWindow(effect: Effect): Boolean =
+        groupActivationWindow(effect) != null || storedGroupPump(effect) != null
 
     private fun marksItsOwnDamage(effect: ForEachEffect): Boolean {
         val body = EffectWalker.leaves(effect.body)
@@ -2242,7 +2252,7 @@ internal object ExpiringGrantWindow {
         val watchRiders = mutableListOf<EffectTarget>()
         // The creatures it untaps beside the keyword it grants them — see the TapUntapEffect case.
         val untapped = mutableSetOf<EffectTarget>()
-        val leaves = EffectWalker.leaves(effect).map(EffectWalker::targetGroupMember)
+        val leaves = EffectWalker.leaves(storedGroupPump(effect) ?: effect).map(EffectWalker::targetGroupMember)
         // The creatures it strips of every ability for the turn — see the RemoveAllAbilitiesEffect case.
         val neutralized = if (!readShrinks) emptySet() else leaves.mapNotNullTo(mutableSetOf()) { leaf ->
             (leaf as? RemoveAllAbilitiesEffect)

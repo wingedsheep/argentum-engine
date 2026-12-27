@@ -760,6 +760,25 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Morph', inPlay: 'Still around from Onslaught, so face-down 2/2s and flip tricks remain part of every board.' },
     ],
   },
+  '5DN': {
+    tagline: 'Cast a five-mana flier with five colours and watch it enter as a 5/5.',
+    setting: 'A green sun rises over Mirrodin as Glissa and her companions face Memnarch at the heart of the plane.',
+    gameplay: 'Sunburst rewards a wide range of mana colours. Start with two colours and pick up ways to make the others before committing to expensive artifacts.',
+    tips: [
+      'Use Trinket Mage to find Wayfarer’s Bauble, then fetch a basic land in a colour you lack.',
+      'Pay two different colours for Pentad Prism. Its two counters can supply two new colours for Skyreach Manta.',
+      'Cast Serum Visions before playing a land. If you draw the land you need, scry away extra copies.',
+    ],
+    tryIf: 'five-colour decks, artifact combos and scry',
+    power: 4, speed: 3, complexity: 4,
+    themes: ['artifacts', 'counters', 'multicolor'],
+    mechanics: [
+      { name: 'Sunburst', inPlay: 'Each colour of mana spent to cast the spell adds a +1/+1 counter to a creature or a charge counter to a noncreature as it enters.' },
+      { name: 'Scry', inPlay: 'After Magma Jet deals damage, look at your top two cards. Put any number on the bottom and the rest back on top in any order.' },
+      { name: 'Affinity', inPlay: 'Every artifact you control cuts one generic mana from the cost of Qumulox.' },
+      { name: 'Entwine', inPlay: 'Pay extra for Rain of Rust to destroy both an artifact and a land.' },
+    ],
+  },
   MRD: {
     tagline: 'An artifact-heavy format where tempo rules. Cheap Equipment like Bonesplitter turns small creatures into threats, and decks that waste early turns fall behind fast.',
     setting: 'Mirrodin, an artificial plane of metal where artifacts fill every colour.',
@@ -818,6 +837,24 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Radiance', inPlay: 'Effects spread to every creature sharing a colour with the target, which can hit both sides of the board.' },
       { name: 'Transmute', inPlay: 'Discard a card to tutor one of the same mana value, letting Dimir find its best removal or bomb.' },
       { name: 'Hybrid mana', inPlay: 'Hybrid cards can be cast with either colour, so they fit more decks and are easy to pick up early.' },
+    ],
+  },
+  GPT: {
+    tagline: 'An early point of damage can grow your next creature, and a single spell can tap every blocker.',
+    setting: 'The Gruul clans, Izzet League and Orzhov Syndicate vie for power in Ravnica.',
+    gameplay: 'Red drafters can start with burn and decide later between Gruul attackers and Izzet spells. Orzhov plays a longer game, draining life and trading haunted creatures. In Sealed, Signets and bounce lands make a splash tempting, but a slow opener can give Gruul a string of oversized threats.',
+    tips: [
+      'Against Gruul, blocking a small attacker can keep the next bloodthirst creature small too.',
+      'With a sacrifice outlet, haunt your own creature to control when you get the second effect.',
+      'Save Gigadrowse for the turn you can tap down every blocker and attack for the win.',
+    ],
+    tryIf: 'guild decks, close combat decisions and spells that scale with your mana',
+    power: 3, speed: 3, complexity: 3,
+    themes: ['multicolor', 'spells', 'counters', 'sacrifice'],
+    mechanics: [
+      { name: 'Bloodthirst', inPlay: 'If an opponent took damage this turn, your creatures with bloodthirst enter with extra +1/+1 counters.' },
+      { name: 'Replicate', inPlay: 'Pay the replicate cost any number of times as you cast a spell. Each payment buys a copy that can have its own targets.' },
+      { name: 'Haunt', inPlay: 'When a haunt card reaches the graveyard after dying or resolving, exile it haunting target creature. Its effect repeats when that creature dies.' },
     ],
   },
   DIS: {

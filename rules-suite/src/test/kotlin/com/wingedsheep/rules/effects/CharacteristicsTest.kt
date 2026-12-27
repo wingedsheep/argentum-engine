@@ -941,6 +941,19 @@ class CharacteristicsTest : RulesTest({
             bear.inGraveyard shouldBe true
             form.inGraveyard shouldBe true
         }
+        fact("an attached Aura counts toward a stat bonus only while phased in") {
+            val host = you.controls(creature(1, 2) {
+                val count = DynamicAmounts.aurasAttachedToSelf()
+                staticAbility { ability = GrantDynamicStats(filter = Group.source(), powerBonus = count, toughnessBonus = count) }
+            })
+            val charm = you.resolves(aura(), host)
+            host.stats shouldBe (2 to 3)
+            opponent.does(charm) { Effects.PhaseOut(it) }
+            host.stats shouldBe (1 to 2)
+            advanceToNextTurn()
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            host.stats shouldBe (2 to 3)
+        }
         fact("a permanent stops being enchanted when its only Aura phases out") {
             val bear = you.controls(creature(2, 2))
             val charm = you.resolves(aura(), bear)

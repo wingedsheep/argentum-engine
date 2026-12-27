@@ -1,0 +1,153 @@
+{
+  "Absolver Thrull": [
+    "removal",
+    "enchantment-removal"
+  ],
+  "Angel of Despair": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Crash Landing": [
+    "removal",
+    "creature-removal"
+  ],
+  "Culling Sun": [
+    "removal",
+    "creature-removal"
+  ],
+  "Douse in Gloom": [
+    "removal",
+    "creature-removal"
+  ],
+  "Electrolyze": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Gelectrode": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Gruul Guildmage": [
+    "removal",
+    "planeswalker-removal"
+  ],
+  "Hypervolt Grasp": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Invoke the Firemind": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Living Inferno": [
+    "removal",
+    "creature-removal"
+  ],
+  "Mortify": [
+    "removal",
+    "creature-removal",
+    "enchantment-removal"
+  ],
+  "Niv-Mizzet, the Firemind": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Ogre Savant": [
+    "removal",
+    "creature-removal"
+  ],
+  "Orzhov Euthanist": [
+    "removal",
+    "creature-removal"
+  ],
+  "Orzhov Pontiff": [
+    "removal",
+    "creature-removal"
+  ],
+  "Pillory of the Sleepless": [
+    "removal",
+    "creature-removal"
+  ],
+  "Plagued Rusalka": [
+    "removal",
+    "creature-removal"
+  ],
+  "Primeval Light": [
+    "removal",
+    "enchantment-removal"
+  ],
+  "Pyromatics": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Repeal": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Sanguine Praetor": [
+    "removal",
+    "creature-removal"
+  ],
+  "Savage Twister": [
+    "removal",
+    "creature-removal"
+  ],
+  "Seize the Soul": [
+    "removal",
+    "creature-removal"
+  ],
+  "Shattering Spree": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Sinstriker's Will": [
+    "removal",
+    "creature-removal"
+  ],
+  "Skarrgan Skybreaker": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Steamcore Weird": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Teysa, Orzhov Scion": [
+    "removal",
+    "creature-removal"
+  ],
+  "Tibor and Lumia": [
+    "removal",
+    "creature-removal"
+  ],
+  "Tin Street Hooligan": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Ulasht, the Hate Seed": [
+    "removal",
+    "creature-removal"
+  ],
+  "Vacuumelt": [
+    "removal",
+    "creature-removal"
+  ],
+  "Wreak Havoc": [
+    "removal",
+    "artifact-removal"
+  ]
+}

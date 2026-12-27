@@ -18,7 +18,7 @@ import com.wingedsheep.sdk.scripting.RedirectZoneChange
  * The opening-hand clause is the shared `mayBeginGameOnBattlefield()` DSL helper (sets the
  * `beginOnBattlefield` action that drives the pre-game yes/no prompt). The static clause is the reusable [RedirectZoneChange] graveyard ->
  * exile replacement (Rest in Peace / Stone of Erech share the type) scoped to an *opponent's*
- * graveyard via `GameObjectFilter.Any.ownedByOpponent()` — the engine evaluates owner != source
+ * graveyard via `GameObjectFilter.Any.nontoken().ownedByOpponent()` — the engine evaluates owner != source
  * controller (ZoneMovementUtils `ControllerPredicate.OwnedByOpponent`), so cards headed to the
  * controller's own graveyard are unaffected. Unlike Rest in Peace there is no ETB sweep; Leyline of
  * the Void only redirects future graveyard-bound cards.
@@ -39,7 +39,7 @@ val LeylineOfTheVoid = card("Leyline of the Void") {
         RedirectZoneChange(
             newDestination = Zone.EXILE,
             appliesTo = EventPattern.ZoneChangeEvent(
-                filter = GameObjectFilter.Any.ownedByOpponent(),
+                filter = GameObjectFilter.Any.nontoken().ownedByOpponent(),
                 to = Zone.GRAVEYARD,
             ),
         )

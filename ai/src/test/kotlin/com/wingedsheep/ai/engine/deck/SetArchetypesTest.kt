@@ -125,6 +125,24 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Fifth Dawn has ten colour pairs built around artifacts and their answers" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("5dn"))
+        synergies.setName shouldBe "Fifth Dawn"
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Double strike" to setOf(Color.WHITE, Color.BLUE),
+            "Cheap artifacts" to setOf(Color.BLUE, Color.BLACK),
+            "Sacrifice for damage" to setOf(Color.BLACK, Color.RED),
+            "Clear the blockers" to setOf(Color.RED, Color.GREEN),
+            "Sunburst attack" to setOf(Color.GREEN, Color.WHITE),
+            "Fight in the air" to setOf(Color.WHITE, Color.BLACK),
+            "Scry and burn" to setOf(Color.BLUE, Color.RED),
+            "Count the artifacts" to setOf(Color.BLACK, Color.GREEN),
+            "Move the gear" to setOf(Color.RED, Color.WHITE),
+            "Five colours" to setOf(Color.GREEN, Color.BLUE),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Visions follows the five allied gold uncommons" {
         val synergies = requireNotNull(SetArchetypes.getForSet("vis"))
 
@@ -1411,6 +1429,17 @@ class SetArchetypesTest : StringSpec({
             "Thallids" to setOf(Color.BLACK, Color.GREEN),
             "Flanking Knights" to setOf(Color.RED, Color.WHITE),
             "Storm" to setOf(Color.BLUE, Color.RED),
+        )
+    }
+
+    "Guildpact pairs its three guilds with their mechanics" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("GPT"))
+
+        synergies.setName shouldBe "Guildpact"
+        synergies.archetypes.associate { it.name to it.colors.toSet() } shouldBe mapOf(
+            "Orzhov Haunt" to setOf(Color.WHITE, Color.BLACK),
+            "Izzet Replicate" to setOf(Color.BLUE, Color.RED),
+            "Gruul Bloodthirst" to setOf(Color.RED, Color.GREEN),
         )
     }
 

@@ -60,6 +60,26 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     tryIf: 'simple creature decks and a gentle start for a new player',
   },
   {
+    id: 'set-gpt',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'GPT',
+    title: 'Guildpact is complete',
+    body:
+      "Three more guilds take to the streets of Ravnica. Hit first to grow a Gruul bloodthirst creature, spend your spare mana to replicate an Izzet spell, or haunt a creature with an Orzhov ghost and collect again when it dies.",
+    tryIf: 'colourful guild decks and getting a second use out of a favourite spell',
+  },
+  {
+    id: 'set-5dn',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: '5DN',
+    title: 'Fifth Dawn is complete',
+    body:
+      'Draft or play Sealed with all 165 Fifth Dawn cards. Spend five colours on Skyreach Manta for a 5/5 flier, or turn four counters on Etched Oracle into three fresh cards.',
+    tryIf: 'sunburst, scry and artifact combos',
+  },
+  {
     id: 'set-dis',
     date: '2026-12-27',
     kind: 'set',

@@ -615,6 +615,30 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  GPT: {
+    setCode: 'GPT',
+    setName: 'Guildpact',
+    archetypes: [
+      {
+        name: 'Orzhov Haunt',
+        colors: ['W', 'B'],
+        keyCard: 'Agent of Masks',
+        description: 'Trade creatures to set up haunt, then use a Rusalka to sacrifice the haunted creature when the second effect matters most. Blind Hunter and Agent of Masks drain away the last few points.',
+      },
+      {
+        name: 'Izzet Replicate',
+        colors: ['U', 'R'],
+        keyCard: 'Gelectrode',
+        description: 'Cast cheap spells to untap Gelectrode and pump Wee Dragonauts. Spend extra mana on replicate to clear several blockers with one card.',
+      },
+      {
+        name: 'Gruul Bloodthirst',
+        colors: ['R', 'G'],
+        keyCard: 'Skarrgan Skybreaker',
+        description: 'Send in an evasive attacker or use burn before casting a bloodthirst creature. Skarrgan Skybreaker can turn its extra power into the last six points of damage.',
+      },
+    ],
+  },
   DIS: {
     setCode: 'DIS',
     setName: 'Dissension',
@@ -1434,6 +1458,72 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
         colors: ['G', 'U', 'B'],
         keyCard: 'Ana Sanctuary',
         description: 'Llanowar Dead supplies black mana and counts as a black permanent. Add Gaea’s Skyfolk and Ana Sanctuary can send a 7/7 flier into combat each turn.',
+      },
+    ],
+  },
+  '5DN': {
+    setCode: '5DN',
+    setName: 'Fifth Dawn',
+    archetypes: [
+      {
+        name: 'Double strike',
+        colors: ['W', 'U'],
+        keyCard: 'Skyhunter Skirmisher',
+        description: 'Give Skyhunter Skirmisher an Opaline Bracers boost twice per combat. Use Into Thin Air to clear an artifact blocker.',
+      },
+      {
+        name: 'Cheap artifacts',
+        colors: ['U', 'B'],
+        keyCard: 'Qumulox',
+        description: 'Search up a one-mana artifact with Trinket Mage. Keep artifacts on the table to grow Nim Grotesque and cast Qumulox early.',
+      },
+      {
+        name: 'Sacrifice for damage',
+        colors: ['B', 'R'],
+        keyCard: 'Blasting Station',
+        description: 'Sacrifice a blocked Dross Crocodile to Blasting Station. Cast another creature to untap the Station and finish off a second blocker.',
+      },
+      {
+        name: 'Clear the blockers',
+        colors: ['R', 'G'],
+        keyCard: 'Tel-Jilad Justice',
+        description: 'Save Tel-Jilad Justice for an artifact blocker. Cast Screaming Fury on Tyrranax when your opponent taps out.',
+      },
+      {
+        name: 'Sunburst attack',
+        colors: ['G', 'W'],
+        keyCard: 'Fangren Pathcutter',
+        description: 'Use Sylvok Explorer and Pentad Prism to grow Suntouched Myr. Attack alongside Fangren Pathcutter to give it trample.',
+      },
+      {
+        name: 'Fight in the air',
+        colors: ['W', 'B'],
+        keyCard: 'Ebon Drake',
+        description: 'Keep Ebon Drake attacking while Loxodon Anchorite protects your blockers. Use Lose Hope to pick off small fliers.',
+      },
+      {
+        name: 'Scry and burn',
+        colors: ['U', 'R'],
+        keyCard: 'Magma Jet',
+        description: 'Use Condescend and Magma Jet to slow down attackers and find more lands. Spend spare red mana on Furnace Whelp.',
+      },
+      {
+        name: 'Count the artifacts',
+        colors: ['B', 'G'],
+        keyCard: 'Viridian Lorebearers',
+        description: 'Build up Nim Grotesque with your own artifacts. Viridian Lorebearers turns opposing artifacts into extra damage.',
+      },
+      {
+        name: 'Move the gear',
+        colors: ['R', 'W'],
+        keyCard: 'Grafted Wargear',
+        description: 'Equip Skyhunter Prowler with Grafted Wargear. Use Armed Response to deal with a large attacker while the Prowler is still on guard.',
+      },
+      {
+        name: 'Five colours',
+        colors: ['G', 'U'],
+        keyCard: 'Etched Oracle',
+        description: 'Enchant a land with Dawn’s Reflection to cast a large Skyreach Manta. Save four counters on Etched Oracle to draw three cards.',
       },
     ],
   },
