@@ -321,6 +321,7 @@ sealed interface Player {
      * [com.wingedsheep.sdk.scripting.targets.TargetOpponent.restriction]. It only resolves
      * inside that restriction-evaluation context (where `EffectContext.candidatePlayerId`
      * is set) — at effect-execution time there is no candidate, so it resolves to nothing.
+     * In the condition of a `PlayersCantCastSpells` it is the player who would cast the spell.
      * Reach it through the `Conditions.candidate*` facade rather than constructing it by hand.
      *
      * Inside an object filter's dynamic cap (`manaValueAtMostDynamic`, `powerAtMostDynamic`, …)

@@ -196,6 +196,16 @@ class PlayerStaticsTest : RulesTest({
             illegal { opponent.casts(spell(gainLife())) }
             you.casts(spell(gainLife()))
         }
+        fact("only the opponent who attacked you can't cast spells", players = 3) {
+            you.controls(static(PlayersCantCastSpells(Player.EachOpponent,
+                condition = Conditions.PlayerAttackedPlayer(attacker = Player.Candidate, defender = Player.You))))
+            advanceTo(Step.PRECOMBAT_MAIN, thirdPlayer)
+            thirdPlayer.casts(instant { effect = gainLife() })
+            resolve()
+            attack(thirdPlayer.controls(creature(1, 1)), defender = you)
+            illegal { thirdPlayer.casts(instant { effect = gainLife() }) }
+            opponent.casts(instant { effect = gainLife() })
+        }
         fact("opponents can cast spells from their hands only") {
             you.controls(static(PlayersCantCastSpells(Player.EachOpponent, fromZones = PlayersCantCastSpells.OUTSIDE_HAND)))
             val buried = opponent.hasInGraveyard(spell(gainLife()))

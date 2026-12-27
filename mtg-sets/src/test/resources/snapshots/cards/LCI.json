@@ -20656,7 +20656,7 @@
                     "type": "PlayersCantCastSpells",
                     "condition": {
                         "type": "PlayerAttackedPlayer",
-                        "attacker": "AnOpponent"
+                        "attacker": "Candidate"
                     }
                 }
             ]

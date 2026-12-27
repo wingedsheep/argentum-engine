@@ -439,6 +439,7 @@ class CastPermissionUtils(
                 val ctx = EffectContext(
                     sourceId = sourceId,
                     controllerId = if (sa.conditionFromCaster) castingPlayerId else controller,
+                    candidatePlayerId = castingPlayerId,
                 )
                 if (!conditionEvaluator.evaluate(state, condition, ctx)) return
             }
