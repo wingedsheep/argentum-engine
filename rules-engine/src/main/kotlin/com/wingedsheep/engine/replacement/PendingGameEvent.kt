@@ -93,7 +93,7 @@ sealed interface PendingGameEvent {
      * Return a continuation frame for any remaining work after a replacement
      * effect has been applied to this event, or null if none is needed.
      *
-     * For [DrawPending] with remaining draws, this returns a
+     * For [DrawPending] with remaining draws, or in the draw step, this returns a
      * [DrawReplacementRemainingDrawsContinuation] so the draw loop can
      * continue after an optional or competing replacement resolves
      * (CR 614.11a — complete the replacement, then resume the sequence).
@@ -224,7 +224,8 @@ sealed interface PendingGameEvent {
         }
 
         override fun remainderContinuation(state: GameState): AutomaticContinuation? {
-            if (remainingDraws > 0) {
+            // In the draw step an empty remainder too: it hands the drawing player priority.
+            if (remainingDraws > 0 || isDrawStep) {
                 return DrawReplacementRemainingDrawsContinuation(
                     drawingPlayerId = playerId,
                     remainingDraws = remainingDraws,

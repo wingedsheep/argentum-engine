@@ -25695,7 +25695,10 @@ default target is `ContextTarget(0)`; self-regeneration passes `EffectTarget.Sel
 functions only in the card owner's graveyard and only when that player has at least
 N cards in their library. It replaces one draw with milling N cards and returning
 the source to hand. Each draw of a multi-card instruction rechecks the graveyard,
-so cards milled by the first replacement may be available for the next draw.
+so cards milled by the first replacement may be available for the next draw. With a
+mandatory draw replacement around ("if you would draw a card, draw two cards instead"),
+the player picks which to apply first (CR 616.1); after the doubling, dredge is on offer
+for each of its draws. This goes for every optional draw replacement.
 
 The engine keeps the intrinsic amounts in `DredgeComponent` and supplies matching
 graveyard sources to the ordinary draw-replacement processor with `CardZoneIdentity`.

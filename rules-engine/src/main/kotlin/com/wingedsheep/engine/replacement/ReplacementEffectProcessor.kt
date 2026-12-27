@@ -13,9 +13,7 @@ import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.ReplacementEffect
-import com.wingedsheep.sdk.scripting.ReplacementPriorityGroup
 import java.util.*
-import kotlin.enums.enumEntries
 
 /**
  * Result returned by [ReplacementEffectProcessor.process].
@@ -61,7 +59,7 @@ sealed interface ProcessorResult {
  * including:
  *
  * - CR 614.5: Only applies each effect once per event chain
- * - CR 616.1: Player choice between competing same-group effects
+ * - CR 616.1: Player choice between competing same-group effects, optional ones included
  * - CR 616.1f: Repeated application until no more effects match
  *
  * The processor is domain-agnostic. Each [PendingGameEvent] subtype
@@ -133,52 +131,25 @@ class ReplacementEffectProcessor(
             return ProcessorResult.Pass
         }
 
-        // 3. Separate optional replacements — they need a yes/no prompt before
-        //    entering the standard CR 616.1 pipeline.
-        val (optional, mandatory) = fresh.partition {
-            it.effect.optional
-        }
-        if (optional.isNotEmpty()) {
-            // Present the optional prompt via the event's domain-specific handler.
-            // If the event doesn't support optional prompts, treat as mandatory.
-            //
-            // Known simplification: CR 616.1 puts optional and mandatory effects in one pool and
-            // orders the whole pool by priority group, so a mandatory 616.1a self-replacement
-            // should be applied before an optional 616.1e one. Prompting optionals first is only
-            // observable when both are applicable to the same event, which needs a card that
-            // classifies above ANY — nothing does yet.
+        // 3. Only the highest priority group present competes for this event (CR 616.1a-e).
+        val group = fresh.minOf { it.effect.priorityGroup }
+        val candidates = fresh.filter { it.effect.priorityGroup == group }
+
+        // 4. Nothing but "you may" effects: offer them one at a time, until one is accepted.
+        val optional = candidates.filter { it.effect.optional }
+        if (optional.size == candidates.size) {
             return presentOptionalReplacement(state, event, optional.first(), alreadyApplied, context)
         }
 
-        // 4. If only one mandatory match, apply it directly
-        if (mandatory.size == 1) {
-            return applySingle(state, mandatory[0], event, alreadyApplied, context?.programOrigin)
+        // 5. Several to choose from — a "you may" effect among them is applied by choosing it, and is
+        //    still on offer for the events a mandatory one chosen first leads to: Thought Reflection
+        //    first, then Abundance for each of its two draws. The affected player chooses, unless
+        //    they couldn't tell the orders apart.
+        val first = candidates.first()
+        if (candidates.size > 1 && (optional.isNotEmpty() || !isChoiceUnobservable(candidates, first, event, state))) {
+            return presentChoice(state, event, candidates, alreadyApplied, context)
         }
-
-        // 5. Multiple mandatory matches — group by priority order (CR 616.1a-e)
-        val byGroup = mandatory.groupBy { it.effect.priorityGroup }
-
-        for (group in enumEntries<ReplacementPriorityGroup>()) {
-            val groupEffects = byGroup[group] ?: continue
-            if (groupEffects.isEmpty()) continue
-
-            if (groupEffects.size > 1) {
-                // CR 616.1a–e: when multiple effects share the same priority group, the affected
-                // player chooses which to apply. Skip the prompt when the choice is unobservable.
-                val first = groupEffects.first()
-                if (isChoiceUnobservable(groupEffects, first, event, state)) {
-                    return applySingle(state, first, event, alreadyApplied, context?.programOrigin)
-                }
-                // The order is observable — the player must choose (CR 616.1).
-                return presentChoice(state, event, groupEffects, alreadyApplied, context)
-            }
-
-            // Single effect — auto-apply
-            return applySingle(state, groupEffects.first(), event, alreadyApplied, context?.programOrigin)
-        }
-
-        // Unreachable: mandatory was non-empty, so at least one group matched.
-        error("unreachable: mandatory effects exist but no priority group matched")
+        return applySingle(state, first, event, alreadyApplied, context?.programOrigin)
     }
 
     /**
