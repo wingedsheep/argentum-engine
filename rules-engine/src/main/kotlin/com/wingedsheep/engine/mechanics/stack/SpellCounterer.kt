@@ -879,8 +879,7 @@ class SpellCounterer(
         for (playerId in state.turnOrder) {
             for (entityId in state.getBattlefield(playerId)) {
                 val def = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
-                val sourceControllerId =
-                    state.getEntity(entityId)?.get<ControllerComponent>()?.playerId ?: playerId
+                val sourceControllerId = state.projectedState.getController(entityId) ?: playerId
                 val context = PredicateContext(controllerId = sourceControllerId, sourceId = entityId)
                 for (ability in def.staticAbilities.withTextChangesOf(state, entityId)) {
                     if (ability is GrantCantBeCountered) {

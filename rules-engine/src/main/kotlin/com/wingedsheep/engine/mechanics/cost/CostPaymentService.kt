@@ -853,7 +853,7 @@ class CostPaymentService(private val services: EngineServices) {
                         state, payerId, CostAtomAmounts.life(state, atom, payerId, predicateEvaluator, sourceId), purpose
                     )
                     // A same-name discard is wired for activated-ability costs only (see CostAtom.Discard.sameName).
-                    is CostAtom.Discard -> !atom.sameName &&
+                    is CostAtom.Discard -> !atom.sameName && !atom.distinctNames &&
                         domain(state, payerId, c, sourceId, predicateEvaluator = predicateEvaluator).size >= atom.count
                     // CR 118.3 — an empty hand discards nothing, and a cost of nothing is payable.
                     is CostAtom.DiscardHand -> true

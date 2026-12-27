@@ -237,6 +237,13 @@ enum class Keyword(val displayName: String) {
     IMPROVISE("Improvise"),
 
     /**
+     * Assist (CR 702.132). Another player the caster chooses may pay any amount of the generic mana
+     * in the spell's total cost. Colored symbols and additional costs stay with the caster. A
+     * permanent that lends assist to spells uses `GrantAssist` instead.
+     */
+    ASSIST("Assist"),
+
+    /**
      * Emerge [cost] (CR 702.119, Eldritch Moon). "You may cast this spell by paying [cost] and
      * sacrificing a creature rather than paying its mana cost. If you chose to pay this spell's
      * emerge cost, its total cost is reduced by an amount of generic mana equal to the sacrificed

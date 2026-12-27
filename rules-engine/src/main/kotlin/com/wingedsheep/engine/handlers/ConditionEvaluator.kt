@@ -2120,7 +2120,8 @@ class ConditionEvaluator(
      * the stack is a new object (CR 400.7), so finding its card in one of the zones again — blinked
      * back onto the battlefield, or an Edgar Markov that went from the battlefield to the command
      * zone — answers no. Moves this same resolution made are followed ([EffectContext]'s object
-     * references), so an ability that returns its own source still finds it.
+     * references), so an ability that returns its own source still finds it. A phased-out source is
+     * treated as though it doesn't exist (CR 702.26b), so it isn't on the battlefield.
      */
     private fun evaluateSourceInZone(
         state: GameState,
@@ -2130,6 +2131,7 @@ class ConditionEvaluator(
         val sourceId = ctx.sourceId ?: return false
         if ((ctx as? Resolution)?.effectContext?.sourceReferenceLost == true) return false
         if (Zone.STACK in condition.zones && sourceId in state.stack) return true
+        if (state.getEntity(sourceId)?.has<com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent>() == true) return false
         val filter = condition.directlyAbove
             ?: return state.zones.any { (key, ids) -> key.zoneType in condition.zones && sourceId in ids }
         // GameState.addToZone appends, so newer cards are at higher indices.

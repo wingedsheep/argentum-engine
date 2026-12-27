@@ -13,7 +13,6 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.types.shouldBeInstanceOf
 
@@ -32,10 +31,12 @@ class JumpstartLobbyTest : FunSpec({
         addPlayer(PlayerIdentity(playerId = guest, playerName = "Guest"))
     }
 
-    test("all published lists contain twenty cards and the three starter themes are playable") {
+    test("JMP resolves every published variant and offers 46 distinct themes") {
         JumpstartPacks.lists.size shouldBe 121
         JumpstartPacks.lists.values.all { it.size == 20 } shouldBe true
-        JumpstartPacks(generator).packs.map { it.id }.shouldContainAll("Archaeology (4)", "Unicorns", "Goblins (4)")
+        val packs = JumpstartPacks(generator).packs
+        packs.associate { pack -> pack.id to pack.cards.map { it.name } } shouldBe JumpstartPacks.lists
+        packs.map { it.theme }.distinct().size shouldBe 46
     }
 
     test("Jumpstart defaults on for JMP alone in draft and sealed but never mixed sets or commander") {
@@ -165,11 +166,12 @@ class JumpstartLobbyTest : FunSpec({
         // follows the corpus rather than assuming a count.
         for (set in JumpstartPacks.SUPPORTED_SETS) {
             val packs = JumpstartPacks(generator, set)
-            val available = packs.available(emptySet()).map { it.theme }.distinct().size
+            val themes = packs.available(emptySet()).associate { it.id to it.theme }
+            val available = themes.values.distinct().size
             repeat(20) {
                 val (first, second) = packs.offerPair(emptySet())
-                val firstThemes = first.map { it.substringBefore(" (") }
-                val secondThemes = second.map { it.substringBefore(" (") }
+                val firstThemes = first.map { themes.getValue(it) }
+                val secondThemes = second.map { themes.getValue(it) }
                 withClue("$set with $available playable themes: $first / $second") {
                     firstThemes.distinct().size shouldBe minOf(3, available)
                     secondThemes.distinct().size shouldBe minOf(3, available)

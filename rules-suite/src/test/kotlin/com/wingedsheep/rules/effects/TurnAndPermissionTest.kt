@@ -298,6 +298,18 @@ class TurnAndPermissionTest : RulesTest({
             you.does(Effects.IncreaseSpellCosts(Amount.Fixed(1)))
             you.casts(bear, paying = "{2}")
         }
+        fact("a chosen name is fixed for every caster when the discount resolves") {
+            val trick = instant("{3}") { effect = gainLife() }
+            you.hasOnTopOfLibrary(trick)
+            you.does(Effects.Pipeline {
+                val name = chooseCardName()
+                run(Effects.ReduceSpellCosts(Filter.Any.namedFromVariable(name), Amount.Fixed(1), player = Player.Each))
+            })
+            chooseOption(trick.name)
+            illegal { you.casts(bear, paying = "{2}") }
+            you.casts(trick, paying = "{2}")
+            opponent.casts(trick, paying = "{2}")
+        }
         fact("cost less, but not for others") {
             you.does(Effects.ReduceSpellCosts(Filter.Any, Amount.Fixed(2)))
             val trick = instant("{3}") { effect = gainLife() }

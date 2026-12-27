@@ -371,12 +371,17 @@ data class ProvokeEffect(
 @Serializable
 data class MustBeBlockedEffect(
     val target: EffectTarget,
-    val allCreatures: Boolean = true
+    val allCreatures: Boolean = true,
+    val duration: Duration = Duration.EndOfTurn
 ) : Effect {
-    override val description: String = if (allCreatures) {
-        "All creatures able to block ${target.description} this turn do so"
-    } else {
-        "${target.description} must be blocked this turn if able"
+    override val description: String get() {
+        val period = when (duration) {
+            Duration.EndOfCombat -> "this combat"
+            Duration.EndOfTurn -> "this turn"
+            else -> duration.description
+        }
+        return if (allCreatures) "All creatures able to block ${target.description} $period do so"
+            else "${target.description} must be blocked $period if able"
     }
 }
 

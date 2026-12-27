@@ -2,9 +2,9 @@ package com.wingedsheep.mtg.sets.definitions.bbd.cards
 
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.chooseFriendsAndFoes
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.EffectChoice
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -17,23 +17,14 @@ val ZndrspltsJudgment = card("Zndrsplt's Judgment") {
 
     spell {
         effect = Effects.Pipeline {
-            // Every label first, then the friends act together, then the foes (2018-06-08 ruling).
-            val friends = collectFrom(Player.EachStartingWithYou) {
-                runStoringCollection { key ->
-                    Effects.ChooseAction(
-                        choices = listOf(EffectChoice("{player} is a friend", Effects.StorePlayerIn(key)), EffectChoice("{player} is a foe", Effects.Nothing)),
-                        player = EffectTarget.PlayerRef(Player.ControllerOfSource)
-                    )
-                }
-            }
-            val foes = exclude(collectFrom(Player.Each) { storePlayer() }, friends)
-            val copied = collectFrom(friends.asPlayers) {
+            val (friends, foes) = chooseFriendsAndFoes()
+            val copied = collectFrom(friends) {
                 chooseExactly(1, gather(GameObjectFilter.Creature.youControl()), prompt = "Choose a creature to copy", useTargetingUI = true)
             }
             run(Effects.ForEachInCollection(copied, Effects.CreateTokenCopyOfTarget(
                 EffectTarget.IterationEntity, controller = EffectTarget.PlayerRef(Player.ControllerOfIterationEntity)
             )))
-            toHand(collectFrom(foes.asPlayers) {
+            toHand(collectFrom(foes) {
                 chooseExactly(1, gather(GameObjectFilter.Creature.youControl()), prompt = "Choose a creature to return to hand", useTargetingUI = true)
             })
         }

@@ -706,11 +706,14 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
 - `Costs.SacrificeSelf` — sacrifice this permanent (the ability's source).
 - `Costs.SacrificeGrantingPermanent` — sacrifice the permanent that *granted* this activated ability, resolved from the static-grant lookup at activation time (no filter, no prompt). The self-sacrifice sibling of `Costs.ExileGrantingPermanent`: use for an Equipment/Aura whose granted activated ability says "Sacrifice [this permanent]" — e.g. Deconstruction Hammer's "{3}, {T}, Sacrifice Deconstruction Hammer: ...". Per CR 201.5a the name refers only to the specific granting permanent, so this sacrifices exactly that one even with another same-named permanent on the battlefield.
 - `Costs.DiscardCard` — discard a card you choose (any card).
-- `Costs.Discard(filter, count = 1, atRandom = false, sameName = false)` — discard `count` cards matching the filter. `sameName = true`
+- `Costs.Discard(filter, count = 1, atRandom = false, sameName = false, distinctNames = false)` — discard `count` cards matching the filter. `sameName = true`
   requires the discarded cards to share one name — "Discard two nonland cards with the same name" (Sphinx of
   the Chimes): payable only when some name is held by `count` matching cards in hand, and a mixed-name payment
   is rejected. Activated-ability costs only (the spell additional-cost and "unless you pay" rails report it
   unpayable); not combinable with `atRandom`.
+  For Ormos, Archive Keeper, use `distinctNames = true` instead. The hand must contain at least
+  `count` matching names and the selection can use only one copy of each. Both name restrictions
+  apply to chosen activated costs only and cannot be combined.
   When `atRandom` is true the engine picks the cards (no player selection); otherwise the player
   chooses which cards to discard.
 - `Costs.DiscardAtRandom(count, filter)` — discard `count` cards chosen at random (Meteor Storm:
@@ -1880,6 +1883,10 @@ supplementary sources, and `state.getBattlefield()` for permanents.
 
 ### Multiplayer choices and Commander cards
 
+- Inside a pipeline, `val (friends, foes) = chooseFriendsAndFoes()` lets the caster label everyone,
+  including themselves, before either group acts. Run the friends’ instructions first, then the foes’.
+  Use `collectFrom(foes) { … }` when the players must finish choosing before the cards move.
+
 - `Patterns.Mechanic.joinForces { total -> … }` offers payment in turn order starting with the caster.
   The payoff reads one total after the last player has chosen. In a pipeline, `runCollecting(wrap) { … }`
   returns the collection produced inside an effect wrapper. A player who declines contributes nothing.
@@ -2036,7 +2043,7 @@ serialized shape; the facade for each is:
 | `MarkSpellExileOnResolveEffect` | `Effects.MarkSpellExileOnResolve` |
 | `ModalEffect` | `Effects.Modal` |
 | `ModifyStatsEffect` | `Effects.ModifyStats` |
-| `MustBeBlockedEffect` | `Effects.MustBeBlocked` |
+| `MustBeBlockedEffect` | `Effects.MustBeBlocked(target, allCreatures = true, duration = Duration.EndOfTurn)` — use `Duration.EndOfCombat` for “this combat” (Neyith). |
 | `NoteManaSpentEffect` | `Effects.NoteManaSpent` |
 | `OwnerGainsLifeEffect` | `Effects.OwnerGainsLife` |
 | `PayAnyAmountOfLifeAsEntersEffect` | `Effects.PayAnyAmountOfLifeAsEnters` |
@@ -5012,6 +5019,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 - `GrantAlternativeCastThisTurnEffect(spellFilter = Any, nextSpellOnly = true, fromZones = null)` (facades `Effects.GrantNextSpellFreeCast(spellFilter)` for the one-shot form, `Effects.GrantFreeCastThisTurn(spellFilter, fromZones)` for the whole-turn form) — by default a one-shot rider in the same family: the controller's **next** spell matching `spellFilter` cast this turn **can be cast without paying its mana cost**, then the entry is consumed. Stored on `GameState.pendingFreeCastSpells`; `CostCalculator.hasFreeCastPermission` reads it (ahead of the battlefield scan) so the cast surfaces the ordinary `CastSpell.useWithoutPayingManaCost` action variant, and `CastSpellHandler` removes the entry on the matching cast. Per CR 118.9 this is an alternative cost — mandatory additional costs still apply, X is 0 (CR 107.3b, enforced by the enumerator: the `CastWithoutPayingManaCost` action variant carries no X and is not flagged `hasXCost`), and only one alternative cost may apply to a cast (CR 118.9a). **Consumed by the cast, not by the discount**: "the next … spell you cast this turn" names a spell, so a matching spell cast for full price is that spell and spends the rider. Non-matching casts leave the entry waiting, and an unused entry clears at the turn boundary (`TurnManager.startTurn`). Prefer this over the battlefield static `MayCastWithoutPayingManaCost` (§ static abilities) whenever the permission has already *resolved*: the rider lives on the state, so it survives its source leaving the battlefield, applies to a cast from any zone (unless `fromZones` scopes it), and carries no first-spell / once-per-turn / active-player gate. A rider-funded free cast deliberately does **not** burn a `MayCastWithoutPayingManaCost(oncePerTurn = true)` source's use. Both the permission site and the consumption site evaluate `spellFilter` with the entry's own `sourceId` in context, so source-relative predicates work on both — but the permission site is `CostCalculator`, which still answers `false` for *dynamic* card predicates (mana-value/power comparisons against another entity). The two sites also read different *characteristic* sources: `CostCalculator` matches the printed `CardDefinition`, while the consumption site matches the spell entity through `PredicateEvaluator` (projected values, falling back to base). They agree today because objects on the stack have no projection entry; see the `hasFreeCastRider` KDoc for what would diverge if that changed. Used by **World War Hulk** chapter I ("The next red or green creature spell you cast this turn can be cast without paying its mana cost.", `GameObjectFilter().withAnyColor(RED, GREEN) and GameObjectFilter.Creature`).
   **`nextSpellOnly = false`** (facade `Effects.GrantFreeCastThisTurn`) is the whole-turn form, "until end of turn, you may cast spells [from your hand] without paying their mana costs": the same state entry, offered the same `useWithoutPayingManaCost` variant, but **never consumed** — every matching cast this turn may take it, and the entry clears at the turn boundary. It changes no timing (a sorcery still waits for an empty stack in a main phase). **`fromZones`** scopes either form to casts from those zones (`null` = any zone), read like `MayCastWithoutPayingManaCost.fromZones`: the permission site checks the cast's source zone, and a one-shot rider is spent only by a matching cast from one of its zones. Used by **Chandra, Flame's Catalyst**'s −8 ("Discard your hand, then draw seven cards. Until end of turn, you may cast spells from your hand without paying their mana costs." → `Effects.GrantFreeCastThisTurn(fromZones = setOf(Zone.HAND))`). The player sees an active-effect badge for each whole-turn grant ("This turn you may cast spells from your hand without paying their mana costs").
 - `ModifySpellCostsEffect(spellFilter, amount, duration = Duration.EndOfTurn, player = Player.You, increase = false, nextSpellOnly = false)` (facades `Effects.ReduceSpellCosts(spellFilter, amount, duration)`, `Effects.IncreaseSpellCosts(amount, player, spellFilter = Any, duration)` and `Effects.ReduceNextSpellCost(amount, spellFilter = Any)`) — by default the **repeating** counterpart of `GrantNextSpellAffinityEffect` (the one-shot `nextSpellOnly` form is below): "spells you cast this turn that match `spellFilter` cost {X} less to cast." With `increase = true` it is the tax mirror ("cost {X} more"); `player` is resolved once, at resolution, to the players whose spells are affected (one state entry each) — **Academy Loremaster**'s "if they do, spells they cast this turn cost {2} more" is `Effects.IncreaseSpellCosts(DynamicAmounts.fixed(2), player = Player.TriggeringPlayer)` inside the draw-step player's `May`. `UntilYourNextTurn` always means the *effect controller's* next turn, whoever `player` names — **Elspeth Conquers Death** II is `Effects.IncreaseSpellCosts(Fixed(2), player = Player.EachOpponent, spellFilter = GameObjectFilter.Noncreature, duration = Duration.UntilYourNextTurn)`: the tax sits on each opponent, survives their own untap steps, and is removed after the Saga controller's next untap step (the entry records the installing player as `expiresWithPlayerId`). Unfiltered entries also apply to face-down spells. `amount` (a `DynamicAmount`) is evaluated **once, when this effect resolves**, and the resolved number is stored on `GameState.spellCostModifiers`; every matching spell the controller casts until `duration` ends is discounted by it, and (unless `nextSpellOnly`) nothing is consumed by a cast. Only generic mana is reduced (CR 601.2f). `duration` is `Duration.EndOfTurn` (cleared at the turn boundary by `TurnManager.startTurn`) or `Duration.UntilYourNextTurn` ("until your next turn, instant and sorcery spells you cast cost {1} less" — it keeps discounting instants cast on opponents' turns and is removed after the controller's next untap step by `CleanupPhaseManager.expireUntilYourNextTurnEffects`); any other duration throws at construction. Because it lives on the state rather than on the source, the discount survives the source leaving the battlefield. Resolving `amount` up front is what the Scion cycle's rulings require ("the value of X is determined only once, at the time the ability resolves") — reach for a static `ModifySpellCost` instead when the reduction should track board state continuously. Used by **Will, Scion of Peace** (`DynamicAmounts.lifeGainedThisTurn()`, white and/or blue spells), **Rowan, Scion of War** (`DynamicAmounts.lifeLostThisTurn()`, black and/or red) and **Ral, Leyline Prodigy**'s +1 (`Fixed(1)`, instant/sorcery, `UntilYourNextTurn`). **`nextSpellOnly = true`** (facade `Effects.ReduceNextSpellCost`) is the one-shot form, "the next spell you cast this turn [that matches] costs {X} less": the same state entry, but `CastTriggers.consumeNextSpellRiders` removes every matching one-shot entry when the controller casts a matching spell — consumed by the cast, not by the discount, so a spell with no generic mana to reduce still spends it, several stacked entries all go to that one spell, and a non-matching cast leaves a filtered entry waiting. `EndOfTurn` only (anything else throws). Used by **Peerless Samurai** ("whenever a Samurai or Warrior you control attacks alone, the next spell you cast this turn costs {1} less").
+- `Effects.CastFromCollectionWithoutPayingCost(from, insteadOfGraveyard = AfterResolveDestination.EXILE, redirectSpellTypes = setOf(CardType.INSTANT, CardType.SORCERY))` applies the destination only to spells of those types on the chosen face (Scholar of the Lost Trove). Omitting the type set keeps the destination for every spell.
 - `CopyCardIntoCollectionEffect(source, storeAs)` *(SDK-internal step; cards use `Effects.Pipeline { copyCard }` — §5.5.)* (facade `Effects.CopyCardIntoCollection(source, storeAs)`) — copy a **card in a zone** (not a spell on the stack), publishing the copy's entity id to pipeline collection `storeAs`. Per Rule 707.12 the copy is created in the card's current zone under the effect's controller and tagged as a stack-style copy, so once cast it becomes a token if it's a permanent spell and ceases to exist if it's an instant/sorcery (Rule 707.10). Pair with `CastFromCollectionWithoutPayingCostEffect(from)` (facade `Effects.CastFromCollectionWithoutPayingCost(from)`, wrap in `Effects.May` for "you may cast") to express "copy a card, then cast the copy" — e.g. **Shiko, Paragon of the Way**: `Composite(MoveToZoneEffect(target, Zone.EXILE), Effects.CopyCardIntoCollection(target, "copy"), Effects.May(Effects.CastFromCollectionWithoutPayingCost("copy")))`. A copy that is never cast is swept up by the Rule 707.10a state-based action (`PhantomCardCopiesCheck`), so no explicit cleanup step is needed. For the "you may cast it" wording that **doesn't** say "without paying its mana cost", use `Effects.CastFromCollection(from, storeCastTo?)` (`CastFromCollectionWithoutPayingCostEffect(from, payManaCost = true, storeCastTo)`): the controller pays the spell's normal cost (an {X} spell prompts for X) instead of casting for free. Pass `storeCastTo` to publish the cast card's id to that pipeline collection on a successful cast, then gate a follow-up with `Effects.IfYouDo(this, then, SuccessCriterion.CollectionNonEmpty(storeCastTo))` — e.g. **Kaervek, the Punisher**: `Composite(Move(target, EXILE), CopyCardIntoCollection(target, "copy"), Effects.May(Effects.IfYouDo(CastFromCollection("copy", storeCastTo = "cast"), LoseLife(2, Controller), SuccessCriterion.CollectionNonEmpty("cast"))))` — declining (or being unable to pay) leaves the collection empty, so no life is lost. (`storeCastTo` is reliably published for synchronous casts and target-selection casts; an {X}-cost spell cast with no targets is the one sub-case where the publish doesn't survive the X pause.) **Free-casting still pays the copied spell's non-mana additional costs** (CR 601.2f / 118.9 waive only the mana cost) — when the copy carries a printed sacrifice / discard / exile / tap additional cost, the engine resolves it during the synthesized cast: a forced single option is auto-paid, and a real choice pauses for an on-battlefield (sacrifice/tap) or overlay (discard/exile) selection; if the cost can't be paid the cast doesn't happen (e.g. Roving Actuator copying **Embrace Oblivion**'s "sacrifice an artifact or creature" still makes you sacrifice).
   With `source = EnchantedPermanent` after the Aura has left the battlefield, the card it was last attached to is
   copied even if that card has moved since (CR 608.2h — Spellweaver Volute).
@@ -7801,6 +7809,7 @@ builders only append a predicate, through the three primitives `withCardPredicat
 `.ownedByOpponent()`, a trigger's `byOpponent`, ward, crimes) is never a teammate (CR 102.3): the engine
 asks `GameState.areOpponents`, not `controller != you`. "… you don't control / own" is wider, a
 teammate's included: `.youDontControl()`, `.youDontOwn()`. Use the one the card prints.
+`.yourTeamControls()` matches permanents controlled by you or a teammate, including just yours in a duel.
 Common ones: `.youControl()`, `.opponentControls()`, `.youDontControl()`,
 `.withSubtype(...)`, `.notSubtype(...)` (the negation — "target non-Faerie spell", Faerie Trickery; `CardPredicate.NotSubtype`,
 so a changeling object *has* every creature type and is correctly excluded),
@@ -8957,6 +8966,11 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   permissively while X is unbound (see `.compareNumericProperty`); the client re-filters by the chosen X via
   the `xConstrainsTargetPower` / `LegalActionTargetInfo.xConstrainsPower` flags (set for a `POWER EQ XValue`
   comparison), and activation-time validation re-checks with X bound.
+- For "power X or less" (Gang Up), use `.compareNumericProperty(CardNumericProperty.POWER,
+  ComparisonOperator.LTE, DynamicAmounts.xValue())`. While the player is choosing X, all creature powers
+  are eligible. The client and AI use `xConstrainsTargetPowerAtMost` or the per-requirement
+  `xConstrainsPowerAtMost` to narrow the targets once X is known. The engine checks projected power
+  on cast and again on resolution.
 - `.powerGreaterThanEntity(ref)` — power strictly greater than a referenced entity's projected power. Used by
   Éowyn, Fearless Knight ("exile target creature an opponent controls with greater power") — combine
   with `EffectTarget.Self` to express "greater power than the ability's source".
@@ -10379,7 +10393,8 @@ left the battlefield uses what it could produce as it left (Mana Web).
 **Graveyard order.** Pair `triggerZone = Zone.GRAVEYARD` with
 `interveningIf = Conditions.SourceInGraveyardWithAbove(GameObjectFilter.Creature)`
 for Death Spark and Krovikan Horror. `SourceInZone.directlyAbove` tests the immediately
-newer card in the same graveyard, both when the ability triggers and when it resolves.
+newer card in the same graveyard, both when the ability triggers and when it resolves. A phased-out
+source is in no zone for `SourceInZone`.
 
 **Eminence** (CR 207.2c — an ability word, no rules meaning of its own) is just
 `triggerZones = setOf(Zone.BATTLEFIELD, Zone.COMMAND)`; there is no eminence keyword or engine type.
@@ -12183,6 +12198,8 @@ Triggers.you.casts(GameObjectFilter.Noncreature or
   fights itself (CR 701.14c) fires once. The fighter is the triggering entity
   (`EffectTarget.TriggeringEntity` — "put two +1/+1 counters on **it**") and its controller the
   triggering player.
+  - `fights(batch = true)` fires once per simultaneous fight instruction for “one or more” (Neyith),
+    including when both fighters match. Separate instructions keep separate triggers.
   - Fires whenever the fight happens, whatever damage it deals (a 0-power fighter, prevented damage).
     Fires nothing when it doesn't (CR 701.14b — a fighter left the battlefield, stopped being a
     creature, or is an illegal target), so a declined or fizzled "you may have it fight" never
@@ -14026,7 +14043,9 @@ in the declare-blockers step, even before the turn-based block action has comple
   while active — "if able" (`AT_LEAST_ONE`, default), "by exactly one creature if able" (`EXACTLY_ONE`, Nacatl
   War-Pride: a second blocker breaks the requirement, but nothing is forced when one blocker can't be enough, as with
   menace, or when obeying it would break more requirements) or by **all** able blockers (`EVERY`, Lure-style). Static counterpart of `MustBeBlockedEffect`; `BlockPhaseManager` honors it alongside
-  the floating must-be-blocked modifications. With `filter = null` (default) the requirement applies
+  the floating must-be-blocked modifications. `AT_LEAST_TWO` requires two or more blockers if able.
+  For Gorm the Great, use both `AT_LEAST_ONE` and `AT_LEAST_TWO` to require a lone available blocker.
+  With `filter = null` (default) the requirement applies
   to the ability's own **source**; wrap in `ConditionalStaticAbility(_, condition)` for the gated
   form (Frodo Baggins: `ConditionalStaticAbility(MustBeBlocked(), Conditions.SourceIsRingBearer)`).
   Set `filter` to project the requirement onto a **different** creature, resolved relative to the
@@ -15668,7 +15687,9 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   unit is flexible for the solver). The aura is the bonus mana's source (CR 106.3), so a **snow**
   aura's bonus is snow mana, whether or not the land is snow: it floats marked snow and counts as
   `{S}` spent. When auto-pay taps a snow land for a `{S}` pip, it also spends that land's any-color
-  snow-aura bonus on a further `{S}` pip (a fixed-color bonus floats instead). (Elvish Guidance = fixed `{G}`; **Fertile
+  snow-aura bonus on a further `{S}` pip (a fixed-color bonus floats instead). A land borrowed
+  through `TapForManaPermanentsYouDontControl` gives the bonus to its own controller, tapped by hand or by
+  auto-pay; auto-pay asks for that player's colors once the payment is made. (Elvish Guidance = fixed `{G}`; **Fertile
   Ground** = `anyColor`; **Market Festival** = `anyColor`, `amount = 2`; **Glittering Frost** = `anyColor` + `GrantSupertype("SNOW")` on a snow Aura)
 - `AdditionalManaOnSourceTap(sourceFilter, color = null, amount = 1, rider = null, whenProducing = TappedForManaType.ANY, optional = false, restriction = null, recipient = BonusManaRecipient.TAPPING_PLAYER)` — global: "Whenever
   a `<sourceFilter>` is tapped for mana, that player adds …". `color = null` mirrors the produced color.
@@ -17995,7 +18016,8 @@ MacCready, Lamplight Mayor (granted).
   - `KeywordAbility.partnerWith("Toothy, Imaginary Friend")` → `PartnerKind.With(name)` — "Partner with
     [name]" (702.124j): pairs only with the named card, which must name this one back. Its second meaning,
     "When this permanent enters, target player may search their library for a card named [name]…", is
-    **not** synthesised — write the trigger on the card.
+    included when using the card builder helper `partnerWith("Toothy, Imaginary Friend")`. Use this
+    helper to declare both the keyword and the optional search by the targeted player.
   - `KeywordAbility.chooseABackground()` → `PartnerKind.ChooseABackground` — (702.124k): pairs with a
     legendary Background enchantment card (`Subtype.BACKGROUND`), which can't be a commander alone.
   - `KeywordAbility.doctorsCompanion()` → `PartnerKind.DoctorsCompanion` — (702.124m): pairs with a
@@ -26331,6 +26353,9 @@ the player started with, before drawing the opening hand.
 
 ### Assist, variable costs and secret bids
 
+- `keywords(Keyword.ASSIST)` lets the caster ask one other player to contribute toward the
+  generic mana in the final cost, including any announced X. The caster chooses targets before
+  asking for help. The helper can decline. A contribution leaves the spell’s X unchanged.
 - `GrantAssist(firstSpellOnly = true, duringYourTurnOnly = true, whenAssisted = payoff)`
   lets another player pay generic mana. Refer to the contributor inside `payoff` with
   `Player.TriggeringPlayer`. The payoff triggers only after a positive contribution, once for each

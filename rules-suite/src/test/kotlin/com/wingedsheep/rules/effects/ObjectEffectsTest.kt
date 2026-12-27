@@ -28,6 +28,13 @@ class ObjectEffectsTest : RulesTest({
     val creatures = Filter.Creature
 
     section("Control") {
+        fact("giving an attacker to a teammate removes it from combat", players = 4, format = Format.TwoHeadedGiant()) {
+            val attacker = you.controls(creature(1, 1))
+            attack(attacker, defender = seats[2])
+            matching(Filter.Creature.attacking()) shouldBe setOf(attacker)
+            you.does(attacker, seats[1]) { it, recipient -> Effects.GiveControl(it, recipient) }
+            matching(Filter.Creature.attacking()) shouldBe emptySet()
+        }
         fact("given, exchanged, or taken by whoever's turn it is") {
             val mine = you.controls(creature(1, 1))
             val theirs = opponent.controls(creature(2, 2))
@@ -382,6 +389,38 @@ class ObjectEffectsTest : RulesTest({
     }
 
     section("Attaching") {
+        fun moveAttachments(host: EffectTarget) = Effects.Pipeline {
+            val attachments = gather(CardSource.AttachedTo(host, Filter.Permanent.withAnySubtype("Aura", "Equipment")))
+            run(Effects.ReturnToHand(host))
+            run(Effects.ForEachInCollection(attachments, Effects.GainControl(EffectTarget.IterationEntity)))
+            run(Effects.AttachAllToChosenHost(attachments))
+        }
+        rule("701.3a", "choose one legal host for every attachment before state-based actions") {
+            val original = you.controls(creature(1, 1))
+            val other = opponent.controls(creature(1, 1, Keyword.HEXPROOF))
+            val mantle = you.resolves(aura { staticAbility { ability = ModifyStats(0, 2) } }, original)
+            val sword = opponent.controls(equipment { staticAbility { ability = ModifyStats(2, 0) } })
+            you.does(sword, original) { e, c -> Effects.AttachTargetEquipmentToCreature(e, c) }
+            you.does(original) { moveAttachments(it) }
+            choose(other)
+            resolve()
+            original.zone shouldBe Zone.HAND
+            sword.controller shouldBe you
+            mantle.onBattlefield shouldBe true
+            other.stats shouldBe (3 to 3)
+        }
+        rule("701.3b", "without a common legal host even the unrestricted attachment stays unattached") {
+            val original = you.controls(creature(1, 1))
+            val other = opponent.controls(creature(1, 1))
+            val mantle = you.resolves(aura(enchants = TargetFilter.CreatureYouControl), original)
+            val sword = opponent.controls(equipment { staticAbility { ability = ModifyStats(2, 0) } })
+            you.does(sword, original) { e, c -> Effects.AttachTargetEquipmentToCreature(e, c) }
+            you.does(original) { moveAttachments(it) }
+            decision shouldBe null
+            sword.controller shouldBe you
+            mantle.inGraveyard shouldBe true
+            other.power shouldBe 1
+        }
         rule("701.3a", "an Equipment moves onto a creature") {
             val (one, other) = List(2) { you.controls(creature(1, 1)) }
             val sword = you.controls(equipment { staticAbility { ability = ModifyStats(2, 0) } })

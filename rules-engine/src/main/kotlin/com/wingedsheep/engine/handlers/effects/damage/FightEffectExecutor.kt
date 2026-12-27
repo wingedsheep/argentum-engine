@@ -47,7 +47,9 @@ class FightEffectExecutor(private val zones: ZoneTransitionService) : EffectExec
         var marked = state
         fun announce(fighter: EntityId, opponent: EntityId) {
             marked = marked.updateEntity(fighter) { it.with(com.wingedsheep.engine.state.components.combat.FoughtThisTurnComponent) }
-            projected.getController(fighter)?.let { fought += CreatureFoughtEvent(fighter, opponent, it) }
+            projected.getController(fighter)?.let {
+                fought += CreatureFoughtEvent(fighter, opponent, it, continuesInstruction = fought.isNotEmpty())
+            }
             damage += DamageReplacementChain.Instance(fighter, opponent, projected.getPower(fighter) ?: 0)
         }
         for ((first, second) in pairs) {
