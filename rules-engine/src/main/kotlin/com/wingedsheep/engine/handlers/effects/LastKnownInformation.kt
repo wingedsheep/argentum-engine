@@ -3,9 +3,12 @@ package com.wingedsheep.engine.handlers.effects
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.battlefield.BattlefieldEntryTimestampComponent
+import com.wingedsheep.engine.state.components.battlefield.LastKnownPermanentComponent
 import com.wingedsheep.engine.state.components.identity.copiableContainer
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 import com.wingedsheep.engine.state.components.stack.snapshotFor
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -134,6 +137,44 @@ fun EffectContext.lkiSnapshotFor(reference: EffectTarget.SingleEntity, entityId:
             departedPermanents.lastOrNull { it.entityId == entityId }
         else -> null
     }
+
+/**
+ * The snapshot a value read of [reference], resolved to [entityId], takes instead of the live object — null
+ * when it reads the live object, or when nothing was captured and only base characteristics are left. One
+ * rule for every characteristic read off a reference (CR 113.7a / 603.10 / 608.2h), per [lkiPolicyFor].
+ */
+fun EffectContext.lastKnownRead(
+    reference: EffectTarget.SingleEntity, entityId: EntityId, state: GameState,
+): EntitySnapshot? {
+    val policy = lkiPolicyFor(reference)
+    if (policy == LkiPolicy.LIVE_ONLY) return null
+    val staleSource = reference == EffectTarget.Self &&
+        if (objectReferences.captured) {
+            !objectReferences.isCurrent(objectReferences.source, state)
+        } else {
+            sourceBattlefieldTimestamp != null && sourceBattlefieldTimestamp !=
+                state.getEntity(entityId)?.get<BattlefieldEntryTimestampComponent>()?.timestamp
+        }
+    val captured = lkiSnapshotFor(reference, entityId)
+    val onBattlefield = entityId in state.getBattlefield()
+    // A loop's object back on the battlefield is the new object the loop is visiting (it was returned by
+    // this resolution) — read it live, never its old capture. That goes for LIVE_THEN_OWN_MOVE_LKI as a
+    // whole, which also takes only the capture of this resolution's own move: a card that left the
+    // battlefield some other time is a new object.
+    if (policy == LkiPolicy.LIVE_THEN_OWN_MOVE_LKI) return captured.takeIf { !onBattlefield }
+    // A triggered ability that functions only off the battlefield (CR 113.6b — one an exiled card gained
+    // there, Cosima, God of the Voyage) reads its source where it is: the card's battlefield-exit snapshot
+    // describes an earlier object.
+    val sourceLiveOffBattlefield = reference == EffectTarget.Self && !staleSource &&
+        resolvingTriggeredAbility?.activeZones?.let { Zone.BATTLEFIELD !in it } == true
+    val capturedObjectLeft = captured?.objectRef?.let { !state.isCurrentObject(it) } == true
+    if (sourceLiveOffBattlefield || (onBattlefield && !staleSource && !capturedObjectLeft)) return null
+    // A reference-specific capture (the cost-paid snapshot) wins; otherwise the departed object's own
+    // battlefield-exit snapshot, which the entity carries until its next zone change — Archfiend of the
+    // Dross killed with its upkeep trigger on the stack counts the oil counters it left with (ruling
+    // 2023-02-04).
+    return captured ?: state.getEntity(entityId)?.get<LastKnownPermanentComponent>()?.snapshot
+}
 
 /**
  * The source as it last existed on the battlefield: the snapshot stamped on its ability when it

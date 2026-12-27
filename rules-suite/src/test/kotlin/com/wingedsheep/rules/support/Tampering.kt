@@ -44,8 +44,8 @@ private fun DecisionResponse.toAnother(): DecisionResponse {
 /** Ways to say [action] that the engine has to refuse, each with what is wrong with it. */
 internal fun Game.forgeries(action: GameAction): List<Pair<String, GameAction>> = buildList {
     val nobody = EntityId("nobody")
-    // Mulligans are everybody's at once, and teammates have priority together.
-    val everybodys = action is TakeMulligan || action is KeepHand || (action is PassPriority && state.format.sharesTeamLife)
+    // Mulligans are everybody's at once, teammates have priority together, and anyone may concede at any time (CR 104.3a).
+    val everybodys = action is TakeMulligan || action is KeepHand || action is Concede || (action is PassPriority && state.format.sharesTeamLife)
     // Under shared turns the team declares one attack or block, using either teammate's creatures.
     val declarers = when (action) {
         is DeclareAttackers, is DeclareBlockers -> state.sharedTurnTeam(action.playerId)

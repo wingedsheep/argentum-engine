@@ -249,10 +249,15 @@ class TriggerFormsTest : RulesTest({
         fires("you cast your second spell of a kind each turn", Triggers.you.castsNth(2, creatures)) {
             listOf(bear, artifact(), bear, bear).forEach { you.resolves(it) }
         }
-        fires("an effect of yours makes you lose exactly 1 life", Triggers.you.losesLife(exactly = 1, causedByYourEffectOnly = true)) {
+        fires("an effect of yours makes you lose exactly 1 life", Triggers.you.losesLife(exactly = 1, cause = LifeChangeCause.OwnSpellOrAbility)) {
             you.does(Effects.LoseLife(1, EffectTarget.Controller))
             you.does(Effects.LoseLife(2, EffectTarget.Controller))
             opponent.does(you) { Effects.LoseLife(1, it) }
+        }
+        fires("a player's own effect makes them lose life, not damage from it",
+            Triggers.anyPlayer.losesLife(cause = LifeChangeCause.OwnSpellOrAbility), theirs = 1) {
+            opponent.does(Effects.LoseLife(2, EffectTarget.Controller))
+            you.resolves(damageSpell(1), you)
         }
         fires("an activated ability targets it", Triggers.a(mine).becomesTarget(activatedOnly = true)) {
             val target = you.controls(bear)

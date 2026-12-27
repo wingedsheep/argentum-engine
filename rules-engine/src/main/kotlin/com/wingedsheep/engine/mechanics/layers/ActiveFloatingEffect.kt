@@ -444,6 +444,14 @@ sealed interface SerializableModification {
      * With [sourceFilter] set, only damage from sources matching it is prevented — "prevent all
      * damage that would be dealt to that creature this turn by colorless sources" (Lithomancer's
      * Focus); an unidentifiable source fails closed and isn't prevented.
+     *
+     * [onPrevented] is the rest of the shield's printed text — "for each 1 damage prevented this way,
+     * put a +1/+1 counter on that creature" (Brace for Impact). The shield applies once to all the
+     * damage the recipient would be dealt at once (CR 510.2, 615.13), so it is queued once per event
+     * with the total prevented, as a [com.wingedsheep.engine.replacement.PendingReplacementRider].
+     * Damage that can't be prevented still runs it, with 0 (CR 615.12). It names the creating spell's
+     * targets through [onPreventedTargets] / [onPreventedNamedTargets] / [onPreventedBound], frozen
+     * as for [PreventAllDamageToGroup].
      */
     @Serializable
     data class PreventAllDamageTo(
@@ -454,6 +462,18 @@ sealed interface SerializableModification {
         @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         val sourceFilter: GameObjectFilter? = null,
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val onPrevented: Effect? = null,
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val onPreventedTargets: List<ChosenTarget> = emptyList(),
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val onPreventedNamedTargets: Map<String, ChosenTarget> = emptyMap(),
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val onPreventedBound: List<CapturedObjectBinding> = emptyList(),
     ) : SerializableModification
 
     /**

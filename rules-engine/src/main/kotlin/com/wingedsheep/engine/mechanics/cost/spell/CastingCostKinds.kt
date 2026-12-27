@@ -1043,7 +1043,7 @@ internal object OthersGainLifeCostKind : SpellCostKind<AdditionalCost.OthersGain
             ?: return "Choose an opponent who can gain life to pay this cost"
         for (playerId in players) {
             val (gained, event) = DamageUtils.gainLife(
-                ledger.state, playerId, cost.amount, predicateEvaluator = ledger.costHandler.predicateEvaluator
+                ledger.state, playerId, cost.amount, causeControllerId = null, predicateEvaluator = ledger.costHandler.predicateEvaluator
             )
             ledger.state = gained
             event?.let { ledger.events.add(it) }

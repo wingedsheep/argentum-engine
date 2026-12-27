@@ -2,10 +2,9 @@ package com.wingedsheep.engine.handlers
 
 import com.wingedsheep.engine.handlers.costs.GraveyardTotalExileResolver
 import com.wingedsheep.engine.core.GameLimits
-import com.wingedsheep.engine.handlers.effects.LkiPolicy
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.handlers.effects.departedSourceSnapshot
-import com.wingedsheep.engine.handlers.effects.lkiPolicyFor
+import com.wingedsheep.engine.handlers.effects.lastKnownRead
 import com.wingedsheep.engine.handlers.effects.lkiSnapshotFor
 import com.wingedsheep.engine.mechanics.ControllerGrants
 import com.wingedsheep.engine.mechanics.ManaValues
@@ -23,7 +22,6 @@ import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.GrantsStationUsingToughnessComponent
 import com.wingedsheep.engine.state.components.battlefield.IncreasesDevotionComponent
-import com.wingedsheep.engine.state.components.battlefield.LastKnownPermanentComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
 import com.wingedsheep.engine.state.components.identity.CommanderRegistryComponent
@@ -995,90 +993,45 @@ class DynamicAmountEvaluator(
         if (pipelineTarget != null && entityId in context.pipeline.storedCollections[
                 com.wingedsheep.engine.handlers.effects.EffectDiscardDestinations.UNDEFINED + ":" + pipelineTarget.collectionName
             ].orEmpty()) return 0
-        // Last-known-information fallback (CR 113.7a / 603.10 / 608.2h): one rule for every
-        // reference that reads a permanent after it has left the battlefield — a
-        // self-sacrificing source, or a sacrificed / tapped / chosen cost permanent. When
-        // such a reference resolves off the battlefield, read its captured characteristics
-        // before falling through to base characteristics. [LkiPolicy.LIVE_ONLY] references
-        // (targets, Amass, …) skip this and read the live board; a loop's object
-        // ([LkiPolicy.LIVE_THEN_OWN_MOVE_LKI]) reads only the capture of this resolution's
-        // own move off the battlefield. Off the battlefield the
-        // projected P/T is null, so the final resolveNumericProperty yields base
-        // characteristics anyway — this replaces the former per-reference
-        // `useProjected = false` branches (Ghitu Fire-Eater, Heart-Piercer Manticore, …).
-        val staleSource = amount.entity == EffectTarget.Self &&
-            if (context.objectReferences.captured) {
-                !context.objectReferences.isCurrent(context.objectReferences.source, state)
-            } else {
-                context.sourceBattlefieldTimestamp != null && context.sourceBattlefieldTimestamp !=
-                    state.getEntity(entityId)?.get<BattlefieldEntryTimestampComponent>()?.timestamp
-            }
-        val capturedSnapshot = context.lkiSnapshotFor(amount.entity, entityId)
-        val capturedObjectLeft = capturedSnapshot?.objectRef?.let { !state.isCurrentObject(it) } == true
-        val lkiPolicy = lkiPolicyFor(amount.entity)
-        // A loop's object back on the battlefield is the new object the loop is visiting
-        // (it was returned by this resolution) — read it live, never its old capture.
-        // A triggered ability that functions only off the battlefield (CR 113.6b — one an
-        // exiled card gained there, Cosima, God of the Voyage) reads its source where it
-        // is: the card's battlefield-exit snapshot describes an earlier object.
-        val sourceLiveOffBattlefield = amount.entity == EffectTarget.Self && !staleSource &&
-            context.resolvingTriggeredAbility?.activeZones?.let { Zone.BATTLEFIELD !in it } == true
-        val readsLastKnown = when (lkiPolicy) {
-            LkiPolicy.LIVE_ONLY -> false
-            LkiPolicy.LIVE_THEN_LKI -> !sourceLiveOffBattlefield &&
-                (entityId !in state.getBattlefield() || staleSource || capturedObjectLeft)
-            LkiPolicy.LIVE_THEN_OWN_MOVE_LKI -> entityId !in state.getBattlefield()
-        }
-        if (readsLastKnown) {
-            // A reference-specific capture (the cost-paid snapshot) wins; otherwise the
-            // departed object's own battlefield-exit snapshot, which the entity carries until
-            // its next zone change — Archfiend of the Dross killed with its upkeep trigger on
-            // the stack counts the oil counters it left with (ruling 2023-02-04). A loop's
-            // object (LIVE_THEN_OWN_MOVE_LKI) takes only the capture of this resolution's
-            // own move: a card that left the battlefield some other time is a new object.
-            val snapshot = capturedSnapshot
-                ?: state.getEntity(entityId)?.get<LastKnownPermanentComponent>()?.snapshot
-                    ?.takeIf { lkiPolicy == LkiPolicy.LIVE_THEN_LKI }
+        // An object that has left is read as it last existed ([lastKnownRead]). A property the snapshot
+        // doesn't hold falls through to base characteristics.
+        context.lastKnownRead(amount.entity, entityId, state)?.let { snapshot ->
             when (val property = amount.numericProperty) {
                 is EntityNumericProperty.Power -> {
-                    if (snapshot?.typeLine?.isCreature == false) return 0
-                    snapshot?.power?.let { return it }
+                    if (snapshot.typeLine?.isCreature == false) return 0
+                    snapshot.power?.let { return it }
                 }
                 is EntityNumericProperty.Toughness -> {
-                    if (snapshot?.typeLine?.isCreature == false) return 0
-                    snapshot?.toughness?.let { return it }
+                    if (snapshot.typeLine?.isCreature == false) return 0
+                    snapshot.toughness?.let { return it }
                 }
                 is EntityNumericProperty.BasePower -> {
-                    if (snapshot?.typeLine?.isCreature == false) return 0
-                    snapshot?.basePower?.let { return it }
+                    if (snapshot.typeLine?.isCreature == false) return 0
+                    snapshot.basePower?.let { return it }
                 }
                 is EntityNumericProperty.BaseToughness -> {
-                    if (snapshot?.typeLine?.isCreature == false) return 0
-                    snapshot?.baseToughness?.let { return it }
+                    if (snapshot.typeLine?.isCreature == false) return 0
+                    snapshot.baseToughness?.let { return it }
                 }
                 is EntityNumericProperty.KeywordValue ->
-                    snapshot?.lookBackGrants?.dynamicKeywordValues?.get(property.keyword)?.let { return it }
-                is EntityNumericProperty.ManaValue -> snapshot?.manaValue?.let { return it }
-                is EntityNumericProperty.TimesMutated -> snapshot?.timesMutated?.let { return it }
-                is EntityNumericProperty.ColorCount -> snapshot?.colors?.let { return it.size }
+                    snapshot.lookBackGrants?.dynamicKeywordValues?.get(property.keyword)?.let { return it }
+                is EntityNumericProperty.ManaValue -> snapshot.manaValue?.let { return it }
+                is EntityNumericProperty.TimesMutated -> snapshot.timesMutated?.let { return it }
+                is EntityNumericProperty.ColorCount -> snapshot.colors?.let { return it.size }
                 // The mana cost it had on the battlefield (Fiery Bombardment's "the sacrificed
                 // creature's mana cost"): its copiable values, so a copy reads the copied cost
                 // and a token that has ceased to exist still counts; face-down had none
                 // (CR 708.2a). The card in the graveyard is a new object (CR 400.7).
-                is EntityNumericProperty.ColoredManaSymbolCount -> snapshot?.let { lki ->
-                    if (lki.wasFaceDown) return 0
-                    lki.copiableCard?.let { return it.manaCost.coloredSymbolCount(property.colors.toSet()) }
-                }
-                EntityNumericProperty.CounterKindCount -> snapshot?.let { return it.counters.count { (_, n) -> n > 0 } }
-                is EntityNumericProperty.CounterCount -> snapshot?.let {
-                    return property.counterType?.let { type -> it.counters[type] ?: 0 } ?: it.totalCounters
-                }
+                is EntityNumericProperty.ColoredManaSymbolCount -> if (snapshot.wasFaceDown) return 0
+                    else snapshot.copiableCard?.let { return it.manaCost.coloredSymbolCount(property.colors.toSet()) }
+                EntityNumericProperty.CounterKindCount -> return snapshot.counters.count { (_, n) -> n > 0 }
+                is EntityNumericProperty.CounterCount -> return property.counterType?.let { type -> snapshot.counters[type] ?: 0 } ?: snapshot.totalCounters
                 // The attachments and their controllers as the permanent last existed —
                 // the unattached-Aura SBA has usually swept the Auras off by now (Hateful Eidolon).
-                is EntityNumericProperty.AttachmentCount -> snapshot?.let { lki ->
+                is EntityNumericProperty.AttachmentCount -> {
                     val controllers = attachmentControllers(state, property, context, projectedState)
                     val subtype = attachmentKindSubtype(property.kind)
-                    return lki.attachments.count { attachment ->
+                    return snapshot.attachments.count { attachment ->
                         (controllers == null || attachment.controllerId in controllers) &&
                             (subtype == null || attachment.hasSubtype(subtype))
                     }
