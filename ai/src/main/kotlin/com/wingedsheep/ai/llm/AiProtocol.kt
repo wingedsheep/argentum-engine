@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.llm
 
+import com.wingedsheep.sdk.core.Format
 import com.wingedsheep.sdk.model.EntityId
 
 data class MulliganInfo(
@@ -7,8 +8,20 @@ data class MulliganInfo(
     val mulliganCount: Int,
     val cardsToPutOnBottom: Int,
     val cards: Map<EntityId, CardSummary> = emptyMap(),
-    val isOnThePlay: Boolean = false
-)
+    val isOnThePlay: Boolean = false,
+    /** Redraws left that cost no card, or [Format.UNLIMITED_MULLIGANS]. */
+    val freeMulligansRemaining: Int = 0,
+) {
+    /**
+     * Another redraw costs nothing. Stops at [MAX_FREE_REDRAWS] so a large or unlimited allowance
+     * can't have an AI reshuffle a deck that never deals the hand it wants.
+     */
+    val canRedrawForFree: Boolean get() = freeMulligansRemaining != 0 && mulliganCount < MAX_FREE_REDRAWS
+
+    companion object {
+        const val MAX_FREE_REDRAWS = 6
+    }
+}
 
 data class BottomCardsInfo(
     val hand: List<EntityId>,

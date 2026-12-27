@@ -580,11 +580,14 @@ sealed, or premade), then one N-player game".
   covers every entry path into live play; spectate and replay still seed theirs from their own
   rosters. Both `ClientPlayer` fields are additive with defaults (`null` / `false`), so they
   serialize away entirely outside a team mode.
-- **Free mulligan.** A game that begins with more than two players (any FFA pod) uses the CR 800.6
-  multiplayer mulligan: a player's *first* mulligan is free — it bottoms 0 cards and doesn't count
-  toward the mulligan limit. This is engine-internal; the existing `MulliganDecision.cardsToPutOnBottom`
-  already reflects the discounted count, so no client change is needed. Two-player games are
-  unaffected (plain London Mulligan).
+- **Free mulligans.** By default a game that begins with more than two players (any FFA pod) uses the
+  CR 103.5c multiplayer mulligan: a player's *first* mulligan is free — it bottoms 0 cards and doesn't
+  count toward the mulligan limit. Two-player games have none. The host of a casual Commander lobby can
+  override the allowance with `freeMulligans`: a nonnegative count, `-1` for unlimited, or omitted for
+  the default. It is sent on `createQuickGameLobby` / `updateLobbySettings`, changed in a quick lobby
+  by `setQuickGameFreeMulligans { count }`, and echoed on both lobby state messages. Turning on ranked or
+  leaving Commander rules clears it. `mulliganDecision` carries `freeMulligansRemaining` (`-1` =
+  unlimited) and `canMulligan`; its `cardsToPutOnBottom` counts only mulligans beyond the allowance.
 - **Start.** When the last deck is submitted (or the host starts a premade FFA lobby), the server
   creates one `GameSession` seating all players and broadcasts **`freeForAllGameStarting`**
   `{ lobbyId, gameSessionId, gameNumber, players: PlayerSeatInfo[] }` — the FFA counterpart of

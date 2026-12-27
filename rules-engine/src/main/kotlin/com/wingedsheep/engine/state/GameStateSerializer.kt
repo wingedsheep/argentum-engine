@@ -18,7 +18,8 @@ class UnsupportedGameStateFormatException(message: String) : SerializationExcept
  * convert retired `EffectContinuation` frames to effect programs ([LegacyEffectContinuationLift]),
  * rewrite retired SDK types to their current shape ([RetiredSdkTypeLift]), and move a trigger wave
  * parked on the continuation stack into [GameState.triggersBeingPlaced] ([PendingTriggersFrameLift]),
- * and expand a counted `ExtraTurnsComponent.pending` into one entry per turn ([ExtraTurnsPendingLift]).
+ * expand a counted `ExtraTurnsComponent.pending` into one entry per turn ([ExtraTurnsPendingLift]),
+ * and turn the old free-first-mulligan flag into an allowance ([FreeMulligansLift]).
  */
 @OptIn(ExperimentalSerializationApi::class)
 object GameStateSerializer : JsonTransformingSerializer<GameState>(GameState.generatedSerializer()) {
@@ -44,7 +45,7 @@ object GameStateSerializer : JsonTransformingSerializer<GameState>(GameState.gen
         val current = JsonObject(combat - "optionalDamageRedirectChoices")
         // Trigger facts used to be flat fields on each carrier; move them into the nested record
         // before permissive decoding (ignoreUnknownKeys) can discard them.
-        return ExtraTurnsPendingLift.lift(PendingTriggersFrameLift.lift(RetiredSdkTypeLift.lift(LegacyEffectContinuationLift.lift(LegacyTriggerContextLift.lift(current)))))
+        return FreeMulligansLift.lift(ExtraTurnsPendingLift.lift(PendingTriggersFrameLift.lift(RetiredSdkTypeLift.lift(LegacyEffectContinuationLift.lift(LegacyTriggerContextLift.lift(current))))))
     }
 
     /** The old record didn't tell blocking from being blocked, and its one reader asked for either. */

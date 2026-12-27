@@ -1,11 +1,15 @@
 package com.wingedsheep.ai.engine
 
 import com.wingedsheep.ai.llm.CardSummary
+import com.wingedsheep.ai.llm.GameStateFormatter
 import com.wingedsheep.ai.llm.MulliganInfo
 import com.wingedsheep.engine.registry.CardRegistry
+import com.wingedsheep.sdk.core.Format
 import com.wingedsheep.sdk.model.EntityId
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 
 /**
  * [AiProfile.curveAwareMulligan]: a seven-card 2–5-lander is kept only when it can cast something
@@ -32,11 +36,13 @@ class EngineAiMulliganCurveTest : FunSpec({
         onThePlay: Boolean,
         mulligans: Int = 0,
         bottom: Int = mulligans,
+        freeLeft: Int = 0,
     ): MulliganInfo {
         val ids = cards.indices.map { EntityId.of("card-$it") }
         return MulliganInfo(
             hand = ids, mulliganCount = mulligans, cardsToPutOnBottom = bottom,
             cards = ids.zip(cards).toMap(), isOnThePlay = onThePlay,
+            freeMulligansRemaining = freeLeft,
         )
     }
 
@@ -149,5 +155,23 @@ class EngineAiMulliganCurveTest : FunSpec({
     test("Commander's free first mulligan still reads the seven-card hand; the floor keeps after two") {
         live.decideMulligan(hand(*topHeavyTwoLander, onThePlay = true, mulligans = 1, bottom = 0)) shouldBe false
         live.decideMulligan(hand(*topHeavyTwoLander, onThePlay = true, mulligans = 2, bottom = 1)) shouldBe true
+    }
+
+    test("a bad hand keeps going back while the lobby's mulligans are free, but not forever") {
+        fun decide(mulligans: Int, freeLeft: Int) = live.decideMulligan(
+            hand(*topHeavyTwoLander, onThePlay = true, mulligans = mulligans, bottom = 0, freeLeft = freeLeft),
+        )
+        decide(mulligans = 3, freeLeft = 1) shouldBe false
+        decide(mulligans = 3, freeLeft = Format.UNLIMITED_MULLIGANS) shouldBe false
+        decide(mulligans = 3, freeLeft = 0) shouldBe true
+        decide(mulligans = MulliganInfo.MAX_FREE_REDRAWS, freeLeft = Format.UNLIMITED_MULLIGANS) shouldBe true
+    }
+
+    test("the LLM prompt charges only for paid mulligans") {
+        val prompt = GameStateFormatter().formatMulligan(
+            emptyList(), hand(*topHeavyTwoLander, onThePlay = true, mulligans = 1, bottom = 0, freeLeft = 1),
+        )
+        prompt shouldContain "next mulligan is free"
+        prompt shouldNotContain "on the bottom of your library"
     }
 })

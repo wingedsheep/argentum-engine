@@ -161,7 +161,7 @@ class EngineAiPlayerController(
         val handSize = mulliganMessage.hand.size
         val mulliganCount = mulliganMessage.mulliganCount
 
-        if (handSize <= 5 || mulliganCount >= 2) return true
+        if (handSize <= 5 || (mulliganCount >= 2 && !mulliganMessage.canRedrawForFree)) return true
 
         val cards = mulliganMessage.cards
         val landCount = mulliganMessage.hand.count { entityId ->
