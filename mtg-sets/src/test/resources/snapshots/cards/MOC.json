@@ -8325,6 +8325,88 @@
     "hasNoManaCost": true
 }
 
+// Stensia
+{
+    "name": "Stensia",
+    "manaCost": "",
+    "typeLine": "Plane — Innistrad",
+    "oracleText": "Whenever a creature deals damage to one or more players for the first time each turn, put a +1/+1 counter on it.\nWhenever chaos ensues, each creature you control gains \"{T}: This creature deals 1 damage to target player or planeswalker\" until end of turn.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Stensia:3",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "GrantActivatedAbilityToGroup",
+                    "ability": {
+                        "id": "Stensia:2",
+                        "cost": "CostTap",
+                        "effect": {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "target": {
+                                "type": "ContextTarget",
+                                "index": 0
+                            }
+                        },
+                        "targetRequirements": [
+                            "TargetPlayerOrPlaneswalker"
+                        ]
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Stensia:1",
+                    "trigger": {
+                        "type": "DealsDamageEvent",
+                        "recipient": {
+                            "type": "RecipientPlayer",
+                            "player": "Any"
+                        }
+                    },
+                    "effect": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "Self"
+                    },
+                    "oncePerTurn": true
+                },
+                "filter": {
+                    "baseFilter": "creature"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "159",
+        "artist": "Vincent Proce",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/3/c31b0240-38c7-4f0b-a851-cbfdfee9d193.jpg?1783917208",
+        "rulings": [
+            {
+                "date": "2012-06-01",
+                "text": "Unlike the Vampires in the Innistrad(TM) block, Stensia's ability triggers whenever a creature deals any damage, not just combat damage."
+            },
+            {
+                "date": "2012-06-01",
+                "text": "Each creature can have only one +1/+1 counter put on it this way per turn."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Teferi's Talent
 {
     "name": "Teferi's Talent",
