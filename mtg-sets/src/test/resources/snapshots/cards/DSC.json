@@ -3699,6 +3699,91 @@
     "hasNoManaCost": true
 }
 
+// My Crushing Masterstroke
+{
+    "name": "My Crushing Masterstroke",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, gain control of all nonland permanents your opponents control until end of turn. Untap those permanents. They gain haste until end of turn. Each of them attacks its owner this turn if able.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "My Crushing Masterstroke:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "nonland permanent ctrl:opponent"
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GainControl",
+                                "target": "IterationEntity",
+                                "duration": "EndOfTurn"
+                            },
+                            {
+                                "type": "TapUntap",
+                                "target": "IterationEntity",
+                                "tap": false
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "HASTE",
+                                "target": "IterationEntity"
+                            },
+                            {
+                                "type": "MarkMustAttack",
+                                "target": "IterationEntity",
+                                "defender": {
+                                    "type": "PlayerRef",
+                                    "player": {
+                                        "type": "OwnerOf",
+                                        "targetDescription": "it",
+                                        "entity": "IterationEntity"
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "342",
+        "artist": "Jana Heidersdorf",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/6/3623d4e2-fe39-4a41-b04e-e972431df5d4.jpg?1783909546",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "Each of those permanents that is a creature at the time your declare attackers step begins must attack its owner if able. This includes permanents that became creatures after you gained control of them. Any of those permanents that aren't creatures at that time can't attack."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "Each of those permanents attacks its owner if able, not necessarily the player you gained control of it from."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "If, during your declare attackers step, one of the permanents you gained control of this way that's a creature is tapped or is affected by a spell or ability that says it can't attack, then it doesn't attack. If there's a cost associated with having that creature attack, you aren't forced to pay that cost, so it doesn't have to attack in that case either."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "If one of those creatures can't attack its owner that turn due to a spell or ability (such as Chronomantic Escape), you may have it attack another player, attack a planeswalker an opponent controls, attack a battle an opponent protects, or not attack at all. If there's a cost with having that creature attack its owner, you aren't forced to pay that cost, so you may have it attack another player, attack a planeswalker an opponent controls, attack a battle an opponent protects, or not attack at all."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Persistent Constrictor
 {
     "name": "Persistent Constrictor",
