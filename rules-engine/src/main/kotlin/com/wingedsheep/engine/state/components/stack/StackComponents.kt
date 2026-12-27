@@ -612,6 +612,10 @@ data class ActivatedAbilityOnStackComponent(
      * untapped before resolution leaves them inert (CR 611.2b). Null for synthesized abilities.
      */
     val sourceUntapCount: Int? = null,
+    /** Objects revealed to pay this ability's hand reveal cost, public while it is on the stack. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val revealedHand: List<com.wingedsheep.engine.state.ObjectRef> = emptyList(),
     val sourceBattlefieldTimestamp: Long? = null,
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment =
         com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),

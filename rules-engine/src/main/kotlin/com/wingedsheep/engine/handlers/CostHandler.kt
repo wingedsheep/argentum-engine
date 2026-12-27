@@ -1173,11 +1173,14 @@ class CostHandler(
             // (ActivationChoicePauses asks for the choice otherwise). The cards stay in hand
             // (CR 701.20b): paying publishes them and changes no zone.
             val chosen = when {
+                atom.entireHand -> state.getHand(controllerId)
                 choices.revealChoices.isNotEmpty() -> choices.revealChoices
                 eligible.size == atom.count -> eligible
                 else -> return CostPaymentResult.failure("Must choose ${atom.count} card(s) to reveal")
             }
-            if (chosen.size != atom.count || chosen.toSet().size != chosen.size || chosen.any { it !in eligible }) {
+            if ((!atom.entireHand && chosen.size != atom.count) ||
+                chosen.toSet().size != chosen.size || chosen.any { it !in eligible }
+            ) {
                 return CostPaymentResult.failure("Invalid choice of cards to reveal")
             }
             if (!SharedColorRevealCost.satisfiedBy(state, atom, chosen)) {

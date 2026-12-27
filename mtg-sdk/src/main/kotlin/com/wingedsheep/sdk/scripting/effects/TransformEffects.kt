@@ -188,9 +188,12 @@ data class ReturnSelfFromZoneTransformedEffect(
     val fromZone: Zone = Zone.GRAVEYARD,
     val tapped: Boolean = false,
     val controllerOverride: EffectTarget? = null,
+    /** Enter with flipped status (flip cards) instead of entering back face up (DFCs). */
+    val flipped: Boolean = false,
 ) : Effect {
     override val description: String =
-        "Return this card from your ${fromZone.noun} to the battlefield transformed" +
+        "Return this card from your ${fromZone.noun} to the battlefield " +
+            (if (flipped) "flipped" else "transformed") +
             (if (tapped) " tapped" else "") +
             (if (controllerOverride != null) " under your control" else "")
 }

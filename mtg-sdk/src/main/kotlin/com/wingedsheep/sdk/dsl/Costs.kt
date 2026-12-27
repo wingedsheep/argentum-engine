@@ -204,6 +204,9 @@ object Costs {
         sharedColor: Boolean = false
     ): AbilityCost = AbilityCost.Atom(CostAtom.RevealFromHand(filter, count, sharedColor))
 
+    /** Reveal every card in your hand until the activated ability leaves the stack. */
+    val RevealHand: AbilityCost = AbilityCost.Atom(CostAtom.RevealFromHand(count = 0, entireHand = true))
+
     // =========================================================================
     // Mill Costs
     // =========================================================================

@@ -545,9 +545,20 @@ internal fun returnDfcFace(
         ?: return ZoneTransitionResult(state, emptyList())
     val ownerId = container.get<OwnerComponent>()?.playerId ?: currentCard.ownerId
         ?: return ZoneTransitionResult(state, emptyList())
-    val enteringControllerId = controllerId ?: ownerId
     val prepared = prepareDfcFaceSwap(state, cardRegistry, entityId, destinationFace)
         ?: return ZoneTransitionResult(state, emptyList())
+    return returnPreparedFace(zones, prepared, cardRegistry, entityId, controllerId ?: ownerId, tapped)
+}
+
+/** A transformed card and a flipped card both enter with the destination characteristics. */
+internal fun returnPreparedFace(
+    zones: ZoneTransitionService,
+    prepared: GameState,
+    cardRegistry: CardRegistry,
+    entityId: EntityId,
+    enteringControllerId: EntityId,
+    tapped: Boolean
+): ZoneTransitionResult {
     val origin = prepared.logicalZone(entityId)
     val moved = zones.moveToZone(
         prepared,

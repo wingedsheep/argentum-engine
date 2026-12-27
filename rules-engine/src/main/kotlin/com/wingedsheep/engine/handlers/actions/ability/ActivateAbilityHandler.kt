@@ -681,6 +681,9 @@ class ActivateAbilityHandler(
 
         val abilityOnStack = ActivatedAbilityOnStackComponent(
             lifePaid = payment.lifePaid,
+            revealedHand = if (effectiveCost.extractRevealFromHandCost()?.entireHand == true) {
+                stateBeforeActivation.getHand(action.playerId).mapNotNull(stateBeforeActivation::objectRef)
+            } else emptyList(),
             chosenModes = action.chosenModes.orEmpty(),
             modeTargetsOrdered = action.modeTargetsOrdered,
             modeTargetRequirements = modeRequirements,
