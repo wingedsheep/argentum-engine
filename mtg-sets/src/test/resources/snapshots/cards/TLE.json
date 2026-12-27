@@ -3411,6 +3411,30 @@
     ]
 }
 
+// Fire Nation Ambushers
+{
+    "name": "Fire Nation Ambushers",
+    "manaCost": "{2}{B}",
+    "typeLine": "Creature — Human Soldier",
+    "oracleText": "Flash (You may cast this spell any time you could cast an instant.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLASH"
+    ],
+    "metadata": {
+        "collectorNumber": "229",
+        "artist": "Logan Feliciano",
+        "flavorText": "\"Hey! That kid's the Avatar!\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/2/a20aaa6c-7032-43c1-9e7c-57cf8c8ecfd4.jpg?1783904781"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Hei Bai, Forest Guardian
 {
     "name": "Hei Bai, Forest Guardian",
