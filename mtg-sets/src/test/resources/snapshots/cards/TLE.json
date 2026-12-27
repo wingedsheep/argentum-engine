@@ -5462,6 +5462,70 @@
     ]
 }
 
+// Kyoshi Warrior Exemplars
+{
+    "name": "Kyoshi Warrior Exemplars",
+    "manaCost": "{3}{G}",
+    "typeLine": "Creature — Human Warrior Ally",
+    "oracleText": "Whenever this creature attacks, if you control eight or more lands, creatures you control get +2/+2 until end of turn.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kyoshi Warrior Exemplars:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        }
+                    },
+                    "body": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "toughnessModifier": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "target": "IterationEntity"
+                    }
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "land"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 8
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "140",
+        "rarity": "UNCOMMON",
+        "artist": "Enishi",
+        "flavorText": "Like the Avatar that is their namesake, the Kyoshi Warriors fight with dedication, strategy, and ferocity.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/5/052c27d2-1aa4-44be-b0eb-39f413a7205d.jpg?1783904812"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Kyoshi Warrior Guard
 {
     "name": "Kyoshi Warrior Guard",
