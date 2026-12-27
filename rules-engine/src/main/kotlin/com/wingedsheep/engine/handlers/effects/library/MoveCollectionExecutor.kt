@@ -1161,9 +1161,9 @@ class MoveCollectionExecutor(
 
         // Leaves-the-battlefield abilities look back to before this one simultaneous event
         // (CR 603.10a): freeze each card's look-back grants before the first card moves.
-        val lookBack = com.wingedsheep.engine.event.LookBackGrants.frozen(
+        val lookBack = context.remembering(state, com.wingedsheep.engine.event.LookBackGrants.frozen(
             state, cards, cardRegistry, predicateEvaluator.conditions
-        )
+        )).lookBackGrants
 
         val preBatchProjection by lazy { state.projectedState }
 

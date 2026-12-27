@@ -549,6 +549,9 @@ class TriggerFormsTest : RulesTest({
         amounts("its power was", Triggers.a().dies(), DynamicAmounts.triggeringPower(), 2) { you.does(you.controls(bear)) { Effects.Destroy(it) } }
         // The creature that gives the bonus comes first.
         fun Game.lordFirst() = you.creatures.sortedByDescending { it.toughness == 1 }
+        fun Game.oneByOne(move: (EffectTarget) -> Effect) = you.casts(instant {
+            effect = List(3) { move(target(TargetFilter.Creature)) }.reduce { first, next -> first then next }
+        }, *lordFirst().toTypedArray())
         fun Game.payWithAll(price: AbilityCost, paid: (List<Obj>) -> AdditionalCostPayment) {
             val altar = you.controls(artifact { activatedAbility { cost = price; effect = gainLife() } })
             you.activates(altar) { copy(costPayment = paid(lordFirst())) }
@@ -567,6 +570,25 @@ class TriggerFormsTest : RulesTest({
             "targeted and each destroyed" to {
                 you.casts(instant { targets(TargetFilter.Creature, count = 3); effect = Effects.ForEachTarget(Effects.Destroy(EffectTarget.ContextTarget(0))) }, *you.creatures.toTypedArray())
             },
+            "declared one by one and destroyed" to { oneByOne { Effects.Destroy(it) } },
+            "declared one by one and exiled" to { oneByOne { Effects.Exile(it) } },
+            "declared one by one and returned to hand" to { oneByOne { Effects.ReturnToHand(it) } },
+            "destroyed as a target and all the others" to {
+                you.casts(instant {
+                    val target = target(TargetFilter.Creature)
+                    effect = Effects.Destroy(target) then Effects.ForEachInGroup(Group(creatures)) { Effects.Destroy(it) }
+                }, lordFirst().first())
+            },
+            "exiled as a target and a collection" to {
+                you.casts(instant {
+                    val target = target(TargetFilter.Creature)
+                    effect = Effects.Pipeline {
+                        val all = gather(CardSource.BattlefieldMatching(creatures, excludeChosenTargets = true))
+                        run(Effects.Exile(target))
+                        exile(all)
+                    }
+                }, lordFirst().first())
+            },
             "sacrificed to pay a cost" to { payWithAll(Costs.SacrificeMultiple(3, creatures)) { costs(sacrificing = it) } },
             "sacrificed in any number to pay a cost" to { payWithAll(Costs.SacrificePermanents(creatures)) { costs(choosing = it) } },
             "exiled to pay a cost" to { payWithAll(Costs.ExilePermanentsFixed(3, creatures)) { costs(exiling = it) } },
@@ -583,6 +605,18 @@ class TriggerFormsTest : RulesTest({
             resolve()
             you.creatures shouldBe emptyList()
             you.counters(CounterType.ENERGY) shouldBe 10
+        }
+        rule("608.2c", "its power was, without the bonus of a creature an earlier instruction destroyed") {
+            val lord = you.controls(creature(1, 1) { staticAbility { ability = ModifyStats(3, 3, Group(creatures).other()) } })
+            val scarred = you.controls(creature(2, 2) {
+                triggeredAbility { trigger = Triggers.self.dies(); effect = Effects.AddDynamicCounters(CounterType.ENERGY, DynamicAmounts.triggeringPower(), EffectTarget.Controller) }
+            })
+            you.resolves(instant {
+                val first = target(TargetFilter.Creature)
+                val second = target(TargetFilter.Creature)
+                effect = Effects.Sentences(Effects.Destroy(first), Effects.Destroy(second))
+            }, lord, scarred)
+            you.counters(CounterType.ENERGY) shouldBe 2
         }
         amounts("its mana value was", Triggers.a().dies(), DynamicAmounts.triggeringManaValue(), 4) {
             you.does(you.controls(creature(1, 1, cost = "{4}"))) { Effects.Destroy(it) }

@@ -2082,6 +2082,16 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   key inside one `runStoringCollection` to record everyone dealt damage by the whole instruction
   (Flamebreak). Changing or dropping that key starts a new event. A step with `damageDealtVariable`,
   `excessDamageVariable` or an excess split is always an event of its own.
+- **Adjacent moves are one move instruction.** A step that destroys, exiles, returns or otherwise takes
+  permanents off the battlefield (a single `Destroy(target)`, a loop over targets or a group whose body
+  is one, a pipeline's move of a collection) directly after another with the same destination and manner
+  in the same sequence is the rest of one printed sentence: `Destroy(creature) then Destroy(land)` is
+  Spiteful Blow's "destroy target creature and target land". All of them leave as one simultaneous event,
+  so each is remembered as it was before the first left (CR 603.10a), with the bonus of a lord and under
+  the control an Aura gave, and each sees the others leave. Any other step in between opens a new event,
+  and so does a second printed sentence or a printed "then" ("Destroy target creature of your choice, then
+  destroy target creature of an opponent's choice", Diaochan, Artful Beauty): write those with
+  `Effects.Sentences(first, second)`. A `stopOnError` sequence keeps every move apart.
 - Harsh Justice composes `CreateDelayedTrigger` with a combat-damage observer and `DealDamage` from
   `TriggeringEntity` to its controller; the returned damage is a separate, noncombat event.
 - `DealDamageExcessToController(amount, target, damageSource?)` — deal damage to a creature; any amount beyond

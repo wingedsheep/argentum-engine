@@ -33,7 +33,7 @@ class CompositeExecutors(
     private val damageExecutor = com.wingedsheep.engine.handlers.effects.damage.DealDamageExecutor(zones, amountEvaluator)
     private val forEachExecutor = ForEachExecutor(effectExecutor, predicateEvaluator = amountEvaluator.predicates, cardRegistry = cardRegistry,
         damageExecutor = damageExecutor)
-    private val compositeEffectExecutor = CompositeEffectExecutor(programs, DamageInstructionExecutor(forEachExecutor, damageExecutor))
+    private val compositeEffectExecutor = CompositeEffectExecutor(programs, DamageInstructionExecutor(forEachExecutor, damageExecutor), MoveInstructions(zones))
     private val forEachCapturedControllerExecutor = ForEachCapturedControllerExecutor(programs)
     private val mayRevealCardFromHandEffectExecutor = MayRevealCardFromHandEffectExecutor(effectExecutor, predicateEvaluator = amountEvaluator.predicates)
     private val beholdEffectExecutor = BeholdEffectExecutor(effectExecutor, predicateEvaluator = amountEvaluator.predicates)

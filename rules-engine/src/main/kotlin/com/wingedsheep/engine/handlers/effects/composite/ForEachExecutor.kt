@@ -119,20 +119,19 @@ class ForEachExecutor(
         // simultaneous event. A per-target composite still executes its instructions in sequence and
         // must finalize each move before the next instruction reads the graveyard.
         val member = if (space == IterationSpace.Targets) EffectTarget.ContextTarget(0) else EffectTarget.IterationEntity
-        val move = (effect.body as? MoveToZoneEffect)?.takeIf { it.target == member }
+        val move = memberMoveOf(effect)
 
         // A group loop is one simultaneous event whatever it does: freeze each member's look-back
         // grants before the first iteration moves anything, for its leaves-the-battlefield look-back
         // (CR 603.10a). Carried on the outer context, so it survives a mid-loop pause.
-        val oneEvent = space is IterationSpace.Group || move != null && (space == IterationSpace.Targets ||
-            space is IterationSpace.TargetsOf || space is IterationSpace.Collection)
+        val oneEvent = space is IterationSpace.Group || move != null
         val lookBackContext = if (oneEvent && cardRegistry != null) {
             val frozen = com.wingedsheep.engine.event.LookBackGrants.frozen(
                 state, items.mapNotNull { (it as? ForEachItem.OfEntity)?.entityId ?: (it as? ForEachItem.OfTarget)?.target?.toEntityId() },
                 cardRegistry, predicateEvaluator.conditions,
                 withPermanents = departingFirst(effect.body)?.target == member
             )
-            if (frozen.isEmpty()) context else context.copy(lookBackGrants = context.lookBackGrants + frozen)
+            if (frozen.isEmpty()) context else context.remembering(state, frozen)
         } else context
         val simultaneousMove = move?.destination == Zone.GRAVEYARD && space !is IterationSpace.Collection && oneEvent
         // Start a fresh aggregate on entry only. A paused loop resumes in processItems
@@ -288,23 +287,7 @@ class ForEachExecutor(
         is IterationSpace.Targets ->
             context.targets.map { ForEachItem.OfTarget(it) }
 
-        // One declaration's targets, in slot order: the named-target map holds only still-legal
-        // targets (it is built from the 608.2b-aligned list), so an illegal one is never visited.
-        is IterationSpace.TargetsOf -> {
-            val named = context.pipeline.namedTargets
-            val single = named[space.group]
-            if (single != null) listOf(ForEachItem.OfEntity(single.toEntityId()))
-            else {
-                val prefix = "${space.group}["
-                named.entries
-                    .mapNotNull { (key, target) ->
-                        key.takeIf { it.startsWith(prefix) && it.endsWith("]") }
-                            ?.substring(prefix.length, key.length - 1)?.toIntOrNull()?.let { it to target }
-                    }
-                    .sortedBy { it.first }
-                    .map { ForEachItem.OfEntity(it.second.toEntityId()) }
-            }
-        }
+        is IterationSpace.TargetsOf -> declaredTargets(space, context).map { ForEachItem.OfEntity(it) }
 
         is IterationSpace.Players ->
             space.readsCollections.toSet().let { kept ->

@@ -409,7 +409,9 @@ data class EffectContext(
     /**
      * Each iterated permanent's look-back grants (conditional self-grants, Aura/Equipment-granted
      * triggered abilities), frozen by a group loop ("destroy all creatures" as `ForEachInGroup`) before its first iteration moved
-     * anything. The loop is one simultaneous event, and leaves-the-battlefield abilities look back
+     * anything, or by the adjacent moves of one sentence ("destroy target creature and target land",
+     * [com.wingedsheep.engine.handlers.effects.composite.MoveInstructions]) before the first of them.
+     * Either is one simultaneous event, and leaves-the-battlefield abilities look back
      * to before it (CR 603.10a); a single-entity move reads its entry here into
      * `ZoneEntryOptions.lookBackGrants`. See [com.wingedsheep.engine.event.LookBackGrants].
      */
@@ -599,6 +601,15 @@ data class EffectContext(
 
     fun authorizeObjectMoves(events: List<com.wingedsheep.engine.core.GameEvent>): EffectContext =
         copy(objectReferences = objectReferences.authorize(events))
+
+    /**
+     * This context with [frozen], taken from [state], among its [lookBackGrants]. A permanent that
+     * already leaves as part of a larger event keeps what was remembered of it before that one.
+     */
+    fun remembering(state: GameState, frozen: Map<EntityId, com.wingedsheep.engine.event.LookBackGrants>): EffectContext {
+        val larger = lookBackGrants.filter { (id, grants) -> grants.permanent?.objectRef.let { it != null && it == state.objectRef(id) } }
+        return copy(lookBackGrants = lookBackGrants + frozen + larger)
+    }
 
     fun chosenOpponent(state: GameState): EntityId? =
         pipeline.storedCollections[RESOLUTION_CHOSEN_OPPONENT]?.firstOrNull()

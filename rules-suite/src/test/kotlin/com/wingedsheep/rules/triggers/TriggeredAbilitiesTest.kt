@@ -189,14 +189,16 @@ class TriggeredAbilitiesTest : RulesTest({
             resolve()
             (you.life to opponent.life) shouldBe (20 to 21)
         }
-        for (last in listOf("Aura", "creature")) rule("603.10a", "a creature's is yours though the Aura that gave you control of it is destroyed with it, the $last last") {
+        for (declared in listOf("together", "one by one")) for (last in listOf("Aura", "creature")) rule("603.10a", "a creature's is yours though the Aura that gave you control of it is destroyed with it, declared $declared, the $last last") {
             val stolen = opponent.controls(creature(2, 2) { triggeredAbility { trigger = Triggers.self.dies(); effect = gainLife() } })
             val charm = you.resolves(aura { staticAbility { ability = ControlEnchantedPermanent } }, stolen)
             stolen.controller shouldBe you
             val pair = listOf(charm, stolen).let { if (last == "Aura") it.reversed() else it }
             you.resolves(instant {
-                targets(TargetFilter.Permanent, count = 2)
-                effect = Effects.Pipeline { destroy(gather(CardSource.ChosenTargets)) }
+                effect = if (declared == "together") {
+                    targets(TargetFilter.Permanent, count = 2)
+                    Effects.Pipeline { destroy(gather(CardSource.ChosenTargets)) }
+                } else Effects.Destroy(target(TargetFilter.Permanent)) then Effects.Destroy(target(TargetFilter.Permanent))
             }, *pair.toTypedArray())
             pair.all { it.inGraveyard } shouldBe true
             (you.life to opponent.life) shouldBe (21 to 20)
