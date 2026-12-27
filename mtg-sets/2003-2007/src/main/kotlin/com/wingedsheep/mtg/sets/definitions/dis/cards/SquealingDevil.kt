@@ -32,8 +32,7 @@ val SquealingDevil = card("Squealing Devil") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.Not(Conditions.ManaSpentToCastIncludes(requiredBlack = 1))
-        effect = Effects.SacrificeTarget(EffectTarget.Self)
+        effect = Effects.If(Conditions.Not(Conditions.ManaSpentToCastIncludes(requiredBlack = 1)), Effects.SacrificeTarget(EffectTarget.Self))
     }
 
     metadata {
