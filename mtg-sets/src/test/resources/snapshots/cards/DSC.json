@@ -3349,6 +3349,98 @@
     ]
 }
 
+// Kneel Before My Legions
+{
+    "name": "Kneel Before My Legions",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, choose one —\n• Create a 4/4 colorless Scarecrow artifact creature token with vigilance.\n• Creatures you control get +3/+3 and gain vigilance and trample until end of turn.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kneel Before My Legions:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Modal",
+                    "modes": [
+                        {
+                            "effect": {
+                                "type": "CreateToken",
+                                "power": 4,
+                                "toughness": 4,
+                                "colors": [],
+                                "creatureTypes": [
+                                    "Scarecrow"
+                                ],
+                                "keywords": [
+                                    "VIGILANCE"
+                                ],
+                                "artifactToken": true
+                            },
+                            "description": "Create a 4/4 Scarecrow artifact creature token with vigilance"
+                        },
+                        {
+                            "effect": {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature ctrl:you"
+                                    }
+                                },
+                                "body": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "ModifyStats",
+                                            "powerModifier": {
+                                                "type": "Fixed",
+                                                "amount": 3
+                                            },
+                                            "toughnessModifier": {
+                                                "type": "Fixed",
+                                                "amount": 3
+                                            },
+                                            "target": "IterationEntity"
+                                        },
+                                        {
+                                            "type": "GrantKeyword",
+                                            "keyword": "VIGILANCE",
+                                            "target": "IterationEntity"
+                                        },
+                                        {
+                                            "type": "GrantKeyword",
+                                            "keyword": "TRAMPLE",
+                                            "target": "IterationEntity"
+                                        }
+                                    ]
+                                }
+                            },
+                            "description": "Creatures you control get +3/+3 and gain vigilance and trample until end of turn"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "339",
+        "artist": "Dave Kendall",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/0/3060197a-ec7f-40fe-b361-1f49c173a22f.jpg?1783909547",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "The second mode affects only creatures you control at the time it resolves. Creatures you begin to control later in the turn won't get +3/+3, vigilance, or trample."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Metamorphosis Fanatic
 {
     "name": "Metamorphosis Fanatic",
