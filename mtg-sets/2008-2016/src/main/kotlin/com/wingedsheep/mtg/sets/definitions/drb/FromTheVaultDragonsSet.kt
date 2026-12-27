@@ -20,7 +20,6 @@ object FromTheVaultDragonsSet : MtgSet {
     override val code = "DRB"
     override val displayName = "From the Vault: Dragons"
     override val releaseDate = "2008-08-29"
-    override val incomplete = true
     override val sealedSupported = false
 
     override val cards: List<CardDefinition> by lazy {
