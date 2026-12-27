@@ -278,6 +278,18 @@ class TriggerFormsTest : RulesTest({
                 resolve()
             }
         }
+        fires("the same, by cycling", Triggers.you.activatesAbility(minimumManaSpent = 3)) {
+            for (price in listOf("{2}", "{3}")) {
+                val card = you.holds(creature(1, 1) { keywordAbility(KeywordAbility.cycling(price)) })
+                you.takes(price) { CycleCard(it, card.id, PaymentStrategy.FromPool) }
+                resolve()
+            }
+        }
+        fires("you activate a cycling ability", Triggers.you.activatesAbility(keywords = setOf(Keyword.CYCLING))) {
+            you.takes { CycleCard(it, you.holds(creature(1, 1) { keywordAbility(KeywordAbility.cycling("{0}")) }).id) }
+            resolve()
+            you.activates(you.controls(artifact { activatedAbility { cost = Costs.Free; effect = gainLife() } }))
+        }
         fires("you activate an ability with {X} in its cost", Triggers.you.activatesAbility(requireXInCost = true)) {
             for (price in listOf("{X}", "{1}")) {
                 you.activates(you.controls(artifact { activatedAbility { cost = Costs.Mana(price); effect = gainLife() } }), x = if (price == "{X}") 1 else null, paying = "{1}")

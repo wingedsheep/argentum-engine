@@ -83,6 +83,7 @@ class TypecyclingTest : FunSpec({
         driver.findCardInHand(activePlayer, "Test Dual Cycler") shouldBe cycler
 
         driver.submit(TypecycleCard(activePlayer, cycler, variantIndex = 1)).error shouldBe null
+        driver.bothPass()
         val decision = driver.pendingDecision
         decision.shouldBeInstanceOf<SelectCardsDecision>()
         decision.options shouldContain mountain
@@ -123,6 +124,7 @@ class TypecyclingTest : FunSpec({
         driver.findCardInHand(activePlayer, "Twisted Abomination") shouldBe null
 
         // Search library decision presenting the one Swamp as an option.
+        driver.bothPass()
         val decision = driver.pendingDecision
         decision.shouldBeInstanceOf<SelectCardsDecision>()
         decision.options shouldContain swamp
@@ -217,6 +219,7 @@ class TypecyclingTest : FunSpec({
         driver.isTapped(m2) shouldBe true
         driver.getGraveyardCardNames(activePlayer) shouldContain "Twisted Abomination"
 
+        driver.bothPass()
         val decision = driver.pendingDecision
         decision.shouldBeInstanceOf<SelectCardsDecision>()
         decision.options shouldContain swamp
@@ -271,6 +274,7 @@ class TypecyclingTest : FunSpec({
         val r = driver.submit(TypecycleCard(playerId = activePlayer, cardId = abomination))
         (r.outcome is Outcome.Done || r.outcome is Outcome.Paused).shouldBeTrue()
 
+        driver.bothPass()
         val decision = driver.pendingDecision
         decision.shouldBeInstanceOf<SelectCardsDecision>()
         // Exactly the two Swamps are legal options; Plains are not.

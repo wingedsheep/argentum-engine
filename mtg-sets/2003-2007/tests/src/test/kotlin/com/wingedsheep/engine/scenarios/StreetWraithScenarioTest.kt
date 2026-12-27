@@ -34,6 +34,7 @@ class StreetWraithScenarioTest : ScenarioTestBase() {
             result.events.any { it is CardCycledEvent } shouldBe true
             game.getLifeTotal(1) shouldBe 18
             game.isInGraveyard(1, "Street Wraith") shouldBe true
+            game.resolveStack()
             game.isInHand(1, "Island") shouldBe true
         }
 

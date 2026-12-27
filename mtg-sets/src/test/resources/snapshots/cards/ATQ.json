@@ -4712,13 +4712,13 @@
                                     "type": "Exists",
                                     "player": "You",
                                     "zone": "Battlefield",
-                                    "filter": "land name:Urza's Power Plant"
+                                    "filter": "land Urza's Power-Plant"
                                 },
                                 {
                                     "type": "Exists",
                                     "player": "You",
                                     "zone": "Battlefield",
-                                    "filter": "land name:Urza's Tower"
+                                    "filter": "land Urza's Tower"
                                 }
                             ]
                         }
@@ -4824,13 +4824,13 @@
                                     "type": "Exists",
                                     "player": "You",
                                     "zone": "Battlefield",
-                                    "filter": "land name:Urza's Mine"
+                                    "filter": "land Urza's Mine"
                                 },
                                 {
                                     "type": "Exists",
                                     "player": "You",
                                     "zone": "Battlefield",
-                                    "filter": "land name:Urza's Tower"
+                                    "filter": "land Urza's Tower"
                                 }
                             ]
                         }
@@ -4888,13 +4888,13 @@
                                     "type": "Exists",
                                     "player": "You",
                                     "zone": "Battlefield",
-                                    "filter": "land name:Urza's Mine"
+                                    "filter": "land Urza's Mine"
                                 },
                                 {
                                     "type": "Exists",
                                     "player": "You",
                                     "zone": "Battlefield",
-                                    "filter": "land name:Urza's Power Plant"
+                                    "filter": "land Urza's Power-Plant"
                                 }
                             ]
                         }

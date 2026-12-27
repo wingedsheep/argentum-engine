@@ -54,6 +54,7 @@ class IgneousPouncerScenarioTest : FunSpec({
         driver.submit(TypecycleCard(playerId = me, cardId = card, variantIndex = 1)).error.shouldBeNull()
         driver.getGraveyardCardNames(me) shouldContain "Igneous Pouncer"
 
+        driver.bothPass()
         val decision = driver.pendingDecision
         decision.shouldBeInstanceOf<SelectCardsDecision>()
         decision.options shouldContain second
@@ -72,6 +73,7 @@ class IgneousPouncerScenarioTest : FunSpec({
 
         driver.submit(TypecycleCard(playerId = me, cardId = card, variantIndex = 0)).error.shouldBeNull()
 
+        driver.bothPass()
         val decision = driver.pendingDecision
         decision.shouldBeInstanceOf<SelectCardsDecision>()
         decision.options shouldContain first

@@ -90,6 +90,7 @@ class HobbitHoleScenarioTest : ScenarioTestBase() {
 
                 game.typecycleCard(1, "Hobbit Hole").error shouldBe null
                 if (game.getPendingDecision() is SelectManaSourcesDecision) game.submitManaSourcesAutoPay()
+                game.resolveStack()
 
                 withClue("typecycling discards the card as a cost") {
                     game.isInGraveyard(1, "Hobbit Hole") shouldBe true
