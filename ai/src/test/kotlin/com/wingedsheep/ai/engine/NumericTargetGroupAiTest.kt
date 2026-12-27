@@ -28,6 +28,22 @@ class NumericTargetGroupAiTest : FunSpec({
             selectionGroups = listOf(listOf(a, b), listOf(c)))
         TargetSelection.pick(d.state, info, info.validTargets) { if (it == c) 100.0 else 1.0 }.toSet() shouldBe setOf(a, b)
     }
+    test("a multi-target pick reserves one place for a required target") {
+        val d = GameTestDriver()
+        d.registerCards(TestCards.all)
+        d.initMirrorMatch(Deck.of("Forest" to 40))
+        val a = d.putCreatureOnBattlefield(d.player1, "Grizzly Bears")
+        val b = d.putCreatureOnBattlefield(d.player1, "Grizzly Bears")
+        val c = d.putCreatureOnBattlefield(d.player2, "Hill Giant")
+        val info = TargetInfo(0, "two creatures", 2, 2, listOf(a, b, c), requiredTargets = listOf(a, b))
+        TargetSelection.pick(d.state, info, info.validTargets) {
+            when (it) { a -> -10.0; b -> -5.0; else -> 100.0 }
+        }.toSet() shouldBe setOf(b, c)
+        TargetSelection.pick(d.state, info.copy(requiredTargets = listOf(a)), info.validTargets) {
+            if (it == a) -10.0 else if (it == c) 100.0 else 1.0
+        }.toSet() shouldBe setOf(a, c)
+    }
+
     test("minimal, rollout and full pending responders never mix equality groups") {
         val d = GameTestDriver()
         d.registerCards(TestCards.all)

@@ -1309,18 +1309,24 @@ data class GatherUntilMatchEffect(
     val filter: GameObjectFilter,
     val storeMatch: String,
     val storeRevealed: String,
-    val count: DynamicAmount = DynamicAmount.Fixed(1)
+    val count: DynamicAmount = DynamicAmount.Fixed(1),
+    /** Optional per-library limit on all cards seen, including matches. */
+    val maxCards: DynamicAmount? = null
 ) : Effect {
     override val description: String = buildString {
         append("Reveal cards from the top of ")
         append(player.possessive)
         append(" library until you reveal ${count.description} ${filter.description} card(s)")
+        if (maxCards != null) append(" or reveal ${maxCards.description} cards")
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newFilter = filter.applyTextReplacement(replacer)
         val newCount = count.applyTextReplacement(replacer)
-        return if (newFilter !== filter || newCount !== count) copy(filter = newFilter, count = newCount) else this
+        val newMax = maxCards?.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newCount !== count || newMax !== maxCards) {
+            copy(filter = newFilter, count = newCount, maxCards = newMax)
+        } else this
     }
 }
 
@@ -1829,6 +1835,15 @@ data class ChooseOptionEffect(
     val recordOnSource: Boolean = false,
     val sourceSlot: ChoiceSlot? = null
 ) : Effect {
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        if (optionType != OptionType.BASIC_LAND_TYPE || excludedOptions.isEmpty()) return this
+        // The printed words name the allowed types ("a Plains or an Island"), not the exclusions.
+        val types = com.wingedsheep.sdk.core.Subtype.ALL_BASIC_LAND_TYPES
+        val allowed = types.filterNot { type -> excludedOptions.any { it.equals(type, ignoreCase = true) } }
+        val changed = allowed.map { replacer.replaceSubtype(com.wingedsheep.sdk.core.Subtype(it)).value }
+        return if (changed == allowed) this else copy(excludedOptions = types.filterNot { it in changed })
+    }
+
     override val description: String = buildString {
         append("Choose ")
         append(when (optionType) {
@@ -2737,7 +2752,9 @@ data class ChooseOnePerCategoryEffect(
     val purpose: CategoryPickPurpose = CategoryPickPurpose.KEEP,
     val distinctPicks: Boolean = false,
     /** Each pick may be declined: "choose up to one each of Cleric, Rogue, Warrior, and Wizard" (Stick Together). */
-    val optional: Boolean = false
+    val optional: Boolean = false,
+    /** A single player choosing from the entire pool, instead of each controller choosing from their share. */
+    val chooser: Player? = null
 ) : Effect {
     init {
         require(categories.isNotEmpty()) {
@@ -2745,7 +2762,11 @@ data class ChooseOnePerCategoryEffect(
         }
     }
 
-    override val description: String = when (purpose) {
+    override val description: String = if (chooser != null) {
+        "${chooser.description} chooses ${categories.joinToString(", ") { it.description }}"
+    } else when (purpose) {
+        CategoryPickPurpose.DESTROY ->
+            "choose ${categories.joinToString(" and ") { "${it.indefiniteArticle} ${it.description}" }} to destroy"
         CategoryPickPurpose.KEEP ->
             "each player chooses ${categories.joinToString(", ") { it.description }} they control"
         CategoryPickPurpose.SACRIFICE ->
@@ -2767,7 +2788,8 @@ data class ChooseOnePerCategoryEffect(
 @Serializable
 enum class CategoryPickPurpose(val verb: String) {
     KEEP("keep"),
-    SACRIFICE("sacrifice")
+    SACRIFICE("sacrifice"),
+    DESTROY("destroy")
 }
 
 /**

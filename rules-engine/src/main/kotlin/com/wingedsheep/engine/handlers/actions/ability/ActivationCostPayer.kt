@@ -87,6 +87,8 @@ internal data class ActivationPayment(
      * atoms' own discard events, so a mana ability tapped to pay the mana portion never adds one.
      */
     val discardedCards: List<EntityId>,
+    /** The printed mana costs of the cards the cost milled, wherever a replacement sent them. */
+    val milledManaCosts: List<com.wingedsheep.sdk.core.ManaCost> = emptyList(),
     /** The cards the cost put from exile into a graveyard, captured where the cost left them. */
     val putIntoGraveyardAsCostSnapshots: List<EntitySnapshot> = emptyList(),
     /**
@@ -398,6 +400,9 @@ internal class ActivationCostPayer(
                     }
                 },
                 discardedCards = costResult.events.filterIsInstance<CardsDiscardedEvent>().flatMap { it.cardIds },
+                milledManaCosts = costResult.events.filterIsInstance<com.wingedsheep.engine.core.CardsMilledEvent>()
+                    .flatMap { it.cardIds }
+                    .mapNotNull { state.getEntity(it)?.get<com.wingedsheep.engine.state.components.identity.CardComponent>()?.manaCost },
                 putIntoGraveyardAsCostSnapshots = putIntoGraveyard,
                 countersRemovedAsCost = costResult.events.filterIsInstance<CountersRemovedEvent>().sumOf { it.amount },
                 lifePaid = phyrexianLife + costResult.events.lifePaidBy(action.playerId),
@@ -566,7 +571,7 @@ internal class ActivationCostPayer(
         val forcedSacrifices = if (chosenSacrifices.isEmpty() && sacrificeCost != null) {
             costHandler
                 .findMatchingCardsUnified(
-                    state, state.getBattlefield(action.playerId), sacrificeCost.filter,
+                    state, state.controlledBattlefield(action.playerId), sacrificeCost.filter,
                     action.playerId, sourceId = action.sourceId,
                 )
                 .let { if (sacrificeCost.excludeSelf) it.filter { id -> id != action.sourceId } else it }

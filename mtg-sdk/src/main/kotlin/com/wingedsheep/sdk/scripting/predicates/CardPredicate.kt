@@ -373,8 +373,13 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
      */
     @SerialName("NameEquals")
     @Serializable
-    data class NameEquals(val name: String) : CardPredicate {
-        override val description: String = "named $name"
+    data class NameEquals(
+        val name: String,
+        /** An additional name counted by this spell only while that card has its printed graveyard ability. */
+        val alsoCountsInGraveyard: String? = null
+    ) : CardPredicate {
+        override val description: String =
+            "named $name" + alsoCountsInGraveyard?.let { " (counting $it cards in graveyards)" }.orEmpty()
     }
 
     /**

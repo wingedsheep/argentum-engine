@@ -558,6 +558,7 @@ class CastSpellHandler(
     private fun xToAnnounce(state: GameState, action: CastSpell, cardDef: com.wingedsheep.sdk.model.CardDefinition): AnnounceableX? =
         definedXValues(state, action, cardDef)?.let(AnnounceableX::of)
             ?: additionalCostX(state, action, cardDef)
+            ?: legality.nonManaSpellX(state, action, cardDef)?.let { AnnounceableX(it) }
             ?: unannouncedXCost(state, action, cardDef)?.let { AnnounceableX(0..xManaCeiling(state, action.playerId, it)) }
 
     /** What a cast that hasn't announced its X owes the caster: a [Question], or [Impossible]. */
@@ -605,6 +606,14 @@ class CastSpellHandler(
             ?.let { cardRegistry.getCard(it.cardDefinitionId)?.withCastingCostsOf(state, action.cardId) } ?: return null
         val legal = xToAnnounce(state, action, cardDef) ?: return null
         return if (x in legal) null else "X must be ${legal.values?.joinToString(" or ") ?: "from ${legal.min} to ${legal.max}"}"
+    }
+
+    /** [CastValidator.requiredTargetError] for a cast whose targets were chosen after validation. */
+    internal fun requiredTargetError(state: GameState, action: CastSpell): String? {
+        val definition = com.wingedsheep.engine.mechanics.CastCharacteristics.definitionForCast(
+            state.getEntity(action.cardId)?.get<CardComponent>()?.let { cardRegistry.getCard(it.cardDefinitionId) }, action
+        )
+        return castValidator.requiredTargetError(state, action, definition, transformedCastFace(state, action, null))
     }
 
     /** Ask for the X [unannouncedX] finds still owed, then re-enter the cast with it. */
@@ -963,7 +972,7 @@ class CastSpellHandler(
         val announced = action.targets.isNotEmpty() || action.modeTargetsOrdered.any { it.isNotEmpty() } ||
             unbound.requirements.any { DynamicTargetCount.objectOf(it)?.ownerDistribution != null }
         val targeting = if (!announced || TargetValidator.hasFixedGroups(unbound.requirements)) unbound
-            else unbound.boundTo(castValidator.targetBinding(state, action, cardDef, transformedFace)
+            else unbound.boundTo(castValidator.targetBinding(state, action, cardDef, transformedFace, announcement = false)
                 ?.takeIf { it.error == null }?.counts)
 
         val returned = castCostPayer.returnForAlternativeCost(ledger, cardDef)
@@ -1487,7 +1496,7 @@ class CastSpellHandler(
      * alone can become unpayable combined with earlier picks — and by the time payment
      * runs (after target selection) the only way out is cancelling the whole cast.
      *
-     * The base cost comes from [computeTotalCastCost] — the same pipeline payment uses —
+     * The cost comes from [CastCostTotaller.validationCost] — the same pipeline payment uses —
      * so alternative costs, cost modifiers, and alternative payments (convoke/delve)
      * can't make the gate disagree with payment. A "without paying its mana cost" cast
      * still owes the stacked per-mode additional costs (CR 601.2b, 601.2f — additional
@@ -1511,31 +1520,23 @@ class CastSpellHandler(
             return false
         }
 
-        val extraCosts = buildList {
-            addAll(chosenIndices.mapNotNull { modalEffect.modes.getOrNull(it)?.additionalManaCost })
-            modalEffect.additionalManaCostPerExtraMode?.let { perExtraMode ->
-                repeat((chosenIndices.size - 1).coerceAtLeast(0)) { add(perExtraMode) }
-            }
-        }
         // Nothing stacks — base-cost affordability was already validated on the cast action.
-        if (extraCosts.isEmpty()) return true
+        val owesModeMana = chosenIndices.any { modalEffect.modes.getOrNull(it)?.additionalManaCost != null } ||
+            (modalEffect.additionalManaCostPerExtraMode != null && chosenIndices.size > 1)
+        if (!owesModeMana) return true
         val cardComponent = state.getEntity(action.cardId)?.get<CardComponent>() ?: return true
         val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId) ?: return true
         val playForFree = zoneResolver.hasPlayWithoutPayingCost(state, action.playerId, action.cardId) ||
             action.useWithoutPayingManaCost
         val computed = castCostTotaller.validationCost(
             state,
-            action,
+            action.copy(chosenModes = chosenIndices),
             cardDef,
             cardComponent,
             playForFree,
             castingFromCommandZone = zoneResolver.hasCommanderCastPermission(state, action.playerId, action.cardId)
         ) ?: return false
-        var cost = computed.cost
-        for (extra in extraCosts) {
-            cost = cost + ManaCost.parse(extra)
-        }
-        return castCostPayer.validateManaPayment(state, action, cost, computed.paymentXValue) == null
+        return castCostPayer.validateManaPayment(state, action, computed.cost, computed.paymentXValue) == null
     }
 
     /**
@@ -1931,7 +1932,16 @@ class CastSpellHandler(
                             effectHint = mode.description
                         ),
                         targetRequirements = requirementInfos,
-                        legalTargets = legalTargetsMap,
+                        legalTargets = com.wingedsheep.engine.mechanics.targeting.RequiredTargets.forDecision(
+                            targetState, casterId, requirementInfos, legalTargetsMap, targetsAccum.flatten()
+                        ) {
+                            chosenModeIndices.drop(ordinal + 1).flatMap { next ->
+                                modes[next].targetRequirements.applyTextReplacement(modeText).flatMap { req ->
+                                    targetFinder.findLegalTargets(targetState, req, casterId, cardId,
+                                        targetingSourceType = TargetingSourceType.SPELL, pipelineContext = xContext)
+                                }
+                            }
+                        },
                         // Cast-time per-mode target selection must be cancellable (K2 in plan):
                         // the pause sits before cost payment, so aborting rolls back cleanly.
                         canCancel = true
@@ -1962,6 +1972,9 @@ class CastSpellHandler(
             modeTargetsOrdered = resolvedModeTargets,
             targets = flatTargets
         )
+        // Deferred mode targets bypass the initial validation. Check requirements once across
+        // all the chosen modes before paying, never on an individual mode.
+        requiredTargetError(state, finalAction)?.let { return ExecutionResult.error(state, it) }
         return execute(state, finalAction)
     }
 

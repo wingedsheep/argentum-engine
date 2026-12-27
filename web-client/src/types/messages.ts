@@ -1080,6 +1080,8 @@ export type PendingDecision =
  * Includes valid targets so the client knows which entities can be selected.
  */
 export interface LegalActionTargetInfo {
+  /** Include one across all filled slots carrying this requirement. */
+  readonly requiredTargets?: readonly EntityId[] | null
   /** Server-approved pools whose members may be selected together. */
   selectionGroups?: readonly (readonly EntityId[])[] | null
   exclusiveGroups?: readonly (readonly EntityId[])[] | null
@@ -1625,6 +1627,7 @@ export interface MulliganDecisionMessage {
   readonly type: 'mulliganDecision'
   readonly hand: readonly EntityId[]
   readonly mulliganCount: number
+  readonly canExileAndRedraw?: boolean
   readonly cardsToPutOnBottom: number
   readonly cards: Record<EntityId, MulliganCardInfo>
   readonly isOnThePlay: boolean
@@ -1635,8 +1638,11 @@ export interface MulliganDecisionMessage {
  */
 export interface ChooseBottomCardsMessage {
   readonly type: 'chooseBottomCards'
+  readonly cards?: Record<EntityId, MulliganCardInfo>
   readonly hand: readonly EntityId[]
   readonly cardsToPutOnBottom: number
+  /** The player hasn't kept yet: a mulligan decision about the smaller hand follows. */
+  readonly beforeKeeping?: boolean
 }
 
 /**
@@ -2717,7 +2723,7 @@ export interface KeepHandMessage {
  * Mulligan: shuffle hand back and draw a new hand.
  */
 export interface MulliganMessage {
-  readonly type: 'mulligan'
+  readonly type: 'mulligan' | 'exileAndRedraw'
 }
 
 /**
@@ -2929,8 +2935,8 @@ export function createKeepHandMessage(): KeepHandMessage {
   return { type: 'keepHand' }
 }
 
-export function createMulliganMessage(): MulliganMessage {
-  return { type: 'mulligan' }
+export function createMulliganMessage(exileAndRedraw = false): MulliganMessage {
+  return { type: exileAndRedraw ? 'exileAndRedraw' : 'mulligan' }
 }
 
 export function createChooseBottomCardsMessage(cardIds: readonly EntityId[]): ClientChooseBottomCardsMessage {

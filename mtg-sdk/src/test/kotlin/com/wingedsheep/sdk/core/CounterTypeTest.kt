@@ -40,6 +40,7 @@ class CounterTypeTest : DescribeSpec({
             CounterType.STRIFE.printed shouldBe "strife"
             CounterType.THEFT.printed shouldBe "theft"
             CounterType.TRAINING.printed shouldBe "training"
+            CounterType.MINE.printed shouldBe "mine"
             CounterType.MIRE.printed shouldBe "mire"
             CounterType.COLLECTION.printed shouldBe "collection"
             CounterType.BOUNTY.printed shouldBe "bounty"
@@ -183,7 +184,7 @@ class CounterTypeTest : DescribeSpec({
         /** Kinds named after `object Counters` was retired, so they have no legacy constant. */
         val NEW_KINDS = setOf(CounterType.PETAL, CounterType.SOOT, CounterType.DESPAIR, CounterType.INCARNATION, CounterType.FORESHADOW, CounterType.BLOODLINE, CounterType.INVITATION, CounterType.IMPOSTOR, CounterType.DEVOTION,
             CounterType.CAGE, CounterType.FETCH, CounterType.FURY, CounterType.SLUMBER, CounterType.SPITE, CounterType.STRIFE,
-            CounterType.THEFT, CounterType.TRAINING, CounterType.MIRE, CounterType.COLLECTION,
+            CounterType.THEFT, CounterType.TRAINING, CounterType.MINE, CounterType.MIRE, CounterType.COLLECTION,
             CounterType.REPRIEVE, CounterType.BOUNTY, CounterType.HIT, CounterType.CORPSE, CounterType.BRICK,
             CounterType.VITALITY, CounterType.VOID, CounterType.HARMONY, CounterType.ENLIGHTENED, CounterType.AGE, CounterType.EXPERIENCE, CounterType.VOW,
             CounterType.ACORN, CounterType.INGREDIENT, CounterType.RAD, CounterType.PHYRESIS,

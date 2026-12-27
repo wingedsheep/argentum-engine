@@ -203,6 +203,7 @@ data class GrantPlayerProtectionEffect(
         require(fromPlayer == null || scope == ProtectionScope.Everything)
         // A one-shot grant has no permanent whose entry choice it could read.
         require(scope !is ProtectionScope.ChosenCardType) { "GrantPlayerProtection can't take a chosen card type" }
+        require(scope !is ProtectionScope.CardType || !scope.spellsOnly) { "GrantPlayerProtection can't take spells of a card type" }
         require(scope !is ProtectionScope.ChosenSubtype) { "GrantPlayerProtection can't take a chosen subtype" }
         require(scope !is ProtectionScope.ChosenCardName) { "GrantPlayerProtection can't take a chosen card name" }
     }
@@ -227,7 +228,7 @@ fun ProtectionScope.protectionDescription(): String = when (this) {
     is ProtectionScope.NonColor -> "non" + color.name.lowercase()
     ProtectionScope.Multicolored -> "multicolored"
     ProtectionScope.Monocolored -> "monocolored"
-    is ProtectionScope.CardType -> cardType.lowercase() + "s" + (controller?.let { " your opponents control" } ?: "")
+    is ProtectionScope.CardType -> cardType.lowercase() + (if (spellsOnly) " spells" else "s") + (controller?.let { " your opponents control" } ?: "")
     is ProtectionScope.ChosenCardType -> "the chosen card type"
     is ProtectionScope.ChosenSubtype -> cardType?.let { it.lowercase() + "s of the chosen type" } ?: "the chosen type"
     is ProtectionScope.ChosenCardName -> "the chosen card name"

@@ -2,6 +2,8 @@ package com.wingedsheep.mtg.sets.definitions.ody
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.limited.BoosterStrategy
+import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
@@ -19,8 +21,13 @@ object OdysseySet : MtgSet {
     override val displayName = "Odyssey"
     override val releaseDate = "2001-10-01"
     override val block = "Odyssey"
-    override val basicLandsFallbackCode = "POR"
-    override val incomplete = true
+
+    // The nonfoil draft booster has no dedicated basic land slot.
+    override val boosterStrategy: BoosterStrategy = StandardBooster(mythicChance = 0.0)
+
+    override val basicLands: List<CardDefinition> by lazy {
+        CardDiscovery.findBasicLandsIn(CARDS_PACKAGE, code)
+    }
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)
@@ -36,6 +43,15 @@ object OdysseySet : MtgSet {
      * Invasion and Apocalypse take.
      */
     override val tokenArt: List<TokenPrinting> = listOf(
+        TokenPrinting("Spirit", "/images/tokens/dka-spirit.jpeg", 1, 1, setOf(Color.WHITE)),
+        TokenPrinting("Zombie", "/images/tokens/j22-zombie.jpeg", 2, 2, setOf(Color.BLACK)),
+        TokenPrinting(
+            name = "Bear",
+            imageUri = "/images/tokens/ons-bear.jpeg",
+            power = 2,
+            toughness = 2,
+            colors = setOf(Color.GREEN),
+        ),
         TokenPrinting(
             name = "Beast",
             imageUri = "/images/tokens/ody-beast.jpeg",

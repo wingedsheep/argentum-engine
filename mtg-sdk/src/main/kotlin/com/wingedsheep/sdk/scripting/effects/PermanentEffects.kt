@@ -598,7 +598,9 @@ data class AttachToChosenHostEffect(
     /** Choose from these players instead of objects in [hostZone]. Enchant restrictions still apply. */
     val playerHosts: Player? = null,
     /** Choose uniformly among legal hosts other than the current host. */
-    val random: Boolean = false
+    val random: Boolean = false,
+    /** "To a land" can keep a surviving host. "To another land" excludes it. */
+    val allowCurrentHost: Boolean = false
 ) : Effect {
     /** What the host is, as printed: "creature", "instant card in a graveyard". */
     val hostDescription: String
@@ -608,6 +610,7 @@ data class AttachToChosenHostEffect(
 
     override val description: String =
         if (from != null) "Attach all those attachments to another $hostDescription"
+        else if (allowCurrentHost) "Attach ${attachment.description} to a $hostDescription"
         else "Attach ${attachment.description} to another $hostDescription"
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {

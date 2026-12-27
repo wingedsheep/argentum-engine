@@ -123,6 +123,7 @@ class GamePlayHandler(
             is ClientMessage.CancelGame -> handleCancelGame(session)
             is ClientMessage.KeepHand -> handleKeepHand(session)
             is ClientMessage.Mulligan -> handleMulligan(session)
+            is ClientMessage.ExileAndRedraw -> handleMulligan(session, exileAndRedraw = true)
             is ClientMessage.ChooseBottomCards -> handleChooseBottomCards(session, message)
             is ClientMessage.UpdateAttackerTargets -> handleUpdateAttackerTargets(session, message)
             is ClientMessage.UpdateBlockerAssignments -> handleUpdateBlockerAssignments(session, message)
@@ -365,7 +366,8 @@ class GamePlayHandler(
     }
 
     private fun sendMulliganDecision(gameSession: GameSession, playerSession: PlayerSession) {
-        val decision = gameSession.getMulliganDecision(playerSession.playerId)
+        val decision = gameSession.getChooseBottomCardsMessage(playerSession.playerId)
+            ?: gameSession.getMulliganDecision(playerSession.playerId)
         sender.send(playerSession.webSocketSession, decision)
     }
 
@@ -477,7 +479,7 @@ class GamePlayHandler(
         }
     }
 
-    private fun handleMulligan(session: WebSocketSession) {
+    private fun handleMulligan(session: WebSocketSession, exileAndRedraw: Boolean = false) {
         val playerSession = sessionRegistry.getPlayerSession(session.id)
         if (playerSession == null) {
             sender.sendError(session, ErrorCode.NOT_CONNECTED, "Not connected")
@@ -491,11 +493,12 @@ class GamePlayHandler(
             return
         }
 
-        val result = gameSession.takeMulligan(playerSession.playerId)
+        val result = gameSession.takeMulligan(playerSession.playerId, exileAndRedraw)
         when (result) {
             is GameSession.MulliganActionResult.Success -> {
                 val count = gameSession.getMulliganCount(playerSession.playerId)
-                logger.info("Player ${playerSession.playerName} mulliganed (count: $count)")
+                val action = if (exileAndRedraw) "exiled their hand and redrew" else "mulliganed"
+                logger.info("Player ${playerSession.playerName} $action (mulligans: $count)")
                 sendMulliganDecision(gameSession, playerSession)
             }
             is GameSession.MulliganActionResult.NeedsBottomCards -> {
@@ -525,6 +528,10 @@ class GamePlayHandler(
         val result = gameSession.chooseBottomCards(playerSession.playerId, message.cardIds)
         when (result) {
             is GameSession.MulliganActionResult.Success -> {
+                if (!gameSession.hasMulliganComplete(playerSession.playerId)) {
+                    sendMulliganDecision(gameSession, playerSession)
+                    return
+                }
                 logger.info("Player ${playerSession.playerName} completed mulligan")
                 val finalHandSize = gameSession.getHand(playerSession.playerId).size
                 sender.send(session, ServerMessage.MulliganComplete(finalHandSize))

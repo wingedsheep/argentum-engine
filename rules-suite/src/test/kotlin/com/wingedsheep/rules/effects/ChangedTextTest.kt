@@ -112,7 +112,7 @@ class ChangedTextTest : RulesTest({
         reads("whether it enters tapped", EntersTapped(unlessCondition = control(green))) { !it.isTapped }
         reads("whether it enters with a counter", EntersWithCounters(count = 1, selfOnly = true, condition = control(green))) { it.counters() == 1 }
         reads("how many counters it enters with", EntersWithDynamicCounters(count = DynamicAmounts.battlefield(Player.You, of(green)).count())) { it.counters() == 1 }
-        reads("whether it enters with haste", EntersWithKeywords(listOf(Keyword.HASTE), control(green), selfOnly = true)) { it has Keyword.HASTE }
+        reads("whether it enters with haste", EntersWithAbilities(listOf(Keyword.HASTE), control(green), selfOnly = true)) { it has Keyword.HASTE }
         reads("whether it enters as something else", EntersAs(EntersWithCharacteristics(addedSubtypes = setOf(Subtype("Elf"))), control(green), selfOnly = true)) { "Elf" in it.subtypes }
         reads("what happens as it enters", OnEnterRun(lifePer(green))) { you.life == 21 }
         reads("whether it enters at all", RedirectZoneChange(

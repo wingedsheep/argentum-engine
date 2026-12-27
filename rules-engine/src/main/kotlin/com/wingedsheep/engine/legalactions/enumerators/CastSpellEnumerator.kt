@@ -7,6 +7,8 @@ import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.actions.spell.MAX_OPTIONAL_COST_REPEATS
 import com.wingedsheep.engine.handlers.actions.spell.chosenKickersLabel
+import com.wingedsheep.engine.handlers.actions.spell.DistinctColorX
+import com.wingedsheep.sdk.scripting.XManaPayment
 import com.wingedsheep.engine.handlers.actions.spell.hasSplitManaCost
 import com.wingedsheep.engine.handlers.actions.spell.optionalCostDeclarations
 import com.wingedsheep.engine.handlers.actions.spell.optionalCostsAdditionalPaid
@@ -329,10 +331,10 @@ class CastSpellEnumerator(
             fun pricingFor(leg: Int?) = (if (leg == null) context.costCalculator else context.costCalculator.withCostLeg(leg))
                 .priceByTargets(state, cardDef, playerId, cardId, withTable = !context.skipAutoTapPreview)
             val mainPricing = pricingFor(costLegs?.let { 0 })
-            var effectiveCost = mainPricing.min
+            var castPricing = mainPricing
             // Generic reduction the printed generic can't absorb pays the announced X instead
             // (CR 601.2f) — Spectral Denial's discounts raise its X ceiling.
-            val xCredit = context.costCalculator.minPossibleXCredit(state, cardDef, playerId, cardId, effectiveCost)
+            val xCredit = context.costCalculator.minPossibleXCredit(state, cardDef, playerId, cardId, mainPricing.min)
 
             // The largest "costs {N} less for each … this way" discount, for the affordability check.
             // A candidate that is itself a counted mana source (a mana dork tapped or sacrificed for
@@ -343,23 +345,24 @@ class CastSpellEnumerator(
             val reducingCost = offer.reducingCost
             var reducingXCredit = 0
             var offerReduction = offer.counterReduction
-            if (offer.counterReduction > 0) effectiveCost = effectiveCost.reduceGeneric(offer.counterReduction)
+            castPricing = castPricing.reducedBy(offer.counterReduction)
             if (reducingCost != null && offer.reducingCandidates.isNotEmpty()) {
                 val maxReduction = maxOfferReduction(context, offer)
-                val genericBefore = effectiveCost.genericAmount
+                val genericBefore = castPricing.open.genericAmount
                 offer.reducingGenericBefore = genericBefore
                 offerReduction += maxReduction
-                effectiveCost = effectiveCost.reduceGeneric(maxReduction)
-                if (effectiveCost.hasX) {
-                    reducingXCredit = maxReduction - (genericBefore - effectiveCost.genericAmount)
+                castPricing = castPricing.reducedBy(maxReduction)
+                if (castPricing.open.hasX) {
+                    reducingXCredit = maxReduction - (genericBefore - castPricing.open.genericAmount)
                 }
             }
 
             // The blight and or-pay legs' own prices, with the same "costs less for each" discount.
             val blightPricing = blightLeg?.let(::pricingFor)?.reducedBy(offerReduction)
             val orPayPricing = orPayLeg?.let(::pricingFor)?.reducedBy(offerReduction)
-            val blightBaseCost = blightPricing?.min ?: effectiveCost
-            val orPayBaseCost = orPayPricing?.min ?: effectiveCost
+            val blightBasePricing = blightPricing ?: castPricing
+            val blightBaseCost = blightBasePricing.min
+            val orPayBaseCost = (orPayPricing ?: castPricing).min
 
             // Spell-level waterbend additional cost (Avatar: The Last Airbender). A *mandatory*
             // waterbend amount is always part of the cost: a fixed {N}, or a literal {X} for the
@@ -372,12 +375,10 @@ class CastSpellEnumerator(
                 context.costUtils.findTapForGenericPermanents(state, playerId, TapForGeneric.WATERBEND)
             } else emptyList()
             if (mandatoryWaterbend) {
-                effectiveCost = effectiveCost + if (spellWaterbend.isX) {
-                    ManaCost.parse("{X}")
-                } else {
-                    ManaCost.parse("{${spellWaterbend.amount}}")
-                }
+                val waterbend = ManaCost.parse(if (spellWaterbend.isX) "{X}" else "{${spellWaterbend.amount}}")
+                castPricing = castPricing.adjusted { it + waterbend }
             }
+            val effectiveCost = castPricing.min
 
             // Check mana affordability (including Convoke/Delve if available).
             // Convoke and Delve can be printed on the card or granted at runtime by a
@@ -528,18 +529,22 @@ class CastSpellEnumerator(
             // A free cast still owes the cost increases (CR 601.2f), so price it before offering it.
             // A free cast waives only the mana cost: the mana half of an either/or is still owed.
             val freeCastPermitted = context.freeCastPermissionFor(cardId)
-            fun freeCastCostFor(leg: Int?) = (if (leg == null) context.costCalculator else context.costCalculator.withCostLeg(leg))
-                .calculateFreeCastCost(state, cardDef, playerId, fromZone = com.wingedsheep.sdk.core.Zone.HAND, spellId = cardId)
-            val freeCastCost = if (freeCastPermitted) freeCastCostFor(costLegs?.let { 0 }) else null
+            fun freeCastPricingFor(leg: Int?) = (if (leg == null) context.costCalculator else context.costCalculator.withCostLeg(leg))
+                .openPrice(state, playerId, cardId) {
+                    it.calculateFreeCastCost(state, cardDef, playerId, fromZone = com.wingedsheep.sdk.core.Zone.HAND, spellId = cardId)
+                }
+            val freeCastPricing = if (freeCastPermitted) freeCastPricingFor(costLegs?.let { 0 }) else null
+            val freeCastCost = freeCastPricing?.min
             val canAffordFreeCast = freeCastCost != null && context.canPayMana(freeCastCost, spellContext)
             // The free cast of each non-mana leg, when that leg can be paid.
-            val freeBlightCost = if (freeCastPermitted && blightLeg != null && offer.blightCreatures.isNotEmpty()) {
-                freeCastCostFor(blightLeg).takeIf { context.canPayMana(it, spellContext) }
+            val freeBlightPricing = if (freeCastPermitted && blightLeg != null && offer.blightCreatures.isNotEmpty()) {
+                freeCastPricingFor(blightLeg).takeIf { context.canPayMana(it.min, spellContext) }
             } else null
+            val freeBlightCost = freeBlightPricing?.min
             val freeOrPayCost = if (freeCastPermitted && orPayLeg != null && orPayCost != null &&
                 SpellCosts.canPayFrom(costEnv, orPayCost.cost, offer.orPayTargets)
             ) {
-                freeCastCostFor(orPayLeg).takeIf { context.canPayMana(it, spellContext) }
+                freeCastPricingFor(orPayLeg).min.takeIf { context.canPayMana(it, spellContext) }
             } else null
             if (!canAfford && !canAffordAlternative && !canAffordSelfAlternative && !canAffordEvoke && !canAffordImpending && !canAffordRetargeted && !canAffordBlightPath && !canAffordOrPayPath && !canAffordFreeCast &&
                 freeBlightCost == null && freeOrPayCost == null) {
@@ -682,13 +687,7 @@ class CastSpellEnumerator(
             // Price every count, with this offer's own adjustments, so the client settles targeting
             // before a manual mana-source pick and charges the count actually chosen — the same
             // reason an X cost forces its `xSelection` phase first.
-            val manaCostByTargetCount = mainPricing.byCount?.mapValues { (_, cost) ->
-                var adjusted = cost.reduceGeneric(offerReduction)
-                if (mandatoryWaterbend) {
-                    adjusted = adjusted + ManaCost.parse(if (spellWaterbend.isX) "{X}" else "{${spellWaterbend.amount}}")
-                }
-                adjusted.toString()
-            }
+            val manaCostByTargetCount = castPricing.byCountStrings()
 
             // Compute auto-tap preview for UI highlighting (skipped in ACTIONS_ONLY mode).
             //
@@ -782,7 +781,7 @@ class CastSpellEnumerator(
                 cardComponent = cardComponent,
                 canAfford = canAfford,
                 targetReqs = targetReqs,
-                effectiveCost = effectiveCost,
+                castPricing = castPricing,
                 spellContext = spellContext,
                 hasXCost = hasXCost,
                 maxAffordableX = maxAffordableX,
@@ -805,13 +804,13 @@ class CastSpellEnumerator(
                 evokeCostResult = evokeCostResult,
                 impendingCostResult = impendingCostResult,
                 freeCastResult = freeCastResult,
-                freeCastCost = freeCastCost,
+                freeCastPricing = freeCastPricing,
                 orPayPaths = orPayPaths,
                 blightOrPayCost = blightOrPayCost,
                 blightCreatures = offer.blightCreatures,
-                blightBaseCost = blightBaseCost,
+                blightBasePricing = blightBasePricing,
                 blightPathInfo = blightPathInfo,
-                freeBlightCost = freeBlightCost,
+                freeBlightPricing = freeBlightPricing,
             )
             val modalEffect = spellEffect as? ModalEffect
             when {
@@ -893,7 +892,7 @@ class CastSpellEnumerator(
         val cardComponent: CardComponent,
         val canAfford: Boolean,
         val targetReqs: List<com.wingedsheep.sdk.scripting.targets.TargetRequirement>,
-        val effectiveCost: ManaCost,
+        val castPricing: CostCalculator.TargetPricedCost,
         val spellContext: SpellPaymentContext,
         val hasXCost: Boolean,
         val maxAffordableX: Int?,
@@ -916,13 +915,13 @@ class CastSpellEnumerator(
         val evokeCostResult: SelfAltCostResult?,
         val impendingCostResult: SelfAltCostResult?,
         val freeCastResult: SelfAltCostResult?,
-        val freeCastCost: ManaCost?,
+        val freeCastPricing: CostCalculator.TargetPricedCost?,
         val orPayPaths: List<OrPayPath>,
         val blightOrPayCost: AdditionalCost.BlightOrPay?,
         val blightCreatures: List<EntityId>,
-        val blightBaseCost: ManaCost,
+        val blightBasePricing: CostCalculator.TargetPricedCost,
         val blightPathInfo: OrPayPath?,
-        val freeBlightCost: ManaCost?,
+        val freeBlightPricing: CostCalculator.TargetPricedCost?,
     )
 
     /** One action per mode for choose-one spells, or a single modal action for the client to drive. */
@@ -937,7 +936,7 @@ class CastSpellEnumerator(
         val cardId = face.cardId
         val cardComponent = face.cardComponent
         val canAfford = face.canAfford
-        val effectiveCost = face.effectiveCost
+        val castPricing = face.castPricing
         val spellContext = face.spellContext
         val hasXCost = face.hasXCost
         val maxAffordableX = face.maxAffordableX
@@ -950,12 +949,13 @@ class CastSpellEnumerator(
         val manaCostString = face.manaCostString
         val autoTapPreview = face.autoTapPreview
         val freeCastResult = face.freeCastResult
-        val freeCastCost = face.freeCastCost
+        val freeCastPricing = face.freeCastPricing
         val blightOrPayCost = face.blightOrPayCost
         val blightCreatures = face.blightCreatures
-        val blightBaseCost = face.blightBaseCost
+        val blightBasePricing = face.blightBasePricing
         val blightPathInfo = face.blightPathInfo
-        val freeBlightCost = face.freeBlightCost
+        val freeBlightPricing = face.freeBlightPricing
+        val freeBlightCost = freeBlightPricing?.min
         val cachedSources = context.availableManaSources
 
         // Modal spells: choose-1 emits one LegalAction per mode so the opponent
@@ -982,7 +982,7 @@ class CastSpellEnumerator(
                             chooseCount = payChooseCount,
                             minChooseCount = modalEffect.minChooseCount
                         ),
-                        baseEffectiveCost = effectiveCost,
+                        basePricing = castPricing,
                         additionalCostInfo = costInfo,
                         manaCostString = manaCostString,
                         autoTapPreview = autoTapPreview,
@@ -1001,7 +1001,7 @@ class CastSpellEnumerator(
                             chooseCount = all,
                             minChooseCount = all
                         ),
-                        baseEffectiveCost = blightBaseCost,
+                        basePricing = blightBasePricing,
                         additionalCostInfo = blightPathInfo.costInfo,
                         manaCostString = blightPathInfo.manaCostString,
                         autoTapPreview = blightPathInfo.autoTapPreview,
@@ -1012,8 +1012,8 @@ class CastSpellEnumerator(
             // Free cast (Omniscience, Weftwalking, …) of a modal spell: the same mode
             // choice as the paid cast (CR 700.2a — modes are still chosen), with only the
             // mana cost waived. Per-mode and escalate mana are additional costs and still
-            // owed, which [computeModeEnumeration] adds on top of [freeCastCost].
-            if (freeCastResult != null && freeCastCost != null) {
+            // owed, which [computeModeEnumeration] adds on top of [freeCastPricing].
+            if (freeCastResult != null && freeCastPricing != null) {
                 val payChooseCount = if (modalEffect.chooseAllIfBlightPaid) {
                     modalEffect.minChooseCount
                 } else {
@@ -1025,7 +1025,7 @@ class CastSpellEnumerator(
                             chooseCount = payChooseCount,
                             minChooseCount = modalEffect.minChooseCount
                         ),
-                        baseEffectiveCost = freeCastCost,
+                        basePricing = freeCastPricing,
                         additionalCostInfo = freeCastResult.additionalCostInfo,
                         manaCostString = freeCastResult.manaCostString,
                         autoTapPreview = freeCastResult.autoTapPreview,
@@ -1037,12 +1037,12 @@ class CastSpellEnumerator(
             // Blight is an additional cost, so it stays payable on a free cast and still
             // unlocks every mode (Pyrrhic Strike under Omniscience): priced at the blight
             // leg's own free cost.
-            if (freeBlightCost != null && modalEffect.chooseAllIfBlightPaid && blightOrPayCost != null) {
+            if (freeBlightPricing != null && freeBlightCost != null && modalEffect.chooseAllIfBlightPaid && blightOrPayCost != null) {
                 val all = modalEffect.modes.size
                 add(
                     ModalCastVariant(
                         effect = modalEffect.copy(chooseCount = all, minChooseCount = all),
-                        baseEffectiveCost = freeBlightCost,
+                        basePricing = freeBlightPricing,
                         additionalCostInfo = AdditionalCostData(
                             description = "creature to blight",
                             costType = "Blight",
@@ -1069,7 +1069,7 @@ class CastSpellEnumerator(
                 playerId = playerId,
                 modeIndex = modeIndex,
                 mode = mode,
-                baseEffectiveCost = variant.baseEffectiveCost,
+                basePricing = variant.basePricing,
                 cardLevelAdditionalCostInfo = variant.additionalCostInfo,
                 baseAutoTapPreview = variant.autoTapPreview,
                 spellContext = spellContext,
@@ -2327,11 +2327,12 @@ class CastSpellEnumerator(
         val out = mutableListOf<LegalAction>()
         for (la in actions) {
             val cs = la.action as? CastSpell
-            val wb = if (cs != null && la.actionType == "CastSpell") {
+            val cardDef = if (cs != null && la.actionType == "CastSpell") {
                 val name = state.getEntity(cs.cardId)?.get<CardComponent>()?.name
-                name?.let { context.cardRegistry.getCard(it) }?.script?.spellWaterbend
+                name?.let { context.cardRegistry.getCard(it) }
             } else null
-            if (cs == null || wb == null) {
+            val wb = cardDef?.script?.spellWaterbend
+            if (cs == null || cardDef == null || wb == null) {
                 out.add(la)
                 continue
             }
@@ -2353,7 +2354,10 @@ class CastSpellEnumerator(
                 out.add(la)
                 val baseCost = la.manaCostString?.let { ManaCost.parse(it) }
                 if (!la.affordable || baseCost == null) continue
-                val paidCost = baseCost + ManaCost.parse("{${wb.amount}}")
+                val waterbend = ManaCost.parse("{${wb.amount}}")
+                // Mana a minimum added to the unpaid cast is made up by the waterbend mana.
+                val pricing = context.costCalculator.priceByTargets(state, cardDef, cs.playerId, cs.cardId, withTable = false)
+                val paidCost = if (pricing.shortfall > 0) pricing.adjusted { it + waterbend }.min else baseCost + waterbend
                 val affordablePaid = context.costUtils.canAffordWithTapForGeneric(
                     state, cs.playerId, paidCost, perms.take(wb.amount),
                     precomputedSources = context.availableManaSources,
@@ -2686,8 +2690,9 @@ class CastSpellEnumerator(
                     state, cardDef, playerId, cardId, requirements = targetReqs.ifEmpty { null },
                     withTable = !context.skipAutoTapPreview,
                 )
-                val splicedCost = pricing.min + candidate.splice.cost
-                val costByTargetCount = pricing.byCount?.mapValues { (it.value + candidate.splice.cost).toString() }
+                val splicedPricing = pricing.adjusted { it + candidate.splice.cost }
+                val splicedCost = splicedPricing.min
+                val costByTargetCount = splicedPricing.byCountStrings()
                 val canAfford = context.manaSolver.canPay(
                     state, playerId, splicedCost,
                     spellContext = spellContext,
@@ -2853,15 +2858,18 @@ class CastSpellEnumerator(
                     // through CastSpell.xValue → SpellOnStackComponent.xValue → the ETB event's
                     // xValue, which "create X tokens" reads via DynamicAmount.XValue.
                     val kickedHasXCost = kickedCost.hasX
-                    val kickedMaxAffordableX: Int? = if (kickedHasXCost) {
+                    val kickedMaxAffordableX: Int? = if (!kickedHasXCost) null
+                    else if (kickers.any { it.xPayment == XManaPayment.DISTINCT_COLORS }) {
+                        DistinctColorX.maximum(kickedCost, kickedPricing.xCredit) { context.canPayForSpell(state, it, kickedSpellContext) }
+                    } else {
                         val availableSources = context.manaSolver.getAvailableManaCount(state, playerId, precomputedSources = context.availableManaSources, spellContext = kickedSpellContext)
                         // The kicker adds to the cost, never to the mana value: only a printed {X}
                         // moves a mana-value modifier (CR 202.3e).
                         context.costCalculator.maxAffordableX(
                             state, cardDef, playerId, cardId,
-                            payable = availableSources - context.manaSolver.leastManaOwed(state, playerId, kickedCost), xCount = kickedCost.xCount,
+                            payable = availableSources + kickedPricing.xCredit - context.manaSolver.leastManaOwed(state, playerId, kickedCost), xCount = kickedCost.xCount,
                         )
-                    } else null
+                    }
                     // "Kicker {X}. X can't be 0" (Thieving Skydiver): the kicked cast floors X, so a
                     // variant whose ceiling is below the floor can't be cast.
                     val kickedMinX = if (kickedHasXCost) kickers.maxOf { it.minimumXValue } else 0
@@ -3001,12 +3009,14 @@ class CastSpellEnumerator(
                                 playerId = playerId,
                                 modeIndex = modeIndex,
                                 mode = mode,
-                                baseEffectiveCost = kickedCost,
+                                basePricing = kickedPricing.pricing,
                                 cardLevelAdditionalCostInfo = kickerCostInfo,
                                 baseAutoTapPreview = kickedAutoTapPreview,
                                 spellContext = kickedSpellContext,
                                 cachedSources = context.availableManaSources,
                                 priceModeByTargets = kickerModalEffect.chooseCount == 1,
+                                declaredCostSlot = declaredSlot,
+                                declaredManaCost = kickedManaCost,
                             )
                         }
                         // The declaration is what moves the mode count, so evaluate it with *this* slot
@@ -3606,7 +3616,7 @@ class CastSpellEnumerator(
      */
     private data class ModalCastVariant(
         val effect: ModalEffect,
-        val baseEffectiveCost: ManaCost,
+        val basePricing: CostCalculator.TargetPricedCost,
         val additionalCostInfo: AdditionalCostData?,
         val manaCostString: String,
         val autoTapPreview: List<EntityId>?,
@@ -3673,42 +3683,46 @@ class CastSpellEnumerator(
         playerId: EntityId,
         modeIndex: Int,
         mode: Mode,
-        baseEffectiveCost: ManaCost,
+        basePricing: CostCalculator.TargetPricedCost,
         cardLevelAdditionalCostInfo: AdditionalCostData?,
         baseAutoTapPreview: List<EntityId>?,
         spellContext: SpellPaymentContext,
         cachedSources: List<ManaSource>,
         // A choose-one mode is the whole selection, so a per-target modifier prices it by its own
-        // targets. A choose-N mode is only part of one: [baseEffectiveCost] is already the cheapest
+        // targets. A choose-N mode is only part of one: [basePricing] is already the cheapest
         // reachable combination, and the combination's targets are priced at cast time.
         priceModeByTargets: Boolean = true,
+        // The optional cost [basePricing] includes: reductions reach its mana too.
+        declaredCostSlot: ChoiceSlot? = null,
+        declaredManaCost: ManaCost? = null,
     ): ModeEnumeration {
         val state = context.state
 
         // A modifier that reads the spell's targets — counted per target (Hinata, Dawn-Crowned) or a
         // discount for targeting something (Spellwild Ouphe) — prices each mode by its own targets.
-        // [baseEffectiveCost] was priced at the spell's cheapest mode, and target counts only move
+        // [basePricing] was priced at the spell's cheapest mode, and target counts only move
         // the generic, so this mode owes the generic difference on top — per target count, too.
         val cardDef = state.getEntity(cardId)?.get<CardComponent>()?.name?.let { context.cardRegistry.getCard(it) }
-        val modePricing = cardDef?.takeIf { priceModeByTargets && context.costCalculator.pricedByTargets(state, it, playerId) }?.let {
-            context.costCalculator.priceByTargets(state, it, playerId, cardId, requirements = mode.targetRequirements)
+        val calculator = context.costCalculator.withDeclaredMana(declaredManaCost)
+        val modePricing = cardDef?.takeIf { priceModeByTargets && calculator.pricedByTargets(state, it, playerId) }?.let {
+            calculator.priceByTargets(state, it, playerId, cardId, requirements = mode.targetRequirements,
+                declaredCostSlot = declaredCostSlot)
         }
         val cheapestMode = if (modePricing != null) {
-            context.costCalculator.calculateMinPossibleCost(state, cardDef, playerId, cardId).cmc
+            calculator.priceByTargets(state, cardDef, playerId, cardId, withTable = false,
+                declaredCostSlot = declaredCostSlot).open.cmc
         } else null
-        fun overCheapest(cost: ManaCost) =
-            context.costCalculator.increaseGenericCost(baseEffectiveCost, cost.cmc - (cheapestMode ?: cost.cmc))
-        val modeBaseCost = modePricing?.let { overCheapest(it.min) } ?: baseEffectiveCost
-        val modeExtraManaCost = mode.additionalManaCost
-        val modeEffectiveCost = if (modeExtraManaCost != null) {
-            modeBaseCost + ManaCost.parse(modeExtraManaCost)
-        } else {
-            modeBaseCost
-        }
-        val modeCostByTargetCount = if (context.skipAutoTapPreview) null else modePricing?.byCount?.mapValues { (_, cost) ->
-            overCheapest(cost).let { c -> modeExtraManaCost?.let { c + ManaCost.parse(it) } ?: c }.toString()
-        }
-        val canAffordMana = if (modeExtraManaCost != null || modeBaseCost != baseEffectiveCost) {
+        val baseEffectiveCost = basePricing.min
+        val modeExtraManaCost = mode.additionalManaCost?.let(ManaCost::parse)
+        // The offer's own cost for a target set priced at [cost], with the mode's mana on top.
+        fun offered(cost: ManaCost) = context.costCalculator
+            .increaseGenericCost(basePricing.open, cost.cmc - (cheapestMode ?: cost.cmc))
+            .let { if (modeExtraManaCost != null) it + modeExtraManaCost else it }
+        val offeredPricing = (modePricing ?: basePricing).adjusted(::offered)
+        val modeEffectiveCost = offeredPricing.min
+        val modeCostByTargetCount = if (context.skipAutoTapPreview || modePricing == null) null else offeredPricing.byCountStrings()
+        val modeChangesCost = modeExtraManaCost != null || modeEffectiveCost != baseEffectiveCost
+        val canAffordMana = if (modeChangesCost) {
             context.manaSolver.canPay(
                 state, playerId, modeEffectiveCost,
                 spellContext = spellContext,
@@ -3740,7 +3754,7 @@ class CastSpellEnumerator(
 
         val modeManaCostString = modeEffectiveCost.toString()
         val modeAutoTapPreview = if (context.skipAutoTapPreview) null
-        else if (modeExtraManaCost != null || modeBaseCost != baseEffectiveCost) {
+        else if (modeChangesCost) {
             context.manaSolver.solve(state, playerId, modeEffectiveCost, spellContext = context.paymentFor(cardId), precomputedSources = cachedSources)
                 ?.sources?.map { it.entityId }
         } else {
@@ -3749,7 +3763,8 @@ class CastSpellEnumerator(
 
         val modeTargetReqs = mode.targetRequirements
         val modeTargetInfos = if (modeTargetReqs.isNotEmpty()) {
-            context.targetUtils.buildSpellTargetInfos(state, playerId, modeTargetReqs, cardId)
+            context.targetUtils.buildSpellTargetInfos(state, playerId, modeTargetReqs, cardId,
+                wholeAnnouncement = priceModeByTargets)
         } else {
             emptyList()
         }
@@ -3942,8 +3957,9 @@ class CastSpellEnumerator(
         // The face's own "costs {N} less for each … this way" discount (Awaken the Blood Avatar),
         // at its largest — the same affordability bound the primary cast uses.
         val offerReduction = maxOfferReduction(context, costOffer)
-        val effectiveCost = pricing.min.reduceGeneric(offerReduction)
-        val costByTargetCount = pricing.byCount?.mapValues { it.value.reduceGeneric(offerReduction).toString() }
+        val offeredPricing = pricing.reducedBy(offerReduction)
+        val effectiveCost = offeredPricing.min
+        val costByTargetCount = offeredPricing.byCountStrings()
         val costInfo = if (costsPayable && faceCosts.isNotEmpty()) {
             buildAdditionalCostData(faceCosts, costOffer, state = state, payerId = playerId, castCardId = cardId)
         } else null
@@ -4051,17 +4067,20 @@ private class AltFlashOnly(val cardId: EntityId, val fromIndex: Int, val flashTy
 
 /** A kicked (or otherwise optional-cost-declared) cast's price, by target count. */
 internal class KickedCastPricing(
-    val cost: ManaCost,
-    val costByTargetCount: Map<Int, String>?,
+    val pricing: CostCalculator.TargetPricedCost,
+    /** Generic reductions left to cover X after paying the fixed part of the cost. */
+    val xCredit: Int,
     /** The kicked spell's target requirements — its kicker targets when it has them, plus an Aura target. */
     val targetRequirements: List<com.wingedsheep.sdk.scripting.targets.TargetRequirement>,
-)
+) {
+    val cost: ManaCost get() = pricing.min
+    val costByTargetCount: Map<Int, String>? get() = pricing.byCountStrings()
+}
 
 /**
  * Price a cast that declares [declaredSlot] (kicker, bargain, offspring, …) against the kicked
- * spell's own target requirements: the base is priced for this declaration (a "costs {2} less if
- * it's bargained" reduction applies only here), then [kickedManaCost] and any elected optional
- * payments land on each target count's price. Shared by the hand and other-zone kicker offers.
+ * spell's own target requirements. Include [kickedManaCost] before applying reductions to the
+ * total cost. Shared by the hand and other-zone kicker offers.
  */
 internal fun priceKickedCast(
     context: EnumerationContext,
@@ -4078,18 +4097,17 @@ internal fun priceKickedCast(
     val script = cardDef.script
     val targetReqs = script.kickerTargetRequirements.ifEmpty { script.targetRequirements } +
         listOfNotNull(script.castAuraTarget)
-    val basePricing = context.costCalculator.withOptionalPayments(emptyList()).priceByTargets(
-        state, cardDef, playerId, cardId, baseCost = baseCost, requirements = targetReqs.ifEmpty { null },
-        withTable = !context.skipAutoTapPreview, fromZone = fromZone, declaredCostSlot = declaredSlot,
-        castUsing = castUsing,
+    fun priceAt(x: Int?) = context.costCalculator.withDeclaredMana(
+        if (x == null) kickedManaCost else kickedManaCost?.withXAs(x)
+    ).priceByTargets(
+        state, cardDef, playerId, cardId, baseCost = if (x == null) baseCost else baseCost.withXAs(x),
+        requirements = targetReqs.ifEmpty { null }, withTable = x == null && !context.skipAutoTapPreview,
+        fromZone = fromZone, declaredCostSlot = declaredSlot, castUsing = castUsing,
     )
-    fun kicked(baseCost: ManaCost): ManaCost = context.costCalculator.applyOptionalPayments(
-        state, cardDef, playerId, if (kickedManaCost != null) baseCost + kickedManaCost else baseCost,
-        declaredCostSlot = declaredSlot,
-    )
-    return KickedCastPricing(
-        kicked(basePricing.min), basePricing.byCount?.mapValues { kicked(it.value).toString() }, targetReqs,
-    )
+    val pricing = priceAt(null)
+    // The reductions reach a printed {X} and a kicker's alike; X that must stay apart takes none.
+    val credit = if (script.xManaRestriction.isEmpty()) context.costCalculator.xCredit(pricing.min) { priceAt(it).min } else pricing.shortfall
+    return KickedCastPricing(pricing, credit, targetReqs)
 }
 
 /**

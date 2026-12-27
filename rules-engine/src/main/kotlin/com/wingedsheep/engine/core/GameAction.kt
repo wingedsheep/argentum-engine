@@ -925,7 +925,9 @@ data class SubmitDecision(
 @Serializable
 @SerialName("TakeMulligan")
 data class TakeMulligan(
-    override val playerId: EntityId
+    override val playerId: EntityId,
+    /** Use the opening-hand action instead of taking a mulligan. */
+    val exileAndRedraw: Boolean = false
 ) : GameAction
 
 /**

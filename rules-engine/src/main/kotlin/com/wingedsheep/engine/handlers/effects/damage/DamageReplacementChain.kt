@@ -792,7 +792,12 @@ object DamageReplacementChain {
                 is SerializableModification.PreventCombatDamageFromGroup -> if (d.isCombatDamage && sourceMatches(floating, mod.filter)) preventAll()
                 SerializableModification.PreventAllCombatDamage -> if (d.isCombatDamage) preventAll()
                 SerializableModification.PreventCombatDamageToAndBy -> if (d.isCombatDamage && (targetMatches || d.sourceId in floating.effect.affectedEntities)) preventAll()
-                is SerializableModification.PreventAllDamageDealtBy -> if ((!mod.combatOnly || d.isCombatDamage) && d.sourceId in floating.effect.affectedEntities) preventAll()
+                is SerializableModification.PreventAllDamageDealtBy -> if ((!mod.combatOnly || d.isCombatDamage) &&
+                    d.sourceId != null && (d.sourceId in floating.effect.affectedEntities ||
+                        floating.referencedObjects.any { it.entityId == d.sourceId }) && fromShieldSource(floating, d.sourceId)
+                ) {
+                    preventAll(gainTo = if (mod.controllerGainsLife) floating.controllerId else null)
+                }
                 is SerializableModification.PreventNextDamageInstanceFromSource -> if (!disabled && fromShieldSource(floating, mod.damageSourceId)) {
                     val group = mod.recipientGroup
                     if (group != null || mod.groupIncludesController) {
@@ -877,9 +882,9 @@ object DamageReplacementChain {
                     } &&
                     (mod.sourceFilter == null || sourceMatches(floating, mod.sourceFilter!!)) &&
                     redirectShieldCovers(
-                        viewState, floating, mod, d.targetId, evaluator, DamageUtils.redirectRecipient(viewState, mod, d.sourceSnapshot)
+                        viewState, floating, mod, d.targetId, evaluator, DamageUtils.redirectRecipient(viewState, mod, d.sourceSnapshot, d.sourceId)
                     )) {
-                    val recipient = DamageUtils.redirectRecipient(viewState, mod, d.sourceSnapshot)
+                    val recipient = DamageUtils.redirectRecipient(viewState, mod, d.sourceSnapshot, d.sourceId)
                     val redirected = minOf(mod.amount ?: d.amount, d.amount)
                     if (redirected > 0) out += Candidate(key, "$hostName — redirect $redirected damage to ${name(state, recipient)}", floating.sourceId,
                         optionalController = if (mod.optional) floating.controllerId else null,

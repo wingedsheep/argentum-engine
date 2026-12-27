@@ -102,9 +102,12 @@ object LandManaColorInspector {
     ): Set<Color> {
         val colors = unreplacedColors(state, projected, entityId, cardRegistry, predicateEvaluator, visiting)
         val rules = LandManaReplacement.rulesFor(state, entityId, cardRegistry, predicateEvaluator)
-        if (rules.isEmpty()) return colors
-        val colorless = unreplacedColorless(state, projected, entityId, cardRegistry, predicateEvaluator, visiting)
-        return LandManaReplacement.producible(if (colorless) colors + null else colors, rules).filterNotNull().toSet()
+        val produced = if (rules.isEmpty()) colors else {
+            val colorless = unreplacedColorless(state, projected, entityId, cardRegistry, predicateEvaluator, visiting)
+            LandManaReplacement.producible(if (colorless) colors + null else colors, rules).filterNotNull().toSet()
+        }
+        val replacement = projected.getController(entityId)?.let(projected::coloredManaReplacement)
+        return if (replacement != null && produced.isNotEmpty()) setOf(replacement) else produced
     }
 
     private fun unreplacedColors(

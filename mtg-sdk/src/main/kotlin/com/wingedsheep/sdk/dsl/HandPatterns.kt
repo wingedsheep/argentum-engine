@@ -262,12 +262,24 @@ object HandPatterns {
             putFromHand(filter, anyNumber = true, prompt = "Choose cards to put onto the battlefield").effects
         )
 
-    fun wheelEffect(players: Player = Player.Each): ForEachEffect =
-        ForEachPlayerEffect(players, namedPattern {
-            val cards = hand(name = "wheelHand")
-            move(cards, CardDestination.ToZone(Zone.LIBRARY, placement = ZonePlacement.Shuffled))
-            run(DrawCardsEffect(cards.count))
+    /**
+     * [players] shuffle the cards from their hands into their libraries, then draw that many cards
+     * (Winds of Change). Everyone finishes shuffling before the first card is drawn.
+     */
+    fun wheelEffect(players: Player = Player.ActivePlayerFirst): Effect {
+        fun PipelineBuilder.shuffleIn() = hand(name = "wheelHand").also {
+            move(it, CardDestination.ToZone(Zone.LIBRARY, placement = ZonePlacement.Shuffled))
+        }
+        if (players == Player.You) return ForEachPlayerEffect(players, namedPattern {
+            run(DrawCardsEffect(shuffleIn().count))
         }.effects)
+        return namedPattern {
+            val (sizes) = forEachPlayerCollecting(players) {
+                listOf(storePlayer(name = "wheelSize", times = shuffleIn().count))
+            }
+            forEachPlayer(players) { run(DrawCardsEffect(DynamicAmounts.tallyIn(sizes))) }
+        }
+    }
 
     /** Flux. Count each player's own discards after the simultaneous move, including zero. */
     fun eachPlayerDiscardsDraws(controllerBonusDraw: Int = 0): CompositeEffect {

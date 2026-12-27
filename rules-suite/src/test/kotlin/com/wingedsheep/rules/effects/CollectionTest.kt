@@ -247,6 +247,28 @@ class CollectionTest : RulesTest({
     }
 
     section("As it last was") {
+        rule("608.2h", "a hand filter counts the source's counters just before it left") {
+            val source = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Tap
+                    effect = Patterns.Hand.putFromHand(
+                        filter = Filter.Creature.manaValueEqualsDynamic(DynamicAmounts.countersOnSelf(CounterType.CHARGE))
+                    )
+                }
+            }).withCounters(CounterType.CHARGE, 1)
+            val match = you.holds(creature(2, 2, cost = "{2}"))
+            you.holds(creature(1, 1, cost = "{1}"))
+            you.holds(creature(1, 1))
+            you.holds(artifact(cost = "{2}"))
+            you.activates(source)
+            opponent.casts(destroySpell, source)
+            you.does(source) { Effects.AddCounters(CounterType.CHARGE, 1, it) }
+            source.inGraveyard shouldBe true
+            pending<SelectCardsDecision>().options shouldBe listOf(match.id)
+            choose(match)
+            resolve()
+            match.onBattlefield shouldBe true
+        }
         rule("608.2h", "creatures that were fighting it") {
             val attacker = opponent.controls(creature(3, 3))
             val jelly = you.controls(creature(0, 3) {
@@ -399,6 +421,57 @@ class CollectionTest : RulesTest({
             you.does(Effects.SacrificeAll(Filter.Creature))
             (bear.inGraveyard to rooted.onBattlefield) shouldBe (true to true)
         }
+        fact("one chosen opponent picks across categories in another player's pool") {
+            val first = you.controls(creature(1, 1))
+            val second = you.controls(creature(2, 2))
+            val relic = you.controls(artifact())
+            you.does(Effects.Pipeline {
+                val cards = gather(Zone.BATTLEFIELD)
+                val chosen = chooseOnePerCategory(
+                    cards, listOf(Filter.Creature, Filter.Artifact),
+                    distinctPicks = true, chooser = Player.AnOpponent
+                )
+                toHand(chosen)
+            })
+            pending<SelectCardsDecision>().playerId shouldBe opponent.id
+            choose(first)
+            listOf(first, second, relic).map { it.zone } shouldBe listOf(Zone.HAND, Zone.BATTLEFIELD, Zone.HAND)
+        }
+
+        fact("a forced sacrifice remembers power when the player controls a borrowed creature") {
+            val borrowed = opponent.controls(creature(4, 4))
+            you.does(borrowed) { Effects.GainControl(it) }
+            val altar = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Sacrifice(Filter.Creature)
+                    effect = Effects.GainLife(DynamicAmounts.sacrificedPower())
+                }
+            })
+            val before = you.life
+            you.activates(altar)
+            resolve()
+            borrowed.zone shouldBe Zone.GRAVEYARD
+            you.life shouldBe before + 4
+        }
+
+        fact("color matching sees the sacrificed creature as it last existed") {
+            val victim = you.controls(creature(1, 1, cost = "{G}"))
+            val red = you.controls(creature(1, 1, cost = "{R}"))
+            val green = you.controls(creature(1, 1, cost = "{G}"))
+            you.does(victim) { Effects.ChangeColor(it, setOf(Color.RED)) }
+            val spell = instant(text = {
+                additionalCost(Costs.additional.SacrificePermanent(Filter.Creature))
+            }) {
+                effect = Effects.Pipeline {
+                    val pool = gather(Zone.BATTLEFIELD)
+                    toHand(filter(pool, Filter.Creature.sharingColorWith(EffectTarget.SacrificedAsCost())))
+                }
+            }
+            you.resolves(spell, with = { copy(additionalCostPayment = costs(sacrificing = listOf(victim))) })
+            red.zone shouldBe Zone.HAND
+            green.zone shouldBe Zone.BATTLEFIELD
+        }
+
         fact("one for each player, without asking a player who has just one") {
             val (mine, theirs) = you.controls(creature(1, 1)) to opponent.controls(creature(1, 1))
             val extra = opponent.controls(creature(2, 2))
@@ -415,6 +488,30 @@ class CollectionTest : RulesTest({
     }
 
     section("Choosing") {
+        fact("comparing a target with an object chosen during resolution uses both projected colors") {
+            val gold = opponent.controls(creature(2, 2, cost = "{G}{W}"))
+            val white = you.controls(creature(1, 1, cost = "{W}"))
+            val blue = you.controls(creature(1, 1, cost = "{U}"))
+            val compare = instant {
+                val subject = target(TargetFilter.Creature)
+                effect = Effects.Pipeline {
+                    val selected = chooseExactly(1, gather(Filter.Creature.youControl()), useTargetingUI = true)
+                    ifThen(Conditions.TargetMatchesFilter(Filter.Any.sharingColorWith(selected.asTarget), subject)) {
+                        run(gainLife())
+                    }
+                }
+            }
+            you.resolves(compare, gold)
+            choose(white)
+            you.life shouldBe 21
+            you.does(gold) { Effects.ChangeColor(it, setOf(Color.BLUE)) }
+            you.resolves(compare, gold)
+            choose(white)
+            you.life shouldBe 21
+            you.resolves(compare, gold)
+            choose(blue)
+            you.life shouldBe 22
+        }
         fact("any number, none included") {
             val cards = List(3) { you.hasInGraveyard(land()) }
             you.does(Effects.Pipeline { exile(chooseAnyNumber(gather(Zone.GRAVEYARD, filter = Filter.Land))) })
@@ -430,6 +527,25 @@ class CollectionTest : RulesTest({
             repeat(3) { you.hasInGraveyard(land()) }
             you.does(Effects.Pipeline { exile(chooseRandom(2, gather(Zone.GRAVEYARD, filter = Filter.Land))) })
             you.exile.size shouldBe 2
+        }
+        fact("one player can choose the same land for two basic land types before destruction") {
+            val island = you.controls(land("Basic Land — Island", name = "Island"))
+            val forest = opponent.controls(land("Basic Land — Forest", name = "Forest"))
+            val dual = opponent.controls(land("Land — Forest Island"))
+            you.does(Effects.Pipeline {
+                val lands = gather(Filter.Land)
+                destroy(chooseOnePerCategory(
+                    lands, Filters.BasicLandTypes, chooser = Player.You, purpose = CategoryPickPurpose.DESTROY
+                ))
+            })
+            repeat(2) {
+                val choice = pending<SelectCardsDecision>()
+                choice.playerId shouldBe you.id
+                choice.prompt.endsWith("to destroy") shouldBe true
+                dual.onBattlefield shouldBe true
+                choose(dual)
+            }
+            listOf(island, forest, dual).map { it.inGraveyard } shouldBe listOf(false, false, true)
         }
         fact("one of each kind asked for") {
             val lands = listOf("Forest", "Forest", "Island").map { you.controls(land("Basic Land — $it", name = it)) }
@@ -696,6 +812,24 @@ class CollectionTest : RulesTest({
             driver.events.filterIsInstance<CardsRevealedEvent>().single().cardIds shouldBe listOf(card.id)
             card.zone shouldBe Zone.LIBRARY
         }
+        fact("a reveal limit includes the match and stops even when nothing matched") {
+            val below = you.hasOnTopOfLibrary(artifact())
+            val hit = you.hasOnTopOfLibrary(artifact())
+            val first = you.hasOnTopOfLibrary(land())
+            fun dig(n: Int) = you.does(Effects.Pipeline {
+                val (match, seen) = gatherUntilMatch(Filter.Artifact, maxCards = DynamicAmounts.fixed(n))
+                toHand(match)
+                toGraveyard(exclude(seen, match))
+            })
+            dig(0)
+            first.zone shouldBe Zone.LIBRARY
+            dig(1)
+            first.zone shouldBe Zone.GRAVEYARD
+            hit.zone shouldBe Zone.LIBRARY
+            dig(2)
+            hit.zone shouldBe Zone.HAND
+            below.zone shouldBe Zone.LIBRARY
+        }
         fact("dug for until one matches") {
             val spare = you.hasOnTopOfLibrary(creature(1, 1))
             val passed = you.hasOnTopOfLibrary(land())
@@ -794,6 +928,20 @@ class CollectionTest : RulesTest({
             val gold = you.controls(creature(1, 1, cost = "{G}{W}"))
             you.does(gold) { Effects.ForEachColorOf(it as EffectTarget.SingleEntity, gainLife()) }
             you.life shouldBe 22
+        }
+        fact("each color survives a nested group iteration and is fixed when protection is granted") {
+            val gold = you.controls(creature(1, 1, cost = "{G}{W}"))
+            val bear = you.controls(creature(2, 2))
+            you.does(gold) {
+                Effects.ForEachColorOf(it as EffectTarget.SingleEntity, Effects.ForEachInGroup(
+                    Group.AllCreaturesYouControl,
+                    Effects.GrantProtectionFromChosenColor(EffectTarget.IterationEntity)
+                ))
+            }
+            you.does(gold) { Effects.ChangeColor(it, setOf(Color.BLUE)) }
+            illegal { you.casts(damageSpell(1, "{G}"), bear) }
+            illegal { you.casts(damageSpell(1, "{W}"), bear) }
+            you.casts(damageSpell(1, "{U}"), bear)
         }
         rule("708.2", "color of a spell, which has none while it is face down") {
             you.controls(enchantment { triggeredAbility {

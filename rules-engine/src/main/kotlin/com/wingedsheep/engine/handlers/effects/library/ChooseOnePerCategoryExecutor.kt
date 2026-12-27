@@ -8,6 +8,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
@@ -66,7 +67,8 @@ class ChooseOnePerCategoryExecutor(
             state = state,
             effect = effect,
             storedCollections = collections,
-            pendingPlayers = choosersInApnapOrder(state, pool),
+            pendingPlayers = effect.chooser?.let { listOfNotNull(TargetResolutionUtils.resolvePlayerRef(it, context, state)) }
+                ?: choosersInApnapOrder(state, pool),
             startCategory = 0,
             picks = emptyList(),
             sourceId = context.sourceId,
@@ -163,7 +165,7 @@ class ChooseOnePerCategoryExecutor(
         val projected = state.projectedState
         val predicateContext = PredicateContext(controllerId = playerId, sourceId = sourceId)
         return pool.filter { id ->
-            controllerOf(state, id) == playerId &&
+            (effect.chooser != null || controllerOf(state, id) == playerId) &&
                 predicateEvaluator.matches(state, projected, id, category, predicateContext)
         }
     }

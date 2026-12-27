@@ -163,7 +163,7 @@ function MulliganDecision({ state, responsive }: { state: MulliganState; respons
       </div>
 
       <p className={styles.subtitle}>
-        {state.mulliganCount > 0 &&
+        {state.cardsToPutOnBottom > 0 &&
           `If you keep, you'll put ${state.cardsToPutOnBottom} card(s) on the bottom.`}
       </p>
 
@@ -190,7 +190,16 @@ function MulliganDecision({ state, responsive }: { state: MulliganState; respons
           Keep Hand
         </button>
 
-        <button onClick={mulligan} className={styles.mulliganButton}>
+        {state.canExileAndRedraw && (
+          <button
+            onClick={() => mulligan(true)}
+            className={styles.mulliganButton}
+            title="Exile your hand and draw that many cards without taking a mulligan"
+          >
+            Exile hand and redraw
+          </button>
+        )}
+        <button onClick={() => mulligan()} className={styles.mulliganButton}>
           Mulligan
         </button>
       </div>
@@ -199,7 +208,7 @@ function MulliganDecision({ state, responsive }: { state: MulliganState; respons
 }
 
 /**
- * Choose cards to put on bottom after keeping.
+ * Choose cards to put on the bottom of the library.
  */
 function ChooseBottomCards({ state, responsive, onMinimize }: { state: MulliganState; responsive: ResponsiveSizes; onMinimize: () => void }) {
   const chooseBottomCards = useGameStore((s) => s.chooseBottomCards)
@@ -217,6 +226,12 @@ function ChooseBottomCards({ state, responsive, onMinimize }: { state: MulliganS
         Choose {state.cardsToPutOnBottom} Card
         {state.cardsToPutOnBottom > 1 ? 's' : ''} for Bottom
       </h2>
+
+      {state.beforeKeeping && (
+        <p className={styles.subtitle}>
+          A card in your hand can be used before you decide, so put these back first. You'll then keep, redraw or mulligan.
+        </p>
+      )}
 
       <p className={styles.subtitle}>
         Selected: {state.selectedCards.length} / {state.cardsToPutOnBottom}

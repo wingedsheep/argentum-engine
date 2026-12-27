@@ -29,6 +29,14 @@ import com.wingedsheep.sdk.dsl.webSlinging
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 
+/** How mana may be spent on an optional cost's {X}, independently of the rest of the spell. */
+@Serializable
+enum class XManaPayment {
+    GENERIC,
+    /** Spend only colored mana, at most one of each color. */
+    DISTINCT_COLORS
+}
+
 /**
  * Represents a keyword ability, which may be simple (Flying) or parameterized (Ward {2}).
  *
@@ -148,8 +156,8 @@ sealed interface KeywordAbility : TextReplaceable<KeywordAbility> {
             require(scope !is ProtectionScope.ChosenSubtype) { "Protection from the chosen subtype is a granted static" }
             require(scope !is ProtectionScope.ChosenCardName) { "Protection from the chosen card name is a granted static" }
             // "From creatures your opponents control" (Crypsis) is granted, never printed.
-            require(scope !is ProtectionScope.CardType || scope.controller == null) {
-                "Protection from a card type scoped by controller is a granted quality"
+            require(scope !is ProtectionScope.CardType || (scope.controller == null && !scope.spellsOnly)) {
+                "Protection from a card type scoped by controller or to spells is a granted quality"
             }
         }
 
@@ -211,6 +219,7 @@ sealed interface KeywordAbility : TextReplaceable<KeywordAbility> {
             require(scope !is ProtectionScope.ChosenSubtype) { "Hexproof from the chosen subtype is not supported" }
             require(scope !is ProtectionScope.ChosenCardName) { "Hexproof from the chosen card name is not supported" }
             require(scope !is ProtectionScope.ManaValue) { "Hexproof from a mana-value threshold is not supported" }
+            require(scope !is ProtectionScope.CardType || !scope.spellsOnly) { "Hexproof from spells of a card type is not supported" }
         }
 
         override val description: String = when (scope) {
@@ -586,9 +595,13 @@ sealed interface KeywordAbility : TextReplaceable<KeywordAbility> {
          * kicked cast starts there, and a kicked cast announcing less is rejected. It constrains
          * only casts that pay this cost; an unkicked cast has no X to choose.
          */
-        val minimumXValue: Int = 0
+        val minimumXValue: Int = 0,
+        val xPayment: XManaPayment = XManaPayment.GENERIC
     ) : KeywordAbility {
         init {
+            require(xPayment == XManaPayment.GENERIC || manaCost?.hasX == true) {
+                "A spending restriction on X needs an {X} in the optional cost"
+            }
             require(minimumXValue == 0 || manaCost?.hasX == true) {
                 "A minimum X needs an {X} in the optional cost's mana half; got ${manaCost ?: "no mana cost"}"
             }
@@ -2104,6 +2117,10 @@ sealed interface KeywordAbility : TextReplaceable<KeywordAbility> {
         fun kicker(cost: String, minimumXValue: Int): KeywordAbility =
             OptionalAdditionalCost(manaCost = ManaCost.parse(cost), minimumXValue = minimumXValue)
 
+        /** An X kicker with its own mana spending restriction. */
+        fun kicker(cost: String, xPayment: XManaPayment, minimumXValue: Int = 0): KeywordAbility =
+            OptionalAdditionalCost(manaCost = ManaCost.parse(cost), minimumXValue = minimumXValue, xPayment = xPayment)
+
         fun kicker(cost: ManaCost): KeywordAbility = OptionalAdditionalCost(manaCost = cost)
 
         /**
@@ -2111,6 +2128,10 @@ sealed interface KeywordAbility : TextReplaceable<KeywordAbility> {
          */
         fun kicker(additionalCost: AdditionalCost): KeywordAbility =
             OptionalAdditionalCost(additionalCost = additionalCost)
+
+        /** A single kicker whose payment includes both mana and a non-mana cost. */
+        fun kicker(cost: String, additionalCost: AdditionalCost): KeywordAbility =
+            OptionalAdditionalCost(manaCost = ManaCost.parse(cost), additionalCost = additionalCost)
 
         /**
          * Create an unnamed optional additional cost — "As an additional cost to cast this spell,

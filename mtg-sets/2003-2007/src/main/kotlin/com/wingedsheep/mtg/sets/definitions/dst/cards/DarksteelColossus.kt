@@ -17,20 +17,18 @@ import com.wingedsheep.sdk.scripting.RedirectZoneChange
  * into its owner's library instead.
  *
  * The shuffle-back is a card-intrinsic zone-change replacement (`selfOnly = true`), so it functions
- * in every zone (CR 614.12): the Colossus shuffles back not only when it dies, but also when it is
+ * in every zone (CR 400.6): the Colossus shuffles back not only when it dies, but also when it is
  * milled from the library, discarded, or countered on the stack. It is carried on the card entity
  * via [com.wingedsheep.engine.state.components.identity.SelfZoneRedirectComponent] rather than being
  * a battlefield-only static, and `placement = Shuffled` shuffles it in rather than placing it on top.
- * `reveal` is informational — a public-zone card is already known — so it drives the flavor text of
- * the redirect, not a separate game action.
  */
 val DarksteelColossus = card("Darksteel Colossus") {
     manaCost = "{11}"
     colorIdentity = ""
     typeLine = "Artifact Creature — Golem"
-    oracleText = "Trample, indestructible\n" +
-        "If Darksteel Colossus would be put into a graveyard from anywhere, reveal Darksteel " +
-        "Colossus and shuffle it into its owner's library instead."
+    oracleText = "Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)\n" +
+        "Indestructible (Damage and effects that say \"destroy\" don't destroy this creature.)\n" +
+        "If Darksteel Colossus would be put into a graveyard from anywhere, reveal Darksteel Colossus and shuffle it into its owner's library instead."
     power = 11
     toughness = 11
     keywords(Keyword.TRAMPLE, Keyword.INDESTRUCTIBLE)

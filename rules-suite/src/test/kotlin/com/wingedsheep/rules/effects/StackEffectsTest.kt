@@ -30,6 +30,23 @@ class StackEffectsTest : RulesTest({
     fun fountain() = artifact { activatedAbility { cost = Costs.Free; effect = gainLife() } }
 
     section("Countering") {
+        fact("the target's controller can make a later choice even if the spell could not be countered") {
+            val counter = instant {
+                target(TargetFilter.SpellOnStack)
+                effect = Effects.CounterSpell() then Effects.May(
+                    Effects.DrawCards(1, EffectTarget.TargetController), decisionMaker = EffectTarget.TargetController
+                )
+            }
+            for (uncounterable in listOf(false, true)) {
+                val target = opponent.casts(instant(text = { cantBeCountered = uncounterable }) { effect = gainLife() })
+                you.resolves(counter, target)
+                pending<YesNoDecision>().playerId shouldBe opponent.id
+                if (uncounterable) no() else yes()
+                resolve()
+                opponent.hand.size shouldBe 1
+                opponent.life shouldBe if (uncounterable) 21 else 20
+            }
+        }
         fact("into exile, a hand, a library or onto the battlefield") {
             fun Game.countered(effect: Effect): Obj {
                 val bear = opponent.casts(creature(1, 1))
@@ -160,6 +177,22 @@ class StackEffectsTest : RulesTest({
             resolveTop()
             stackSize shouldBe 0
             (spell.inGraveyard to opponent.life) shouldBe (true to 20)
+        }
+        fact("a cast trigger still asks the original caster to pay after the spell changes hands") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.anOpponent.casts()
+                    effect = Effects.CounterUnlessDynamicPays(Amount.Fixed(0), targetSource = CounterTargetSource.TriggeringEntity)
+                }
+            })
+            val spell = opponent.casts(instant { effect = gainLife() })
+            you.casts(targeting(TargetFilter.SpellOnStack) { Effects.GainControl(it) }, spell)
+            resolveTop()
+            resolveTop()
+            pending<YesNoDecision>().playerId shouldBe opponent.id
+            yes()
+            resolve()
+            you.life shouldBe 21
         }
         fact("whatever triggered this, or targeted it") {
             you.controls(enchantment { triggeredAbility { trigger = Triggers.anOpponent.casts(); effect = Effects.CounterUnlessPays("{3}", targetSource = CounterTargetSource.TriggeringEntity) } })
@@ -536,6 +569,55 @@ class StackEffectsTest : RulesTest({
     }
 
     section("Afterwards") {
+        rule("608.2m", "a spell can return itself after a choice and still finish resolving") {
+            val first = opponent.holds(land())
+            val last = opponent.holds(artifact())
+            val spell = you.resolves(instant {
+                val player = target(Targets.Player)
+                effect = Effects.Discard(1, player) then Effects.If(
+                    condition = Conditions.CompareAmounts(
+                        DynamicAmounts.count(player.asPlayer, Zone.HAND), ComparisonOperator.GT, 0
+                    ),
+                    then = Effects.ReturnToHand(EffectTarget.Self)
+                ) then gainLife()
+            }, opponent)
+            choose(first)
+            first.inGraveyard shouldBe true
+            spell.zone shouldBe Zone.HAND
+            you.life shouldBe 21
+
+            you.resolves(spell, opponent)
+            last.inGraveyard shouldBe true
+            spell.inGraveyard shouldBe true
+            you.life shouldBe 22
+        }
+        fact("a resolving spell checks each opponent's hand after a discard before returning itself", players = 3) {
+            val cards = DynamicAmounts.cardsInYourHand()
+            val bounce = instant {
+                effect = Effects.Discard(1) then Effects.If(
+                    condition = Conditions.CompareAmounts(
+                        DynamicAmounts.greatestAmongPlayers(cards, Player.EachOpponent), ComparisonOperator.GT, cards
+                    ),
+                    then = Effects.ReturnToHand(EffectTarget.Self)
+                )
+            }
+            // In multiplayer the starting player draws on the first turn. Set up an exact tie.
+            val discards = List(2) { you.holds(creature(1, 1)) }
+            if (you.hand.size == 2) you.holds(land())
+            you.hand.size shouldBe 3
+            opponent.holds(land())
+            repeat(2) { thirdPlayer.holds(land()) }
+            val first = you.resolves(bounce)
+            choose(discards[0])
+            first.zone shouldBe Zone.GRAVEYARD
+            val second = you.resolves(bounce)
+            choose(discards[1])
+            listOf(you.hand.count { it != second }, opponent.hand.size, thirdPlayer.hand.size) shouldBe listOf(1, 1, 2)
+            count(DynamicAmounts.greatestAmongPlayers(cards, Player.EachOpponent)) shouldBe 2
+            second.zone shouldBe Zone.HAND
+            you.graveyard shouldNotContain second
+            stackSize shouldBe 0
+        }
         fact("exiled as it resolves, with counters") {
             val gain = you.casts(spell(gainLife()))
             you.does(gain) { Effects.MarkSpellExileWithCounters(it, CounterType.TIME, 2) }

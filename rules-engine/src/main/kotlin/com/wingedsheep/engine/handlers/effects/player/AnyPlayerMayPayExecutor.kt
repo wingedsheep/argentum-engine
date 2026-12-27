@@ -15,6 +15,8 @@ import com.wingedsheep.engine.handlers.effects.BattlefieldFilterUtils
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
+import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
+import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -62,6 +64,7 @@ class AnyPlayerMayPayExecutor(
             return EffectResult.error(state, "No active player")
         }
         val apnapOrder = state.apnapOrder
+        val excluded = effect.except?.let { context.resolvePlayerTarget(EffectTarget.PlayerRef(it), state) }
 
         // Scope to the players the effect offers the choice to ("any opponent may…" vs
         // "any player may…"), preserving APNAP order. Opponents are relative to the controller.
@@ -76,12 +79,22 @@ class AnyPlayerMayPayExecutor(
                 .let { teammates -> apnapOrder.filter { it in teammates } }
             Player.You -> apnapOrder.filter { it == context.controllerId }
             else -> apnapOrder
-        }
+        }.let { if (excluded == null) it else it - excluded }
 
         // Offer a mana payment by chaining the normal source-selection prompts.
         // Each decline (including unaffordability) advances to the next player in
         // APNAP order. A payment ends the chain without asking the remaining players.
-        val cost = effect.cost
+        val cost = effect.manaCostOfSpell?.let { target ->
+            // Read the spell, not the price its caster paid (kicker, taxes, reductions, etc.).
+            // A missing or face-down spell has no payable cost. A printed {0} is payable.
+            val id = context.resolveTarget(target, state)
+            val spell = id?.let { state.getEntity(it)?.get<SpellOnStackComponent>() }
+            val mana = if (id != null && spell != null && !spell.castFaceDown) {
+                predicateEvaluator.manaCostOf(state, id)?.withXAs(spell.xValue ?: 0)
+            } else null
+            if (mana == null) return runConsequence(state, effect.consequenceIfNonePaid, context)
+            Costs.pay.Mana(mana)
+        } ?: effect.cost
         if (cost is PayCost.Atom && cost.atom is CostAtom.Mana) {
             val offers = eligible.foldRight(effect.consequenceIfNonePaid ?: Effects.Nothing) { player, next ->
                 Effects.PayOrSuffer(

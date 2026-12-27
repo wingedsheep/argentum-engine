@@ -282,6 +282,7 @@ class CreateDelayedTriggerExecutor(
             stopCost = stopPayerId?.let { effect.stopCost?.cost },
             stopPayerId = stopPayerId,
             stopPayerObject = stopPayerObject,
+            interveningIf = effect.interveningIf,
             carriedCollections = effect.carryCollections.associateWith { name ->
                 (context.pipeline.storedCollections[name] ?: emptyList()).map { id ->
                     CapturedObjectBinding(id, state.objectRef(id))
@@ -311,6 +312,8 @@ class CreateDelayedTriggerExecutor(
                 val baked = event.events.map { bakeChosenValuesIntoTrigger(trigger.copy(event = it), context, state).event }
                 if (baked == event.events) trigger else trigger.copy(event = EventPattern.AnyOf(baked))
             }
+            is EventPattern.BecomesBlockedEvent ->
+                event.filter?.let(bake)?.let { trigger.copy(event = event.copy(filter = it)) } ?: trigger
             is EventPattern.SpellCastEvent ->
                 bake(event.spellFilter)?.let { trigger.copy(event = event.copy(spellFilter = it)) } ?: trigger
             // Medomai's Prophecy III: "when you cast a spell with the chosen name for the first
@@ -348,6 +351,7 @@ class CreateDelayedTriggerExecutor(
         val chosen = context.pipeline.chosenValues
         val newPredicates = filter.cardPredicates.map { predicate ->
             when (predicate) {
+                CardPredicate.HasChosenColor -> context.chosenColor?.let { CardPredicate.HasColor(it) } ?: predicate
                 is CardPredicate.HasSubtypeFromVariable -> {
                     val value = chosen[predicate.variableName] ?: return@map predicate
                     CardPredicate.HasSubtype(Subtype(value))

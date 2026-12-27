@@ -72,10 +72,11 @@ class TargetValidator(
         targetingSourceType: TargetingSourceType,
         retainedTargetIndices: Set<Int>? = null,
         /** How many of [targets] each requirement owns, when the announcer said so; see [bindTargetGroups]. */
-        groupCounts: List<Int>? = null
+        groupCounts: List<Int>? = null,
+        announcement: Boolean = false,
     ): String? = bindTargetGroups(
         state, targets, requirements, casterId, sourceColors, sourceSubtypes, sourceId, xValue,
-        targetingSourceType, retainedTargetIndices, groupCounts
+        targetingSourceType, retainedTargetIndices, groupCounts, announcement = announcement
     ).error
 
     /**
@@ -112,6 +113,8 @@ class TargetValidator(
          */
         declaredCostSlot: com.wingedsheep.sdk.scripting.ChoiceSlot? = null,
         declaredCostTimes: Int = 1,
+        /** The whole cast or activation, never a mode in isolation, a copy or a retarget. */
+        announcement: Boolean = false,
     ): TargetGroupBinding {
         if (requirements.isEmpty()) return TargetGroupBinding(emptyList(), null)
         // A later variable-size group can count permanents of an already chosen player (Reap).
@@ -123,10 +126,16 @@ class TargetValidator(
         }
         val maxCounts = bounds.map { it.max }
         val minCounts = bounds.map { it.min }
-        fun check(counts: List<Int>) = validateGroups(
-            state, targets, requirements, counts, minCounts, casterId, sourceColors, sourceSubtypes, sourceId, xValue,
-            targetingSourceType, retainedTargetIndices
-        )
+        fun check(counts: List<Int>): String? {
+            fun error(picks: List<ChosenTarget>) = validateGroups(
+                state, picks, requirements, counts, minCounts, casterId, sourceColors, sourceSubtypes, sourceId, xValue,
+                targetingSourceType, retainedTargetIndices
+            )
+            error(targets)?.let { return it }
+            if (!announcement || targets.isEmpty() || state.projectedState.requiredTargetSubtypes.isEmpty()) return null
+            return RequiredTargets.error(state, casterId, requirements, counts, targets, sourceId, targetingSourceType,
+                xValue, com.wingedsheep.engine.handlers.TargetFinder(predicateEvaluator)) { error(it) == null }
+        }
         // Counts for a different requirement list (a client that saw the targets grouped another
         // way) say nothing about this one; the split is inferred instead, and still fully validated.
         if (explicitCounts != null && explicitCounts.size == requirements.size) {

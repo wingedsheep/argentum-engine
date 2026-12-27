@@ -328,6 +328,23 @@ class LayersTest : RulesTest({
     }
 
     section("Dependency") {
+        rule("613.8a", "animation of noncreature artifacts waits for artifact type removal") {
+            val equipment = you.controls(permanent("Artifact — Equipment", cost = "{2}"))
+            val artifacts = Group(Filter.Artifact.notCreature())
+            you.controls(static(CompositeStaticAbility(listOf(
+                GrantCardType("CREATURE", artifacts),
+                SetBasePowerToughnessStatic(2, 2, artifacts)
+            ))))
+            equipment.types shouldBe setOf("ARTIFACT", "Equipment", "CREATURE")
+            you.does(equipment) {
+                Effects.ChangeColor(it, setOf(Color.BLUE)) then
+                    Effects.GrantStaticAbility(RemoveCardType("ARTIFACT"), it, gainsAbility = false)
+            }
+            equipment.types shouldBe emptySet<String>()
+            equipment.colors shouldBe setOf("BLUE")
+            advanceToNextTurn()
+            equipment.types shouldBe setOf("ARTIFACT", "Equipment", "CREATURE")
+        }
         rule("613.8b", "within one layer too, before timestamps are asked") {
             val swamp = you.controls(land("Basic Land — Swamp", name = "Swamp"))
             you.controls(static(SetLandTypesForGroup(Group(Filter.Land.withSubtype("Forest")), setOf("Island"))))
@@ -339,6 +356,19 @@ class LayersTest : RulesTest({
             you.controls(static(GrantKeyword(Keyword.INDESTRUCTIBLE, Group(Filter.Land.withSubtype("Forest")))))
             you.controls(static(SetLandTypesForGroup(Group(Filter.Land), setOf("Forest"))))
             (swamp has Keyword.INDESTRUCTIBLE) shouldBe true
+        }
+        fact("a spell counts an extra name only while the graveyard card retains its printed ability") {
+            you.hasInGraveyard(creature(1, 1, Keyword.HASTE, name = "Companion"))
+            opponent.hasInGraveyard(creature(1, 1, name = "Original"))
+            val count = Effects.Pipeline {
+                val cards = gather(Zone.GRAVEYARD, Player.Each, Filter.Any.namedInGraveyard("Original", "Companion"))
+                run(Effects.GainLife(cards.count))
+            }
+            you.does(count)
+            you.life shouldBe 22
+            you.controls(static(LoseAllAbilities.cardsInGraveyards()))
+            you.does(count)
+            you.life shouldBe 23
         }
         rule("613.7a", "a card in a graveyard gives nothing once it has lost its abilities there") {
             val bear = you.controls(creature(2, 2))

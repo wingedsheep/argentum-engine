@@ -181,6 +181,10 @@ interface ObjectFilterBuilder<out Self> {
     /** Match by exact card name */
     fun named(name: String) = withCardPredicate(CardPredicate.NameEquals(name))
 
+    /** A spell-specific counting exception. Does not change either card's actual name. */
+    fun namedInGraveyard(name: String, alsoCounts: String) =
+        withCardPredicate(CardPredicate.NameEquals(name, alsoCountsInGraveyard = alsoCounts))
+
     /** Match cards whose name is **not** [name] — e.g. "creatures … that don't have the same name". */
     fun notNamed(name: String) = withCardPredicate(CardPredicate.Not(CardPredicate.NameEquals(name)))
 

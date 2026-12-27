@@ -84,10 +84,11 @@ data class GrantProtection(
 @Serializable
 data class GrantProtectionFromCardType(
     val cardType: CardType,
-    val filter: GroupFilter = GroupFilter.attachedCreature()
+    val filter: GroupFilter = GroupFilter.attachedCreature(),
+    val spares: ProtectionSpares = ProtectionSpares.NONE
 ) : StaticAbility {
     override val description: String =
-        "${filter.description} have protection from ${cardType.displayName.lowercase()}s"
+        spares.describe("${filter.description} have protection from ${cardType.displayName.lowercase()}s")
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
         return if (newFilter !== filter) copy(filter = newFilter) else this
@@ -184,10 +185,11 @@ data class GrantHexproofFromToGroup(
         /** Whether the engine projects a `HEXPROOF_FROM_*` keyword for [scope]. */
         fun isSupported(scope: ProtectionScope): Boolean = when (scope) {
             is ProtectionScope.Color, is ProtectionScope.Colors, is ProtectionScope.NonColor,
-            ProtectionScope.Monocolored, ProtectionScope.Multicolored, is ProtectionScope.CardType,
+            ProtectionScope.Monocolored, ProtectionScope.Multicolored,
             ProtectionScope.Spells, ProtectionScope.ColoredSpells, ProtectionScope.PermanentsCastThisTurn, ProtectionScope.RingBearers,
             ProtectionScope.ActivatedAbilities, ProtectionScope.TriggeredAbilities,
             is ProtectionScope.ManaValueParity -> true
+            is ProtectionScope.CardType -> !scope.spellsOnly
             is ProtectionScope.Subtype, is ProtectionScope.Supertype, is ProtectionScope.ChosenCardType,
             is ProtectionScope.ChosenSubtype,
             is ProtectionScope.ChosenCardName, ProtectionScope.Everything, ProtectionScope.EachOpponent,
@@ -599,6 +601,10 @@ data class OpponentsCantCauseYouTo(val actions: Set<CompelledAction>) : StaticAb
 data class GrantProtectionToController(
     val scope: ProtectionScope = ProtectionScope.EachOpponent
 ) : StaticAbility {
+    init {
+        require(scope !is ProtectionScope.CardType || !scope.spellsOnly) { "Player protection from spells of a card type is not supported" }
+    }
+
     override val description: String =
         "You have protection from " + when (val s = scope) {
             is ProtectionScope.Color -> s.color.displayName.lowercase()
@@ -1092,5 +1098,22 @@ data class SuppressWardForGroup(
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
         return if (newFilter !== filter) copy(filter = newFilter) else this
+    }
+}
+
+/**
+ * While an opponent announces a spell or activated ability, at least one target must be a
+ * battlefield permanent of [subtype] if possible. Any player's permanent counts, and the holder
+ * of this ability needn't have that subtype itself (Coalition Flag).
+ */
+@SerialName("OpponentsMustTargetSubtype")
+@Serializable
+data class OpponentsMustTargetSubtype(val subtype: String) : ProjectedStaticAbility {
+    override val description: String =
+        "Opponents must target at least one $subtype if able when casting spells or activating abilities"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val replaced = replacer.replaceCreatureType(subtype)
+        return if (replaced == subtype) this else copy(subtype = replaced)
     }
 }

@@ -325,6 +325,7 @@ class LegalActionEnricher(
         selectionGroups = selectionGroups,
         exclusiveGroups = exclusiveGroups,
         distinctCategories = distinctCategories,
+        requiredTargets = requiredTargets,
         targetZone = targetZone,
         xConstrainsManaValue = xConstrainsManaValue,
         xConstrainsManaValueExactly = xConstrainsManaValueExactly,

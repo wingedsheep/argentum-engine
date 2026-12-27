@@ -16,6 +16,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.scripting.effects.SecretChoice
 import com.wingedsheep.sdk.scripting.effects.SecretChoiceEffect
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -66,6 +67,28 @@ class SecretChoiceDecisionTest : FunSpec({
         val responder = DecisionResponder(GameSimulator(d.cardRegistry), AIPlayer.defaultEvaluator(), secretChoiceRandom = Random(42))
         val response = responder.respond(state, state.pendingDecision!!, d.player2) as NumberChosenResponse
         response.number shouldBe 0
+    }
+
+    test("a bid that punishes the lowest goes above the floor, unpredictably and within a third of our life") {
+        val d = driver()
+        val effect = SecretChoiceEffect(choice = SecretChoice.Number(
+            minValue = 1,
+            eachEffect = Effects.LoseLife(DynamicAmount.XValue, EffectTarget.Controller),
+            lowestEffect = Effects.LoseHalfLife(),
+        ))
+        fun bids(life: Int): Set<Int> {
+            d.setLifeTotal(d.player2, life)
+            val state = DecisionHandler().createNumberDecision(
+                state = d.state, playerId = d.player2, sourceId = null, sourceName = null,
+                prompt = "Secretly choose a number", minValue = 1, maxValue = Int.MAX_VALUE,
+                answer = SecretChoiceContinuation(effect, EffectContext(null, d.player1), d.player2,
+                    remainingPlayers = emptyList(), numbers = mapOf(d.player1 to 3)),
+            ).state
+            val responder = DecisionResponder(GameSimulator(d.cardRegistry), AIPlayer.defaultEvaluator(), secretChoiceRandom = Random(42))
+            return List(100) { (responder.respond(state, state.pendingDecision!!, d.player2) as NumberChosenResponse).number }.toSet()
+        }
+        bids(life = 20) shouldBe (2..6).toSet()
+        bids(life = 4) shouldBe setOf(1)
     }
 
     test("secret creature ballots ignore other votes and prefer an opposing creature") {

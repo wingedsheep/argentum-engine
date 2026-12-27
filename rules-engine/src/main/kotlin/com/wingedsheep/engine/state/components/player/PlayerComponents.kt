@@ -280,6 +280,14 @@ data class ManaPoolComponent(
         snowColorless = snowColorless + other.snowColorless
     )
 
+    /** Every colored unit as [color] instead; colorless mana, restrictions, snow and provenance stay. */
+    fun withColoredManaAs(color: Color): ManaPoolComponent = copy(
+        white = 0, blue = 0, black = 0, red = 0, green = 0,
+        snowMana = emptyMap(),
+        manaUnits = manaUnits.map { if (it.color == null) it else it.copy(color = color) },
+        restrictedMana = restrictedMana.map { if (it.color == null) it else it.copy(color = color) },
+    ).add(color, white + blue + black + red + green).markSnow(color, snowMana.values.sum())
+
     private fun <K> sumCounts(a: Map<K, Int>, b: Map<K, Int>): Map<K, Int> =
         if (b.isEmpty()) a else a + b.mapValues { (k, v) -> (a[k] ?: 0) + v }
 
@@ -499,6 +507,8 @@ data class MulliganStateComponent(
      * self-play drivers that can't answer one). A restarted game (CR 727) skips it too.
      */
     val skipped: Boolean = false,
+    /** This hand has already paid its London mulligan before a pre-keep action. */
+    val bottomedBeforeDecision: Boolean = false,
 ) : Component {
     companion object {
         const val STARTING_HAND_SIZE = 7
@@ -508,19 +518,20 @@ data class MulliganStateComponent(
      * The number of cards this player must put on the bottom after keeping. With [freeMulligan]
      * (CR 800.6) the first mulligan is discounted, so an N-mulligan keep bottoms N−1 cards.
      */
-    val cardsToBottom: Int get() = if (freeMulligan) maxOf(0, mulligansTaken - 1) else mulligansTaken
+    val cardsToBottom: Int get() = if (bottomedBeforeDecision) 0 else countedMulligans
+    private val countedMulligans: Int get() = if (freeMulligan) maxOf(0, mulligansTaken - 1) else mulligansTaken
 
     /**
      * Check if the player can still mulligan. A player can mulligan until keeping would force
-     * them to bottom their whole hand — so the cap is on [cardsToBottom], not the raw mulligan
+     * them to bottom their whole hand — so the cap is on [countedMulligans], not the raw mulligan
      * count. With [freeMulligan] the free first mulligan grants one extra mulligan before that cap.
      */
-    val canMulligan: Boolean get() = !hasKept && cardsToBottom < STARTING_HAND_SIZE
+    val canMulligan: Boolean get() = !hasKept && countedMulligans < STARTING_HAND_SIZE
 
     /**
      * Record a mulligan taken.
      */
-    fun takeMulligan(): MulliganStateComponent = copy(mulligansTaken = mulligansTaken + 1)
+    fun takeMulligan(): MulliganStateComponent = copy(mulligansTaken = mulligansTaken + 1, bottomedBeforeDecision = false)
 
     /**
      * Record that the player keeps their hand.

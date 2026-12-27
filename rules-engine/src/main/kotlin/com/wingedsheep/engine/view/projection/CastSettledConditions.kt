@@ -55,7 +55,8 @@ internal object CastSettledConditions {
         // Costs paid, and how the spell was cast.
         WasKicked, BlightWasPaid, WaterbendWasPaid, SneakCostWasPaid, WebSlungCostWasPaid,
         MayhemCostWasPaid, Escaped, NoManaSpentToCast -> true
-        is WasCast, is ManaSpentToCastIncludes, is CastChoiceMade, is CastChoiceIs -> true
+        is WasCast, is ManaSpentToCastIncludes, is CastChoiceIs -> true
+        is CastChoiceMade -> condition.spell == null
         // Last-known snapshots of what paid the cost.
         SacrificedPermanentWasLegendary, SacrificedPermanentWasSuspected -> true
         is SacrificedPermanentHadSubtype, is ExiledAsCostHadSubtype -> true

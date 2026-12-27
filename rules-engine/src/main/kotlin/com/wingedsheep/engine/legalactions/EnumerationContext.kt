@@ -296,6 +296,16 @@ class EnumerationContext(
         cardDef?.let { costCalculator.calculateFreeCastCost(state, it, playerId, fromZone = fromZone, spellId = spellId) }
             ?: com.wingedsheep.sdk.core.ManaCost.ZERO
 
+    /** [freeCastCost], open to the taxes and discounts the offer still has to add. */
+    internal fun freeCastPricing(
+        cardDef: com.wingedsheep.sdk.model.CardDefinition?,
+        fromZone: com.wingedsheep.sdk.core.Zone,
+        spellId: EntityId? = null,
+    ): CostCalculator.TargetPricedCost = costCalculator.openPrice(state, playerId, spellId) { calculator ->
+        cardDef?.let { calculator.calculateFreeCastCost(state, it, playerId, fromZone = fromZone, spellId = spellId) }
+            ?: com.wingedsheep.sdk.core.ManaCost.ZERO
+    }
+
     /**
      * What conditional mana ("spend this mana only to …") is judged against when it pays for [cardId]
      * cast from where it is now. The enumerators' half of `CastCostPayer.spellPaymentContext`: a price

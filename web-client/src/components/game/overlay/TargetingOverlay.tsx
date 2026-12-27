@@ -720,6 +720,11 @@ export function TargetingOverlay() {
     ? `${baseHintText}, or open the ${pileZoneLabel.toLowerCase()}`
     : baseHintText
 
+  // If only specific permanents can be picked, the life orbs are not targets.
+  // Keep the prompt between the boards so it cannot obscure the required picks.
+  const required = targetingState.targetRequirements?.[targetingState.currentRequirementIndex ?? 0]?.requiredTargets
+  const onlyRequired = required?.length && targetingState.validTargets.every(id => required.includes(id))
+
   return (
     <div
       ref={draggable.ref}
@@ -728,7 +733,11 @@ export function TargetingOverlay() {
         // 2-player: dead centre is the life-orb / step-strip HUD, and "any target" spells need
         // both orbs visible and clickable — so park the prompt at the top, over the opponent's
         // face-down hand, which is never a target. (Phones drop it below the Concede row.)
-        ...(isMultiplayer ? null : {
+        ...(isMultiplayer ? null : onlyRequired ? {
+          // Park beside the step strip when there is room for both.
+          left: responsive.isMobile ? '50%' : 'clamp(160px, 18%, 300px)',
+          maxWidth: 'min(300px, calc(100vw - 32px))',
+        } : {
           top: responsive.isMobile ? 46 : 12,
           transform: 'translateX(-50%)',
           maxWidth: 'calc(100vw - 32px)',

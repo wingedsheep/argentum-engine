@@ -7,6 +7,91 @@ import io.kotest.matchers.shouldBe
 
 class SetArchetypesTest : StringSpec({
 
+    "Apocalypse pairs five enemy colour decks with the five three-colour Sanctuaries" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("apc"))
+        synergies.setName shouldBe "Apocalypse"
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Life and Discard" to setOf(Color.WHITE, Color.BLACK),
+            "Dagger and Fire" to setOf(Color.BLUE, Color.RED),
+            "Mana and Muscle" to setOf(Color.BLACK, Color.GREEN),
+            "Charging In" to setOf(Color.RED, Color.WHITE),
+            "Fliers and Saprolings" to setOf(Color.GREEN, Color.BLUE),
+            "Dega Lifegain" to setOf(Color.WHITE, Color.BLACK, Color.RED),
+            "Ceta Card Draw" to setOf(Color.BLUE, Color.RED, Color.GREEN),
+            "Necra Attrition" to setOf(Color.BLACK, Color.GREEN, Color.WHITE),
+            "Raka Air Force" to setOf(Color.RED, Color.WHITE, Color.BLUE),
+            "Ana Assault" to setOf(Color.GREEN, Color.BLUE, Color.BLACK),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
+    "Planeshift pairs five allied gating creatures with the five three-color Charms" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("pls"))
+
+        synergies.setName shouldBe "Planeshift"
+        synergies.archetypes.map { it.name } shouldContainExactly listOf(
+            "Returning Fliers",
+            "Empty Hands",
+            "Land Pressure",
+            "Kavu Assault",
+            "Ambush and Rescue",
+            "Protected Fliers",
+            "Bounce and Discard",
+            "Battlemage Recovery",
+            "Saproling Reinforcements",
+            "Domain and Draw",
+        )
+        synergies.archetypes.map { it.colors.toSet() } shouldContainExactly listOf(
+            setOf(Color.WHITE, Color.BLUE),
+            setOf(Color.BLUE, Color.BLACK),
+            setOf(Color.BLACK, Color.RED),
+            setOf(Color.RED, Color.GREEN),
+            setOf(Color.GREEN, Color.WHITE),
+            setOf(Color.WHITE, Color.BLUE, Color.BLACK),
+            setOf(Color.BLUE, Color.BLACK, Color.RED),
+            setOf(Color.BLACK, Color.RED, Color.GREEN),
+            setOf(Color.RED, Color.GREEN, Color.WHITE),
+            setOf(Color.GREEN, Color.WHITE, Color.BLUE),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
+    "Darksteel has ten colour pairs built around artifacts and their answers" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("dst"))
+        synergies.setName shouldBe "Darksteel"
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Equipment in the air" to setOf(Color.WHITE, Color.BLUE),
+            "Evasive pressure" to setOf(Color.BLUE, Color.BLACK),
+            "Modular sacrifice" to setOf(Color.BLACK, Color.RED),
+            "Break through artifacts" to setOf(Color.RED, Color.GREEN),
+            "Protected attackers" to setOf(Color.GREEN, Color.WHITE),
+            "Steal their gear" to setOf(Color.WHITE, Color.BLACK),
+            "Power out artifacts" to setOf(Color.BLUE, Color.RED),
+            "Hold the ground" to setOf(Color.BLACK, Color.GREEN),
+            "Equipment rush" to setOf(Color.RED, Color.WHITE),
+            "Build a trampler" to setOf(Color.GREEN, Color.BLUE),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
+    "Odyssey covers each colour pair with a graveyard or combat plan" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("ody"))
+        synergies.setName shouldBe "Odyssey"
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Birds and tempo" to setOf(Color.WHITE, Color.BLUE),
+            "Psychatog control" to setOf(Color.BLUE, Color.BLACK),
+            "Removal and reach" to setOf(Color.BLACK, Color.RED),
+            "Big attacks" to setOf(Color.RED, Color.GREEN),
+            "Squirrel swarm" to setOf(Color.GREEN, Color.WHITE),
+            "Sacrifice and recovery" to setOf(Color.WHITE, Color.BLACK),
+            "Spells twice" to setOf(Color.BLUE, Color.RED),
+            "Graveyard value" to setOf(Color.BLACK, Color.GREEN),
+            "First strike and burn" to setOf(Color.RED, Color.WHITE),
+            "Threshold and flashback" to setOf(Color.GREEN, Color.BLUE),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Visions follows the five allied gold uncommons" {
         val synergies = requireNotNull(SetArchetypes.getForSet("vis"))
 

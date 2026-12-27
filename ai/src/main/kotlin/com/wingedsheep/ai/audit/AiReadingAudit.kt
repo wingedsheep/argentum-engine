@@ -895,7 +895,10 @@ object AiReadingAudit {
         // carry it, so a scry beside an unread payoff must not hide that payoff from the audit.
         // A targeted shuffle can be the entire ability (Soldier of Fortune).
         if ((tags - IntentTag.CARD_SELECTION).isNotEmpty() ||
-            ((root is ShuffleLibraryEffect || root is ReplaceNextDrawWithEffect) && IntentTag.CARD_SELECTION in tags)
+            ((root is ShuffleLibraryEffect || root is ReplaceNextDrawWithEffect) && IntentTag.CARD_SELECTION in tags) ||
+            (root is ModalEffect && IntentTag.CARD_SELECTION in tags && root.modes.all {
+                CardIntentAnalyzer.reordersTargetLibraryTop(EffectWalker.leaves(it.effect))
+            })
         ) {
             sink += Finding(Check.INTENT, read = true, reason = "knows what it's for: ${tags.sorted().joinToString(", ", transform = ::tagPhrase)}")
             return
@@ -980,8 +983,14 @@ object AiReadingAudit {
             // their own cards back (Induced Amnesia's "return the exiled cards to their owner's hand"):
             // the release half of an exile already read where it was made — no target, nothing to time.
             val releasesThePile = players == Player.OwnersOfLinkedExile
+            // Tahngarth's Glare: the opponent returns the favour on our library. The
+            // two halves share a selection intent, but only the first is our decision.
+            val reciprocalOrder = players != null && !ownSide &&
+                CardIntentAnalyzer.reordersTargetLibraryTop(leaves) &&
+                CardIntentAnalyzer.reordersTargetLibraryTop(body, reciprocal = true)
             labels(body).filterNot {
                 it.first in NO_INTENT_PIPELINES || (ownSide && noIntentPipeline(it.first, body)) ||
+                    (reciprocalOrder && it.first == "Pipeline(TopOfLibrary→library)") ||
                     (releasesThePile && it.first.startsWith(LINKED_EXILE_PIPELINE))
             }.forEach { (label, _) ->
                 sink += gap(Check.INTENT, unread, "ForEach>$label", step(leaves, each))
@@ -1108,7 +1117,10 @@ object AiReadingAudit {
                 expiring is ChangeWordInTextEffect ||
                 // A non-creature card type added until end of turn (Argent Mutation's artifact) is the
                 // same: what the type exposes or enables is on the board as it resolves.
-                (expiring is AddCardTypeEffect && !expiring.cardType.equals("CREATURE", ignoreCase = true))
+                (expiring is AddCardTypeEffect && !expiring.cardType.equals("CREATURE", ignoreCase = true)) ||
+                // Stripping artifact changes what removal and protection can see immediately.
+                (expiring is GrantStaticAbilityEffect &&
+                    (expiring.ability as? com.wingedsheep.sdk.scripting.RemoveCardType)?.cardType == "ARTIFACT")
             // "Until end of turn, this creature loses hexproof and gains first strike and deathtouch"
             // (Xathrid Slyblade): the keyword its own source gives up rides on the grant beside it,
             // so it is timed as the whole ability is.
@@ -1145,12 +1157,17 @@ object AiReadingAudit {
             // grants beside it, so it is timed as the whole ability is.
             val ridesOnSelfGrant = ((expiring is SetCreatureSubtypesEffect && expiring.target == EffectTarget.Self) ||
                 EffectWalker.selfAnimationSubtype(expiring, leaves)) && isRead(effect)
+            // "Target creature becomes a Frog with base power and toughness 3/3 until end of turn"
+            // (Omnibian): the new type is gone at cleanup with the base set beside it on the same
+            // creature, so it is timed as that is ([ExpiringGrantWindow]).
+            val ridesOnBaseSet = expiring is SetCreatureSubtypesEffect &&
+                leaves.any { it is SetBaseStatsEffect && it.duration == Duration.EndOfTurn && it.target == expiring.target && isRead(it) }
             // "This land becomes a 1/1 black Skeleton creature with '{B}: Regenerate this creature'
             // until end of turn" (Spawning Pool): the granted ability lives on the body the same effect
             // animates and leaves with it at cleanup, so it is timed as the animation is.
             val ridesOnAnimation = expiring is GrantActivatedAbilityEffect &&
                 leaves.any { it is BecomeCreatureEffect && it.duration == Duration.EndOfTurn && it.target == expiring.target && isRead(it) }
-            if (isRead(leaf) || ridesOnRemoval || ridesOnCopy || spentWithCast || flashSpentWithCast || forageCastSpentWithCast || colourOnly || ridesOnGrant || ridesOnSelfGrant || ridesOnAnimation || ridesOnCounter || ridesOnDamage || ridesOnDividedDamage || ridesOnCastLock || ridesOnGraveyardAccess) {
+            if (isRead(leaf) || ridesOnRemoval || ridesOnCopy || spentWithCast || flashSpentWithCast || forageCastSpentWithCast || colourOnly || ridesOnGrant || ridesOnSelfGrant || ridesOnBaseSet || ridesOnAnimation || ridesOnCounter || ridesOnDamage || ridesOnDividedDamage || ridesOnCastLock || ridesOnGraveyardAccess) {
                 sink += Finding(
                     Check.TIMING, read = true, reason = "knows when to spend this until-end-of-turn effect",
                     effectType = label, step = step(leaves, leaf)?.index?.plus(1), stepText = stepText(leaf),

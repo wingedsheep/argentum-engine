@@ -58,8 +58,10 @@ class LoseUnspentManaExecutor(
         val recipientId = effect.transferTo?.let { context.resolvePlayerTargets(it, newState).firstOrNull() }
         if (recipientId != null && lost.total > 0) {
             val recipientPool = newState.getEntity(recipientId)?.get<ManaPoolComponent>() ?: ManaPoolComponent()
-            newState = newState.updateEntity(recipientId) { it.with(recipientPool.plus(lost)) }
-            events.add(manaAddedEvent(newState, recipientId, lost, context))
+            val added = newState.projectedState.coloredManaReplacement(context.effectControllerId ?: context.controllerId)
+                ?.let(lost::withColoredManaAs) ?: lost
+            newState = newState.updateEntity(recipientId) { it.with(recipientPool.plus(added)) }
+            events.add(manaAddedEvent(newState, recipientId, added, context))
             if (ManaPoolChangedEvent(recipientId) !in events) events.add(ManaPoolChangedEvent(recipientId))
         }
         return EffectResult(

@@ -124,6 +124,7 @@ import com.wingedsheep.sdk.scripting.effects.FlipCoinEffect
 import com.wingedsheep.sdk.scripting.effects.GainLifeEffect
 import com.wingedsheep.sdk.scripting.effects.LookAtTargetHandEffect
 import com.wingedsheep.sdk.scripting.effects.LoseAllCreatureTypesEffect
+import com.wingedsheep.sdk.scripting.effects.BecomeCreatureTypeEffect
 import com.wingedsheep.sdk.scripting.effects.SetCreatureSubtypesEffect
 import com.wingedsheep.sdk.scripting.effects.SetLandTypeEffect
 import com.wingedsheep.sdk.scripting.effects.AddColorEffect
@@ -271,6 +272,7 @@ import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.SecretChoiceEffect
 import com.wingedsheep.sdk.scripting.effects.MoveType
+import com.wingedsheep.sdk.scripting.effects.RevealCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.RevealHandEffect
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -851,6 +853,10 @@ object TargetPolarityAnalyzer {
             // "Target creature gains protection from each of the chosen colors" (Floating Shield): the
             // body repeats per color on the same targets, so each slot reads as the body does.
             if (space is IterationSpace.ChosenColorsOf || space is IterationSpace.ColorsOf) {
+                // Samite Elder uses our permanent only as a color reference.
+                if (space is IterationSpace.ColorsOf) {
+                    ownSideSlot(space.source, requirements)?.let { perSlot[it] += TargetPolarity.FLEXIBLE }
+                }
                 forRequirements((leaf as ForEachEffect).body, requirements, definitions, source).forEachIndexed { slot, reading ->
                     if (reading != TargetPolarity.UNKNOWN) perSlot[slot] += reading
                 }
@@ -1341,9 +1347,11 @@ object TargetPolarityAnalyzer {
                 perSlot[slot] += if (isOwnSide(requirements[slot])) TargetPolarity.BENEFICIAL else TargetPolarity.FLEXIBLE
             }
         }
+        // A creature type set beside the base ("becomes a Frog with base power and toughness 3/3" —
+        // Omnibian) changes no side, unless [TypeEvasion] already read it.
         for (slot in largeBaseSlots(leaves, requirements)) {
             val alone = perSlot[slot].isEmpty() &&
-                leaves.none { it !is SetBaseStatsEffect && touchesOtherwise(it, requirements[slot], slot, definitions, source) }
+                leaves.none { it !is SetBaseStatsEffect && it !is SetCreatureSubtypesEffect && touchesOtherwise(it, requirements[slot], slot, definitions, source) }
             if (alone) perSlot[slot] += TargetPolarity.FLEXIBLE
         }
         // "Target permanent becomes an artifact in addition to its other types until end of turn"
@@ -2216,6 +2224,9 @@ object TargetPolarityAnalyzer {
      */
     private fun exchangeSlots(leaf: Effect, requirements: List<TargetRequirement>): List<Pair<Int, TargetPolarity>>? {
         if (leaf !is ExchangeControlEffect) return null
+        if (leaf.exchangeCollections) {
+            return requirements.indices.filter { requirements[it] is TargetPlayer }.map { it to TargetPolarity.FLEXIBLE }
+        }
         return listOf(leaf.target1, leaf.target2).mapNotNull { target ->
             val slot = slotOf(target, requirements) ?: return@mapNotNull null
             slot to if (theirsOnly(requirements[slot])) TargetPolarity.HARMFUL else TargetPolarity.FLEXIBLE
@@ -2408,6 +2419,10 @@ object TargetPolarityAnalyzer {
             // "For each land target player controls in excess of the number you control, choose a land
             // that player controls, then the chosen permanents phase out" (Equipoise).
             if (leaf is PhaseOutEffect) return@mapNotNullTo slotOfHand[leaf.collectionName]
+            // Revealing even one random card from a targeted opponent's hand gives us information.
+            if (leaf is RevealCollectionEffect && !leaf.turnFaceUp &&
+                leaf.from !in graveyards && leaf.from !in libraries && leaf.from !in permanents
+            ) return@mapNotNullTo slotOfHand[leaf.from]?.takeIf { requirements[it] is TargetOpponent }
             // "Target opponent blights 2" (Champion of the Weird): a -1/-1 counter on a creature
             // that player controls is theirs to lose, as a sacrifice from among them would be.
             if (leaf is AddCountersToCollectionEffect) {
@@ -2874,6 +2889,8 @@ object TargetPolarityAnalyzer {
             // tempo. A bounce can also rescue our creatures by naming the one fighting them.
             val combat = source.filter.statePredicates.filterIsInstance<StatePredicate.IsBlockingEntity>().singleOrNull()
             if (combat != null && combat.eitherDirection) return@mapNotNull slotOf(combat.reference, requirements)
+            // The explicit target branch also picks a nameless permanent (Echoing Truth).
+            namedMembers(source.filter, requirements).singleOrNull()?.let { return@mapNotNull it }
             val same = source.filter.cardPredicates.filterIsInstance<CardPredicate.SharesNameWith>().singleOrNull()
                 ?: return@mapNotNull null
             if (source.filter != GameObjectFilter.Permanent.sharingNameWith(same.entity)) return@mapNotNull null
@@ -3652,6 +3669,8 @@ object TargetPolarityAnalyzer {
             // loss is the curse it reads as.
             is LoseAllCreatureTypesEffect -> leaf.target to TargetPolarity.HARMFUL
                 .takeIf { it != TargetPolarity.UNKNOWN }
+            // Choosing the type can enable our tribal bonus or break theirs.
+            is BecomeCreatureTypeEffect -> leaf.target to TargetPolarity.FLEXIBLE
             // "Target creature becomes a Coward" / "becomes a Warrior" on a card whose own "Cowards
             // can't block Warriors" names the type: the blocker type takes the creature's blocks
             // away, the protected type makes it evade them — see [TypeEvasion]. A type change the
@@ -3842,7 +3861,7 @@ object TargetPolarityAnalyzer {
      * The slots a body-sized "becomes an N/N creature" names (Embodiment of Fury's landfall
      * animate). Animating a land or noncreature artifact hands its controller an attacker or
      * blocker for the duration, so on its own that slot is a gift ([animatesNoncreature]); on a
-     * slot that can already hold a creature (Suit Up, Startling Development) it is a base-P/T set
+     * slot that can already hold a creature (Suit Up) it is a base-P/T set
      * like [largeBaseSlots], growing a small creature and shrinking a big one, so it reads either
      * way. Beside an effect that reads the slot one way, that effect decides, which is why
      * [classify] leaves the leaf unattributed and this is applied last.
@@ -5493,6 +5512,9 @@ object TargetPolarityAnalyzer {
         }
         return EffectWalker.payoffLeaves(ability.effect).mapNotNull { leaf ->
             when (leaf) {
+                is CreateTokenEffect -> TargetPolarity.BENEFICIAL.takeIf {
+                    leaf.controller?.let(::hostController) == true
+                }
                 // The enchanted attacker forces the player it hit to sacrifice (Destructive Urge).
                 is ForceSacrificeEffect -> TargetPolarity.BENEFICIAL.takeIf {
                     dealsDamage && leaf.target == THAT_PLAYER

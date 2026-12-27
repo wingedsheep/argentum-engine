@@ -205,7 +205,8 @@ class AttachmentTriggerDetector(
                 // auras for that id, so non-enchant-player damage stays a no-op lookup.
                 buildList {
                     add(event.targetId)
-                    event.sourceId?.let { add(it) }
+                    // An attached ability is tested against both roles on a single visit.
+                    event.sourceId?.takeIf { it != event.targetId }?.let { add(it) }
                 }
             }
             is AttackersDeclaredEvent -> event.attackers

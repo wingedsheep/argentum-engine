@@ -223,6 +223,21 @@ class TurnsToComeTest : RulesTest({
     }
 
     section("A trigger that waits for a step") {
+        for (leaves in listOf("never", "before", "in response")) rule("603.4", "an intervening if is checked as the step arrives and again on resolution, card leaves: $leaves") {
+            val tracked = you.controls(bear)
+            you.does(Effects.Pipeline {
+                val cards = gather(Filter.Creature)
+                run(Effects.CreateDelayedTrigger(
+                    step = Step.END, carry = listOf(cards), interveningIf = Conditions.CollectionContainsMatch(cards), effect = gainLife()
+                ))
+            })
+            if (leaves == "before") you.does(tracked) { Effects.ReturnToHand(it) }
+            advanceTo(Step.END)
+            state.stack.isEmpty() shouldBe (leaves == "before")
+            if (leaves == "in response") you.casts(targeting(TargetFilter.Creature) { Effects.ReturnToHand(it) }, tracked)
+            resolve()
+            you.life shouldBe if (leaves == "never") 21 else 20
+        }
         /** The life you have at the end of this turn and of each turn after it, when every time [trigger] goes off is worth 1. */
         fun Section.waits(words: String, vararg lives: Int, trigger: () -> Effect) = rule("603.7b", words) {
             you.does(trigger())

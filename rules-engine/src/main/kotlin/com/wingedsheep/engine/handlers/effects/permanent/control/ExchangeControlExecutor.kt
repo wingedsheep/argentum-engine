@@ -16,6 +16,7 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.effects.ExchangeControlEffect
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlin.reflect.KClass
 
 /**
@@ -34,6 +35,8 @@ class ExchangeControlExecutor : EffectExecutor<ExchangeControlEffect> {
         effect: ExchangeControlEffect,
         context: EffectContext
     ): EffectResult {
+        if (effect.exchangeCollections) return exchangeCollections(state, effect, context)
+
         val target1Id = context.resolveTarget(effect.target1)
             ?: return EffectResult.error(state, "No valid first target for exchange")
 
@@ -108,6 +111,49 @@ class ExchangeControlExecutor : EffectExecutor<ExchangeControlEffect> {
             )
         )
 
+        return EffectResult.success(newState, events)
+    }
+
+    // CR 701.12a: validate the entire exchange against the same projection. In particular, an
+    // effect that prevents a change of control may itself be on one of the chosen permanents.
+    private fun exchangeCollections(
+        state: GameState,
+        effect: ExchangeControlEffect,
+        context: EffectContext
+    ): EffectResult {
+        fun members(target: EffectTarget) =
+            context.pipeline.storedCollections[(target as EffectTarget.PipelineTarget).collectionName].orEmpty()
+
+        val first = members(effect.target1)
+        val second = members(effect.target2)
+        if (first.isEmpty() || first.size != second.size) return EffectResult.success(state)
+
+        val projected = state.projectedState
+        val controller1 = projected.getController(first.first()) ?: return EffectResult.success(state)
+        val controller2 = projected.getController(second.first()) ?: return EffectResult.success(state)
+        if (controller1 == controller2) return EffectResult.success(state)
+
+        val available = state.getBattlefield().toMutableSet()
+        val events = mutableListOf<ControlChangedEvent>()
+        fun prepare(ids: List<EntityId>, from: EntityId, to: EntityId): Boolean {
+            for (id in ids) {
+                if (!available.remove(id) || projected.getController(id) != from ||
+                    projected.hasKeyword(id, AbilityFlag.CANT_GAIN_CONTROL)
+                ) return false
+                val card = state.getEntity(id)?.get<CardComponent>() ?: return false
+                events.add(ControlChangedEvent(id, card.name, from, to))
+            }
+            return true
+        }
+
+        if (!prepare(first, controller1, controller2) || !prepare(second, controller2, controller1)) {
+            return EffectResult.success(state)
+        }
+
+        var newState = state
+        for (event in events) {
+            newState = giveControl(newState, event.permanentId, null, event.newControllerId, context, state.timestamp)
+        }
         return EffectResult.success(newState, events)
     }
 

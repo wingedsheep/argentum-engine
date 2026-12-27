@@ -1106,7 +1106,8 @@ class SpellBuilder(declaredTargets: TargetList = TargetList()) : CardEffectBuild
     var condition: Condition? = null
     /** Colors that may be spent on the `{X}` portion of this spell's cost (empty = any). */
     var xManaRestriction: Set<Color> = emptySet()
-    /** "X can't be greater than [xMaximum]" — checked once, as X is announced (null = no cap). */
+    /** "X can't be greater than [xMaximum]" — checked once, as X is announced (null = no cap).
+     * With no {X} in the mana cost, the caster chooses a number up to it for free (Liquid Fire). */
     var xMaximum: DynamicAmount? = null
 
     /** The value of X as measured from the chosen opponent's perspective (Spoils of War). */

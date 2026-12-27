@@ -56,6 +56,21 @@ class CombatStaticsTest : RulesTest({
         evades("unless every defender blocks it", CantBeBlockedUnlessAllDefendersBlock(), vanilla, null) { opponent.controls(vanilla) }
         evades("while its power is small", CantBeBlockedWhilePropertyAtMost(3, filter = Group.source()), vanilla, null)
         evades("unless the defender's creatures share a type", CantBeBlockedUnlessDefenderSharesCreatureType(2), vanilla, null)
+        rule("509.1b", "evasion for a group checks the defender and the permanent granting it") {
+            val guide = you.controls(having(CantBeBlockedIfDefenderControls(Filter.Artifact and Filter.Land, filter = yours)))
+            val ally = you.controls(vanilla)
+            val blocker = opponent.controls(vanilla)
+            val artifactLand = opponent.controls(land("Artifact Land"))
+            opponent.controls(artifact())
+            opponent.controls(land())
+            attack(guide, ally)
+            illegal { block(blocker to guide) }
+            illegal { block(blocker to ally) }
+            you.does(ally) { Effects.RemoveAllAbilities(it) }
+            illegal { block(blocker to ally) }
+            you.resolves(destroySpell, artifactLand)
+            block(blocker to ally)
+        }
         fact("by more than one creature") {
             val attacker = you.controls(having(CantBeBlockedByMoreThan(1)))
             val (one, two) = List(2) { opponent.controls(vanilla) }

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
+import com.wingedsheep.engine.mechanics.mana.CostCalculator
 import com.wingedsheep.engine.mechanics.GraveyardPlay
 import com.wingedsheep.engine.mechanics.cost.ManaSymbolCosts
 import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
@@ -10,6 +11,8 @@ import com.wingedsheep.engine.state.LifePaymentPurpose
 
 import com.wingedsheep.engine.state.components.battlefield.controlledActiveStaticAbilities
 import com.wingedsheep.engine.handlers.actions.spell.chosenKickersLabel
+import com.wingedsheep.engine.handlers.actions.spell.DistinctColorX
+import com.wingedsheep.sdk.scripting.XManaPayment
 import com.wingedsheep.engine.handlers.actions.spell.MAX_OPTIONAL_COST_REPEATS
 import com.wingedsheep.engine.handlers.actions.spell.hasSplitManaCost
 import com.wingedsheep.engine.handlers.actions.spell.splitManaLabel
@@ -289,7 +292,7 @@ class CastFromZoneEnumerator(
                 state, cardDef, playerId, cardId, withTable = !context.skipAutoTapPreview, fromZone = Zone.COMMAND,
                 card = form.printed ?: cardDef,
             )
-            val owed = owedCosts(context, form, listedPricing.min)
+            val owed = owedCosts(context, form, listedPricing.open)
             if (owed.payable) offerLifePayment(
                 context, result, Zone.COMMAND, CastSpell(playerId, cardId, faceIndex = form.faceIndex), cardDef, owed.info,
             )
@@ -541,7 +544,7 @@ class CastFromZoneEnumerator(
                             fromZone = Zone.LIBRARY, card = form.printed ?: it,
                         )
                     }
-                    val owed = owedCosts(context, form, listedTopPricing?.min, topGrantAdditionalCost)
+                    val owed = owedCosts(context, form, listedTopPricing?.open, topGrantAdditionalCost)
                     if (owed.payable && topAltCost == null && topCardDef != null && !context.cantCastSpell(topCardId)) {
                         offerLifePayment(
                             context, result, Zone.LIBRARY,
@@ -837,17 +840,13 @@ class CastFromZoneEnumerator(
                                 fromZone = castZone, card = cardDef,
                             )
                         // A free cast still owes the cost increases (CR 601.2f).
-                        val baseEffectiveCost = if (playForFree) {
-                            context.freeCastCost(
+                        val basePaidPricing = if (playForFree) {
+                            context.freeCastPricing(
                                 castDef,
                                 castZone,
                                 cardId,
                             )
-                        } else if (paidPricing != null) {
-                            paidPricing.min
-                        } else {
-                            cardComponent.manaCost
-                        }
+                        } else paidPricing ?: CostCalculator.TargetPricedCost(cardComponent.manaCost, null)
                         // Airbend / foretell / madness: a fixed alternative cost ({2}) is paid *instead
                         // of* the printed cost (CR 118.9) — it replaces the base, and cost increases and
                         // reductions apply to it (CR 601.2f), exactly as CastCostTotaller prices the cast.
@@ -855,20 +854,22 @@ class CastFromZoneEnumerator(
                         val fixedAltCost = runtimeFixedAltCost?.costFor(
                             castName.takeIf { castDef !== cardDef }, option.useOtherFixedCost,
                         )
-                        val baseCost = if (!playForFree && fixedAltCost != null && castDef != null && cardDef != null) {
-                            context.costCalculator.calculateEffectiveCost(
-                                state,
-                                castDef,
-                                playerId,
-                                fromZone = castZone,
-                                baseCost = fixedAltCost,
-                                card = cardDef,
-                                spellId = cardId,
-                            )
+                        val basePricing = if (!playForFree && fixedAltCost != null && castDef != null && cardDef != null) {
+                            context.costCalculator.openPrice(state, playerId, cardId) {
+                                it.calculateEffectiveCost(
+                                    state,
+                                    castDef,
+                                    playerId,
+                                    fromZone = castZone,
+                                    baseCost = fixedAltCost,
+                                    card = cardDef,
+                                    spellId = cardId,
+                                )
+                            }
                         } else if (!playForFree && fixedAltCost != null) {
-                            fixedAltCost
+                            CostCalculator.TargetPricedCost(fixedAltCost, null)
                         } else {
-                            baseEffectiveCost
+                            basePaidPricing
                         }
                         // Mana of any type / color: either the may-play permission itself carries the
                         // rider (Taster of Wares, Tinybones; Stolen Strategy) or a blanket static covers
@@ -897,13 +898,13 @@ class CastFromZoneEnumerator(
                             }
                             return if (offeredCostIncrease != null) relaxed + offeredCostIncrease.cost else relaxed
                         }
-                        val listedCost = permitted(baseCost)
+                        val listedPricing = basePricing.adjusted(::permitted)
                         // The spell's own additional costs; the permission's is added below.
-                        val printedOwed = owedCosts(context, cardId, castDef, listedCost)
-                        val effectiveCost = listedCost.reduceGeneric(printedOwed.maxReduction)
+                        val printedOwed = owedCosts(context, cardId, castDef, listedPricing.open)
+                        val effectiveCost = listedPricing.reducedBy(printedOwed.maxReduction).min
                         val costString = if (playForFree) freeCostString(effectiveCost) else effectiveCost.toString()
-                        val costByTargetCount = paidPricing?.byCount
-                            ?.mapValues { permitted(it.value).reduceGeneric(printedOwed.maxReduction).toString() }
+                        val costByTargetCount = paidPricing?.adjusted(::permitted)
+                            ?.reducedBy(printedOwed.maxReduction)?.byCountStrings()
                         // Hama, the Bloodbender: the fixed alternative cost is a *waterbend* cost, so its
                         // whole generic can be paid by tapping artifacts/creatures. Fold the tap help into
                         // affordability (CR 701.67); the tap metadata is attached to the emitted actions
@@ -1268,7 +1269,7 @@ class CastFromZoneEnumerator(
                     withTable = !context.skipAutoTapPreview, fromZone = Zone.EXILE, card = form.printed ?: exiledCardDef,
                 )
             // The spell's own additional costs plus the granter's ("remove three counters from your creatures").
-            val owed = owedCosts(context, form, listedPricing?.min, grantAbility.additionalCost)
+            val owed = owedCosts(context, form, listedPricing?.open, grantAbility.additionalCost)
             if (!freeCastFromGranter && hasCorrectTiming && meetsRestrictions && owed.payable && exiledCardDef != null) {
                 offerLifePayment(
                     context, result, Zone.EXILE,
@@ -1537,7 +1538,7 @@ class CastFromZoneEnumerator(
                         withTable = !context.skipAutoTapPreview, fromZone = zone,
                         zonePermissionModification = zoneCastAbility.costModification,
                     )
-                    val owed = owed(listedPricing.min)
+                    val owed = owed(listedPricing.open)
                     if (hasCorrectTiming && meetsRestrictions && owed.payable) {
                         offerLifePayment(context, result, zone, zoneCast, cardDef, owed.info)
                     }
@@ -1666,7 +1667,7 @@ class CastFromZoneEnumerator(
                 val listedPricing = context.costCalculator.priceByTargets(
                     state, cardDef, playerId, cardId, withTable = !context.skipAutoTapPreview, fromZone = Zone.GRAVEYARD, card = form.printed ?: cardDef,
                 )
-                val owed = owedCosts(context, form, listedPricing.min)
+                val owed = owedCosts(context, form, listedPricing.open)
                 if (hasCorrectTiming && meetsRestrictions && owed.payable) {
                     offerLifePayment(
                         context, result, Zone.GRAVEYARD,
@@ -1854,7 +1855,7 @@ class CastFromZoneEnumerator(
             )
             // A flashback cast owes the card's printed additional costs as well as flashback's own
             // bundled one ("its flashback cost and any additional costs").
-            val owed = owedCosts(context, form, listedPricing.min, flashback.additionalCost)
+            val owed = owedCosts(context, form, listedPricing.open, flashback.additionalCost)
             val pricing = listedPricing.reducedBy(owed.maxReduction)
             val effectiveCost = pricing.min
             val costString = effectiveCost.toString()
@@ -1971,7 +1972,7 @@ class CastFromZoneEnumerator(
                     state, definition, playerId, cardId, baseCost = beam.cost,
                     withTable = !context.skipAutoTapPreview, fromZone = Zone.GRAVEYARD, card = form.printed ?: definition,
                 )
-                val owed = owedCosts(context, cardId, definition, listedPricing.min, emptyList(), oneOfGoesElsewhere = beam.creatures)
+                val owed = owedCosts(context, cardId, definition, listedPricing.open, emptyList(), oneOfGoesElsewhere = beam.creatures)
                 val pricing = listedPricing.reducedBy(owed.maxReduction)
                 val mana = pricing.min
                 val spellContext = context.paymentFor(cardId, card, colors = form.colors)
@@ -2080,7 +2081,7 @@ class CastFromZoneEnumerator(
                 state, cardDef, playerId, cardId, baseCost = mayhem.cost, withTable = !context.skipAutoTapPreview,
                 fromZone = Zone.GRAVEYARD, card = form.printed ?: cardDef,
             )
-            val owed = owedCosts(context, form, listedPricing.min)
+            val owed = owedCosts(context, form, listedPricing.open)
             val pricing = listedPricing.reducedBy(owed.maxReduction)
             val effectiveCost = pricing.min
             val costString = effectiveCost.toString()
@@ -2208,7 +2209,7 @@ class CastFromZoneEnumerator(
                     state, spell, playerId, cardId, baseCost = escape.cost, withTable = !context.skipAutoTapPreview,
                     fromZone = Zone.GRAVEYARD, card = form.printed ?: spell,
                 )
-                val owed = owedCosts(context, form, listedPricing.min, escape.additionalCost)
+                val owed = owedCosts(context, form, listedPricing.open, escape.additionalCost)
                 val pricing = listedPricing.reducedBy(owed.maxReduction)
                 val effectiveCost = pricing.min
                 val costString = effectiveCost.toString()
@@ -2451,7 +2452,7 @@ class CastFromZoneEnumerator(
                 state, cardDef, playerId, cardId, baseCost = harmonize.cost, withTable = !context.skipAutoTapPreview,
                 fromZone = Zone.GRAVEYARD, card = form.printed ?: cardDef,
             )
-            val owed = owedCosts(context, form, listedPricing.min)
+            val owed = owedCosts(context, form, listedPricing.open)
             val pricing = listedPricing.reducedBy(owed.maxReduction)
             val effectiveCost = pricing.min
             val costString = effectiveCost.toString()
@@ -2646,7 +2647,7 @@ class CastFromZoneEnumerator(
                 fromZone = zone,
             )
             // The card's printed additional costs and warp's own ("Warp—{B}, Pay 2 life", Timeline Culler).
-            val owed = owedCosts(context, cardId, cardDef, listedPricing.min, warpAbility.additionalCost)
+            val owed = owedCosts(context, cardId, cardDef, listedPricing.open, warpAbility.additionalCost)
             val pricing = listedPricing.reducedBy(owed.maxReduction)
             val effectiveCost = pricing.min
             val costString = effectiveCost.toString()
@@ -2927,7 +2928,7 @@ class CastFromZoneEnumerator(
         )
         // The card's printed additional costs and the alternative cost's bundled non-mana half
         // (Tenacious Underdog's "Pay 2 life").
-        val owed = owedCosts(context, cardId, cardDef, listedPricing.min, bundledCosts)
+        val owed = owedCosts(context, cardId, cardDef, listedPricing.open, bundledCosts)
         val pricing = listedPricing.reducedBy(owed.maxReduction)
         val effectiveCost = pricing.min
         val costString = effectiveCost.toString()
@@ -3078,7 +3079,7 @@ class CastFromZoneEnumerator(
             val listedPricing = context.costCalculator.priceByTargets(
                 state, cardDef, playerId, cardId, withTable = !context.skipAutoTapPreview, fromZone = Zone.GRAVEYARD,
             )
-            val owed = owedCosts(context, cardId, cardDef, listedPricing.min)
+            val owed = owedCosts(context, cardId, cardDef, listedPricing.open)
             val pricing = listedPricing.reducedBy(owed.maxReduction)
             val effectiveCost = pricing.min
             val costString = effectiveCost.toString()
@@ -3300,7 +3301,7 @@ class CastFromZoneEnumerator(
                 )
                 // The spell's own additional costs plus the grant's (Six's continuous retrace: "discard a
                 // land card") — unpayable means no action, like an unaffordable life cost.
-                val owed = owedCosts(context, form, listedPricing.min, permission.additionalCost)
+                val owed = owedCosts(context, form, listedPricing.open, permission.additionalCost)
                 if (!owed.payable) continue
                 offerLifePayment(
                     context, result, Zone.GRAVEYARD,
@@ -3561,11 +3562,11 @@ class CastFromZoneEnumerator(
                     val targetReqs = kickedPricing.targetRequirements
                     // What the plain cast owes is owed kicked too: its pickers ride along, and a discount
                     // picked while casting comes off the kicked price.
-                    val castReduction = owedCosts(context, cardId, cardDef, kickedPricing.cost).maxReduction
-                    val castCostInfo = originalAction.additionalCostInfo?.countingFrom(kickedPricing.cost)
-                    val kickedCost = payable(kickedPricing.cost.reduceGeneric(castReduction))
-                    val kickedCostByTargetCount = if (castReduction == 0 && !anyType && !anyColor) kickedPricing.costByTargetCount
-                        else kickedPricing.costByTargetCount?.mapValues { payable(ManaCost.parse(it.value).reduceGeneric(castReduction)).toString() }
+                    val castReduction = owedCosts(context, cardId, cardDef, kickedPricing.pricing.open).maxReduction
+                    val castCostInfo = originalAction.additionalCostInfo?.countingFrom(kickedPricing.pricing.open)
+                    val kickedOffer = kickedPricing.pricing.reducedBy(castReduction).adjusted(::payable)
+                    val kickedCost = kickedOffer.min
+                    val kickedCostByTargetCount = kickedOffer.byCountStrings()
                     // This enumerator only enumerates non-hand-zone casts (command, library, exile,
                     // graveyard, …) — `sourceZone` is never "HAND" here. Mark accordingly so
                     // [ManaRestriction.CastFromNonHandOnly] mana is eligible for the kicked variant.
@@ -3591,13 +3592,15 @@ class CastFromZoneEnumerator(
                     // ride the kicked variant exactly as they do on a hand cast.
                     val kickedHasXCost = kickedCost.hasX
                     val kickedMaxAffordableX: Int? = if (!kickedHasXCost) null
-                    else if (harmonizeCreatures != null) context.costUtils.maxAffordableXWithHarmonize(
+                    else if (kickers.any { it.xPayment == XManaPayment.DISTINCT_COLORS }) {
+                        DistinctColorX.maximum(kickedCost, kickedPricing.xCredit) { context.canPayForSpell(state, it, kickedSpellContext) }
+                    } else if (harmonizeCreatures != null) context.costUtils.maxAffordableXWithHarmonize(
                         state, playerId, kickedCost, harmonizeCreatures, context.availableManaSources, kickedSpellContext,
                     ) else {
                         val availableSources = context.manaSolver.getAvailableManaCount(state, playerId, precomputedSources = context.availableManaSources, spellContext = kickedSpellContext)
                         context.costCalculator.maxAffordableX(
                             state, cardDef, playerId, cardId,
-                            payable = availableSources - context.manaSolver.leastManaOwed(state, playerId, kickedCost), xCount = kickedCost.xCount,
+                            payable = availableSources + kickedPricing.xCredit - context.manaSolver.leastManaOwed(state, playerId, kickedCost), xCount = kickedCost.xCount,
                             fromZone = sourceZone?.let { zone -> Zone.entries.firstOrNull { it.name == zone } },
                         )
                     }

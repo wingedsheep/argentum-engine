@@ -31,13 +31,53 @@ export interface Announcement {
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
     id: 'set-tor',
-    date: '2026-12-26',
+    date: '2026-12-27',
     kind: 'set',
     setCode: 'TOR',
     title: 'Torment is complete',
     body:
       'Black takes over the second set of the Odyssey block. Discard Arrogant Wurm to Aquamoeba and cast it at a discount, exile a blocker with Faceless Butcher, or fill the table with Swamps for a huge Mind Sludge. All 143 cards are available for Draft and Sealed play.',
     tryIf: 'madness, Nightmares and heavy-black decks',
+  },
+  {
+    id: 'set-dst',
+    date: '2026-12-26',
+    kind: 'set',
+    setCode: 'DST',
+    title: 'Darksteel is complete',
+    body:
+      'Draft or play Sealed with all 165 Darksteel cards. Sacrifice Arcbound Worker to Arcbound Ravager, then move the Worker’s counter onto a flying Arcbound Stinger.',
+    tryIf: 'modular, indestructible artifacts and Equipment',
+  },
+  {
+    id: 'set-apc',
+    date: '2026-12-26',
+    kind: 'set',
+    setCode: 'APC',
+    title: 'Apocalypse is complete',
+    body:
+      'Enemy colours join forces in the final battle for Dominaria. Start with Gaea’s Skyfolk, add a black permanent and let Ana Sanctuary turn your 2/2 flier into a 7/7.',
+    tryIf: 'enemy-colour pairs, split cards and paying both kicker costs',
+  },
+  {
+    id: 'set-pls',
+    date: '2026-12-26',
+    kind: 'set',
+    setCode: 'PLS',
+    title: 'Planeshift is complete',
+    body:
+      'As Rath crashes into Dominaria, put all three colours of a Lair to work. Pay both kicker costs on Thornscape Battlemage, return it to your hand with Horned Kavu and do it again.',
+    tryIf: 'three-colour Charms and replaying your best creatures',
+  },
+  {
+    id: 'set-ody',
+    date: '2026-12-26',
+    kind: 'set',
+    setCode: 'ODY',
+    title: 'Odyssey is complete',
+    body:
+      'Draft all 335 cards from the start of the Odyssey block. Discard Roar of the Wurm to Wild Mongrel, then flash it back for a 6/6. Keep an eye on your graveyard so Werebear stays big.',
+    tryIf: 'flashback, threshold and combat tricks',
   },
   {
     id: 'set-csp',

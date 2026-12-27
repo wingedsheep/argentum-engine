@@ -591,7 +591,7 @@ object LimitedCardRater {
      * game-state window; 1.0 for everything else.
      */
     private fun entryWindowDiscount(slot: EffectWalker.Slot): Double =
-        if (RemovalBreadth.isRemoval(slot.effect) && slot.targets.any(::aimsAtRecentEntries)) RECENT_ENTRY_SHARE else 1.0
+        if (RemovalBreadth.isRemoval(slot) && slot.targets.any(::aimsAtRecentEntries)) RECENT_ENTRY_SHARE else 1.0
 
     /** Whether [requirement] can only aim at an object that entered since its caster's last turn ended. */
     private fun aimsAtRecentEntries(requirement: TargetRequirement): Boolean =
@@ -606,7 +606,7 @@ object LimitedCardRater {
         // its graveyard or hand effect as whatever it is.
         val breadth = RemovalBreadth.forLimitedSlot(slot) ?: return 1.0
         if (breadth >= FULL_BREADTH) return 1.0
-        if (!RemovalBreadth.isRemoval(slot.effect)) return 1.0
+        if (!RemovalBreadth.isRemoval(slot)) return 1.0
         return NARROWEST_SHARE + (1 - NARROWEST_SHARE) * breadth / FULL_BREADTH
     }
 

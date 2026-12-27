@@ -3,6 +3,7 @@ package com.wingedsheep.engine.legalactions.enumerators
 import com.wingedsheep.engine.core.BottomCards
 import com.wingedsheep.engine.core.KeepHand
 import com.wingedsheep.engine.core.TakeMulligan
+import com.wingedsheep.engine.handlers.MulliganHandler
 import com.wingedsheep.engine.legalactions.ActionEnumerator
 import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.legalactions.LegalAction
@@ -24,7 +25,7 @@ class MulliganEnumerator : ActionEnumerator {
         val playerId = context.playerId
         val mullState = state.getEntity(playerId)?.get<MulliganStateComponent>() ?: return emptyList()
 
-        if (!mullState.hasKept) {
+        if (!mullState.hasKept && !MulliganHandler.needsEarlyBottom(state, playerId)) {
             val bottom = mullState.cardsToBottom
             return listOfNotNull(
                 LegalAction(
@@ -33,6 +34,10 @@ class MulliganEnumerator : ActionEnumerator {
                 ),
                 LegalAction(action = TakeMulligan(playerId), actionType = "TakeMulligan", description = "Mulligan")
                     .takeIf { mullState.canMulligan },
+                LegalAction(
+                    action = TakeMulligan(playerId, exileAndRedraw = true), actionType = "TakeMulligan",
+                    description = "Exile your hand and draw that many cards",
+                ).takeIf { MulliganHandler.canExileAndRedraw(state, playerId) },
             )
         }
 

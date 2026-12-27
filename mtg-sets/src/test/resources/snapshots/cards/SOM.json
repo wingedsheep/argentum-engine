@@ -6980,7 +6980,7 @@
                     "type": "ForEach",
                     "space": {
                         "type": "IterationSpace.Players",
-                        "players": "Each"
+                        "players": "ActivePlayerFirst"
                     },
                     "body": {
                         "type": "Composite",
@@ -7003,13 +7003,36 @@
                                 }
                             },
                             {
-                                "type": "DrawCards",
-                                "count": {
+                                "type": "StorePlayer",
+                                "storeAs": "wheelSize",
+                                "times": {
                                     "type": "VariableReference",
                                     "variableName": "wheelHand_count"
                                 }
                             }
                         ]
+                    },
+                    "collectCollections": {
+                        "wheelSize": "collected4"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst",
+                        "readsCollections": [
+                            "wheelHand",
+                            "wheelSize",
+                            "collected4"
+                        ]
+                    },
+                    "body": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "TallyInCollection",
+                            "collectionName": "collected4"
+                        }
                     }
                 },
                 {

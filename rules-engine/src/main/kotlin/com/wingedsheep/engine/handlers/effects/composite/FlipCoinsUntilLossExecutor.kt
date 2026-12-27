@@ -8,6 +8,7 @@ import com.wingedsheep.engine.core.FlipCoinsUntilLossContinuation
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.GameLimits
 import com.wingedsheep.engine.handlers.DecisionHandler
+import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.CoinFlipService
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
@@ -16,6 +17,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.FlipCoinsUntilLossEffect
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlin.reflect.KClass
 
 /**
@@ -25,7 +27,7 @@ import kotlin.reflect.KClass
  * In the optional form (`mayStop = true`) one call flips exactly **one** coin: a lost flip finishes
  * the run synchronously, and a won flip pauses on "flip again?". The mandatory form
  * (`mayStop = false`, Mirror March) has no question to ask, so a won flip is followed by the next
- * flip in the same call, bounded by [GameLimits.MAX_COIN_FLIPS_PER_EFFECT]. Every later optional flip arrives through
+ * flip in the same call, stopping at the declared limit or the engine backstop. Every later optional flip arrives through
  * [FlipCoinsUntilLossContinuation] on the resume path, and the running tally rides *in that frame* —
  * not in the pipeline. That is deliberate: pipeline `storedNumbers` only reach a consumer when they
  * are published on the finishing result, so a tally threaded through the pipeline would be lost on
@@ -48,6 +50,7 @@ import kotlin.reflect.KClass
  */
 class FlipCoinsUntilLossExecutor(
     private val cardRegistry: CardRegistry,
+    private val amountEvaluator: DynamicAmountEvaluator,
     private val decisionHandler: DecisionHandler = DecisionHandler()
 ) : EffectExecutor<FlipCoinsUntilLossEffect> {
 
@@ -57,127 +60,88 @@ class FlipCoinsUntilLossExecutor(
         state: GameState,
         effect: FlipCoinsUntilLossEffect,
         context: EffectContext
-    ): EffectResult = flipOnce(
-        state = state,
-        effect = effect,
-        context = context,
-        winsSoFar = 0,
-        cardRegistry = cardRegistry,
-        decisionHandler = decisionHandler,
-        priorEvents = emptyList()
-    )
+    ): EffectResult {
+        // Freeze the limit before flips change the game. A replacement-choice frame carries
+        // this same effect, and the optional "flip again?" frame carries the frozen number.
+        val limit = effect.maxFlips?.let { amountEvaluator.evaluate(state, it, context) }
+        if (limit != null && limit <= 0) return finish(state, effect.storeWinsAs, 0, emptyList())
+        return advance(
+            state = state,
+            effect = if (limit == null) effect else effect.copy(maxFlips = DynamicAmount.Fixed(limit)),
+            context = context,
+            winsSoFar = 0,
+            cardRegistry = cardRegistry,
+            decisionHandler = decisionHandler,
+            priorEvents = emptyList()
+        )
+    }
 
     companion object {
 
         /**
-         * Flip one coin for the run's flipper on top of [winsSoFar] already-won flips.
-         *
-         * Returns a finished result carrying the final tally under
-         * [FlipCoinsUntilLossEffect.storeWinsAs], a pause on "which coin do you keep?" when a
-         * flip-additional-coins replacement applies, or a pause on "flip again?" after a win.
+         * Advance to the next decision or the end of this run. [settledFlip] is the result kept
+         * after a replacement choice. Mandatory runs use a loop so a large chosen number and a
+         * forced-win replacement cannot exhaust the stack or copy prior events for each flip.
          */
-        fun flipOnce(
+        fun advance(
             state: GameState,
             effect: FlipCoinsUntilLossEffect,
             context: EffectContext,
             winsSoFar: Int,
             cardRegistry: CardRegistry,
             decisionHandler: DecisionHandler,
-            priorEvents: List<GameEvent>
+            priorEvents: List<GameEvent>,
+            settledFlip: Boolean? = null
         ): EffectResult {
-            val resolution = CoinFlipService.flip(
-                state = state,
-                flipperId = context.controllerId,
-                count = 1,
-                sourceId = context.sourceId,
-                cardRegistry = cardRegistry,
-                hasWinner = true,
-            )
-
-            return when (resolution) {
-                is CoinFlipService.Resolution.NeedsChoice -> EffectResult.from(resolution.state.suspendForDecision(resolution.question, CoinFlipChoiceContinuation(
-                            effect = effect,
-                            effectContext = context,
-                            pending = resolution.pending,
-                            winsSoFar = winsSoFar
-                        ), priorEvents + resolution.events))
-
-                is CoinFlipService.Resolution.Resolved -> afterFlip(
-                    state = resolution.state,
-                    effect = effect,
-                    context = context,
-                    won = resolution.results.firstOrNull() == true,
-                    winsSoFar = winsSoFar,
-                    cardRegistry = cardRegistry,
-                    decisionHandler = decisionHandler,
-                    priorEvents = priorEvents + resolution.events
-                )
-            }
-        }
-
-        /**
-         * Continue the run now that one coin has settled: a lost flip ends it, a won flip asks
-         * whether to keep going (or, when the effect's `mayStop` is false, flips again). Shared with the resume path so a coin that paused for a Krark's
-         * Thumb choice rejoins the run exactly where an unreplaced coin would have.
-         */
-        fun afterFlip(
-            state: GameState,
-            effect: FlipCoinsUntilLossEffect,
-            context: EffectContext,
-            won: Boolean,
-            winsSoFar: Int,
-            cardRegistry: CardRegistry,
-            decisionHandler: DecisionHandler,
-            priorEvents: List<GameEvent>
-        ): EffectResult {
-            if (!won) {
-                // The run ends on a lost flip and the flip that lost is not counted. Losing the first
-                // flip therefore stores 0 — which is how "if you lose a flip, this has no effect" is
-                // modelled: every `GTE 1` payoff gate reads the zero and falls away on its own.
-                return finish(state, effect.storeWinsAs, winsSoFar, priorEvents)
-            }
-
-            val wins = winsSoFar + 1
-
-            // Backstop, not a game rule: under a forced-win replacement no flip can be lost, so the run
-            // is bounded only by the flipper answering "stop" — which an always-yes automated answer
-            // never gives, and the mandatory form (mayStop = false) never offers.
-            // Far above any real run — the card that motivates this pays out fully at three.
-            if (wins >= GameLimits.MAX_COIN_FLIPS_PER_EFFECT) {
-                System.err.println(
-                    "GameLimits: flip-until-loss reached $wins won flips — stopping " +
-                        "(likely a forced-win replacement with a mandatory run or an automated 'continue' answer)."
-                )
-                return finish(state, effect.storeWinsAs, wins, priorEvents)
-            }
-
-            // The mandatory form ("flip a coin until you lose a flip") has no choice to offer: a won
-            // flip is simply followed by the next one. Each coin still goes through flipOnce, so a
-            // Krark's Thumb pause mid-run keeps this effect (and its mayStop) in its frame.
-            if (!effect.mayStop) {
-                return flipOnce(
-                    state = state,
-                    effect = effect,
-                    context = context,
-                    winsSoFar = wins,
-                    cardRegistry = cardRegistry,
-                    decisionHandler = decisionHandler,
-                    priorEvents = priorEvents
-                )
+            var current = state
+            val events = priorEvents.toMutableList()
+            var wins = winsSoFar
+            var kept = settledFlip
+            val limit = (effect.maxFlips as? DynamicAmount.Fixed)?.amount
+            val backstop = if (limit == null) GameLimits.MAX_COIN_FLIPS_PER_EFFECT else GameLimits.MAX_REPEAT_ITERATIONS
+            while (true) {
+                val won = kept ?: when (val flip = CoinFlipService.flip(
+                    current, context.controllerId, 1, context.sourceId, cardRegistry, hasWinner = true
+                )) {
+                    is CoinFlipService.Resolution.NeedsChoice -> return EffectResult.from(
+                        flip.state.suspendForDecision(
+                            flip.question,
+                            CoinFlipChoiceContinuation(
+                                effect = effect, effectContext = context, pending = flip.pending, winsSoFar = wins
+                            ),
+                            events + flip.events
+                        )
+                    )
+                    is CoinFlipService.Resolution.Resolved -> {
+                        current = flip.state
+                        events += flip.events
+                        flip.results.single()
+                    }
+                }
+                kept = null
+                if (!won) return finish(current, effect.storeWinsAs, wins, events)
+                wins++
+                if (wins == limit) return finish(current, effect.storeWinsAs, wins, events)
+                if (wins >= backstop) {
+                    System.err.println("GameLimits: flip-until-loss reached $wins won flips — stopping")
+                    return finish(current, effect.storeWinsAs, wins, events)
+                }
+                if (effect.mayStop) break
             }
 
             val sourceId = context.sourceId
-            val sourceName = sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name } ?: "Unknown"
+            val sourceName = sourceId?.let { current.getEntity(it)?.get<CardComponent>()?.name } ?: "Unknown"
 
             val continuation = FlipCoinsUntilLossContinuation(
                 flipperId = context.controllerId,
                 storeWinsAs = effect.storeWinsAs,
                 winsSoFar = wins,
+                maxFlips = limit,
                 sourceId = sourceId
             )
 
             val decisionResult = decisionHandler.createYesNoDecision(
-                state = state,
+                state = current,
                 playerId = context.controllerId,
                 sourceId = sourceId,
                 sourceName = sourceName,
@@ -188,12 +152,11 @@ class FlipCoinsUntilLossExecutor(
                 phase = DecisionPhase.RESOLUTION,
                 answer = continuation
             )
-            val decision = decisionResult.pendingDecision
-                ?: return EffectResult.error(state, "Failed to create continue-flipping decision")
+            if (decisionResult.pendingDecision == null) return EffectResult.error(current, "Failed to create continue-flipping decision")
 
             return EffectResult.propagatePause(
                 decisionResult.state,
-                priorEvents + decisionResult.events
+                events + decisionResult.events
             )
         }
 

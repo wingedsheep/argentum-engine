@@ -184,9 +184,17 @@ internal class CastCostPayer(
         // "Spend only mana produced by <sources> to cast it this way" (Security Rhox): pay inside
         // the restricted view, then hand the mana it couldn't touch back to the pool.
         val restricted = manaSourceRestriction(ledger.state, action, cardDef)
+        val paymentState = restricted?.state ?: ledger.state
+        val spellCtx = spellPaymentContext(ledger.state, action, cardComponent)
+        val restriction = xManaRestriction(ledger.state, action, cardDef)
+        val distinct = DistinctColorX.amountOwed(action, cardDef, cost)
+        if (distinct > 0) {
+            cost = DistinctColorX.payment(cost, distinct) {
+                validatePricedPayment(paymentState, action, it, paymentXValue, spellCtx, restriction) == null
+            } ?: return CastPaymentOutcome.Failed("Spend only distinct colors on the mana owed for X")
+        }
         val rawProcessed = paymentProcessor.processPayment(
-            restricted?.state ?: ledger.state, action, cost, cardComponent.name, paymentXValue,
-            spellPaymentContext(ledger.state, action, cardComponent), xManaRestriction(ledger.state, action, cardDef)
+            paymentState, action, cost, cardComponent.name, paymentXValue, spellCtx, restriction
         )
         if (rawProcessed.error != null) {
             return CastPaymentOutcome.Failed(rawProcessed.error)
@@ -737,6 +745,23 @@ internal class CastCostPayer(
         val cardDef = cardComponent?.let { cardRegistry.getCard(it.cardDefinitionId)?.withCastingCostsOf(state, action.cardId) }
         val xManaRestriction = xManaRestriction(state, action, cardDef)
 
+        val distinct = DistinctColorX.amountOwed(action, cardDef, effectiveCost)
+        if (distinct > 0) {
+            return if (DistinctColorX.payment(effectiveCost, distinct) {
+                    validatePricedPayment(state, action, it, xValue, spellCtx, xManaRestriction) == null
+                } != null) null else "Spend only distinct colors on the mana owed for X"
+        }
+        return validatePricedPayment(state, action, effectiveCost, xValue, spellCtx, xManaRestriction)
+    }
+
+    private fun validatePricedPayment(
+        state: GameState,
+        action: CastSpell,
+        effectiveCost: ManaCost,
+        xValue: Int,
+        spellCtx: SpellPaymentContext?,
+        xManaRestriction: Set<Color>
+    ): String? {
         val validationCost = when (val strategy = action.paymentStrategy) {
             is PaymentStrategy.Explicit -> effectiveCost.withPhyrexianPaidByLife(strategy.phyrexianLifePayments)
                 ?: return "Invalid Phyrexian mana payment"

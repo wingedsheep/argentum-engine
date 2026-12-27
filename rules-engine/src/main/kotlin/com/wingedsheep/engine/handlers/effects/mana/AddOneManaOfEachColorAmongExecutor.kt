@@ -9,8 +9,12 @@ import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.scripting.effects.AddOneManaOfEachColorAmongEffect
+import com.wingedsheep.sdk.scripting.effects.CompositeEffect
+import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.ManaColorSource
+import com.wingedsheep.sdk.scripting.values.ManaColorSet
 import kotlin.reflect.KClass
 
 /**
@@ -22,7 +26,8 @@ import kotlin.reflect.KClass
  * no choice. Colors are read from projected state so recolor effects are honored.
  */
 class AddOneManaOfEachColorAmongExecutor(
-    private val predicateEvaluator: PredicateEvaluator
+    private val predicateEvaluator: PredicateEvaluator,
+    private val executeEffect: (GameState, Effect, EffectContext) -> EffectResult
 ) : EffectExecutor<AddOneManaOfEachColorAmongEffect> {
 
     override val effectType: KClass<AddOneManaOfEachColorAmongEffect> =
@@ -45,6 +50,7 @@ class AddOneManaOfEachColorAmongExecutor(
                     }
                 }
             }
+            ManaColorSource.MilledSymbols -> return addMilledSymbols(state, effect, context)
             ManaColorSource.CraftedMaterials -> {
                 // The exile-zone materials' colors: printed, unless an off-battlefield color
                 // effect (Mycosynth Lattice) sets them.
@@ -63,7 +69,9 @@ class AddOneManaOfEachColorAmongExecutor(
         val restriction = ChosenTypeManaRestriction.bind(effect.restriction, state, context.sourceId)
         val newState = state.updateEntity(context.controllerId) { container ->
             var manaPool = container.get<ManaPoolComponent>() ?: ManaPoolComponent()
-            for (color in availableColors) {
+            val replacement = state.projectedState.coloredManaReplacement(context.effectControllerId ?: context.controllerId)
+            for (original in availableColors) {
+                val color = replacement ?: original
                 manaPool = if (restriction != null) {
                     manaPool.addRestricted(color, 1, restriction)
                 } else {
@@ -74,5 +82,23 @@ class AddOneManaOfEachColorAmongExecutor(
         }
 
         return EffectResult.success(newState)
+    }
+
+    /** One mana per colored symbol, repeats included. Each hybrid symbol asks for one of its colors. */
+    private fun addMilledSymbols(
+        state: GameState,
+        effect: AddOneManaOfEachColorAmongEffect,
+        context: EffectContext
+    ): EffectResult {
+        val production = context.milledAsCostManaCosts.flatMap { it.symbols }.mapNotNull { symbol ->
+            val colors = symbol.colors
+            when (colors.size) {
+                0 -> null
+                1 -> Effects.AddMana(colors.single(), restriction = effect.restriction)
+                else -> Effects.AddManaOfChoice(ManaColorSet.Specific(colors), restriction = effect.restriction)
+            }
+        }
+        return if (production.isEmpty()) EffectResult.success(state)
+        else executeEffect(state, CompositeEffect(production), context)
     }
 }

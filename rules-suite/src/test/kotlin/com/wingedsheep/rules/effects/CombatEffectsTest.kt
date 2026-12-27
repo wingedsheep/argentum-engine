@@ -62,6 +62,14 @@ class CombatEffectsTest : RulesTest({
             illegal { block(other to attacker) }
             block(other to second)
         }
+        rule("400.7", "can't block one attacker, until it is a new object") {
+            val attacker = you.controls(creature(2, 2, Keyword.HASTE))
+            val blocker = opponent.controls(bear)
+            you.does(blocker, attacker) { it, a -> Effects.CantBlock(it, attacker = a) }
+            you.does(attacker) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }
+            attack(attacker)
+            block(blocker to attacker)
+        }
         fact("all of them can't block, or can't be blocked") {
             val blocker = opponent.controls(bear)
             val attacker = you.controls(bear)

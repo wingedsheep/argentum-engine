@@ -1289,6 +1289,7 @@ data class MayCastSelfFromZones(
         is CostModification.ReduceColoredPerUnit -> "${m.symbols} less for each ${m.countSource.description}"
         is CostModification.ReduceColoredIfAnyTargetMatches ->
             "${m.symbols} less if it targets ${m.filter.description}"
+        is CostModification.MinimumMana -> "at least ${m.amount} mana"
         is CostModification.IncreaseLife -> "${m.amount} life"
     }
 }

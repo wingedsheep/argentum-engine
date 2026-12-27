@@ -11,6 +11,8 @@ import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.ogw.cards.EmbodimentOfFury
 import com.wingedsheep.mtg.sets.definitions.ogw.cards.EmbodimentOfInsight
 import com.wingedsheep.mtg.sets.definitions.csp.cards.BalduvianFrostwaker
+import com.wingedsheep.mtg.sets.definitions.dis.cards.Omnibian
+import com.wingedsheep.mtg.sets.definitions.vow.cards.SerpentineAmbush
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Effects
@@ -70,6 +72,13 @@ class BecomeCreaturePolarityAiTest : FunSpec({
         val ability = BalduvianFrostwaker.activatedAbilities.single()
         TargetPolarityAnalyzer.forRequirements(ability.effect, ability.targetRequirements, source = BalduvianFrostwaker) shouldBe
             listOf(TargetPolarity.BENEFICIAL)
+    }
+
+    test("a creature type set beside a base-P/T set leaves the target open to both sides") {
+        val ability = Omnibian.activatedAbilities.single()
+        TargetPolarityAnalyzer.forRequirements(ability.effect, ability.targetRequirements, source = Omnibian) shouldBe
+            listOf(TargetPolarity.FLEXIBLE)
+        listOf(Omnibian, SerpentineAmbush).forEach { AiReadingAudit.read(it).readFully shouldBe true }
     }
 
     test("the landfall animate goes on our own land, not the opponent's") {

@@ -21,7 +21,7 @@ val AvenWindreader = card("Aven Windreader") {
     manaCost = "{3}{U}{U}"
     colorIdentity = "U"
     typeLine = "Creature — Bird Soldier Wizard"
-    oracleText = "Flying\n{1}{U}: Target player reveals the top card of their library."
+    oracleText = "Flying (This creature can't be blocked except by creatures with flying or reach.)\n{1}{U}: Target player reveals the top card of their library."
     power = 3
     toughness = 3
     keywords(Keyword.FLYING)
@@ -40,7 +40,7 @@ val AvenWindreader = card("Aven Windreader") {
         rarity = Rarity.COMMON
         collectorNumber = "65"
         artist = "Greg Hildebrandt"
-        flavorText = "The tiniest ripple tells a story ten fathoms deep."
+        flavorText = "\"The tiniest ripple tells a story ten fathoms deep.\""
         imageUri = "https://cards.scryfall.io/normal/front/9/f/9fd2f2cb-a0f1-4844-a692-bcaf1899d41c.jpg?1783945266"
     }
 }

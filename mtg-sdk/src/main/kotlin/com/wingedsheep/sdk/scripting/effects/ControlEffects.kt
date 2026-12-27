@@ -194,13 +194,27 @@ data class GiveControlToTargetPlayerEffect(
  *
  * @property target1 The first side (becomes the second side's controller's)
  * @property target2 The second side (becomes the first side's controller's)
+ * @property exchangeCollections Exchange all permanents in the two pipeline collections together
+ * (Cultural Exchange). Each collection must have the same size and a single controller.
  */
 @SerialName("ExchangeControl")
 @Serializable
 data class ExchangeControlEffect(
     val target1: EffectTarget = EffectTarget.ContextTarget(0),
-    val target2: EffectTarget = EffectTarget.ContextTarget(1)
+    val target2: EffectTarget = EffectTarget.ContextTarget(1),
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val exchangeCollections: Boolean = false
 ) : Effect {
-    override val description: String =
+    init {
+        require(!exchangeCollections || (target1 is EffectTarget.PipelineTarget && target2 is EffectTarget.PipelineTarget)) {
+            "A group exchange requires two pipeline collections"
+        }
+    }
+
+    override val description: String = if (exchangeCollections) {
+        "Exchange control of the two groups of chosen permanents"
+    } else {
         "Exchange control of ${target1.description} and ${target2.description}"
+    }
 }

@@ -52,6 +52,10 @@ data class ModifySpellCost(
     val optionalCost: ChoiceSlot? = null,
 ) : ProjectedStaticAbility {
     init {
+        require(modification !is CostModification.MinimumMana ||
+            (optionalLifePayment == null && target != SpellCostTarget.MorphActivation)) {
+            "A minimum applies to a spell's total mana cost, after optional payments"
+        }
         require(optionalLifePayment == null || optionalLifePayment > 0)
         require(castUsing == null || castUsing in CAST_USING_KEYWORDS) {
             "castUsing must be one of $CAST_USING_KEYWORDS, was $castUsing"
@@ -129,6 +133,7 @@ data class ModifySpellCost(
                 "cost {${modification.amountPerSpell}} more to cast for each other spell that player has cast this turn"
             is CostModification.IncreaseGenericIfAnyTargetMatches ->
                 "cost {${modification.amount}} more to cast if it targets ${modification.filter.description}"
+            is CostModification.MinimumMana -> "cost at least ${modification.amount} mana to cast"
             is CostModification.IncreaseLife -> "cost an additional ${modification.amount} life to cast"
         }
         val perTurn = if (nthGating != null) " each turn" else ""
@@ -190,6 +195,7 @@ data class ModifySpellCost(
         }
         val change = when (val m = modification) {
             is CostModification.ReduceGeneric -> "{${m.amount}} less"
+            is CostModification.MinimumMana -> "at least ${m.amount} mana"
             is CostModification.IncreaseGeneric -> "{${m.amount}} more"
             is CostModification.ReduceColored -> "${m.symbols} less"
             is CostModification.IncreaseColored -> "${m.symbols} more"
@@ -507,6 +513,17 @@ sealed interface CostModification {
             val newFilter = filter.applyTextReplacement(replacer)
             return if (newFilter !== filter) copy(filter = newFilter) else this
         }
+    }
+
+    /**
+     * Raise the mana in a spell's total cost to at least [amount] after all increases and
+     * reductions. [IncreaseGeneric] and [IncreaseGenericBy] both add to the cost before
+     * reductions and cannot inspect the resulting total. Multiple minima take the greatest.
+     */
+    @SerialName("MinimumMana")
+    @Serializable
+    data class MinimumMana(val amount: Int) : CostModification {
+        init { require(amount >= 0) }
     }
 
     /** Increase generic mana by a fixed amount (tax effect). */

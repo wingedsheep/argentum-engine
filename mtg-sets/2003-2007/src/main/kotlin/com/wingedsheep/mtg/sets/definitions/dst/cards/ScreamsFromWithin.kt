@@ -1,5 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.dst.cards
 
+import com.wingedsheep.sdk.dsl.Conditions
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -25,7 +27,10 @@ val ScreamsFromWithin = card("Screams from Within") {
 
     triggeredAbility {
         trigger = Triggers.attached.dies()
-        effect = Effects.PutOntoBattlefieldFromGraveyard(EffectTarget.Self)
+        effect = Effects.If(
+            Conditions.SourceMatches(GameObjectFilter.Any.ownedByYou()),
+            then = Effects.PutOntoBattlefieldFromGraveyard(EffectTarget.Self)
+        )
     }
 
     metadata {

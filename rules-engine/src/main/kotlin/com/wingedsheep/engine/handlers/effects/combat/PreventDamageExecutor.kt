@@ -683,7 +683,8 @@ class PreventDamageExecutor(
                 state.getEntity(targetId) ?: return EffectResult.success(state)
                 affectedEntities = setOf(targetId)
                 modification = SerializableModification.PreventAllDamageDealtBy(
-                    combatOnly = effect.scope == PreventionScope.CombatOnly
+                    combatOnly = effect.scope == PreventionScope.CombatOnly,
+                    controllerGainsLife = effect.gainLifeFromPrevented
                 )
             }
 

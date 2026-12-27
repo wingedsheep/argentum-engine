@@ -497,14 +497,11 @@ class CantBeBlockedIfDefenderControlsRule(
             .filter { it.filter.scope is Scope.Self }
         val granted = ctx.projected.liveStaticGrantsOn(ctx.attackerId)
             .filterIsInstance<CantBeBlockedIfDefenderControls>()
-        val abilities = printed + granted
-        if (abilities.isEmpty()) return null
+        val abilities = (printed + granted).map { ctx.attackerId to it } +
+            hostScopedStatics<CantBeBlockedIfDefenderControls>(ctx, predicateEvaluator) { it.filter }
 
-        val predicateContext = PredicateContext(
-            controllerId = ctx.defendingPlayer,
-            sourceId = ctx.attackerId
-        )
-        for (ability in abilities) {
+        for ((sourceId, ability) in abilities) {
+            val predicateContext = PredicateContext(controllerId = ctx.defendingPlayer, sourceId = sourceId)
             if (ability.landwalk && LandwalkSuppression.suppressedLandwalks(
                     ctx.state, ctx.attackerId, ctx.cardRegistry, predicateEvaluator
                 ).containsAll(Keyword.LANDWALK)

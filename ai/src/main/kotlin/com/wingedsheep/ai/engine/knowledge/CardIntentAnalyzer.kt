@@ -593,8 +593,14 @@ object CardIntentAnalyzer {
         }
         // A replacing base P/T until end of turn is a body for this turn's fight, like a copy —
         // unless it is the setup for removal (a fight beside it), whose timing the removal owns.
-        val setToughness = if (IntentTag.REMOVAL in tags) null else leaves.mapNotNull(::expiringBaseToughnessOf).maxOrNull()
-        if (IntentTag.REMOVAL !in tags && leaves.any(::isExpiringBaseStats)) expiringPump = true
+        // Set beside "loses all abilities" on the same creature (Gift of Tusks' vanilla 3/3) it is a
+        // creature shut off, as Turn to Frog's 1/1 is: worth casting outside a fight to silence an
+        // ability or finish a damaged creature, which [ExpiringGrantWindow] judges by its target.
+        val shutOff = if (IntentTag.NEUTRALIZE !in tags) emptySet() else leaves.filterIsInstance<RemoveAllAbilitiesEffect>()
+            .filter { it.duration == Duration.EndOfTurn }.mapTo(HashSet()) { it.target }
+        val bodies = leaves.filterNot { it is SetBaseStatsEffect && it.target in shutOff }
+        val setToughness = if (IntentTag.REMOVAL in tags) null else bodies.mapNotNull(::expiringBaseToughnessOf).maxOrNull()
+        if (IntentTag.REMOVAL !in tags && bodies.any(::isExpiringBaseStats)) expiringPump = true
         // "Switch target creature's power and toughness until end of turn" (Twisted Image, Strange
         // Inversion): the same body reshaped for this turn — a 0/4 wall swinging for four, a blocker
         // shrunk mid-fight, an X/0 killed — spent in a fight or a response, or wasted at cleanup.
@@ -1264,7 +1270,12 @@ object CardIntentAnalyzer {
                     ?: hostTaxSuffer(leaf)?.let { readingLeaves(it, requirements) } ?: listOf(leaf)
                 is ChooseActionEffect -> punisherChoiceLeaves(leaf, requirements) ?: listOf(leaf)
                 is AnyPlayerMayPayEffect -> unlessManaPaid(leaf)?.let { readingLeaves(it, requirements) }
-                    ?: opponentOfferLeaves(leaf, requirements) ?: listOf(leaf)
+                    ?: opponentOfferLeaves(leaf, requirements)
+                    // Ice Cave offers every player except the caster the same counter.
+                    ?: leaf.consequence?.takeIf {
+                        leaf.manaCostOfSpell == EffectTarget.TriggeringEntity && leaf.except == Player.TriggeringPlayer &&
+                            it is CounterEffect && it.targetSource == CounterTargetSource.TriggeringEntity
+                    }?.let { listOf(it) } ?: listOf(leaf)
                 // "Tap target creature unless its controller pays 2 life" (Vectis Dominator),
                 // "counter target black spell unless its controller pays {B} or {3}" (Thrull Wizard):
                 // a tax the target's controller pays to buy the target out. Like an opponent's mana
@@ -1614,7 +1625,8 @@ object CardIntentAnalyzer {
         val chosen = TargetPolarityAnalyzer.allChosenTargets(effect)
         return EffectWalker.payoffLeaves(effect).filterIsInstance<MoveCollectionEffect>().any { move ->
             val to = move.destination as? CardDestination.ToZone
-            move.from in chosen && to?.zone == Zone.LIBRARY && to.placement == ZonePlacement.Top
+            move.from in chosen && to?.zone == Zone.LIBRARY &&
+                (to.placement == ZonePlacement.Top || to.placement == ZonePlacement.Shuffled)
         }
     }
 
@@ -2467,6 +2479,19 @@ object CardIntentAnalyzer {
         requirements: List<TargetRequirement>,
     ): Set<IntentTag> = buildSet {
         addAll(markerCounterTags(source, leaves, requirements))
+        // targetGroupMember binds each untap to its declaration, including X targets.
+        // A noncreature artifact can provide mana or another tap activation (Synod Artificer).
+        for (untap in leaves.filterIsInstance<TapUntapEffect>()) {
+            val slot = (untap.target as? EffectTarget.BoundVariable)?.name ?: continue
+            val target = requirements.singleOrNull { it.id == slot } as? TargetObject ?: continue
+            if (!untap.tap && target.filter.baseFilter == GameObjectFilter.Artifact.notCreature()) {
+                add(IntentTag.RAMP)
+            }
+        }
+        // A land that buys back its own tap for mana (Forsaken City).
+        if (source?.isLand == true && source.script.activatedAbilities.any { it.isManaAbility } &&
+            leaves.any { it is TapUntapEffect && !it.tap && it.target == EffectTarget.Self }
+        ) add(IntentTag.RAMP)
         if (TargetPolarityAnalyzer.flashbackTutorSlot(leaves, requirements) != null) add(IntentTag.TUTOR)
         // The upkeep choice determines which permanents escape the source's normal untap cap.
         if (EffectWalker.untapSelection(leaves)?.chooser == Chooser.TriggeringPlayer &&
@@ -2666,7 +2691,8 @@ object CardIntentAnalyzer {
         leaves.mapNotNullTo(forOurBattlefield) { leaf ->
             val source = (leaf as? GatherCardsEffect)?.source as? CardSource.FromZone ?: return@mapNotNullTo null
             leaf.storeAs.takeIf { source.zone == Zone.GRAVEYARD &&
-                (source.player == Player.Each || source.player in OPPONENT_PLAYERS) }
+                (source.player == Player.Each || source.player in OPPONENT_PLAYERS ||
+                    source.player is Player.BoundVariable || source.player is Player.ContextPlayer) }
         }
         val triggeringCard = leaves.mapNotNullTo(HashSet()) { leaf ->
             (leaf as? GatherCardsEffect)
@@ -3070,11 +3096,12 @@ object CardIntentAnalyzer {
      * Internal so the reading audit can skip such a pipeline the way it skips a scry leaf, and
      * [TargetPolarityAnalyzer] can read its player slot as usable on either side.
      */
-    internal fun reordersTargetLibraryTop(leaves: List<Effect>): Boolean {
-        val targeted = setOf(Player.TargetPlayer, Player.TargetOpponent)
+    internal fun reordersTargetLibraryTop(leaves: List<Effect>, reciprocal: Boolean = false): Boolean {
+        val targeted = setOf(Player.TargetPlayer, Player.TargetOpponent, Player.You)
         val gathers = leaves.filterIsInstance<GatherCardsEffect>().filter {
             val top = it.source as? CardSource.TopOfLibrary
-            top != null && (top.player in targeted || top.player is Player.BoundVariable ||
+            top != null && ((reciprocal && top.player == Player.ControllerOfSource) ||
+                top.player in targeted || top.player is Player.BoundVariable ||
                 top.player is Player.ContextPlayer) && !top.isMill && !top.isScry && !top.isSurveil
         }
         // The random split leaves a second collection. We still decide the order of
@@ -3087,6 +3114,17 @@ object CardIntentAnalyzer {
             val picks = leaves.filterIsInstance<SelectFromCollectionEffect>().filter { it.from == gather.storeAs }
             val piles = setOf(gather.storeAs) + picks.flatMap { listOfNotNull(it.storeSelected, it.storeRemainder) }
             val moves = leaves.filterIsInstance<MoveCollectionEffect>().filter { it.from in piles }
+            // A pick from the revealed cards can go to the graveyard while the rest go back on top.
+            val split = picks.singleOrNull()
+            if (split?.chooser == Chooser.Controller && split.selection !is SelectionMode.Random &&
+                moves.size == 2 && moves.all { move ->
+                    val to = move.destination as? CardDestination.ToZone
+                    to != null && to.player == player && (
+                        (move.from == split.storeSelected && to.zone == Zone.GRAVEYARD) ||
+                            (move.from == split.storeRemainder && to.zone == Zone.LIBRARY && to.placement == ZonePlacement.Top)
+                        )
+                }
+            ) return@all true
             moves.isNotEmpty() && moves.all { move ->
                 val to = move.destination as? CardDestination.ToZone
                 to != null && to.zone == Zone.LIBRARY && to.player == player &&
@@ -3496,7 +3534,9 @@ object CardIntentAnalyzer {
         // An upkeep or end-step discard can also name the active player directly.
         Player.ActivePlayer, Player.TargetPlayer, Player.EachTargetedPlayer, Player.TriggeringPlayer,
         is Player.ContextPlayer, is Player.BoundVariable -> !draws
-        is Player.OwnerOf -> player.entity is EffectTarget.ContextTarget && !draws
+        // Warped Devotion names the owner of the permanent that triggered it.
+        is Player.OwnerOf -> !draws && (player.entity is EffectTarget.ContextTarget ||
+            player.entity == EffectTarget.TriggeringEntity)
         else -> false
     }
 
@@ -4401,6 +4441,10 @@ object CardIntentAnalyzer {
     private fun paymentChoiceIntent(effect: GatedEffect): IntentTag? {
         if (effect.gate !is Gate.MayPay) return null
         val paid = EffectWalker.leaves(effect.then)
+        val payer = EffectTarget.PlayerRef(Player.TriggeringPlayer)
+        if (effect.decisionMaker == payer && paid.any { it is DrawCardsEffect && it.target == payer }) {
+            return IntentTag.DRAW
+        }
         if (paid.any { it is TapUntapEffect && !it.tap && it.target == EffectTarget.EnchantedCreature }) {
             // Its controller buying it back each upkeep is the way out of a lock (Paralyze), not a boost.
             return if (effect.decisionMaker == EffectTarget.PlayerRef(Player.TriggeringPlayer)) IntentTag.UNTAP_LOCK
@@ -4488,6 +4532,8 @@ object CardIntentAnalyzer {
             if (effect.target == EffectTarget.Self || sacrificesOwnAttachedHost(effect)) emptySet() else setOf(IntentTag.REMOVAL)
         is GainControlByRankEffect -> setOf(IntentTag.CONTROL_TRANSFER)
         is PayOrSufferEffect -> when {
+            effect.player == EffectTarget.Controller &&
+                (effect.suffer as? LoseLifeEffect)?.target == EffectTarget.Controller -> setOf(IntentTag.UPKEEP_TAX)
             effect.player == EffectTarget.Controller && readingLeaves(effect.suffer).any {
                 it is MoveCollectionEffect && (it.destination as? CardDestination.ToZone)?.zone == Zone.HAND
             } -> setOf(IntentTag.UPKEEP_TAX)
@@ -4752,6 +4798,7 @@ object CardIntentAnalyzer {
         is CounterEffect ->
             if (effect.targetSource == CounterTargetSource.TargetingSource) setOf(IntentTag.PROTECTION)
             else setOf(IntentTag.COUNTERSPELL)
+        is BecomeCreatureTypeEffect -> setOf(IntentTag.TRIBAL_ENABLER)
         is CounterAllOnStackEffect -> setOf(IntentTag.COUNTERSPELL)
         // Outright exile answers the spell (Mindbreak Trap, Brazen Bluff). Temporary exile on
         // a flash body must leave it available as a blocker even with an empty stack.
@@ -4838,7 +4885,8 @@ object CardIntentAnalyzer {
         is AmassEffect -> setOf(IntentTag.TOKEN_MAKER)
 
         is AddManaEffect, is AddColorlessManaEffect, is AddDynamicManaEffect,
-        is AddManaOfChoiceEffect, is AddNotedManaEffect, is PlayAdditionalLandsEffect -> setOf(IntentTag.RAMP)
+        is AddManaOfChoiceEffect, is AddNotedManaEffect, is AddOneManaOfEachColorAmongEffect,
+        is PlayAdditionalLandsEffect -> setOf(IntentTag.RAMP)
         // "You have no maximum hand size for the rest of the game" (Praetor's Counsel, Tamiyo the
         // Moon Sage's −8 emblem), "…until your next turn" (Enter the Infinite): the static's one-shot form.
         is RemoveMaximumHandSizeEffect ->
@@ -4872,10 +4920,11 @@ object CardIntentAnalyzer {
         is RegenerateEffect, is HealDamageEffect -> setOf(IntentTag.PROTECTION)
         // Shutting off regeneration lets lethal combat damage stick. It does not kill on its own.
         is CantBeRegeneratedEffect -> setOf(IntentTag.COMBAT_ENHANCEMENT)
+        is UnattachEquipmentEffect -> setOf(IntentTag.EQUIPMENT_RELOCATION)
         is AddCardTypeEffect -> when {
             // A sleeping enchantment can put itself out of reach of creature removal.
             effect.cardType == "ENCHANTMENT" && effect.target == EffectTarget.Self -> setOf(IntentTag.PROTECTION)
-            effect.cardType == "SNOW" -> setOf(IntentTag.RECOLOR)
+            effect.cardType == "SNOW" || effect.cardType == "ARTIFACT" -> setOf(IntentTag.RECOLOR)
             // Animating a Vehicle gives us its printed body for combat without paying crew.
             effect.cardType.equals("Creature", ignoreCase = true) && hitsAnotherPermanent(effect.target) ->
                 setOf(IntentTag.COMBAT_ENHANCEMENT)
@@ -4957,7 +5006,8 @@ object CardIntentAnalyzer {
             val grant = (ability as? ConditionalStaticAbility)?.ability ?: ability
             if (grant is AttackTax) setOf(IntentTag.PROTECTION)
             else if (grant is AdditionalManaOnSourceTap && effect.target == EffectTarget.Controller) tagsOf(grant)
-            else if (grant is com.wingedsheep.sdk.scripting.RemoveCardType && grant.cardType == "SNOW") setOf(IntentTag.RECOLOR)
+            else if (grant is com.wingedsheep.sdk.scripting.RemoveCardType && (grant.cardType == "SNOW" || grant.cardType == "ARTIFACT"))
+                setOf(IntentTag.RECOLOR)
             else if (grant is com.wingedsheep.sdk.scripting.CantAttackUnless && effect.target == EffectTarget.Self)
                 setOf(IntentTag.COMBAT_RESTRICTION)
             else if (grant is com.wingedsheep.sdk.scripting.CreaturesDamagedBySourceAreDoomed && grant.cantBeRegenerated)
@@ -5199,6 +5249,12 @@ object CardIntentAnalyzer {
             else -> emptySet()
         }
 
+        // A secret bid charges each bidder in their own context, including opponents.
+        is SecretChoiceEffect -> {
+            val loss = (effect.choice as? SecretChoice.Number)?.eachEffect as? LoseLifeEffect
+            if (Player.Each in effect.participants && loss?.target == EffectTarget.Controller)
+                setOf(IntentTag.DAMAGE_TO_PLAYERS) else emptySet()
+        }
         is EachPlayerDiscardsOrLoseLifeEffect -> setOf(IntentTag.DISCARD)
         is ReturnSameNamedFromGraveyardEffect -> setOf(IntentTag.RECURSION)
         // "Return this card to the battlefield (transformed) attached to target opponent" (Accursed
@@ -5971,7 +6027,9 @@ object CardIntentAnalyzer {
      * Counter kinds with no rule of their own that the cards placing them destroy their holders by
      * (Tetzimoc, Primal Death's prey counters, Corrosion's rust counters). Harmful to their holder; placing one is removal.
      */
-    val MARKED_FOR_REMOVAL_COUNTERS: Set<CounterType> = setOf(CounterType.PREY, CounterType.RUST)
+    val MARKED_FOR_REMOVAL_COUNTERS: Set<CounterType> = setOf(
+        CounterType.PREY, CounterType.RUST, CounterType.FUSE, CounterType.MINE
+    )
 
     // "That player reveals … until …, then puts them into their graveyard" off a combat-damage
     // trigger (Mirko Vosk, Mind Drinker): the player the trigger names is the one hit, as
@@ -6970,6 +7028,9 @@ object CardIntentAnalyzer {
         is ModifySpellCost -> when {
             static.target is SpellCostTarget.OpponentsCastTargeting && taxes(static.modification) ->
                 setOf(IntentTag.PROTECTION)
+            // A minimum spares every spell already at or above it, even with an unrestricted filter.
+            static.target is SpellCostTarget.AnyCaster && static.modification is CostModification.MinimumMana ->
+                setOf(IntentTag.SPELL_TAX)
             // Defense Grid taxes anyone responding off-turn, even with an unrestricted spell filter.
             static.target is SpellCostTarget.AnyCaster && taxes(static.modification) &&
                 (static.gating as? CostGating.OnlyIf)?.conditionFromCaster == true -> setOf(IntentTag.SPELL_TAX)
@@ -7325,7 +7386,7 @@ object CardIntentAnalyzer {
         is CostModification.IncreaseGenericIfAnyTargetMatches,
         is CostModification.IncreaseGenericPerOtherSpellThisTurn,
         is CostModification.IncreaseColored, is CostModification.IncreaseManaPerUnit,
-        is CostModification.IncreaseLife -> true
+        is CostModification.IncreaseLife, is CostModification.MinimumMana -> true
         is CostModification.ReduceGeneric, is CostModification.ReduceGenericBy,
         is CostModification.ReduceColored, is CostModification.ReduceColoredPerUnit,
         is CostModification.ReduceColoredIfAnyTargetMatches -> false

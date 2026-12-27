@@ -777,10 +777,11 @@ internal class CardActiveEffectsProjector(
             if (change is SerializableModification.AmplifyDamage && change.nextInstanceOf != null &&
                 change.nextInstanceOf == state.objectRef(entityId) && change.multiplier == 2
             ) {
+                val dealt = if (change.appliesTo.damageType == com.wingedsheep.sdk.scripting.events.DamageType.Combat) "combat damage" else "damage"
                 return@mapNotNull ClientCardEffect(
                     effectId = "double_next_${floating.id}",
                     name = "Double next damage",
-                    description = "The next time this would deal damage, it deals double that damage",
+                    description = "The next time this would deal $dealt, it deals double that damage",
                     icon = "double-damage"
                 ).lasting(durationPhrase(state, floating))
             }

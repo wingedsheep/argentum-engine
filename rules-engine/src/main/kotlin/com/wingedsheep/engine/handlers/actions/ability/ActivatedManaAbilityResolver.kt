@@ -400,7 +400,8 @@ internal class ActivatedManaAbilityResolver(
     ): ManaAddedEvent? = when (effect) {
         is AddManaEffect -> {
             val amount = dynamicAmountEvaluator.evaluate(oldState, effect.amount, context)
-            coloredManaAddedEvent(action, activation.sourceName, effect.color, amount)
+            val color = oldState.projectedState.coloredManaReplacement(action.playerId) ?: effect.color
+            coloredManaAddedEvent(action, activation.sourceName, color, amount)
         }
         is AddColorlessManaEffect -> {
             val amount = dynamicAmountEvaluator.evaluate(oldState, effect.amount, context)

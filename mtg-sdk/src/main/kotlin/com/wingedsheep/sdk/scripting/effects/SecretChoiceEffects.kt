@@ -39,20 +39,23 @@ sealed interface SecretChoice : TextReplaceable<SecretChoice> {
         val guessUnusedNumber: Boolean = false,
         /** Capture all tied high bidders so the controller can choose one after the reveal. */
         val storeHighestPlayers: String? = null,
+        /** Applies to every ranked chooser before any highest or lowest result, with X set to their number. */
+        val eachEffect: Effect? = null,
     ) : SecretChoice {
         override fun applyTextReplacement(replacer: TextReplacer): SecretChoice {
             val newMaxValue = maxValue.applyTextReplacement(replacer)
+            val newEachEffect = eachEffect?.applyTextReplacement(replacer)
             val newHighestEffect = highestEffect?.applyTextReplacement(replacer)
             val newLowestEffect = lowestEffect?.applyTextReplacement(replacer)
             val newTiedEffect = tiedEffect?.applyTextReplacement(replacer)
             val newMatchedEffect = matchedEffect?.applyTextReplacement(replacer)
             val newUnmatchedEffect = unmatchedEffect?.applyTextReplacement(replacer)
             val newAboveLowestEffect = aboveLowestEffect?.applyTextReplacement(replacer)
-            return if (newMaxValue !== maxValue || newHighestEffect !== highestEffect ||
+            return if (newMaxValue !== maxValue || newEachEffect !== eachEffect || newHighestEffect !== highestEffect ||
                 newLowestEffect !== lowestEffect || newTiedEffect !== tiedEffect ||
                 newMatchedEffect !== matchedEffect || newUnmatchedEffect !== unmatchedEffect ||
                 newAboveLowestEffect !== aboveLowestEffect)
-                copy(maxValue = newMaxValue, highestEffect = newHighestEffect, lowestEffect = newLowestEffect,
+                copy(maxValue = newMaxValue, eachEffect = newEachEffect, highestEffect = newHighestEffect, lowestEffect = newLowestEffect,
                     tiedEffect = newTiedEffect, matchedEffect = newMatchedEffect,
                     unmatchedEffect = newUnmatchedEffect, aboveLowestEffect = newAboveLowestEffect) else this
         }
@@ -119,6 +122,7 @@ data class SecretChoiceEffect(
         when (val spec = choice) {
             is SecretChoice.Number -> {
                 append("$players secretly choose a number. Then those numbers are revealed.")
+                spec.eachEffect?.let { append(" Each player ${it.description}.") }
                 spec.highestEffect?.let { append(" Each player with the highest number ${it.description}.") }
                 spec.lowestEffect?.let { append(" Each player with the lowest number ${it.description}.") }
                 spec.tiedEffect?.let { append(" If there is a tie, each tied player ${it.description}.") }

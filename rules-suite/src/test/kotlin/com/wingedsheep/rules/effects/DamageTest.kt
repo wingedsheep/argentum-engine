@@ -28,6 +28,45 @@ class DamageTest : RulesTest({
     fun Game.wall(toughness: Int = 9) = you.controls(creature(0, toughness))
 
     section("Dealing it") {
+        rule("120.4b", "one instruction records all creatures and players actually dealt damage") {
+            val (hit, shielded) = wall() to wall()
+            you.does(shielded) { Effects.PreventNextDamage(1, it) }
+            you.does(Effects.Pipeline {
+                val damaged = runStoringCollection { recipients ->
+                    Effects.ForEachInGroup(
+                        Group.AllCreatures,
+                        Effects.DealDamage(1, EffectTarget.IterationEntity, storeDamagedAs = recipients)
+                    ) then Effects.DealDamage(1, EffectTarget.PlayerRef(Player.Each), storeDamagedAs = recipients)
+                }
+                run(Effects.TapCollection(filter(damaged, creatures)))
+                run(Effects.GainLife(damaged.count))
+            })
+            hit.isTapped shouldBe true
+            shielded.isTapped shouldBe false
+            you.life shouldBe 22
+            opponent.life shouldBe 19
+            driver.events.filterIsInstance<DamageDealtEvent>().map { it.continuesInstruction } shouldBe
+                listOf(false, true, true)
+        }
+        fact("separate recipient collections keep adjacent damage instructions apart") {
+            val victim = wall()
+            you.does(Effects.Pipeline {
+                val first = runStoringCollection {
+                    Effects.DealDamage(1, EffectTarget.Controller, storeDamagedAs = it)
+                }
+                val second = runStoringCollection {
+                    Effects.ForEachInGroup(
+                        Group.AllCreatures, Effects.DealDamage(1, EffectTarget.IterationEntity, storeDamagedAs = it)
+                    )
+                }
+                run(Effects.GainLife(first.count))
+                run(Effects.TapCollection(second))
+            })
+            victim.isTapped shouldBe true
+            you.life shouldBe 20
+            driver.events.filterIsInstance<DamageDealtEvent>().map { it.continuesInstruction } shouldBe
+                listOf(false, false)
+        }
         rule("601.2d", "divided as you choose, at least one to each target") {
             val (one, other) = List(2) { opponent.controls(creature(0, 9)) }
             you.casts(instant {
@@ -36,6 +75,38 @@ class DamageTest : RulesTest({
             }, one, other) { copy(damageDistribution = mapOf(one.id to 1, other.id to 3)) }
             resolve()
             listOf(one.damage, other.damage) shouldBe listOf(1, 3)
+        }
+        rule("601.2d", "the chosen half announces its division and surviving targets keep their shares") {
+            val victim = opponent.controls(creature(0, 4))
+            val split = you.holds(card("Scatter // Tap") {
+                layout = CardLayout.SPLIT
+                face("Scatter") {
+                    manaCost = "{0}"
+                    typeLine = "Instant"
+                    spell {
+                        target = AnyTarget(count = 2, minCount = 1)
+                        effect = Effects.DividedDamage(3, maxTargets = 2)
+                    }
+                }
+                face("Tap") {
+                    manaCost = "{0}"
+                    typeLine = "Instant"
+                    spell { effect = Effects.Tap(target(TargetFilter.Creature)) }
+                }
+            })
+            val offers = driver.legalActions(you.id).filter { (it.action as? CastSpell)?.cardId == split.id }
+            val scatter = offers.single { (it.action as CastSpell).faceIndex == 0 }
+            scatter.requiresDamageDistribution shouldBe true
+            scatter.totalDamageToDistribute shouldBe 3
+            scatter.minDamagePerTarget shouldBe 1
+            offers.single { (it.action as CastSpell).faceIndex == 1 }.requiresDamageDistribution shouldBe false
+
+            you.casts(split, victim, opponent, paying = "{0}") {
+                copy(faceIndex = 0, damageDistribution = mapOf(victim.id to 1, opponent.id to 2))
+            }
+            opponent.does(victim) { Effects.Exile(it) }
+            victim.zone shouldBe Zone.EXILE
+            opponent.life shouldBe 18
         }
         fun Game.exileAndHit(source: Obj, victim: Obj) {
             you.resolves(instant {
@@ -207,6 +278,15 @@ class DamageTest : RulesTest({
             opponent.life shouldBe 16
             bites()
             opponent.life shouldBe 14
+        }
+        fact("the next combat damage multiplier ignores a previous hit and expires after first strike") {
+            val striker = you.controls(creature(2, 2, Keyword.DOUBLE_STRIKE))
+            you.does(striker) { Effects.DoubleNextDamageFrom(it, DamageType.Combat) }
+            you.does(striker, opponent) { from, to -> Effects.DealDamage(1, to, damageSource = from) }
+            opponent.life shouldBe 19
+            attack(striker)
+            advanceTo(Step.POSTCOMBAT_MAIN)
+            opponent.life shouldBe 13
         }
         rule("120.10", "and counting the excess") {
             val bear = opponent.controls(creature(2, 2))

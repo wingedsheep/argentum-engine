@@ -56,6 +56,41 @@ function targeting(store: ReturnType<typeof makeStore>['store']): TargetingState
 }
 
 describe('targetingSlice — multi-target back navigation', () => {
+  it('reserves space for a required pick without forcing an optional group to be filled', () => {
+    const { store, advancePipeline } = makeStore()
+    const s = store.getState()
+    const action = s.pipelineState!.accumulatedAction
+    const validTargets = [id('a'), id('b'), id('c')]
+    const group = { index: 0, description: 'up to two targets', minTargets: 0, maxTargets: 2, validTargets, requiredTargets: [id('b')] }
+    const setup = { action, validTargets, minTargets: 0, maxTargets: 2, selectedTargets: [], targetRequirements: [group] }
+    s.startTargeting(setup)
+    s.confirmTargeting('test-epoch')
+    expect(advancePipeline).toHaveBeenCalledWith({ type: 'targeting', selectedTargets: [] })
+    s.startTargeting(setup)
+    s.addTarget(id('a'))
+    expect(targeting(store).validTargets).toEqual([id('a'), id('b')])
+    s.confirmTargeting('test-epoch')
+    expect(advancePipeline).toHaveBeenCalledTimes(1)
+    s.addTarget(id('b'))
+    s.confirmTargeting('test-epoch')
+    expect(advancePipeline).toHaveBeenCalledWith({ type: 'targeting', selectedTargets: [id('a'), id('b')] })
+  })
+
+  it('reserves the last slot only when the earlier slot missed the required target', () => {
+    const { store } = makeStore()
+    const s = store.getState()
+    const setup = twoRequirementState(s.pipelineState!.accumulatedAction)
+    setup.targetRequirements = setup.targetRequirements!.map((g) => ({ ...g, requiredTargets: [id('b')] }))
+    s.startTargeting(setup)
+    s.addTarget(id('a'))
+    s.confirmTargeting('test-epoch')
+    expect(targeting(store).validTargets).toEqual([id('b')])
+    s.goBackTargeting()
+    s.addTarget(id('b'))
+    s.confirmTargeting('test-epoch')
+    expect(targeting(store).validTargets).toEqual([id('a'), id('c')])
+  })
+
   it('confirming a requirement snapshots it for goBackTargeting', () => {
     const { store } = makeStore()
     const s = store.getState() as unknown as TargetingSlice

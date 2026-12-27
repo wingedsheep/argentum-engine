@@ -38,7 +38,7 @@ internal fun BridgeBuilder.manaCountersAndState() {
     // (Layer 4). Both map to standing SDK effects with Duration.Permanent. Capability-only — the
     // EntersWithLayerEffect/PutEachExiledCardOntoTheBattlefield host shape is card-specific, so the
     // emitter declines -> SCAFFOLD. (A *plain-keyword* AddAbility under EntersWithLayerEffect is now
-    // expressible as the EntersWithKeywords replacement — the INV/DOM kicker "enters with … and with
+    // expressible as the EntersWithAbilities replacement — the INV/DOM kicker "enters with … and with
     // trample" cycle — but every corpus card with this tag also carries SetPT / activated-ability /
     // until-EOT riders the shape doesn't cover, so there is no calibrated card to render and the
     // emitter keeps declining.)

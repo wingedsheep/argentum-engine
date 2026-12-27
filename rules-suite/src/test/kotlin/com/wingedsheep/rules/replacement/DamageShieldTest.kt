@@ -100,6 +100,21 @@ class DamageShieldTest : RulesTest({
         against3("to a creature", life = 20, wall = 3) { Effects.RedirectNextDamage(listOf(you1), redirectTo = it) }
         against3("2 of it", life = 19, wall = 2) { Effects.RedirectNextDamage(listOf(you1), redirectTo = it, amount = Amount.Fixed(2)) }
         against3("from a source you choose", life = 20, wall = 3) { Effects.RedirectDamageFromChosenSource(you1, it) }
+        fact("redirect to the controller of the next matching spell, even one cast later", players = 3) {
+            val source = opponent.controls(creature(1, 1))
+            you.does(Effects.RedirectNextDamage(
+                protectedTargets = listOf(you1),
+                redirectTo = EffectTarget.ControllerOfDamageSource,
+                sourceFilter = Filter.InstantOrSorcery.currentlyIn(Zone.STACK)
+            ))
+            opponent.does(source, you) { a, p -> Effects.DealDamage(2, p, damageSource = a) }
+            you.life shouldBe 18
+            opponent.resolves(damageSpell(3), you)
+            opponent.life shouldBe 17
+            you.life shouldBe 18
+            opponent.resolves(damageSpell(1), you)
+            you.life shouldBe 17
+        }
         against3("back to its controller", life = 20, theirs = 17) { Effects.RedirectDamageFromChosenSource(you1, null) }
         against3("though it can't be prevented", life = 20, wall = 3, unpreventable = true) { Effects.RedirectNextDamage(listOf(you1), redirectTo = it) }
         rule("614.9", "not to something that is no longer a creature, or no longer there") {
@@ -112,6 +127,31 @@ class DamageShieldTest : RulesTest({
                 opponent.resolves(damageSpell(3), you)
                 before - you.life shouldBe 3
             }
+        }
+        fact("a fixed shield cannot follow its protected creature through a zone change") {
+            val wall = you.controls(creature(0, 5))
+            you.does(wall, opponent) { protectedTarget, recipient ->
+                Effects.RedirectNextDamage(listOf(protectedTarget), recipient, amount = 2)
+            }
+            you.does(wall) { Effects.ReturnToHand(it) }
+            you.resolves(wall)
+            opponent.resolves(damageSpell(3), wall)
+            wall.damage shouldBe 3
+            opponent.life shouldBe 20
+        }
+        fact("a redirect consumes the announced X over successive damage events") {
+            val wall = you.controls(creature(0, 5))
+            val redirect = instant("{X}") {
+                val eligible = TargetPermanentOrPlayer(permanentFilter = TargetFilter(Filter.CreatureOrPlaneswalker))
+                val first = target(eligible)
+                val second = target(TargetOther(eligible))
+                effect = Effects.RedirectNextDamage(listOf(first), second, DynamicAmounts.xValue())
+            }
+            you.resolves(redirect, wall, opponent, x = 2)
+            opponent.resolves(damageSpell(1), wall)
+            opponent.resolves(damageSpell(3), wall)
+            wall.damage shouldBe 2
+            opponent.life shouldBe 18
         }
         fact("the next time, whichever opponent it would be dealt to", players = 3) {
             val wall = opponent.controls(creature(0, 9))
@@ -150,6 +190,58 @@ class DamageShieldTest : RulesTest({
                 resolve()
             }
             listOf(you.life, safe.damage, tough.damage, warded.damage) shouldBe listOf(20, 0, 1, 0)
+        }
+    }
+
+    section("Preventing all damage from a targeted spell") {
+        val shield = targeting(TargetFilter.SpellOnStack) {
+            Effects.PreventDamage(it, direction = PreventionDirection.FromTarget, gainLifeFromPrevented = true)
+        }
+
+        fact("life is gained for each amount prevented, regardless of recipient") {
+            val wall = you.controls(creature(0, 4))
+            val blast = opponent.casts(instant {
+                val creature = target(TargetFilter.Creature)
+                val player = target(Targets.Player)
+                effect = Effects.DealDamage(3, creature) then Effects.DealDamage(2, player)
+            }, wall, you)
+            you.resolves(shield, blast)
+            (wall.damage to you.life) shouldBe (0 to 25)
+            opponent.resolves(damageSpell(1), you)
+            you.life shouldBe 24
+        }
+
+        fact("damage that cannot be prevented gains no life") {
+            opponent.does(Effects.DamageCantBePreventedThisTurn())
+            val blast = opponent.casts(damageSpell(3), you)
+            you.resolves(shield, blast)
+            you.life shouldBe 17
+        }
+
+        rule("400.7c", "the shield follows the permanent spell even for damage from its sacrificed permanent") {
+            val source = you.casts(artifact {
+                activatedAbility {
+                    cost = Costs.Free
+                    val player = target(Targets.Player)
+                    effect = Effects.DealDamage(1, player)
+                }
+                activatedAbility {
+                    cost = Costs.SacrificeSelf
+                    val player = target(Targets.Player)
+                    effect = Effects.DealDamage(2, player)
+                }
+            })
+            opponent.resolves(shield, source)
+            you.activates(source, opponent)
+            resolve()
+            opponent.life shouldBe 21
+            you.activates(source, opponent, index = 1)
+            resolve()
+            opponent.life shouldBe 23
+            you.does(source) { Effects.Move(it, Zone.BATTLEFIELD) }
+            you.activates(source, opponent)
+            resolve()
+            opponent.life shouldBe 22
         }
     }
 

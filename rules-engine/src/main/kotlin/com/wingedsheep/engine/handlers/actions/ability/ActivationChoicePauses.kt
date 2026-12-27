@@ -908,7 +908,9 @@ internal class ActivationChoicePauses(
                     prompt = prompt,
                     context = castingContext(action, sourceName),
                     targetRequirements = requirementInfos,
-                    legalTargets = legalTargets
+                    legalTargets = com.wingedsheep.engine.mechanics.targeting.RequiredTargets.forDecision(
+                        state, action.playerId, requirementInfos, legalTargets
+                    )
                 )
             },
             answer = continuation

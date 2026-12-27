@@ -52,8 +52,8 @@ class DamageInstructionExecutor(
  * condition or a nested sequence included, so `Effects.Sentences` keeps a second sentence ("If this
  * spell was kicked, it also deals …") apart — or a different source opens a new one.
  *
- * A step that stores what it dealt for a later step to read, or that sends its excess elsewhere,
- * is an instruction of its own: the rest of the sequence depends on its outcome.
+ * A shared storeDamagedAs collects the recipients of the whole instruction. A different output,
+ * a stored amount or a split of excess damage starts a separate instruction.
  */
 internal fun damageInstructionAt(steps: List<Effect>, index: Int): List<Effect> {
     val first = steps.getOrNull(index)?.let(::simultaneousDamageOf) ?: return emptyList()
@@ -61,14 +61,15 @@ internal fun damageInstructionAt(steps: List<Effect>, index: Int): List<Effect> 
     var end = index + 1
     while (end < steps.size) {
         val next = simultaneousDamageOf(steps[end]) ?: break
-        if (next.standsAlone || (next.damageSource ?: EffectTarget.Self) != (first.damageSource ?: EffectTarget.Self)) break
+        if (next.standsAlone || next.storeDamagedAs != first.storeDamagedAs ||
+            (next.damageSource ?: EffectTarget.Self) != (first.damageSource ?: EffectTarget.Self)) break
         end++
     }
     return steps.subList(index, end)
 }
 
 private val DealDamageEffect.standsAlone: Boolean
-    get() = excessToController || excessDamageVariable != null || damageDealtVariable != null || storeDamagedAs != null
+    get() = excessToController || excessDamageVariable != null || damageDealtVariable != null
 
 /**
  * The damage effect [effect] deals as one simultaneous step: a bare damage effect, or a loop whose

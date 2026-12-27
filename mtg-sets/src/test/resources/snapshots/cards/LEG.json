@@ -17437,40 +17437,68 @@
     "typeLine": "Sorcery",
     "script": {
         "spellEffect": {
-            "type": "ForEach",
-            "space": {
-                "type": "IterationSpace.Players",
-                "players": "Each"
-            },
-            "body": {
-                "type": "Composite",
-                "effects": [
-                    {
-                        "type": "GatherCards",
-                        "source": {
-                            "type": "FromZone",
-                            "zone": "Hand"
-                        },
-                        "storeAs": "wheelHand"
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
                     },
-                    {
-                        "type": "MoveCollection",
-                        "from": "wheelHand",
-                        "destination": {
-                            "type": "ToZone",
-                            "zone": "Library",
-                            "placement": "Shuffled"
-                        }
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Hand"
+                                },
+                                "storeAs": "wheelHand"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "wheelHand",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Library",
+                                    "placement": "Shuffled"
+                                }
+                            },
+                            {
+                                "type": "StorePlayer",
+                                "storeAs": "wheelSize",
+                                "times": {
+                                    "type": "VariableReference",
+                                    "variableName": "wheelHand_count"
+                                }
+                            }
+                        ]
                     },
-                    {
+                    "collectCollections": {
+                        "wheelSize": "collected4"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst",
+                        "readsCollections": [
+                            "wheelHand",
+                            "wheelSize",
+                            "collected4"
+                        ]
+                    },
+                    "body": {
                         "type": "DrawCards",
                         "count": {
-                            "type": "VariableReference",
-                            "variableName": "wheelHand_count"
+                            "type": "TallyInCollection",
+                            "collectionName": "collected4"
                         }
                     }
-                ]
-            }
+                }
+            ]
         }
     },
     "metadata": {

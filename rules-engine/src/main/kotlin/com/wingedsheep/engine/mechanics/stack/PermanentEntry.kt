@@ -190,6 +190,7 @@ internal class PermanentEntry(
                     )
                 }
                 val shieldedAgainst = when (change) {
+                    is SerializableModification.PreventAllDamageDealtBy -> spellId.takeIf { it in floating.effect.affectedEntities }
                     is SerializableModification.PreventNextDamageInstanceFromSource -> change.damageSourceId
                     is SerializableModification.PreventAllDamageFromSource -> change.damageSourceId
                     is SerializableModification.PreventNextDamage -> change.onlyFromSource
@@ -1242,7 +1243,7 @@ internal class PermanentEntry(
 
     /**
      * Apply the resolving permanent's "enters with …" replacement effects — counters
-     * (EntersWithCounters / EntersWithDynamicCounters) and keywords (EntersWithKeywords) —
+     * (EntersWithCounters / EntersWithDynamicCounters) and abilities (EntersWithAbilities) —
      * plus any global ones sourced from other battlefield permanents (e.g., Gev, Scaled
      * Scorch: "Other creatures you control enter with additional +1/+1 counters").
      * Thin wrapper over [EntersWithReplacements] carrying the cast context (X, mana spent).
@@ -1266,7 +1267,8 @@ internal class PermanentEntry(
             val (ownState, ownEvents) = EntersWithReplacements.applyFromDefinition(
                 newState, entityId, cardDef, controllerId, xValue, totalManaSpent,
                 predicateEvaluator = conditionEvaluator.predicates,
-                grantedReplacements = grantedReplacements
+                grantedReplacements = grantedReplacements,
+                discardedAsCostCards = enteringSpell?.discardedAsCostCards.orEmpty()
             )
             newState = ownState
             events.addAll(ownEvents)

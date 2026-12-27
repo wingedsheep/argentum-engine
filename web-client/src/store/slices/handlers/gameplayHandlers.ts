@@ -1040,6 +1040,7 @@ export function createGameplayHandlers(set: SetState, get: GetState): Pick<Messa
           phase: 'deciding',
           hand: msg.hand,
           mulliganCount: msg.mulliganCount,
+          canExileAndRedraw: msg.canExileAndRedraw ?? false,
           cardsToPutOnBottom: msg.cardsToPutOnBottom,
           selectedCards: [],
           cards: msg.cards || {},
@@ -1055,8 +1056,9 @@ export function createGameplayHandlers(set: SetState, get: GetState): Pick<Messa
           hand: msg.hand,
           mulliganCount: 0,
           cardsToPutOnBottom: msg.cardsToPutOnBottom,
+          beforeKeeping: msg.beforeKeeping ?? false,
           selectedCards: [],
-          cards: state.mulliganState?.cards || {},
+          cards: msg.cards ?? state.mulliganState?.cards ?? {},
           isOnThePlay: state.mulliganState?.isOnThePlay ?? false,
         },
       }))

@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val StormscapeBattlemage = card("Stormscape Battlemage") {
@@ -32,8 +33,10 @@ val StormscapeBattlemage = card("Stormscape Battlemage") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         interveningIf = Conditions.WasKickedWithSecondKicker
-        val t = target(TargetFilter.Creature.notColor(Color.BLACK))
-        effect = Effects.Destroy(t, noRegenerate = true)
+        target(TargetFilter.Creature.notColor(Color.BLACK))
+        effect = Effects.Pipeline {
+            destroy(gather(CardSource.ChosenTargets), noRegenerate = true)
+        }
     }
 
     metadata {

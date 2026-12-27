@@ -104,7 +104,7 @@ object GraveyardCastGrants {
             .filter { (sourceId, grant) ->
                 predicateEvaluator.matches(
                     judged, state.projectedState, cardId, filterOf(grant),
-                    PredicateContext(sourceId = sourceId, controllerId = owner),
+                    PredicateContext(sourceId = sourceId, controllerId = owner, checkingGraveyardGrant = true),
                 )
             }
     }

@@ -1,0 +1,1 @@
+- #5435 Bots account for Trinisphere when pricing spells, recognize artifact type changes and Equipment removal, and use Darksteel ratings and ten color-pair strategies in drafts.

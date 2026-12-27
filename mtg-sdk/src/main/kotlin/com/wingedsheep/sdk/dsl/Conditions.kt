@@ -224,14 +224,16 @@ object Conditions {
         )
 
     /**
-     * If an opponent has more cards in hand than you.
-     *
-     * Compares opponents' hand size to yours (CR — "an opponent has more cards in hand than you").
+     * If an opponent has more cards in hand than you — any single opponent, so it compares against
+     * the largest hand among opponents, not their hands together.
      * Used by Beza, the Bounding Spring and Joined Researchers (Secrets of Strixhaven).
      */
     val OpponentHasMoreCardsInHand: ConditionInterface =
         Compare(
-            DynamicAmount.AggregateZone(Player.EachOpponent, Zone.HAND),
+            DynamicAmount.GreatestAmongPlayers(
+                Player.EachOpponent,
+                DynamicAmount.AggregateZone(Player.You, Zone.HAND)
+            ),
             ComparisonOperator.GT,
             DynamicAmount.AggregateZone(Player.You, Zone.HAND)
         )
@@ -1438,6 +1440,10 @@ object Conditions {
      */
     fun CastChoiceMade(slot: com.wingedsheep.sdk.scripting.ChoiceSlot): ConditionInterface =
         CastChoiceMadeCondition(slot)
+
+    /** Test a spell's announced cost at resolution without restricting which spells may be targeted. */
+    fun CastChoiceMade(slot: com.wingedsheep.sdk.scripting.ChoiceSlot, spell: EffectTarget.SingleEntity): ConditionInterface =
+        CastChoiceMadeCondition(slot, spell)
 
     /**
      * If the value locked in for [slot] equals [value] (text compare; color uses the enum name).

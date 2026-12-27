@@ -17,10 +17,11 @@ import io.kotest.matchers.shouldBe
  * Turning another permanent into a creature until end of turn — `BecomeCreatureEffect` /
  * `AnimateLandEffect` on a target rather than on the source — reads as
  * [IntentTag.COMBAT_ENHANCEMENT]: Nissa, Steward of Elements' −6 makes two lands 5/5 flying,
- * hasty attackers, Serpentine Ambush makes a creature a 5/5 for the fight. A manland animating
+ * hasty attackers. Serpentine Ambush sets a creature's base to 5/5 for the fight and reads the
+ * same way. A manland animating
  * itself is just its body and gets no tag.
  *
- * The decision it changes: an instant animate is spent in this turn's fight, so [AmbushWindow] does
+ * The decision it changes: an instant that rebuilds a body is spent in this turn's fight, so [AmbushWindow] does
  * not hold it past our own attack.
  */
 class AnimateReadingAiTest : ScenarioTestBase() {

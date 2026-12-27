@@ -208,6 +208,9 @@ value class CounterType(val name: String) {
          */
         val FUSE = CounterType("FUSE")
 
+        /** Mine Layer marks a land for destruction when it next becomes tapped. */
+        val MINE = CounterType("MINE")
+
         /**
          * Foreshadow counter (IKO — Ominous Seas). A pure tally: one goes on each time its controller
          * draws a card, and removing eight of them pays for an 8/8 Kraken token.
@@ -1227,6 +1230,7 @@ value class CounterType(val name: String) {
             COIN,
             FLOOD,
             FUSE,
+            MINE,
             FORESHADOW,
             LUCK,
             CHORUS,

@@ -8227,9 +8227,13 @@
                 "interveningIf": {
                     "type": "Compare",
                     "left": {
-                        "type": "AggregateZone",
-                        "player": "EachOpponent",
-                        "zone": "Hand"
+                        "type": "GreatestAmongPlayers",
+                        "players": "EachOpponent",
+                        "inner": {
+                            "type": "AggregateZone",
+                            "player": "You",
+                            "zone": "Hand"
+                        }
                     },
                     "operator": "GT",
                     "right": {

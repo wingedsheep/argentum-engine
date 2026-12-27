@@ -76,7 +76,10 @@ export interface MulliganState {
   phase: 'deciding' | 'choosingBottomCards'
   hand: readonly EntityId[]
   mulliganCount: number
+  canExileAndRedraw?: boolean
   cardsToPutOnBottom: number
+  /** Bottoming comes first; keep or mulligan is asked afterwards. */
+  beforeKeeping?: boolean
   selectedCards: readonly EntityId[]
   cards: Record<EntityId, MulliganCardInfo>
   isOnThePlay: boolean
@@ -1159,7 +1162,7 @@ export type GameStore = {
   submitCancelDecision: (decisionId: string) => void
   submitSplitPilesDecision: (decisionId: string, piles: readonly (readonly EntityId[])[]) => void
   keepHand: () => void
-  mulligan: () => void
+  mulligan: (exileAndRedraw?: boolean) => void
   chooseBottomCards: (cardIds: readonly EntityId[]) => void
   toggleMulliganCard: (cardId: EntityId) => void
   /**

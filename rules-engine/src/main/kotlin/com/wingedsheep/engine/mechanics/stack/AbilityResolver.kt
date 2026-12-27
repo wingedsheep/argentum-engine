@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.mechanics.stack
 
 import com.wingedsheep.engine.event.withoutDepartedCaptures
+import com.wingedsheep.engine.event.withoutDepartedCarries
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
@@ -67,7 +68,7 @@ internal class AbilityResolver(
         // restriction on the trigger event and was already spent when the ability triggered;
         // re-checking it would fizzle abilities that must resolve.
         abilityComponent.interveningIf?.let { condition ->
-            if (!conditionEvaluator.evaluate(state, condition, context)) {
+            if (!conditionEvaluator.evaluate(state, condition, context.withoutDepartedCarries(state, abilityComponent.carriedPipeline))) {
                 return abilityFizzled(
                     state, abilityId, abilityComponent.sourceId, abilityComponent.description,
                     "Intervening-if condition is no longer true"
@@ -236,6 +237,7 @@ internal class AbilityResolver(
             exiledAsCostSnapshots = abilityComponent.exiledAsCostSnapshots,
             returnedAttackerDefenders = abilityComponent.returnedAttackerDefenders,
             discardedAsCostCards = abilityComponent.discardedAsCostCards,
+            milledAsCostManaCosts = abilityComponent.milledAsCostManaCosts,
             putIntoGraveyardAsCostSnapshots = abilityComponent.putIntoGraveyardAsCostSnapshots,
             countersRemovedAsCost = abilityComponent.countersRemovedAsCost,
             lastKnownSourceCounters = abilityComponent.lastKnownSourceCounters,

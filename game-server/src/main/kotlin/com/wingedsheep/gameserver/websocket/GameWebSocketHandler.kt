@@ -96,6 +96,7 @@ class GameWebSocketHandler(
                 is ClientMessage.CancelGame,
                 is ClientMessage.KeepHand,
                 is ClientMessage.Mulligan,
+                is ClientMessage.ExileAndRedraw,
                 is ClientMessage.ChooseBottomCards,
                 is ClientMessage.UpdateAttackerTargets,
                 is ClientMessage.UpdateBlockerAssignments,

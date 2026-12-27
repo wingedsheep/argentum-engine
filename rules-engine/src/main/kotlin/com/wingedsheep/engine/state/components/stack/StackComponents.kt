@@ -515,6 +515,11 @@ data class ActivatedAbilityOnStackComponent(
      * The activated-ability counterpart of [SpellOnStackComponent.discardedAsCostCards].
      */
     val discardedAsCostCards: List<EntityId> = emptyList(),
+    /**
+     * Mana costs of the cards milled to pay this activation's cost, captured as it was paid so a
+     * later move of the card changes nothing (Charmed Pendant). Read by `ManaColorSource.MilledSymbols`.
+     */
+    val milledAsCostManaCosts: List<com.wingedsheep.sdk.core.ManaCost> = emptyList(),
     /** The activated-ability counterpart of [SpellOnStackComponent.putIntoGraveyardAsCostSnapshots]. */
     val putIntoGraveyardAsCostSnapshots: List<EntitySnapshot> = emptyList(),
     /**

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.legality
 
+import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
@@ -17,6 +18,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
+import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.CardScript
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ActivatedAbility
@@ -173,6 +175,17 @@ class LegalityKernel(
         val cap = script.xMaximum ?: return null
         val context = EffectContext(sourceId = spellCardId, controllerId = playerId)
         return conditionEvaluator.amounts.evaluate(state, cap, context).coerceAtLeast(0)
+    }
+
+    /**
+     * A bounded number chosen as a spell is cast, with no {X} in its mana cost. Its range
+     * applies even when the caster pays no mana. A printed {X} instead follows the paying
+     * route, which can restrict X further or fix it at zero.
+     */
+    fun nonManaSpellX(state: GameState, cast: CastSpell, card: CardDefinition): IntRange? {
+        if (card.script.xMaximum == null || card.manaCost.hasX || cast.castFaceDown || cast.faceIndex != null) return null
+        val cap = spellXMaximum(state, cast.playerId, cast.cardId, card.script) ?: return null
+        return card.script.xMinimum..cap
     }
 
     /** Each opponent supplies one legal announcement, never an intermediate value (CR 107.3c). */

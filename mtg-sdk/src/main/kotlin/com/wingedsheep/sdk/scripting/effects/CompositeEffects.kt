@@ -1043,11 +1043,22 @@ data class CreateDelayedTriggerEffect(
      * any time the payer has priority while the trigger is still waiting, and removes it. Null
      * (the default): nobody can stop it. See [DelayedTriggerStopCost].
      */
-    val stopCost: DelayedTriggerStopCost? = null
+    val stopCost: DelayedTriggerStopCost? = null,
+    /**
+     * For step-based delayed triggers: the intervening "if" clause (CR 603.4) — "at the beginning of
+     * the next end step, *if you haven't cast it*, …" (Planeswalker's Mischief). Checked when the step
+     * arrives, where a false clause uses the trigger up without putting it on the stack, and again as
+     * it resolves. Both checks see [carryCollections] reduced to the objects still in the zone they
+     * were captured in, so `Conditions.CollectionContainsMatch(carried)` asks whether any remain.
+     */
+    val interveningIf: Condition? = null
 ) : Effect {
     init {
         require(stepScope != DelayedTriggerStepScope.ANY_MAIN_PHASE || step?.isMainPhase == true) {
             "DelayedTriggerStepScope.ANY_MAIN_PHASE needs a main-phase step, got $step"
+        }
+        require(interveningIf == null || (step != null && trigger == null)) {
+            "interveningIf is only checked for a step-based delayed trigger"
         }
     }
 
@@ -1063,10 +1074,11 @@ data class CreateDelayedTriggerEffect(
         val newTrigger = trigger?.applyTextReplacement(replacer)
         val newTargetRequirement = targetRequirement?.applyTextReplacement(replacer)
         val newAdditionalTargetRequirements = additionalTargetRequirements.applyTextReplacement(replacer)
+        val newIf = interveningIf?.applyTextReplacement(replacer)
         return if (newEffect !== effect || newTrigger !== trigger || newTargetRequirement !== targetRequirement ||
-            newAdditionalTargetRequirements !== additionalTargetRequirements)
+            newAdditionalTargetRequirements !== additionalTargetRequirements || newIf !== interveningIf)
             copy(effect = newEffect, trigger = newTrigger, targetRequirement = newTargetRequirement,
-                additionalTargetRequirements = newAdditionalTargetRequirements) else this
+                additionalTargetRequirements = newAdditionalTargetRequirements, interveningIf = newIf) else this
     }
 }
 
@@ -1214,14 +1226,20 @@ data class AnyPlayerMayPayEffect(
     val eligiblePlayers: Player = Player.Each,
     val prompt: String? = null,
     val storePayerAs: String? = null,
+    /** Read this spell's own mana cost, with its announced X, in place of a fixed cost. */
+    val manaCostOfSpell: EffectTarget? = null,
+    /** A player excluded from the offer, e.g. the player whose cast triggered the ability. */
+    val except: Player? = null,
 ) : Effect {
     init {
-        require(cost != null || prompt != null) { "A free-choice AnyPlayerMayPay (null cost) needs a prompt" }
+        require(manaCostOfSpell == null || cost == null)
+        require(cost != null || manaCostOfSpell != null || prompt != null) { "A free-choice AnyPlayerMayPay (null cost) needs a prompt" }
     }
 
     override val description: String = buildString {
-        val who = if (eligiblePlayers == Player.EachOpponent) "opponent" else "player"
-        val offer = cost?.description ?: "accept"
+        val who = (if (except != null) "other " else "") +
+            if (eligiblePlayers == Player.EachOpponent) "opponent" else "player"
+        val offer = if (manaCostOfSpell != null) "pay that spell's mana cost" else cost?.description ?: "accept"
         when {
             consequenceIfNonePaid != null && consequence == null ->
                 append("${consequenceIfNonePaid.description} unless any $who ${if (cost == null) "accepts" else offer}")
@@ -1383,11 +1401,21 @@ data class FlipCoinsEffect(
 @Serializable
 data class FlipCoinsUntilLossEffect(
     val storeWinsAs: String = "wins",
-    val mayStop: Boolean = true
+    val mayStop: Boolean = true,
+    /** Limit evaluated before the first flip. Zero publishes no wins without flipping. */
+    val maxFlips: DynamicAmount? = null
 ) : Effect {
-    override val description: String =
-        if (mayStop) "Flip a coin until you lose a flip or choose to stop flipping"
-        else "Flip a coin until you lose a flip"
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val limit = maxFlips?.applyTextReplacement(replacer)
+        return if (limit !== maxFlips) copy(maxFlips = limit) else this
+    }
+
+    override val description: String = buildString {
+        append("Flip a coin ")
+        if (maxFlips != null) append("${maxFlips.description} times or ")
+        append("until you lose a flip")
+        if (mayStop) append(" or choose to stop flipping")
+    }
 }
 
 // =============================================================================
