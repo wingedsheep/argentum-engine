@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="980" viewBox="0 0 700 980">
+  <title>Wirefly — Flying · 2/2 Token Artifact Creature — Insect</title>
+  <defs>
+    <linearGradient id="steel" x2="0.4" y2="1">
+      <stop stop-color="#f7ffee"/><stop offset=".28" stop-color="#587388"/>
+      <stop offset=".55" stop-color="#d7e4dc"/><stop offset=".7" stop-color="#8ca0ae"/><stop offset="1" stop-color="#334354"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#9effea"/><stop offset=".55" stop-color="#224054"/><stop offset="1" stop-color="#09111f"/>
+    </radialGradient>
+    <g id="half">
+      <path d="M25 -44 Q186 -262 280 -189 Q298 -132 52 -22Z"/>
+      <path d="M45 -29L275 -182M154 -110L202 -177M73 -48L223 -119" fill="none" stroke-width="4"/>
+      <path d="M21 -7 Q168 -64 263 48 L171 61Z"/>
+      <path d="M12 21 L106 47 L143 182 L99 68 L17 53 M25 -60 L88 -152 L151 -167 L94 -141Z"/>
+      <path d="M-3 1 L37 34 L17 186 L0 249 L-5 196 M-4 -82 Q80 -69 29 43 L-4 64"/>
+      <path d="M-3 -118 L42 -86 L29 -48 L-3 -36"/>
+      <path d="M9 -93 L29 -80 L18 -67Z M0 95 L40 69 L0 81 M0 142 L31 118 L0 130" fill="#9effea" stroke="none"/>
+    </g>
+  </defs>
+  <rect width="700" height="980" rx="38" fill="#09111f"/>
+  <rect x="24" y="24" width="652" height="932" rx="28" stroke="url(#steel)" stroke-width="9" fill="url(#glow)"/>
+  <g transform="translate(350 444)" stroke-linejoin="round">
+    <g fill="none" stroke="#9effea" opacity=".53">
+      <circle r="271" stroke-width="2"/><circle r="260" stroke-width="12" stroke-dasharray="2 9"/>
+      <circle r="206" stroke-width="2"/><circle r="195" stroke-width="3" stroke-dasharray="83 19"/>
+    </g>
+    <g fill="url(#steel)" stroke="#0b1525" stroke-width="7">
+      <use href="#half"/><use href="#half" transform="scale(-1 1)"/>
+    </g>
+  </g>
+  <g text-anchor="middle" font-family="Georgia,serif" fill="#f9f5dc">
+    <text x="350" y="115" font-size="67" font-weight="bold">Wirefly</text>
+    <text x="350" y="793" font-size="30">Token Artifact Creature — Insect</text>
+    <path d="M110 827H590" stroke="#9effea" stroke-width="3"/>
+    <text x="350" y="899" font-size="47" font-weight="bold">Flying · 2/2</text>
+  </g>
+</svg>

@@ -426,7 +426,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         player: Player = Player.You,
         count: DynamicAmount = DynamicAmount.Fixed(1),
         matchName: String? = null,
-        revealedName: String? = null
+        revealedName: String? = null,
+        maxCards: DynamicAmount? = null
     ): UntilMatchSlots {
         val index = nextIndex()
         val match = CollectionSlot(slotKey("matched", index, matchName))
@@ -436,7 +437,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
             filter = filter,
             storeMatch = match.key,
             storeRevealed = revealed.key,
-            count = count
+            count = count,
+            maxCards = maxCards
         )
         return UntilMatchSlots(match, revealed)
     }

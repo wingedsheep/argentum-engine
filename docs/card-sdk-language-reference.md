@@ -2072,8 +2072,10 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   between, or a different source, opens a new event. A second printed sentence that deals damage again
   ("If the gift was promised, Blooming Blast also deals 3 damage …", Goblin Barrage's kicked half) is
   its own event: write the sentences with `Effects.Sentences(first, second, …)`, which runs each as its
-  own sequence so the damage never continues across them. A step with `damageDealtVariable`, `excessDamageVariable`,
-  `storeDamagedAs` or an excess split is always an event of its own, since later steps read its outcome.
+  own sequence so the damage never continues across them. Give adjacent steps the same `storeDamagedAs`
+  key inside one `runStoringCollection` to record everyone dealt damage by the whole instruction
+  (Flamebreak). Changing or dropping that key starts a new event. A step with `damageDealtVariable`,
+  `excessDamageVariable` or an excess split is always an event of its own.
 - Harsh Justice composes `CreateDelayedTrigger` with a combat-damage observer and `DealDamage` from
   `TriggeringEntity` to its controller; the returned damage is a separate, noncombat event.
 - `DealDamageExcessToController(amount, target, damageSource?)` — deal damage to a creature; any amount beyond
@@ -5130,6 +5132,10 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   - **`Specific(source: EffectTarget)`** — only damage dealt by the one object `source` names, bound to its id at resolution (so the object, not anything matching it — CR 400.7; no object, no shield). Two readings on one recipient (`direction = ToTarget`, no group/reaction/halving): **all damage from it** for the duration — "prevent all damage that would be dealt to this creature by target creature this turn" (Stonewise Fortifier = `activatedAbility { cost = Costs.Mana("{4}{W}"); val attacker = target(TargetFilter.Creature); effect = Effects.PreventDamage(target = EffectTarget.Self, sources = PreventionSourceFilter.Specific(attacker)) }`); or, with `nextInstanceOnly = true`, **the next instance** from it, losing up to `amount` (all of it when null) and spent by that instance either way, so a surplus never carries over — "~ deals 2 damage to that player. Prevent X of that damage" (Power Leak = `MayPayX(then = PreventDamage(target = thatPlayer, sources = Specific(EffectTarget.Self), amount = xValue(), nextInstanceOnly = true), decisionMaker = thatPlayer) then DealDamage(2, thatPlayer)`; install it *before* the damage in the same resolution). It is real prevention — "damage can't be prevented" beats it. Any other shape fails at resolution. `Chosen` is the cousin that asks the controller for the object instead.
   - **`TargetingRecipient`** — only damage that a spell or ability **targeting the recipient** would cause a source to deal: "If a spell or ability that targets that creature would cause a source to deal damage to that creature this turn, prevent that damage" (Silhouette = `PreventDamage(target = t, sources = TargetingRecipient)`). Judged on the *cause*, not the source: at damage time the innermost resolving spell or ability must hold the recipient (the same object, CR 400.7) among its chosen targets, in any slot — so an ability of a creature that targets the recipient is covered though the creature is the source, and a spell that targets the recipient for some other reason still has all its damage to it prevented. Combat damage and damage from a spell or ability that doesn't target the recipient ("each creature") are never covered. Lowers only for a single recipient, all damage, no amount (`direction = ToTarget`, no group/reaction); other shapes fail at resolution. Real prevention — "damage can't be prevented" beats it.
   - **Single instance.** `nextInstanceOnly` (with `amount = null`) prevents only the next whole damage instance from a covered source, then spends the shield; `halve` prevents half that instance, rounded down (Dark Sphere), and is spent even when it prevents nothing. On a targeted source (`direction = FromTarget`, no `onPrevented`) it is the plain "the next time target creature would deal damage this turn, prevent that damage" shield: the creature's next damage event — to any recipients, all of it at once — is prevented and the shield is spent; two such shields each take one later event. Dazzling Reflection = `GainLife(powerOf(creature)) then PreventDamage(target = creature, direction = FromTarget, nextInstanceOnly = true)`; it honours `combatOnly`, `toPlayersOnly` and `duration` like the prevent-and-react source shield below (Awe Strike is the same shield with a reaction).
+  - **Target spell.** With `direction = PreventionDirection.FromTarget`, Hallow names
+    a spell and uses `gainLifeFromPrevented = true` to gain life for the damage prevented.
+    If the targeted spell resolves as a permanent, the shield follows it to the battlefield
+    for the rest of the turn. A later zone change breaks that link.
   - **Life.** `gainLifeFromColors` — gain that much life whenever damage from a source of those colours is prevented (Samite Ministration). `gainLifeFromPrevented` — "you gain life equal to the damage prevented this way", honoured by the source-side `Matching` + `FromTarget` shield (Chant of Vitu-Ghazi) and by the amount shield on one target (Candles' Glow = `PreventDamage(target = t, amount = Fixed(3), gainLifeFromPrevented = true)`), one gain per damage event — a combat damage step is one event, so everything a controller's shields prevent in it is one gain. The life goes to the shield's controller, not the protected recipient.
   - **`stillDealt`** (maps to `preventDamage = false`) — the damage is dealt in full but the shield is still spent and `onPrevented` still fires with the captured amount: Eye for an Eye's "instead that source deals that much damage to you and ~ deals that much to that source's controller".
   - A follow-up that depends on the source ("if damage from a red source is prevented this way", Honorable Passage) is an ordinary condition inside `onPrevented`: `Effects.If(Conditions.EntityMatches(EffectTarget.DamageSource, filter), …)`. The shield itself stays unconditional. `EntityMatches(EffectTarget.DamageSource, …)` reads the source as it last existed once it has left, and works in damage triggers too.
@@ -6709,7 +6715,7 @@ with cards):
 | `gather(source, revealed?, search?, lookAudience?)` / `gather(filter, player?, …)` (battlefield shorthand) | `GatherCardsEffect` |
 | `impulse(count?, expiry?, player?, name?)` → the cards from the top of that player's library | Gather, exile and grant that player permission to play those cards. Defaults to one card for you until end of turn. Accepts an integer or dynamic count. |
 | `mill(count, player?)` → the milled cards | `GatherCardsEffect(TopOfLibrary(isMill))` + `MoveCollectionEffect(→ graveyard)` |
-| `gatherUntilMatch(filter, …)` → `(match, revealed)` | `GatherUntilMatchEffect` |
+| `gatherUntilMatch(filter, …)` → `(match, revealed)` | `GatherUntilMatchEffect`. Set `maxCards` to cap the number examined independently of the number of matches sought (Thought Dissector). A zero cap reveals nothing. |
 | `flipOntoBattlefield(filter = Permanent)` → the permanents it touches (empty unless it turned over completely) | `FlipOntoBattlefieldEffect` |
 | `chooseExactly(n, from)` / `chooseUpTo` / `chooseAnyNumber` / `chooseRandom` (set `chooser = Chooser.Opponent` for an opponent’s random choice, as in Search for Survivors) / `chooseSpell` / `selectAll`. Counts accept `Int` or `DynamicAmount` and negative results count as zero. | `SelectFromCollectionEffect` |
 | `chooseExactlySplit` / `chooseUpToSplit` / `chooseAnyNumberSplit` / `chooseRandomSplit` / `chooseSpellSplit` / `selectAllSplit` → `(selected, remainder)`. Use `name` and `remainderName` to name the two outputs. The remainder includes ineligible cards and the whole input when a player declines. | `SelectFromCollectionEffect` |
@@ -13510,6 +13516,10 @@ staticAbility {
   zone change except when the destination is a hand or library (Skullbriar, the Walking Grave).
   The object must have the ability in its previous zone. Retained counters still modify a
   creature card’s power and toughness, but do not count as newly placed.
+- `flags(AbilityFlag.EXILE_HAND_BEFORE_MULLIGAN)` (Serum Powder) offers an extra action
+  while the player could mulligan. Finish bottoming for the previous mulligan first. If the
+  card remains in hand, its owner can exile the whole hand and draw the same number of cards
+  without a shuffle or a change in mulligan count. A further mulligan is still possible.
 - `flags(AbilityFlag.LETHAL_DAMAGE_FROM_SINGLE_SOURCE)` (Ogre Enforcer) checks whether a single
   source accounts for lethal damage currently marked on this creature. Multiple hits from one
   source count together. Destruction by deathtouch and death at zero toughness are unchanged.
@@ -14692,6 +14702,12 @@ staticAbility {
   exactly as on the reduction side, which is what makes "its controller controls" fall out without a
   second vocabulary: an opponent pays for *their* artifacts. Applies to alternative base costs too,
   per CR 118.9a), `IncreaseLife(amount)`.
+  `MinimumMana(amount)` raises the final mana component of a spell's cost to at least that
+  amount by adding generic mana. It applies after additions and reductions and before convoke,
+  delve or improvise pays any part of the total. Multiple minima use the greatest amount.
+  **Trinisphere** pairs `MinimumMana(3)` with `SpellCostTarget.AnyCaster(GameObjectFilter.Any)`
+  and `CostGating.OnlyIf(Conditions.SourceIsUntapped)`. A spell costing {1}{B} costs {2}{B}
+  while the artifact is untapped. A free cast costs {3}. The spell keeps its mana value.
   `CostReductionSource.ChosenColorsOfSpell` counts the colors of the spell being priced that
   the source chose as it entered. Combine it with `ReduceGenericBy` to save one generic mana per
   matching color, as on Seal of the Guildpact.
@@ -17994,15 +18010,11 @@ MacCready, Lamplight Mayor (granted).
   `CrewVehicle.alternativeCostFrom`; `CrewVehicleHandler` accepts exactly those (resolved by the
   shared `CrewRequirement.alternativePayments`), with an empty `crewCreatures`. Face-down or
   lost-all-abilities Vehicles have no alternative cost.
-- `Modular(n)` — ETB with +1/+1 counters, transfer on death. Display-only; nothing in the engine
-  reads `Keyword.MODULAR`. Lower it alongside the keyword ability as its two printed halves
-  (Arcbound Condor): `replacementEffect(EntersWithCounters(CounterType.PLUS_ONE_PLUS_ONE, n,
-  selfOnly = true))`, plus an **optional** `Triggers.self.dies()` trigger targeting an artifact creature
-  whose effect is `Effects.AddDynamicCounters(CounterType.PLUS_ONE_PLUS_ONE,
-  DynamicAmount.ContextProperty(ContextPropertyKey.LAST_KNOWN_PLUS_ONE_COUNTER_COUNT), …)`. Read the
-  last-known **+1/+1** count specifically rather than reaching for `Effects.MoveAllLastKnownCounters`
-  (Servant of the Scale): that moves every counter kind, so a modular creature killed by -1/-1
-  counters would hand its leftover -1/-1 counters to the target too.
+- `modular(n)` declares the keyword, the entry replacement and the optional death trigger
+  together (Arcbound Worker). Only the entry replacement uses `n`. On death the trigger targets
+  an artifact creature and reads `DynamicAmounts.lastKnownPlusOneCounters()`, so it includes
+  counters acquired later and ignores other counter types. The bare `KeywordAbility.modular(n)`
+  is display metadata and does not install those effects.
 - `Fading(n)` — **engine-live.** Declare `keywordAbility(KeywordAbility.fading(n))` and nothing else. The engine
   supplies both CR 702.32a abilities from
   [`Fading`](../mtg-sdk/src/main/kotlin/com/wingedsheep/sdk/scripting/Fading.kt): it enters with n `CounterType.FADE`
@@ -19301,7 +19313,7 @@ answer it and would silently return `false`.
   greatest count among opponents, never their combined total; Garruk, Unleashed's −2).
 - `OpponentControlsMoreLands` — some single opponent controls more lands than you (same per-opponent
   reading).
-- `OpponentHasMoreCardsInHand` — an opponent has more cards in hand than you (compares opponents' hand size to yours). Used by Beza, the Bounding Spring and Joined Researchers.
+- `OpponentHasMoreCardsInHand` — an opponent has more cards in hand than you: any single opponent, so it compares with the largest hand among opponents, never their total. Used by Beza, the Bounding Spring, Joined Researchers and Pulse of the Grid.
 - `DefendingPlayerControlsLandType(type)` — the defending player controls a land of a type (CantAttackUnless template; defender-relative, not any-opponent).
 - `CompareAmounts(left, operator, right)` — generic numeric comparison of two `DynamicAmount`s with a
   `ComparisonOperator.{LT,LTE,EQ,NEQ,GT,GTE}` (composes the underlying `Compare` condition). The facade

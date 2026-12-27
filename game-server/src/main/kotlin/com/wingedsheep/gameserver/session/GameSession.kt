@@ -29,6 +29,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
 import com.wingedsheep.engine.state.components.player.HotseatControlComponent
 import com.wingedsheep.engine.state.components.player.LossReason
+import com.wingedsheep.engine.handlers.MulliganHandler
 import com.wingedsheep.engine.state.components.player.MulliganStateComponent
 import com.wingedsheep.engine.state.components.player.PlayerLostComponent
 import com.wingedsheep.sdk.core.Step
@@ -834,9 +835,7 @@ class GameSession(
      * Check if a player is awaiting bottom card selection.
      */
     fun isAwaitingBottomCards(playerId: EntityId): Boolean {
-        val state = gameState ?: return false
-        val mullState = state.getEntity(playerId)?.get<MulliganStateComponent>()
-        return mullState?.hasKept == true && mullState.cardsToBottom > 0
+        return getCardsToBottom(playerId) > 0
     }
 
     /**
@@ -845,7 +844,9 @@ class GameSession(
     fun getCardsToBottom(playerId: EntityId): Int {
         val state = gameState ?: return 0
         val mullState = state.getEntity(playerId)?.get<MulliganStateComponent>()
-        return if (mullState?.hasKept == true) mullState.cardsToBottom else 0
+        return if (mullState != null && (mullState.hasKept || MulliganHandler.needsEarlyBottom(state, playerId))) {
+            mullState.cardsToBottom
+        } else 0
     }
 
     /**
@@ -887,10 +888,10 @@ class GameSession(
      * Routes through the engine's action processor.
      * Synchronized to prevent lost updates when multiple players act simultaneously.
      */
-    fun takeMulligan(playerId: EntityId): MulliganActionResult = synchronized(stateLock) {
+    fun takeMulligan(playerId: EntityId, exileAndRedraw: Boolean = false): MulliganActionResult = synchronized(stateLock) {
         val state = gameState ?: return MulliganActionResult.Failure("Game not started")
 
-        val action = TakeMulligan(playerId)
+        val action = TakeMulligan(playerId, exileAndRedraw)
         val result = actionProcessor.process(state, action).result
 
         val error = result.error
@@ -943,6 +944,7 @@ class GameSession(
         return toSeat(playerId, ServerMessage.MulliganDecision(
             hand = hand,
             mulliganCount = count,
+            canExileAndRedraw = state != null && MulliganHandler.canExileAndRedraw(state, playerId),
             cardsToPutOnBottom = cardsToPutOnBottom,
             cards = cards,
             isOnThePlay = isOnThePlay
@@ -960,7 +962,8 @@ class GameSession(
         return toSeat(playerId, ServerMessage.ChooseBottomCards(
             hand = hand,
             cardsToPutOnBottom = count,
-            cards = mulliganCardInfo(state, hand)
+            cards = mulliganCardInfo(state, hand),
+            beforeKeeping = state != null && MulliganHandler.needsEarlyBottom(state, playerId)
         ), ServerMessage.ChooseBottomCards.serializer())
     }
 

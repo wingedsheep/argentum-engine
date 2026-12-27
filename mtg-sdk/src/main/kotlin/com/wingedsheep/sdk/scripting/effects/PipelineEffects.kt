@@ -1276,18 +1276,24 @@ data class GatherUntilMatchEffect(
     val filter: GameObjectFilter,
     val storeMatch: String,
     val storeRevealed: String,
-    val count: DynamicAmount = DynamicAmount.Fixed(1)
+    val count: DynamicAmount = DynamicAmount.Fixed(1),
+    /** Optional per-library limit on all cards seen, including matches. */
+    val maxCards: DynamicAmount? = null
 ) : Effect {
     override val description: String = buildString {
         append("Reveal cards from the top of ")
         append(player.possessive)
         append(" library until you reveal ${count.description} ${filter.description} card(s)")
+        if (maxCards != null) append(" or reveal ${maxCards.description} cards")
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newFilter = filter.applyTextReplacement(replacer)
         val newCount = count.applyTextReplacement(replacer)
-        return if (newFilter !== filter || newCount !== count) copy(filter = newFilter, count = newCount) else this
+        val newMax = maxCards?.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newCount !== count || newMax !== maxCards) {
+            copy(filter = newFilter, count = newCount, maxCards = newMax)
+        } else this
     }
 }
 
@@ -2718,6 +2724,8 @@ data class ChooseOnePerCategoryEffect(
     override val description: String = if (chooser != null) {
         "${chooser.description} chooses ${categories.joinToString(", ") { it.description }}"
     } else when (purpose) {
+        CategoryPickPurpose.DESTROY ->
+            "choose ${categories.joinToString(" and ") { "${it.indefiniteArticle} ${it.description}" }} to destroy"
         CategoryPickPurpose.KEEP ->
             "each player chooses ${categories.joinToString(", ") { it.description }} they control"
         CategoryPickPurpose.SACRIFICE ->
@@ -2739,7 +2747,8 @@ data class ChooseOnePerCategoryEffect(
 @Serializable
 enum class CategoryPickPurpose(val verb: String) {
     KEEP("keep"),
-    SACRIFICE("sacrifice")
+    SACRIFICE("sacrifice"),
+    DESTROY("destroy")
 }
 
 /**

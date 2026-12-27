@@ -1,49 +1,14 @@
 package com.wingedsheep.mtg.sets.definitions.mh3.cards
 
-import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.modular
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.EntersWithCounters
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
-/**
- * Arcbound Condor — Modern Horizons 3 #81
- * {2}{B}{B} · Artifact Creature — Bird · 0/0
- *
- * Flying
- * Modular 3 (This creature enters with three +1/+1 counters on it. When it dies, you may put its
- * +1/+1 counters on target artifact creature.)
- * Whenever another artifact you control enters, target creature an opponent controls gets -1/-1
- * until end of turn.
- *
- * **Modular is lowered here, not handled by the engine.** [KeywordAbility.modular] is display-only
- * vocabulary — nothing in the rules engine reads `Keyword.MODULAR` — so the two halves the reminder
- * text spells out are wired explicitly, exactly as the SDK lowers rampage/bushido/training:
- *
- *  - the ETB half is an [EntersWithCounters] replacement (`selfOnly`, three +1/+1 counters), which
- *    is why the printed box is 0/0: a Condor on the battlefield is a 3/3 made of counters.
- *  - the death half is an *optional* dies trigger. It reads
- *    [ContextPropertyKey.LAST_KNOWN_PLUS_ONE_COUNTER_COUNT] rather than the live entity (CR 603.10 /
- *    608.2g — counters cease to exist on the zone change, so the count must come from last-known
- *    information), which is also what the 2024-06-07 ruling describes: a Condor killed by -1/-1
- *    counters still moves however many +1/+1 counters survived the CR 704.5q annihilation.
- *
- * That last point is why this uses [Effects.AddDynamicCounters] with an explicitly +1/+1 count
- * rather than the neighbouring `Effects.MoveAllLastKnownCounters` shape (Servant of the Scale,
- * Essence Channeler): moving *all* last-known counters would hand the target the Condor's leftover
- * -1/-1 counters too, and modular only ever moves the +1/+1 ones.
- *
- * The enters trigger uses [TriggerBinding.OTHER] so the Condor's own entry doesn't fire it, and the
- * artifact filter is `youControl()` — an opponent's artifact entering is not "another artifact you
- * control". It is per-permanent: several artifacts entering at once each fire it separately.
- */
 val ArcboundCondor = card("Arcbound Condor") {
     manaCost = "{2}{B}{B}"
     colorIdentity = "B"
@@ -57,29 +22,7 @@ val ArcboundCondor = card("Arcbound Condor") {
         "-1/-1 until end of turn."
 
     keywords(Keyword.FLYING)
-    keywordAbility(KeywordAbility.modular(3))
-
-    // Modular, half one: "This creature enters with three +1/+1 counters on it."
-    replacementEffect(
-        EntersWithCounters(
-            counterType = CounterType.PLUS_ONE_PLUS_ONE,
-            count = 3,
-            selfOnly = true
-        )
-    )
-
-    // Modular, half two: "When it dies, you may put its +1/+1 counters on target artifact creature."
-    triggeredAbility {
-        val permanent = target(TargetFilter(GameObjectFilter.ArtifactCreature))
-        trigger = Triggers.self.dies()
-        optional = true
-        effect = Effects.AddDynamicCounters(
-            CounterType.PLUS_ONE_PLUS_ONE,
-            DynamicAmounts.lastKnownPlusOneCounters(),
-            permanent
-        )
-        description = "When this creature dies, you may put its +1/+1 counters on target artifact creature."
-    }
+    modular(3)
 
     triggeredAbility {
         val creatureOpponentControls = target(TargetFilter.CreatureOpponentControls)

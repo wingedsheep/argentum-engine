@@ -218,5 +218,7 @@ enum class AbilityFlag(val displayName: String) {
      * `SummoningSicknessRules` (the shared `{T}`/`{Q}` gate); `AttackRestrictionRules` keeps its own
      * plain haste check, so the attack half is structurally unaffected.
      */
-    MAY_ACTIVATE_ABILITIES_AS_THOUGH_HASTY("You may activate its abilities as though it had haste")
+    MAY_ACTIVATE_ABILITIES_AS_THOUGH_HASTY("You may activate its abilities as though it had haste"),
+    /** An additional opening-hand option, independent of the number of mulligans already taken. */
+    EXILE_HAND_BEFORE_MULLIGAN("You may exile your hand and draw that many cards before choosing whether to mulligan")
 }

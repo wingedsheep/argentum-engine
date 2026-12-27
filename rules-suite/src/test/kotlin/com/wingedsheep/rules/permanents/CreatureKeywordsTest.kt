@@ -149,27 +149,68 @@ class CreatureKeywordsTest : RulesTest({
     }
 
     keyword(Keyword.MODULAR) {
-        rule("702.43a", "enters with N counters and passes them on as it dies") {
-            val host = you.controls(creature(1, 1, type = "Artifact Creature — Golem"))
-            val mouser = you.resolves(creature(0, 0, type = "Artifact Creature — Cat") {
-                keywordAbility(KeywordAbility.modular(2))
-                replacementEffect(EntersWithCounters(CounterType.PLUS_ONE_PLUS_ONE, count = 2, selfOnly = true))
-                triggeredAbility {
-                    val heir = target(TargetFilter(GameObjectFilter.ArtifactCreature))
-                    trigger = Triggers.self.dies()
-                    optional = true
-                    effect = Effects.AddDynamicCounters(
-                        CounterType.PLUS_ONE_PLUS_ONE, DynamicAmounts.lastKnownPlusOneCounters(), heir,
-                    )
-                }
-            })
-            mouser.stats shouldBe (2 to 2)
-            you.resolves(destroySpell, mouser)
+        val body = creature(0, 0, type = "Artifact Creature — Construct") { modular(2) }
+        val heir = creature(1, 1, type = "Artifact Creature — Golem")
+
+        rule("702.43a", "enters with N counters and offers the counters it actually had at death") {
+            val host = you.controls(heir)
+            val source = you.resolves(body)
+            source.stats shouldBe (2 to 2)
+            (source has Keyword.MODULAR) shouldBe true
+            you.does(source) { Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, it) }
+            you.resolves(destroySpell, source)
             if (decision is ChooseTargetsDecision) chooseTargets(host)
             resolve()
-            if (decision is YesNoDecision) yes()
+            yes()
+            resolve()
+            host.stats shouldBe (4 to 4)
+        }
+        rule("702.43a", "can target an opponent's artifact creature and decline on resolution") {
+            val host = opponent.controls(heir)
+            you.controls(heir)
+            val source = you.resolves(body)
+            you.resolves(destroySpell, source)
+            chooseTargets(host)
+            resolve()
+            no()
+            resolve()
+            host.counters() shouldBe 0
+        }
+        rule("702.43b", "each instance offers the full number of counters independently") {
+            val host = you.controls(heir)
+            val source = you.resolves(creature(0, 0, type = "Artifact Creature — Construct") {
+                modular(1)
+                modular(2)
+            })
+            source.counters() shouldBe 3
+            you.resolves(destroySpell, source)
+            if (decision is OrderTriggersDecision) answer(TriggerOrderResponse(pending<OrderTriggersDecision>().id, listOf(0, 1)))
+            repeat(2) { if (decision is ChooseTargetsDecision) chooseTargets(host) }
+            repeat(2) {
+                resolve()
+                yes()
+            }
+            resolve()
+            host.counters() shouldBe 6
+        }
+        rule("704.8", "reads the positive counters before lethal negative counters cancel them") {
+            val host = you.controls(heir)
+            val source = you.resolves(body)
+            you.does(source) { Effects.AddCounters(CounterType.MINUS_ONE_MINUS_ONE, 2, it) }
+            source.inGraveyard shouldBe true
+            if (decision is ChooseTargetsDecision) chooseTargets(host)
+            resolve()
+            yes()
             resolve()
             host.stats shouldBe (3 to 3)
+        }
+        rule("603.3d", "an artifact and a nonartifact creature offer no legal target") {
+            you.controls(artifact())
+            you.controls(creature(2, 2))
+            val source = you.resolves(body)
+            you.resolves(destroySpell, source)
+            decision shouldBe null
+            stackSize shouldBe 0
         }
     }
 

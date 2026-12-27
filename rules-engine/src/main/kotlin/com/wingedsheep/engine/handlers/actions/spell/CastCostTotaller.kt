@@ -118,8 +118,10 @@ internal class CastCostTotaller(
             ),
             action.declaredCostTimes, action.declaredSecondCostTimes
         )?.withXAs(action.xValue ?: 0)
+        var minimumMana = 0
+        val pricing = calc.withDeclaredMana(declaredMana) { minimumMana = it }
         var effectiveCost = baseCost(
-            state, action, cardDef, cardComponent, playForFree, castingFromCommandZone, calc.withDeclaredMana(declaredMana)
+            state, action, cardDef, cardComponent, playForFree, castingFromCommandZone, pricing
         ) ?: return null
 
         // Per-mode additional mana cost (e.g., Feed the Cycle "pay {B}" mode). With choose-N
@@ -213,7 +215,10 @@ internal class CastCostTotaller(
         if (runtimeReduction != null) {
             effectiveCost = effectiveCost.reduceGeneric(runtimeReduction.genericReduction)
         }
-        return effectiveCost
+        // Minimum mana is locked in before any costs are paid, including tapping or
+        // sacrificing the permanent that sets the minimum.
+        return costCalculator.applyMinimum(state, action.playerId, action.cardId, effectiveCost, minimumMana,
+            action.xValue, action.paymentStrategy)
     }
 
     /**

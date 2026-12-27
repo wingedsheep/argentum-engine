@@ -7,6 +7,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.MulliganStateComponent
+import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 
@@ -89,42 +90,47 @@ class MulliganHandler(
         val events = mutableListOf<GameEvent>()
         var newState = state
 
-        // 1. Put current hand on bottom of library
+        // Exiling a hand is a separate action available while a mulligan is still possible.
+        if (action.exileAndRedraw && !canExileAndRedraw(state, playerId)) {
+            return ExecutionResult.error(state, "No card in hand permits an exile and redraw")
+        }
+        val destination = if (action.exileAndRedraw) Zone.EXILE else Zone.LIBRARY
+        val destinationKey = ZoneKey(playerId, destination)
         val handKey = ZoneKey(playerId, Zone.HAND)
         val libraryKey = ZoneKey(playerId, Zone.LIBRARY)
         val hand = newState.getZone(handKey)
 
         for (cardId in hand) {
             newState = newState.removeFromZone(handKey, cardId)
-            // Add to bottom of library (end of list, since first() = top)
             val oldObjectRef = newState.objectRef(cardId)
-            newState = newState.addToZone(libraryKey, cardId)
+            newState = newState.addToZone(destinationKey, cardId)
             events.add(ZoneChangeEvent(
                 entityId = cardId,
                 entityName = newState.getEntity(cardId)?.get<CardComponent>()?.name ?: "Unknown",
                 fromZone = Zone.HAND,
-                toZone = Zone.LIBRARY,
+                toZone = destination,
                 ownerId = playerId,
                 oldObject = oldObjectRef,
                 newObject = newState.objectRef(cardId)
             ))
         }
 
-        // 2. Shuffle library (clearing any per-card reveals first)
-        newState = com.wingedsheep.engine.handlers.effects.library.LibraryRevealUtils
-            .clearLibraryReveals(newState, playerId)
-        val (shuffledLibrary, shuffledState) = newState.nextRandom { shuffle(newState.getZone(libraryKey)) }
-        newState = shuffledState.reorderZone(libraryKey, shuffledLibrary)
-        events.add(LibraryShuffledEvent(playerId, ShuffleCause.MULLIGAN))
+        if (!action.exileAndRedraw) {
+            // 2. Shuffle library (clearing any per-card reveals first)
+            newState = com.wingedsheep.engine.handlers.effects.library.LibraryRevealUtils
+                .clearLibraryReveals(newState, playerId)
+            val (shuffledLibrary, shuffledState) = newState.nextRandom { shuffle(newState.getZone(libraryKey)) }
+            newState = shuffledState.reorderZone(libraryKey, shuffledLibrary)
+            events.add(LibraryShuffledEvent(playerId, ShuffleCause.MULLIGAN))
 
-        // 3. Update mulligan count
-        val newMullState = mullState.takeMulligan()
-        newState = newState.updateEntity(playerId) { container ->
-            container.with(newMullState)
+            // 3. Update mulligan count
+            val newMullState = mullState.takeMulligan()
+            newState = newState.updateEntity(playerId) { container ->
+                container.with(newMullState)
+            }
         }
 
-        // 4. Draw new hand of 7 cards (London Mulligan always draws 7)
-        val drawCount = MulliganStateComponent.STARTING_HAND_SIZE
+        val drawCount = if (action.exileAndRedraw) hand.size else MulliganStateComponent.STARTING_HAND_SIZE
         val drawnCardIds = mutableListOf<EntityId>()
 
         repeat(drawCount) {
@@ -191,13 +197,12 @@ class MulliganHandler(
         val playerId = action.playerId
         val mullState = getMulliganState(state, playerId)
 
-        // Validate player has kept
-        if (!mullState.hasKept) {
+        if (!mullState.hasKept && !needsEarlyBottom(state, playerId)) {
             return ExecutionResult.error(state, "Player has not kept their hand yet")
         }
 
         // Validate correct number of cards
-        if (action.cardIds.size != mullState.cardsToBottom) {
+        if (action.cardIds.distinct().size != action.cardIds.size || action.cardIds.size != mullState.cardsToBottom) {
             return ExecutionResult.error(
                 state,
                 "Must put exactly ${mullState.cardsToBottom} cards on bottom, got ${action.cardIds.size}"
@@ -235,9 +240,10 @@ class MulliganHandler(
             ))
         }
 
-        // Clear the mulligan count so we know cards have been bottomed. Preserve hasKept and the
-        // freeMulligan flag (copy, don't rebuild) so the rule state isn't silently dropped.
-        val clearedMullState = mullState.copy(mulligansTaken = 0)
+        // A pre-keep action uses the reduced hand. A subsequent real mulligan must still
+        // count every previous mulligan, including the one just paid for.
+        val clearedMullState = if (mullState.hasKept) mullState.copy(mulligansTaken = 0)
+            else mullState.copy(bottomedBeforeDecision = true)
         newState = newState.updateEntity(playerId) { container ->
             container.with(clearedMullState)
         }
@@ -467,6 +473,23 @@ class MulliganHandler(
     }
 
     companion object {
+        // Usually the London bottom can wait until keep. With a pre-keep action the
+        // distinction is observable (CR 103.5b), so complete the previous mulligan first.
+        fun needsEarlyBottom(state: GameState, playerId: EntityId): Boolean =
+            state.getEntity(playerId)?.get<MulliganStateComponent>()?.let {
+                !it.hasKept && it.canMulligan && it.cardsToBottom > 0 && hasRedrawCard(state, playerId)
+            } == true
+
+        fun canExileAndRedraw(state: GameState, playerId: EntityId): Boolean =
+            state.getEntity(playerId)?.get<MulliganStateComponent>()?.let {
+                it.canMulligan && it.cardsToBottom == 0 && hasRedrawCard(state, playerId)
+            } == true
+
+        private fun hasRedrawCard(state: GameState, playerId: EntityId): Boolean =
+            state.getHand(playerId).any { id ->
+                state.getEntity(id)?.get<CardComponent>()?.baseFlags?.contains(AbilityFlag.EXILE_HAND_BEFORE_MULLIGAN) == true
+            }
+
         /**
          * Opening hands are still being decided (CR 103.5): some player has yet to keep, or has kept
          * a mulligan hand and not yet put its cards on the bottom. Nobody has priority until they

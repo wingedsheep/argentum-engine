@@ -110,6 +110,13 @@ class ConditionTest : RulesTest({
             holds(PlayerHasMost(Player.You, DynamicAmounts.lifeTotal(Player.You))) shouldBe true
             holds(PlayerHasMost(Player.You, DynamicAmounts.lifeTotal(Player.You), includeTies = false)) shouldBe false
         }
+        fact("an opponent has more cards in hand, not all of them together", players = 3) {
+            repeat(2) { you.holds(land()) }
+            for (other in listOf(opponent, thirdPlayer)) while (other.hand.size < you.hand.size) other.holds(land())
+            holds(Conditions.OpponentHasMoreCardsInHand) shouldBe false
+            thirdPlayer.holds(land())
+            holds(Conditions.OpponentHasMoreCardsInHand) shouldBe true
+        }
         fact("the most common color") {
             repeat(2) { you.controls(creature(1, 1, cost = "{R}")) }
             val elf = you.controls(creature(1, 1, cost = "{G}"))
