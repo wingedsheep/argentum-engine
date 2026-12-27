@@ -905,6 +905,56 @@
     "colorIdentityOverride": []
 }
 
+// Moonwing Moth
+{
+    "name": "Moonwing Moth",
+    "manaCost": "{1}{W}{W}",
+    "typeLine": "Creature — Insect",
+    "oracleText": "Flying\n{W}: This creature gets +0/+1 until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Moonwing Moth:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{W}"
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "20",
+        "artist": "Franz Vohwinkel",
+        "flavorText": "\"Night wings sprinkled with dust Of a thousand soldiers dead And a thousand cities fallen.\"\n—Snow-Fur, kitsune poet",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/6/f646ed53-c323-4f84-b8c9-39e31da1aca8.jpg?1783944169"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Murmurs from Beyond
 {
     "name": "Murmurs from Beyond",
