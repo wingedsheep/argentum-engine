@@ -234,6 +234,69 @@
     ]
 }
 
+// Tactical Advantage
+{
+    "name": "Tactical Advantage",
+    "manaCost": "{W}",
+    "typeLine": "Instant",
+    "oracleText": "Target blocking or blocked creature you control gets +2/+2 until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "ModifyStats",
+            "powerModifier": {
+                "type": "Fixed",
+                "amount": 2
+            },
+            "toughnessModifier": {
+                "type": "Fixed",
+                "amount": 2
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "anyOf": [
+                            {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    "IsBlocking"
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            },
+                            {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    "IsBlocked"
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            }
+                        ]
+                    }
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "12",
+        "artist": "Lie Setiawan",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/e/be47350e-7b58-490f-be37-22a945f319ab.jpg?1783934408"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Treetop Warden
 {
     "name": "Treetop Warden",
