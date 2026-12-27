@@ -13,7 +13,7 @@
  * the same thing. `/cubes` redirects here, and the builders' title links back.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router'
 import { CubePlayButton } from '@/components/cube/CubePlayButton'
 import { boosterStyleInfo, cubeToText, isBoosterStyle, uniqueCubeName } from '@/components/cube/cubeModel'
 import { ShareCubeDialog } from '@/components/cube/ShareCubeDialog'

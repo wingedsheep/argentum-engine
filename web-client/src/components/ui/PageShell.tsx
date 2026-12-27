@@ -9,7 +9,7 @@
  */
 import { useEffect } from 'react'
 import type React from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { randomBackground } from '@/utils/background'
 import { AuthWidget } from '@/components/auth/AuthWidget'
 import { useAuthStore } from '@/store/authStore'

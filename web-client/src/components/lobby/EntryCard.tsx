@@ -4,7 +4,7 @@
  * standalone screen shares; the two routes differ only in their copy and the tournament's facts.
  */
 import type React from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { PageShell, pageStyles } from '@/components/ui/PageShell'
 import styles from './EntryCard.module.css'
 

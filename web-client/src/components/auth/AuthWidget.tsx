@@ -18,7 +18,7 @@
  * when the server has accounts disabled — a login form there could only fail.
  */
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { LoginModal } from '@/components/auth/LoginModal'
 import { AvatarArt, hasAvatarArt } from '@/components/profile/AvatarArt'
 import { initialOf } from '@/components/profile/avatars'

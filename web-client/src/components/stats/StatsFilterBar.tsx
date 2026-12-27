@@ -6,7 +6,7 @@
  * URL (`?vs=humans&days=30`), so it survives a reload and can be shared.
  */
 import { useCallback, useMemo } from 'react'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router'
 import type { WinLoss } from '@/api/account'
 import {
   OPPONENT_OPTIONS,

@@ -11,7 +11,7 @@
  * page. A Message button opens the conversation with them (a message request if you aren't friends).
  */
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router'
 import { type PublicProfile, ProfileNotFoundError, fetchPublicProfile } from '@/api/account'
 import { StatsDashboard } from '@/components/profile/StatsDashboard'
 import { useStatsFilterParam } from '@/components/stats/StatsFilterBar'
