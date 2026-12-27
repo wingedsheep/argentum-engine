@@ -1,6 +1,7 @@
 package com.wingedsheep.gameserver.protocol
 
 import com.wingedsheep.gameserver.lobby.DraftSelections
+import com.wingedsheep.gameserver.lobby.CommanderVariant
 import com.wingedsheep.engine.legalactions.OwnStackStop
 import com.wingedsheep.engine.view.ClientCommanderDamage
 import com.wingedsheep.engine.view.ClientEvent
@@ -1391,6 +1392,7 @@ sealed interface ServerMessage {
         val matchmade: Boolean = false,
         /** Whether the game is played for ante (CR 407). Never true together with [ranked]. */
         val playingForAnte: Boolean = false,
+        val commanderVariant: CommanderVariant = CommanderVariant.NONE,
     ) : ServerMessage
 
     /**

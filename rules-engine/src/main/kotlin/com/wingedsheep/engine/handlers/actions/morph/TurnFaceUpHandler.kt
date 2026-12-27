@@ -26,7 +26,6 @@ import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
@@ -175,8 +174,8 @@ class TurnFaceUpHandler(
                         for (sourceId in action.paymentStrategy.manaAbilitiesToActivate) {
                             val sourceContainer = state.getEntity(sourceId)
                                 ?: return "Mana source not found: $sourceId"
-                            if (sourceContainer.has<TappedComponent>()) {
-                                return "Mana source is already tapped: $sourceId"
+                            if (!state.canTapForCost(sourceId, sourceContainer)) {
+                                return state.tapCostError(sourceId, "Mana source is already tapped: $sourceId")
                             }
                         }
                         // Verify the chosen sources can actually pay the colored cost.

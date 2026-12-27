@@ -229,6 +229,8 @@ private class ReplayEngine(
             format = setup.format,
             attackMode = setup.attackMode,
             playingForAnte = setup.playingForAnte,
+            planarDeck = setup.planarDeck,
+            schemeDeck = setup.schemeDeck,
             teams = setup.teams,
             seed = setup.seed,
             preserveGraveyardOrder = setup.preserveGraveyardOrder,

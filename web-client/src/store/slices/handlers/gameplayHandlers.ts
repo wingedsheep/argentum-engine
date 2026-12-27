@@ -46,6 +46,7 @@ function getEventPlayerId(event: { type: string; playerId?: string; casterId?: s
     case 'turnedFaceUp': return event.controllerId as EntityId
     case 'mutated': return event.controllerId as EntityId
     case 'transformed': return event.controllerId as EntityId
+    case 'variantDeck':
     case 'dieRolled':
     case 'coinFlipped': return event.playerId as EntityId
     case 'turnChanged': return event.activePlayerId as EntityId

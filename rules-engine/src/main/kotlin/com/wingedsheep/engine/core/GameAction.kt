@@ -243,8 +243,9 @@ data class CastSpell(
     val alternativeCostType: AlternativeCostType? = null,
     /**
      * Whose alternative cost this cast uses when several permanents grant one (Jodah's five colors,
-     * Conspiracy Unraveler's collected evidence), echoed from the legal action. Read only when
-     * [alternativeCostType] is `GRANTED`; null takes the first that covers the spell.
+     * Conspiracy Unraveler's collected evidence), echoed from the legal action. Read when
+     * [alternativeCostType] is `GRANTED`, or `BLITZ` for a card with several instances of blitz;
+     * null takes the first that covers the spell, a printed one before a granted one.
      */
     val alternativeCostSource: EntityId? = null,
     /**

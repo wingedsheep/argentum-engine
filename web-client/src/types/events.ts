@@ -50,6 +50,7 @@ export type ClientEvent =
   | MutatedEvent
   | TransformedEvent
   | DieRolledEvent
+  | VariantDeckEvent
   | CoinFlippedEvent
   | CardFlippedOntoBattlefieldEvent
   | TurnChangedEvent
@@ -704,6 +705,13 @@ export interface CreatureEnlistedEvent {
 export interface AttackCancelledEvent {
   readonly type: 'attackCancelled'
   readonly playerId: string
+  readonly description: string
+}
+
+export interface VariantDeckEvent {
+  readonly type: 'variantDeck'
+  readonly playerId: EntityId
+  readonly cardId: EntityId | null
   readonly description: string
 }
 

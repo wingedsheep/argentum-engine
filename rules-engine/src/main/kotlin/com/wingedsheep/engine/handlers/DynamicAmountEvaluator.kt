@@ -1197,6 +1197,7 @@ class DynamicAmountEvaluator(
             TurnTracker.CARDS_PUT_INTO_GRAVEYARD_FROM_LIBRARY -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardByOriginThisTurnComponent>(state) { it.count(Zone.LIBRARY) }
             TurnTracker.CARDS_PUT_INTO_GRAVEYARD_FROM_HAND -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardByOriginThisTurnComponent>(state) { it.count(Zone.HAND) }
             TurnTracker.CARDS_PUT_INTO_GRAVEYARD -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardThisTurnComponent>(state) { it.cardIds?.size }
+            TurnTracker.CARDS_DRAWN_LAST_TURN -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsDrawnThisTurnComponent>(state) { it.lastTurnCount }
             TurnTracker.CARDS_DRAWN -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsDrawnThisTurnComponent>(state) { it.count }
             // A snapshot, written for every player in the untap step. Missing only before
             // the game's first untap step has run, where a live hand read is the same

@@ -451,6 +451,18 @@ class CharacteristicStaticsTest : RulesTest({
             decision shouldBe null
             you.creatures.size shouldBe 2
         }
+        fact("a temporary entry prohibition on a player survives its source and expires at cleanup") {
+            you.resolves(spell(Effects.GrantStaticAbility(
+                CantEnterTheBattlefield(creatures, setOf(Zone.GRAVEYARD)), EffectTarget.Controller,
+            )))
+            val bear = you.hasInGraveyard(creature(1, 1))
+            you.does(bear) { Effects.PutOntoBattlefieldFromGraveyard(it) }
+            bear.inGraveyard shouldBe true
+            advanceToNextTurn()
+            advanceToNextTurn()
+            you.does(bear) { Effects.PutOntoBattlefieldFromGraveyard(it) }
+            bear.onBattlefield shouldBe true
+        }
         fact("cards can't enter the battlefield from graveyards") {
             you.controls(static(CantEnterTheBattlefield(creatures, setOf(Zone.GRAVEYARD))))
             val bear = you.hasInGraveyard(creature(1, 1))

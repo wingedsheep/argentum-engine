@@ -654,7 +654,7 @@ internal class CastCostTotaller(
         // Blitz (CR 702.152a — hand, or a graveyard cast permission restricted to blitz). The bundled
         // non-mana half (Tenacious Underdog's "Pay 2 life") is paid with the additional costs.
         AlternativeCostType.BLITZ to {
-            com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry).blitz(state, playerId, cardDef, cardId)
+            com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry).blitz(state, playerId, cardDef, cardId, action.alternativeCostSource)
                 ?.takeIf { zoneResolver.hasBlitzPermission(state, playerId, cardId) }
                 ?.let { priced(it.cost) }
         },

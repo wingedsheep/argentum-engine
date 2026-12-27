@@ -349,7 +349,7 @@ internal class CastRecords(
         val linkedExileGranter = authorization.linkedExileGranter
         if (linkedExileGranter != null) {
             newState = com.wingedsheep.engine.handlers.effects.linkedexile.LinkedExilePlayUtils.afterPlay(
-                newState, linkedExileGranter.granterId, action.playerId, linkedExileGranter.ability
+                newState, linkedExileGranter.granterId, action.playerId, linkedExileGranter.ability, action.cardId
             )
         }
         if (linkedExileGranter?.ability?.oncePerTurn == true) {

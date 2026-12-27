@@ -141,5 +141,6 @@ class GrantReplacementEffectExecutor(
      * play. A non-self one granted while resolving is the floating global rider handled below.
      */
     private fun isSelfEntryReplacement(replacement: com.wingedsheep.sdk.scripting.ReplacementEffect): Boolean =
-        replacement is EntersWithCounters && replacement.selfOnly && !replacement.otherOnly
+        replacement is com.wingedsheep.sdk.scripting.EntersWithDevour ||
+            replacement is EntersWithCounters && replacement.selfOnly && !replacement.otherOnly
 }

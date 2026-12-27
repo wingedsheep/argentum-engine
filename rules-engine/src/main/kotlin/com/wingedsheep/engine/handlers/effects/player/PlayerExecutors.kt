@@ -58,6 +58,7 @@ class PlayerExecutors(
         ChooseOpponentForSourceExecutor(),
         ChooseCardTypeForSourceExecutor(),
         CreateGlobalTriggeredAbilityExecutor(),
+        com.wingedsheep.engine.mechanics.variants.VariantDeckExecutor(zones),
         GrantPlayerActionExecutor(),
         CreatePermanentEmblemExecutor(),
         EachPlayerChoosesCreatureTypeExecutor(),

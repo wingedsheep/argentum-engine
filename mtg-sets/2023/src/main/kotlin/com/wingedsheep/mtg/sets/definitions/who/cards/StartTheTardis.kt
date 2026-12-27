@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.who.cards
 
+import com.wingedsheep.sdk.dsl.VariantEffects
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
@@ -19,7 +20,8 @@ val StartTheTardis = card("Start the TARDIS") {
         "its other costs. Then exile this card.)"
 
     spell {
-        effect = Effects.Surveil(2) then Effects.DrawCards(1)
+        effect = Effects.Surveil(2) then Effects.DrawCards(1) then
+            Effects.May(VariantEffects.planeswalk(), prompt = "Planeswalk?")
     }
 
     staticAbility {

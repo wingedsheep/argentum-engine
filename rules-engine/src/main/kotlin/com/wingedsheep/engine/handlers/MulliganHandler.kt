@@ -466,6 +466,7 @@ class MulliganHandler(
                 it.without<com.wingedsheep.engine.state.components.player.NontokenPermanentsPutOntoBattlefieldThisTurnComponent>()
             }
         })
+        current = turnManager.startVariants(current)
         val stepEvents = mutableListOf<GameEvent>()
         if (untapStep) {
             val untap = turnManager.beginningPhaseManager.performUntapStep(current)

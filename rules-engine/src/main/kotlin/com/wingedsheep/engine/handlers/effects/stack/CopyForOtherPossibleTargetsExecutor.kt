@@ -15,6 +15,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.TargetFinder
+import com.wingedsheep.engine.handlers.continuations.entityIdToChosenTarget
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.handlers.effects.library.KeywordActionAmountModifier
@@ -258,7 +259,7 @@ class CopyForOtherPossibleTargetsExecutor(
     }
 
     private fun copyTarget(state: GameState, id: EntityId): ChosenTarget =
-        if (id in state.turnOrder) ChosenTarget.Player(id) else ChosenTarget.Permanent(id)
+        entityIdToChosenTarget(state, id)
 
     private fun pushSpellCopy(
         state: GameState,
@@ -357,7 +358,9 @@ class CopyForOtherPossibleTargetsExecutor(
             } else emptyList()
             return couldTarget.filter { candidateId ->
                 if (candidateId in state.turnOrder) includePlayers
-                else candidateId in state.getBattlefield() &&
+                // The unqualified "each other object" includes spells and cards in other
+                // zones. Their legality has already been checked against the original target.
+                else (candidates == GameObjectFilter.Any || candidateId in state.getBattlefield()) &&
                     (!differentController || projected.getController(candidateId) !in excludedControllers) &&
                     predicateEvaluator.matches(state, projected, candidateId, candidates, predicateContext)
             }

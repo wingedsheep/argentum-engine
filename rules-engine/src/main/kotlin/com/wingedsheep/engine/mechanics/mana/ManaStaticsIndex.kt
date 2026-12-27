@@ -212,7 +212,7 @@ class ManaStaticsIndex private constructor(
 
             val projected = state.projectedState
 
-            for (permanentId in state.getBattlefield()) {
+            for (permanentId in state.abilitySources()) {
                 val container = state.getEntity(permanentId) ?: continue
                 val card = container.get<CardComponent>() ?: continue
                 val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue

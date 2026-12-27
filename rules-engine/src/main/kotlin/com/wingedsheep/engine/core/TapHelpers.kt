@@ -119,6 +119,9 @@ fun tap(
     // CR 701.26a: only untapped permanents can be tapped, so tapping an already-tapped
     // permanent is not a transition — no event.
     if (original.has<TappedComponent>()) return TapOutcome(state, null)
+    if (reason != TapReason.ATTACK && state.projectedState.hasKeyword(entityId, AbilityFlag.CANT_TAP_EXCEPT_TO_ATTACK)) {
+        return TapOutcome(state, null)
+    }
     val (faceUpState, turnedFaceUp) = FaceUpInstead.turnFaceUp(state, entityId)
     @Suppress("NAME_SHADOWING")
     val state = faceUpState

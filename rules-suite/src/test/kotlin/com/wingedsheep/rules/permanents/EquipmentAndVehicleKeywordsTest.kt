@@ -66,6 +66,19 @@ class EquipmentAndVehicleKeywordsTest : RulesTest({
     }
 
     keyword(Keyword.CREW) {
+        rule("702.122a", "a temporary crew grant lets a smaller pilot crew the Vehicle this turn") {
+            val vehicle = you.controls(creature(4, 4, type = "Artifact — Vehicle") { keywordAbility(KeywordAbility.crew(3)) })
+            val pilot = you.controls(creature(1, 1))
+            fun crew() = you.takes { CrewVehicle(it, vehicle.id, listOf(pilot.id)) }
+            illegal { crew() }
+            you.does(vehicle) { Effects.GrantCrew(1, it) }
+            crew()
+            resolve()
+            vehicle.isCreature shouldBe true
+            pilot.isTapped shouldBe true
+            advanceToNextTurn()
+            vehicle.isCreature shouldBe false
+        }
         rule("702.122a", "becomes a creature when creatures of enough power are tapped, even new ones") {
             val vehicle = you.controls(creature(4, 4, type = "Artifact — Vehicle") { keywordAbility(KeywordAbility.crew(3)) })
             val pilot = you.controls(creature(2, 2), summoningSick = true)

@@ -1004,7 +1004,7 @@ class ProjectedState(
      */
     internal fun staticAbilityHolders(state: GameState, cardRegistry: com.wingedsheep.engine.registry.CardRegistry): List<EntityId> {
         knownStaticHolders?.let { if (it.state === state && it.cardRegistry === cardRegistry) return it.holders }
-        val holders = state.getBattlefield().filter { id ->
+        val holders = state.abilitySources().filter { id ->
             val definition = state.faceUpCardDefinition(id, cardRegistry) ?: return@filter false
             definition.script.mayHaveStatics() || definition.cardFaces.any { it.script.mayHaveStatics() } ||
                 getStaticAbilities(id).isNotEmpty() ||

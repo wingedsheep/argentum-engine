@@ -124,6 +124,9 @@ data class GameConfig(
      * server's deck validation enforces that, not the engine.
      */
     val playingForAnte: Boolean = false,
+    /** One communal planar deck and/or a scheme deck for the starting player. */
+    val planarDeck: List<String> = emptyList(),
+    val schemeDeck: List<String> = emptyList(),
 )
 
 /**
@@ -561,6 +564,11 @@ class GameInitializer(
             )
         }
 
+        if (config.planarDeck.isNotEmpty() || config.schemeDeck.isNotEmpty()) {
+            state = com.wingedsheep.engine.mechanics.variants.VariantDeckService.setup(
+                state, cardRegistry, config.planarDeck, config.schemeDeck
+            )
+        }
         return InitializationResult(state, events, playerIds, resolvedSeed)
     }
 

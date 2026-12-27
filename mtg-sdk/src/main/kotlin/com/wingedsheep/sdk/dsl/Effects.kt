@@ -4713,6 +4713,13 @@ object Effects {
         allowedCardTypes, lookAtOpponentHand, slot, prompt, sharedByCraftMaterials
     )
 
+    /** Grant a crew ability without replacing any crew ability already on the artifact. */
+    fun GrantCrew(
+        power: Int,
+        target: EffectTarget,
+        duration: Duration = Duration.EndOfTurn
+    ): Effect = GrantKeywordEffect(KeywordAbility.grantedCrew(power), target, duration)
+
     /**
      * Grant Toxic N to a target until end of turn.
      *
@@ -5623,8 +5630,10 @@ object Effects {
         grantsUndaunted: Boolean = false,
         foretellCostReduction: Int? = null,
         withoutPayingManaCost: Boolean = false,
+        includeMatchingExiledCards: GameObjectFilter? = null,
     ): Effect = GrantMayPlayFromExileEffect(
         withoutPayingManaCost = withoutPayingManaCost,
+        includeMatchingExiledCards = includeMatchingExiledCards,
         affinityFor = affinityFor, genericCostReduction = genericCostReduction,
         grantsUndaunted = grantsUndaunted,
         foretellCostReduction = foretellCostReduction,
