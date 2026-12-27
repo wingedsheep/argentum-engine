@@ -1,15 +1,12 @@
 package com.wingedsheep.mtg.sets.definitions.who.cards
 
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Patterns
-import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.partnerWith
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.MustBeBlocked
-import com.wingedsheep.sdk.scripting.effects.SearchDestination
 
 val MadameVastra = card("Madame Vastra") {
     manaCost = "{2}{G}{U}"
@@ -23,16 +20,7 @@ val MadameVastra = card("Madame Vastra") {
         "Whenever a creature dealt damage by Madame Vastra this turn dies, create a Clue token and a Food " +
         "token."
 
-    keywordAbility(KeywordAbility.partnerWith("Jenny Flint"))
-
-    triggeredAbility {
-        trigger = Triggers.self.enters()
-        val player = target(Targets.Player)
-        effect = Effects.ForEachPlayer(player.asPlayer, Effects.May(Patterns.Library.searchLibrary(
-            filter = GameObjectFilter.Any.named("Jenny Flint"), count = 1,
-            destination = SearchDestination.HAND, reveal = true, shuffleAfter = true
-        )))
-    }
+    partnerWith("Jenny Flint")
 
     staticAbility {
         ability = MustBeBlocked()

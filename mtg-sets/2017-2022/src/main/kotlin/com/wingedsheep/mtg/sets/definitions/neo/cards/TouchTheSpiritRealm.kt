@@ -18,10 +18,9 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Channel — {1}{W}, Discard this card: Exile target artifact or creature. Return it to the
  * battlefield under its owner's control at the beginning of the next end step.
  *
- * The ETB half is Prayer of Binding's modern O-Ring shape: [Effects.ExileUntilLeaves] (which does
- * nothing if the enchantment has already left — the card's ruling) paired with a leaves trigger
- * returning the linked exile. The channel half is Guardian of Ghirapur's end-step flicker,
- * activated from hand with the discard as part of the cost.
+ * The ETB half is Prayer of Binding's shape: [Effects.MoveUntilSourceLeaves], which does nothing if
+ * the enchantment has already left (the card's ruling). The channel half is Guardian of Ghirapur's
+ * end-step flicker, activated from hand with the discard as part of the cost.
  */
 val TouchTheSpiritRealm = card("Touch the Spirit Realm") {
     manaCost = "{2}{W}"
@@ -35,12 +34,7 @@ val TouchTheSpiritRealm = card("Touch the Spirit Realm") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val exiled = target(TargetFilter.CreatureOrArtifact, optional = true)
-        effect = Effects.ExileUntilLeaves(exiled)
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(exiled, Zone.EXILE)
     }
 
     // Channel — {1}{W}, Discard this card (from hand): flicker an artifact or creature until the next end step.

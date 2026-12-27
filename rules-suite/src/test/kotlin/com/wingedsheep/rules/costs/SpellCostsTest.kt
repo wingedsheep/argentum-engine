@@ -40,6 +40,47 @@ class SpellCostsTest : RulesTest({
         .singleOrNull { (it.action as? CastSpell)?.cardId == card.id }
 
     section("Additional costs") {
+        for (count in 0..3) {
+            rule("601.2f", "sacrifice half of $count lands rounded up, before paying mana") {
+                val lands = List(count) { you.controls(land()) }
+                you.controls(creature(1, 1))
+                opponent.controls(land())
+                val spell = you.holds(costing(Costs.additional.SacrificeHalfRoundedUp(Filter.Land)))
+                val required = (count + 1) / 2
+                fun pay(n: Int) = costs(sacrificing = lands.take(n))
+                if (required > 0) illegal {
+                    you.casts(spell, with = { copy(additionalCostPayment = pay(required - 1)) })
+                }
+                if (required < count) illegal {
+                    you.casts(spell, with = { copy(additionalCostPayment = pay(required + 1)) })
+                }
+                if (count == 0) you.resolves(spell)
+                else you.resolves(spell, with = { copy(additionalCostPayment = pay(required)) })
+                lands.count { it.inGraveyard } shouldBe required
+                you.life shouldBe 21
+            }
+        }
+
+        rule("601.2f", "half the lands is counted the same way when the spell is cast from the library") {
+            you.controls(static(PlayFromTopOfLibrary))
+            val lands = List(3) { you.controls(land()) }
+            val spell = you.hasOnTopOfLibrary(costing(Costs.additional.SacrificeHalfRoundedUp(Filter.Land)))
+            offer(spell)!!.additionalCostInfo!!.sacrificeCount shouldBe 2
+            you.resolves(spell, with = { copy(additionalCostPayment = costs(sacrificing = lands.take(2))) })
+            lands.count { it.inGraveyard } shouldBe 2
+            you.life shouldBe 21
+        }
+        rule("601.2g", "the lands a spell sacrifices can be tapped for its mana first") {
+            val lands = List(4) { you.controls(land("Basic Land — Forest", name = "Woods")) }
+            val spell = you.holds(costing(Costs.additional.SacrificeHalfRoundedUp(Filter.Land), "{2}{G}{G}"))
+            you.resolves(spell, paying = "", with = {
+                copy(additionalCostPayment = costs(sacrificing = lands.take(2)), paymentStrategy = PaymentStrategy.AutoPay)
+            })
+            lands.count { it.inGraveyard } shouldBe 2
+            lands.drop(2).all { it.isTapped } shouldBe true
+            you.life shouldBe 21
+        }
+
         rule("601.2h", "an alternative cost requiring a land and another card offers both discards only with two cards") {
             val spell = you.holds(instant("{7}", text = {
                 selfAlternativeCost = SelfAlternativeCost(
@@ -124,6 +165,21 @@ class SpellCostsTest : RulesTest({
             you.resolves(spell, x = 1)
             (land.zone to bear.zone) shouldBe (Zone.HAND to Zone.GRAVEYARD)
             you.canCast(you.holds(spell)) shouldBe false
+        }
+        rule("118.9", "a spell with no mana cost can be cast for its own alternative cost, once that is allowed") {
+            val cook = you.holds(creature(3, 3, cost = "") {
+                selfAlternativeCost = SelfAlternativeCost(
+                    ManaCost.parse("{B/R}"),
+                    condition = Conditions.CompareAmounts(DynamicAmounts.cardsDiscardedThisTurn(), ComparisonOperator.GTE, 1)
+                )
+            })
+            you.canCast(cook) shouldBe false
+            you.holds(land())
+            you.does(Effects.Discard(1, EffectTarget.Controller))
+            if (decision != null) choose(you.hand.first { it != cook })
+            illegal { you.casts(cook, paying = "") }
+            you.resolves(cook, paying = "{R}", with = via(AlternativeCostType.SELF_ALTERNATIVE))
+            cook.onBattlefield shouldBe true
         }
         rule("118.9d", "X is still asked for, and paid, when the mana cost isn't") {
             val free = "without paying its mana cost"
@@ -290,6 +346,161 @@ class SpellCostsTest : RulesTest({
             illegal { you.casts(card) { copy(additionalCostPayment = costs(sacrificing = listOf(bear))) } }
             you.does(sworn) { Effects.Destroy(it) }
             you.casts(card) { copy(additionalCostPayment = costs(sacrificing = listOf(bear))) }
+        }
+    }
+
+    section("X life beside an {X} mana cost") {
+        val bond = sorcery("{X}{B}", text = { additionalCost(Costs.additional.PayXLife()) }) {
+            effect = Effects.LoseLife(DynamicAmounts.xValue(), EffectTarget.PlayerRef(Player.EachOtherPlayer))
+        }
+        fun paying(life: Int): CastSpell.() -> CastSpell = { copy(additionalCostPayment = AdditionalCostPayment(payXLifeAmount = life)) }
+        fun Game.mostX(card: Obj) = offer(card)!!.maxAffordableX
+
+        rule("107.3a", "one X is announced, and paid in both mana and life") {
+            you.casts(bond, x = 3)
+            (you.life to opponent.life) shouldBe (17 to 20)
+            resolve()
+            (you.life to opponent.life) shouldBe (17 to 17)
+            you.resolves(bond, x = 2, with = paying(2))
+            (you.life to opponent.life) shouldBe (15 to 15)
+        }
+        rule("107.3i", "the life can't be another number than the mana") {
+            illegal { you.casts(bond, x = 3, with = paying(2)) }
+            illegal { you.casts(bond, x = 1, with = paying(2)) }
+            illegal { you.casts(bond, paying = "{B}", with = paying(2)) }
+            you.life shouldBe 20
+        }
+        rule("119.4", "the offer asks for one X, no more than the mana or the life can pay") {
+            val card = you.holds(bond)
+            you.addMana("{4}{B}")
+            with(offer(card)!!) { listOf(hasXCost, maxAffordableX, xAlsoPaidInLife, additionalCostInfo) shouldBe listOf(true, 4, true, null) }
+            you.life = 3
+            mostX(card) shouldBe 3
+            illegal { you.casts(card, x = 4, paying = "") }
+        }
+        rule("119.4", "damage from a land becoming tapped comes too late to take life from X") {
+            val card = you.holds(bond)
+            repeat(4) {
+                you.controls(land {
+                    activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddMana(Color.BLACK) }
+                    triggeredAbility { trigger = Triggers.self.becomesTapped(); effect = Effects.DealDamage(1, EffectTarget.Controller) }
+                })
+            }
+            you.life = 3
+            mostX(card) shouldBe 3
+        }
+        rule("119.4", "all your life can go to X, and you lose before the spell resolves") {
+            you.life = 3
+            you.casts(bond, x = 3)
+            (you.hasLost to opponent.life) shouldBe (true to 20)
+        }
+        rule("119.4b", "someone who can't pay life can still choose 0") {
+            opponent.controls(static(PlayersCantPayLifeForCosts()))
+            val card = you.holds(bond)
+            you.addMana("{4}{B}")
+            mostX(card) shouldBe 0
+            illegal { you.casts(card, x = 1, paying = "") }
+            you.resolves(card, x = 0, paying = "")
+            (you.life to opponent.life) shouldBe (20 to 20)
+        }
+        rule("119.4", "life another cost of the spell takes isn't left for X") {
+            val card = you.holds(sorcery("{X}{B}", text = {
+                additionalCost(Costs.additional.PayXLife())
+                additionalCost(Costs.additional.PayLife(4))
+            }) { effect = idle })
+            you.addMana("{9}{B}")
+            you.life = 6
+            mostX(card) shouldBe 2
+            illegal { you.casts(card, x = 3, paying = "") }
+            you.resolves(card, x = 1, paying = "")
+            you.life shouldBe 1
+        }
+        rule("119.4", "life that makes the mana isn't left for X") {
+            you.does(Effects.GrantPlayerAction(
+                cost = Costs.pay.PayLife(1), effect = Effects.AddColorlessMana(1), timing = PlayerActionTiming.ManaAbility,
+                actionDescription = "Pay 1 life to add {C}",
+            ))
+            val card = you.holds(bond)
+            you.addMana("{1}{B}")
+            you.life = 6
+            // {1}{B} floats: X = 3 costs 3 life and {2} more, one life each. X = 4 would take 4 and 3.
+            mostX(card) shouldBe 3
+            illegal { you.casts(card, x = 4, paying = "", with = { copy(paymentStrategy = PaymentStrategy.AutoPay) }) }
+        }
+        rule("119.4", "nor is life a land's mana costs") {
+            repeat(4) { you.controls(land { activatedAbility {
+                cost = Costs.Composite(Costs.Tap, Costs.PayLife(1))
+                manaAbility = true
+                effect = Effects.AddMana(Color.BLACK)
+            } }) }
+            val card = you.holds(bond)
+            mostX(card) shouldBe 3
+            you.life = 5
+            mostX(card) shouldBe 2
+            you.casts(card, x = 2, paying = "", with = { copy(paymentStrategy = PaymentStrategy.AutoPay) })
+            you.life shouldBe 0
+        }
+        rule("601.2f", "a cost reduction pays for the mana half only, a tax raises it only") {
+            val cheaper = you.controls(static(ModifySpellCost(SpellCostTarget.YouCast(Filter.Any), CostModification.ReduceGeneric(2))))
+            val card = you.holds(bond)
+            you.addMana("{1}{B}")
+            mostX(card) shouldBe 3
+            you.resolves(card, x = 3, paying = "")
+            (you.life to opponent.life) shouldBe (17 to 17)
+            you.does(cheaper) { Effects.Exile(it) }
+            you.controls(static(ModifySpellCost(SpellCostTarget.YouCast(Filter.Any), CostModification.IncreaseGeneric(2))))
+            val taxed = you.holds(bond)
+            you.addMana("{3}{B}")
+            mostX(taxed) shouldBe 1
+        }
+        rule("107.3b", "cast without paying its mana cost, X is 0 and takes no life") {
+            you.controls(static(MayCastWithoutPayingManaCost()))
+            you.controls(static(GrantAlternativeCastingCost("{0}")))
+            val card = you.holds(bond)
+            val offers = driver.legalActions(you.id).filter { it.affordable && (it.action as? CastSpell)?.cardId == card.id }
+            offers.size shouldBe 2
+            offers.forEach { Triple(it.hasXCost, it.xAlsoPaidInLife, it.additionalCostInfo) shouldBe Triple(false, false, null) }
+            val free: CastSpell.() -> CastSpell = { copy(useWithoutPayingManaCost = true) }
+            illegal { you.casts(card, x = 2, paying = "", with = free) }
+            illegal { you.casts(card, x = 2, paying = "", with = via(AlternativeCostType.GRANTED)) }
+            illegal { you.casts(card, paying = "", with = { free().copy(additionalCostPayment = AdditionalCostPayment(payXLifeAmount = 2)) }) }
+            you.resolves(card, paying = "", with = free)
+            (you.life to opponent.life) shouldBe (20 to 20)
+        }
+        rule("107.3b", "an alternative cost with an {X} asks for the same X, one without it for none") {
+            for ((flashback, most) in listOf("{X}{B}" to 2, "{B}" to null)) {
+                val spell = sorcery("{X}{9}{B}", text = {
+                    additionalCost(Costs.additional.PayXLife())
+                    keywordAbility(KeywordAbility.flashback(flashback))
+                }) { effect = Effects.LoseLife(DynamicAmounts.xValue(), EffectTarget.PlayerRef(Player.EachOtherPlayer)) }
+                val card = you.hasInGraveyard(spell)
+                you.life = 2
+                you.addMana("{4}{B}")
+                offer(card)!!.maxAffordableX shouldBe most
+                illegal { you.casts(card, x = 3, paying = "", with = via(AlternativeCostType.FLASHBACK)) }
+                if (most == null) illegal { you.casts(card, x = 1, paying = "", with = via(AlternativeCostType.FLASHBACK)) }
+                val x = if (most == null) 0 else 1
+                you.resolves(card, x = x, paying = "", with = via(AlternativeCostType.FLASHBACK))
+                (you.life to opponent.life) shouldBe (2 - x to 20 - x)
+                opponent.life = 20
+            }
+        }
+        rule("107.3a", "an Adventure's own cost says how X is announced, not the creature's") {
+            val card = you.holds(creature(1, 1, cost = "{X}{9}") {
+                adventure("Quest") {
+                    manaCost = "{B}"
+                    typeLine = "Sorcery — Adventure"
+                    additionalCost(Costs.additional.PayXLife())
+                    spell { effect = Effects.LoseLife(DynamicAmounts.xValue(), EffectTarget.PlayerRef(Player.EachOtherPlayer)) }
+                }
+            })
+            you.resolves(card, paying = "{B}") { paying(3)(this).copy(faceIndex = 0) }
+            (you.life to opponent.life) shouldBe (17 to 17)
+        }
+        rule("707.10", "a copy keeps the X, and nobody pays for it again") {
+            val original = you.casts(bond, x = 3)
+            you.does(original) { Effects.CopyTargetSpell(it) }
+            (you.life to opponent.life) shouldBe (17 to 14)
         }
     }
 

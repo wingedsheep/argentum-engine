@@ -101,6 +101,7 @@ data class ProjectedValues(
     /** The toughness sibling of [basePower]. */
     val baseToughness: Int? = null,
     val name: String? = null,
+    val hasNonlegendaryCreatureNames: Boolean = false,
     val keywords: Set<String> = emptySet(),
     /**
      * How many continuous effects granted each `RENOWN_<n>` / `ABSORB_<n>` (or bare `EXALTED` / `VANISHING`) string in [keywords] since the last "loses all abilities" or removal of that
@@ -1003,7 +1004,7 @@ class ProjectedState(
      */
     internal fun staticAbilityHolders(state: GameState, cardRegistry: com.wingedsheep.engine.registry.CardRegistry): List<EntityId> {
         knownStaticHolders?.let { if (it.state === state && it.cardRegistry === cardRegistry) return it.holders }
-        val holders = state.getBattlefield().filter { id ->
+        val holders = state.abilitySources().filter { id ->
             val definition = state.faceUpCardDefinition(id, cardRegistry) ?: return@filter false
             definition.script.mayHaveStatics() || definition.cardFaces.any { it.script.mayHaveStatics() } ||
                 getStaticAbilities(id).isNotEmpty() ||

@@ -351,10 +351,19 @@ sealed interface CardValidationError {
     /**
      * An `EntityMatches` condition naming an entity role the `ConditionEvaluator` doesn't
      * dispatch (anything outside Self / EnchantedPermanent / EnchantedCreature / EquippedCreature /
-     * ContextTarget / TriggeringEntity). The evaluator answers `false` for such a role, so the
+     * ContextTarget / TriggeringEntity / SacrificedAsCost / …). The evaluator answers `false` for such a role, so the
      * condition would be a silent constant — fail at card load instead.
      */
     data class UnsupportedEntityMatchesRole(
+        override val cardName: String,
+        override val message: String
+    ) : CardValidationError
+
+    /**
+     * An `EntityMatches` over a sacrificed permanent (`SacrificedAsCost`) whose filter uses a predicate
+     * the record kept of that permanent can't answer. The evaluator would read it as "no".
+     */
+    data class UnansweredByLastKnownInformation(
         override val cardName: String,
         override val message: String
     ) : CardValidationError

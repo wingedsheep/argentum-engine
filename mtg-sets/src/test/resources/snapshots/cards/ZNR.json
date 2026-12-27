@@ -4043,19 +4043,11 @@
                                 "type": "ToZone",
                                 "zone": "Battlefield"
                             },
-                            "storeMovedAs": "moved2",
-                            "addCounterType": "PLUS_ONE_PLUS_ONE"
-                        },
-                        {
-                            "type": "ForEach",
-                            "space": {
-                                "type": "IterationSpace.Collection",
-                                "collection": "moved2"
-                            },
-                            "body": {
-                                "type": "AddCreatureType",
-                                "subtype": "Vampire",
-                                "target": "IterationEntity"
+                            "addCounterType": "PLUS_ONE_PLUS_ONE",
+                            "entersWith": {
+                                "addedSubtypes": [
+                                    "Vampire"
+                                ]
                             }
                         }
                     ]
@@ -6555,11 +6547,12 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ExileUntilLeaves",
+                    "type": "MoveUntilSourceLeaves",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "destination": "Exile"
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -6567,32 +6560,6 @@
                         "baseFilter": "nonland permanent ctrl:opponent"
                     },
                     "id": "t0"
-                }
-            },
-            {
-                "id": "Journey to Oblivion:2",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "from": "Battlefield"
-                },
-                "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": "FromLinkedExile",
-                            "storeAs": "linked_return"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "linked_return",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Battlefield"
-                            },
-                            "underOwnersControl": true
-                        }
-                    ]
                 }
             }
         ],

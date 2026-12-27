@@ -48,7 +48,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 
 /**
- * Restarting the game (CR 727) — Karn Liberated's −14, here on an artifact so the test needs no
+ * Restarting the game (CR 728) — Karn Liberated's −14, here on an artifact so the test needs no
  * loyalty: "{0}: Exile target permanent." and "{0}: Restart the game, leaving in exile all non-Aura
  * permanent cards exiled with this artifact. Then put those cards onto the battlefield under your
  * control."
@@ -147,7 +147,7 @@ class RestartGameTest : FunSpec({
     fun GameTestDriver.namesIn(playerId: EntityId, zone: Zone) =
         state.getZone(ZoneKey(playerId, zone)).mapNotNull { state.getEntity(it)?.get<CardComponent>()?.name }
 
-    test("CR 727.1 / 103: the game ends and a new one begins — fresh life, libraries, seven-card hands, mulligans") {
+    test("CR 728.1 / 103: the game ends and a new one begins — fresh life, libraries, seven-card hands, mulligans") {
         val d = driver()
         val source = d.putPermanentOnBattlefield(d.player1, "Test Restarter")
         val bears = d.putCreatureOnBattlefield(d.player2, "Centaur Courser")
@@ -162,7 +162,7 @@ class RestartGameTest : FunSpec({
         restarted.size shouldBe 1
         restarted.single().startingPlayerId shouldBe d.player1
 
-        withClue("No one won, lost or drew (CR 727.1)") {
+        withClue("No one won, lost or drew (CR 728.1)") {
             d.state.gameOver shouldBe false
             d.state.winnerId shouldBe null
         }
@@ -188,7 +188,7 @@ class RestartGameTest : FunSpec({
                 d.state.getEntity(player)?.get<MulliganStateComponent>()?.hasKept shouldBe false
             }
         }
-        withClue("The cards put into play by the test are involved in the new game too (CR 727.2)") {
+        withClue("The cards put into play by the test are involved in the new game too (CR 728.2)") {
             d.getHandSize(d.player1) + d.state.getLibrary(d.player1).size shouldBe deckSize + 2
             d.getHandSize(d.player2) + d.state.getLibrary(d.player2).size shouldBe deckSize + 1
         }
@@ -197,7 +197,7 @@ class RestartGameTest : FunSpec({
         }
     }
 
-    test("CR 727.1a: the controller of the restarting ability takes the first turn") {
+    test("CR 728.1a: the controller of the restarting ability takes the first turn") {
         val d = driver()
         // Player 2 restarts the game during player 1's turn.
         val source = d.putPermanentOnBattlefield(d.player2, "Test Restarter")
@@ -215,7 +215,7 @@ class RestartGameTest : FunSpec({
         d.state.step shouldBe Step.UPKEEP
     }
 
-    test("CR 727.2: ownership doesn't change — a card goes to its owner's library wherever it was") {
+    test("CR 728.2: ownership doesn't change — a card goes to its owner's library wherever it was") {
         val d = driver()
         val source = d.putPermanentOnBattlefield(d.player1, "Test Restarter")
         // Player 2's creature, controlled by player 1.
@@ -258,7 +258,7 @@ class RestartGameTest : FunSpec({
         newCardIds.intersect(oldCardIds).shouldBeEmpty()
     }
 
-    test("CR 727.5 / 727.4: exempt cards wait in exile through mulligans, then enter under the controller's control") {
+    test("CR 728.5 / 728.4: exempt cards wait in exile through mulligans, then enter under the controller's control") {
         val d = driver()
         val source = d.putPermanentOnBattlefield(d.player1, "Test Restarter")
         val theirs = d.putCreatureOnBattlefield(d.player2, "Test Arrival")
@@ -269,7 +269,7 @@ class RestartGameTest : FunSpec({
 
         d.restart(source, d.player1)
 
-        withClue("Exempt cards stay in their owners' exile and aren't in any deck (CR 727.5)") {
+        withClue("Exempt cards stay in their owners' exile and aren't in any deck (CR 728.5)") {
             d.namesIn(d.player2, Zone.EXILE) shouldBe listOf("Test Arrival")
             d.namesIn(d.player1, Zone.EXILE) shouldBe listOf("Centaur Courser")
             d.getHandSize(d.player2) + d.state.getLibrary(d.player2).size shouldBe deckSize
@@ -283,11 +283,11 @@ class RestartGameTest : FunSpec({
         d.submit(com.wingedsheep.engine.core.BottomCards(d.player2, bottom)).outcome shouldBe Outcome.Done
 
         val entered = d.state.getBattlefield()
-        withClue("Both exempt cards entered the battlefield just before the first turn (CR 727.4)") {
+        withClue("Both exempt cards entered the battlefield just before the first turn (CR 728.4)") {
             entered.map { d.getCardName(it) }.shouldContainExactlyInAnyOrder("Test Arrival", "Centaur Courser")
             entered.forEach { d.getController(it) shouldBe d.player1 }
         }
-        withClue("…under the controller's control, though ownership is unchanged (CR 727.2)") {
+        withClue("…under the controller's control, though ownership is unchanged (CR 728.2)") {
             val arrivalId = entered.single { d.getCardName(it) == "Test Arrival" }
             d.state.getEntity(arrivalId)?.get<OwnerComponent>()?.playerId shouldBe d.player2
         }
@@ -306,7 +306,7 @@ class RestartGameTest : FunSpec({
         }
     }
 
-    test("CR 727.5: Auras and nonpermanent cards exiled with the source rejoin their owners' decks") {
+    test("CR 728.5: Auras and nonpermanent cards exiled with the source rejoin their owners' decks") {
         val d = driver()
         val source = d.putPermanentOnBattlefield(d.player1, "Test Restarter")
         val auraCard = d.putCardInExile(d.player1, "Test Restart Aura")
@@ -325,7 +325,7 @@ class RestartGameTest : FunSpec({
         d.state.step shouldBe Step.UPKEEP
     }
 
-    test("CR 727.3: a player with fewer than seven cards loses at the first upkeep, mulligans or not") {
+    test("CR 728.3: a player with fewer than seven cards loses at the first upkeep, mulligans or not") {
         val d = driver(playerTwoDeck = 5)
         val source = d.putPermanentOnBattlefield(d.player1, "Test Restarter")
         d.restart(source, d.player1)
@@ -383,7 +383,7 @@ class RestartGameTest : FunSpec({
         d.state.getEntity(entered.single())?.has<TappedComponent>() shouldBe false
     }
 
-    test("CR 727.2: a copy of a card outside the stack is not a card and doesn't join a deck") {
+    test("CR 728.2: a copy of a card outside the stack is not a card and doesn't join a deck") {
         val d = driver()
         val source = d.putPermanentOnBattlefield(d.player1, "Test Restarter")
         val copy = d.putCardInExile(d.player1, "Lightning Bolt")

@@ -71,6 +71,7 @@ import com.wingedsheep.engine.mechanics.mana.CostCalculator
 import com.wingedsheep.engine.mechanics.mana.LifePayableMana
 import com.wingedsheep.engine.mechanics.mana.ManaPool
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
+import com.wingedsheep.engine.mechanics.mana.ReplicateSource
 import com.wingedsheep.engine.mechanics.stack.StackResolver
 import com.wingedsheep.engine.mechanics.targeting.DynamicTargetCount
 import com.wingedsheep.engine.mechanics.targeting.TargetValidator
@@ -425,10 +426,13 @@ class CastSpellHandler(
 
     internal fun executeWithLockedManaCost(state: GameState, action: CastSpell, lockedCost: ManaCost?, lockedAdditionalCosts: List<AdditionalCost>? = null,
         assist: AssistPayment? = null,
-        selfGrantsAsTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null): ExecutionResult {
+        selfGrantsAsTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null,
+        lockedReplicateSources: List<ReplicateSource?>? = null,
+    ): ExecutionResult {
         val cast = resolveGraveyardAlternative(state, action)
             ?: return ExecutionResult.error(state, "No alternative casting cost available")
-        val result = executeAnnounced(state, cast, lockedCost, lockedAdditionalCosts, assist, selfGrantsWhenTargeted = selfGrantsAsTargeted)
+        val result = executeAnnounced(state, cast, lockedCost, lockedAdditionalCosts, assist,
+            selfGrantsWhenTargeted = selfGrantsAsTargeted, lockedReplicateSources = lockedReplicateSources)
         // An unfinished cost/target picker still presents a card in its original zone. Rebuild
         // the announcement when resumed; cancellation must not leave Aura characteristics behind.
         return if (action.cardId !in result.state.stack && action.cardId !in result.state.getBattlefield()) {
@@ -524,7 +528,11 @@ class CastSpellHandler(
         val printed = action.faceIndex?.let { cardDef.cardFaces.getOrNull(it)?.manaCost }
             ?: (transformedFace ?: cardDef).manaCost
         val manaCap = when {
-            charged?.hasX == true -> xManaCeiling(state, action.playerId, charged)
+            charged?.hasX == true -> xManaCeiling(state, action.playerId, charged).let { ceiling ->
+                val life = com.wingedsheep.engine.mechanics.CastCharacteristics.xAlsoPaidInLife(cardDef, action)
+                    ?: return@let ceiling
+                manaSolver.maxXAlsoPaidInLife(state, action.playerId, ceiling, charged, announcement.lifeOwedBeside(life))
+            }
             printed.hasX && SpellCosts.xIsZero(
                 announcement,
                 action.faceIndex?.let { cardDef.cardFaces.getOrNull(it)?.script?.additionalCosts }
@@ -762,6 +770,7 @@ class CastSpellHandler(
         lockedAdditionalCosts: List<AdditionalCost>? = null,
         assist: AssistPayment? = null, assistAnswered: Boolean = false,
         selfGrantsWhenTargeted: Map<EntityId, List<com.wingedsheep.sdk.scripting.AbilityId>>? = null,
+        lockedReplicateSources: List<ReplicateSource?>? = null,
     ): ExecutionResult {
         val contribution = assist?.share?.amount ?: 0
         val state = com.wingedsheep.engine.mechanics.CastCharacteristics.announce(inputState, declaration, cardRegistry)
@@ -871,7 +880,8 @@ class CastSpellHandler(
 
         val assistGrants = if (totalCost.genericAmount > 0 || assist != null)
             Assist.grants(announcedState, action.playerId, cardRegistry) else emptyList()
-        if (lockedCost == null && assistGrants.isNotEmpty()) {
+        val printedAssist = !action.castFaceDown && cardDef?.hasKeyword(Keyword.ASSIST) == true
+        if (lockedCost == null && totalCost.genericAmount > 0 && (printedAssist || assistGrants.isNotEmpty())) {
             // A spell cast face down has no name to give away (CR 708.4).
             val spellName = if (action.castFaceDown) com.wingedsheep.engine.state.FACE_DOWN_DISPLAY_NAME else cardComponent.name
             val candidates = announcedState.getOtherPlayers(action.playerId)
@@ -889,11 +899,13 @@ class CastSpellHandler(
             )
         }
 
+        val replicateSources = lockedReplicateSources ?: castTriggers.replicateSources(announcedState, action, cardDef)
+
         // Mana auto-pay never spends — a life-funded mana action, a hand mana ability — is produced
         // by the player, so when auto-pay alone falls short surface the mana window
         // before any cost is committed, retaining both the announcement and its locked price.
         if ((lockedCost == null || assistAnswered) && action.paymentStrategy is com.wingedsheep.engine.core.PaymentStrategy.AutoPay &&
-            com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow.hasManualOnlyMana(announcedState, action.playerId, cardRegistry)) {
+            com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow.hasManualOnlyMana(announcedState, action.playerId, cardRegistry, manaSolver)) {
             val computed = castCostTotaller.validationCost(announcedState, action, cardDef, cardComponent, playForFree,
                 zoneResolver.hasCommanderCastPermission(announcedState, action.playerId, action.cardId))
                 ?.let { it.copy(cost = it.cost.reduceGeneric(contribution)) }
@@ -924,7 +936,7 @@ class CastSpellHandler(
                         answer = com.wingedsheep.engine.core.ManaActionPaymentContinuation(action, cost, lockedCastCost = totalCost, lockedAdditionalCosts = owedCosts,
                             excludedSources = refused, assist = assist?.share,
                             paymentContext = castCostPayer.spellPaymentContext(announcedState, action, cardComponent),
-                            selfGrantsAsTargeted = selfGrantsAsTargeted),
+                            selfGrantsAsTargeted = selfGrantsAsTargeted, lockedReplicateSources = replicateSources),
                     )
                 }
             }
@@ -1042,7 +1054,7 @@ class CastSpellHandler(
         currentState = castRecords.consumeCastPermissions(
             afterManaRiders, state, action, cardDef, cardComponent, authorization
         )
-        val copyTriggers = castTriggers.copyTriggers(currentState, spell, stormCount)
+        val copyTriggers = castTriggers.copyTriggers(currentState, spell, stormCount, replicateSources)
         val afterRiders = castTriggers.consumeNextSpellRiders(currentState, spell, ledger.events + castResult.events)
         if (afterRiders.outcome !is Outcome.Done) return afterRiders
         currentState = afterRiders.newState
@@ -1256,7 +1268,7 @@ class CastSpellHandler(
         val castTimeScript = action.faceIndex?.let { cardDef?.cardFaces?.getOrNull(it)?.script } ?: cardDef?.script
         val payXLifeAmount: Int? =
             if (castTimeScript?.additionalCosts?.any { it is AdditionalCost.PayXLife } == true) {
-                action.additionalCostPayment?.payXLifeAmount ?: 0
+                cardDef?.let { castValidator.announcedX(action, it) } ?: 0
             } else null
 
         val manaSpentEvent = paid.manaSpentEvent
@@ -1282,7 +1294,7 @@ class CastSpellHandler(
             // Plus which kicker(s) of a two-kicker card were paid (CR 702.33f), recorded on the
             // same cast-choice rail so the linked "kicked with its [A] kicker" abilities read them.
             additionalCostChoices = action.additionalCostChoices +
-                (if (action.declaredSecondCostTimes > 0) mapOf(
+                (if (action.declaredSecondCostTimes > 0 && action.declaredCostSlot == ChoiceSlot.ADDITIONAL_COST_PAID) mapOf(
                     ChoiceSlot.SECOND_ADDITIONAL_COST_PAID to action.declaredSecondCostTimes
                 ) else emptyMap()) +
                 listOfNotNull(action.declaredCostSlot?.takeIf {

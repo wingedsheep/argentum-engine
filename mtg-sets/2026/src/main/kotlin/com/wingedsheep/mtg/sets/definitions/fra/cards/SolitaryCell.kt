@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.fra.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -16,9 +17,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * 3 or less until this artifact leaves the battlefield.
  * {1}, {T}, Discard a legendary card: Draw a card.
  *
- * The Banishing Light pair ([Effects.ExileUntilLeaves] + a leaves trigger returning the linked
- * exile) with a mana-value cap on the target, and Key to the Side-Door's legendary discard cost
- * without its name-matching clause.
+ * Banishing Light's [Effects.MoveUntilSourceLeaves] with a mana-value cap on the target, and Key to
+ * the Side-Door's legendary discard cost without its name-matching clause.
  */
 val SolitaryCell = card("Solitary Cell") {
     manaCost = "{R}{W}"
@@ -31,12 +31,7 @@ val SolitaryCell = card("Solitary Cell") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val permanent = target(TargetFilter.NonlandPermanentOpponentControls.manaValueAtMost(3))
-        effect = Effects.ExileUntilLeaves(permanent)
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(permanent, Zone.EXILE)
     }
 
     activatedAbility {

@@ -977,6 +977,7 @@ data class AiProfile(
      * dying, tokens, creatures entering, life gain, instants and sorceries, +1/+1 counters, the
      * graveyard — counting the controller's other permanents that feed it and, for our own seat
      * only, half a unit per feeder in hand. Read structurally by `SynergyAxes`.
+     * Lands that want other lands (the Urza lands, Loci) are priced by the extra mana they make.
      *
      * Without it a Blood Artist beside four tokens and one on an empty board are the same 0/1, so
      * removal has no reason to aim at an assembled engine, nothing tells the AI to keep its only

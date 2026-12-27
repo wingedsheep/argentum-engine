@@ -891,11 +891,12 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ExileUntilLeaves",
+                    "type": "MoveUntilSourceLeaves",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "destination": "Exile"
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -908,39 +909,13 @@
             },
             {
                 "id": "Assimilation Aegis:2",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "from": "Battlefield"
-                },
-                "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": "FromLinkedExile",
-                            "storeAs": "linked_return"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "linked_return",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Battlefield"
-                            },
-                            "underOwnersControl": true
-                        }
-                    ]
-                }
-            },
-            {
-                "id": "Assimilation Aegis:3",
                 "trigger": "BecomesAttachedEvent",
                 "effect": "BecomeCopyOfLinkedExile"
             }
         ],
         "activatedAbilities": [
             {
-                "id": "Assimilation Aegis:4",
+                "id": "Assimilation Aegis:3",
                 "cost": {
                     "type": "CostAtomWrapper",
                     "atom": {
@@ -1897,24 +1872,29 @@
                                     "type": "Any",
                                     "conditions": [
                                         {
-                                            "type": "SacrificedPermanentHadSubtype",
-                                            "subtype": "Assassin"
+                                            "type": "EntityMatches",
+                                            "entity": "SacrificedAsCost",
+                                            "filter": "Assassin"
                                         },
                                         {
-                                            "type": "SacrificedPermanentHadSubtype",
-                                            "subtype": "Mercenary"
+                                            "type": "EntityMatches",
+                                            "entity": "SacrificedAsCost",
+                                            "filter": "Mercenary"
                                         },
                                         {
-                                            "type": "SacrificedPermanentHadSubtype",
-                                            "subtype": "Pirate"
+                                            "type": "EntityMatches",
+                                            "entity": "SacrificedAsCost",
+                                            "filter": "Pirate"
                                         },
                                         {
-                                            "type": "SacrificedPermanentHadSubtype",
-                                            "subtype": "Rogue"
+                                            "type": "EntityMatches",
+                                            "entity": "SacrificedAsCost",
+                                            "filter": "Rogue"
                                         },
                                         {
-                                            "type": "SacrificedPermanentHadSubtype",
-                                            "subtype": "Warlock"
+                                            "type": "EntityMatches",
+                                            "entity": "SacrificedAsCost",
+                                            "filter": "Warlock"
                                         }
                                     ]
                                 }
@@ -10126,11 +10106,12 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ExileUntilLeaves",
+                    "type": "MoveUntilSourceLeaves",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "destination": "Exile"
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -10190,32 +10171,6 @@
                     ]
                 },
                 "descriptionOverride": "When this enchantment enters, create a 1/1 red Mercenary creature token with \"{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery.\""
-            },
-            {
-                "id": "Lassoed by the Law:4",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "from": "Battlefield"
-                },
-                "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": "FromLinkedExile",
-                            "storeAs": "linked_return"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "linked_return",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Battlefield"
-                            },
-                            "underOwnersControl": true
-                        }
-                    ]
-                }
             }
         ]
     },
@@ -12044,11 +11999,12 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ExileUntilLeaves",
+                    "type": "MoveUntilSourceLeaves",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "destination": "Exile"
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -12056,32 +12012,6 @@
                         "baseFilter": "creature|artifact ctrl:opponent"
                     },
                     "id": "t0"
-                }
-            },
-            {
-                "id": "Mystical Tether:2",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "from": "Battlefield"
-                },
-                "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": "FromLinkedExile",
-                            "storeAs": "linked_return"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "linked_return",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Battlefield"
-                            },
-                            "underOwnersControl": true
-                        }
-                    ]
                 }
             }
         ]

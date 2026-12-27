@@ -357,18 +357,27 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ChooseCardTypeForSource",
-                    "allowedCardTypes": [
-                        "Artifact",
-                        "Battle",
-                        "Enchantment",
-                        "Instant",
-                        "Land",
-                        "Planeswalker",
-                        "Sorcery"
-                    ],
-                    "lookAtOpponentHand": true,
-                    "prompt": "Choose a card type other than creature"
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ChooseOpponentForSource",
+                            "prompt": "Choose an opponent whose hand to look at"
+                        },
+                        {
+                            "type": "ChooseCardTypeForSource",
+                            "allowedCardTypes": [
+                                "Artifact",
+                                "Battle",
+                                "Enchantment",
+                                "Instant",
+                                "Land",
+                                "Planeswalker",
+                                "Sorcery"
+                            ],
+                            "lookAtOpponentHand": true,
+                            "prompt": "Choose a card type other than creature"
+                        }
+                    ]
                 },
                 "descriptionOverride": "As Arachne enters, look at an opponent's hand, then choose a card type other than creature."
             }
@@ -13710,11 +13719,12 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ExileUntilLeaves",
+                    "type": "MoveUntilSourceLeaves",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "destination": "Exile"
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -13722,32 +13732,6 @@
                         "baseFilter": "nonland permanent ctrl:opponent"
                     },
                     "id": "t0"
-                }
-            },
-            {
-                "id": "Web Up:2",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "from": "Battlefield"
-                },
-                "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": "FromLinkedExile",
-                            "storeAs": "linked_return"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "linked_return",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Battlefield"
-                            },
-                            "underOwnersControl": true
-                        }
-                    ]
                 }
             }
         ]

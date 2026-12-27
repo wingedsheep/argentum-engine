@@ -1,6 +1,7 @@
 package com.wingedsheep.rules.triggers
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.view.ClientStateTransformer
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
@@ -54,6 +55,27 @@ class ObjectTriggersTest : RulesTest({
             you.controls(bear)
             you.does(Effects.Sacrifice(creatures, 1, EffectTarget.Controller))
         }
+        fact("a source dying alongside an object it marked looks back at its battlefield records") {
+            val source = you.controls(creature(1, 1) {
+                activatedAbility {
+                    cost = Costs.Free
+                    target(TargetFilter.Creature)
+                    effect = Effects.Pipeline {
+                        run(Effects.RecordSourceObjects(gather(CardSource.ChosenTargets), "marked"))
+                    }
+                }
+                triggeredAbility {
+                    trigger = Triggers.a(creatures).dies(recordedAs = "marked")
+                    effect = gainLife()
+                }
+            })
+            val marked = opponent.controls(bear)
+            opponent.controls(bear)
+            you.activates(source, marked)
+            resolve()
+            you.does(Effects.DestroyAll(creatures))
+            you.life shouldBe 21
+        }
         fact("destroyed by an opponent, and not by you") {
             you.controls(enchantment { countsEach(Triggers.a(Filter.Artifact.youControl()).leaves(destroyedByOpponent = true)) })
             val (one, other) = List(2) { you.controls(artifact()) }
@@ -80,6 +102,289 @@ class ObjectTriggersTest : RulesTest({
         }
     }
 
+    section("Haunt") {
+        val spirit = creature(1, 1) { haunt { effect = gainLife() } }
+        val blessing = card("Haunting Blessing") {
+            typeLine = "Sorcery"
+            manaCost = "{0}"
+            haunt { effect = gainLife() }
+        }
+        val replicated = card("Replicated Blessing") {
+            typeLine = "Sorcery"
+            manaCost = "{W}"
+            keywordAbility(KeywordAbility.replicate("{1}"))
+            haunt { effect = gainLife() }
+        }
+
+        fact("the entry and haunted death choose targets independently") {
+            val host = opponent.controls(bear)
+            val another = opponent.controls(bear)
+            val ghost = you.resolves(creature(1, 1) {
+                haunt { effect = Effects.LoseLife(1, target(Targets.Player)) }
+            })
+            chooseTargets(opponent)
+            resolve()
+            opponent.life shouldBe 19
+            you.does(ghost) { Effects.Destroy(it) }
+            ghost.zone shouldBe Zone.GRAVEYARD
+            chooseTargets(host)
+            resolve()
+            ghost.zone shouldBe Zone.EXILE
+            you.does(another) { Effects.Destroy(it) }
+            decision shouldBe null
+            you.does(host) { Effects.Destroy(it) }
+            chooseTargets(you)
+            resolve()
+            you.life shouldBe 19
+        }
+
+        fact("haunt uses the dying creature's colors and types, then the exiled card's for the payoff") {
+            val host = opponent.controls(creature(2, 2) { keywordAbility(KeywordAbility.protectionFrom(Color.BLACK)) })
+            val blueWard = opponent.controls(creature(2, 2) { keywordAbility(KeywordAbility.protectionFrom(Color.BLUE)) })
+            val warriorWard = opponent.controls(creature(2, 2) { keywordAbility(KeywordAbility.protectionFromSubtype("Warrior")) })
+            val ghost = you.controls(creature(1, 1, cost = "{B}") {
+                haunt { effect = Effects.Tap(target(TargetFilter.Creature)) }
+            })
+            you.does(ghost) { Effects.ChangeColor(it, setOf(Color.BLUE)) }
+            you.does(ghost) { Effects.AddCreatureType("Warrior", it) }
+            you.does(ghost) { Effects.Destroy(it) }
+            pending<ChooseTargetsDecision>().legalTargets.getValue(0) shouldBe listOf(host.id)
+            chooseTargets(host)
+            resolve()
+            ghost.zone shouldBe Zone.EXILE
+            you.does(host) { Effects.Destroy(it) }
+            pending<ChooseTargetsDecision>().legalTargets.getValue(0).toSet() shouldBe setOf(blueWard.id, warriorWard.id)
+            chooseTargets(blueWard)
+            resolve()
+            blueWard.isTapped shouldBe true
+        }
+
+        fact("protection gained in response is checked against the source as it died") {
+            val host = opponent.controls(bear)
+            val ghost = you.controls(spirit)
+            you.does(ghost) { Effects.ChangeColor(it, setOf(Color.BLACK)) }
+            you.does(ghost) { Effects.Destroy(it) }
+            chooseTargets(host)
+            opponent.does(host) { Effects.GrantProtectionFromColor(Color.BLACK, it) }
+            ghost.zone shouldBe Zone.GRAVEYARD
+        }
+
+        fact("a resolving spell haunts only after reaching its graveyard") {
+            val host = opponent.controls(bear)
+            val card = you.resolves(blessing)
+            you.life shouldBe 21
+            card.zone shouldBe Zone.GRAVEYARD
+            chooseTargets(host)
+            resolve()
+            card.zone shouldBe Zone.EXILE
+            advanceToNextTurn()
+            opponent.does(host) { Effects.Destroy(it) }
+            you.life shouldBe 22
+        }
+
+        fact("a copy's haunt targets before the original resolves but leaves no link") {
+            you.controls(enchantment { countsEach(Triggers.oneOrMore(Filter.Any).putIntoYourGraveyard()) })
+            val first = opponent.controls(creature(2, 2) { countsEach(Triggers.self.becomesTarget()) })
+            val other = opponent.controls(bear)
+            opponent.controls(creature(2, 2) { keywordAbility(KeywordAbility.protectionFrom(Color.WHITE)) })
+            val original = you.resolves(replicated, paying = "{1}{W}", with = paying(ChoiceSlot.REPLICATED))
+            original.zone shouldBe Zone.STACK
+            you.life shouldBe 21
+            you.graveyard shouldBe emptyList()
+            pending<ChooseTargetsDecision>().legalTargets.getValue(0).toSet() shouldBe setOf(first.id, other.id)
+            chooseTargets(first)
+            resolveTop()
+            opponent.counters(CounterType.ENERGY) shouldBe 1
+            original.zone shouldBe Zone.STACK
+            resolve()
+            original.zone shouldBe Zone.GRAVEYARD
+            you.exile shouldBe emptyList()
+            chooseTargets(other)
+            resolve()
+            you.exile shouldBe listOf(original)
+            you.counters(CounterType.ENERGY) shouldBe 1
+            you.does(first) { Effects.Destroy(it) }
+            you.life shouldBe 22
+            you.does(other) { Effects.Destroy(it) }
+            you.life shouldBe 23
+        }
+
+        fact("a copy's haunt checks mana value and parity protection with the copied X") {
+            val host = opponent.controls(bear)
+            opponent.controls(creature(2, 2) {
+                keywordAbility(KeywordAbility.Protection(ProtectionScope.ManaValueParity(Parity.ODD)))
+            })
+            opponent.controls(creature(2, 2) {
+                keywordAbility(KeywordAbility.Protection(ProtectionScope.ManaValue(ComparisonOperator.GTE, 3)))
+            })
+            val original = you.resolves(card("Variable Blessing") {
+                typeLine = "Sorcery"
+                manaCost = "{X}"
+                keywordAbility(KeywordAbility.replicate("{1}"))
+                haunt { effect = gainLife() }
+            }, x = 3, paying = "{4}", with = paying(ChoiceSlot.REPLICATED))
+            original.zone shouldBe Zone.STACK
+            pending<ChooseTargetsDecision>().legalTargets.getValue(0) shouldBe listOf(host.id)
+            chooseTargets(host)
+            resolve()
+            chooseTargets(host)
+            resolve()
+            you.exile shouldBe listOf(original)
+        }
+
+        rule("108.2", "exiling nontoken cards instead leaves the copy, which isn't a card, to haunt") {
+            val host = opponent.controls(bear)
+            you.controls(replacing(RedirectZoneChange(
+                Zone.EXILE, EventPattern.ZoneChangeEvent(Filter.Any.nontoken(), from = Zone.STACK, to = Zone.GRAVEYARD), selfOnly = false
+            )))
+            val original = you.resolves(replicated, paying = "{1}{W}", with = paying(ChoiceSlot.REPLICATED))
+            original.zone shouldBe Zone.STACK
+            pending<ChooseTargetsDecision>().legalTargets.getValue(0) shouldBe listOf(host.id)
+            chooseTargets(host)
+            resolve()
+            decision shouldBe null
+            you.exile shouldBe listOf(original)
+        }
+
+        fact("redirecting both the copy and original to exile prevents either haunt trigger") {
+            opponent.controls(bear)
+            you.controls(replacing(RedirectZoneChange(
+                Zone.EXILE, EventPattern.ZoneChangeEvent(from = Zone.STACK, to = Zone.GRAVEYARD), selfOnly = false
+            )))
+            val original = you.resolves(replicated, paying = "{1}{W}", with = paying(ChoiceSlot.REPLICATED))
+            decision shouldBe null
+            you.life shouldBe 22
+            you.exile shouldBe listOf(original)
+        }
+
+        fact("a targeted spell can haunt its new token and then target a different creature") {
+            val first = opponent.controls(bear)
+            val second = opponent.controls(bear)
+            val card = you.resolves(card("Haunting Destruction") {
+                typeLine = "Instant"
+                manaCost = "{0}"
+                haunt {
+                    effect = Effects.Destroy(target(TargetFilter.Creature)) then
+                        Effects.CreateToken(1, 1, creatureTypes = setOf("Spirit"))
+                }
+            }, first)
+            first.zone shouldBe Zone.GRAVEYARD
+            val host = you.tokens.single()
+            chooseTargets(host)
+            resolve()
+            card.zone shouldBe Zone.EXILE
+            you.does(host) { Effects.Destroy(it) }
+            chooseTargets(second)
+            resolve()
+            second.zone shouldBe Zone.GRAVEYARD
+            you.tokens.size shouldBe 1
+        }
+
+        fact("haunt needs no creature when the spell is cast") {
+            val card = you.resolves(blessing)
+            you.life shouldBe 21
+            card.zone shouldBe Zone.GRAVEYARD
+            stackSize shouldBe 0
+            decision shouldBe null
+        }
+
+        fact("a countered spell never haunts") {
+            you.controls(bear)
+            val card = you.casts(blessing)
+            opponent.resolves(counterSpell, card)
+            card.zone shouldBe Zone.GRAVEYARD
+            you.life shouldBe 20
+            decision shouldBe null
+        }
+
+        fact("losing the target in response leaves the card in the graveyard") {
+            val host = you.controls(bear)
+            val ghost = you.controls(spirit)
+            you.does(ghost) { Effects.Destroy(it) }
+            chooseTargets(host)
+            opponent.does(host) { Effects.Destroy(it) }
+            ghost.zone shouldBe Zone.GRAVEYARD
+            you.life shouldBe 20
+        }
+
+        fact("exiling the card in response does not make it haunt") {
+            val host = you.controls(bear)
+            val ghost = you.controls(spirit)
+            you.does(ghost) { Effects.Destroy(it) }
+            chooseTargets(host)
+            opponent.does(ghost) { Effects.Exile(it) }
+            ghost.zone shouldBe Zone.EXILE
+            you.does(host) { Effects.Destroy(it) }
+            you.life shouldBe 20
+        }
+
+        fact("exiling a resolved spell before its haunt trigger resolves breaks the link") {
+            val host = opponent.controls(bear)
+            val card = you.resolves(blessing)
+            chooseTargets(host)
+            opponent.does(card) { Effects.Exile(it) }
+            card.zone shouldBe Zone.EXILE
+            you.does(host) { Effects.Destroy(it) }
+            you.life shouldBe 21
+        }
+
+        fact("a new visit to exile restores neither the link shown to players nor the death trigger") {
+            val host = opponent.controls(bear)
+            val card = you.resolves(blessing)
+            chooseTargets(host)
+            resolve()
+            val view = ClientStateTransformer(driver.cardRegistry, predicateEvaluator = driver.services.predicateEvaluator)
+            fun linkedFor(seat: Seat) = view.transform(state, seat.id).cards.getValue(host.id).linkedExile
+            linkedFor(you) shouldBe listOf(card.id)
+            linkedFor(opponent) shouldBe listOf(card.id)
+            you.does(card) { MoveToZoneEffect(it, Zone.GRAVEYARD) }
+            you.does(card) { Effects.Exile(it) }
+            card.zone shouldBe Zone.EXILE
+            linkedFor(you) shouldBe emptyList()
+            you.does(host) { Effects.Destroy(it) }
+            you.life shouldBe 21
+        }
+
+        fact("a haunted land remains haunted after it stops being a creature") {
+            val forest = you.controls(land("Basic Land — Forest"))
+            you.does(forest) { Effects.AnimateLand(it, 2, 2) }
+            val card = you.resolves(blessing)
+            chooseTargets(forest)
+            resolve()
+            card.zone shouldBe Zone.EXILE
+            advanceToNextTurn()
+            forest.isCreature shouldBe false
+            opponent.does(forest) { Effects.Destroy(it) }
+            you.life shouldBe 22
+        }
+
+        fact("a returned creature is no longer haunted") {
+            val host = you.controls(bear)
+            val card = you.resolves(blessing)
+            chooseTargets(host)
+            resolve()
+            you.does(host) { Effects.ReturnToHand(it) }
+            you.resolves(host)
+            you.does(host) { Effects.Destroy(it) }
+            card.zone shouldBe Zone.EXILE
+            you.life shouldBe 21
+        }
+
+        fact("the last controller chooses the host and the owner gets the payoff") {
+            val host = you.controls(bear)
+            val ghost = you.controls(spirit)
+            opponent.does(ghost) { Effects.GainControl(it) }
+            you.does(ghost) { Effects.Destroy(it) }
+            pending<ChooseTargetsDecision>().playerId shouldBe opponent.id
+            chooseTargets(host)
+            resolve()
+            ghost.zone shouldBe Zone.EXILE
+            you.does(host) { Effects.Destroy(it) }
+            you.life shouldBe 21
+            opponent.life shouldBe 20
+        }
+    }
+
     section("Tapping and mana") {
         itself("it becomes tapped", Triggers.self.becomesTapped()) { you.does(it) { Effects.Tap(it) } }
         itself("it becomes untapped", Triggers.self.becomesUntapped()) { bear ->
@@ -87,6 +392,22 @@ class ObjectTriggersTest : RulesTest({
             you.does(bear) { Effects.Untap(it) }
         }
         fires("you tap a land for mana", Triggers.you.tapsLandForMana()) { you.activates(you.controls(land("Basic Land — Forest"))) }
+        fact("an opponent taps a land for mana, and it can say what happens to that player's lands") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.anOpponent.tapsLandForMana()
+                    effect = Effects.Pipeline { run(Effects.TapCollection(gather(Filter.Land, player = Player.TriggeringPlayer))) }
+                }
+            })
+            val mine = List(2) { you.controls(land("Basic Land — Forest")) }
+            val theirs = List(3) { opponent.controls(land("Basic Land — Forest")) }
+            you.activates(mine.first())
+            resolve()
+            (mine + theirs).filter { it.isTapped } shouldBe listOf(mine.first())
+            opponent.activates(theirs.first())
+            resolve()
+            (mine + theirs).filter { it.isTapped } shouldBe listOf(mine.first()) + theirs
+        }
         itself("its mana ability resolves", Triggers.self.manaAbilityResolves(), text = {
             activatedAbility { cost = Costs.Free; manaAbility = true; effect = Effects.AddMana(Color.GREEN) }
         }) { you.activates(it) }
@@ -467,6 +788,26 @@ class ObjectTriggersTest : RulesTest({
             energy() shouldBe (0 to 0)
             you.does(beast) { Effects.Destroy(it) }
             energy() shouldBe (1 to 0)
+        }
+        for ((words, times) in listOf("its controller's" to 1, "its owner's" to 0)) {
+            rule("603.10a", "dies under a player who doesn't own it, with seven cards in $words graveyard") {
+                val hero = you.controls(creature(2, 2) {
+                    staticAbility {
+                        ability = ConditionalStaticAbility(
+                            GrantTriggeredAbility(grantedTriggeredAbility {
+                                trigger = Triggers.self.dies()
+                                effect = Effects.GetEnergy(1) then Effects.PutOntoBattlefieldFromGraveyard(EffectTarget.Self, underYourControl = true)
+                            }, Group.source()),
+                            Conditions.CardsInGraveyardAtLeast(7),
+                        )
+                    }
+                })
+                opponent.does(hero) { Effects.GainControl(it) }
+                (if (times == 1) opponent else you).fillsGraveyard(7)
+                you.does(hero) { Effects.Destroy(it) }
+                energy() shouldBe (0 to times)
+                (hero.zone to hero.controller) shouldBe (if (times == 1) Zone.BATTLEFIELD to opponent else Zone.GRAVEYARD to null)
+            }
         }
         rule("113.7a", "the trigger resolves though the ability is gone by then") {
             you.fillsGraveyard(7)

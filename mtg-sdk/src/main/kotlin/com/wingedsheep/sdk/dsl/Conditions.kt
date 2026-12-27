@@ -1798,12 +1798,29 @@ object Conditions {
         )
 
     /**
-     * If a permanent with the given subtype was sacrificed as part of the cost.
-     * Used for cards like Thallid Omnivore: "If a Saproling was sacrificed this way, you gain 2 life."
-     * [fixedWord]: the card doesn't print [subtype].
+     * If the permanent sacrificed to pay this spell's or ability's cost — or by an earlier instruction
+     * of the same resolution ("sacrifice a land. If you sacrifice an Island this way, …") — matched
+     * [filter] as it was sacrificed: "if the sacrificed creature was red".
+     *
+     * The filter is checked against last-known information (CR 608.2h), so a color or type the
+     * permanent had only through an effect counts, and a sacrificed token is read like a card.
+     * Resolution-only; false when nothing was sacrificed at [index]. The `CardLinter` rejects a
+     * filter predicate that information can't answer.
+     *
+     * Permanents sacrificed to cast the spell come first, a casualty creature included. For the one a
+     * spell's own instruction sacrifices, use [PipelineBuilder.sacrificing] instead of an index.
+     *
+     * @param index Which sacrificed permanent to test (defaults to the first/only one).
      */
+    fun SacrificedPermanentMatches(
+        filter: com.wingedsheep.sdk.scripting.GameObjectFilter,
+        index: Int = 0
+    ): ConditionInterface =
+        EntityMatches(EffectTarget.SacrificedAsCost(index), filter)
+
+    /** [SacrificedPermanentMatches] for a subtype: "if the sacrificed creature was a Human", "if a Saproling was sacrificed this way". */
     fun SacrificedHadSubtype(subtype: String, fixedWord: Boolean = false): ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.SacrificedPermanentHadSubtype(subtype, fixedWord)
+        SacrificedPermanentMatches(com.wingedsheep.sdk.scripting.GameObjectFilter.Any.withSubtype(subtype, fixedWord))
 
     /**
      * A permanent exiled to pay this spell or ability's cost had [subtype] — the exile counterpart
@@ -1819,19 +1836,13 @@ object Conditions {
     fun ThisAbilityActivatedThisTurnAtLeast(count: Int): ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.ThisAbilityActivatedThisTurnAtLeast(count)
 
-    /**
-     * If at least one permanent sacrificed as part of the cost was legendary at the
-     * moment of sacrifice. Used by LTR cards like Nasty End and Gríma Wormtongue.
-     */
+    /** [SacrificedPermanentMatches]: "if the sacrificed creature was legendary" (Nasty End, Gríma Wormtongue). */
     val SacrificedWasLegendary: ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.SacrificedPermanentWasLegendary
+        SacrificedPermanentMatches(com.wingedsheep.sdk.scripting.GameObjectFilter.Any.legendary())
 
-    /**
-     * If at least one permanent sacrificed as part of the cost was suspected (CR 701.60a) at the
-     * moment of sacrifice. Used by MKM's Agency Coroner.
-     */
+    /** [SacrificedPermanentMatches]: "if the sacrificed creature was suspected" (CR 701.60a; Agency Coroner). */
     val SacrificedWasSuspected: ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.SacrificedPermanentWasSuspected
+        SacrificedPermanentMatches(com.wingedsheep.sdk.scripting.GameObjectFilter.Any.suspected())
 
     /**
      * If at least one permanent sacrificed "this way" was controlled by the source's
@@ -1933,13 +1944,17 @@ object Conditions {
      * Whether [attacker] attacked [defender] this turn (CR 508.6) — declared one or more
      * attackers whose defending player was [defender]. Defaults [defender] to [Player.You].
      * Negate with [Not] for "didn't attack you that turn" (Faramir, Prince of Ithilien).
+     * [orTheirPlaneswalker] adds attacks on planeswalkers [defender] controlled.
      */
     fun PlayerAttackedPlayer(
         attacker: Player,
         defender: Player = Player.You,
-        attackerFilter: GameObjectFilter? = null
+        attackerFilter: GameObjectFilter? = null,
+        orTheirPlaneswalker: Boolean = false
     ): ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.PlayerAttackedPlayer(attacker, defender, attackerFilter = attackerFilter)
+        com.wingedsheep.sdk.scripting.conditions.PlayerAttackedPlayer(
+            attacker, defender, attackerFilter = attackerFilter, orTheirPlaneswalker = orTheirPlaneswalker
+        )
 
     /** During the attacker's most recent completed turn, including any extra combats. */
     fun PlayerAttackedDuringLastTurn(attacker: Player, defender: Player = Player.You): ConditionInterface =
@@ -3106,6 +3121,10 @@ object Conditions {
      */
     val TriggeringEntityWasNotPutByThisSource: ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.TriggeringEntityWasNotPutByThisSource
+
+    /** Whether this source exploited the creature whose death or departure triggered this ability. */
+    val TriggeringEntityWasExploitedBySource: ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.TriggeringEntityWasExploitedBySource
 
     /** If the triggering card was played using a permission this ability's source granted. */
     val TriggeringCardPlayedWithSourcePermission: ConditionInterface =

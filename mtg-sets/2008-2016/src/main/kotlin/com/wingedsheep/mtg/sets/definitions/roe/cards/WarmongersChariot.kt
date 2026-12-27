@@ -31,7 +31,7 @@ val WarmongersChariot = card("Warmonger's Chariot") {
     typeLine = "Artifact — Equipment"
     oracleText = "Equipped creature gets +2/+2.\n" +
         "As long as equipped creature has defender, it can attack as though it didn't have defender.\n" +
-        "Equip {3}"
+        "Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)"
 
     staticAbility {
         ability = ModifyStats(2, 2, Filters.EquippedCreature)

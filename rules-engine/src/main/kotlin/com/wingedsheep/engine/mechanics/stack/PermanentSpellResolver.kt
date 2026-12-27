@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.stack
 
+import com.wingedsheep.engine.state.components.identity.entryChoices
 import com.wingedsheep.engine.state.components.identity.entryReplacements
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
@@ -208,7 +209,8 @@ internal class PermanentSpellResolver(
         val granted = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.find(
             state, spellId, predicateEvaluator, entrantController
         ) ?: return resolveAfterEntryCopy(state, spellId)
-        val copied = com.wingedsheep.engine.handlers.effects.copy.EffectCopyEntry.apply(state, spellId, granted.chosen(choice))
+        val copied = com.wingedsheep.engine.handlers.effects.copy.EffectCopyEntry.apply(
+            state, spellId, granted.chosen(choice), cardRegistry)
         return resolveAfterEntryCopy(
             com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.spend(copied, granted), spellId)
     }
@@ -429,7 +431,7 @@ internal class PermanentSpellResolver(
         // Process in priority order: COLOR → CREATURE_TYPE → CREATURE_ON_BATTLEFIELD
         // When a card has multiple choices (e.g., Riptide Replicator: color + creature type),
         // the first one pauses; its continuation resumer chains to the next.
-        val printedChoices = cardDef.entryReplacements(state, spellId).filterIsInstance<EntersWithChoice>()
+        val printedChoices = cardDef.entryChoices(state, spellId, controllerId, predicateEvaluator.conditions)
         // Granted Riot ("Other Spiders you control have riot") is not printed on the entering
         // spell, so synthesize its enters-with choice — one per granting lord (CR 702.136b) —
         // when a battlefield lord grants RIOT to it.
@@ -628,44 +630,13 @@ internal class PermanentSpellResolver(
         // Pauses for the controller to pick which permanents to sacrifice; the resumer
         // sacrifices them, places multiplier × count counters on the entering spell
         // entity, then completes the entry.
-        val devourEffect = cardDef.entryReplacements(state, spellId)
-            .filterIsInstance<com.wingedsheep.sdk.scripting.EntersWithDevour>().firstOrNull()
-        if (devourEffect != null) {
-            val candidates = com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
-                .devourSacrificeCandidates(state, controllerId, devourEffect, enteringId = spellId, predicateEvaluator = predicateEvaluator)
-
-            if (candidates.isNotEmpty()) {
-                val devourLabel = devourEffect.description.substringBefore(" (")
-                val continuation = DevourEntersContinuation(
-                    spellId = spellId,
-                    controllerId = controllerId,
-                    ownerId = ownerId,
-                    multiplier = devourEffect.multiplier,
-                    counterType = devourEffect.counterType
-                )
-                return state.suspendForDecision(
-                    question = { decisionId ->
-                        SelectCardsDecision(
-                            id = decisionId,
-                            playerId = controllerId,
-                            prompt = "$devourLabel: sacrifice any number of ${devourEffect.sacrificeFilter.description}s for ${cardComponent.name}",
-                            context = DecisionContext(
-                                sourceId = spellId,
-                                sourceName = cardComponent.name,
-                                phase = DecisionPhase.RESOLUTION
-                            ),
-                            options = candidates,
-                            minSelections = 0,
-                            maxSelections = candidates.size,
-                            useTargetingUI = true
-                        )
-                    },
-                    answer = continuation
-                )
-            }
-            // No valid permanents to sacrifice — enter with zero devour counters
-        }
-        return null
+        val entryGrants = state.getEntity(spellId)?.get<com.wingedsheep.engine.state.components.stack.SpellOnStackComponent>()
+            ?.entryReplacementGrants.orEmpty()
+        val devours = (entryGrants.asSequence() + cardDef.entryReplacements(state, spellId).asSequence())
+            .filterIsInstance<com.wingedsheep.sdk.scripting.EntersWithDevour>().toList()
+        return DevourChoices.askNext(
+            state, DevourEntersContinuation(spellId, controllerId, ownerId, devours), cardComponent.name, predicateEvaluator
+        )
     }
 
     private fun pauseForPayLifeOrEnterTapped(

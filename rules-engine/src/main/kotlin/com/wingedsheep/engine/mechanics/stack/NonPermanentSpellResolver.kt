@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.handlers.actions.spell.usesOptionalSpellText
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.library.markSuspended
 import com.wingedsheep.engine.handlers.effects.EffectExecutorRegistry
@@ -31,6 +32,12 @@ import com.wingedsheep.engine.state.permissions.addMayPlayPermission
 import com.wingedsheep.engine.state.permissions.removeMayPlayPermissionsForCard
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.effects.CopyExceptions
+import com.wingedsheep.sdk.scripting.effects.DelayedTriggerExpiry
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.Effect
@@ -117,8 +124,17 @@ internal class NonPermanentSpellResolver(
         val events = mutableListOf<GameEvent>()
 
         val resolvedCardDef = cardComponent?.let { cardRegistry.getCard(it.name) }
-        val spellEffect = resolvingSpellEffect(state, spellId, spellComponent, cardComponent, resolvedCardDef)
+        val printedEffect = resolvingSpellEffect(state, spellId, spellComponent, cardComponent, resolvedCardDef)
             ?.let { withCipherEncodeStep(state, spellId, resolvedCardDef, it) }
+        // Use the stack object's keywords. An ordinary copy still has epic, but a copy made by
+        // epic itself has lost it, even though both share the printed card's definition.
+        val spellEffect = if (cardComponent != null && Keyword.EPIC in cardComponent.baseKeywords) {
+            val (templateId, minted) = newState.newEntity()
+            val template = checkNotNull(newState.getEntity(spellId))
+            newState = minted.copy(spellCopyTemplates = minted.spellCopyTemplates + (templateId to template))
+            val epic = epicInstructions(templateId)
+            if (printedEffect == null) epic else printedEffect then epic
+        } else printedEffect
         // Splice (CR 702.47): the spliced cards' text is a tail that runs after the main spell's own
         // effects (CR 702.47b). Its targets were appended to the end of the flat list at cast time, so
         // the same tail is peeled off here — the main spell must see only its own targets, or an effect
@@ -348,13 +364,7 @@ internal class NonPermanentSpellResolver(
         if (state.logicalZone(spellId)?.zoneType != Zone.STACK) return ExecutionResult.success(state)
         var newState = if (spellId in state.stack) state.copy(stack = state.stack.filterNot { it == spellId }) else state
         val events = mutableListOf<GameEvent>()
-        // Rule 112.3b: a copy of a spell ceases to exist when it leaves the stack —
-        // it does not go to a graveyard or exile.
         val isCopy = newState.getEntity(spellId)?.has<CopyOfComponent>() == true
-        if (isCopy) {
-            newState = newState.removeEntity(spellId)
-            return ExecutionResult.success(newState, events)
-        }
 
         // Move to graveyard (or exile if selfExileOnResolve, flashback, or AfterResolveDestinationComponent)
         val ownerId = cardComponent?.ownerId ?: spellComponent.casterId
@@ -368,7 +378,7 @@ internal class NonPermanentSpellResolver(
         // exile below and takes precedence over it. Falls through to the normal destination if the
         // card can't enter transformed (non-DFC or non-permanent back face — official ruling).
         val returnTransformedSpec = resolvedScript?.returnTransformedFromGraveyardOnResolve
-        if (returnTransformedSpec != null && spellComponent.castFromZone == Zone.GRAVEYARD) {
+        if (!isCopy && returnTransformedSpec != null && spellComponent.castFromZone == Zone.GRAVEYARD) {
             val transformed = resolveSelfToBattlefieldTransformed(
                 newState, spellId, returnTransformedSpec.counters, events
             )
@@ -388,6 +398,14 @@ internal class NonPermanentSpellResolver(
             predicateEvaluator = predicateEvaluator
         )
         val destinationZone = redirect.destinationZone
+        // A resolving copy makes the redirected zone change too. Its watchers (Haunt) see that
+        // move before PhantomCardCopiesCheck removes it (CR 707.10a). It leaves no card for
+        // permissions, links or recasts. Use the state with the spell still on the stack.
+        if (isCopy) {
+            val (moved, event) = StackExitRider.moveOffStack(state, spellId, ownerId, destinationZone)
+                ?: return ExecutionResult.success(state)
+            return ExecutionResult.success(moved, listOf(event))
+        }
         val destZoneKey = ZoneKey(ownerId, destinationZone)
 
         newState = newState.updateEntity(spellId) { c ->
@@ -758,6 +776,24 @@ internal class NonPermanentSpellResolver(
     }
 
     /**
+     * Epic (CR 702.50). Place both instructions in the resolution pipeline so a library search
+     * or other decision finishes before the restriction and the repeating trigger are installed.
+     * The ordinary copy machinery handles retargeting, copy replacements and spell-copy events.
+     */
+    private fun epicInstructions(templateId: EntityId): Effect =
+        Effects.CantCastSpells(EffectTarget.Controller, Duration.Permanent) then
+            Effects.CreateDelayedTrigger(
+                step = Step.UPKEEP,
+                fireOnPlayer = EffectTarget.Controller,
+                repeatAtEachMatchingStep = true,
+                expiry = DelayedTriggerExpiry.Never,
+                effect = Effects.CopyTargetSpell(
+                    EffectTarget.SpecificEntity(templateId),
+                    exceptions = CopyExceptions(removedKeywords = setOf(Keyword.EPIC))
+                )
+            )
+
+    /**
      * Cipher (CR 702.99a): a resolving cipher spell represented by a card runs
      * [com.wingedsheep.sdk.scripting.Cipher.encodeStep] just after its other effects. A copy of a
      * cipher spell has the keyword too, but isn't represented by a card, so it encodes nothing.
@@ -1068,7 +1104,7 @@ internal fun printedSpellEffect(
     }
     val baseSpellEffect = when {
         faceSpellEffect != null -> faceSpellEffect
-        spellComponent.declaredCostSlot != null && cardComponent != null ->
+        spellComponent.declaredCostSlot.usesOptionalSpellText && cardComponent != null ->
             resolvedCardDef?.script?.kickerSpellEffect ?: cardComponent.spellEffect
         // Cleave (CR 702.148): a spell cast for its cleave cost resolves with its
         // brackets-removed effect variant, applied structurally at cast time rather than by

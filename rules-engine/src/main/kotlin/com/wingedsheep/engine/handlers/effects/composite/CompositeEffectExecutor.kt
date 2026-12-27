@@ -13,7 +13,9 @@ import kotlin.reflect.KClass
  * that one program; if a step pauses for a decision, the program's frame waits beneath it.
  *
  * A composite that is nothing but the steps of one damage instruction ([damageInstructionAt]) has
- * no sequence to run: [damageInstructions] deals all of it at once.
+ * no sequence to run: [damageInstructions] deals all of it at once. One that is nothing but the
+ * moves of one instruction runs them remembering every permanent as it was before any of them left
+ * ([moveInstructions]).
  *
  * @param interpreter The registry's one interpreter. Each child runs one resolution depth
  *   below the composite, as it did when the composite executor called the registry's recursion for
@@ -22,6 +24,7 @@ import kotlin.reflect.KClass
 class CompositeEffectExecutor(
     private val interpreter: EffectProgramInterpreter,
     private val damageInstructions: DamageInstructionExecutor,
+    private val moveInstructions: MoveInstructions,
 ) : EffectExecutor<CompositeEffect> {
 
     override val effectType: KClass<CompositeEffect> = CompositeEffect::class
@@ -35,6 +38,9 @@ class CompositeEffectExecutor(
         if (steps.size > 1 && steps.size == effect.effects.size) {
             return damageInstructions.execute(state, effect, context)
         }
-        return interpreter.run(state, effect, context.copy(resolutionDepth = context.resolutionDepth + 1))
+        val oneMove = !effect.stopOnError && moveInstructions.at(state, effect.effects, 0, context).size == effect.effects.size &&
+            effect.effects.isNotEmpty()
+        val inside = if (oneMove) moveInstructions.remembering(state, effect.effects, context) else context
+        return interpreter.run(state, effect, inside.copy(resolutionDepth = inside.resolutionDepth + 1))
     }
 }

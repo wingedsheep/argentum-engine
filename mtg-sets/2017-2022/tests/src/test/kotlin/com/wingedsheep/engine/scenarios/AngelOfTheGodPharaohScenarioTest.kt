@@ -26,6 +26,7 @@ class AngelOfTheGodPharaohScenarioTest : FunSpec({
         val before = d.getHandSize(d.player1)
         d.submit(CycleCard(d.player1, angel)).error shouldBe null
         d.getGraveyard(d.player1).contains(angel) shouldBe true
+        d.bothPass()
         d.getHandSize(d.player1) shouldBe before
     }
 })

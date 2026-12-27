@@ -1,12 +1,14 @@
 package com.wingedsheep.mtg.sets.definitions.mkm.cards
 
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
@@ -20,14 +22,14 @@ import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
  *
  * Two mana of reanimation with an evasion rider. Resolution is a sequential composite (CR 608.2)
  * over one stable target reference, the Abuelo's Awakening shape:
- *  1. [Effects.PutOntoBattlefield] moves the targeted card out of the controller's graveyard. The
- *     bound target survives the zone change, so the two riders land on the new permanent rather
- *     than on a stale graveyard object.
+ *  1. [Effects.PutOntoBattlefieldFromGraveyard] moves the targeted card out of the controller's
+ *     graveyard, already a **Spirit** as it enters ([EntersWithCharacteristics], CR 611.2e) — "in
+ *     addition to its other types" is additive, so a returned Human Detective enters as a Human
+ *     Detective Spirit. The bound target survives the zone change, so the counter lands on the new
+ *     permanent rather than on a stale graveyard object.
  *  2. A **flying counter** ([CounterType.FLYING]) — the keyword counter, not a granted keyword. That
  *     distinction matters: the counter rides along through copy effects and survives an effect
  *     that removes all abilities, and it is removed only by removing the counter.
- *  3. **Spirit** is added with [Effects.AddSubtype] at [Duration.Permanent] — "in addition to its
- *     other types" means additive, so a returned Human Detective becomes a Human Detective Spirit.
  *
  * The mana value check is made on the card in the graveyard as the spell targets it, so a creature
  * card with {X} in its cost has mana value 0 there and is always a legal target.
@@ -52,9 +54,11 @@ val CallASurpriseWitness = card("Call a Surprise Witness") {
                 zone = Zone.GRAVEYARD,
             ),
         )
-        effect = Effects.PutOntoBattlefield(witness) then
-            Effects.AddCounters(CounterType.FLYING, 1, witness) then
-            Effects.AddSubtype("Spirit", target = witness, duration = Duration.Permanent)
+        effect = Effects.PutOntoBattlefieldFromGraveyard(
+            witness,
+            entersWith = EntersWithCharacteristics.adding(Subtype.SPIRIT)
+        ) then
+            Effects.AddCounters(CounterType.FLYING, 1, witness)
     }
 
     metadata {

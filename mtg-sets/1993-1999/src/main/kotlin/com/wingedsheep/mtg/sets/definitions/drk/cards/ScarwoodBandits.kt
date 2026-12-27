@@ -7,7 +7,6 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 /**
@@ -19,17 +18,13 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * {2}{G}, {T}: Unless an opponent pays {2}, gain control of target artifact for as long as this
  * creature remains on the battlefield.
  *
- * A ransom rather than an outright theft: `PayOrSufferEffect` asks the opponent for {2} first and
- * only steals if they decline. The control effect is bounded by
+ * A ransom rather than an outright theft: each opponent in turn order may pay the {2}, and the
+ * artifact is stolen only if they all decline. The control effect is bounded by
  * [Duration.WhileSourceOnBattlefield], so killing the Bandits gives the artifact straight back —
  * which is what makes the {2} a real decision rather than a formality.
  *
  * The artifact is targeted when the ability is activated; the payment question comes at resolution,
  * so an opponent can also just remove the Bandits in response and never be asked.
- *
- * In multiplayer the printed "an opponent" means *any one* of them may pay; the payer here is
- * `Player.AnOpponent`, a single opponent, which is exact in a two-player game and narrower than the
- * card in a wider one — the any-player pay executor doesn't accept mana costs today.
  */
 val ScarwoodBandits = card("Scarwood Bandits") {
     manaCost = "{2}{G}{G}"
@@ -47,13 +42,13 @@ val ScarwoodBandits = card("Scarwood Bandits") {
     activatedAbility {
         val artifact = target(TargetFilter.Artifact)
         cost = Costs.Composite(Costs.Mana("{2}{G}"), Costs.Tap)
-        effect = Effects.PayOrSuffer(
+        effect = Effects.UnlessAnyPlayerPays(
             cost = Costs.pay.Mana("{2}"),
-            suffer = Effects.GainControl(
+            effect = Effects.GainControl(
                 artifact,
                 Duration.WhileSourceOnBattlefield("this creature"),
             ),
-            player = EffectTarget.PlayerRef(Player.AnOpponent),
+            eligiblePlayers = Player.EachOpponent,
             // The question goes to the victim, so it can't be phrased from the thief's side. The
             // generated text is `GainControlEffect`'s own words — "gain control of target for as
             // long as this creature remains on the battlefield" — which offers the opponent the

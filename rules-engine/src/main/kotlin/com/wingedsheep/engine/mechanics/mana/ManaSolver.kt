@@ -35,9 +35,7 @@ import com.wingedsheep.engine.state.manaAbilitySourceAllowed
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
@@ -59,7 +57,10 @@ import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.DealDamageEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.Gate
+import com.wingedsheep.sdk.scripting.EventPattern
+import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
+import com.wingedsheep.sdk.scripting.effects.LoseLifeEffect
 import com.wingedsheep.sdk.scripting.values.ManaColorSet
 import com.wingedsheep.sdk.scripting.effects.ManaRestriction
 import com.wingedsheep.sdk.scripting.effects.ManaSpellRider
@@ -104,6 +105,12 @@ data class ManaSource(
     val hasPainCost: Boolean = false,
     /** Amount of life paid when tapping (for pain lands) */
     val painAmount: Int = 0,
+    /**
+     * Life its controller loses to its own "whenever this becomes tapped" trigger (City of Brass),
+     * whatever it is tapped for. Kept apart from [painAmount] because the trigger resolves only
+     * after the payment: it makes the source worse to tap, but takes no life the payment needs.
+     */
+    val tapTriggerPain: Int = 0,
     /** Whether this creature can attack (no summoning sickness or has haste) */
     val canAttack: Boolean = false,
     /**
@@ -1728,8 +1735,8 @@ class ManaSolver private constructor(
         }
 
         // Avoid pain lands (+15 + pain amount)
-        if (source.hasPainCost) {
-            priority += 15 + source.painAmount
+        if (source.hasPainCost || source.tapTriggerPain > 0) {
+            priority += 15 + source.painAmount + source.tapTriggerPain
         }
 
         // Preserve attackers (+20 for creatures that can attack)
@@ -1893,7 +1900,7 @@ class ManaSolver private constructor(
             val container = state.getEntity(entityId) ?: return@mapNotNull null
 
             // Must be untapped
-            if (container.has<TappedComponent>()) return@mapNotNull null
+            if (!state.canTapForCost(entityId, container)) return@mapNotNull null
             if (!gate.allows(entityId, hasTapSymbol = true)) return@mapNotNull null
 
             val card = container.get<CardComponent>() ?: return@mapNotNull null
@@ -2117,14 +2124,9 @@ class ManaSolver private constructor(
                 var abilityTapPermanentsSubCost: TapPermanentsSubCost? = null
                 val abilityCanBeUsed = when (val cost = ability.cost) {
                     is AbilityCost.Tap -> true
-                    is AbilityCost.Atom -> when (val atom = cost.atom) {
-                        is CostAtom.PayLife -> {
-                            abilityHasPainCost = true
-                            abilityPainAmount = CostAtomAmounts.life(state, atom, playerId, predicateEvaluator, entityId)
-                            true
-                        }
-                        else -> false // Non-pain atom-only cost: skip like other non-tap mana abilities.
-                    }
+                    // No {T}: not a source to tap, and usable more than once. Life-only ones are
+                    // counted by lifeFundedMana, the rest by calculateExplicitActivationBonusMana.
+                    is AbilityCost.Atom -> false
                     is AbilityCost.Composite -> {
                         var hasTap = false
                         var hasUnsupportedSubCost = false
@@ -2244,7 +2246,7 @@ class ManaSolver private constructor(
                 // Pain modeled as a self-damage side effect in the ability's effect chain
                 // (Battlefield Forge: "{T}: Add {R} or {W}. This land deals 1 damage to you.")
                 // counts the same as a PayLife cost atom.
-                val effectPain = selfDamageAmount(ability.effect)
+                val effectPain = selfInflictedPain(ability.effect, state, entityId, playerId)
                 if (effectPain > 0) {
                     abilityHasPainCost = true
                     abilityPainAmount += effectPain
@@ -2510,6 +2512,7 @@ class ManaSolver private constructor(
 
             colorlessLand(entityId, card.name, isBasicLand, hasNonManaAbilities)
         }.mapNotNull { withLifeTax(state, playerId, it) }
+            .map { withTapTriggerPain(state, playerId, it) }
             // Replacements change the source's production before any separate tap bonus mirrors it.
             .map { source -> augmentWithSourceTapManaMultiplier(state, source, manaStatics) }
             .let { sources ->
@@ -2649,37 +2652,38 @@ class ManaSolver private constructor(
                 it is AddManaOfChoiceEffect ||
                 it is AddDynamicManaEffect
         } ?: effect
-        is GatedEffect -> when (val gate = effect.gate) {
-            is Gate.WhenCondition -> {
-                val context = EffectContext(
-                    sourceId = sourceId,
-                    controllerId = playerId,
-                    targets = emptyList(),
-                    xValue = 0,
-                )
-                val branch = if (conditionEvaluator.evaluate(state, gate.condition, context)) effect.then
-                else effect.otherwise
-                branch?.let { manaProducingEffect(it, state, sourceId, playerId) } ?: effect
-            }
-            else -> effect
-        }
+        is GatedEffect -> branchTaken(effect, state, sourceId, playerId)
+            ?.let { manaProducingEffect(it, state, sourceId, playerId) } ?: effect
         else -> effect
     }
 
     /**
-     * Total fixed self-damage a mana ability's effect chain deals to its controller
-     * (Battlefield Forge: `AddMana(RED) then DealDamage(1, PlayerRef(You))`). Dynamic
-     * amounts are ignored (no printed mana ability self-damages a dynamic amount).
+     * Life [effect] costs [playerId], the controller of [sourceId], when it resolves right now: fixed
+     * damage or life loss (Battlefield Forge, Cryptolith Fragment), including behind a condition that
+     * currently holds (Tomb of Urami without an Ogre). Dynamic amounts are ignored (no printed mana
+     * ability has one).
      */
-    private fun selfDamageAmount(effect: Effect): Int = when (effect) {
-        is CompositeEffect -> effect.effects.sumOf { selfDamageAmount(it) }
-        is DealDamageEffect -> {
-            val target = effect.target
-            if (target is EffectTarget.PlayerRef && target.player == Player.You) {
-                (effect.amount as? DynamicAmount.Fixed)?.amount ?: 0
-            } else 0
+    private fun selfInflictedPain(effect: Effect, state: GameState, sourceId: EntityId, playerId: EntityId): Int {
+        fun fixedFor(target: EffectTarget, amount: DynamicAmount): Int {
+            val hitsYou = target == EffectTarget.Controller ||
+                target is EffectTarget.PlayerRef && (target.player == Player.You || target.player == Player.Each)
+            return if (hitsYou) (amount as? DynamicAmount.Fixed)?.amount ?: 0 else 0
         }
-        else -> 0
+        return when (effect) {
+            is CompositeEffect -> effect.effects.sumOf { selfInflictedPain(it, state, sourceId, playerId) }
+            is GatedEffect -> branchTaken(effect, state, sourceId, playerId)
+                ?.let { selfInflictedPain(it, state, sourceId, playerId) } ?: 0
+            is DealDamageEffect -> fixedFor(effect.target, effect.amount)
+            is LoseLifeEffect -> fixedFor(effect.target, effect.amount)
+            else -> 0
+        }
+    }
+
+    /** The branch of a conditional [effect] that would run now, or null if none would or its gate isn't a condition. */
+    private fun branchTaken(effect: GatedEffect, state: GameState, sourceId: EntityId, playerId: EntityId): Effect? {
+        val gate = effect.gate as? Gate.WhenCondition ?: return null
+        val context = EffectContext(sourceId = sourceId, controllerId = playerId, targets = emptyList(), xValue = 0)
+        return if (conditionEvaluator.evaluate(state, gate.condition, context)) effect.then else effect.otherwise
     }
 
     private fun extractManaRestriction(
@@ -2874,6 +2878,8 @@ class ManaSolver private constructor(
         manaStatics: ManaStaticsIndex
     ): ManaSource {
         val attachedBonuses = manaStatics.auraBonusManaByTarget[source.entityId] ?: return source
+        val landController = state.projectedState.getController(source.entityId) ?: playerId
+        if (landController != playerId) return source
 
         var totalBonus = 0
         var snowBonus = 0
@@ -2882,9 +2888,6 @@ class ManaSolver private constructor(
 
         for (bonus in attachedBonuses) {
             val additionalMana = bonus.static
-
-            val landController = state.getEntity(source.entityId)
-                ?.get<ControllerComponent>()?.playerId ?: playerId
 
             val context = EffectContext(
                 sourceId = bonus.auraId,
@@ -2988,6 +2991,7 @@ class ManaSolver private constructor(
 
             val effectContext = EffectContext(
                 sourceId = entry.sourceId,
+                triggeringEntityId = source.entityId,
                 controllerId = tappingPlayerId,
                 targets = emptyList(),
                 xValue = null
@@ -3250,6 +3254,21 @@ class ManaSolver private constructor(
             colorPainCost = source.producesColors.associateWith { (source.colorPainCost[it] ?: 0) + tax },
             colorlessPainCost = if (source.producesColorless) source.colorlessPainCost + tax else source.colorlessPainCost,
         )
+    }
+
+    /** Record on [source] what its own "whenever this becomes tapped" trigger costs its controller (City of Brass). */
+    private fun withTapTriggerPain(state: GameState, playerId: EntityId, source: ManaSource): ManaSource {
+        val id = source.entityId
+        val card = state.getEntity(id)?.get<CardComponent>() ?: return source
+        val triggers = cardRegistry.getCard(card.cardDefinitionId)?.script?.triggeredAbilities.orEmpty().filter {
+            val trigger = it.trigger
+            it.binding == TriggerBinding.SELF && trigger is EventPattern.TapEvent && trigger.reason == null
+        }
+        if (triggers.isEmpty()) return source
+        val projected = state.projectedState
+        if (projected.hasLostAllAbilities(id) || projected.hasBasicLandTypesSetByEffect(id) ||
+            projected.getController(id) != playerId) return source
+        return source.copy(tapTriggerPain = triggers.sumOf { selfInflictedPain(it.effect, state, id, playerId) })
     }
 
     /**
@@ -3540,9 +3559,43 @@ class ManaSolver private constructor(
             .plus(sacrificeManaBySource.values.fold(TapPermanentsBonusMana()) { acc, p -> acc + p })
             .plus(calculateCompositeTapPermanentsBonusMana(state, playerId))
             .plus(calculateExplicitActivationBonusMana(state, playerId, spellContext))
-            .plus(playerActionMana(state, playerId, phyrexianLifePipsCommitted * 2))
-        if (bonus.totalMana == 0) return false
+        // Spending a permanent's tap+sacrifice ability uses up its {T}, so it can't also be
+        // auto-tapped for the rest of the cost. Pure sacrifice sources (Treasures) are already
+        // dropped by solve(); this only bites *mixed* sources like Ancient Spring, where counting
+        // both abilities would claim {U} and {W}{B} from one land.
+        val excluded = excludeSources + sacrificeManaBySource.keys
+        if (bonus.totalMana > 0 && paysWithBonus(
+                state, playerId, cost, totalXMana, pool, bonus, excluded, spellContext, precomputedSources, xManaRestriction
+            )) return true
 
+        //  4. Life-funded mana (Treasonous Ogre's "Pay 3 life: Add {R}", Channel): repeatable, on one
+        //     life budget that pain lands draw on too, so each amount of it is tried at the life it leaves.
+        val lifeFunded = lifeFundedMana(state, playerId, spellContext)
+        if (lifeFunded.isEmpty()) return false
+        val owed = remainingCost.cmc + xRemainingToPay
+        val withoutLife = unspentSourceMana(state, playerId, precomputedSources, spellContext)
+        val spendable = lifeForMana(state, playerId, phyrexianLifePipsCommitted * 2)
+        return lifeFundedPlans(lifeFunded, spendable, atLeast = owed - withoutLife, atMost = owed).any { plan ->
+            paysWithBonus(
+                state.withLifeTotal(playerId, state.lifeTotal(playerId) - plan.life), playerId, cost, totalXMana, pool,
+                bonus + plan.mana, excluded, spellContext, precomputedSources = null, xManaRestriction,
+            )
+        }
+    }
+
+    /** Whether floating mana, [bonus] mana the player makes by hand, and [solve]'s sources pay [cost] and [totalXMana]. */
+    private fun paysWithBonus(
+        state: GameState,
+        playerId: EntityId,
+        cost: ManaCost,
+        totalXMana: Int,
+        pool: ManaPool,
+        bonus: TapPermanentsBonusMana,
+        excludeSources: Set<EntityId>,
+        spellContext: SpellPaymentContext?,
+        precomputedSources: List<ManaSource>?,
+        xManaRestriction: Set<Color>,
+    ): Boolean {
         // Allocate any-color bonus mana to the pool based on what the cost needs,
         // then re-check. This correctly handles color requirements.
         val augmentedPool = allocateAnyColorManaToPool(pool, bonus.anyColorMana, cost)
@@ -3562,17 +3615,12 @@ class ManaSolver private constructor(
         val augmentedXRemaining = totalXMana - augmentedXPaid
 
         if (augmentedRemaining.isEmpty() && augmentedXRemaining == 0) return true
-        // Spending a permanent's tap+sacrifice ability uses up its {T}, so it can't also be
-        // auto-tapped for the rest of the cost. Pure sacrifice sources (Treasures) are already
-        // dropped by solve(); this only bites *mixed* sources like Ancient Spring, where counting
-        // both abilities would claim {U} and {W}{B} from one land.
-        val sacrificeConsumedIds = sacrificeManaBySource.keys
         return solve(
             state,
             playerId,
             augmentedRemaining,
             augmentedXRemaining,
-            excludeSources + sacrificeConsumedIds,
+            excludeSources,
             spellContext,
             precomputedSources,
             xManaRestriction
@@ -3633,20 +3681,27 @@ class ManaSolver private constructor(
         state: GameState,
         playerId: EntityId,
         precomputedSources: List<ManaSource>? = null,
-        spellContext: SpellPaymentContext? = null
+        spellContext: SpellPaymentContext? = null,
+        includeHand: Boolean = true,
+    ): Int = floatingManaCount(state, playerId, spellContext) +
+        unspentSourceMana(state, playerId, precomputedSources, spellContext, includeHand) +
+        mostLifeFundedMana(lifeFundedMana(state, playerId, spellContext), lifeForMana(state, playerId))
+
+    /** Floating mana, plus the restricted entries eligible for this payment. */
+    private fun floatingManaCount(state: GameState, playerId: EntityId, spellContext: SpellPaymentContext?): Int {
+        val pool = state.getEntity(playerId)?.get<ManaPoolComponent>() ?: return 0
+        return pool.white + pool.blue + pool.black + pool.red + pool.green + pool.colorless +
+            pool.restrictedMana.count { it.restriction.isEligibleForPayment(spellContext) }
+    }
+
+    /** What [getAvailableManaCount] adds for every source but the life-funded ones. */
+    private fun unspentSourceMana(
+        state: GameState,
+        playerId: EntityId,
+        precomputedSources: List<ManaSource>?,
+        spellContext: SpellPaymentContext?,
+        includeHand: Boolean = true,
     ): Int {
-        // Count floating mana (plus restricted entries eligible for this payment)
-        val poolComponent = state.getEntity(playerId)?.get<ManaPoolComponent>()
-        val floatingMana = if (poolComponent != null) {
-            val eligibleRestricted = poolComponent.restrictedMana.count {
-                it.restriction.isEligibleForPayment(spellContext)
-            }
-            poolComponent.white + poolComponent.blue + poolComponent.black +
-                poolComponent.red + poolComponent.green + poolComponent.colorless +
-                eligibleRestricted
-        } else {
-            0
-        }
 
         // Add untapped mana sources (including bonus mana from auras and multi-mana sources).
         // Sacrifice-self sources (treasures) and composite tap+TapPermanents sources
@@ -3687,24 +3742,58 @@ class ManaSolver private constructor(
         val extrasMana = calculateTapPermanentsBonusMana(state, playerId).totalMana +
             sacrificeExtras +
             calculateCompositeTapPermanentsBonusMana(state, playerId).totalMana +
-            calculateExplicitActivationBonusMana(state, playerId, spellContext).totalMana + playerActionMana(state, playerId).totalMana
+            calculateExplicitActivationBonusMana(state, playerId, spellContext, includeHand).totalMana
 
-        return floatingMana + sourceMana + extrasMana
+        return sourceMana + extrasMana
     }
 
     /**
-     * Bonus mana available from TapPermanents mana abilities.
+     * The largest X [playerId] can pay as both the `{X}` of [cost] and that much life (Bond of
+     * Agony), given [maxX], the most the mana alone reaches, and [lifeOwed] for the cast's other
+     * costs. Life pays for one thing only (CR 119.4): what goes to X can no longer make mana (a
+     * Mana Confluence, Channel) nor pay a Phyrexian pip, so X comes down until the rest is enough.
      */
-    /** Life-funded special actions share one life budget; multiple permissions do not duplicate it.
-     * This is affordability only: auto-pay never spends life without the player's explicit action.
+    fun maxXAlsoPaidInLife(
+        state: GameState, playerId: EntityId, maxX: Int, cost: ManaCost, lifeOwed: Int, spellContext: SpellPaymentContext? = null,
+    ): Int {
+        if (state.isLifePaymentBlocked(playerId, LifePaymentPurpose.CAST_SPELL)) return 0
+        val life = state.lifeTotal(playerId) - lifeOwed - reservedLife
+        val most = minOf(maxX, life)
+        if (most <= 0) return 0
+        val manaWithAllLife = getAvailableManaCount(state, playerId, spellContext = spellContext) - leastManaOwed(state, playerId, cost)
+        fun manaLostTo(x: Int): Int {
+            var left = life - x
+            val sources = findAvailableManaSources(state.withLifeTotal(playerId, left), playerId, spellContext)
+                .sortedBy { it.painAmount }
+                .filter { source -> (source.painAmount <= left).also { if (it) left -= source.painAmount } }
+            val after = state.withLifeTotal(playerId, left)
+            return manaWithAllLife - (getAvailableManaCount(after, playerId, sources, spellContext) - leastManaOwed(after, playerId, cost))
+        }
+        val perX = cost.xCount.coerceAtLeast(1)
+        return (most downTo 1).firstOrNull { x -> manaLostTo(x) <= perX * (maxX - x) } ?: 0
+    }
+
+    /** A mana ability or action paid for with life alone: each use costs [life] and adds [mana]; at most [uses] of them. */
+    private data class LifeFundedMana(val life: Int, val mana: TapPermanentsBonusMana, val uses: Int)
+
+    /** The life [playerId] can turn into mana, with [committedLife] of it already promised to the cost being paid. */
+    private fun lifeForMana(state: GameState, playerId: EntityId, committedLife: Int = 0): Int =
+        (state.lifeTotal(playerId) - committedLife - reservedLife).coerceAtLeast(0)
+
+    /** Whether [playerId] has mana that only paying life makes, which auto-pay leaves to them. */
+    fun hasLifeFundedMana(state: GameState, playerId: EntityId, spellContext: SpellPaymentContext? = null): Boolean =
+        lifeFundedMana(state, playerId, spellContext).isNotEmpty()
+
+    /**
+     * Everything [playerId] can use now that turns life alone into mana: a permanent's "Pay 3 life:
+     * Add {R}" (Treasonous Ogre), whether that permanent is tapped or not, and a life-funded player
+     * action (Channel). They share one life budget ([lifeForMana]), and one that several permanents
+     * offer alike is listed once. An ability with an activation restriction ("only once each turn")
+     * counts as one more use. Affordability only: auto-pay never spends this life by itself.
      */
-    private fun playerActionMana(state: GameState, playerId: EntityId, committedLife: Int = 0): TapPermanentsBonusMana {
-        if (state.playerActionPermissions.none { it.playerId == playerId } ||
-            state.isLifeLossLocked(playerId)
-        ) return TapPermanentsBonusMana()
-        var bestProduction = 0L
-        val life = (state.lifeTotal(playerId) - committedLife - reservedLife).coerceAtLeast(0)
-        for (permission in state.playerActionPermissions) {
+    private fun lifeFundedMana(state: GameState, playerId: EntityId, spellContext: SpellPaymentContext?): List<LifeFundedMana> {
+        val found = mutableListOf<LifeFundedMana>()
+        if (!state.isLifeLossLocked(playerId)) for (permission in state.playerActionPermissions) {
             if (permission.playerId != playerId || permission.action.timing != com.wingedsheep.sdk.scripting.effects.PlayerActionTiming.ManaAbility) continue
             // A payment scoped to certain sources' mana (ManaAbilitySourcesContinuation) only
             // admits this mana when what grants the action is such a source.
@@ -3715,11 +3804,85 @@ class ManaSolver private constructor(
             val amount = (effect.amount as? com.wingedsheep.sdk.scripting.values.DynamicAmount.Fixed)?.amount ?: continue
             val lifeCost = CostAtomAmounts.life(state, cost, playerId, predicateEvaluator)
             if (lifeCost <= 0 || amount <= 0) continue
-            bestProduction = maxOf(bestProduction, (life / lifeCost).toLong() * amount)
+            found += LifeFundedMana(lifeCost, TapPermanentsBonusMana(colorlessMana = amount), Int.MAX_VALUE)
         }
-        return TapPermanentsBonusMana(colorlessMana = bestProduction.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+
+        // The statics and grants are looked up only once a permanent turns out to have abilities at all.
+        val projected = state.projectedState
+        val manaStatics by lazy(LazyThreadSafetyMode.NONE) { ManaStaticsIndex.build(state, cardRegistry, conditionEvaluator) }
+        val runtimeGrants = runtimeGrantedManaAbilities(state)
+        val gate = manaActivationGate(state, playerId)
+        val shared = abilitiesSharedByOthers(state, playerId, cardRegistry)
+        for (entityId in projected.getBattlefieldControlledBy(playerId) + shared.keys) {
+            val container = state.getEntity(entityId) ?: continue
+            if (container.has<FaceDownComponent>()) continue
+            val card = container.get<CardComponent>() ?: continue
+            val sharedAbilities = shared[entityId]
+            val own = if (projected.hasLostManaAbilities(entityId)) emptyList()
+                else sharedAbilities ?: cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities.orEmpty()
+                    .withTextChangesOf(state, entityId)
+            val abilities = if (sharedAbilities != null) own
+                else own + getStaticGrantedManaAbilities(entityId, state, manaStatics) + runtimeGrants[entityId].orEmpty()
+            for (ability in abilities) {
+                if (!ability.isManaAbility || ability.activateFromZone != Zone.BATTLEFIELD || !isLifeOnly(ability.cost)) continue
+                if (!gate.allows(entityId, false) || !usableDuringPayment(state, playerId, entityId, ability)) continue
+                // An extra sacrifice must be selected by an explicit activation.
+                if (ManaSymbolCosts.activation(state, ability.cost) !== ability.cost) continue
+                val life = ManaAbilityLifeCost.total(state, entityId, ability, playerId, predicateEvaluator)
+                if (life <= 0 || !state.canPayLife(playerId, life, LifePaymentPurpose.ACTIVATE_ABILITY)) continue
+                val mana = manaProducedByEffect(ability.effect, spellContext)
+                if (mana.totalMana <= 0) continue
+                found += LifeFundedMana(life, mana, if (ability.restrictions.isEmpty()) Int.MAX_VALUE else 1)
+            }
+        }
+        return found.groupBy { it.life to it.mana }.values.map { alike ->
+            alike.first().copy(uses = alike.sumOf { it.uses.toLong() }.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+        }
     }
 
+    /** Whether [cost] is paid with life and nothing else. */
+    private fun isLifeOnly(cost: AbilityCost): Boolean = when (cost) {
+        is AbilityCost.Atom -> cost.atom is CostAtom.PayLife
+        is AbilityCost.Composite -> cost.costs.isNotEmpty() && cost.costs.all(::isLifeOnly)
+        else -> false
+    }
+
+    /** The mana [life] buys from [sources], the best rate first. Never more than it can make. */
+    private fun mostLifeFundedMana(sources: List<LifeFundedMana>, life: Int): Int {
+        var left = life
+        var total = 0L
+        for (source in sources.sortedByDescending { it.mana.totalMana.toDouble() / it.life }) {
+            val uses = minOf(source.uses, left / source.life)
+            left -= uses * source.life
+            total += uses.toLong() * source.mana.totalMana
+        }
+        return total.coerceAtMost(Int.MAX_VALUE / 2L).toInt()
+    }
+
+    /**
+     * The ways to use [sources] that [life] allows and that add at least [atLeast] mana, without a use
+     * past the one that reaches [atMost]: more mana than is owed can't help.
+     */
+    private fun lifeFundedPlans(sources: List<LifeFundedMana>, life: Int, atLeast: Int, atMost: Int): Sequence<LifeFundedMana> {
+        fun extend(index: Int, plan: LifeFundedMana): Sequence<LifeFundedMana> = sequence {
+            if (index == sources.size) {
+                if (plan.life > 0 && plan.mana.totalMana >= atLeast) yield(plan)
+                return@sequence
+            }
+            val source = sources[index]
+            var next = plan
+            var used = 0
+            while (true) {
+                yieldAll(extend(index + 1, next))
+                if (used == source.uses || next.mana.totalMana >= atMost || next.life + source.life > life) break
+                next = LifeFundedMana(next.life + source.life, next.mana + source.mana, 1)
+                used++
+            }
+        }
+        return extend(0, LifeFundedMana(0, TapPermanentsBonusMana(), 1))
+    }
+
+    /** Bonus mana, by what it can pay for, that the player makes by activating something themselves. */
     internal data class TapPermanentsBonusMana(
         val anyColorMana: Int = 0,
         val specificMana: Map<Color, Int> = emptyMap(),
@@ -3787,7 +3950,7 @@ class ManaSolver private constructor(
                 val matchingNonSources = battlefieldCards.filter { targetId ->
                     targetId !in regularSourceIds &&
                     targetId !in consumedIds &&
-                    state.getEntity(targetId)?.has<TappedComponent>() == false &&
+                    state.canTapForCost(targetId) &&
                     predicateEvaluator.matches(state, projected, targetId, tapCost.filter, context)
                 }
 
@@ -3836,9 +3999,9 @@ class ManaSolver private constructor(
      * Calculates extra mana available from mana abilities that can only be produced by activating
      * them explicitly, because [findAvailableManaSources] does not model their cost shape at all.
      *
-     * That function accepts exactly three shapes — a bare `{T}`, a bare pay-life, and a composite
-     * containing `{T}` whose other parts are all pay-life/mana — and drops everything else on the
-     * floor (`else -> false // Skip non-tap mana abilities`). So Ashnod's Altar ("Sacrifice a
+     * That function accepts exactly two shapes — a bare `{T}`, and a composite containing `{T}`
+     * whose other parts are all pay-life/mana — and drops everything else on the floor
+     * (`else -> false // Skip non-tap mana abilities`); life alone is [lifeFundedMana]'s. So Ashnod's Altar ("Sacrifice a
      * creature: Add {C}{C}"), a `{T}`-plus-discard ability, or anything with a Forage sub-cost is
      * invisible to the solver, and therefore to `canPay`. That mattered because ward, "counter
      * unless you pay", and "you may pay {N}" all gate the *prompt itself* on `canPay`: a player
@@ -3857,7 +4020,8 @@ class ManaSolver private constructor(
     internal fun calculateExplicitActivationBonusMana(
         state: GameState,
         playerId: EntityId,
-        spellContext: SpellPaymentContext? = null
+        spellContext: SpellPaymentContext? = null,
+        includeHand: Boolean = true,
     ): TapPermanentsBonusMana {
         val projected = state.projectedState
         val manaStatics = ManaStaticsIndex.build(state, cardRegistry, conditionEvaluator)
@@ -3903,6 +4067,7 @@ class ManaSolver private constructor(
         // auto-paid: the cost spends a card, so the player activates it themselves, at priority or
         // inside the payment window.
         for (zone in ManaPaymentWindow.OFF_BATTLEFIELD_MANA_ZONES) for (entityId in state.getZone(ZoneKey(playerId, zone))) {
+            if (!includeHand && zone == Zone.HAND) continue
             if (state.projectedState.hasLostAbilitiesInGraveyard(entityId)) continue
             val card = state.getEntity(entityId)?.get<CardComponent>() ?: continue
             val abilities = cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities ?: continue
@@ -3975,12 +4140,12 @@ class ManaSolver private constructor(
         // Modelled by findAvailableManaSources.
         is AbilityCost.Tap -> true
         is AbilityCost.Atom -> when (cost.atom) {
-            is CostAtom.PayLife -> true                 // modelled (a pain land)
+            is CostAtom.PayLife -> true                 // lifeFundedMana
             is CostAtom.TapPermanents -> true           // calculateTapPermanentsBonusMana
             else -> false
         }
         is AbilityCost.Composite -> {
-            if (cost.costs.none { it is AbilityCost.Tap }) false
+            if (cost.costs.none { it is AbilityCost.Tap }) isLifeOnly(cost)
             else if (cost.costs.any { it is AbilityCost.SacrificeSelf }) true               // sac-self helper
             else if (cost.costs.any { (it as? AbilityCost.Atom)?.atom is CostAtom.TapPermanents }) true // composite helper
             else cost.costs.all { sub ->
@@ -4056,7 +4221,7 @@ class ManaSolver private constructor(
         }
         is AbilityCost.TapAttachedCreature -> {
             val attachedTo = state.getEntity(sourceId)?.get<AttachedToComponent>()?.targetId
-            attachedTo != null && state.getEntity(attachedTo)?.has<TappedComponent>() == false
+            attachedTo != null && state.canTapForCost(attachedTo)
         }
         // CR 701.59a — forage: exile three cards from your graveyard, or sacrifice a Food. The one
         // forage resolver also drops a Food no cost may sacrifice.
@@ -4081,7 +4246,7 @@ class ManaSolver private constructor(
     /** Whether [entityId] can pay a `{T}` cost: untapped, and not a summoning-sick creature. */
     private fun canTapForCost(state: GameState, entityId: EntityId): Boolean {
         val container = state.getEntity(entityId) ?: return false
-        if (container.has<TappedComponent>()) return false
+        if (!state.canTapForCost(entityId, container)) return false
         val projected = state.projectedState
         // Summoning sickness bites any creature (CR 302.6) — including a land that is also a
         // creature (Dryad Arbor). A land that isn't also a creature never satisfies isCreature,
@@ -4137,7 +4302,7 @@ class ManaSolver private constructor(
             val container = state.getEntity(entityId) ?: continue
 
             // Already tapped → can't pay the {T} sub-cost.
-            if (container.has<TappedComponent>()) continue
+            if (!state.canTapForCost(entityId, container)) continue
             if (!gate.allows(entityId, hasTapSymbol = true)) continue
 
             val card = container.get<CardComponent>() ?: continue
@@ -4250,7 +4415,7 @@ class ManaSolver private constructor(
         val context = PredicateContext(controllerId = playerId)
         val matches = projected.getBattlefieldControlledBy(playerId).count { targetId ->
             targetId != sourceId &&
-                state.getEntity(targetId)?.has<TappedComponent>() == false &&
+                state.canTapForCost(targetId) &&
                 predicateEvaluator.matches(state, projected, targetId, subCost.filter, context)
         }
         return matches >= subCost.count
@@ -4284,7 +4449,7 @@ class ManaSolver private constructor(
         val gate = manaActivationGate(state, playerId)
         for (entityId in battlefieldCards) {
             val container = state.getEntity(entityId) ?: continue
-            if (container.has<TappedComponent>()) continue
+            if (!state.canTapForCost(entityId, container)) continue
             if (!gate.allows(entityId, hasTapSymbol = true)) continue
             val card = container.get<CardComponent>() ?: continue
             val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
@@ -4313,7 +4478,7 @@ class ManaSolver private constructor(
                 val matchingTapTargets = battlefieldCards.filter { targetId ->
                     targetId != entityId &&
                         targetId !in consumedIds &&
-                        state.getEntity(targetId)?.has<TappedComponent>() == false &&
+                        state.canTapForCost(targetId) &&
                         predicateEvaluator.matches(state, projected, targetId, tapPermanentsCost.filter, context)
                 }
                 if (matchingTapTargets.size < tapPermanentsCost.count) continue

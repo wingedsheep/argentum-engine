@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.eld.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -17,10 +18,9 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Canonical printing is Throne of Eldraine; Wilds of Eldraine reprints it (see
  * `definitions/woe/cards/GlassCasketReprint.kt`).
  *
- * The exile is linked (CR 610.3): the leaves-the-battlefield trigger returns whatever this
- * artifact exiled, so a second Glass Casket never returns the first one's prisoner. If the
- * artifact leaves before its enter-trigger resolves, the return trigger fires with nothing linked
- * and the creature stays exiled forever — the printed behavior.
+ * The exile is a duration (CR 610.3, [Effects.MoveUntilSourceLeaves]): only what this artifact
+ * exiled returns when it leaves, so a second Glass Casket never returns the first one's prisoner. If
+ * the artifact leaves before its enters trigger resolves, nothing is exiled (CR 610.3b).
  */
 val GlassCasket = card("Glass Casket") {
     manaCost = "{1}{W}"
@@ -32,12 +32,7 @@ val GlassCasket = card("Glass Casket") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val t = target(TargetFilter.Creature.manaValueAtMost(3).opponentControls())
-        effect = Effects.ExileUntilLeaves(t)
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(t, Zone.EXILE)
     }
 
     metadata {

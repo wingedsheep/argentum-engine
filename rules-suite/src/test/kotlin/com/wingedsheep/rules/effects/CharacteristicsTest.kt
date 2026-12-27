@@ -120,6 +120,26 @@ class CharacteristicsTest : RulesTest({
             you.activates(vault, index = 1)
             you.pool.blue shouldBe 1
         }
+        rule("305.7", "a land creature set to a basic type is still a creature, with what other effects gave it") {
+            val vault = you.controls(land())
+            you.does(vault) {
+                Effects.BecomeCreature(it, Amount.Fixed(3), Amount.Fixed(3), keywords = setOf(Keyword.FLYING), creatureTypes = setOf("Elemental"))
+            }
+            you.does(vault) { Effects.SetLandType("Swamp", it) }
+            vault.isCreature shouldBe true
+            vault.subtypes shouldBe setOf("Swamp", "Elemental")
+            vault.stats shouldBe (3 to 3)
+            vault has Keyword.FLYING shouldBe true
+        }
+        rule("611.2c", "a whole group's new color or land type doesn't reach what enters later") {
+            fun bearAndLand() = you.controls(creature(2, 2, cost = "{G}")) to you.controls(land())
+            val (bear, land) = bearAndLand()
+            you.does(Effects.ChangeGroupColor(setOf(Color.BLACK), Group.AllCreatures) then
+                Effects.ForEachInGroup(Group.AllLands) { Effects.SetLandType("Swamp", it) })
+            val (lateBear, lateLand) = bearAndLand()
+            (bear.colors to land.subtypes) shouldBe (setOf("BLACK") to setOf("Swamp"))
+            (lateBear.colors to lateLand.subtypes) shouldBe (setOf("GREEN") to emptySet())
+        }
         fact("a land type choice changes the named options, even when encoded as exclusions") {
             val source = you.controls(artifact {
                 activatedAbility {
@@ -883,6 +903,29 @@ class CharacteristicsTest : RulesTest({
             advanceToNextTurn()
             rock.isCreature shouldBe false
         }
+        fact("an Aura can animate the enchanted land and give it abilities") {
+            val land = you.controls(land())
+            val aura = you.resolves(aura(enchants = TargetFilter.Land) {
+                activatedAbility {
+                    cost = Costs.Free
+                    val host = EffectTarget.EnchantedPermanent
+                    effect = Effects.BecomeCreature(host, 2, 5) then
+                        Effects.GrantActivatedAbility(grantedActivatedAbility {
+                            cost = Costs.Free
+                            effect = Effects.DealDamage(2, EffectTarget.Controller)
+                        }, host) then Effects.GrantTriggeredAbility(grantedTriggeredAbility {
+                            trigger = Triggers.self.dealsDamage()
+                            effect = gainLife(1)
+                        }, host)
+                }
+            }, land)
+            you.activates(aura)
+            resolve()
+            land.stats shouldBe (2 to 5)
+            you.activates(land)
+            resolve()
+            you.life shouldBe 19
+        }
         fact("an animated land, which stays a land") {
             val forest = you.controls(land("Basic Land — Forest"))
             you.does(forest) { Effects.AnimateLand(it, 2, 2) }
@@ -920,6 +963,19 @@ class CharacteristicsTest : RulesTest({
             resolve()
             bear.inGraveyard shouldBe true
             form.inGraveyard shouldBe true
+        }
+        fact("an attached Aura counts toward a stat bonus only while phased in") {
+            val host = you.controls(creature(1, 2) {
+                val count = DynamicAmounts.aurasAttachedToSelf()
+                staticAbility { ability = GrantDynamicStats(filter = Group.source(), powerBonus = count, toughnessBonus = count) }
+            })
+            val charm = you.resolves(aura(), host)
+            host.stats shouldBe (2 to 3)
+            opponent.does(charm) { Effects.PhaseOut(it) }
+            host.stats shouldBe (1 to 2)
+            advanceToNextTurn()
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            host.stats shouldBe (2 to 3)
         }
         fact("a permanent stops being enchanted when its only Aura phases out") {
             val bear = you.controls(creature(2, 2))
@@ -1041,6 +1097,45 @@ class CharacteristicsTest : RulesTest({
             resolve()
             you.life shouldBe 7
             giant.power shouldBe 20
+        }
+        rule("608.2h", "+1/+0 for each other attacking creature, a teammate's too, counted once as it resolves", players = 4, format = Format.TwoHeadedGiant()) {
+            val attackers = Filter.Creature.attacking()
+            val run = spell(Effects.ForEachInGroup(
+                Group(attackers.youControl()),
+                Effects.ModifyStats(DynamicAmounts.battlefield(Player.Each, attackers).count() - 1, Amount.Fixed(0), EffectTarget.IterationEntity)
+            ))
+            val (one, two, home) = List(3) { you.controls(creature(1, 1)) }
+            val ally = seats[1].controls(creature(1, 1))
+            attack(one, two, ally, defender = seats[2])
+            you.resolves(run)
+            listOf(one, two, home, ally).map { it.power } shouldBe listOf(3, 3, 1, 1)
+            for (gone in listOf(two, ally)) you.does(gone) { Effects.Destroy(it) }
+            one.power shouldBe 3
+            you.resolves(run)
+            one.power shouldBe 3
+        }
+        rule("107.3f", "+X/+0 for an {X} paid as the ability resolves, to the creature targeted before that") {
+            fun devil() = creature(2, 1) {
+                triggeredAbility {
+                    trigger = Triggers.self.enters()
+                    val creature = target(TargetFilter.Creature)
+                    effect = Effects.MayPayX(then = Effects.ModifyStats(DynamicAmounts.xValue(), Amount.Fixed(0), creature))
+                }
+            }
+            val bear = you.controls(creature(2, 2))
+            you.addMana("{3}")
+            you.casts(devil())
+            resolveTop()
+            chooseTargets(bear)
+            resolve()
+            yes()
+            chooseNumber(2)
+            (bear.stats to you.floatingMana) shouldBe ((4 to 2) to 1)
+            you.casts(devil())
+            resolveTop()
+            chooseTargets(bear)
+            opponent.does(bear) { Effects.Destroy(it) }
+            (decision to you.floatingMana) shouldBe (null to 1)
         }
         fact("as big as something keeps being, this turn") {
             val marvel = you.controls(creature(1, 1))

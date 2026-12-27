@@ -456,11 +456,7 @@ internal class AttackPhaseManager(
                 val required = taunted || joint.binds(attackerId, attackers.keys) || hasMarkedAttackRequirement(container) ||
                     mustAttackThisCombat(state, attackerId) || goad.isGoaded(attackerId) ||
                     (!directed.isEmpty && directed.namedDefendersOf(attackerId).isNotEmpty())
-                container.with(AttackingComponent(
-                    defenderId, bandIdByAttacker[attackerId],
-                    defendingPlayerId = CombatDefenders.defendingPlayerOf(newState, defenderId),
-                    hadToAttack = required,
-                ))
+                container.with(CombatDefenders.attackAt(newState, defenderId, bandIdByAttacker[attackerId], required))
                     .with(AttackedThisCombatComponent)
                     .with(
                         newState.objectRef(attackerId).let { current ->
@@ -512,6 +508,8 @@ internal class AttackPhaseManager(
         for (member in attackingMembers) {
             val memberAttackers = attackers.filterKeys { projected.getController(it) == member }
             val attackedPlayers = memberAttackers.values.filterTo(mutableSetOf()) { it in state.turnOrder }
+            val planeswalkerControllers = memberAttackers.values.filter { projected.isPlaneswalker(it) }
+                .mapNotNullTo(mutableSetOf()) { projected.getController(it) }
             newState = newState.updateEntity(member) { container ->
                 // Both markers are stamped even for an empty declaration: they record that the step
                 // happened, which is what tells "declared nothing" apart from "never got the chance".
@@ -543,7 +541,7 @@ internal class AttackPhaseManager(
                             },
                         )
                     )
-                    if (attackedPlayers.isNotEmpty()) {
+                    if (attackedPlayers.isNotEmpty() || planeswalkerControllers.isNotEmpty()) {
                         val previousAttackedPlayers = container
                             .get<com.wingedsheep.engine.state.components.combat.PlayerAttackedPlayersThisTurnComponent>()
                         val byDefender = previousAttackedPlayers?.attackersByDefender.orEmpty().toMutableMap()
@@ -553,7 +551,8 @@ internal class AttackPhaseManager(
                         }
                         updated = updated.with(
                             com.wingedsheep.engine.state.components.combat.PlayerAttackedPlayersThisTurnComponent(
-                                previousAttackedPlayers?.defendingPlayerIds.orEmpty() + attackedPlayers, byDefender
+                                previousAttackedPlayers?.defendingPlayerIds.orEmpty() + attackedPlayers, byDefender,
+                                previousAttackedPlayers?.attackedPlaneswalkerControllers.orEmpty() + planeswalkerControllers
                             )
                         )
                     }
@@ -1367,6 +1366,7 @@ internal class AttackPhaseManager(
         if (state.projectedState.mustAttack(attackerId)) return true
         return state.projectedState.liveStaticGrants.any {
             it.entityId == attackerId && it.ability is MustAttack &&
+                it.ability.defender != MustAttackDefender.NotedPlayer &&
                 it.ability.defender != MustAttackDefender.OpponentWithMostLife &&
                 it.ability.defender != MustAttackDefender.EnchantedCreatureController &&
                 it.ability.filter.scope is Scope.Self

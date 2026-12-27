@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.otj.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -19,9 +20,8 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * attached to it, that creature becomes a copy of a creature card exiled with this Equipment.
  *
  * Modeling:
- * - The ETB exile reuses the linked-exile machinery ([Effects.ExileUntilLeaves] + a
- *   LeavesBattlefield trigger returning the linked card). "Up to one target creature" is an
- *   optional single target over any creature.
+ * - The ETB exile is [Effects.MoveUntilSourceLeaves], which links the card to this Equipment. "Up to
+ *   one target creature" is an optional single target over any creature.
  * - The attach trigger is `Triggers.<subject>.becomesAttached(to, controller)` with a SELF binding (it fires only when *this*
  *   Equipment becomes attached). Its payoff is [Effects.BecomeCopyOfLinkedExile]: the creature it
  *   just attached to ([EffectTarget.AttachedToTriggeringPermanent]) becomes a copy of the creature
@@ -45,13 +45,7 @@ val AssimilationAegis = card("Assimilation Aegis") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val creature = target(TargetFilter.Creature, optional = true)
-        effect = Effects.ExileUntilLeaves(creature)
-    }
-
-    // LTB: return the exiled card to its owner's control.
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(creature, Zone.EXILE)
     }
 
     // On attach: the equipped creature becomes a copy of the exiled creature card while attached.

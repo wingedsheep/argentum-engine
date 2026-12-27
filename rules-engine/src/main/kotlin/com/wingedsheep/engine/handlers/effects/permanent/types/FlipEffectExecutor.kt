@@ -10,7 +10,6 @@ import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FlippedComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.FlipEffect
@@ -68,7 +67,7 @@ private fun flipOwnText(
     if (container.get<FlippedComponent>() != null) return null
     val upright = container.get<CardComponent>()?.withRestoredFlipSide(cardRegistry) ?: return null
     val alternative = upright.flipSide ?: return null
-    val controllerId = container.get<ControllerComponent>()?.playerId ?: upright.ownerId ?: return null
+    val controllerId = state.controllerOf(entityId) ?: upright.ownerId ?: return null
     val newState = state.updateEntity(entityId) { c ->
         c.with(FlippedComponent(upright))
             .withCopyIdentity(upright, cardRegistry)

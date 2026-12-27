@@ -147,6 +147,7 @@ object CardLinter {
         "AddNotedMana",
         "AddDynamicMana",
         "AddOneManaOfEachColorAmong",
+        "AddManaEqualToManaCost",
     )
 
     /**
@@ -946,6 +947,8 @@ object CardLinter {
         put("Clash" to "storeWonAs", write(Space.COLLECTION))
         put("Discover" to "storeDiscoveredAs", write(Space.COLLECTION))
         put("CopyCardIntoCollection" to "storeAs", write(Space.COLLECTION))
+        put("CopyTargetSpell" to "storeCopiesAs", write(Space.COLLECTION))
+        put("CopyCardIntoCollection" to "namedBy", read(Space.CHOSEN))
         put("CopyCollectionIntoCollection" to "storeAs", write(Space.COLLECTION))
         put("ForcePlay" to "storePlayedTo", write(Space.COLLECTION))
         put("CastFromCollectionWithoutPayingCost" to "storeCastTo", write(Space.COLLECTION))
@@ -1012,6 +1015,7 @@ object CardLinter {
         put("ForEachCapturedController" to "controllerSnapshot", read(Space.COLLECTION))
         put("IterationSpace.Collection" to "collection", read(Space.COLLECTION))
         put("InCollection" to "collection", read(Space.COLLECTION)) // Player.InCollection
+        put("InStoredCollection" to "key", read(Space.COLLECTION)) // GameObjectFilter.inCollection
         put("ConditionalOnCollection" to "collection", read(Space.COLLECTION))
         put("CollectionContainsMatch" to "collection", read(Space.COLLECTION))
         put("CollectionSharesCardType" to "collection", read(Space.COLLECTION))
@@ -1136,9 +1140,8 @@ object CardLinter {
                     Kind.WRITE to (Space.COLLECTION to "toGraveyard"),
                     Kind.WRITE to (Space.COLLECTION to "toTop"),
                 )
-            // ForEach and RepeatWhile both fold a body-local collection into an aggregate the
-            // effects after the loop read.
-            type == "ForEach" || type == "RepeatWhile" -> {
+            // Each loop folds a body-local collection into an aggregate read after the loop.
+            type == "ForEach" || type == "ForEachCapturedController" || type == "RepeatWhile" -> {
                 val reducers = obj["collectCollections"] as? JsonObject
                 if (reducers == null) emptyList() else reducers.flatMap { (localName, aggregateValue) ->
                     val aggregateName = (aggregateValue as? JsonPrimitive)?.contentOrNull
@@ -1271,6 +1274,8 @@ object CardLinter {
             is JsonObject -> {
                 val type = element.typeName()
                 slotDeclarers[type]?.let { slots.declared.addAll(it) }
+                // A conspiracy's number is chosen before the game (Emissary's Ploy).
+                if (!(element["numberChoices"] as? JsonArray).isNullOrEmpty()) slots.declared.add("CHOSEN_NUMBER")
                 if (type == "ChooseOption") {
                     val explicit = (element["sourceSlot"] as? JsonPrimitive)?.contentOrNull
                     val record = (element["recordOnSource"] as? JsonPrimitive)?.booleanOrNull == true
@@ -1280,6 +1285,12 @@ object CardLinter {
                         val option = (element["optionType"] as? JsonPrimitive)?.contentOrNull
                         com.wingedsheep.sdk.scripting.effects.OptionType.entries
                             .firstOrNull { it.name == option }?.let { slots.declared.add(it.recordSlot.name) }
+                    }
+                }
+                if (type == "VariantDeckEffect" && (element["operation"] as? JsonPrimitive)?.contentOrNull == "RECORD_MODE") {
+                    (element["modeId"] as? JsonPrimitive)?.contentOrNull?.let {
+                        slots.declared.add("MODE")
+                        slots.declaredModeIds.add(it)
                     }
                 }
                 if (type == "EntersWithChoice") {
@@ -1549,6 +1560,12 @@ object CardLinter {
                 multiSlotRequirementIds(reqs), collectionParent,
             )
         }
+        // Choosing an exiled card during announcement writes the same binding read by
+        // the defined X and the eventual effect.
+        if (obj["xExiledCardChoices"]?.takeIf { it !is JsonNull } != null) {
+            scope.writes.add(Access(state.pos++, Space.COLLECTION,
+                com.wingedsheep.sdk.scripting.ActivatedAbility.X_EXILED_CARD, null, "xExiledCardChoices"))
+        }
         walkInto(obj, scope, state)
     }
 
@@ -1713,10 +1730,68 @@ object CardLinter {
         "SourceOfAbility",
         "DiscardedAsCost",
         "RevealedAsCost",
+        "SacrificedAsCost",
         "LibraryTop",
         "LinkedExiledCard",
         "DamageSource",
+        "SacrificedAsCost",
     )
+
+    /**
+     * The filter predicates `PredicateEvaluator.matchesSnapshot` answers from the record a sacrifice
+     * keeps of the permanent (`PredicateEvaluator.lastKnownInformation`). That matcher reads any other
+     * predicate as "no", so an `EntityMatches` over `SacrificedAsCost` may only use these; a predicate
+     * it learns to answer is added here. Controller and owner predicates are all answered.
+     */
+    private val predicatesAnsweredByLastKnownInformation = setOf(
+        // Card types, supertypes, subtypes
+        "IsCreature", "IsLand", "IsArtifact", "IsEnchantment", "IsPlaneswalker", "IsBattle", "IsKindred",
+        "IsInstant", "IsSorcery", "IsPermanent", "IsBasicLand", "IsNonland", "IsNoncreature",
+        "IsNonenchantment", "IsNonartifact", "IsLegendary", "IsNonlegendary", "IsSnow", "HasSubtype",
+        "HasAnyOfSubtypes", "NotSubtype", "HasBasicLandType", "HasChosenSubtype",
+        // Colors, names, keywords, token or card
+        "HasColor", "NotColor", "IsColorless", "IsColored", "IsMulticolored", "IsMonocolored",
+        "HasExactlyColors", "SharesChosenColorWithSource", "NameEquals", "NameEqualsChosen",
+        "NameEqualsChosenComponent", "HasKeyword", "NotKeyword", "IsToken", "IsNontoken",
+        // Numbers
+        "ManaValueEquals", "ManaValueAtMost", "ManaValueAtLeast", "ManaValueIsEven", "ManaValueIsOdd",
+        "PowerEquals", "PowerAtMost", "PowerAtLeast", "BasePowerEquals", "BaseToughnessEquals",
+        "ToughnessEquals", "ToughnessAtMost", "ToughnessAtLeast", "PowerOrToughnessAtLeast",
+        "PowerOrToughnessAtMost", "TotalPowerAndToughnessAtMost", "ToughnessGreaterThanPower",
+        "PowerGreaterThanBase",
+        // Status and history
+        "IsTapped", "IsUntapped", "IsAttacking", "IsBlocking", "AttackingOrBlockingAlone", "IsFaceDown",
+        "IsFaceUp", "TurnedFaceUpThisTurn", "HasCounter", "HasAnyCounter", "IsModified", "IsEquipped",
+        "IsEnchanted", "IsMonstrous", "EnteredThisTurn", "EnteredSinceYourLastTurnEnded",
+        "IsPrepared", "IsBlocked", "IsUnblocked", "ActivatedThisTurn", "BecameTappedOnlyOnceThisTurn",
+        "StartedTurnUntapped", "AttackedThisTurn", "AttackedABattleThisTurn", "AttackedLastTurn",
+        "FoughtThisTurn", "AttackedThisCombat", "BlockedThisCombat", "BlockedThisTurn", "IsTransformed",
+        "HasMorphAbility", "HasDisguiseAbility", "HasDoctorsCompanion", "IsRingBearer", "HasLockedDoor",
+        "IsSuspected", "IsSolved", "IsRenowned", "IsEmbalmed", "IsSaddled", "WasCastForWarp",
+        "CouldNotHaveAttackedThisTurn", "WasDealtDamageThisTurn", "HasDealtDamage",
+        // Logic over the above, checked operand by operand
+        "And", "Or", "Not", "StateAnd", "StateOr", "StateNot",
+    )
+
+    /** The predicates in a serialized `GameObjectFilter` that last-known information can't answer. */
+    private fun unansweredByLastKnownInformation(filter: JsonElement?): Set<String> {
+        fun predicates(node: JsonElement?): List<String> = when (node) {
+            is JsonArray -> node.flatMap(::predicates)
+            is JsonPrimitive -> listOfNotNull(node.contentOrNull)
+            is JsonObject -> {
+                val type = node.typeName()
+                // "Entered under your control" and "you cast it" are read off the live entry log.
+                val name = if (type == "EnteredThisTurn" && node.values.any { (it as? JsonPrimitive)?.booleanOrNull == true })
+                    "EnteredThisTurn(underYourControl/castByYou)" else type
+                listOfNotNull(name) + predicates(node["predicate"]) + predicates(node["predicates"])
+            }
+            else -> emptyList()
+        }
+        if (filter !is JsonObject) return emptySet()
+        val here = predicates(filter["cardPredicates"]) + predicates(filter["statePredicates"])
+        return here.filterNotTo(mutableSetOf()) { it in predicatesAnsweredByLastKnownInformation } +
+            (filter["anyOf"] as? JsonArray).orEmpty().flatMap(::unansweredByLastKnownInformation)
+    }
 
     /** Records this node's dataflow accesses and target references (not its children). */
     private fun visitNode(obj: JsonObject, scope: Scope, state: LintState) {
@@ -1745,6 +1820,17 @@ object CardLinter {
                                 "'${role ?: "(none)"}', which the ConditionEvaluator doesn't dispatch — " +
                                 "the condition would silently evaluate to false. Supported roles: " +
                                 supportedEntityMatchesRoles.joinToString(", ") + ".",
+                        )
+                    )
+                }
+                if (role == "SacrificedAsCost") {
+                    val unanswered = unansweredByLastKnownInformation(obj["filter"])
+                    if (unanswered.isNotEmpty()) state.findings.add(
+                        CardValidationError.UnansweredByLastKnownInformation(
+                            cardName = state.cardName,
+                            message = "'${state.cardName}': EntityMatches asks a sacrificed permanent about " +
+                                "${unanswered.joinToString(", ")}, which its last-known information doesn't " +
+                                "record — the condition would silently evaluate to false.",
                         )
                     )
                 }
@@ -1848,7 +1934,10 @@ object CardLinter {
                 val inScope = scope.writes.filter { matches(read, it) }
                 when {
                     inScope.any { it.pos <= read.pos } ||
-                        (read.nodeType == "ForEach" && read.field == "(implicit)" && inScope.isNotEmpty()) -> {}
+                        // A collector consumes each body output after the iteration finishes,
+                        // although the loop node precedes its body in the tree walk.
+                        ((read.nodeType == "ForEach" || read.nodeType == "ForEachCapturedController") &&
+                            read.field == "(implicit)" && inScope.isNotEmpty()) -> {}
                     inScope.isNotEmpty() -> state.findings.add(
                         CardValidationError.PipelineReadBeforeWrite(
                             cardName = state.cardName,
@@ -1989,7 +2078,7 @@ object CardLinter {
                     CardValidationError.UnknownModeId(
                         cardName = cardName,
                         message = "'$cardName': SourceChosenModeIs('$modeId') doesn't match any " +
-                            "EntersWithChoice mode option id " +
+                            "mode id declared by EntersWithChoice or VariantEffects.recordMode " +
                             (if (slots.declaredModeIds.isEmpty()) "(no mode options declared)."
                             else "(declared: ${slots.declaredModeIds.joinToString(", ") { "'$it'" }})."),
                     )

@@ -3,6 +3,7 @@ package com.wingedsheep.engine.replacement
 import com.wingedsheep.engine.core.GameLimits
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.event.admits
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.*
@@ -92,7 +93,7 @@ sealed interface PendingGameEvent {
      * Return a continuation frame for any remaining work after a replacement
      * effect has been applied to this event, or null if none is needed.
      *
-     * For [DrawPending] with remaining draws, this returns a
+     * For [DrawPending] with remaining draws, or in the draw step, this returns a
      * [DrawReplacementRemainingDrawsContinuation] so the draw loop can
      * continue after an optional or competing replacement resolves
      * (CR 614.11a — complete the replacement, then resume the sequence).
@@ -118,11 +119,15 @@ sealed interface PendingGameEvent {
      */
     fun performContinuation(state: GameState): AutomaticContinuation? = null
 
-    /** A life gain is one event, regardless of the number of life points. */
+    /**
+     * A life gain is one event, regardless of the number of life points. [causeControllerId] is the
+     * controller of the spell or ability causing it, null when none does (lifelink on combat damage, a cost).
+     */
     @Serializable
     data class LifeGainPending(
         val playerId: EntityId,
-        val amount: Int
+        val amount: Int,
+        val causeControllerId: EntityId? = null
     ) : PendingGameEvent {
         override val affectedPlayerId: EntityId get() = playerId
 
@@ -130,6 +135,7 @@ sealed interface PendingGameEvent {
             state: GameState, context: EffectContext?): Boolean {
             val gain = pattern as? EventPattern.LifeGainEvent ?: return false
             if (amount <= 0) return false
+            if (!gain.cause.admits(playerId, causeControllerId)) return false
             if (gain.firstTimeEachTurn && state.getEntity(playerId)?.has<
                 com.wingedsheep.engine.state.components.player.LifeGainedThisTurnComponent>() == true) return false
             return when (gain.player) {
@@ -157,7 +163,7 @@ sealed interface PendingGameEvent {
             }
 
         override fun performContinuation(state: GameState): AutomaticContinuation =
-            PerformLifeGainContinuation(playerId, amount)
+            PerformLifeGainContinuation(playerId, amount, causeControllerId)
     }
 
     /**
@@ -218,7 +224,8 @@ sealed interface PendingGameEvent {
         }
 
         override fun remainderContinuation(state: GameState): AutomaticContinuation? {
-            if (remainingDraws > 0) {
+            // In the draw step an empty remainder too: it hands the drawing player priority.
+            if (remainingDraws > 0 || isDrawStep) {
                 return DrawReplacementRemainingDrawsContinuation(
                     drawingPlayerId = playerId,
                     remainingDraws = remainingDraws,

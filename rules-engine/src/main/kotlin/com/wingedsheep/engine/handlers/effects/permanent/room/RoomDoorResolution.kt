@@ -12,7 +12,6 @@ import com.wingedsheep.engine.handlers.actions.room.RoomDoorUnlocker
 import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.RoomFace
 import com.wingedsheep.engine.state.components.identity.RoomFaceId
 import com.wingedsheep.engine.state.components.identity.roomDoors
@@ -45,7 +44,7 @@ object RoomDoorResolution {
         val container = state.getEntity(roomId) ?: return EffectResult.success(state, emptyList())
         val room = container.roomDoors ?: return EffectResult.success(state, emptyList())
 
-        val controllerId = container.get<ControllerComponent>()?.playerId ?: effectControllerId
+        val controllerId = state.controllerOf(roomId) ?: effectControllerId
 
         // Eligible doors: unlocked faces can be locked; locked faces can be unlocked (CR 709.5f/g).
         val candidates: List<RoomFace> = if (lock) room.unlockedFaces else room.lockedFaces

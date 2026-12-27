@@ -434,6 +434,21 @@ enum class IntentTag {
     /** Take the initiative and advance through the Undercity. */
     TAKE_INITIATIVE,
 
+    /** Changes the active planes. */
+    PLANESWALK,
+
+    /** Changes how a plane or the planar die works. */
+    PLANAR_RULE,
+
+    /** Triggers a plane’s chaos ability. */
+    CHAOS,
+
+    /** Sets additional schemes in motion. */
+    SCHEME_MOTION,
+
+    /** Gives up an ongoing scheme. */
+    ABANDON_SCHEME,
+
     /** The recipient is chosen or fixed by another effect. Do not credit us with the reward. */
     GRANT_DESIGNATION,
 

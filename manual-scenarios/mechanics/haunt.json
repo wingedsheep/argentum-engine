@@ -1,0 +1,33 @@
+{
+  "player1Name": "Orzhov",
+  "player2Name": "Gruul",
+  "player1": {
+    "lifeTotal": 12,
+    "hand": ["Benediction of Moons", "Blind Hunter", "Douse in Gloom"],
+    "battlefield": [
+      {"name": "Plains"}, {"name": "Plains"}, {"name": "Plains"},
+      {"name": "Swamp"}, {"name": "Swamp"}, {"name": "Swamp"},
+      {"name": "Swamp"}, {"name": "Swamp"}, {"name": "Swamp"},
+      {"name": "Plagued Rusalka"}
+    ],
+    "graveyard": [],
+    "library": ["Orzhov Pontiff", "Swamp", "Cry of Contrition"]
+  },
+  "player2": {
+    "lifeTotal": 20,
+    "hand": [],
+    "battlefield": [
+      {"name": "Bloodscale Prowler"},
+      {"name": "Streetbreaker Wurm"}
+    ],
+    "graveyard": [],
+    "library": ["Forest", "Mountain", "Gruul Nodorog"]
+  },
+  "phase": "PRECOMBAT_MAIN",
+  "activePlayer": 1,
+  "priorityPlayer": 1,
+  "player1StopAtSteps": ["PRECOMBAT_MAIN", "POSTCOMBAT_MAIN"],
+  "player2StopAtSteps": [],
+  "player1OpponentStopAtSteps": [],
+  "player2OpponentStopAtSteps": []
+}

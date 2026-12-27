@@ -35,6 +35,9 @@ import com.wingedsheep.sdk.scripting.values.TurnTracker
  * ```
  */
 object DynamicAmounts {
+    /** A number noted while drafting. */
+    fun draftCount(ability: com.wingedsheep.sdk.model.DraftAbility): DynamicAmount = DynamicAmount.DraftCount(ability)
+
     /** Graveyard order is oldest first; newly arrived cards are above older cards. */
     fun cardsAboveInGraveyard(entity: EffectTarget.SingleEntity = EffectTarget.Self,
                              filter: GameObjectFilter = GameObjectFilter.Any): DynamicAmount =
@@ -1059,6 +1062,10 @@ object DynamicAmounts {
     fun cardsDrawnThisTurn(player: Player = Player.You): DynamicAmount =
         DynamicAmount.TurnTracking(player, TurnTracker.CARDS_DRAWN)
 
+    /** Cards drawn during the preceding turn, including draws on another player's turn. */
+    fun cardsDrawnLastTurn(player: Player = Player.You): DynamicAmount =
+        DynamicAmount.TurnTracking(player, TurnTracker.CARDS_DRAWN_LAST_TURN)
+
     /**
      * The number of dilemmas [player] has faced this turn — one per time they chose one or more
      * modes for a spell or ability (Captain Benjamin Sisko).
@@ -1223,8 +1230,9 @@ object DynamicAmounts {
      */
     fun permanentsEnteredUnderControlThisTurn(
         filter: GameObjectFilter,
-        player: Player = Player.You
-    ): DynamicAmount = DynamicAmount.PermanentsEnteredUnderControlThisTurn(player, filter)
+        player: Player = Player.You,
+        excludeSource: Boolean = false
+    ): DynamicAmount = DynamicAmount.PermanentsEnteredUnderControlThisTurn(player, filter, excludeSource)
 
     /**
      * "The number of [cardType]s that entered the battlefield under [player]'s control last turn" —

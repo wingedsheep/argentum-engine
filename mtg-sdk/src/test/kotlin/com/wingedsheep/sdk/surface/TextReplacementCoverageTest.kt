@@ -79,7 +79,8 @@ private val notWords: Map<String, String> = mapOf(
 /** Keyword fields that name a mechanic (ninjutsu, wither, convoke), never a landwalk: the only keywords with a word inside. */
 private val namesAMechanic: Set<String> = setOf(
     "ActivatedAbility.keyword",
-    "CanBlockAsThough.assumption",
+    "AddDynamicCountersEffect.fromKeyword",
+    "BlockingAssumption.BlockerHas.keyword",
     "CastFromCollectionWithoutPayingCostEffect.castUsing",
     "DamageAsThoughSourceHad.keyword",
     "EmitKeywordCostPaidEventEffect.keyword",
@@ -96,6 +97,7 @@ private val namesAMechanic: Set<String> = setOf(
     "IterationSpace.KeywordCounterKinds.keywords",
     "ManaRestriction.SpellsWithKeywordOnly.keyword",
     "MayCastSelfFromZones.castUsing",
+    "ModifyCounterPlacement.fromKeyword",
     "ModifySpellCost.castUsing",
     "PayOrSufferEffect.keyword",
     "ReduceActivatedAbilityCost.keyword",
@@ -110,8 +112,6 @@ private val namesAMechanic: Set<String> = setOf(
 private val notWhole: Map<String, String> = mapOf(
     "ClassLevelAbility" to "each ability is read on its own",
     "SagaChapterAbility" to "read as the chapter's triggered ability",
-    "BlockingAssumption.AttackerLacks" to "shadow only",
-    "BlockingAssumption.BlockerHas" to "reach or shadow only",
     "AlternativePaymentChoice" to "the player's choice, not text",
     "ConvokePayment" to "the player's choice, not text",
     "BeginOnBattlefield" to "read of the opening hand",

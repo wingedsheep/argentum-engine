@@ -89,14 +89,10 @@ enum class CopySourceRead {
  *   Human Villain creature in addition to his other types" mean the same thing on both paths.
  *   Exceptions ride the copy's base `CardComponent`, so they persist exactly as long as the copy
  *   does and are themselves copiable (CR 707.2).
- * @property retainActivatingAbility The "and this ability" half of the same exception: the copy
- *   keeps the very activated ability that created it. The copy replaces the permanent's
- *   `CardComponent` wholesale, so the printed ability would otherwise be gone with the rest of the
- *   original card — this re-grants it through the durable granted-activated-ability record
- *   (`Duration.Permanent`), which is keyed by entity and therefore survives further copies. The
- *   grant is idempotent: activating the ability again off a copy re-reads the already-granted
- *   instance rather than stacking a second one. No-op when the effect isn't resolving from an
- *   activated ability. Not a characteristic, so it stays here rather than on [CopyExceptions].
+ * @property retainActivatingAbility For “except it has this ability”, add the resolving activated
+ *   ability to the copy's copiable characteristics for the same duration as the copy. A second
+ *   permanent copying this one inherits that ability. A later copy effect can obscure it.
+ *   Has no effect outside an activated ability.
  */
 @SerialName("EachPermanentBecomesCopyOfTarget")
 @Serializable
@@ -175,8 +171,13 @@ data class EachPermanentBecomesCopyOfTargetEffect(
 data class CopyCardIntoCollectionEffect(
     val source: EffectTarget = EffectTarget.ContextTarget(0),
     val storeAs: String,
+    /** Instead of a game object, copy the Oracle card named by this pipeline choice (CR 707.13). */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val namedBy: String? = null,
 ) : Effect {
-    override val description: String = "Copy ${source.description}"
+    override val description: String = if (namedBy != null) "Create a copy of the card with the chosen name"
+        else "Copy ${source.description}"
 }
 
 /**

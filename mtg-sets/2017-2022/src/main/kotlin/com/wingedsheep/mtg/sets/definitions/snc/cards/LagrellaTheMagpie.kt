@@ -2,6 +2,7 @@ package com.wingedsheep.mtg.sets.definitions.snc.cards
 
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -22,11 +23,13 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * this way, put two +1/+1 counters on it.
  *
  * - The exile is one instance of "target" with no upper bound but the cross-target
- *   `differentControllers` rule (at most one creature per controller), each target exiled by
- *   [Effects.ExileUntilLeaves] — a no-op if Lagrella already left before the trigger resolved.
- * - The return is the usual linked leaves-the-battlefield trigger, under each card's owner's
- *   control (CR 610.3c). Only the cards you own come back under your control, so only they earn
- *   the counters.
+ *   `differentControllers` rule (at most one creature per controller). Nothing is exiled if Lagrella
+ *   already left before the trigger resolved.
+ * - Each card returns under its owner's control (CR 610.3c). Someone else's is exiled with
+ *   [Effects.MoveUntilSourceLeaves], so it returns the moment Lagrella leaves, even if she leaves
+ *   because her controller left the game. Only the cards you own come back under your control and
+ *   earn the counters, so those return through a leaves trigger that can track them: that trigger is
+ *   lost only when you leave the game, and your cards leave with you.
  * - "When an exiled card enters under your control this way" is a separate triggered ability
  *   (CR 603.12-style, triggered by the return), so it's a [Effects.ReflexiveTrigger]: the action
  *   half returns the pile and records the returned permanents you control under [YOURS], the
@@ -69,7 +72,13 @@ val LagrellaTheMagpie = card("Lagrella, the Magpie") {
             unlimited = true,
             differentControllers = true,
         )
-        effect = Effects.ForEachTarget(Effects.ExileUntilLeaves(EffectTarget.ContextTarget(0)))
+        effect = Effects.ForEachTarget(
+            Effects.If(
+                condition = Conditions.TargetMatchesFilter(GameObjectFilter.Any.ownedByYou()),
+                then = Effects.ExileUntilLeaves(EffectTarget.ContextTarget(0)),
+                otherwise = Effects.MoveUntilSourceLeaves(EffectTarget.ContextTarget(0), Zone.EXILE),
+            )
+        )
     }
 
     triggeredAbility {

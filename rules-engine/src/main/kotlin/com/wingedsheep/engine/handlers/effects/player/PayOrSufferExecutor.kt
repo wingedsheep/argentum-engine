@@ -1224,7 +1224,7 @@ class PayOrSufferExecutor(
             is PayCost.Choice -> cost.options.any { canPayCost(state, playerId, it, context) }
             is PayCost.Atom -> when (val atom = cost.atom) {
                 // A same-name discard is wired for activated-ability costs only (CostAtom.Discard.sameName).
-                is CostAtom.Discard -> !atom.sameName &&
+                is CostAtom.Discard -> !atom.sameName && !atom.distinctNames &&
                     findValidCardsInHand(state, playerId, atom.filter, context).size >= atom.count
                 // Always payable: an empty hand discards nothing, and a cost of nothing is a cost
                 // you can pay (CR 118.3). Never filtered out, so the choice is always offered.
@@ -1446,10 +1446,8 @@ class PayOrSufferExecutor(
         playerId: EntityId,
         permanentId: EntityId
     ): EffectResult {
-        val battlefieldZone = ZoneKey(playerId, Zone.BATTLEFIELD)
-
-        // Check if the permanent is still on the battlefield, and that it can be sacrificed at all
-        if (permanentId !in state.getZone(battlefieldZone) || !SacrificeCostLegality.canBeSacrificed(state, permanentId)) {
+        // Only a permanent the player still controls (CR 701.21a), and that can be sacrificed at all
+        if (permanentId !in state.controlledBattlefield(playerId) || !SacrificeCostLegality.canBeSacrificed(state, permanentId)) {
             return EffectResult.success(state)
         }
 

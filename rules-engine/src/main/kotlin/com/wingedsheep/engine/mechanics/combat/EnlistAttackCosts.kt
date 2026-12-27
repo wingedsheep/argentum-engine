@@ -6,7 +6,6 @@ import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
 import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Effects
@@ -32,7 +31,7 @@ internal object EnlistAttackCosts {
         return state.getBattlefield().filter { id ->
             id !in attackers && id !in reserved &&
                 state.getEntity(id)?.has<com.wingedsheep.engine.state.components.combat.AttackingComponent>() == false && projected.isCreature(id) &&
-                projected.getController(id) == controller && state.getEntity(id)?.has<TappedComponent>() == false &&
+                projected.getController(id) == controller && state.canTapForCost(id) &&
                 (state.getEntity(id)?.has<SummoningSicknessComponent>() == false || projected.hasKeyword(id, Keyword.HASTE))
         }
     }

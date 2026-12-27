@@ -279,6 +279,7 @@ enum class TurnTracker {
      * Powers "equal to the number of cards you've drawn this turn" (Duelist of the Mind).
      */
     CARDS_DRAWN,
+    CARDS_DRAWN_LAST_TURN,
     /**
      * Number of cards the player has discarded this turn (CR 701.8). Backed by
      * `CardsDiscardedThisTurnComponent`, reset to an empty list for every player at the start of
@@ -494,6 +495,7 @@ enum class TurnTracker {
             "the number of cards that were put into ${player.possessive} graveyard from their hand this turn"
         CARDS_PUT_INTO_GRAVEYARD ->
             "the number of cards put into ${player.possessive} graveyard from anywhere this turn"
+        CARDS_DRAWN_LAST_TURN -> "the number of cards ${player.description} drew last turn"
         CARDS_DRAWN -> "the number of cards ${player.description} have drawn this turn"
         CARDS_DISCARDED -> "the number of cards ${player.description} have discarded this turn"
         CARDS_PUT_INTO_EXILE -> "the number of cards put into exile this turn"
@@ -913,6 +915,17 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     @Serializable
     data class StartingLifeTotal(val player: Player) : DynamicAmount {
         override val description: String = "${player.possessive} starting life total"
+    }
+
+    /**
+     * A count or a yes/no result (1 or 0) from the player's draft (CR 905.2b).
+     * StartingDeckSize counts the final deck. VariableReference reads one resolution, not
+     * persistent notes shared across all copies, including those controlled by a new player.
+     */
+    @SerialName("DraftCount")
+    @Serializable
+    data class DraftCount(val ability: com.wingedsheep.sdk.model.DraftAbility) : DynamicAmount {
+        override val description: String = "the number you noted during the draft"
     }
 
     /** Number of cards the player began the game with, including designated commanders. */
@@ -2542,14 +2555,15 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     @Serializable
     data class PermanentsEnteredUnderControlThisTurn(
         val player: Player,
-        val filter: GameObjectFilter
+        val filter: GameObjectFilter,
+        val excludeSource: Boolean = false
     ) : DynamicAmount {
         override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
             val new = filter.applyTextReplacement(replacer)
             return if (new === filter) this else copy(filter = new)
         }
         override val description: String =
-            "the number of ${filter.description} permanents that entered the battlefield under " +
+            "the number of ${if (excludeSource) "other " else ""}${filter.description} permanents that entered the battlefield under " +
                 "${player.possessive} control this turn"
     }
 

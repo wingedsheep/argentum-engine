@@ -923,17 +923,40 @@ data class ChangeTargetEffect(
 }
 
 /**
- * Reselect the target of the triggering spell or ability at random.
- * "If it has a single target, reselect its target at random."
+ * Reselect the target of [spell] at random. By default that is the triggering spell or ability, and
+ * only "if it has a single target" (Grip of Chaos): with zero or several targets it does nothing.
  *
- * Uses context.triggeringEntityId to find the spell/ability on the stack.
- * If it has exactly one target, finds all legal targets and randomly picks one.
- * If it has zero or multiple targets, does nothing.
+ * @property everyTarget Reselect each instance of the word "target" separately, however many the
+ *   spell has ("reselect the targets at random", Chef's Kiss). An instance with no eligible
+ *   replacement keeps its target. Spells only.
+ * @property excluding The new targets can't be this player or a permanent they control. Read only
+ *   with [everyTarget].
  */
 @SerialName("ReselectTargetRandomly")
 @Serializable
-data object ReselectTargetRandomlyEffect : Effect {
-    override val description: String = "Reselect its target at random"
+data class ReselectTargetRandomlyEffect(
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val spell: EffectTarget = EffectTarget.TriggeringEntity,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val everyTarget: Boolean = false,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val excluding: Player? = null,
+) : Effect {
+    init {
+        require(excluding == null || everyTarget) { "excluding applies only with everyTarget" }
+    }
+
+    override val description: String = if (!everyTarget) "Reselect its target at random"
+        else "Reselect the targets of ${spell.description} at random" +
+            excluding?.let { ". The new targets can't be ${it.description} or a permanent that player controls" }.orEmpty()
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newSpell = spell.applyTextReplacement(replacer)
+        return if (newSpell !== spell) copy(spell = newSpell) else this
+    }
 }
 
 /**
@@ -977,14 +1000,16 @@ sealed interface RetargetChooser {
 @Serializable
 data class ChangeTriggeringObjectTargetsEffect(
     val chooser: RetargetChooser = RetargetChooser.Controller,
-    val spell: EffectTarget = EffectTarget.TriggeringEntity
+    val spell: EffectTarget = EffectTarget.TriggeringEntity,
+    /** "Change the targets" requires a different legal choice for every slot, or no change. */
+    val allOrNone: Boolean = false
 ) : Effect {
     override val description: String = "${
         when (chooser) {
             is RetargetChooser.Controller -> "You"
             is RetargetChooser.OwnerOfStored -> "The chosen player"
         }
-    } may change the target or targets of ${
+    } may change ${if (allOrNone) "all the targets" else "the target or targets"} of ${
         if (spell == EffectTarget.TriggeringEntity) "the triggering spell or ability"
         else spell.description
     }"
@@ -1176,8 +1201,20 @@ data class CopyTargetSpellEffect(
      */
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-    val copier: Player = Player.You
+    val copier: Player = Player.You,
+    /**
+     * Pipeline collection the copies are stored under, for a later step to act on them. Needs
+     * `mayChooseNewTargets = false`: only copies made without a decision are recorded, so an extra copy
+     * a replacement adds with its own "you may choose new targets" (Twinning Staff) is left out.
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val storeCopiesAs: String? = null
 ) : Effect {
+    init {
+        require(storeCopiesAs == null || !mayChooseNewTargets) { "storeCopiesAs needs mayChooseNewTargets = false" }
+    }
+
     override val description: String = run {
         // "that spell" when the copied spell is the trigger's own ("copy it"), not a chosen target.
         val spell = if (target == EffectTarget.TriggeringEntity) "that spell" else "target spell"
@@ -1239,8 +1276,9 @@ enum class PossibleTargetCopies {
  * original keeps its chosen modes (700.2g). An "up to one target" the original left out stays left
  * out, and isn't an instance a candidate has to be legal for (707.10).
  *
- * [copier] is the player who copies — who controls every copy, and who [candidates] and the legality
- * of each candidate are read relative to. "You copy" (Zada, Agrus Kos — whose rulings give Agrus's
+ * [copier] controls every copy and is the reference player for [candidates]. [targetingPlayer]
+ * can independently specify whose targeting restrictions to check when determining the set of
+ * legal alternatives. "You copy" (Zada, Agrus Kos — whose rulings give Agrus's
  * controller the copies "no matter which player controlled the original ability") is [Player.You];
  * Mirrorwing Dragon's "**that player** copies … each other creature **they** control" watches every
  * seat and is [Player.TriggeringPlayer], the caster. Either way `GameObjectFilter.Creature.youControl()`
@@ -1286,6 +1324,10 @@ data class CopyForOtherPossibleTargetsEffect(
     /** Store the legal alternatives for a selection or payment before making copies. */
     val storeCandidatesAs: String? = null,
     val differentController: Boolean = false,
+    /** Whose targeting permissions determine which copies are made. Defaults to [copier]. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val targetingPlayer: Player? = null,
 ) : Effect {
     override val description: String = buildString {
         if (storeCandidatesAs != null) {

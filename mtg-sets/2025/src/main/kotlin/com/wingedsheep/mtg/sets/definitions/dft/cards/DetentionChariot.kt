@@ -4,6 +4,7 @@
 
 package com.wingedsheep.mtg.sets.definitions.dft.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -11,7 +12,6 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-
 
 /**
  * Detention Chariot
@@ -32,14 +32,10 @@ val DetentionChariot = card("Detention Chariot") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val t = target(TargetFilter((GameObjectFilter.Artifact or GameObjectFilter.Creature).opponentControls()))
-        effect = Effects.ExileUntilLeaves(t)
+        effect = Effects.MoveUntilSourceLeaves(t, Zone.EXILE)
     }
     keywordAbility(KeywordAbility.crew(3))
     keywordAbility(KeywordAbility.cycling("{W}"))
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
-    }
     metadata {
         rarity = Rarity.UNCOMMON
         collectorNumber = "12"

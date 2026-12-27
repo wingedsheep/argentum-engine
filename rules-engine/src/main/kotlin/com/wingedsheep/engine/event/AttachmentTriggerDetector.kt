@@ -149,9 +149,7 @@ class AttachmentTriggerDetector(
                 .get<com.wingedsheep.engine.state.components.identity.CardComponent>()
                 ?: return@mapNotNull null
             if (!cardComponent.typeLine.isEquipment) return@mapNotNull null
-            val controllerId = container
-                .get<com.wingedsheep.engine.state.components.identity.ControllerComponent>()
-                ?.playerId ?: return@mapNotNull null
+            val controllerId = state.controllerOf(attachmentId) ?: return@mapNotNull null
             val abilities = abilityResolver.getTriggeredAbilities(
                 attachmentId, cardComponent.cardDefinitionId, state, index.statics
             )

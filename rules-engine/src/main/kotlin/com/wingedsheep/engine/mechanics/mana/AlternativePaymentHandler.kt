@@ -8,16 +8,15 @@ import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.BattlefieldEntryTimestampComponent
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
-import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AlternativePaymentChoice
+import com.wingedsheep.sdk.scripting.ConvokePayment
 import com.wingedsheep.sdk.scripting.KeywordAbility
 
 /**
@@ -91,6 +90,19 @@ class AlternativePaymentHandler(
         allowsHarmonize = hasHarmonize(state, cardId, cardDef),
         tapForGeneric = tapForGeneric,
     )
+
+    /**
+     * Each creature tapped or card exiled must pay an actual pip in the locked-in total
+     * (CR 702.51a, 702.66a). In particular delve and convoke share the generic portion.
+     */
+    fun validateConvokeAndDelve(payment: AlternativePaymentChoice, cost: ManaCost): String? {
+        val generic = payment.delvedCards.size + payment.convokedCreatures.values.count { it.color == null }
+        if (generic > cost.genericAmount) return "Delve and convoke exceed the generic cost"
+        val colors = payment.convokedCreatures.values.mapNotNull { it.color }
+        val remaining = cost.reduceByConvokeColors(colors)
+        if (cost.symbols.size - remaining.symbols.size != colors.size) return "No remaining pip matches this convoke color"
+        return null
+    }
 
     /**
      * Validate [payment] for an **activated ability** — see [validateForSpell]. An ability carries
@@ -198,13 +210,11 @@ class AlternativePaymentHandler(
         val container = state.getEntity(entityId)
             ?: return "That permanent is no longer on the battlefield"
         val name = nameOf(state, entityId)
-        if (entityId !in state.getZone(ZoneKey(playerId, Zone.BATTLEFIELD)) ||
-            projected.getController(entityId) != playerId
-        ) {
+        if (entityId !in state.getBattlefield() || projected.getController(entityId) != playerId) {
             return "$name isn't a permanent you control"
         }
-        if (container.has<TappedComponent>()) {
-            return "$name is already tapped, so it can't be tapped for $mechanic"
+        if (!state.canTapForCost(entityId, container)) {
+            return state.tapCostError(entityId, "$name is already tapped, so it can't be tapped for $mechanic")
         }
         return null
     }
@@ -332,27 +342,25 @@ class AlternativePaymentHandler(
     private fun applyConvoke(
         state: GameState,
         cost: ManaCost,
-        convokedCreatures: Map<EntityId, com.wingedsheep.sdk.scripting.ConvokePayment>,
+        convokedCreatures: Map<EntityId, ConvokePayment>,
         playerId: EntityId
     ): AlternativePaymentResult {
         var currentState = state
-        var reducedCost = cost
         val events = mutableListOf<GameEvent>()
 
-        val battlefieldZone = ZoneKey(playerId, Zone.BATTLEFIELD)
         // Type and controller come from the projection — the same reads `findConvokeCreatures`
         // offered the client and `validateForSpell` accepted — so an animated land convokes.
         // Tapping changes neither, so the starting state's projection serves every creature.
         val projected = state.projectedState
         val convoked = linkedMapOf<EntityId, Long>()
 
-        for ((creatureId, payment) in convokedCreatures) {
+        for (creatureId in convokedCreatures.keys) {
             // Validation already rejected anything illegal; these guards only keep a direct engine
             // caller from tapping what it shouldn't.
-            if (creatureId !in currentState.getZone(battlefieldZone)) continue
+            if (creatureId !in currentState.getBattlefield()) continue
             val container = currentState.getEntity(creatureId) ?: continue
             if (!projected.isCreature(creatureId)) continue
-            if (container.has<TappedComponent>()) continue
+            if (!currentState.canTapForCost(creatureId, container)) continue
             if (projected.getController(creatureId) != playerId) continue
 
             // Tap the creature
@@ -362,19 +370,10 @@ class AlternativePaymentHandler(
             val (tappedState, tapEvent) = tap(currentState, creatureId)
             currentState = tappedState
             events.addAll(tapEvent)
-
-            // Apply the payment
-            val paymentColor = payment.color
-            if (paymentColor != null) {
-                // Pay for colored mana
-                reducedCost = reduceColoredCost(reducedCost, paymentColor)
-            } else {
-                // Pay for generic mana
-                reducedCost = reduceGenericCost(reducedCost, 1)
-            }
         }
 
-        return AlternativePaymentResult(reducedCost, currentState, events, convoked)
+        val paid = convoked.keys.map { convokedCreatures.getValue(it) }
+        return AlternativePaymentResult(reduceConvoke(cost, paid), currentState, events, convoked)
     }
 
     /**
@@ -389,8 +388,7 @@ class AlternativePaymentHandler(
         creatureId: EntityId,
         playerId: EntityId
     ): AlternativePaymentResult {
-        val battlefieldZone = ZoneKey(playerId, Zone.BATTLEFIELD)
-        if (creatureId !in state.getZone(battlefieldZone)) {
+        if (creatureId !in state.getBattlefield()) {
             return AlternativePaymentResult(cost, state, emptyList())
         }
         val container = state.getEntity(creatureId)
@@ -399,7 +397,7 @@ class AlternativePaymentHandler(
             ?: return AlternativePaymentResult(cost, state, emptyList())
         val projected = state.projectedState
         if (!projected.isCreature(creatureId)) return AlternativePaymentResult(cost, state, emptyList())
-        if (container.has<TappedComponent>()) return AlternativePaymentResult(cost, state, emptyList())
+        if (!state.canTapForCost(creatureId, container)) return AlternativePaymentResult(cost, state, emptyList())
         if (projected.getController(creatureId) != playerId) {
             return AlternativePaymentResult(cost, state, emptyList())
         }
@@ -430,35 +428,10 @@ class AlternativePaymentHandler(
         return cost.reduceGeneric(reduction)
     }
 
-    /**
-     * Reduce colored mana cost by one of the specified color.
-     *
-     * Under CR 107.4e a hybrid symbol like {W/U} is itself a colored mana symbol of both
-     * colors, and CR 702.51a lets convoke pay "colored mana" by tapping a creature of that
-     * color — so a white creature paying convoke can cover a {W/U} pip (choosing its white
-     * half), and a hybrid Phyrexian {R/G/P} pip is the same (CR 107.4f). A monocolored hybrid pip like {2/B} is also a colored symbol of its color, so a
-     * black creature can pay its colored side. Prefer an exact colored match first so we don't
-     * waste a hybrid pip when a plain colored pip is available.
-     */
-    private fun reduceColoredCost(cost: ManaCost, color: Color): ManaCost {
-        val mutableSymbols = cost.symbols.toMutableList()
-        val coloredSymbol = ManaSymbol.Colored(color)
-
-        val exactIndex = mutableSymbols.indexOfFirst { it == coloredSymbol }
-        if (exactIndex >= 0) {
-            mutableSymbols.removeAt(exactIndex)
-            return ManaCost(mutableSymbols)
-        }
-
-        val hybridIndex = mutableSymbols.indexOfFirst { symbol ->
-            (symbol is ManaSymbol.HybridPair && (symbol.color1 == color || symbol.color2 == color)) ||
-                (symbol is ManaSymbol.MonocolorHybrid && symbol.color == color)
-        }
-        if (hybridIndex >= 0) {
-            mutableSymbols.removeAt(hybridIndex)
-        }
-
-        return ManaCost(mutableSymbols)
+    /** Resolve all colored taps together so the order of overlapping hybrid payments is immaterial. */
+    private fun reduceConvoke(cost: ManaCost, choices: Collection<ConvokePayment>): ManaCost {
+        val colors = choices.mapNotNull { it.color }
+        return cost.reduceByConvokeColors(colors).reduceGeneric(choices.size - colors.size)
     }
 
     /**
@@ -486,14 +459,7 @@ class AlternativePaymentHandler(
 
         val hasConvoke = effectivelyHasKeyword(state, playerId, cardDef, Keyword.CONVOKE, cardId)
         if (payment.convokedCreatures.isNotEmpty() && hasConvoke) {
-            for ((_, convokePayment) in payment.convokedCreatures) {
-                val paymentColor = convokePayment.color
-                reducedCost = if (paymentColor != null) {
-                    reduceColoredCost(reducedCost, paymentColor)
-                } else {
-                    reduceGenericCost(reducedCost, 1)
-                }
-            }
+            reducedCost = reduceConvoke(reducedCost, payment.convokedCreatures.values)
         }
 
         val harmonizeCreature = payment.harmonizeCreature
@@ -527,12 +493,11 @@ class AlternativePaymentHandler(
     ): Int {
         if (payment.isEmpty) return 0
         val projected = state.projectedState
-        val battlefield = state.getZone(ZoneKey(playerId, Zone.BATTLEFIELD))
+        val battlefield = state.controlledBattlefield(playerId)
         fun tappableCreature(entityId: EntityId): Boolean {
             if (entityId !in battlefield) return false
             val container = state.getEntity(entityId) ?: return false
-            return projected.isCreature(entityId) && !container.has<TappedComponent>() &&
-                projected.getController(entityId) == playerId
+            return projected.isCreature(entityId) && state.canTapForCost(entityId, container)
         }
         var total = 0
 
@@ -563,7 +528,7 @@ class AlternativePaymentHandler(
             effectivelyHasKeyword(state, playerId, cardDef, Keyword.IMPROVISE, cardId)
         ) {
             total += payment.tapForGenericPermanents.distinct().count { entityId ->
-                entityId in battlefield && state.getEntity(entityId)?.has<TappedComponent>() == false &&
+                entityId in battlefield && state.canTapForCost(entityId) &&
                     TapForGeneric.IMPROVISE.matches(projected, entityId) &&
                     projected.getController(entityId) == playerId
             }
@@ -621,18 +586,7 @@ class AlternativePaymentHandler(
         cost: ManaCost,
         payment: AlternativePaymentChoice
     ): ManaCost {
-        var reducedCost = cost
-        if (payment.convokedCreatures.isNotEmpty()) {
-            for ((_, convokePayment) in payment.convokedCreatures) {
-                val paymentColor = convokePayment.color
-                reducedCost = if (paymentColor != null) {
-                    reduceColoredCost(reducedCost, paymentColor)
-                } else {
-                    reduceGenericCost(reducedCost, 1)
-                }
-            }
-        }
-        return reducedCost
+        return reduceConvoke(cost, payment.convokedCreatures.values)
     }
 
     /**
@@ -796,7 +750,6 @@ class AlternativePaymentHandler(
         var overflowed = 0
         val events = mutableListOf<GameEvent>()
 
-        val battlefieldZone = ZoneKey(playerId, Zone.BATTLEFIELD)
         // Tapping a permanent this way changes neither type nor controller, so the projection
         // computed once from the starting state is valid for every eligibility check below.
         val projected = state.projectedState
@@ -808,7 +761,7 @@ class AlternativePaymentHandler(
             // Past the cost's generic, a tap can still pay the announced {X} ([xOverflow]).
             val paysX = reducedCost.genericAmount <= 0
             if (paysX && overflowed >= xOverflow) break
-            if (permanentId !in currentState.getZone(battlefieldZone)) continue
+            if (permanentId !in currentState.getBattlefield()) continue
             val container = currentState.getEntity(permanentId) ?: continue
             // Card-backed permanents only, mirroring the eligibility scan in
             // `CostEnumerationUtils.findTapForGenericPermanents` (which needs the name). Every
@@ -818,7 +771,7 @@ class AlternativePaymentHandler(
 
             // Must be an untapped, eligible permanent the player controls.
             if (!eligibility.matches(projected, permanentId)) continue
-            if (container.has<TappedComponent>()) continue
+            if (!currentState.canTapForCost(permanentId, container)) continue
             if (projected.getController(permanentId) != playerId) continue
 
             val (tappedState, tapEvent) = tap(currentState, permanentId)

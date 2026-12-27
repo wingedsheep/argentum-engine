@@ -1,65 +1,41 @@
 package com.wingedsheep.engine.handlers.actions.ability
 
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
-import com.wingedsheep.engine.mechanics.mana.withSpendingColors
-import com.wingedsheep.engine.core.CardCycledEvent
-import com.wingedsheep.engine.core.CardsDiscardedEvent
 import com.wingedsheep.engine.core.CycleCard
 import com.wingedsheep.engine.core.ExecutionResult
 import com.wingedsheep.engine.core.suspendForDecision
-import com.wingedsheep.engine.core.GameEvent
-import com.wingedsheep.engine.core.ManaSpentEvent
 import com.wingedsheep.engine.core.PaymentStrategy
-import com.wingedsheep.engine.core.ZoneChangeEvent
-import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.EngineServices
-import com.wingedsheep.engine.handlers.CostHandler
-import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.actions.ActionHandler
-import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
-import com.wingedsheep.engine.handlers.effects.drawing.DrawCardsExecutor
-import com.wingedsheep.engine.mechanics.mana.ManaAbilitySideEffectExecutor
 import com.wingedsheep.engine.mechanics.CyclingGrants
-import com.wingedsheep.engine.mechanics.mana.ManaPool
-import com.wingedsheep.sdk.scripting.effects.Effect
-import com.wingedsheep.engine.mechanics.mana.ManaSolver
-import com.wingedsheep.engine.registry.CardRegistry
-import com.wingedsheep.engine.replacement.ReplacementEffectProcessor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.player.CardsCycledThisGameComponent
-import com.wingedsheep.engine.state.components.player.CycledThisTurnComponent
-import com.wingedsheep.engine.state.components.player.ManaPoolComponent
-import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.PreventCycling
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import kotlin.reflect.KClass
-import com.wingedsheep.engine.core.Outcome
 
 /**
  * Handler for the CycleCard action.
  *
  * Cycling allows a player to pay a cost, discard the card,
- * and draw a new card. It's an activated ability from hand.
+ * and draw a new card. It's an activated ability from hand, so the draw waits on the stack
+ * ([CyclingActivation]).
  */
 class CycleCardHandler(
-    private val zones: ZoneTransitionService,
-    private val cardRegistry: CardRegistry,
-    private val manaSolver: ManaSolver,
-    private val manaAbilitySideEffectExecutor: ManaAbilitySideEffectExecutor,
-    private val effectExecutor: ((GameState, Effect, EffectContext) -> EffectResult)?,
-    private val replacementProcessor: ReplacementEffectProcessor,
-    costHandler: CostHandler,
-    private val castPermissionUtils: com.wingedsheep.engine.legalactions.utils.CastPermissionUtils? = null
+    services: EngineServices
 ) : ActionHandler<CycleCard> {
-    private val nonManaCosts = CyclingNonManaCost(costHandler)
-    private val amountEvaluator = zones.predicateEvaluator.amounts
+    private val predicateEvaluator = services.predicateEvaluator
+    private val cardRegistry = services.cardRegistry
+    private val manaSolver = services.manaSolver
+    private val castPermissionUtils = services.castPermissionUtils
+    private val nonManaCosts = CyclingNonManaCost(services.costHandler)
+    private val activation = CyclingActivation(services)
     override val actionType: KClass<CycleCard> = CycleCard::class
 
     override fun validate(state: GameState, action: CycleCard): String? {
@@ -75,7 +51,7 @@ class CycleCardHandler(
         // Cycling is an activated ability of the card in hand (CR 702.29a): an any-zone
         // "players can't activate abilities" (Yuriko, Blade of the Mighty) or a name lock on
         // "sources" (Pithing Needle) forbids it.
-        if (castPermissionUtils?.isActivationForbidden(state, action.cardId, action.playerId) == true) {
+        if (castPermissionUtils.isActivationForbidden(state, action.cardId, action.playerId) == true) {
             return "An effect prevents you from activating that ability right now"
         }
 
@@ -109,8 +85,8 @@ class CycleCardHandler(
             for (sourceId in action.paymentStrategy.manaAbilitiesToActivate) {
                 val sourceContainer = state.getEntity(sourceId)
                     ?: return "Mana source not found: $sourceId"
-                if (sourceContainer.has<TappedComponent>()) {
-                    return "Mana source is already tapped: $sourceId"
+                if (!state.canTapForCost(sourceId, sourceContainer)) {
+                    return state.tapCostError(sourceId, "Mana source is already tapped: $sourceId")
                 }
             }
         } else if (!manaSolver.canPay(state, action.playerId, effectiveCost)) {
@@ -155,7 +131,7 @@ class CycleCardHandler(
                     com.wingedsheep.engine.core.ChooseNumberDecision(
                         id = decisionId,
                         playerId = action.playerId,
-                        prompt = if (!action.payPrintedCost && castPermissionUtils?.hasFreeCycling(state, action.playerId) == true) {
+                        prompt = if (!action.payPrintedCost && castPermissionUtils.hasFreeCycling(state, action.playerId) == true) {
                             "Choose X for cycling ${cardComponent.name} (0-$maxX; X = 0 cycles it for {0})"
                         } else {
                             "Choose X for cycling ${cardComponent.name} (0-$maxX)"
@@ -183,156 +159,21 @@ class CycleCardHandler(
         val announcedX = action.xValue?.takeIf { cyclingAbility.cost.hasX }
         val cyclingCost = reduced(state, action, baseCost(state, action, cyclingAbility.cost, announcedX))
 
-        var currentState = state
-        val events = mutableListOf<GameEvent>()
-        val ownerId = cardComponent.ownerId ?: action.playerId
-
-        // Pay the cycling cost - use floating mana first, then tap lands
-        val poolComponent = currentState.getEntity(action.playerId)?.get<ManaPoolComponent>()
-            ?: ManaPoolComponent()
-        val pool = ManaPool(
-            white = poolComponent.white,
-            blue = poolComponent.blue,
-            black = poolComponent.black,
-            red = poolComponent.red,
-            green = poolComponent.green,
-            colorless = poolComponent.colorless,
-            restrictedMana = poolComponent.restrictedMana,
-            snowMana = poolComponent.snowMana,
-            manaUnits = poolComponent.manaUnits,
-            snowColorless = poolComponent.snowColorless
-        ).withSpendingColors(currentState, action.playerId)
-
-        val partialResult = pool.payPartial(cyclingCost)
-        val poolAfterPayment = partialResult.newPool
-        val remainingCost = partialResult.remainingCost
-        val manaSpentFromPool = partialResult.manaSpent
-
-        var whiteSpent = manaSpentFromPool.white
-        var blueSpent = manaSpentFromPool.blue
-        var blackSpent = manaSpentFromPool.black
-        var redSpent = manaSpentFromPool.red
-        var greenSpent = manaSpentFromPool.green
-        var colorlessSpent = manaSpentFromPool.colorless
-
-        currentState = currentState.updateEntity(action.playerId) { c ->
-            c.with(
-                ManaPoolComponent(
-                    white = poolAfterPayment.white,
-                    blue = poolAfterPayment.blue,
-                    black = poolAfterPayment.black,
-                    red = poolAfterPayment.red,
-                    green = poolAfterPayment.green,
-                    colorless = poolAfterPayment.colorless,
-                    restrictedMana = poolAfterPayment.restrictedMana,
-                    snowMana = poolAfterPayment.snowMana,
-                    manaUnits = poolAfterPayment.manaUnits,
-                    snowColorless = poolAfterPayment.snowColorless
-                )
-            )
-        }
-
-        // Tap lands for remaining cost
-        if (!remainingCost.isEmpty()) {
-            if (action.paymentStrategy is PaymentStrategy.Explicit) {
-                // Tap specified sources explicitly
-                val credited = manaSolver.creditExplicitSources(currentState, action.playerId, action.paymentStrategy.manaAbilitiesToActivate, remainingCost)
-                for (sourceId in action.paymentStrategy.manaAbilitiesToActivate) {
-                    val (tappedState, tapEvents) = manaAbilitySideEffectExecutor.tapForManaPayingLife(currentState, sourceId, action.playerId, credited[sourceId])
-                    currentState = tappedState
-                    events.addAll(tapEvents)
-                }
-            } else {
-                val solution = manaSolver.solve(currentState, action.playerId, remainingCost, 0)
-                    ?: return ExecutionResult.error(state, "Not enough mana to cycle")
-
-                val (stateAfterTaps, tapEvents) = manaAbilitySideEffectExecutor
-                    .tapSourcesWithSideEffects(currentState, solution, action.playerId)
-                currentState = stateAfterTaps
-                events.addAll(tapEvents)
-
-                for ((_, production) in solution.manaProduced) {
-                    when (production.color) {
-                        Color.WHITE -> whiteSpent++
-                        Color.BLUE -> blueSpent++
-                        Color.BLACK -> blackSpent++
-                        Color.RED -> redSpent++
-                        Color.GREEN -> greenSpent++
-                        null -> colorlessSpent += production.colorless
-                    }
-                }
-            }
-        }
-
-        events.add(
-            ManaSpentEvent(
+        return activation.activate(
+            state,
+            CyclingActivation.Request(
                 playerId = action.playerId,
-                reason = "Cycle ${cardComponent.name}",
-                white = whiteSpent,
-                blue = blueSpent,
-                black = blackSpent,
-                red = redSpent,
-                green = greenSpent,
-                colorless = colorlessSpent
+                cardId = action.cardId,
+                card = cardComponent,
+                ability = cyclingAbility,
+                effect = Effects.DrawCards(1),
+                manaCost = cyclingCost,
+                paymentStrategy = action.paymentStrategy,
+                nonManaCost = nonManaCost,
+                costPayment = action.costPayment,
+                xValue = announcedX,
             )
         )
-
-        // The non-mana half of the cost — life (Street Wraith) or a sacrifice (Edge of Autumn).
-        if (nonManaCost != null) {
-            val paid = nonManaCosts.pay(currentState, action.playerId, action.cardId, nonManaCost, action.costPayment)
-            if (!paid.success) return ExecutionResult.error(state, paid.error ?: "Cannot pay the cycling cost")
-            currentState = paid.newState!!
-            events.addAll(paid.events)
-        }
-
-        // Discard the card to pay the cycling cost (CR 702.29a: "Cycling [cost]" means
-        // "[Cost], Discard this card: Draw a card."), through the shared discard path so that
-        // "whenever you discard" payoffs see it (Magmakin Artillerist) *and* a card-intrinsic
-        // discard replacement applies — cycling a madness card exiles it and offers the madness
-        // cast (CR 702.35a), which is the classic Fiery Temper line. The discard event and the
-        // zone change land before CardCycledEvent, so a card that triggers on both (CR 702.29d)
-        // sees them in the order they happened.
-        val discardResult = zones.discardCards(currentState, action.playerId, listOf(action.cardId), asCyclingCost = true)
-        currentState = discardResult.state
-        events.addAll(discardResult.events)
-
-        // "Cycled a card named X N times this game" (Yidaro, Wandering Monster) — counted before
-        // the event so a "when you cycle" trigger already sees this cycle. "For the first time each
-        // turn" (Valiant Rescuer) is read before this cycle marks the player.
-        val firstCycleThisTurn = currentState.getEntity(action.playerId)?.has<CycledThisTurnComponent>() != true
-        currentState = currentState.updateEntity(action.playerId) { player ->
-            player.with((player.get<CardsCycledThisGameComponent>() ?: CardsCycledThisGameComponent()).record(cardComponent.name))
-                .with(CycledThisTurnComponent((player.get<CycledThisTurnComponent>()?.count ?: 0) + 1))
-        }
-
-        // Emit cycling event (for cycling triggers like Astral Slide)
-        events.add(CardCycledEvent(action.playerId, action.cardId, cardComponent.name, announcedX, firstThisTurn = firstCycleThisTurn))
-
-        currentState = currentState.tick()
-
-        // Draw a card using DrawCardsExecutor (checks replacement shields).
-        // Cycling is "Discard this card: Draw a card" (CR 702.29a). The announcement-site
-        // modifier (CR 121.2a) fires via executeDraws → checkDrawAmount before the per-card loop.
-        val drawExecutor = DrawCardsExecutor(
-            cardRegistry = cardRegistry,
-            effectExecutor = effectExecutor,
-            replacementProcessor = replacementProcessor,
-            amountEvaluator = amountEvaluator
-        )
-        // The draw carries the cycled card, so "if a cycling ability of a nonland card would cause
-        // you to draw" (Unpredictable Cyclone) can match it and refer to "the cycled card".
-        val drawResult = drawExecutor.executeDraws(currentState, action.playerId, 1, cycledCardId = action.cardId)
-        if (drawResult.outcome is Outcome.Paused) {
-            return ExecutionResult.propagatePause(
-                drawResult.state,
-                events + drawResult.events
-            )
-        }
-        currentState = drawResult.newState
-        events.addAll(drawResult.events)
-
-        // Cycling doesn't change priority
-        return ExecutionResult.success(currentState, events)
     }
 
     /** The printed or granted cycling ability [action] names (`CycleCard.grantedBy`). */
@@ -342,8 +183,8 @@ class CycleCardHandler(
         cardDef: CardDefinition
     ): KeywordAbility.Cycling? = CyclingGrants.plainCyclingOptions(
         state, action.cardId, cardDef,
-        CyclingGrants.handGrants(state, action.playerId, cardRegistry, zones.predicateEvaluator),
-        zones.predicateEvaluator
+        CyclingGrants.handGrants(state, action.playerId, cardRegistry, predicateEvaluator),
+        predicateEvaluator
     ).firstOrNull { it.grantedBy == action.grantedBy }?.ability
 
     /**
@@ -351,8 +192,7 @@ class CycleCardHandler(
      * see [CastPermissionUtils.cyclingBaseCost].
      */
     private fun baseCost(state: GameState, action: CycleCard, printed: ManaCost, xValue: Int?): ManaCost =
-        castPermissionUtils?.cyclingBaseCost(printed, xValue, state, action.playerId, action.payPrintedCost)
-            ?: printed.withXAs(xValue ?: 0)
+        castPermissionUtils.cyclingBaseCost(printed, xValue, state, action.playerId, action.payPrintedCost)
 
     /**
      * [cost] after the board's activated-ability cost reductions — cycling is an activated ability
@@ -360,13 +200,11 @@ class CycleCardHandler(
      * the X-substituted cost: the total is locked in once X is announced (CR 601.2f via 602.2b).
      */
     private fun reduced(state: GameState, action: CycleCard, cost: ManaCost): ManaCost =
-        castPermissionUtils?.applyActivatedAbilityCostReduction(cost, state, action.cardId, action.playerId, abilityKeyword = com.wingedsheep.sdk.core.Keyword.CYCLING)
-            ?: cost
+        castPermissionUtils.applyActivatedAbilityCostReduction(cost, state, action.cardId, action.playerId, abilityKeyword = com.wingedsheep.sdk.core.Keyword.CYCLING)
 
     /** The life or sacrifice this cycle owes besides mana; null when none, or under a free-cycling grant. */
     private fun nonManaCost(state: GameState, action: CycleCard, option: KeywordAbility.Cycling): CostAtom? =
-        if (castPermissionUtils == null) option.nonManaCost
-        else castPermissionUtils.cyclingNonManaCost(option.nonManaCost, state, action.playerId, option.cost, action.payPrintedCost)
+        castPermissionUtils.cyclingNonManaCost(option.nonManaCost, state, action.playerId, option.cost, action.payPrintedCost)
 
     private fun isCyclingPrevented(state: GameState): Boolean {
         for (entityId in state.getBattlefield()) {
@@ -379,17 +217,6 @@ class CycleCardHandler(
     }
 
     companion object {
-        fun create(services: EngineServices): CycleCardHandler {
-            return CycleCardHandler(
-                services.zones,
-                services.cardRegistry,
-                services.manaSolver,
-                services.manaAbilitySideEffectExecutor,
-                services.effectExecutorRegistry::execute,
-                services.replacementEffectProcessor,
-                services.costHandler,
-                services.castPermissionUtils
-            )
-        }
+        fun create(services: EngineServices): CycleCardHandler = CycleCardHandler(services)
     }
 }

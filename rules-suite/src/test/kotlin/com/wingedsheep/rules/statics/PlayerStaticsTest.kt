@@ -132,6 +132,13 @@ class PlayerStaticsTest : RulesTest({
             you.controls(artifact())
             you.plays(you.holds(land()))
         }
+        fact("a grant against countering follows the current controller") {
+            val source = opponent.controls(static(GrantCantBeCountered(creatures.youControl())))
+            opponent.does(source, you) { it, recipient -> Effects.GiveControl(it, recipient) }
+            val spell = you.casts(bear)
+            opponent.resolves(counterSpell, spell)
+            spell.onBattlefield shouldBe true
+        }
         fact("spells that can't be countered") {
             you.controls(static(GrantCantBeCountered(creatures)))
             val spell = you.casts(bear)
@@ -144,6 +151,22 @@ class PlayerStaticsTest : RulesTest({
             opponent.does(you) { Effects.Discard(1, it) }
             opponent.does(you) { Effects.Sacrifice(creatures, 1, it) }
             listOf(card.zone, creature.zone) shouldBe listOf(Zone.HAND, Zone.BATTLEFIELD)
+        }
+        rule("101.3", "a player who can't be made to discard then \"can't\", for an effect that asks") {
+            you.controls(static(OpponentsCantCauseYouTo(setOf(CompelledAction.DISCARD))))
+            val discardOrGain = instant {
+                val player = target(Targets.Player)
+                effect = Effects.Pipeline {
+                    val discarded = chooseExactly(1, from = gather(Zone.HAND, player.asPlayer), chooser = Chooser.TargetPlayer)
+                    discard(discarded, player.asPlayer)
+                    run(Effects.If(Conditions.Not(whenMatches(discarded)), gainLife()))
+                }
+            }
+            val card = you.holds(land())
+            opponent.resolves(discardOrGain, you)
+            (card.zone to opponent.life) shouldBe (Zone.HAND to 21)
+            you.resolves(discardOrGain, you)
+            (card.zone to you.life) shouldBe (Zone.GRAVEYARD to 20)
         }
         fact("declining a payment in a player loop preserves the opponent who demanded the sacrifice") {
             you.controls(static(OpponentsCantCauseYouTo(setOf(CompelledAction.SACRIFICE))))
@@ -172,6 +195,16 @@ class PlayerStaticsTest : RulesTest({
             opponent.casts(spell(gainLife()))
             illegal { opponent.casts(spell(gainLife())) }
             you.casts(spell(gainLife()))
+        }
+        fact("only the opponent who attacked you can't cast spells", players = 3) {
+            you.controls(static(PlayersCantCastSpells(Player.EachOpponent,
+                condition = Conditions.PlayerAttackedPlayer(attacker = Player.Candidate, defender = Player.You))))
+            advanceTo(Step.PRECOMBAT_MAIN, thirdPlayer)
+            thirdPlayer.casts(instant { effect = gainLife() })
+            resolve()
+            attack(thirdPlayer.controls(creature(1, 1)), defender = you)
+            illegal { thirdPlayer.casts(instant { effect = gainLife() }) }
+            opponent.casts(instant { effect = gainLife() })
         }
         fact("opponents can cast spells from their hands only") {
             you.controls(static(PlayersCantCastSpells(Player.EachOpponent, fromZones = PlayersCantCastSpells.OUTSIDE_HAND)))
@@ -207,6 +240,19 @@ class PlayerStaticsTest : RulesTest({
             opponent.sees(top) shouldBe false
             opponent.controls(static(PlayersRevealTopOfLibrary))
             opponent.sees(top) shouldBe true
+        }
+        fact("each card drawn off a public top is revealed even during a single spell") {
+            you.controls(static(LookAtTopOfLibrary()))
+            you.hasOnTopOfLibrary(creature(2, 2))
+            you.does(Effects.DrawCards(1))
+            driver.events.filterIsInstance<CardsRevealedEvent>() shouldBe emptyList()
+            opponent.controls(static(PlayersRevealTopOfLibrary))
+            val second = you.hasOnTopOfLibrary(land())
+            val first = you.hasOnTopOfLibrary(creature(1, 1))
+            you.does(Effects.DrawCards(2))
+            val reveals = driver.events.filterIsInstance<CardsRevealedEvent>()
+            reveals.flatMap { it.cardIds } shouldBe listOf(first.id, second.id)
+            reveals.map { Triple(it.revealToSelf, it.fromZone, it.toZone) }.toSet() shouldBe setOf(Triple(false, Zone.LIBRARY, Zone.HAND))
         }
         rule("708.5", "only its controller may look at a face-down creature, unless something says so") {
             val giant = opponent.controls(creature(5, 5))

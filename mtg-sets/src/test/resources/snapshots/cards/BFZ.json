@@ -9962,13 +9962,15 @@
         "spellEffect": {
             "type": "DividedDamage",
             "totalDamage": 5,
+            "minTargets": 0,
             "maxTargets": 5
         },
         "targetRequirements": [
             {
                 "type": "TargetObject",
                 "count": 5,
-                "minCount": 1,
+                "minCount": 0,
+                "optional": true,
                 "filter": {
                     "baseFilter": {
                         "cardPredicates": [
@@ -12075,11 +12077,12 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ExileUntilLeaves",
+                    "type": "MoveUntilSourceLeaves",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "destination": "Exile"
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -12087,32 +12090,6 @@
                         "baseFilter": "creature ctrl:opponent"
                     },
                     "id": "t0"
-                }
-            },
-            {
-                "id": "Stasis Snare:2",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "from": "Battlefield"
-                },
-                "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": "FromLinkedExile",
-                            "storeAs": "linked_return"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "linked_return",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Battlefield"
-                            },
-                            "underOwnersControl": true
-                        }
-                    ]
                 }
             }
         ]

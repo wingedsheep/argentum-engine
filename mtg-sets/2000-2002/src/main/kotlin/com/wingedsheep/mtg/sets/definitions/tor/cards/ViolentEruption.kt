@@ -17,8 +17,8 @@ val ViolentEruption = card("Violent Eruption") {
     keywordAbility(KeywordAbility.madness("{1}{R}{R}"))
 
     spell {
-        target = AnyTarget(count = 4, minCount = 1)
-        effect = Effects.DividedDamage(total = 4, minTargets = 1, maxTargets = 4)
+        target = AnyTarget(count = 4, minCount = 0, optional = true)
+        effect = Effects.DividedDamage(total = 4, minTargets = 0, maxTargets = 4)
     }
 
     metadata {

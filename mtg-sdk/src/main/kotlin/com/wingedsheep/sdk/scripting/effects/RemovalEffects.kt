@@ -301,12 +301,12 @@ data class ForceSacrificeEffect(
 }
 
 /**
- * Exile [target] until this permanent leaves the battlefield, linking the exiled card to the source
- * so a leaves-the-battlefield trigger can return it (pair with
- * [com.wingedsheep.sdk.dsl.Effects.ReturnLinkedExileUnderOwnersControl] or a
- * [ReturnLinkedExileEffect] on the source's leaves trigger).
+ * Exile [target], linking the exiled card to the source so a separately printed ability can return
+ * it (pair with [com.wingedsheep.sdk.dsl.Effects.ReturnLinkedExileUnderOwnersControl] or a
+ * [ReturnLinkedExileEffect] on the source's leaves trigger). For "exile … **until** this leaves the
+ * battlefield" use [MoveUntilSourceLeavesEffect], whose return isn't a trigger (CR 610.3).
  *
- * The target is normally a battlefield permanent — O-Ring style (Liminal Hold, Driftgloom Coyote).
+ * The target is normally a battlefield permanent — O-Ring style (Journey to Nowhere, Fiend Hunter).
  * A **graveyard card** is also a legal target: Savior of Ollenbock exiles "up to one other target
  * creature from the battlefield or creature card from a graveyard", and the executor moves the
  * target to exile from whichever of those two zones it is in. Any other zone is not a legal
@@ -427,8 +427,12 @@ data class EntryCounter(
  * counters gated on being a creature, and "whenever a creature enters" triggers all see it as a
  * creature. The change lasts for as long as the permanent stays on the battlefield.
  *
- * [creatureSubtypes] is the one axis that *replaces* rather than adds: the card's creature types
- * become exactly that set (assimilate's "loses all other creature types").
+ * This is what a resolving effect means when it puts a card onto the battlefield and says the
+ * permanent "is" something (CR 611.2e); one that says it "becomes" something is a following effect.
+ *
+ * [creatureSubtypes] and [overrideColors] are the axes that *replace* rather than add: the card's
+ * creature types become exactly that set (assimilate's "loses all other creature types"), or its
+ * colors do ("That creature is black", Chainer, Dementia Master).
  *
  * For a face-down entry these are instead the face-down characteristics the effect specifies
  * (CR 708.2a): added types/subtypes/colors join the face-down creature's and [power]/[toughness]
@@ -457,6 +461,13 @@ data class EntersWithCharacteristics(
      */
     val creatureSubtypes: Set<Subtype>? = null,
     /**
+     * When set, the card's colors are *replaced* by these as it enters — "That creature is black"
+     * (Chainer, Dementia Master), with no "in addition to its other colors" (CR 105.3). The empty set
+     * is colorless; `null` (the default) leaves its colors alone. [addedColors] still add on top.
+     * Named as on [CopyExceptions.overrideColors], which does the same to a copy.
+     */
+    val overrideColors: Set<Color>? = null,
+    /**
      * When set, the card gets these characteristics only if it matches this filter as it enters —
      * "If it's a creature, it's a Zombie in addition to its other creature types" (Lim-Dûl the
      * Necromancer), where the returned card may be a land that was only animated when it died. Asked
@@ -467,6 +478,9 @@ data class EntersWithCharacteristics(
     val onlyIf: GameObjectFilter? = null,
     /** Complete set of card types of a face-down object if it differs from the usual creature. */
     val faceDownCardTypes: Set<CardType>? = null,
+    /** Replace card types as the object enters, retaining supertypes and printed abilities. */
+    val cardTypes: Set<CardType>? = null,
+    val name: String? = null,
 ) {
     init {
         require((power == null) == (toughness == null)) { "power and toughness are set together" }
@@ -476,9 +490,10 @@ data class EntersWithCharacteristics(
     fun applyTextReplacement(replacer: TextReplacer): EntersWithCharacteristics {
         val colors = addedColors.replaceColorWords(replacer)
         val types = if (addedSubtypes.isEmpty()) addedSubtypes else addedSubtypes.mapTo(linkedSetOf(), replacer::replaceSubtype)
+        val overrides = overrideColors?.replaceColorWords(replacer)
         val gate = onlyIf?.applyTextReplacement(replacer)
-        return if (colors == addedColors && types == addedSubtypes && gate == onlyIf) this
-        else copy(addedColors = colors, addedSubtypes = types, onlyIf = gate)
+        return if (colors == addedColors && overrides == overrideColors && types == addedSubtypes && gate == onlyIf) this
+        else copy(addedColors = colors, overrideColors = overrides, addedSubtypes = types, onlyIf = gate)
     }
 
     companion object {
@@ -1019,7 +1034,8 @@ data class MoveUntilSourceLeavesEffect(
         require(!untilOpponentIsMonarch || anchor == EffectTarget.Self) { "untilOpponentIsMonarch has no anchor" }
     }
     override val description: String =
-        "Move ${target.description} to ${destination.name.lowercase()} until " +
+        (if (destination == Zone.EXILE) "Exile ${target.description}"
+            else "Move ${target.description} to ${destination.name.lowercase()}") + " until " +
             if (untilOpponentIsMonarch) "an opponent becomes the monarch"
             else (if (anchor == EffectTarget.Self) "this permanent" else anchor.description) + " leaves the battlefield"
 

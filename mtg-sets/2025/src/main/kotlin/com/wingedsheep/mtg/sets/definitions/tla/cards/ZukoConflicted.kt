@@ -66,11 +66,12 @@ val ZukoConflicted = card("Zuko, Conflicted") {
             // • Exile Zuko, then return him to the battlefield under an opponent's control.
             Mode.noTarget(
                 Effects.LoseLife(2, EffectTarget.PlayerRef(Player.You)) then
+                    Effects.ChooseOpponent() then
                     Effects.Move(EffectTarget.Self, Zone.EXILE) then
                     Effects.Move(
                         target = EffectTarget.Self,
                         destination = Zone.BATTLEFIELD,
-                        controllerOverride = EffectTarget.PlayerRef(Player.AnOpponent)
+                        controllerOverride = EffectTarget.PlayerRef(Player.ChosenOpponent)
                     ),
                 "Exile Zuko, then return him to the battlefield under an opponent's control"
             )

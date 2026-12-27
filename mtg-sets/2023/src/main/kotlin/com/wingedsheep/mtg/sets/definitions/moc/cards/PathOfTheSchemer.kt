@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.moc.cards
 
+import com.wingedsheep.mtg.sets.definitions.moc.willOfThePlaneswalkers
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
@@ -29,8 +30,7 @@ val PathOfTheSchemer = card("Path of the Schemer") {
                 entersWith = EntersWithCharacteristics(addedCardTypes = setOf(CardType.ARTIFACT))
             )
         } then
-            // The vote happens even without a planar deck.
-            Effects.Vote(listOf("Planeswalk", "Chaos"))
+            willOfThePlaneswalkers()
     }
 
     metadata {

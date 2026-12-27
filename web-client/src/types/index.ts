@@ -141,7 +141,6 @@ export type {
   DeclareAttackersAction,
   DeclareBlockersAction,
   OrderBlockersAction,
-  ChooseManaColorAction,
   SubmitDecisionAction,
   TakeMulliganAction,
   KeepHandAction,
@@ -243,6 +242,7 @@ export type {
   AvailableSet,
   // Sealed Draft types
   SealedCardInfo,
+  DraftSelections,
   JumpstartOffer,
   SealedGameCreatedMessage,
   SealedPoolGeneratedMessage,
@@ -275,6 +275,7 @@ export type {
   UpdateLobbySettingsMessage,
   // Draft types
   DraftPackReceivedMessage,
+  DraftTableView,
   DraftPickMadeMessage,
   DraftPickConfirmedMessage,
   DraftCompleteMessage,

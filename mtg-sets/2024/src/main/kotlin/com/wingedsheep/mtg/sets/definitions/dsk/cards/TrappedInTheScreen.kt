@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.dsk.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -16,10 +17,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * When this enchantment enters, exile target artifact, creature, or enchantment an opponent
  * controls until this enchantment leaves the battlefield.
  *
- * An Oblivion Ring variant restricted to "artifact, creature, or enchantment an opponent
- * controls". Reuses the standard linked-exile pattern: [Effects.ExileUntilLeaves] on the enters
- * trigger links the exiled card to this permanent, and [Effects.ReturnLinkedExileUnderOwnersControl]
- * on the leaves trigger returns it (same wiring as Banishing Light). The new target filter
+ * A Banishing Light variant restricted to "artifact, creature, or enchantment an opponent
+ * controls", exiling with [Effects.MoveUntilSourceLeaves]. The target filter
  * [TargetFilter.ArtifactCreatureOrEnchantmentOpponentControls] is the reusable three-type
  * opponent-controlled permanent restriction. Ward {2} is the standard [KeywordAbility.Ward].
  */
@@ -37,12 +36,7 @@ val TrappedInTheScreen = card("Trapped in the Screen") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val permanent = target(TargetFilter.ArtifactCreatureOrEnchantmentOpponentControls)
-        effect = Effects.ExileUntilLeaves(permanent)
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(permanent, Zone.EXILE)
     }
 
     metadata {

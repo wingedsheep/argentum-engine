@@ -21,8 +21,8 @@ val AmethystDragon = card("Amethyst Dragon") {
         typeLine = "Sorcery — Adventure"
         oracleText = "Explosive Crystal deals 4 damage divided as you choose among any number of targets. (Then exile this card. You may cast the creature later from exile.)"
         spell {
-            target = AnyTarget(count = 4, minCount = 1)
-            effect = Effects.DividedDamage(total = 4, minTargets = 1, maxTargets = 4)
+            target = AnyTarget(count = 4, minCount = 0, optional = true)
+            effect = Effects.DividedDamage(total = 4, minTargets = 0, maxTargets = 4)
         }
     }
 

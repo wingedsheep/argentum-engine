@@ -74,6 +74,8 @@ class EffectAndTriggerContinuationResumer(
                 val context = com.wingedsheep.engine.handlers.PredicateContext(
                     controllerId = continuation.controllerId,
                     sourceId = continuation.sourceId,
+                    objectReferences = continuation.objectReferences,
+                    lastKnownSourceSnapshot = continuation.lastKnownSourceSnapshot,
                     triggeringEntityId = continuation.triggerContext?.triggeringEntityId,
                     triggeringPlayerId = continuation.triggerContext?.triggeringPlayerId,
                     triggerContext = continuation.triggerContext,
@@ -256,7 +258,11 @@ class EffectAndTriggerContinuationResumer(
             totalDamage = total,
             interveningIf = continuation.interveningIf,
             isBackup = continuation.isBackup,
-                    )
+            carriedPipeline = continuation.carriedPipeline,
+            sagaChapterInfo = continuation.sagaChapterInfo,
+            granterId = continuation.granterId,
+            sourceFaceChanges = continuation.sourceFaceChanges,
+        )
 
         return state.suspendForDecision(question, distributionContinuation, emptyList())
     }
@@ -277,6 +283,9 @@ class EffectAndTriggerContinuationResumer(
 
         val abilityComponent = TriggeredAbilityOnStackComponent(
             resolvingTriggeredAbility = continuation.resolvingTriggeredAbility,
+            stateTriggerAbilityId = continuation.resolvingTriggeredAbility?.takeIf {
+                it.trigger == com.wingedsheep.sdk.scripting.EventPattern.StateConditionMetEvent
+            }?.id,
             sourceId = continuation.sourceId,
             sourceName = continuation.sourceName,
             sourceBattlefieldTimestamp = continuation.sourceBattlefieldTimestamp,
@@ -290,7 +299,11 @@ class EffectAndTriggerContinuationResumer(
             xValue = continuation.triggerContext?.xValue,
             damageDistribution = response.distribution,
             interveningIf = continuation.interveningIf,
-            isBackup = continuation.isBackup
+            isBackup = continuation.isBackup,
+            carriedPipeline = continuation.carriedPipeline,
+            sagaChapterInfo = continuation.sagaChapterInfo,
+            granterId = continuation.granterId,
+            sourceFaceChanges = continuation.sourceFaceChanges
         )
 
         val stackResult = services.stackResolver.putTriggeredAbility(

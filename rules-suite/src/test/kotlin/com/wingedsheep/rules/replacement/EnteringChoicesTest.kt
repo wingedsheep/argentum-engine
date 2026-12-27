@@ -67,6 +67,17 @@ class EnteringChoicesTest : RulesTest({
             you.sees(secret) shouldBe true
             chooseOption(bear.name)
         }
+        for ((how, enters) in listOf<Pair<String, Game.(CardDefinition) -> Unit>>(
+            "cast" to { you.casts(it); resolveTop() },
+            "put onto the battlefield" to { card -> you.does(you.holds(card)) { Effects.PutOntoBattlefield(it) } },
+        )) fact("after looking at the hand of an opponent you pick, $how", players = 3) {
+            val (theirs, picked) = listOf(opponent, thirdPlayer).map { it.holds(bear) }
+            enters(enchantment { replacementEffect(EntersWithChoice(ChoiceType.CARD_NAME, cardNamePool = CardNamePool.ANY, lookAtOpponentHand = true)) })
+            chooseOption("$thirdPlayer")
+            listOf(theirs, picked).map(you::sees) shouldBe listOf(false, true)
+            seat(decision!!.playerId) shouldBe you
+            chooseOption(bear.name)
+        }
         fact("and a second one, chosen by an opponent") {
             you.casts(enchantment {
                 replacementEffect(EntersWithChoice(ChoiceType.CARD_NAME, cardNamePool = CardNamePool.EXCEPT_BASIC_LAND))
@@ -165,6 +176,14 @@ class EnteringChoicesTest : RulesTest({
             chooseOption("Artifact")
             illegal { you.casts(artifact()) }
             you.casts(artifact(), paying = "{1}")
+        }
+        fact("a card type, after a look at the hand of the opponent you chose", players = 3) {
+            val (theirs, picked) = listOf(opponent, thirdPlayer).map { it.holds(artifact()) }
+            you.does(Effects.ChooseOpponent() then
+                Effects.ChooseCardTypeForSource(allowedCardTypes = listOf("Artifact", "Instant"), lookAtOpponentHand = true))
+            chooseOption("$thirdPlayer")
+            listOf(theirs, picked).map(you::sees) shouldBe listOf(false, true)
+            chooseOption("Artifact")
         }
         fact("a color, for as long as an opponent has the most of it") {
             val herald = you.controls(enchantment {
@@ -280,6 +299,16 @@ class EnteringChoicesTest : RulesTest({
         }
         others("others with counters for an amount", EntersWithDynamicCounters(count = DynamicAmounts.fixed(1), otherOnly = true, appliesTo = yours)) { it.counters() == 1 }
         others("others with an added type", EntersAs(characteristics = EntersWithCharacteristics.adding(Subtype("Mutant")), otherOnly = true, appliesTo = yours)) { "Mutant" in it.subtypes }
+        rule("614.12", "with counters for what was already there, not for what enters alongside it") {
+            val counting = creature(1, 1) {
+                replacementEffect(EntersWithDynamicCounters(count = DynamicAmounts.battlefield(Player.You, Filter.Creature).count()))
+            }
+            you.controls(bear)
+            val entering = listOf(bear, counting, bear).map { you.hasInGraveyard(it) }
+            you.does(Effects.Pipeline { move(gather(Zone.GRAVEYARD), CardDestination.ToZone(Zone.BATTLEFIELD, Player.You)) })
+            entering.map { it.zone } shouldBe List(3) { Zone.BATTLEFIELD }
+            entering[1].counters() shouldBe 1
+        }
         rule("614.12", "only itself with a keyword, if kicked") {
             val titan = creature(2, 2) {
                 keywordAbility(KeywordAbility.kicker("{2}"))

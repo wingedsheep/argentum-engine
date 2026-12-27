@@ -8,7 +8,6 @@ import com.wingedsheep.engine.legalactions.AdditionalCostData
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
@@ -188,7 +187,7 @@ object ForageCostResolver {
     private fun sacrifice(zones: ZoneTransitionService, state: GameState, playerId: EntityId, foodId: EntityId): Result {
         val container = state.getEntity(foodId)
         val foodName = container?.get<CardComponent>()?.name ?: "Food"
-        val foodController = container?.get<ControllerComponent>()?.playerId ?: playerId
+        val foodController = state.controllerOf(foodId) ?: playerId
         val tracked = ZoneTransitionService.trackPermanentSacrifice(state, listOf(foodId), foodController)
         val transition = zones.moveToZone(tracked, foodId, Zone.GRAVEYARD)
         val events = buildList {

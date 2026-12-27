@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.tmt.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -32,20 +33,15 @@ val TurncoatKunoichi = card("Turncoat Kunoichi") {
     sneak("{2}{W}{B}")
 
     // ETB: exile the chosen creature. With the sneak cost paid the exile is permanent;
-    // otherwise it returns when Turncoat Kunoichi leaves (the LTB trigger below).
+    // otherwise it returns when Turncoat Kunoichi leaves.
     triggeredAbility {
         trigger = Triggers.self.enters()
         val creature = target(TargetFilter.CreatureOpponentControls)
         effect = Effects.If(
             condition = SneakCostWasPaid,
             then = Effects.Exile(creature),
-            otherwise = Effects.ExileUntilLeaves(creature)
+            otherwise = Effects.MoveUntilSourceLeaves(creature, Zone.EXILE)
         )
-    }
-    // LTB: return any creature exiled "until this leaves" (no-op when it was exiled permanently).
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
     }
 
     metadata {

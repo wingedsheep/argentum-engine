@@ -2398,7 +2398,10 @@
                 "type": "BoundVariable",
                 "name": "t0"
             },
-            "amount": 2,
+            "amount": {
+                "type": "Fixed",
+                "amount": 2
+            },
             "protectedFilter": {
                 "cardPredicates": [
                     "IsPermanent"
@@ -4065,36 +4068,22 @@
     "oracleText": "Put target creature card from a graveyard onto the battlefield under your control. That creature is a black Zombie in addition to its other colors and types.",
     "script": {
         "spellEffect": {
-            "type": "Composite",
-            "effects": [
-                {
-                    "type": "MoveToZone",
-                    "target": {
-                        "type": "BoundVariable",
-                        "name": "t0"
-                    },
-                    "destination": "Battlefield",
-                    "controllerOverride": "Controller"
-                },
-                {
-                    "type": "AddColor",
-                    "colors": [
-                        "BLACK"
-                    ],
-                    "target": {
-                        "type": "BoundVariable",
-                        "name": "t0"
-                    }
-                },
-                {
-                    "type": "AddCreatureType",
-                    "subtype": "Zombie",
-                    "target": {
-                        "type": "BoundVariable",
-                        "name": "t0"
-                    }
-                }
-            ]
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Battlefield",
+            "controllerOverride": "Controller",
+            "fromZone": "Graveyard",
+            "entersWith": {
+                "addedSubtypes": [
+                    "Zombie"
+                ],
+                "addedColors": [
+                    "BLACK"
+                ]
+            }
         },
         "targetRequirements": [
             {

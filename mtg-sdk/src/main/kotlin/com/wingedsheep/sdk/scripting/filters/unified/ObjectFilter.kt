@@ -112,6 +112,15 @@ data class GameObjectFilter(
             this == CardPredicate.IsMonocolored ||
             (this is CardPredicate.Or && predicates.all { it.isColorAdjective() })
 
+    /** True when [description] is an adjective with no noun: "red", "legendary", "suspected", "red or black". */
+    val readsAsAdjective: Boolean
+        get() = !matchesEverything && controllerPredicate == null && anyOf.all { it.readsAsAdjective } &&
+            statePredicates.all { it.isAdjective() } &&
+            cardPredicates.all {
+                it.isColorAdjective() || it == CardPredicate.IsLegendary || it == CardPredicate.IsNonlegendary ||
+                    it == CardPredicate.IsSnow || it == CardPredicate.IsNontoken
+            }
+
     /**
      * A basic land narrowed by land type reads the way Oracle prints it — "basic Island, Swamp, or
      * Mountain", not "basic land Island, Swamp, or Mountain": the subtype names the land on its own.
@@ -251,6 +260,9 @@ data class GameObjectFilter(
 
         /** Match any object */
         val Any = GameObjectFilter()
+
+        /** An empty disjunction matches nothing, including for mana produced by a departed source. */
+        val None = GameObjectFilter(cardPredicates = listOf(CardPredicate.Or(emptyList())))
 
         // Type filters
         val Creature = GameObjectFilter(cardPredicates = listOf(CardPredicate.IsCreature))

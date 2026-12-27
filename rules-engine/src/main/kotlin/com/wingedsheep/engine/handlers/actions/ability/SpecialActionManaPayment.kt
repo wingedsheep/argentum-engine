@@ -5,19 +5,19 @@ import com.wingedsheep.engine.core.ManaSpentEvent
 import com.wingedsheep.engine.core.PaymentStrategy
 import com.wingedsheep.engine.mechanics.mana.ManaAbilitySideEffectExecutor
 import com.wingedsheep.engine.mechanics.mana.ManaPool
+import com.wingedsheep.engine.mechanics.mana.ManaProduction
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
+import com.wingedsheep.engine.mechanics.mana.SpentMana
 import com.wingedsheep.engine.mechanics.mana.withSpendingColors
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
-import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.model.EntityId
 
 /**
  * Pays the fixed mana cost of a **special action** (CR 116.2) — foretell's {2}, the companion's
- * {3}: floating mana first, then the player's chosen sources ([PaymentStrategy.Explicit]) or the
+ * {3} — and of cycling, whose total is locked in before it gets here: floating mana first, then the player's chosen sources ([PaymentStrategy.Explicit]) or the
  * auto-tapper for the remainder, ending in one [ManaSpentEvent] labelled [reason].
  *
  * A special action has no spell context, so there is nothing for a cost reducer to read; that is
@@ -35,12 +35,15 @@ internal class SpecialActionManaPayment(
         if (strategy is PaymentStrategy.Explicit) {
             for (sourceId in strategy.manaAbilitiesToActivate) {
                 val sourceContainer = state.getEntity(sourceId) ?: return "Mana source not found: $sourceId"
-                if (sourceContainer.has<TappedComponent>()) return "Mana source is already tapped: $sourceId"
+                if (!state.canTapForCost(sourceId, sourceContainer)) return state.tapCostError(sourceId, "Mana source is already tapped: $sourceId")
             }
             return null
         }
         return if (manaSolver.canPay(state, playerId, cost, spellContext = spendContext)) null else "Not enough mana to pay $cost"
     }
+
+    /** The outcome of [pay]: the state and events, and which mana was spent. */
+    data class Paid(val state: GameState, val events: List<GameEvent>, val manaSpent: SpentMana)
 
     /** Pays [cost]; null when the auto-tapper can't find the mana after all. */
     fun pay(
@@ -49,7 +52,7 @@ internal class SpecialActionManaPayment(
         cost: ManaCost,
         strategy: PaymentStrategy,
         reason: String,
-    ): Pair<GameState, List<GameEvent>>? {
+    ): Paid? {
         var currentState = state
         val events = mutableListOf<GameEvent>()
 
@@ -70,12 +73,15 @@ internal class SpecialActionManaPayment(
         val poolAfter = partial.newPool
         val spentFromPool = partial.manaSpent
 
-        var white = spentFromPool.white
-        var blue = spentFromPool.blue
-        var black = spentFromPool.black
-        var red = spentFromPool.red
-        var green = spentFromPool.green
-        var colorless = spentFromPool.colorless
+        var spent = SpentMana(
+            white = spentFromPool.white,
+            blue = spentFromPool.blue,
+            black = spentFromPool.black,
+            red = spentFromPool.red,
+            green = spentFromPool.green,
+            colorless = spentFromPool.colorless,
+            provenance = SpentMana.between(pool, poolAfter).provenance,
+        )
 
         currentState = currentState.updateEntity(playerId) { c ->
             c.with(
@@ -103,22 +109,14 @@ internal class SpecialActionManaPayment(
                     currentState = tapped
                     events.addAll(tapEvents)
                 }
+                credited.values.forEach { spent = spent.plus(it) }
             } else {
                 val solution = manaSolver.solve(currentState, playerId, partial.remainingCost, 0, spellContext = spendContext) ?: return null
                 val (tapped, tapEvents) = manaAbilitySideEffectExecutor
                     .tapSourcesWithSideEffects(currentState, solution, playerId)
                 currentState = tapped
                 events.addAll(tapEvents)
-                for ((_, production) in solution.manaProduced) {
-                    when (production.color) {
-                        Color.WHITE -> white++
-                        Color.BLUE -> blue++
-                        Color.BLACK -> black++
-                        Color.RED -> red++
-                        Color.GREEN -> green++
-                        null -> colorless += production.colorless
-                    }
-                }
+                solution.manaProduced.values.forEach { spent = spent.plus(it) }
             }
         }
 
@@ -126,14 +124,18 @@ internal class SpecialActionManaPayment(
             ManaSpentEvent(
                 playerId = playerId,
                 reason = reason,
-                white = white,
-                blue = blue,
-                black = black,
-                red = red,
-                green = green,
-                colorless = colorless
+                white = spent.white,
+                blue = spent.blue,
+                black = spent.black,
+                red = spent.red,
+                green = spent.green,
+                colorless = spent.colorless
             )
         )
-        return currentState to events
+        return Paid(currentState, events, spent)
     }
+
+    /** One mana for a source tapped for a color, as [ManaProduction] doesn't say how much of it was needed. */
+    private fun SpentMana.plus(production: ManaProduction): SpentMana =
+        plus(production.color, if (production.color != null) 1 else production.colorless)
 }

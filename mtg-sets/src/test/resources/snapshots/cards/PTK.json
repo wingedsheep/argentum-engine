@@ -1143,22 +1143,32 @@
                     "type": "Composite",
                     "effects": [
                         {
-                            "type": "MoveToZone",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            },
-                            "destination": "Graveyard",
-                            "byDestruction": true
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "MoveToZone",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    },
+                                    "destination": "Graveyard",
+                                    "byDestruction": true
+                                }
+                            ]
                         },
                         {
-                            "type": "MoveToZone",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t1"
-                            },
-                            "destination": "Graveyard",
-                            "byDestruction": true
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "MoveToZone",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t1"
+                                    },
+                                    "destination": "Graveyard",
+                                    "byDestruction": true
+                                }
+                            ]
                         }
                     ]
                 },

@@ -68,7 +68,10 @@ object XCostSelection {
      * action rather than submit it at the enumerator's implicit X=0.
      */
     fun candidateXValues(state: GameState, action: LegalAction): List<Int> {
-        val maxX = action.maxAffordableX ?: return emptyList()
+        val affordable = action.maxAffordableX ?: return emptyList()
+        // Paying all their life is legal (Bond of Agony) and loses the game before the spell resolves.
+        val caster = (action.action as? CastSpell)?.playerId?.takeIf { action.xAlsoPaidInLife }
+        val maxX = if (caster == null) affordable else minOf(affordable, state.lifeTotal(caster) - 1)
         val minX = action.minX.coerceAtLeast(0)
         if (maxX < minX) return emptyList()
 
@@ -87,30 +90,39 @@ object XCostSelection {
      * [action] as one fully-narrowed [LegalAction] per X worth simulating, best-first, at most
      * [MAX_X_CANDIDATES] of them.
      *
-     * Where X is paid in cards or permanents instead of mana ([xIsNotMana]), the small values matter
-     * as much as the big ones: a seven-card hand must not discard three to Sickening Dreams because
+     * Where X is paid in cards, permanents or life and not just mana ([xIsNotOnlyMana]), the small
+     * values matter as much as the big ones: a seven-card hand must not discard three to Sickening Dreams because
      * the cap cut off the X = 1 that kills the same creatures. Then the cap keeps the largest X and
-     * the smallest few.
+     * the smallest few. Where it is paid in life, each opponent's life total in reach is kept as well:
+     * the X that takes a player out (Bond of Agony), without paying more for it.
      *
      * Empty when no X can legally be cast — every affordable value leaves a mandatory target slot
      * with nothing to point at. That is the caller's signal to drop the action outright, which
      * beats offering the bare one: submitted at the enumerator's implicit X=0 it would fizzle.
      */
     fun expandToX(state: GameState, action: LegalAction): List<LegalAction> =
-        if (xIsNotMana(state, action)) {
+        if (xIsNotOnlyMana(state, action)) {
             narrowedCandidates(state, action).toList().let { all ->
-                if (all.size <= MAX_X_CANDIDATES) all else all.take(1) + all.takeLast(MAX_X_CANDIDATES - 1)
+                if (all.size <= MAX_X_CANDIDATES) return@let all
+                val lethal = if (action.xAlsoPaidInLife) opposingLifeTotals(state, action) else emptySet()
+                val kept = (all.take(1) + all.filter { (it.action as? CastSpell)?.xValue in lethal }).distinct()
+                    .take(MAX_X_CANDIDATES - 1)
+                kept + (all - kept.toSet()).takeLast(MAX_X_CANDIDATES - kept.size)
             }
         } else narrowedCandidates(state, action).take(MAX_X_CANDIDATES).toList()
 
+    private fun opposingLifeTotals(state: GameState, action: LegalAction): Set<Int> =
+        (action.action as? CastSpell)?.let { cast -> state.getOpponents(cast.playerId).mapTo(HashSet(), state::lifeTotal) }
+            .orEmpty()
+
     /**
      * Whether [action] casts a spell whose X is announced for a cost other than its mana ("discard X
-     * cards"). The offer's own mana cost says so, not the card's: the {X} may be in a kicker, a
-     * madness cost or another face (Scavenger Regent's Exude Toxin).
+     * cards"), or beside it ("pay X life" on an {X} spell). The offer's own mana cost says so, not
+     * the card's: the {X} may be in a kicker, a madness cost or another face (Scavenger Regent's Exude Toxin).
      */
-    private fun xIsNotMana(state: GameState, action: LegalAction): Boolean {
+    private fun xIsNotOnlyMana(state: GameState, action: LegalAction): Boolean {
         val cast = action.action as? CastSpell ?: return false
-        if (action.additionalCostInfo?.countIsX == true) return true
+        if (action.additionalCostInfo?.countIsX == true || action.xAlsoPaidInLife) return true
         val manaCost = action.manaCostString?.let(ManaCost::parse)
             ?: state.getEntity(cast.cardId)?.get<CardComponent>()?.manaCost
         return manaCost?.hasX == false
@@ -261,6 +273,7 @@ object XCostSelection {
             atMostManaValue = requirement.xConstrainsManaValue,
             exactManaValue = requirement.xConstrainsManaValueExactly,
             exactPower = requirement.xConstrainsPower,
+            atMostPower = requirement.xConstrainsPowerAtMost,
         )
         // An X-driven cap *replaces* the enumerator's placeholder rather than clamping it: at
         // enumeration time the count could not be resolved, so the static value carries no
@@ -299,6 +312,7 @@ object XCostSelection {
         xConstrainsManaValue = action.xConstrainsTargetManaValue,
         xConstrainsManaValueExactly = action.xConstrainsTargetManaValueExactly,
         xConstrainsPower = action.xConstrainsTargetPower,
+        xConstrainsPowerAtMost = action.xConstrainsTargetPowerAtMost,
         xConstrainsCount = action.xConstrainsTargetCount,
         xConstrainsCountExactly = action.xConstrainsTargetCountExactly,
     )
@@ -328,6 +342,8 @@ object XCostSelection {
                         requirement.xConstrainsManaValue || requirement.xConstrainsManaValueExactly ->
                             manaValueOf(state, id)
                         requirement.xConstrainsPower -> state.projectedState.getPower(id)
+                        requirement.xConstrainsPowerAtMost ->
+                            state.projectedState.getPower(id)?.coerceAtLeast(action.minX.coerceAtLeast(0))
                         else -> null
                     }
                 }
@@ -338,7 +354,7 @@ object XCostSelection {
 
     /** Whether this requirement's legal targets depend on the chosen X, rather than only its count. */
     private val TargetInfo.gatesTargetLegalityOnX: Boolean
-        get() = xConstrainsManaValue || xConstrainsManaValueExactly || xConstrainsPower
+        get() = xConstrainsManaValue || xConstrainsManaValueExactly || xConstrainsPower || xConstrainsPowerAtMost
 
     /** Every requirement of [action], in either shape, as one list. */
     private fun allRequirements(action: LegalAction): List<TargetInfo> =
@@ -353,14 +369,16 @@ object XCostSelection {
         atMostManaValue: Boolean,
         exactManaValue: Boolean,
         exactPower: Boolean,
+        atMostPower: Boolean,
     ): List<EntityId> {
-        if (!atMostManaValue && !exactManaValue && !exactPower) return ids
+        if (!atMostManaValue && !exactManaValue && !exactPower && !atMostPower) return ids
         return ids.filter { id ->
             (!atMostManaValue || (manaValueOf(state, id) ?: return@filter false) <= x) &&
                 (!exactManaValue || manaValueOf(state, id) == x) &&
                 // Power is a projected characteristic — a lord's +1/+1 changes what "power X" can
                 // reach, so this must not read the printed stats.
-                (!exactPower || state.projectedState.getPower(id) == x)
+                (!exactPower || state.projectedState.getPower(id) == x) &&
+                (!atMostPower || (state.projectedState.getPower(id) ?: return@filter false) <= x)
         }
     }
 

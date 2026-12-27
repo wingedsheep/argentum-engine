@@ -158,13 +158,17 @@ object Costs {
      * @param atRandom when true, the engine picks the discarded cards at random (no player choice)
      * @param sameName when true the discarded cards must all have the same name — "Discard two
      *   nonland cards with the same name" (Sphinx of the Chimes)
+     * @param distinctNames require one card per name (Ormos)
      */
     fun Discard(
         filter: GameObjectFilter = GameObjectFilter.Any,
         count: Int = 1,
         atRandom: Boolean = false,
-        sameName: Boolean = false
-    ): AbilityCost = AbilityCost.Atom(CostAtom.Discard(count, filter, random = atRandom, sameName = sameName))
+        sameName: Boolean = false,
+        distinctNames: Boolean = false
+    ): AbilityCost = AbilityCost.Atom(
+        CostAtom.Discard(count, filter, random = atRandom, sameName = sameName, distinctNames = distinctNames)
+    )
 
     /**
      * Discard [count] cards chosen at random (e.g. Meteor Storm's "Discard two cards at random").
@@ -204,6 +208,9 @@ object Costs {
         filter: GameObjectFilter = GameObjectFilter.Any,
         sharedColor: Boolean = false
     ): AbilityCost = AbilityCost.Atom(CostAtom.RevealFromHand(filter, count, sharedColor))
+
+    /** Reveal every card in your hand until the activated ability leaves the stack. */
+    val RevealHand: AbilityCost = AbilityCost.Atom(CostAtom.RevealFromHand(count = 0, entireHand = true))
 
     // =========================================================================
     // Mill Costs
@@ -837,6 +844,10 @@ object Costs {
         fun SacrificePermanent(filter: GameObjectFilter = GameObjectFilter.Any, count: Int = 1): AdditionalCost =
             AdditionalCost.Atom(CostAtom.Sacrifice(filter, count))
 
+        /** Count all matching permanents, including those a restriction prevents sacrificing. */
+        fun SacrificeHalfRoundedUp(filter: GameObjectFilter): AdditionalCost =
+            AdditionalCost.Atom(CostAtom.Sacrifice(filter, halfRoundedUp = true))
+
         /**
          * Sacrifice **every** permanent you control matching [filter] (Soulblast). Nothing is
          * chosen and controlling none pays it for free; the sacrificed permanents' last-known
@@ -1145,8 +1156,8 @@ object Costs {
         /**
          * Pay X life — the caster declares X at cast time and pays X life (X declared at cast time,
          * min [minCount]). X is surfaced to the spell's effects via the resolution context's X value
-         * (read by `DynamicAmount.XValue` / `manaValueAtMostX()`). The card must not also
-         * carry an `{X}` mana cost (they share the same X slot).
+         * (read by `DynamicAmount.XValue` / `manaValueAtMostX()`). A card with an `{X}` in its mana cost
+         * announces one X and pays it in both mana and life.
          */
         fun PayXLife(minCount: Int = 0): AdditionalCost = AdditionalCost.PayXLife(minCount)
 

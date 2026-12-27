@@ -12,7 +12,6 @@ import com.wingedsheep.sdk.scripting.CompelledAction
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
-import com.wingedsheep.engine.state.components.stack.captureEntitySnapshots
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -244,7 +243,7 @@ class ForceSacrificeExecutor(
         // (Rise of the Witch-king's "if you sacrificed a creature this way…", Nasty End-style
         // "was legendary?" gates). Mirrors SacrificeExecutor's capture path.
         val snapshots = if (permanentIds.isNotEmpty()) {
-            captureEntitySnapshots(permanentIds, newState)
+            zones.predicateEvaluator.lastKnownInformation(newState, permanentIds)
         } else {
             emptyList()
         }

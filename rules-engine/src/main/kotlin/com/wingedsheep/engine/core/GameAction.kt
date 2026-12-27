@@ -96,7 +96,7 @@ data class CastSpell(
      * Ignored when [declaredCostSlot] is null.
      */
     val declaredCostTimes: Int = 1,
-    /** How many of those payments use the second of two repeatable mana costs. */
+    /** How many payments use the second repeatable cost, e.g. granted replicate alongside printed replicate. */
     val declaredSecondCostTimes: Int = 0,
     /**
      * Which of the card's optional costs under [declaredCostSlot] this cast pays, by printed
@@ -243,8 +243,9 @@ data class CastSpell(
     val alternativeCostType: AlternativeCostType? = null,
     /**
      * Whose alternative cost this cast uses when several permanents grant one (Jodah's five colors,
-     * Conspiracy Unraveler's collected evidence), echoed from the legal action. Read only when
-     * [alternativeCostType] is `GRANTED`; null takes the first that covers the spell.
+     * Conspiracy Unraveler's collected evidence), echoed from the legal action. Read when
+     * [alternativeCostType] is `GRANTED`, or `BLITZ` for a card with several instances of blitz;
+     * null takes the first that covers the spell, a printed one before a granted one.
      */
     val alternativeCostSource: EntityId? = null,
     /**
@@ -565,8 +566,9 @@ sealed interface PaymentStrategy {
  *           has the division chosen **as the ability is activated**, not when it resolves, so
  *           opponents responding by removing a target lose that damage entirely rather than letting
  *           the controller re-divide (Chandra, Flameshaper's −4). Omitted for every other ability;
- *           when omitted for a divided-damage ability the executor falls back to a resolution-time
- *           `DistributeDecision`, which is how non-interactive controllers (the built-in AI) divide.
+ *           when the ability itself defines X, multiple damage targets require a division.
+ *           One target receives the entire announced amount. Older chosen-X activations can
+ *           still fall back to a resolution-time `DistributeDecision`.
  */
 @Serializable
 @SerialName("ActivateAbility")
@@ -611,7 +613,11 @@ data class ActivateAbility(
     val payPrintedCost: Boolean = false,
     /** Player whose state defines X for this activation. This is an announcement, not a target. */
     val xPlayerId: EntityId? = null,
+    /** Exiled card whose mana value defines X. The announcement does not target the card. */
+    val xCardId: EntityId? = null,
 ) : GameAction {
+    val xChoiceId: EntityId? get() = xPlayerId ?: xCardId
+
     companion object {
         // The hand menu uses an ability id as its wire handle. This is a permission on the
         // card, never an activated ability that could be copied, countered or prohibited.
@@ -884,20 +890,6 @@ data class OrderBlockers(
 ) : GameAction
 
 // =============================================================================
-// Mana Actions
-// =============================================================================
-
-/**
- * Player chooses a color for "add one mana of any color" effects.
- */
-@Serializable
-@SerialName("ChooseManaColor")
-data class ChooseManaColor(
-    override val playerId: EntityId,
-    val color: Color
-) : GameAction
-
-// =============================================================================
 // Decision Response
 // =============================================================================
 
@@ -927,7 +919,8 @@ data class SubmitDecision(
 data class TakeMulligan(
     override val playerId: EntityId,
     /** Use the opening-hand action instead of taking a mulligan. */
-    val exileAndRedraw: Boolean = false
+    val exileAndRedraw: Boolean = false,
+    val handIndex: Int = 0
 ) : GameAction
 
 /**
@@ -939,7 +932,8 @@ data class TakeMulligan(
 @Serializable
 @SerialName("KeepHand")
 data class KeepHand(
-    override val playerId: EntityId
+    override val playerId: EntityId,
+    val handIndex: Int = 0
 ) : GameAction
 
 /**

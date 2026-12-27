@@ -7,7 +7,6 @@ import com.wingedsheep.engine.mechanics.stack.PreparationLogic
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.sdk.model.CardLayout
 import com.wingedsheep.sdk.scripting.effects.BecomePreparedEffect
 import kotlin.reflect.KClass
@@ -49,7 +48,7 @@ class BecomePreparedExecutor(
 
         // The controller of the now-prepared permanent owns the prepare-spell copy and the
         // cast-from-exile permission (falls back to the ability's controller).
-        val controllerId = state.getEntity(targetId)?.get<ControllerComponent>()?.playerId
+        val controllerId = state.controllerOf(targetId)
             ?: context.controllerId
 
         val newState = PreparationLogic.makePrepared(state, targetId, cardDef, controllerId)

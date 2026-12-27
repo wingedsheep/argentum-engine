@@ -108,6 +108,8 @@ class MoveToZoneEffectExecutor(
                 effect.target == com.wingedsheep.sdk.scripting.targets.EffectTarget.IterationEntity ||
                 effect.target == com.wingedsheep.sdk.scripting.targets.EffectTarget.TriggeringEntity ||
                 effect.target is com.wingedsheep.sdk.scripting.targets.EffectTarget.LibraryTop ||
+                // "That source" of damage several sources dealt at once names none of them.
+                effect.target == com.wingedsheep.sdk.scripting.targets.EffectTarget.DamageSource ||
                 (targetReference is com.wingedsheep.sdk.scripting.targets.EffectTarget.BoundVariable &&
                     context.pipeline.declaredTargetNames.any { name ->
                         targetReference.name == name || targetReference.name.startsWith("$name[")
@@ -137,12 +139,14 @@ class MoveToZoneEffectExecutor(
             }
         }
 
+        val departureBoard = context.beforeDepartures?.takeIf { targetId in state.getBattlefield() }?.over(state)
         // byDestruction delegates to destroyPermanent (handles indestructible)
         if (effect.byDestruction) {
             return destroyPermanent(
                 zones, state, targetId,
                 lookBackGrants = context.lookBackGrants[targetId],
-                destroyedBy = context.effectControllerId ?: context.controllerId
+                destroyedBy = context.effectControllerId ?: context.controllerId,
+                lookupState = departureBoard ?: state
             )
         }
 
@@ -191,6 +195,11 @@ class MoveToZoneEffectExecutor(
                 state, targetId, currentZone.zoneType, cardRegistry, zones.predicateEvaluator,
                 faceDown = effect.faceDown != null
             )
+        ) {
+            return EffectResult.success(state)
+        }
+        if (effect.destination == Zone.BATTLEFIELD && currentZone.zoneType != Zone.BATTLEFIELD &&
+            EntryLocks.controllerHasLeft(state, controllerId)
         ) {
             return EffectResult.success(state)
         }
@@ -270,6 +279,7 @@ class MoveToZoneEffectExecutor(
         // Build ZoneEntryOptions based on placement and effect properties
         val entryOptions = buildEntryOptions(effect, libraryDepth, cardComponent, controllerId, context.controllerId)
             .copy(lookBackGrants = context.lookBackGrants[targetId], entryCopy = context.entryCopies[targetId], auraHostId = context.entryAuraHosts[targetId],
+                entryCounterReplacementState = departureBoard,
                 shuffleControllerId = context.effectControllerId ?: context.controllerId,
                 entryChoices = context.entryChoices[targetId]?.values.orEmpty(),
                 grantedRiotModes = context.entryChoices[targetId]?.riotModes.orEmpty(),
@@ -492,10 +502,7 @@ class MoveToZoneEffectExecutor(
         if (effect.attackDefender != EnteringAttackDefender.RETURNED_ATTACKER) return state
         val updated = state.updateEntity(entityId) {
             it.with(
-                com.wingedsheep.engine.state.components.combat.AttackingComponent(
-                    defender,
-                    defendingPlayerId = com.wingedsheep.engine.mechanics.combat.CombatDefenders.defendingPlayerOf(state, defender),
-                )
+                com.wingedsheep.engine.mechanics.combat.CombatDefenders.attackAt(state, defender)
             )
         }
         return com.wingedsheep.engine.mechanics.combat.AttackedPermanents.markAttacked(updated, defender)

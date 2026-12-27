@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.ths.cards
 
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -32,12 +33,7 @@ val ChainedToTheRocks = card("Chained to the Rocks") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val t = target(TargetFilter.CreatureOpponentControls)
-        effect = Effects.ExileUntilLeaves(t)
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(t, Zone.EXILE)
     }
 
     metadata {

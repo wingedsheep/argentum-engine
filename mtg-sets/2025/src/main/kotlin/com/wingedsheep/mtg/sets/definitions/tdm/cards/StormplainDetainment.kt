@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.tdm.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -13,8 +14,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * When this enchantment enters, exile target nonland permanent an opponent controls
  * until this enchantment leaves the battlefield.
  *
- * Modeled with paired ETB / LTB triggers using LinkedExileComponent for the link,
- * the same shape as Banishing Light.
+ * The same shape as Banishing Light: [Effects.MoveUntilSourceLeaves].
  */
 val StormplainDetainment = card("Stormplain Detainment") {
     manaCost = "{2}{W}"
@@ -26,12 +26,7 @@ val StormplainDetainment = card("Stormplain Detainment") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val permanent = target(TargetFilter.NonlandPermanentOpponentControls)
-        effect = Effects.ExileUntilLeaves(permanent)
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(permanent, Zone.EXILE)
     }
 
     metadata {

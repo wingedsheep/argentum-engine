@@ -257,7 +257,7 @@ class FaceDownCopyTest : FunSpec({
         val d = driver()
         val id = faceDown(d, null)
         val source = d.state.getEntity(id)!!
-        val result = CopyExceptionApplier.withNumericKeywords(source, source,
+        val result = CopyExceptionApplier.withKeywordComponents(source, source,
             CopyExceptions(addedNumericKeywords = listOf(com.wingedsheep.sdk.scripting.KeywordAbility.Numeric(Keyword.TOXIC, 1))))
         result.get<ToxicComponent>()!!.amount shouldBe 1
     }

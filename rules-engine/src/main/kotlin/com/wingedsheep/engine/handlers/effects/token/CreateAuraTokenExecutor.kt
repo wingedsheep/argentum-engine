@@ -148,7 +148,7 @@ class CreateAuraTokenExecutor(
                 if (attachedTo != hostId) continue
                 val card = container.get<CardComponent>() ?: continue
                 if (!card.typeLine.isRole) continue
-                val roleController = container.get<ControllerComponent>()?.playerId ?: continue
+                val roleController = newState.controllerOf(permanentId) ?: continue
                 if (roleController != tokenControllerId) continue
 
                 val transitionResult = zones.moveToZone(newState, permanentId, Zone.GRAVEYARD)

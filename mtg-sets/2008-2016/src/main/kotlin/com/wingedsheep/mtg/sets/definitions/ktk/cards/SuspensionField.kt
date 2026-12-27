@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.ktk.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -13,7 +14,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * When this enchantment enters, you may exile target creature with toughness 3 or
  * greater until this enchantment leaves the battlefield.
  *
- * Modeled with ETB + LTB triggers using LinkedExileComponent for the link.
+ * The exile lasts as long as this enchantment does ([Effects.MoveUntilSourceLeaves]).
  */
 val SuspensionField = card("Suspension Field") {
     manaCost = "{1}{W}"
@@ -24,13 +25,8 @@ val SuspensionField = card("Suspension Field") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val creature = target(TargetFilter.Creature.toughnessAtLeast(3))
-        effect = Effects.ExileUntilLeaves(creature)
+        effect = Effects.MoveUntilSourceLeaves(creature, Zone.EXILE)
         optional = true
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
     }
 
     metadata {

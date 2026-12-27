@@ -9,7 +9,6 @@ import com.wingedsheep.engine.handlers.actions.ability.TapForPowerActivationTax
 import com.wingedsheep.engine.legalactions.TapForPowerCreatureData
 import com.wingedsheep.engine.mechanics.combat.rules.AttackAvailability
 import com.wingedsheep.engine.state.components.battlefield.SaddledComponent
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CrewSaddleCost
@@ -58,7 +57,7 @@ class SaddleEnumerator : ActionEnumerator {
                 if (creatureId == entityId) continue // a mount can't saddle itself ("other")
                 if (!projected.isCreature(creatureId)) continue
                 val creatureContainer = state.getEntity(creatureId) ?: continue
-                if (creatureContainer.has<TappedComponent>()) continue
+                if (!state.canTapForCost(creatureId, creatureContainer)) continue
                 // What it contributes, not its raw power — `SaddleMountHandler` measures the cost
                 // through the same evaluator, so a creature that "saddles as though its power were
                 // 2 greater" must read that way here or the client's progress bar would refuse a

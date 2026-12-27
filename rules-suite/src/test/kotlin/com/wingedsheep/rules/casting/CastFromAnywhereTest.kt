@@ -105,23 +105,105 @@ class CastFromAnywhereTest : RulesTest({
         }
     }
 
-    section("By a permission for the zone") {
-        castFrom("the graveyard") { you.controls(static(MayCastFromGraveyard(Filter.Any))); you.hasInGraveyard(it) }
-        castFrom("the top of the library") { you.controls(static(PlayLandsAndCastFilteredFromTopOfLibrary(Filter.Any))); you.hasOnTopOfLibrary(it) }
-        castFrom("exile") { you.controls(static(MayPlayCardsFromExile(Filter.Any))); you.hasInExile(it) }
-    }
-
-    section("By a permission for the card") {
-        castFrom("exile, this turn") { shape ->
+    val zonePermissions = listOf<Pair<String, Game.(CardDefinition) -> Obj>>(
+        "the graveyard" to { you.controls(static(MayCastFromGraveyard(Filter.Any))); you.hasInGraveyard(it) },
+        "the top of the library" to { you.controls(static(PlayLandsAndCastFilteredFromTopOfLibrary(Filter.Any))); you.hasOnTopOfLibrary(it) },
+        "exile" to { you.controls(static(MayPlayCardsFromExile(Filter.Any))); you.hasInExile(it) },
+    )
+    val cardPermissions = listOf<Pair<String, Game.(CardDefinition) -> Obj>>(
+        "exile, this turn" to { shape ->
             you.hasInExile(shape).also { card -> you.does(card) { Effects.Pipeline { run(Effects.GrantMayPlayFromExile(gather(CardSource.ChosenTargets))) } } }
-        }
-        castFrom("exiled with a permanent") { shape ->
+        },
+        "exiled with a permanent" to { shape ->
             val vault = you.controls(artifact {
                 staticAbility { ability = GrantMayCastFromLinkedExile() }
                 activatedAbility { cost = Costs.Free; val it = target(TargetFilter.CardInGraveyard); effect = Effects.ExileLinkedToSource(it) }
             })
             you.hasInGraveyard(shape).also { you.activates(vault, it); resolve() }
+        },
+    )
+
+    section("Paid for with something other than its mana cost") {
+        for ((place, put) in zonePermissions + cardPermissions) {
+            fun helped(delved: List<Obj>, convoked: Obj): CastSpell.() -> CastSpell = {
+                copy(alternativePayment = AlternativePaymentChoice(delvedCards = delved.map { it.id }, convokedCreatures = mapOf(convoked.id to ConvokePayment(Color.GREEN))))
+            }
+            fun Game.delvable(spell: Obj) = you.graveyard.filter { it.id != spell.id }
+            rule("702.66a", "$place: delve and convoke, beside mana") {
+                val card = put(instant("{3}{G}", text = { keywords(Keyword.DELVE, Keyword.CONVOKE) }) {
+                    val it = target(TargetFilter.Creature); effect = Effects.Tap(it) then gainLife()
+                })
+                val aim = opponent.controls(creature(0, 9))
+                val elf = you.controls(creature(1, 1, cost = "{G}"))
+                you.controls(land("Basic Land — Forest"))
+                if (delvable(card).isEmpty()) you.hasInGraveyard(land()) // what granted the permission may be there already
+                you.canCast(card) shouldBe false
+                you.hasInGraveyard(land())
+                you.canCast(card) shouldBe true
+                you.resolves(card, aim, paying = "{1}", with = helped(delvable(card), elf))
+                you.life shouldBe 21
+            }
+            rule("702.66a", "$place: delve and convoke alone, for a spell no mana can be spent on") {
+                val card = put(creature(8, 8, Keyword.CONVOKE, Keyword.DELVE, cost = "{2}{B/G}") { castManaSources = Filter.None })
+                val elf = you.controls(creature(1, 1, cost = "{G}"))
+                repeat(3) { you.controls(land("Basic Land — Forest")) }
+                if (delvable(card).isEmpty()) you.hasInGraveyard(land())
+                you.canCast(card) shouldBe false
+                you.hasInGraveyard(land())
+                you.canCast(card) shouldBe true
+                you.resolves(card, paying = "", with = helped(delvable(card), elf))
+                card.onBattlefield shouldBe true
+            }
+            rule("118.9", "$place: its own other cost, which a spell without a mana cost needs") {
+                val own = via(AlternativeCostType.SELF_ALTERNATIVE)
+                val card = put(instant("", text = { selfAlternativeCost = SelfAlternativeCost(ManaCost.parse("{R}"), condition = Conditions.YouControl(Filter.Artifact.token())) }) {
+                    val it = target(TargetFilter.Creature); effect = Effects.Tap(it) then gainLife()
+                })
+                val aim = opponent.controls(creature(0, 9))
+                you.controls(land("Basic Land — Mountain"))
+                you.canCast(card) shouldBe false
+                you.does(Effects.CreateTreasure(1))
+                illegal { you.casts(card, aim, paying = "") }
+                you.resolves(card, aim, paying = "{R}", with = own)
+                you.life shouldBe 21
+            }
         }
+        rule("702.66a", "delve pays no colored symbol, even when any mana may be spent on it") {
+            you.controls(static(MayPlayCardsFromExile(Filter.Any, withAnyManaType = true)))
+            val card = you.hasInExile(instant("{1}{G}", text = { keywords(Keyword.DELVE) }) { effect = gainLife() })
+            repeat(2) { you.hasInGraveyard(land()) }
+            you.canCast(card) shouldBe false
+            you.addMana("{R}")
+            givePriorityTo(you)
+            you.canCast(card) shouldBe true
+        }
+        rule("107.3a", "a card exiled for its own other cost sets X, from a graveyard as from hand") {
+            you.controls(static(MayCastFromGraveyard(Filter.Any)))
+            val shoal = you.hasInGraveyard(instant("{X}{G}{G}", text = {
+                selfAlternativeCost = SelfAlternativeCost(ManaCost.ZERO, additionalCosts = listOf(
+                    Costs.additional.ExileCards(filter = Filter.Any.withColor(Color.GREEN).manaValueEqualsX(), fromZone = CostZone.HAND)))
+            }) { effect = Effects.GainLife(DynamicAmounts.xValue()) })
+            val payer = you.holds(creature(3, 3, cost = "{2}{G}"))
+            you.legalActions.filterIsInstance<CastSpell>().filter { it.cardId == shoal.id }.map { it.xValue } shouldBe listOf(3)
+            you.resolves(shoal, x = 3, paying = "", with = via(AlternativeCostType.SELF_ALTERNATIVE, costs(exiling = listOf(payer))))
+            (you.life to payer.zone) shouldBe (23 to Zone.EXILE)
+        }
+        rule("702.66a", "a card its permission exiles can't be delved as well") {
+            you.controls(static(MayCastFromGraveyard(Filter.Any, additionalCost = Costs.additional.ExileCards(count = 1, fromZone = CostZone.GRAVEYARD))))
+            val card = you.hasInGraveyard(instant("{1}", text = { keywords(Keyword.DELVE) }) { effect = gainLife() })
+            you.hasInGraveyard(land())
+            you.canCast(card) shouldBe false
+            you.hasInGraveyard(land())
+            you.canCast(card) shouldBe true
+        }
+    }
+
+    section("By a permission for the zone") {
+        for ((place, put) in zonePermissions) castFrom(place, put = put)
+    }
+
+    section("By a permission for the card") {
+        for ((place, put) in cardPermissions) castFrom(place, put = put)
         rule("716.3", "for its Adventure alone, when that is all it says") {
             val knight = you.controls(creature(3, 2, cost = "{1}") {
                 triggeredAbility {
@@ -169,6 +251,24 @@ class CastFromAnywhereTest : RulesTest({
             illegal { opponent.casts(theirs, paying = "") { copy(useWithoutPayingManaCost = true) } }
             you.resolves(you.holds(instant("{5}") { effect = gainLife() }), paying = "") { copy(useWithoutPayingManaCost = true) }
             you.life shouldBe 21
+        }
+        rule("118.9", "an alternative cost may bind X to the mana value of a card exiled from hand") {
+            val spell = instant("{X}{G}{G}", text = {
+                selfAlternativeCost = SelfAlternativeCost(ManaCost.ZERO, additionalCosts = listOf(
+                    Costs.additional.ExileCards(filter = Filter.Any.withColor(Color.GREEN).manaValueEqualsX(), fromZone = CostZone.HAND)
+                ))
+            }) { effect = Effects.GainLife(DynamicAmounts.xValue()) }
+            val card = you.holds(spell)
+            val payer = you.holds(creature(2, 2, cost = "{2}{G}"))
+            you.legalActions.filterIsInstance<CastSpell>()
+                .filter { it.cardId == card.id && it.alternativeCostType == AlternativeCostType.SELF_ALTERNATIVE }
+                .map { it.xValue } shouldBe listOf(3)
+            val alternative = via(AlternativeCostType.SELF_ALTERNATIVE, costs(exiling = listOf(payer)))
+            illegal { you.casts(card, paying = "", x = 4, with = alternative) }
+            you.resolves(card, paying = "", x = 3, with = alternative)
+            (you.life to payer.zone) shouldBe (23 to Zone.EXILE)
+            you.resolves(spell, x = 2, paying = "{2}{G}{G}")
+            you.life shouldBe 25
         }
         rule("118.9", "with a card of the right color, exiled from hand") {
             val will = instant("{3}{U}{U}", text = {
@@ -541,6 +641,24 @@ class CastFromAnywhereTest : RulesTest({
             chooseNumber(0)
             resolve()
             opponent.life shouldBe 20
+        }
+        for ((way, cast) in ways) rule("107.3b", "$way: an {X} it doesn't pay takes no life either") {
+            you.hasOnTopOfLibrary(draining(Costs.additional.PayXLife(), mana = "{X}{1}"))
+            cast()
+            asksX() shouldBe 0..0
+            chooseNumber(0)
+            resolve()
+            (you.life to opponent.life) shouldBe (20 to 20)
+        }
+        rule("119.4", "an {X} it does pay is no more than the life there is to pay it with") {
+            you.life = 3
+            you.hasOnTopOfLibrary(draining(Costs.additional.PayXLife(), mana = "{X}{1}"))
+            you.addMana("{9}")
+            you.does(Effects.Pipeline { run(Effects.CastFromCollection(gather(CardSource.TopOfLibrary(Amount.Fixed(1))))) })
+            asksX() shouldBe 0..3
+            chooseNumber(2)
+            resolve()
+            (you.life to opponent.life) shouldBe (1 to 18)
         }
         for ((way, cast) in ways) rule("601.2b", "$way: not at all when X can't be as much as the cost asks") {
             val bear = opponent.controls(creature(1, 1))

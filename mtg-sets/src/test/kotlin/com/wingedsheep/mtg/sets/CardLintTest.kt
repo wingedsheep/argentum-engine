@@ -1,5 +1,7 @@
 package com.wingedsheep.mtg.sets
 
+import com.wingedsheep.sdk.model.CardScript
+import com.wingedsheep.sdk.serialization.CardSerialization
 import com.wingedsheep.sdk.tooling.CardLinter
 import com.wingedsheep.sdk.tooling.LintSeverity
 import io.kotest.core.spec.style.FunSpec
@@ -52,6 +54,18 @@ class CardLintTest : FunSpec({
             .map { (_, type, finding) -> "$type|${finding.cardName}" }
             .toSet()
         allowlist.filter { it !in errorKeys }.shouldBeEmpty()
+    }
+
+    // CR 610.3: the return is part of the effect. Spelled as a linked exile plus a leaves trigger, it is
+    // lost with the trigger when the card's controller leaves the game (CR 800.4d).
+    test("\"until this leaves the battlefield\" is a duration, not a linked exile with a return trigger") {
+        val until = Regex("""until [^.]*leaves? the battlefield""", RegexOption.IGNORE_CASE)
+        MtgSetCatalog.all.flatMap { it.cards }
+            // Lagrella tracks which of your own cards return; those leave the game with you anyway.
+            .filter { it.name != "Lagrella, the Magpie" && until.containsMatchIn(it.oracleText) }
+            .filter { "\"ExileUntilLeaves\"" in CardSerialization.json.encodeToString(CardScript.serializer(), it.script) }
+            .map { it.name }
+            .shouldBeEmpty()
     }
 
     test("print lint warnings for review (never fails)") {

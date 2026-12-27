@@ -54,3 +54,9 @@ describe('creature type counts', () => {
     expect(creatureTypeCountLabel('Elf', 3)).toBe('3 Elves')
   })
 })
+
+it.each(['CNS', 'CN2'])('%s recommends a different signpost for every colour pair', (set) => {
+  const plans = getArchetypesForSets([set])
+  expect(plans.map(plan => plan.colors.join(''))).toEqual(['WU', 'UB', 'BR', 'RG', 'GW', 'WB', 'UR', 'BG', 'RW', 'GU'])
+  expect(new Set(plans.map(plan => plan.keyCard)).size).toBe(10)
+})

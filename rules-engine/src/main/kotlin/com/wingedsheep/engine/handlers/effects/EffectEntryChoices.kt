@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects
 
+import com.wingedsheep.engine.state.components.identity.entryChoices
 import com.wingedsheep.engine.state.components.identity.entryReplacements
 import com.wingedsheep.engine.core.DecisionContext
 import com.wingedsheep.engine.core.DecisionPhase
@@ -83,13 +84,13 @@ object EffectEntryChoices {
             if (id in state.getBattlefield()) continue
             val entering = (com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy
                 .find(state, id, predicateEvaluator, controller)?.chosen(context.entryCopies[id]) ?: context.entryCopies[id])
-                ?.let { EffectCopyEntry.apply(state, id, it).getEntity(id)?.get<CardComponent>() }
+                ?.let { EffectCopyEntry.apply(state, id, it, registry).getEntity(id)?.get<CardComponent>() }
                 ?: state.getEntity(id)?.get<CardComponent>()
                 ?: continue
             val enteringDef = registry.getCard(entering.cardDefinitionId)
             // Its own "as this enters, choose" is gone if a battlefield static will strip its
             // abilities as it arrives (Blood Sun, Blood Moon — CR 614.12).
-            val printed = enteringDef.entryReplacements(state, id).filterIsInstance<EntersWithChoice>()
+            val printed = enteringDef.entryChoices(state, id, controller, predicateEvaluator.conditions)
                 .takeUnless {
                     it.isNotEmpty() &&
                         EntryCharacteristics.wouldLoseAllAbilities(state, id, controller, registry, predicateEvaluator)

@@ -379,7 +379,8 @@ sealed interface EffectTarget : TextReplaceable<EffectTarget> {
      * this is fixed when the trigger fires, so it still names the creature that dealt the damage
      * after the Equipment moved or left in response. Read live: once that creature has left the
      * battlefield, an effect on it does nothing, even if it came back as a new object (CR 400.7). Its controller ("that creature's controller")
-     * is [ControllerOfDamageSource], which keeps last-known information.
+     * is [ControllerOfDamageSource], which keeps last-known information. In what replaces or follows
+     * damage dealt all at once, it names a source only when one source dealt it all.
      */
     @SerialName("DamageSource")
     @Serializable
@@ -518,7 +519,9 @@ sealed interface EffectTarget : TextReplaceable<EffectTarget> {
      * SACRIFICED AS COST: a permanent sacrificed to pay this spell/ability's cost, by index —
      * "the sacrificed creature". A value read of it ("damage equal to the sacrificed creature's
      * power") uses the snapshot taken as the cost was paid (CR 608.2h), since the permanent is
-     * gone by resolution.
+     * gone by resolution. What the resolution itself sacrifices is appended to the same list, after
+     * every permanent sacrificed as a cost, a casualty creature included: a spell reads the one its
+     * own instruction sacrifices through `PipelineBuilder.sacrificing`.
      */
     @SerialName("SacrificedAsCost")
     @Serializable

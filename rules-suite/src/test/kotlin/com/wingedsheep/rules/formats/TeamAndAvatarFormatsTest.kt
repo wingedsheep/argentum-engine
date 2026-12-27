@@ -128,6 +128,44 @@ class TeamAndAvatarFormatsTest : RulesTest({
             ally.inGraveyard shouldBe true
             enemy.life shouldBe 29
         }
+        fact("a player may choose either member of the active team", players = 4, format = Format.TwoHeadedGiant()) {
+            val defender = seats[2]
+            val wall = defender.controls(creature(0, 4) {
+                triggeredAbility {
+                    trigger = Triggers.self.isDealtDamage()
+                    val damage = DynamicAmounts.triggerDamageAmount()
+                    effect = Effects.Pipeline {
+                        run(Effects.GainLife(damage))
+                        val active = filter(Player.Each, Conditions.IsYourTurn)
+                        val player = chooseExactly(1, active, useTargetingUI = true)
+                        run(Effects.LoseLife(damage, EffectTarget.PlayerRef(player.asPlayers)))
+                    }
+                }
+            })
+            you.resolves(damageSpell(2), wall)
+            val choice = pending<SelectCardsDecision>()
+            choice.playerId shouldBe defender.id
+            choice.options.toSet() shouldBe setOf(you.id, seats[1].id)
+            choose(seats[1])
+            resolve()
+            (you.life to defender.life) shouldBe (28 to 32)
+        }
+        rule("805.10b", "one head's attack doesn't bring along the creatures of the other, when each opponent attacks together",
+            players = 4, format = Format.TwoHeadedGiant()) {
+            val ally = seats[1]
+            val enemy = seats[2]
+            enemy.controls(enchantment {
+                staticAbility {
+                    ability = MustAttack(Group(Filter.Creature.opponentControls()), joins = JoinAttackOf.MemberWithSameController)
+                }
+            })
+            val (mine, another) = List(2) { you.controls(creature(2, 2)) }
+            val theirs = ally.controls(creature(2, 2))
+            illegal { attack(mine, defender = enemy) }
+            illegal { attack(mine, theirs, defender = enemy) }
+            legal { attack(theirs, defender = enemy) }
+            attack(mine, another, defender = enemy)
+        }
         rule("810.8d", "at 15 poison counters", players = 4, format = Format.TwoHeadedGiant()) {
             val enemy = seats[2]
             you.does(enemy) { Effects.AddCounters(CounterType.POISON, 14, it) }

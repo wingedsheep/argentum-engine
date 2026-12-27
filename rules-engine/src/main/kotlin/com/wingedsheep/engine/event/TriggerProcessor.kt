@@ -255,6 +255,8 @@ class TriggerProcessor(
         val targetingContext = com.wingedsheep.engine.handlers.PredicateContext(
             controllerId = trigger.controllerId,
             sourceId = trigger.sourceId,
+            objectReferences = trigger.objectReferences,
+            lastKnownSourceSnapshot = trigger.lastKnownSourceSnapshot,
             triggeringEntityId = trigger.triggerContext.triggeringEntityId,
             triggeringPlayerId = trigger.triggerContext.triggeringPlayerId,
             // The trigger's event numbers, for a dynamic target cap like "mana value X or less,
@@ -462,7 +464,10 @@ class TriggerProcessor(
                 sequentialTargets = if (sequential) emptyList() else null,
                 carriedPipeline = trigger.carriedPipeline,
                 interveningIf = ability.interveningIf,
-                isBackup = ability.isBackup
+                isBackup = ability.isBackup,
+                sagaChapterInfo = trigger.sagaChapterInfo,
+                granterId = trigger.granterId,
+                sourceFaceChanges = sourceFaceChanges(state, trigger)
             ),
         )
 
@@ -502,13 +507,7 @@ class TriggerProcessor(
             description = ability.description,
             abilityIdentity = state.triggerIdentityFromCurrentCardDefinition(trigger.sourceId, ability.id),
             granterId = trigger.granterId,
-            // CR 701.28f — freeze the source's face-change clock as the trigger goes on the stack,
-            // so an instruction inside it to transform that same permanent is ignored if the
-            // permanent turns over first (a second trigger of a countdown card such as
-            // Soulcipher Board must not flip it straight back).
-            sourceFaceChanges = state.getEntity(trigger.sourceId)
-                ?.get<com.wingedsheep.engine.state.components.identity.DoubleFacedComponent>()
-                ?.faceChanges,
+            sourceFaceChanges = sourceFaceChanges(state, trigger),
             descriptionOverride = ability.descriptionOverride,
             triggerContext = trigger.triggerContext,
             xValue = trigger.triggerContext.xValue ?: computeXForDisplay(state, trigger),
@@ -1063,6 +1062,17 @@ class TriggerProcessor(
         // Fallback to permanent (shouldn't happen if the target is valid)
         return com.wingedsheep.engine.state.components.stack.ChosenTarget.Permanent(targetId)
     }
+
+    /**
+     * CR 701.27g — freeze the source's face-change clock as the trigger goes on the stack, so an
+     * instruction inside it to transform that same permanent is ignored if the permanent turns
+     * over first (a second trigger of a countdown card such as Soulcipher Board must not flip it
+     * straight back).
+     */
+    private fun sourceFaceChanges(state: GameState, trigger: PendingTrigger): Int? =
+        state.getEntity(trigger.sourceId)
+            ?.get<com.wingedsheep.engine.state.components.identity.DoubleFacedComponent>()
+            ?.faceChanges
 
     /**
      * Compute the X value for display on the stack for triggered abilities that use a variable

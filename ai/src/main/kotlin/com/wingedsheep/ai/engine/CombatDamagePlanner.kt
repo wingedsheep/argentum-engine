@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.CombatResolutionDecision
 import com.wingedsheep.engine.core.CombatResolutionResponse
 import com.wingedsheep.engine.core.DamageEdge
 import com.wingedsheep.engine.core.DamageEdgeAmount
+import com.wingedsheep.engine.core.DamageEdgeDirection
 import com.wingedsheep.engine.handlers.actions.decision.DecisionValidators
 import com.wingedsheep.sdk.model.EntityId
 
@@ -118,8 +119,14 @@ internal object CombatDamagePlanner {
             val trampleNeed = creatureEdges.associate { it.id to board.need(sourceId, it.targetId) }
             val total = trampleNeed.values.sum()
             if (total <= power) {
-                val drain = drains.maxByOrNull { it.amount } ?: drains.first()
-                return trampleNeed + (drain.id to power - total)
+                val excess = power - total
+                // Trample over planeswalkers has a second drain, the walker's controller (CR 702.19c). The
+                // default reaches them only once the walker has its loyalty, so that much is enough for it.
+                val player = drains.firstOrNull { it.direction == DamageEdgeDirection.ATTACKER_TO_PLAYER }
+                val walker = drains.firstOrNull { it !== player }
+                if (player == null || walker == null) return trampleNeed + (drains.first().id to excess)
+                val toWalker = if (player.amount > 0) minOf(excess, walker.amount) else excess
+                return trampleNeed + (walker.id to toWalker) + (player.id to excess - toWalker)
             }
         }
 

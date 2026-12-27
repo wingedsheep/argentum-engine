@@ -7,7 +7,7 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 
 /**
- * The group rule behind [CostAtom.Discard.sameName] — "discard two nonland cards with the same
+ * The group rules behind [CostAtom.Discard.sameName] and [CostAtom.Discard.distinctNames] — "discard two nonland cards with the same
  * name" (Sphinx of the Chimes). One rule, read by every path an activated-ability discard cost
  * travels (affordability, offered candidates, payment validation), so they can't disagree. The
  * name twin of [SharedCreatureTypeTapCost].
@@ -22,26 +22,28 @@ internal object SameNameDiscardCost {
      * axis is set.
      */
     fun eligible(state: GameState, atom: CostAtom.Discard, candidates: List<EntityId>): List<EntityId> {
+        if (atom.distinctNames) {
+            val groups = candidates.filter { name(state, it) != null }.groupBy { name(state, it) }.values
+            if (groups.size < atom.count) return emptyList()
+            // Keep alternate copies selectable, but offer a legal payment in the first count slots.
+            return groups.map { it.first() } + groups.flatMap { it.drop(1) }
+        }
         if (!atom.sameName) return candidates
         val byName = candidates.groupBy { name(state, it) }
         return byName.filter { (name, ids) -> name != null && ids.size >= atom.count }
             .values.sortedByDescending { it.size }.flatten()
     }
 
-    /** Whether the chosen cards satisfy the axis: they all have the same name. */
+    /** Recheck submitted cards independently of the offer. */
     fun satisfiedBy(state: GameState, atom: CostAtom.Discard, chosen: Collection<EntityId>): Boolean {
-        if (!atom.sameName) return true
-        val names = chosen.map { name(state, it) }
-        return names.none { it == null } && names.toSet().size <= 1
+        if (!atom.sameName && !atom.distinctNames) return true
+        val names = chosen.map { name(state, it) }.toSet()
+        return null !in names && if (atom.distinctNames) names.size == chosen.size else names.size <= 1
     }
 
-    /**
-     * [info] with its same-name discard candidates split into name groups
-     * ([AdditionalCostData.discardSelectionGroups]), so the client can keep a payment to one name.
-     * Unchanged unless the cost is a same-name discard.
-     */
+    /** The client uses the same partition for both "one name" and "one per name". */
     fun withNameGroups(state: GameState, info: AdditionalCostData): AdditionalCostData =
-        if (!info.discardSameName) info
+        if (!info.discardSameName && !info.discardDistinctNames) info
         else info.copy(discardSelectionGroups = info.validDiscardTargets.groupBy { name(state, it) }.values.toList())
 
     private fun name(state: GameState, id: EntityId): String? = state.getEntity(id)?.get<CardComponent>()?.name

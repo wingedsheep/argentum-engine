@@ -21,7 +21,7 @@ enum class UndoCheckpointAction {
     SET_PRECOMBAT_CHECKPOINT,
     /** First mana ability creates checkpoint; subsequent ones preserve existing */
     SET_IF_NO_EXISTING_CHECKPOINT,
-    /** Don't touch the checkpoint (PassPriority, ChooseManaColor, CastSpell) */
+    /** Don't touch the checkpoint (PassPriority, CastSpell) */
     PRESERVE,
     /** Invalidate any existing checkpoint (information-revealing events, non-neutral actions, etc.) */
     CLEAR
@@ -37,6 +37,7 @@ val GameEvent.revealsInformation: Boolean get() = when (this) {
     is CardsDrawnEvent, is CardRevealedFromDrawEvent,
     is CardsRevealedEvent, is LookedAtCardsEvent,
     is HandLookedAtEvent, is HandRevealedEvent,
+    is VariantDeckEvent -> true
     is CoinFlipEvent, is DieRolledEvent, is DiceRolledEvent, is CardFlippedOntoBattlefieldEvent, is LibraryReorderedEvent -> true
     else -> false
 }
@@ -125,11 +126,7 @@ object UndoPolicyComputer {
     /**
      * Actions that should preserve the existing checkpoint without creating or clearing it.
      */
-    private fun isCheckpointNeutralAction(action: GameAction): Boolean = when {
-        action is PassPriority -> true
-        action is ChooseManaColor -> true
-        else -> false
-    }
+    private fun isCheckpointNeutralAction(action: GameAction): Boolean = action is PassPriority
 
     /**
      * Checks if an ActivateAbility action is activating a mana ability.

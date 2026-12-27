@@ -9,6 +9,7 @@ import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
+import com.wingedsheep.engine.mechanics.SagaChapters
 import com.wingedsheep.engine.state.components.battlefield.SagaComponent
 import com.wingedsheep.engine.state.components.battlefield.EnteredThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.ExertedComponent
@@ -473,7 +474,7 @@ class BeginningPhaseManager(
     }
 
     /**
-     * Add a lore counter to each Saga the active player controls (Rule 714.3c).
+     * Add a lore counter to each Saga with a chapter ability that the active player controls (CR 715.3c).
      * This is a turn-based action that happens at the beginning of precombat main phase. In a
      * shared team turn (CR 805.4) the precombat main phase belongs to both heads, so each
      * teammate's Sagas advance; outside shared team turns the team is the active player alone.
@@ -491,13 +492,15 @@ class BeginningPhaseManager(
             val container = newState.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
             val sagaComponent = container.get<SagaComponent>() ?: continue
+            val chapters = SagaChapters.ofSaga(newState, entityId, cardRegistry)
+            if (chapters.isEmpty()) continue
 
             // This entity is a Saga — add a lore counter and mark newly triggered chapters. The
-            // lore counter is put on by a turn-based action (CR 714.3c): a placement, so the
+            // lore counter is put on by a turn-based action (CR 715.3c): a placement, so the
             // placement replacements see it (Innkeeper's Talent), but not an effect's, so
             // Doubling Season's "if an effect would put" doesn't.
             val counters = container.get<CountersComponent>() ?: CountersComponent()
-            // CR 714.3c — the Saga's controller puts the counter on it ("whenever you put a lore
+            // CR 715.3c — the Saga's controller puts the counter on it ("whenever you put a lore
             // counter on a Saga you control" sees it).
             val placerId = projected.getController(entityId)
             val added = com.wingedsheep.engine.handlers.effects.ReplacementEffectUtils.applyCounterPlacementModifiers(
@@ -508,13 +511,10 @@ class BeginningPhaseManager(
             val newLoreCount = counters.getCount(CounterType.LORE) + added
 
             // Determine which chapters this lore counter triggers
-            val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId)
             var updatedSaga = sagaComponent
-            if (cardDef != null) {
-                for (chapter in cardDef.sagaChapters) {
-                    if (newLoreCount >= chapter.chapter && chapter.chapter !in sagaComponent.triggeredChapters) {
-                        updatedSaga = updatedSaga.withChapterTriggered(chapter.chapter)
-                    }
+            for (chapter in chapters) {
+                if (newLoreCount >= chapter.chapter && chapter.chapter !in sagaComponent.triggeredChapters) {
+                    updatedSaga = updatedSaga.withChapterTriggered(chapter.chapter)
                 }
             }
 

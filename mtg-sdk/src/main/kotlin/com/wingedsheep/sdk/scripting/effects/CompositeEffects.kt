@@ -1230,6 +1230,13 @@ data class AnyPlayerMayPayEffect(
     val manaCostOfSpell: EffectTarget? = null,
     /** A player excluded from the offer, e.g. the player whose cast triggered the ability. */
     val except: Player? = null,
+    /**
+     * What happens if nobody pays, in the words of the player asked for mana ("Pay {2} or …"). Null
+     * uses [consequenceIfNonePaid]'s own text, which speaks from the controller's side.
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val consequenceDescription: String? = null,
 ) : Effect {
     init {
         require(manaCostOfSpell == null || cost == null)
@@ -1362,9 +1369,21 @@ data class FlipTwoCoinsEffect(
 @Serializable
 data class FlipCoinsEffect(
     val count: Int,
-    val storeHeadsAs: String = "heads"
+    val storeHeadsAs: String = "heads",
+    /** True when the player wins or loses each flip, rather than counting sides. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val hasWinner: Boolean = false,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val dynamicCount: DynamicAmount? = null,
 ) : Effect {
-    override val description: String = "Flip $count coins"
+    override val description: String = "Flip ${dynamicCount?.description ?: count} coins"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val rewritten = dynamicCount?.applyTextReplacement(replacer)
+        return if (rewritten === dynamicCount) this else copy(dynamicCount = rewritten)
+    }
 }
 
 /**
@@ -1778,6 +1797,8 @@ data class ChooseActionEffect(
     val player: EffectTarget = EffectTarget.Controller,
     val villainous: Boolean = false,
     val repeated: Boolean = false,
+    /** The question the player reads; "Choose one for <the source>" when null. */
+    val prompt: String? = null,
 ) : Effect {
     override val description: String = buildString {
         append("Choose one —\n")

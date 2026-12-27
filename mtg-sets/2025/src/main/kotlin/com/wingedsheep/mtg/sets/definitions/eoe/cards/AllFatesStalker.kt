@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.eoe.cards
 
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -27,14 +28,8 @@ val AllFatesStalker = card("All-Fates Stalker") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val creature = target(TargetFilter(GameObjectFilter.Creature.notSubtype(Subtype("Assassin"))), optional = true)
-        effect = Effects.ExileUntilLeaves(creature)
+        effect = Effects.MoveUntilSourceLeaves(creature, Zone.EXILE)
         description = "When this creature enters, exile up to one target non-Assassin creature until this creature leaves the battlefield."
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
-        description = "Return the exiled card to the battlefield under its owner's control." 
     }
 
     warp = "{1}{W}"

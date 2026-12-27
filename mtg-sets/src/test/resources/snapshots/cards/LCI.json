@@ -14,30 +14,22 @@
                         "type": "BoundVariable",
                         "name": "t0"
                     },
-                    "destination": "Battlefield"
+                    "destination": "Battlefield",
+                    "fromZone": "Graveyard",
+                    "entersWith": {
+                        "addedCardTypes": [
+                            "CREATURE"
+                        ],
+                        "addedSubtypes": [
+                            "Spirit"
+                        ],
+                        "power": 1,
+                        "toughness": 1
+                    }
                 },
                 {
-                    "type": "BecomeCreature",
-                    "target": {
-                        "type": "BoundVariable",
-                        "name": "t0"
-                    },
-                    "power": {
-                        "type": "Fixed",
-                        "amount": 1
-                    },
-                    "toughness": {
-                        "type": "Fixed",
-                        "amount": 1
-                    },
-                    "keywords": [
-                        "FLYING"
-                    ],
-                    "duration": "Permanent"
-                },
-                {
-                    "type": "AddSubtype",
-                    "subtype": "Spirit",
+                    "type": "GrantKeyword",
+                    "keyword": "FLYING",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
@@ -4971,17 +4963,12 @@
                                         "alwaysPrompt": true
                                     },
                                     {
-                                        "type": "MoveCollection",
-                                        "from": "selected1",
-                                        "destination": {
-                                            "type": "ToZone",
-                                            "zone": "Exile",
-                                            "player": {
-                                                "type": "BoundVariable",
-                                                "name": "t0"
-                                            }
+                                        "type": "MoveUntilSourceLeaves",
+                                        "target": {
+                                            "type": "PipelineTarget",
+                                            "collectionName": "selected1"
                                         },
-                                        "linkToSource": true
+                                        "destination": "Exile"
                                     }
                                 ]
                             }
@@ -4991,31 +4978,6 @@
                 "targetRequirement": {
                     "type": "TargetOpponent",
                     "id": "t0"
-                }
-            },
-            {
-                "id": "Deep-Cavern Bat:2",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "from": "Battlefield"
-                },
-                "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": "FromLinkedExile",
-                            "storeAs": "linked_return_hand"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "linked_return_hand",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Hand"
-                            }
-                        }
-                    ]
                 }
             }
         ]
@@ -6081,11 +6043,12 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ExileUntilLeaves",
+                    "type": "MoveUntilSourceLeaves",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "destination": "Exile"
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -6093,32 +6056,6 @@
                         "baseFilter": "artifact|creature ctrl:opponent"
                     },
                     "id": "t0"
-                }
-            },
-            {
-                "id": "Dusk Rose Reliquary:2",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "from": "Battlefield"
-                },
-                "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": "FromLinkedExile",
-                            "storeAs": "linked_return"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "linked_return",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Battlefield"
-                            },
-                            "underOwnersControl": true
-                        }
-                    ]
                 }
             }
         ],
@@ -20701,17 +20638,20 @@
                     },
                     "binding": "ANY",
                     "effect": {
-                        "type": "CantAttackGroup",
-                        "filter": {
-                            "baseFilter": {
-                                "cardPredicates": [
-                                    "IsCreature"
-                                ],
-                                "controllerPredicate": "ControlledByActivePlayer"
-                            }
-                        }
+                        "type": "GrantStaticAbility",
+                        "ability": {
+                            "type": "CantAttackYou",
+                            "filter": {
+                                "baseFilter": "creature ctrl:triggering-player"
+                            },
+                            "coversPlaneswalkers": true
+                        },
+                        "target": "Controller"
                     },
-                    "triggerRestriction": "IsNotYourTurn"
+                    "triggerRestriction": {
+                        "type": "IsPlayersTurn",
+                        "player": "TriggeringPlayer"
+                    }
                 }
             ],
             "staticAbilities": [
@@ -20719,7 +20659,8 @@
                     "type": "PlayersCantCastSpells",
                     "condition": {
                         "type": "PlayerAttackedPlayer",
-                        "attacker": "AnOpponent"
+                        "attacker": "Candidate",
+                        "orTheirPlaneswalker": true
                     }
                 }
             ]

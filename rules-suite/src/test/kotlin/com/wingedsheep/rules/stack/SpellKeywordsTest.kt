@@ -1,6 +1,7 @@
 package com.wingedsheep.rules.stack
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.state.components.identity.RoomFaceId
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
@@ -20,7 +21,74 @@ import io.kotest.matchers.collections.*
 /** Keywords that work while the card is a spell. */
 class SpellKeywordsTest : RulesTest({
 
+    keyword(Keyword.EPIC) {
+        rule("702.50a", "copies once each upkeep without adding another epic trigger") {
+            you.resolves(sorcery("{0}", text = { keywords(Keyword.EPIC) }) { effect = gainLife() })
+            you.life shouldBe 21
+            for (expected in 22..23) {
+                advanceTo(Step.UPKEEP, opponent)
+                stackSize shouldBe 0
+                advanceTo(Step.UPKEEP, you)
+                stackSize shouldBe 1
+                resolveTop()
+                stackSize shouldBe 1
+                resolve()
+                you.life shouldBe expected
+            }
+        }
+        rule("702.50a", "the copy may get a new target after the original target has gone") {
+            val first = opponent.controls(creature(1, 1))
+            val second = opponent.controls(creature(1, 1))
+            you.resolves(sorcery("{0}", text = { keywords(Keyword.EPIC) }) {
+                val creature = target(TargetFilter.Creature)
+                effect = Effects.Destroy(creature)
+            }, first)
+            first.inGraveyard shouldBe true
+            advanceTo(Step.UPKEEP, you)
+            resolve()
+            chooseTargets(second)
+            resolve()
+            second.inGraveyard shouldBe true
+        }
+        rule("702.50a", "an ordinary copy creates epic for its own controller only", players = 3) {
+            val original = you.casts(sorcery("{0}", text = { keywords(Keyword.EPIC) }) { effect = gainLife() })
+            opponent.does(original) { Effects.CopyTargetSpell(it) }
+            listOf(you.life, opponent.life) shouldBe listOf(21, 21)
+            advanceTo(Step.UPKEEP, opponent)
+            resolve()
+            listOf(you.life, opponent.life) shouldBe listOf(21, 22)
+            advanceTo(Step.UPKEEP, thirdPlayer)
+            stackSize shouldBe 0
+            thirdPlayer.resolves(spell(gainLife()))
+            advanceTo(Step.UPKEEP, you)
+            resolve()
+            listOf(you.life, opponent.life, thirdPlayer.life) shouldBe listOf(22, 22, 21)
+        }
+        rule("702.50b", "only resolution prevents future spellcasting by that player") {
+            val epic = sorcery("{0}", text = { keywords(Keyword.EPIC) }) { effect = gainLife() }
+            val countered = you.casts(epic)
+            opponent.resolves(counterSpell, countered)
+            you.resolves(epic)
+            val other = you.holds(spell(gainLife()))
+            you.canCast(other) shouldBe false
+            illegal { you.casts(other) }
+            opponent.resolves(spell(gainLife()))
+            advanceTo(Step.UPKEEP, you)
+            resolve()
+            you.life shouldBe 22
+            you.canCast(other) shouldBe false
+        }
+    }
+
     keyword(Keyword.STORM) {
+        fact("an instance granted by a stolen permanent counts for its new controller") {
+            val granter = opponent.controls(static(GrantKeywordToOwnSpells(Keyword.STORM, GameObjectFilter.InstantOrSorcery)))
+            you.does(granter) { Effects.GainControl(it) }
+            you.does(gainLife())
+            you.life shouldBe 22
+            opponent.does(gainLife())
+            opponent.life shouldBe 21
+        }
         rule("702.40a", "is copied for each spell cast before it this turn, by any player") {
             you.resolves(spell(Effects.Composite(emptyList())))
             opponent.resolves(spell(Effects.Composite(emptyList())))
@@ -44,6 +112,83 @@ class SpellKeywordsTest : RulesTest({
             chooseTargets(second)
             resolve()
             opponent.creatures.shouldBeEmpty()
+        }
+    }
+
+    keyword(Keyword.DEMONSTRATE) {
+        fun shock() = instant(text = { demonstrate() }) {
+            val creature = target(TargetFilter.Creature)
+            effect = Effects.Destroy(creature)
+        }
+        rule("702.144a", "its caster may copy it, and then an opponent they choose copies it, each with new targets") {
+            val (a, b, c) = List(3) { opponent.controls(creature(1, 1)) }
+            val spell = you.casts(shock(), a)
+            resolveTop()
+            yes()
+            decision!!.playerId shouldBe you.id
+            chooseTargets(b)
+            decision!!.playerId shouldBe opponent.id
+            chooseTargets(c)
+            stackSize shouldBe 3
+            // The opponent's copy was made last, so it resolves first.
+            resolveTop()
+            opponent.creatures shouldBe listOf(a, b)
+            resolveTop()
+            opponent.creatures shouldBe listOf(a)
+            spell.zone shouldBe Zone.STACK
+            resolve()
+            opponent.creatures.shouldBeEmpty()
+        }
+        rule("702.144a", "nobody copies it when its caster doesn't") {
+            you.casts(instant(text = { demonstrate() }) { effect = gainLife() })
+            resolveTop()
+            no()
+            resolve()
+            (you.life to opponent.life) shouldBe (21 to 20)
+        }
+        rule("702.144a", "a permanent that gives it to every player's spells leaves the trigger to the spell's caster") {
+            you.controls(static(GrantKeywordToOwnSpells(Keyword.DEMONSTRATE, GameObjectFilter.InstantOrSorcery, player = Player.Each)))
+            val spell = opponent.casts(instant { effect = gainLife() })
+            val trigger = state.getEntity(state.stack.last())!!.get<com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent>()!!
+            (trigger.controllerId to trigger.sourceId) shouldBe (opponent.id to spell.id)
+            resolveTop()
+            yes()
+            resolve()
+            (you.life to opponent.life) shouldBe (21 to 22)
+        }
+        rule("702.144a", "given to only the first spell each turn you cast from anywhere other than your hand") {
+            you.controls(static(GrantKeywordToOwnSpells(
+                Keyword.DEMONSTRATE, GameObjectFilter.Any, firstEachTurn = true, fromZoneOtherThan = Zone.HAND)))
+            val again = instant("{5}", text = { keywordAbility(KeywordAbility.flashback("{1}")) }) { effect = gainLife() }
+            fun flashback() = you.casts(you.hasInGraveyard(again), paying = "{1}", with = via(AlternativeCostType.FLASHBACK))
+            // A spell from hand doesn't get it, and doesn't use it up.
+            you.casts(instant { effect = gainLife() })
+            stackSize shouldBe 1
+            val spell = flashback()
+            stackSize shouldBe 3
+            state.getEntity(state.stack.last())!!.get<com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent>()!!.sourceId shouldBe spell.id
+            flashback()
+            stackSize shouldBe 4
+        }
+        rule("702.144a", "a commander cast from the command zone is cast from elsewhere than your hand", format = Format.Commander(),
+            commander = creature(2, 2, type = "Legendary Creature — Bear")) {
+            you.controls(static(GrantKeywordToOwnSpells(Keyword.DEMONSTRATE, fromZoneOtherThan = Zone.HAND)))
+            you.casts(obj(state.getZone(you.id, Zone.COMMAND).single()))
+            stackSize shouldBe 2
+        }
+        fact("each permanent that gives it adds another trigger") {
+            repeat(2) { you.controls(static(GrantKeywordToOwnSpells(Keyword.DEMONSTRATE, GameObjectFilter.InstantOrSorcery))) }
+            you.casts(instant { effect = gainLife() })
+            stackSize shouldBe 3
+        }
+        rule("707.10f", "copies a creature spell, and both copies are tokens") {
+            you.controls(static(GrantKeywordToOwnSpells(Keyword.DEMONSTRATE)))
+            you.casts(creature(2, 2))
+            resolveTop()
+            yes()
+            resolve()
+            you.creatures.map { it.isToken }.sorted() shouldBe listOf(false, true)
+            opponent.creatures.map { it.isToken } shouldBe listOf(true)
         }
     }
 
@@ -71,6 +216,15 @@ class SpellKeywordsTest : RulesTest({
             resolve()
             val kicked = you.casts(disaster, paying = "{2}", with = paying(ChoiceSlot.KICKED))
             illegal { opponent.casts(counterSpell, kicked) }
+        }
+        rule("708.2", "a face-down creature spell can receive split second from an external grant") {
+            opponent.controls(enchantment {
+                staticAbility { ability = GrantKeywordToOwnSpells(Keyword.SPLIT_SECOND, player = Player.Each) }
+            })
+            val spell = you.casts(creature(1, 1, cost = "{5}") { morph = "{1}" }, paying = "{3}") {
+                copy(castFaceDown = true)
+            }
+            illegal { opponent.casts(counterSpell, spell) }
         }
         rule("708.2", "not while it is face down, nor anything else its text says") {
             you.does(gainLife())
@@ -171,6 +325,56 @@ class SpellKeywordsTest : RulesTest({
         rule("702.140a", "can't target a Human") {
             val human = you.controls(creature(1, 1, type = "Creature — Human"))
             illegal { you.casts(heron(), human, paying = "{2}", with = via(AlternativeCostType.MUTATE)) }
+        }
+    }
+
+    section("Given to the spells you cast") {
+        fun cascade(spells: GameObjectFilter) = GrantKeywordToOwnSpells(Keyword.CASCADE, spells)
+        /** You cast [spell]: whether cascade triggered. */
+        fun Game.cascades(spell: CardDefinition, x: Int? = null, paying: String = ""): Boolean {
+            you.casts(spell, x = x, paying = paying)
+            return (stackSize == 2).also { resolve() }
+        }
+        rule("604.2", "only while the condition of the ability that gives it holds") {
+            you.controls(enchantment {
+                staticAbility { ability = cascade(GameObjectFilter.Any); condition = Conditions.LifeAtLeast(21) }
+            })
+            cascades(instant { effect = gainLife() }) shouldBe false
+            cascades(instant { effect = gainLife() }) shouldBe true
+        }
+        rule("709.5", "by an unlocked door of a Room") {
+            fun room(name: String) = card("$name // Attic") {
+                layout = CardLayout.SPLIT
+                face(name) { manaCost = "{0}"; typeLine = "Enchantment — Room" }
+                face("Attic") { manaCost = "{0}"; typeLine = "Enchantment — Room"; staticAbility { ability = cascade(GameObjectFilter.Any) } }
+            }
+            val room = you.resolves(room("Porch"), paying = "") { copy(faceIndex = 0) }
+            cascades(instant { effect = gainLife() }) shouldBe false
+            you.takes { UnlockRoomDoor(it, room.id, RoomFaceId("Attic"), PaymentStrategy.FromPool) }
+            cascades(instant { effect = gainLife() }) shouldBe true
+        }
+        rule("903.3", "only if they are commanders", format = Format.Commander()) {
+            you.controls(static(cascade(GameObjectFilter.Any.commander())))
+            cascades(instant { effect = gainLife() }) shouldBe false
+            you.casts(obj(state.getZone(you.id, Zone.COMMAND).single()))
+            stackSize shouldBe 2
+        }
+        rule("702.73a", "for a creature type, when they have changeling") {
+            you.controls(static(cascade(GameObjectFilter.Any.withSubtype("Sliver"))))
+            cascades(creature(1, 1)) shouldBe false
+            cascades(creature(1, 1) { keywords(Keyword.CHANGELING) }) shouldBe true
+        }
+        rule("202.3e", "by mana value, counting the X that was chosen") {
+            you.controls(static(cascade(GameObjectFilter.Any.manaValueAtLeast(3))))
+            val spell = instant("{X}") { effect = gainLife() }
+            cascades(spell, x = 2, paying = "{2}") shouldBe false
+            cascades(spell, x = 3, paying = "{3}") shouldBe true
+        }
+        fact("by a mana value that changes during the game") {
+            you.controls(static(cascade(GameObjectFilter.Any.manaValueAtMostDynamic(DynamicAmounts.lifeLostThisTurn(Player.EachOpponent)))))
+            cascades(instant("{1}") { effect = gainLife() }, paying = "{1}") shouldBe false
+            opponent.does(Effects.LoseLife(1, EffectTarget.Controller))
+            cascades(instant("{1}") { effect = gainLife() }, paying = "{1}") shouldBe true
         }
     }
 })

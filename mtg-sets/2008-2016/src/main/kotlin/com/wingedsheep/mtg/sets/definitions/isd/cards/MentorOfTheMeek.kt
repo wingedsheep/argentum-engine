@@ -11,7 +11,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
  * Mentor of the Meek
  * {2}{W}
  * Creature — Human Soldier
- * 3/2
+ * 2/2
  * Whenever another creature you control with power 2 or less enters, you may pay {1}.
  * If you do, draw a card.
  *
@@ -26,7 +26,7 @@ val MentorOfTheMeek = card("Mentor of the Meek") {
     manaCost = "{2}{W}"
     colorIdentity = "W"
     typeLine = "Creature — Human Soldier"
-    power = 3
+    power = 2
     toughness = 2
     oracleText = "Whenever another creature you control with power 2 or less enters, you may pay {1}. " +
         "If you do, draw a card."

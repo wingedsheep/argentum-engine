@@ -492,6 +492,7 @@ class GameStateFormatter(
             // X-cost spells: show the range of X values the player can choose
             if (action.hasXCost && action.maxAffordableX != null) {
                 sb.append(" (X can be ${action.minX}-${action.maxAffordableX})")
+                if (action.xAlsoPaidInLife) sb.append(" [additional cost: pay X life]")
             }
 
             // Additional costs: show sacrifice/discard/etc. requirements

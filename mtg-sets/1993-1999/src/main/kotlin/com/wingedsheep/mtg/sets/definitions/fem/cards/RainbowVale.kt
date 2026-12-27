@@ -29,9 +29,9 @@ val RainbowVale = card("Rainbow Vale") {
         effect = Effects.AddAnyColorMana(1) then
             Effects.CreateDelayedTrigger(
                 step = Step.END,
-                effect = Effects.GiveControl(
+                effect = Effects.ChooseOpponent() then Effects.GiveControl(
                     permanent = EffectTarget.Self,
-                    newController = EffectTarget.PlayerRef(Player.AnOpponent),
+                    newController = EffectTarget.PlayerRef(Player.ChosenOpponent),
                 )
             )
         description = "{T}: Add one mana of any color. An opponent gains control of this land at the beginning of the next end step."

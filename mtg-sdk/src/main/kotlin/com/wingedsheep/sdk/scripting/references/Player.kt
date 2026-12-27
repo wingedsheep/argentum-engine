@@ -56,9 +56,9 @@ sealed interface Player {
     /**
      * A genuinely non-targeted "an opponent" — used only where the printed text has a
      * single opponent act without targeting them (a chooser: "an opponent chooses a
-     * creature type", "choose ... an opponent"). The engine currently resolves this to
-     * the controller's first opponent in turn order; the proper multiplayer flow (the
-     * controller picks which opponent) is tracked in `backlog/multiplayer.md`.
+     * creature type", "choose ... an opponent"). As an as-enters chooser the
+     * controller picks which opponent. An effect takes the first opponent in turn order, so "an
+     * opponent gains control of …" runs `Effects.ChooseOpponent()` and names [ChosenOpponent].
      *
      * Do NOT use this for:
      * - "target opponent" → [TargetOpponent]
@@ -321,6 +321,7 @@ sealed interface Player {
      * [com.wingedsheep.sdk.scripting.targets.TargetOpponent.restriction]. It only resolves
      * inside that restriction-evaluation context (where `EffectContext.candidatePlayerId`
      * is set) — at effect-execution time there is no candidate, so it resolves to nothing.
+     * In the condition of a `PlayersCantCastSpells` it is the player who would cast the spell.
      * Reach it through the `Conditions.candidate*` facade rather than constructing it by hand.
      *
      * Inside an object filter's dynamic cap (`manaValueAtMostDynamic`, `powerAtMostDynamic`, …)

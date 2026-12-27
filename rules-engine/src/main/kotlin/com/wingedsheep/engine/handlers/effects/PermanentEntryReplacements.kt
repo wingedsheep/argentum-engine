@@ -108,28 +108,26 @@ object PermanentEntryReplacements {
 
     /**
      * Models the "look at an opponent's hand" clause of an [EntersWithChoice] with
-     * [EntersWithChoice.lookAtOpponentHand] set (Sorcerous Spyglass). Reveals the first opponent's
+     * [EntersWithChoice.lookAtOpponentHand] set (Sorcerous Spyglass). Reveals [opponentId]'s
      * hand to [viewerId] for the rest of the game (via [RevealedToComponent], the same durable
      * reveal used by "look at target player's hand") and emits a [HandLookedAtEvent] so the client
      * shows those cards to the viewer while they make the choice. The reveal is purely
      * informational — it never restricts the name that may be chosen. Returns the (possibly
      * unchanged) state paired with any event to carry.
      *
-     * Two-player scope: the real card lets the controller choose *which* opponent's hand to look at,
-     * but the engine's supported games are two-player, so the sole opponent (`firstOrNull`) is
-     * unambiguous. A 3+ player game would under-approximate here (same simplification other
-     * "an opponent" effects document, e.g. Kitesail Larcenist's "for each player" winnow).
+     * The viewer picked [opponentId] ([entersChoiceChooser]); null means there was nothing to pick.
      */
     fun revealOpponentHandForEntersChoice(
         state: GameState,
         viewerId: EntityId,
+        opponentId: EntityId?,
     ): Pair<GameState, List<GameEvent>> {
-        val opponentId = state.getOpponents(viewerId).firstOrNull() ?: return state to emptyList()
-        val handCards = state.getHand(opponentId)
+        val lookedAt = opponentId ?: state.getOpponents(viewerId).firstOrNull() ?: return state to emptyList()
+        val handCards = state.getHand(lookedAt)
         val observers = setOf(state.actorFor(viewerId)) - viewerId
         val newState = com.wingedsheep.engine.handlers.effects.library.LibraryRevealUtils.markRevealed(
             state, handCards, observers + viewerId)
-        return newState to listOf(HandLookedAtEvent(viewerId, opponentId, handCards, observers))
+        return newState to listOf(HandLookedAtEvent(viewerId, lookedAt, handCards, observers))
     }
 
     /**
@@ -168,8 +166,9 @@ object PermanentEntryReplacements {
         state: GameState,
         controllerId: EntityId,
         choice: EntersWithChoice,
+        recordedOpponent: EntityId?,
     ): Pair<GameState, List<GameEvent>> = when {
-        choice.lookAtOpponentHand -> revealOpponentHandForEntersChoice(state, controllerId)
+        choice.lookAtOpponentHand -> revealOpponentHandForEntersChoice(state, controllerId, recordedOpponent)
         choice.cardNameSource == CardNameSource.OPPONENTS_REVEALED_HANDS -> {
             var newState = state
             val events = mutableListOf<GameEvent>()
@@ -694,7 +693,9 @@ object PermanentEntryReplacements {
      * [Player.AnOpponent] chooser ("an opponent of your choice", Tribute — CR 702.104a) the opponent
      * the controller picked, recorded under [ChoiceSlot.OPPONENT] ([recordedOpponent]). With a single
      * opponent there is nothing to pick. `null` means the controller must pick first, among
-     * [GameState.getOpponents] — the [opponentOfYourChoiceQuestion] both entry paths ask.
+     * [GameState.getOpponents] — the [opponentOfYourChoiceQuestion] both entry paths ask. The
+     * controller also picks whose hand to see before a [EntersWithChoice.lookAtOpponentHand] choice
+     * of their own.
      */
     fun entersChoiceChooser(
         state: GameState,
@@ -702,18 +703,16 @@ object PermanentEntryReplacements {
         choice: EntersWithChoice,
         recordedOpponent: EntityId?,
     ): EntityId? {
-        if (choice.chooser != Player.AnOpponent) return controllerId
+        val opponentChooses = choice.chooser == Player.AnOpponent
+        if (!opponentChooses && !choice.lookAtOpponentHand) return controllerId
         val opponents = state.getOpponents(controllerId)
-        if (recordedOpponent != null && recordedOpponent in opponents) return recordedOpponent
-        return when (opponents.size) {
-            0 -> controllerId
-            1 -> opponents.single()
-            else -> null
-        }
+        if (opponents.isEmpty()) return controllerId
+        val opponent = recordedOpponent?.takeIf { it in opponents } ?: opponents.singleOrNull() ?: return null
+        return if (opponentChooses) opponent else controllerId
     }
 
     /**
-     * The controller's "choose an opponent" question that precedes an [Player.AnOpponent] choice in a
+     * The controller's "choose an opponent" question that precedes [choice] in a
      * game with more than one opponent ([entersChoiceChooser] returned `null`). Its answer is read
      * like a [ChoiceType.OPPONENT] choice, into [ChoiceSlot.OPPONENT].
      */
@@ -722,11 +721,14 @@ object PermanentEntryReplacements {
         decisionId: String,
         controllerId: EntityId,
         opponentIds: List<EntityId>,
+        choice: EntersWithChoice,
         context: DecisionContext,
     ): ChooseOptionDecision = ChooseOptionDecision(
         id = decisionId,
         playerId = controllerId,
-        prompt = "Choose an opponent to make the choice for ${context.sourceName ?: "this permanent"}",
+        prompt = if (choice.chooser == Player.AnOpponent) {
+            "Choose an opponent to make the choice for ${context.sourceName ?: "this permanent"}"
+        } else "Choose an opponent whose hand to look at",
         context = context,
         options = playerNames(state, opponentIds),
     )
@@ -766,7 +768,7 @@ object PermanentEntryReplacements {
             val opponentIds = state.getOpponents(controllerId)
             val context = DecisionContext(sourceId = entityId, sourceName = name, phase = DecisionPhase.RESOLUTION)
             return EntersChoicePrompt(
-                { id -> opponentOfYourChoiceQuestion(state, id, controllerId, opponentIds, context) },
+                { id -> opponentOfYourChoiceQuestion(state, id, controllerId, opponentIds, choice, context) },
                 EntersWithChoiceOnBattlefieldContinuation(
                     entityId = entityId,
                     controllerId = controllerId,
@@ -976,7 +978,7 @@ object PermanentEntryReplacements {
                 if (options.isEmpty() && !nothingToName) return null
                 // "Look at an opponent's hand, then …" / "each opponent reveals their hand": reveal
                 // before presenting the choice, so the chooser sees the cards while naming one.
-                val (baseState, lookEvents) = revealForCardNameChoice(state, controllerId, choice)
+                val (baseState, lookEvents) = revealForCardNameChoice(state, controllerId, choice, recordedOpponent)
                 val prompt = if (nothingToName) nothingToNamePrompt(choice.cardNamePool) else choice.cardNamePool.prompt
                 val question = { decisionId: String -> ChooseOptionDecision(
                     id = decisionId,

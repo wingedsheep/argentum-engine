@@ -17,7 +17,6 @@ object JumpstartSet : MtgSet {
     override val code = "JMP"
     override val displayName = "Jumpstart"
     override val releaseDate = "2020-07-17"
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

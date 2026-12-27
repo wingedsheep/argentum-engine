@@ -239,6 +239,12 @@ class DeckValidator @Autowired constructor(
                     cardName = cardName
                 )
             }
+            if (card.script.conspiracy != null) {
+                errors += DeckValidationIssue(
+                    code = "CONSPIRACY_IN_DECK", message = "$cardName cannot be in a deck", cardName = cardName,
+                )
+                continue
+            }
             // Ante cards (CR 407.3) belong only in a game played for ante. In one, their format
             // legality is moot: every format bans them solely for being ante cards.
             if (card.requiresAnte) {
@@ -253,6 +259,17 @@ class DeckValidator @Autowired constructor(
                     code = "NOT_LEGAL_IN_FORMAT",
                     message = "$cardName is not legal in ${format.displayName}",
                     cardName = cardName
+                )
+            }
+        }
+
+        for (name in countsByBaseName.keys + sideboard + commanders) {
+            val card = cardRegistry.getCard(name) ?: continue
+            if (card.typeLine.cardTypes.any { it.isSupplementary }) {
+                errors += DeckValidationIssue(
+                    code = "SUPPLEMENTARY_CARD",
+                    message = "${card.name} belongs in a planar or scheme deck",
+                    cardName = name,
                 )
             }
         }

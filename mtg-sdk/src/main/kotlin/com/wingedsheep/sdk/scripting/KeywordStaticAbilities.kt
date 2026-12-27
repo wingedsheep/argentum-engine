@@ -136,6 +136,8 @@ data class GainKeywordsOfCards(
                 append("As long as a card exiled with this permanent has $first, ")
             KeywordCardPool.CREATURE_CARDS_EXILED_WITH_DELVE ->
                 append("If a creature card with $first was exiled with this permanent's delve ability, ")
+            KeywordCardPool.CREATURE_CARDS_REMOVED_FROM_DRAFT ->
+                append("If you removed a creature card with $first from the draft, ")
         }
         append("${filter.description} has ${names.firstOrNull() ?: "it"}")
         if (names.size > 1) {
@@ -180,7 +182,15 @@ enum class KeywordCardPool {
      * that later leaves exile still counts, and a permanent that wasn't cast (or was cast without
      * delving, or re-entered the battlefield since — CR 400.7) has an empty pool.
      */
-    CREATURE_CARDS_EXILED_WITH_DELVE
+    CREATURE_CARDS_EXILED_WITH_DELVE,
+
+    /**
+     * The creature cards the source's controller removed from the draft face up — "if you removed a
+     * creature card with flying from the draft with cards named Animus of Predation". Their keywords
+     * are read from that player's [com.wingedsheep.sdk.model.DraftNotes], as those cards aren't in
+     * the game; the only families noted are [KeywordFamily.HEXPROOF]'s.
+     */
+    CREATURE_CARDS_REMOVED_FROM_DRAFT
 }
 
 /** A printed word naming every keyword of a family, qualities and all — see [GainKeywordsOfCards]. */

@@ -322,7 +322,7 @@ export function hasMultipleCastingOptions(cardLegalActions: LegalActionInfo[]): 
   const hasDashCast = cardLegalActions.some((a) => a.actionType === 'CastWithDash')
   const hasSurgeCast = cardLegalActions.some((a) => a.actionType === 'CastWithSurge')
   const hasProwlCast = cardLegalActions.some((a) => a.actionType === 'CastWithProwl')
-  const hasBlitzCast = cardLegalActions.some((a) => a.actionType === 'CastWithBlitz')
+  const blitzCastCount = cardLegalActions.filter((a) => a.actionType === 'CastWithBlitz').length
   // Disturb (CR 702.146) casts the card's back face from the graveyard, so it is a distinct
   // casting option from any normal cast of the same card.
   const hasDisturbCast = cardLegalActions.some((a) => a.actionType === 'CastWithDisturb')
@@ -344,7 +344,7 @@ export function hasMultipleCastingOptions(cardLegalActions: LegalActionInfo[]): 
   if (hasDashCast) options++
   if (hasSurgeCast) options++
   if (hasProwlCast) options++
-  if (hasBlitzCast) options++
+  options += blitzCastCount
   if (hasDisturbCast) options++
   if (hasCycling) options++
   if (hasPlot) options++
@@ -805,6 +805,8 @@ export const PASSIVE_COUNTER_TYPES: readonly CounterType[] = [
   CounterType.SOUL,
   CounterType.FETCH,
   CounterType.DIVINITY,
+  // Kamigawa's Baku and flip creatures: spent for X effects, or two to flip.
+  CounterType.KI,
   CounterType.POSSESSION,
   CounterType.LANDMARK,
   CounterType.LEVEL,
@@ -819,6 +821,8 @@ export const PASSIVE_COUNTER_TYPES: readonly CounterType[] = [
   CounterType.FUSE,
   CounterType.MINE,
   CounterType.FORESHADOW,
+  CounterType.EXPOSURE,
+  CounterType.ERUPTION,
   CounterType.LUCK,
   CounterType.INGENUITY,
   CounterType.FILM,

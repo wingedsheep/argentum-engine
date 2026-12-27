@@ -70,9 +70,10 @@ internal class EntersWithChoicePrompt(
     }
 
     /**
-     * "An opponent of your choice" makes [choice] (Tribute, CR 702.104a) and there are several: the
-     * controller picks one first. The resumer records the pick under [ChoiceSlot.OPPONENT] and then
-     * asks [choice] of that opponent ([EntersWithChoiceSpellContinuation.forChoice]).
+     * "An opponent of your choice" makes [choice] (Tribute, CR 702.104a), or shows their hand before
+     * it (Sorcerous Spyglass), and there are several: the controller picks one first. The resumer
+     * records the pick under [ChoiceSlot.OPPONENT] and then asks [choice]
+     * ([EntersWithChoiceSpellContinuation.forChoice]).
      */
     private fun promptOpponentOfYourChoice(
         state: GameState,
@@ -94,7 +95,7 @@ internal class EntersWithChoicePrompt(
         return state.suspendForDecision(
             question = { decisionId ->
                 com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements.opponentOfYourChoiceQuestion(
-                    state, decisionId, controllerId, opponentIds,
+                    state, decisionId, controllerId, opponentIds, choice,
                     DecisionContext(sourceId = spellId, sourceName = cardComponent.name, phase = DecisionPhase.RESOLUTION)
                 )
             },
@@ -437,7 +438,9 @@ internal class EntersWithChoicePrompt(
         if (cardNames.isEmpty() && !nothingToName) return null
         // "Look at an opponent's hand, then …" / "each opponent reveals their hand": reveal
         // before presenting the name choice.
-        val (baseState, lookEvents) = entry.revealForCardNameChoice(state, controllerId, choice)
+        val (baseState, lookEvents) = entry.revealForCardNameChoice(
+            state, controllerId, choice, state.getEntity(spellId)?.chosenOpponent()
+        )
         val prompt = if (nothingToName) entry.nothingToNamePrompt(choice.cardNamePool) else choice.cardNamePool.prompt
         val continuation = EntersWithChoiceSpellContinuation(
             spellId = spellId,

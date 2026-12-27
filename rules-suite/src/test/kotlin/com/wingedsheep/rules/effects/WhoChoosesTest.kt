@@ -44,9 +44,57 @@ class WhoChoosesTest : RulesTest({
             chooseOption("Player 2")
             opponentPicks()
         }
+        fact("an opponent chosen to get the creature that exiles itself first", players = 3) {
+            val demon = you.controls(creature(5, 5) {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.ChooseOpponent() then
+                        Effects.Move(EffectTarget.Self, Zone.EXILE) then
+                        Effects.Move(
+                            EffectTarget.Self, Zone.BATTLEFIELD,
+                            controllerOverride = EffectTarget.PlayerRef(Player.ChosenOpponent)
+                        )
+                }
+            })
+            you.activates(demon)
+            resolve()
+            chooseOption("$thirdPlayer")
+            demon.controller shouldBe thirdPlayer
+        }
         fact("the controller of the target") {
             you.does(opponent.controls(bear)) { choosingOne(Chooser.ControllerOfTarget) }
             opponentPicks()
+        }
+        rule("701.9b", "a target opponent, from the hand you revealed") {
+            val cards = List(2) { you.holds(land()) }
+            you.does(opponent) {
+                Effects.Pipeline {
+                    run(Effects.RevealHand(EffectTarget.Controller))
+                    discard(chooseExactly(1, gather(Zone.HAND), chooser = Chooser.TargetPlayer))
+                }
+            }
+            asked() shouldBe opponent
+            pending<SelectCardsDecision>().options shouldContainExactlyInAnyOrder cards.map { it.id }
+            choose(cards[1])
+            cards.map { it.zone } shouldBe listOf(Zone.HAND, Zone.GRAVEYARD)
+        }
+        rule("701.9b", "you, from the hand a target opponent revealed, who then discards it") {
+            val cards = List(2) { opponent.holds(land()) }
+            you.holds(land())
+            you.controls(enchantment { countsEach(Triggers.anOpponent.discards()) })
+            you.resolves(instant {
+                val player = target(Targets.Opponent)
+                effect = Effects.Pipeline {
+                    run(Effects.RevealHand(player))
+                    discard(chooseExactly(1, gather(Zone.HAND, player.asPlayer)), player.asPlayer)
+                }
+            }, opponent)
+            asked() shouldBe you
+            pending<SelectCardsDecision>().options shouldContainExactlyInAnyOrder cards.map { it.id }
+            choose(cards[1])
+            resolve()
+            cards.map { it.zone } shouldBe listOf(Zone.HAND, Zone.GRAVEYARD)
+            you.counters(CounterType.ENERGY) shouldBe 1
         }
         fact("the defending player") {
             attack(you.controls(creature(2, 2) { triggeredAbility { trigger = Triggers.self.attacks(); effect = choosingOne(Chooser.DefendingPlayer) } }))
@@ -73,6 +121,31 @@ class WhoChoosesTest : RulesTest({
             choose(second)
             resolve()
             opponent.creatures shouldBe listOf(first)
+        }
+        fact("one player chooses for each seat before control passes to each left neighbor", players = 3) {
+            val mine = List(2) { you.controls(bear) }
+            val theirs = List(2) { opponent.controls(bear) }
+            thirdPlayer.controls(land())
+            you.does(Effects.Pipeline {
+                val chosen = collectFrom(Player.EachStartingWithYou) {
+                    chooseExactly(
+                        1, gather(Filter.NonlandPermanent, player = Player.You),
+                        chooser = Chooser.SourceController, useTargetingUI = true
+                    )
+                }
+                val recipient = Player.Neighbor(SeatDirection.LEFT, from = Player.ControllerOfIterationEntity)
+                run(Effects.ForEachInCollection(
+                    chosen, Effects.GiveControl(EffectTarget.IterationEntity, EffectTarget.PlayerRef(recipient))
+                ))
+            })
+            asked() shouldBe you
+            choose(mine.first())
+            mine.first().controller shouldBe you
+            asked() shouldBe you
+            choose(theirs.last())
+            resolve()
+            mine.map { it.controller } shouldBe listOf(opponent, you)
+            theirs.map { it.controller } shouldBe listOf(opponent, thirdPlayer)
         }
         fact("the ability's controller, though each player is looked at in turn") {
             val dead = seats.map { seat -> List(2) { seat.hasInGraveyard(bear) } }

@@ -256,6 +256,20 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
     }
 
     /**
+     * Match a record belonging to the player, independent of this particular source's visit.
+     * NameEqualsChosenComponent reads a single permanent. HasChosenColor reads a single
+     * resolution, not the union of colors chosen for multiple draft picks.
+     */
+    @SerialName("InDraftRecord")
+    @Serializable
+    data class InDraftRecord(
+        val ability: com.wingedsheep.sdk.model.DraftAbility,
+        val field: com.wingedsheep.sdk.model.DraftField,
+    ) : CardPredicate {
+        override val description: String = field.description
+    }
+
+    /**
      * Matches cards whose colors include the color chosen during this effect's resolution
      * (e.g. via [ChooseColorThenEffect][com.wingedsheep.sdk.scripting.effects.ChooseColorThenEffect]).
      * Reads the chosen color from the resolution context, so it only matches inside an effect that
@@ -376,8 +390,16 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
     data class NameEquals(
         val name: String,
         /** An additional name counted by this spell only while that card has its printed graveyard ability. */
-        val alsoCountsInGraveyard: String? = null
+        val alsoCountsInGraveyard: String? = null,
+        /**
+         * Whether [name] is a nonlegendary creature card's, so an object with "all names of
+         * nonlegendary creature cards" (Spy Kit) has it. The engine fills this in as it reads a
+         * card's static abilities, which are matched where no card registry is at hand. Cards never set it.
+         */
+        val nonlegendaryCreatureName: Boolean = false
     ) : CardPredicate {
+        override fun applyTextReplacement(replacer: TextReplacer): CardPredicate = replacer.replaceName(this)
+
         override val description: String =
             "named $name" + alsoCountsInGraveyard?.let { " (counting $it cards in graveyards)" }.orEmpty()
     }
@@ -921,6 +943,17 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
         override fun applyTextReplacement(replacer: TextReplacer): CardPredicate = this
     }
 
+    /** The exact printed "enchant …" restriction, independent of the available hosts. */
+    @SerialName("HasEnchantAbility")
+    @Serializable
+    data class HasEnchantAbility(val host: GameObjectFilter) : CardPredicate {
+        override val description: String = "with enchant ${host.description}"
+        override fun applyTextReplacement(replacer: TextReplacer): CardPredicate {
+            val newHost = host.applyTextReplacement(replacer)
+            return if (newHost === host) this else copy(host = newHost)
+        }
+    }
+
     /**
      * An Aura, Equipment or Fortification card that could be attached to the referenced permanent
      * — "search your library for an Aura card that could enchant it" (Auratouched Mage), "return …
@@ -1289,8 +1322,14 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
      */
     @SerialName("SharesNameWith")
     @Serializable
-    data class SharesNameWith(val entity: EffectTarget.SingleEntity) : CardPredicate {
-        override val description: String = when (entity) {
+    data class SharesNameWith(
+        val entity: EffectTarget.SingleEntity,
+        /** Compare with any card spliced onto this spell, using its choices on the stack. */
+        val splicedOnto: Boolean = false
+    ) : CardPredicate {
+        override val description: String = if (splicedOnto) {
+            "with the same name as a card spliced onto ${entity.description}"
+        } else when (entity) {
             is EffectTarget.Self -> "with the same name as this permanent"
             is EffectTarget.TriggeringEntity -> "with the same name as it"
             is EffectTarget.LinkedExiledCard -> "with the same name as the exiled card"

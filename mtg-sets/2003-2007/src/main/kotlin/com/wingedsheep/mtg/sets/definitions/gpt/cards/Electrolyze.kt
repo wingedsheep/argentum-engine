@@ -32,6 +32,7 @@ val Electrolyze = card("Electrolyze") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "111"
         artist = "Zoltan Boros & Gabor Szikszai"
+        flavorText = "The Izzet learn something from every lesson they teach."
         imageUri = "https://cards.scryfall.io/normal/front/e/f/ef42b5b2-6504-486c-aaa0-9d5e4769ba1d.jpg?1593272648"
     }
 }

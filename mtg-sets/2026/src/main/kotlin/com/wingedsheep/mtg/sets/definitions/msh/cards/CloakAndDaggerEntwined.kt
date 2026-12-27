@@ -1,13 +1,14 @@
 package com.wingedsheep.mtg.sets.definitions.msh.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.EffectChoice
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
@@ -45,12 +46,10 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  *    multiplayer pass has to revisit.
  *  - **The either/or is an [Effects.ChooseAction]**, wrapped in [Effects.May] for the "You may".
  *    The two branches exile from different zones, which is the whole point of this card:
- *      * the hand branch is [Patterns.Hand.revealHandAndExileChosen] — the Cruelclaw's Heist /
- *        Soul Search recipe — with `linkToSource = true`, which is what puts the card into Cloak
- *        and Dagger's linked-exile pile (`ExileUntilLeaves` only accepts battlefield permanents and
- *        graveyard cards, so it can't reach a hand), and `revealHand = false`, because this card's
- *        reveal is unconditional and so has to be hoisted out of the "you may" (see the last bullet);
- *      * the creature branch is plain [Effects.ExileUntilLeaves] on the chosen creature.
+ *      * the hand branch picks a nonland card from the hand (Brain Maggot's pipeline, without its
+ *        reveal: this card's is unconditional and so sits outside the "you may", see the last
+ *        bullet) and exiles it with [Effects.MoveUntilSourceLeaves];
+ *      * the creature branch is plain [Effects.MoveUntilSourceLeaves] on the chosen creature.
  *    Neither branch carries a [com.wingedsheep.sdk.scripting.effects.FeasibilityCheck], and
  *    neither *can* today. `ChooseActionEffectExecutor` evaluates a check as
  *    `isFeasible(state, choosingPlayerId, check)` — no effect context — and the two available
@@ -66,11 +65,9 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  *    over an empty eligible set auto-selects nothing rather than hanging, so the no-op is safe;
  *    both dead branches are covered in the scenario test. Whoever adds either check should come
  *    back here.
- *  - **The return is [Effects.ReturnLinkedExileToZoneExiledFrom]** — CR 610.3's "returns the object
- *    to its previous zone". The hand card goes back to its owner's hand and the creature back onto
- *    the battlefield (as a new object per CR 400.7, under its owner's control per CR 610.3c) from
- *    the same one leaves-the-battlefield trigger, because the destination is resolved per card
- *    from the zone each was exiled from.
+ *  - **The return comes with the duration** — CR 610.3's "returns the object to its previous zone".
+ *    The hand card goes back to its owner's hand and the creature back onto the battlefield (as a
+ *    new object per CR 400.7, under its owner's control per CR 610.3c).
  *  - "They reveal their hand" happens unconditionally, before the may-decision — you get to look
  *    before choosing whether and what to exile.
  */
@@ -100,16 +97,15 @@ val CloakAndDaggerEntwined = card("Cloak and Dagger, Entwined") {
                         EffectChoice(
                             label = "Exile a nonland card from their hand",
                             // The reveal is already done, unconditionally, above.
-                            effect = Patterns.Hand.revealHandAndExileChosen(
-                                target = opponent,
-                                filter = GameObjectFilter.Nonland,
-                                revealHand = false,
-                                linkToSource = true,
-                            ),
+                            effect = Effects.Pipeline {
+                                val hand = gather(CardSource.FromZone(Zone.HAND, opponent.asPlayer, GameObjectFilter.Nonland))
+                                val chosen = chooseExactly(1, from = hand, prompt = "Choose a nonland card to exile")
+                                run(Effects.MoveUntilSourceLeaves(chosen.asTarget, Zone.EXILE))
+                            },
                         ),
                         EffectChoice(
                             label = "Exile the chosen creature",
-                            effect = Effects.ExileUntilLeaves(creature),
+                            effect = Effects.MoveUntilSourceLeaves(creature, Zone.EXILE),
                         ),
                     ),
                 ),
@@ -117,13 +113,6 @@ val CloakAndDaggerEntwined = card("Cloak and Dagger, Entwined") {
         description = "When Cloak and Dagger enter, choose target opponent and up to one target " +
             "creature they control. They reveal their hand. You may exile a nonland card from " +
             "their hand or the chosen creature until Cloak and Dagger leave the battlefield."
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileToZoneExiledFrom()
-        description = "When Cloak and Dagger leave the battlefield, return the exiled card to " +
-            "the zone it was exiled from."
     }
 
     metadata {

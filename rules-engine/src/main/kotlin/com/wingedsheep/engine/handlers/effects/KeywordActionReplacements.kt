@@ -83,9 +83,8 @@ object KeywordActionReplacements {
     ): List<Effect> {
         val prefixes = mutableListOf<Effect>()
         for (permanentId in state.getBattlefield()) {
-            val container = state.getEntity(permanentId) ?: continue
             val replacementComponent = state.activeReplacementSource(permanentId) ?: continue
-            val sourceControllerId = container.get<ControllerComponent>()?.playerId ?: continue
+            val sourceControllerId = state.controllerOf(permanentId) ?: continue
             for (replacement in replacementComponent.replacementEffects) {
                 if (replacement !is ModifyKeywordAction) continue
                 val filter = subjectFilterFor(replacement.appliesTo, action) ?: continue

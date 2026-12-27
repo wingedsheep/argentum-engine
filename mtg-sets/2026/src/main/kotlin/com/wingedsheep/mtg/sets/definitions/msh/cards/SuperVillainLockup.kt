@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.msh.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -16,10 +17,9 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * When this enchantment enters, exile target tapped creature an opponent controls until this
  * enchantment leaves the battlefield.
  *
- * Oblivion Ring shape: the ETB trigger exiles with [Effects.ExileUntilLeaves] (which records the
- * link on the source), and the leaves-the-battlefield trigger returns the linked exile with
- * [Effects.ReturnLinkedExileUnderOwnersControl]. The exile is *not* optional here (unlike
- * Suspension Field) — the trigger is mandatory, so it fizzles only when the target is gone.
+ * Banishing Light shape: the ETB trigger exiles with [Effects.MoveUntilSourceLeaves]. The exile is
+ * *not* optional here (unlike Suspension Field) — the trigger is mandatory, so it fizzles only when
+ * the target is gone.
  */
 val SuperVillainLockup = card("Super Villain Lockup") {
     manaCost = "{1}{W}"
@@ -34,14 +34,9 @@ val SuperVillainLockup = card("Super Villain Lockup") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val creature = target(TargetFilter(GameObjectFilter.Creature.tapped().opponentControls()))
-        effect = Effects.ExileUntilLeaves(creature)
+        effect = Effects.MoveUntilSourceLeaves(creature, Zone.EXILE)
         description = "When this enchantment enters, exile target tapped creature an opponent " +
             "controls until this enchantment leaves the battlefield."
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
     }
 
     metadata {

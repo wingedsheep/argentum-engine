@@ -876,21 +876,7 @@ class SpellCounterer(
     }
 
     private fun isGrantedCantBeCountered(state: GameState, spellId: EntityId, counteringSourceId: EntityId?): Boolean {
-        for (playerId in state.turnOrder) {
-            for (entityId in state.getBattlefield(playerId)) {
-                val def = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
-                val sourceControllerId =
-                    state.getEntity(entityId)?.get<ControllerComponent>()?.playerId ?: playerId
-                val context = PredicateContext(controllerId = sourceControllerId, sourceId = entityId)
-                for (ability in def.staticAbilities.withTextChangesOf(state, entityId)) {
-                    if (ability is GrantCantBeCountered) {
-                        if (predicateEvaluator.matches(state, state.projectedState, spellId, ability.filter, context)) {
-                            return true
-                        }
-                    }
-                }
-            }
-        }
+        if (isCoveredByCantBeCountered(state, spellId) { true }) return true
 
         // Player-scoped grant: "Creature spells you cast this turn can't be countered" (Domri,
         // Anarch of Bolas). The granter is the spell's controller, so we evaluate filters from
@@ -925,22 +911,21 @@ class SpellCounterer(
      * the ability — an unrestricted `GameObjectFilter.Any` matches every ability). Spider-Punk's
      * "Spells and abilities can't be countered."
      */
-    private fun isAbilityGrantedCantBeCountered(state: GameState, abilityId: EntityId): Boolean {
-        for (playerId in state.turnOrder) {
-            for (entityId in state.getBattlefield(playerId)) {
-                val def = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
-                val sourceControllerId =
-                    state.getEntity(entityId)?.get<ControllerComponent>()?.playerId ?: playerId
-                val context = PredicateContext(controllerId = sourceControllerId, sourceId = entityId)
-                for (ability in def.staticAbilities.withTextChangesOf(state, entityId)) {
-                    if (ability is GrantCantBeCountered && ability.includesAbilities) {
-                        if (predicateEvaluator.matches(state, state.projectedState, abilityId, ability.filter, context)) {
-                            return true
-                        }
-                    }
-                }
-            }
+    private fun isAbilityGrantedCantBeCountered(state: GameState, abilityId: EntityId): Boolean =
+        isCoveredByCantBeCountered(state, abilityId) { it.includesAbilities }
+
+    /** Whether a permanent's [GrantCantBeCountered] that [applies] covers [stackObjectId], read by the permanent's controller. */
+    private fun isCoveredByCantBeCountered(
+        state: GameState,
+        stackObjectId: EntityId,
+        applies: (GrantCantBeCountered) -> Boolean,
+    ): Boolean = state.getBattlefield().any { entityId ->
+        val def = state.functioningCardDefinition(entityId, cardRegistry) ?: return@any false
+        val controllerId = state.controllerOf(entityId) ?: return@any false
+        val context = PredicateContext(controllerId = controllerId, sourceId = entityId)
+        def.staticAbilities.withTextChangesOf(state, entityId).any {
+            it is GrantCantBeCountered && applies(it) &&
+                predicateEvaluator.matches(state, state.projectedState, stackObjectId, it.filter, context)
         }
-        return false
     }
 }

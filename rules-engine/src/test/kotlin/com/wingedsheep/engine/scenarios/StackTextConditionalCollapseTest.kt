@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
@@ -24,6 +25,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 
 /**
  * The text a spell shows on the stack collapses an `Effects.If` to the branch it will take only
@@ -72,9 +74,21 @@ class StackTextConditionalCollapseTest : FunSpec({
         }
     }
 
+    // Asks about a sacrifice the spell has yet to make — Warren Weirding's shape.
+    val edict = card("Goblin Edict") {
+        manaCost = "{B}"
+        typeLine = "Sorcery"
+        spell {
+            effect = Effects.SacrificeOwn(GameObjectFilter.Creature) then Effects.If(
+                condition = Conditions.SacrificedHadSubtype("Goblin"),
+                then = Effects.DrawCards(2)
+            )
+        }
+    }
+
     fun newDriver(): GameTestDriver {
         val driver = GameTestDriver()
-        driver.registerCards(TestCards.all + listOf(surge, augury, glance))
+        driver.registerCards(TestCards.all + listOf(surge, augury, glance, edict))
         driver.initMirrorMatch(deck = Deck.of("Swamp" to 40), skipMulligans = true, startingPlayer = 0)
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
         return driver
@@ -107,6 +121,11 @@ class StackTextConditionalCollapseTest : FunSpec({
     test("a condition the cast settled collapses to the branch it will take") {
         castAndRead({ _, _ -> }, "Settled Surge", xValue = 3) shouldBe ("Draw 2 cards" to "Draw 2 cards")
         castAndRead({ _, _ -> }, "Settled Surge", xValue = 1) shouldBe ("Draw a card" to "Draw a card")
+    }
+
+    test("a condition about a sacrifice the spell has yet to make renders in full") {
+        castAndRead({ _, _ -> }, "Goblin Edict").second!! shouldContain
+            "If the sacrificed permanent was a Goblin, draw 2 cards"
     }
 
     test("a condition over the caster's library renders the same text whatever the library holds") {

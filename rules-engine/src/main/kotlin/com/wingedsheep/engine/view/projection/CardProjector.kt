@@ -1,9 +1,11 @@
 package com.wingedsheep.engine.view.projection
 
+import com.wingedsheep.engine.core.ConspiracyComponent
 import com.wingedsheep.engine.mechanics.targeting.ColorProtection
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.state.components.identity.ownCardUnderTextExchange
 import com.wingedsheep.engine.mechanics.combat.BandsWithOtherRules
+import com.wingedsheep.engine.handlers.actions.spell.usesOptionalSpellText
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
 import com.wingedsheep.engine.handlers.effects.FaceDownTurnUp
@@ -44,6 +46,7 @@ import com.wingedsheep.sdk.core.Supertype
 import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.MayCastSelfFromZones
+import com.wingedsheep.sdk.dsl.HAUNTED_CREATURE
 import com.wingedsheep.sdk.dsl.RIOT_MODE_COUNTER
 import com.wingedsheep.sdk.dsl.RIOT_MODE_HASTE
 import com.wingedsheep.sdk.model.CardDefinition
@@ -172,7 +175,7 @@ internal class CardProjector(
                 isSpectator,
             )
             // Face-down exiled cards show minimal info (not creatures, no P/T)
-            return if (zoneKey.zoneType == Zone.EXILE) {
+            return if (zoneKey.zoneType == Zone.EXILE || zoneKey.zoneType == Zone.COMMAND) {
                 hiddenExiledCard(frame, isRevealedToViewer)
             } else {
                 hiddenFaceDownPermanent(frame, characteristics, isRevealedToViewer)
@@ -256,7 +259,8 @@ internal class CardProjector(
         // Per MTG rules, face-down cards are always revealed when they leave the battlefield/stack,
         // so only allow face-down status in zones where it makes sense (defense-in-depth).
         val spellOnStack = container.get<SpellOnStackComponent>()
-        val isInFaceDownZone = zoneKey.zoneType == Zone.BATTLEFIELD || zoneKey.zoneType == Zone.STACK || zoneKey.zoneType == Zone.EXILE
+        val isInFaceDownZone = zoneKey.zoneType == Zone.COMMAND ||
+            zoneKey.zoneType == Zone.BATTLEFIELD || zoneKey.zoneType == Zone.STACK || zoneKey.zoneType == Zone.EXILE
         // A card exiled face down that the viewer has been granted permission to PLAY
         // ("look at and play the exiled cards" — Black Cat, Cunning Thief) must not be hidden from
         // that viewer, or the client has no card data to act on the CastSpell the server offers.
@@ -337,7 +341,9 @@ internal class CardProjector(
         // face-down creatures but excluding face-down lands.
         // A cross-zone effect may modify even a creature card in hand or a spell on the stack.
         val onBattlefield = frame.zoneType == Zone.BATTLEFIELD
-        val showsPowerToughness = !onBattlefield || frame.projectedState.isCreature(frame.entityId)
+        // A face-down conspiracy is no 2/2 either: it has no power or toughness at all.
+        val showsPowerToughness = if (onBattlefield) frame.projectedState.isCreature(frame.entityId)
+            else !container.has<ConspiracyComponent>()
         val carried = if (onBattlefield) null else container.get<CountersComponent>()
         val power = if (!showsPowerToughness) null
             else projectedValues?.power ?: if (frame.isFaceDown) 2
@@ -460,7 +466,7 @@ internal class CardProjector(
             isFaceDown = true,
             faceDownMode = frame.faceDownDisplayMode?.name,
             morphCost = null,
-            imageUri = frame.faceDownHelperCardImageUri,
+            imageUri = frame.faceDownHelperCardImageUri.takeUnless { frame.zoneKey.zoneType == Zone.COMMAND },
             activeEffects = emptyList(),
             revealedName = if (isRevealedToViewer) frame.cardComponent.name else null,
             revealedImageUri = revealedImageUri(frame, isRevealedToViewer)
@@ -537,7 +543,7 @@ internal class CardProjector(
             zone = frame.zoneKey,
             attachedTo = container.get<AttachedToComponent>()?.targetId,
             attachments = attachmentsOf(frame.state, frame.entityId),
-            linkedExile = container.get<LinkedExileComponent>()?.exiledIds ?: emptyList(),
+            linkedExile = linkedExileOf(frame),
             isFaceDown = true,
             faceDownMode = frame.faceDownDisplayMode?.name,
             morphCost = null, // Opponent can't see morph cost
@@ -681,8 +687,7 @@ internal class CardProjector(
             zone = frame.zoneKey,
             attachedTo = container.get<AttachedToComponent>()?.targetId,
             attachments = attachments,
-            // Linked exile (cards exiled by this permanent, e.g., Suspension Field)
-            linkedExile = container.get<LinkedExileComponent>()?.exiledIds ?: emptyList(),
+            linkedExile = linkedExileOf(frame),
             isFaceDown = frame.isFaceDown,
             faceDownMode = if (frame.isFaceDown) frame.faceDownDisplayMode?.name else null,
             isSuspected = frame.projectedValues?.isSuspected == true,
@@ -766,7 +771,10 @@ internal class CardProjector(
                 .toSet(),
             damageDistribution = spellOnStack?.damageDistribution?.takeIf { it.isNotEmpty() },
             damageDistributionUnit = distributionUnit(spellOnStack, cardDef),
-            sagaTotalChapters = cardDef?.finalChapter,
+            // A Saga that lost its abilities has final chapter number 0 (CR 715.2d): no track to show.
+            sagaTotalChapters = cardDef?.finalChapter?.let {
+                if (onBattlefield && frame.projectedState.hasLostAllAbilities(frame.entityId)) 0 else it
+            },
             classLevel = container.get<ClassLevelComponent>()?.currentLevel,
             classMaxLevel = cardDef?.maxClassLevel,
             thresholdInfo = conditionBadges.thresholdInfo(state, cardDef, frame.controllerId),
@@ -808,6 +816,26 @@ internal class CardProjector(
                 ?.let { ClientBestow(it.cost.toString(), it.additionalCost?.description) },
             mutate = com.wingedsheep.engine.mechanics.MutateCasts.mutateOf(cardDef)?.cost?.toString()
         )
+    }
+
+    /**
+     * Show haunt next to its host like other face-up exiled cards. This is a display link only:
+     * the haunted permanent's own abilities have no access to the card haunting it.
+     */
+    private fun linkedExileOf(frame: CardFrame): List<EntityId> {
+        val linked = frame.container.get<LinkedExileComponent>()?.exiledIds.orEmpty()
+        val state = frame.state
+        if (state.sourceObjectRecords.isEmpty() || frame.zoneKey.zoneType != Zone.BATTLEFIELD) return linked
+        val host = state.objectRef(frame.entityId) ?: return linked
+        val haunting = state.sourceObjectRecords.values.mapNotNull { record ->
+            val card = record.source.entityId
+            card.takeIf {
+                host in record.slots[HAUNTED_CREATURE].orEmpty() &&
+                    state.isCurrentObject(record.source) && state.logicalZone(card)?.zoneType == Zone.EXILE &&
+                    state.getEntity(card)?.has<FaceDownComponent>() == false
+            }
+        }
+        return if (haunting.isEmpty()) linked else linked + haunting
     }
 
     /** Compute what's attached to this card. */
@@ -966,7 +994,7 @@ internal class CardProjector(
             mode = chosenModeLabel(frame),
             // Get chosen card names for "as enters, choose a card name" permanents (e.g., Petrified Hamlet;
             // Null Chamber has two)
-            cardName = container.chosenCardNames().takeIf { it.isNotEmpty() }?.joinToString(" and "),
+            cardName = (container.get<ConspiracyComponent>()?.choice?.names ?: container.chosenCardNames()).takeIf { it.isNotEmpty() }?.joinToString(" and "),
             // Get chosen card type for "choose a card type" permanents (e.g., Arachne, Psionic Weaver)
             cardType = container.chosenCardType(),
             // An as-enters number (Shapeshifter, Haktos the Unscarred); a Saga's is its read-ahead
@@ -1121,7 +1149,7 @@ internal class CardProjector(
     private fun distributionUnit(spellOnStack: SpellOnStackComponent?, cardDef: CardDefinition?): String? {
         if (spellOnStack?.damageDistribution.isNullOrEmpty()) return null
         val script = cardDef?.script
-        val effect = script?.kickerSpellEffect?.takeIf { spellOnStack?.declaredCostSlot != null } ?: script?.spellEffect
+        val effect = script?.kickerSpellEffect?.takeIf { (spellOnStack?.declaredCostSlot).usesOptionalSpellText } ?: script?.spellEffect
         return AnnouncedDivision.ofSpell(effect)?.let(AnnouncedDivision::unit)
     }
 }

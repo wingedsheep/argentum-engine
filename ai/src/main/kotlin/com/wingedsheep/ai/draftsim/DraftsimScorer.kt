@@ -161,7 +161,7 @@ class DraftsimScorer(private val tables: DraftsimSetTables) {
             }
         }
 
-        val adjustment = synergy.pickAdjustment(card, pool.filter { !isLand(it) })
+        val adjustment = synergy.pickAdjustment(card, pool)
         if (adjustment != null) { acc.total += adjustment.points; acc.emit(adjustment.reason) }
 
         return DraftsimCardScore(
@@ -415,6 +415,8 @@ class DraftsimScorer(private val tables: DraftsimSetTables) {
         archColors: Map<String, List<String>>? = null,
         removalFlag: Boolean = false,
         forcedArch: String? = null,
+        /** The lands beside [pool]'s spells, for the cards that ask for a kind of land. */
+        lands: List<ScorerCard> = pool.filter { isLand(it) },
     ): DraftsimCardScore {
         val acc = Acc()
         val nonland = pool.filter { !isLand(it) }
@@ -461,7 +463,7 @@ class DraftsimScorer(private val tables: DraftsimSetTables) {
         // ----- §6.3 EARLY branch (h < ac) -----
         if (h < AC) {
             scoreEarlyBranch(card, nonland, v, h, acc, archColors, topBomb)
-            applySynergy(card, nonland, acc)
+            applySynergy(card, nonland + lands, acc)
             val ctx = earlyDeckContext(nonland, archColors, topBomb)
             return finalize(acc, v, ctx, floorAtZero = true)
         }
@@ -503,7 +505,7 @@ class DraftsimScorer(private val tables: DraftsimSetTables) {
         // ----- §6.7 tail -----
         scoreTail(card, pool, acc)
         // ----- synergy (ours, not the bundle's): off unless the tables carry axes -----
-        applySynergy(card, nonland, acc)
+        applySynergy(card, nonland + lands, acc)
 
         val ctx = if (hasArch && (u.getOrNull(0)?.total ?: 0.0) > 0)
             DraftsimDeckContext(u[0].name, secondary?.name)
@@ -812,8 +814,8 @@ class DraftsimScorer(private val tables: DraftsimSetTables) {
     }
 
     /** [DraftsimSynergy.pickAdjustment] into [acc]; a no-op when the tables carry no synergy axes. */
-    private fun applySynergy(card: ScorerCard, nonland: List<ScorerCard>, acc: Acc) {
-        val adjustment = synergy.pickAdjustment(card, nonland) ?: return
+    private fun applySynergy(card: ScorerCard, pool: List<ScorerCard>, acc: Acc) {
+        val adjustment = synergy.pickAdjustment(card, pool) ?: return
         acc.total += adjustment.points
         acc.emit(adjustment.reason)
     }

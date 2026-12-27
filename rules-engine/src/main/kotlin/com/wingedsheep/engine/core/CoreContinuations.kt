@@ -61,11 +61,20 @@ data class TriggeredAbilityContinuation(
     /** The ability is a backup ability — see
      *  [com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent.isBackup]. */
     val isBackup: Boolean = false,
-    val resolvingTriggeredAbility: com.wingedsheep.sdk.scripting.TriggeredAbility? = null
+    val resolvingTriggeredAbility: com.wingedsheep.sdk.scripting.TriggeredAbility? = null,
+    /** What the stack object must also carry; see the fields of the same name on
+     *  [com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent]. */
+    val sagaChapterInfo: com.wingedsheep.engine.event.SagaChapterInfo? = null,
+    val granterId: EntityId? = null,
+    val sourceFaceChanges: Int? = null
 ) : AnswerContinuation {
     /** The stack object the ability becomes once its targets are chosen, doing [effect]. */
     fun onStack(effect: Effect = this.effect) = com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent(
         resolvingTriggeredAbility = resolvingTriggeredAbility,
+        // While this object is on the stack its condition must not queue it again (CR 603.8).
+        stateTriggerAbilityId = resolvingTriggeredAbility?.takeIf {
+            it.trigger == com.wingedsheep.sdk.scripting.EventPattern.StateConditionMetEvent
+        }?.id,
         sourceId = sourceId,
         sourceName = sourceName,
         sourceBattlefieldTimestamp = sourceBattlefieldTimestamp,
@@ -82,7 +91,10 @@ data class TriggeredAbilityContinuation(
         xValue = triggerContext?.xValue,
         carriedPipeline = carriedPipeline,
         interveningIf = interveningIf,
-        isBackup = isBackup
+        isBackup = isBackup,
+        sagaChapterInfo = sagaChapterInfo,
+        granterId = granterId,
+        sourceFaceChanges = sourceFaceChanges
     )
 }
 
@@ -130,7 +142,13 @@ data class TriggerDamageDistributionContinuation(
      *  stack object built on resume can re-check it as it resolves. */
     val interveningIf: com.wingedsheep.sdk.scripting.conditions.Condition? = null,
     val isBackup: Boolean = false,
-    val resolvingTriggeredAbility: com.wingedsheep.sdk.scripting.TriggeredAbility? = null
+    val resolvingTriggeredAbility: com.wingedsheep.sdk.scripting.TriggeredAbility? = null,
+    val carriedPipeline: com.wingedsheep.engine.handlers.PipelineState? = null,
+    /** What the stack object must also carry; see the fields of the same name on
+     *  [com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent]. */
+    val sagaChapterInfo: com.wingedsheep.engine.event.SagaChapterInfo? = null,
+    val granterId: EntityId? = null,
+    val sourceFaceChanges: Int? = null
 ) : AnswerContinuation
 
 /**

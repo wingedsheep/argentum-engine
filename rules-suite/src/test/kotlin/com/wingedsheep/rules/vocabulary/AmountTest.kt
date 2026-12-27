@@ -306,10 +306,21 @@ class AmountTest : RulesTest({
             history(DynamicAmounts.spellsCastThisTurn(beforeTriggeringSpell = true), third) shouldBe 2
             history(DynamicAmounts.spellsCastThisTurn(filter = Filter.Instant, excludeSelf = true), third) shouldBe 1
         }
+        fact("casts by every player before the triggering spell exclude later responses") {
+            you.resolves(instant { effect = gainLife() })
+            val second = opponent.casts(instant { effect = gainLife() })
+            you.casts(instant { effect = gainLife() })
+            count(DynamicAmounts.spellsCastThisTurn(
+                player = Player.Each, filter = Filter.Instant, beforeTriggeringSpell = true
+            ), knowing = about(second)) shouldBe 1
+        }
         fact("what else entered, this turn or last") {
             val elf = creature(1, 1, type = "Creature — Elf")
             val first = you.resolves(elf)
+            val others = DynamicAmounts.permanentsEnteredUnderControlThisTurn(Filter.Creature, excludeSource = true)
+            count(others, source = first) shouldBe 0
             you.resolves(elf)
+            count(others, source = first) shouldBe 1
             count(DynamicAmounts.subtypeEnteredUnderControlThisTurn(Subtype.ELF, excludeSource = true), source = first) shouldBe 1
             count(DynamicAmounts.subtypeEnteredUnderControlThisTurn(Subtype.ELF, excludeTriggeringEntity = true), knowing = about(first)) shouldBe 1
             advanceToNextTurn()

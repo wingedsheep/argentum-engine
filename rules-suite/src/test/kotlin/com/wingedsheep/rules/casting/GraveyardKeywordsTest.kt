@@ -7,8 +7,11 @@ import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.ModeOption
 import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
+import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.matchers.shouldBe
@@ -104,6 +107,29 @@ class GraveyardKeywordsTest : RulesTest({
     }
 
     keyword(Keyword.ESCAPE) {
+        rule("702.138c", "an escape counter choice is made only on escape") {
+            val card = creature(1, 1, cost = "{0}") {
+                keywordAbility(KeywordAbility.escape("{1}", Costs.additional.ExileOtherCards(1)))
+                replacementEffect(EntersWithChoice(
+                    ChoiceType.MODE, condition = Conditions.Escaped,
+                    modeOptions = listOf(ModeOption("grow", "Grow"), ModeOption("fly", "Fly"))
+                ))
+                replacementEffect(EntersWithCounters(
+                    counterType = CounterType.FLYING, count = 1, selfOnly = true,
+                    condition = com.wingedsheep.sdk.scripting.conditions.SourceChosenModeIs("fly")
+                ))
+            }
+            val normal = you.casts(card)
+            resolve()
+            normal.counters(CounterType.FLYING) shouldBe 0
+            val escaped = you.hasInGraveyard(card)
+            val fuel = you.hasInGraveyard(land())
+            you.casts(escaped, paying = "{1}", with = via(ESCAPE, costs(exiling = listOf(fuel))))
+            resolveTop()
+            chooseOption("Fly")
+            resolve()
+            escaped.counters(CounterType.FLYING) shouldBe 1
+        }
         rule("702.138a", "exiles other cards from your graveyard as part of the cost") {
             val fuel = List(2) { you.hasInGraveyard(land()) }
             val giant = you.hasInGraveyard(creature(6, 6, cost = "{5}") {
@@ -194,6 +220,24 @@ class GraveyardKeywordsTest : RulesTest({
     }
 
     keyword(Keyword.EMBALM) {
+        fact("a graveyard grant prices each activation from the recipient's mana cost") {
+            you.controls(static(GrantActivatedAbility(
+                embalmAbility(),
+                GroupFilter(Filter.Creature.ownedByYou()),
+                recipientZone = Zone.GRAVEYARD,
+            )))
+            val small = you.hasInGraveyard(creature(1, 1, cost = "{U}"))
+            val large = you.hasInGraveyard(creature(4, 4, cost = "{2}{G}"))
+            illegal { you.activates(large, paying = "{U}") }
+            you.activates(small, paying = "{U}")
+            resolve()
+            small.zone shouldBe Zone.EXILE
+            you.activates(large, paying = "{2}{G}")
+            resolve()
+            large.zone shouldBe Zone.EXILE
+            you.tokens.map { it.stats }.toSet() shouldBe setOf(1 to 1, 4 to 4)
+        }
+
         rule("702.128a", "creates a white Zombie copy with no mana cost") {
             val cleric = you.hasInGraveyard(creature(2, 3, Keyword.LIFELINK, cost = "{B}", type = "Creature — Human") {
                 embalm("{1}")
@@ -250,6 +294,89 @@ class GraveyardKeywordsTest : RulesTest({
             resolve()
             choose(forest)
             forest.zone shouldBe Zone.HAND
+        }
+
+        val cycler = creature(1, 1) { keywordAbility(KeywordAbility.cycling("{0}")) }
+        val landcycler = creature(1, 1) { keywordAbility(KeywordAbility.typecycling("Forest", "{0}")) }
+
+        rule("602.2a", "is an ability on the stack: the card is discarded as it is activated and the draw waits") {
+            val card = you.holds(cycler)
+            val before = you.hand.size
+            you.takes { CycleCard(it, card.id) }
+            (card.inGraveyard to you.hand.size) shouldBe (true to before - 1)
+            stackSize shouldBe 1
+            resolve()
+            you.hand.size shouldBe before
+        }
+        rule("702.29f", "typecycling is on the stack too: the search waits") {
+            you.hasOnTopOfLibrary(land("Basic Land — Forest", name = "Forest"))
+            you.takes { TypecycleCard(it, you.holds(landcycler).id) }
+            (decision to stackSize) shouldBe (null to 1)
+        }
+        rule("702.29c", "an ability that triggers on the discard resolves before the draw") {
+            val card = you.holds(creature(1, 1) {
+                keywordAbility(KeywordAbility.cycling("{0}"))
+                triggeredAbility { trigger = Triggers.self.isCycled(); effect = gainLife() }
+            })
+            val before = you.hand.size
+            you.takes { CycleCard(it, card.id) }
+            resolveTop()
+            (you.life to you.hand.size) shouldBe (21 to before - 1)
+            resolve()
+            you.hand.size shouldBe before
+        }
+        rule("701.6a", "can be countered, and then nothing is drawn") {
+            val before = you.hand.size
+            you.takes { CycleCard(it, you.holds(cycler).id) }
+            givePriorityTo(opponent)
+            opponent.casts(
+                targeting(TargetFilter.ActivatedOrTriggeredAbilityOnStack) { Effects.CounterAbility() },
+                obj(state.stack.single())
+            )
+            resolve()
+            you.hand.size shouldBe before
+        }
+        rule("602.2", "activates an ability that isn't a mana ability, whichever player cycles and whatever is fetched") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.anyPlayer.activatesAbility(excludeManaAbilities = true)
+                    effect = Effects.DealDamage(1, EffectTarget.PlayerRef(Player.TriggeringPlayer))
+                }
+            })
+            you.takes { CycleCard(it, you.holds(cycler).id) }
+            resolve()
+            (you.life to opponent.life) shouldBe (19 to 20)
+            you.takes { TypecycleCard(it, you.holds(landcycler).id) }
+            resolveTop()
+            (you.life to opponent.life) shouldBe (18 to 20)
+            resolve()
+            if (decision != null) choose()
+            givePriorityTo(opponent)
+            opponent.takes { CycleCard(it, opponent.holds(cycler).id) }
+            resolve()
+            (you.life to opponent.life) shouldBe (18 to 19)
+        }
+        rule("707.10", "can be copied, with the life that was paid to activate it known to the copier") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.you.activatesAbility(excludeManaAbilities = true)
+                    interveningIf = Conditions.CompareAmounts(DynamicAmounts.triggerLifeLost(), ComparisonOperator.GT, 0)
+                    effect = Effects.MayPay(
+                        Effects.PayDynamicLife(DynamicAmounts.triggerLifeLost()),
+                        Effects.CopyTargetSpellOrAbility(EffectTarget.TriggeringEntity)
+                    )
+                }
+            })
+            val before = you.hand.size
+            you.takes { CycleCard(it, you.holds(cycler).id) }
+            resolve()
+            (you.life to you.hand.size) shouldBe (20 to before + 1)
+            val wraith = you.holds(creature(1, 1) { keywordAbility(KeywordAbility.Cycling(nonManaCost = CostAtom.PayLife(2))) })
+            you.takes { CycleCard(it, wraith.id) }
+            resolve()
+            yes()
+            resolve()
+            (you.life to you.hand.size) shouldBe (16 to before + 3)
         }
     }
 

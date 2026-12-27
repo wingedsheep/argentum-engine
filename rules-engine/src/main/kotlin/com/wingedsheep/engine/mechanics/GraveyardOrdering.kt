@@ -5,6 +5,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
+import com.wingedsheep.engine.state.components.identity.isCopyOfSpell
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 
@@ -26,7 +27,8 @@ object GraveyardOrdering {
         if (!result.state.preserveGraveyardOrder) return result
         val events = result.events.map { if (it is ZoneChangeEvent && it.toZone == Zone.GRAVEYARD) it.copy(graveyardOrderFinalized = true) else it }
         val groups = result.events.filterIsInstance<ZoneChangeEvent>()
-            .filter { it.toZone == Zone.GRAVEYARD && !it.graveyardOrderFinalized && it.entityId in result.state.getGraveyard(it.ownerId) && result.state.getEntity(it.entityId)?.has<TokenComponent>() != true }
+            .filter { it.toZone == Zone.GRAVEYARD && !it.graveyardOrderFinalized && it.entityId in result.state.getGraveyard(it.ownerId) }
+            .filterNot { move -> result.state.getEntity(move.entityId)?.let { it.has<TokenComponent>() || it.isCopyOfSpell() } == true }
             .groupBy { it.ownerId }.mapValues { (_, moves) -> moves.map { it.entityId }.distinct() }
             .filterValues { it.size > 1 && !allSameCard(result.state, it) }
         if (groups.isEmpty()) return result.copy(events = events)

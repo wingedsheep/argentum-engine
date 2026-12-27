@@ -1383,7 +1383,10 @@ Basic lands (priority 0-1) → Single-color nonbasics (2) → Dual lands (3)
 ```
 
 This priority system preserves strategic value — creatures that could attack, utility lands with
-activated abilities, and pain lands that cost life are tapped last.
+activated abilities, and pain lands that cost life are tapped last. A source counts as a pain
+land however it hurts its controller: a life payment, damage or life loss in the mana ability itself
+(read through a condition as the board stands now, so Tomb of Urami is free to tap while you control an
+Ogre), or its own "whenever this becomes tapped" trigger (City of Brass).
 
 4. **Consider hand requirements.** The solver analyzes the player's hand to avoid tapping sources
    needed for future casts. If you have a red spell and a blue spell in hand with one Mountain and

@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.j22.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -18,11 +19,9 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  * leaves the battlefield.
  * Enchanted creature has ward {2}.
  *
- * The Banishing Light pair: the ETB links the exiled permanent to this Aura via
- * [Effects.ExileUntilLeaves], and the leave trigger returns it with
- * [Effects.ReturnLinkedExileUnderOwnersControl]. If the Aura leaves before the ETB resolves, the
- * linked-exile gate exiles nothing (ruling 2022-12-02). Ward {2} is granted to the enchanted
- * creature as a static [GrantWard].
+ * The Banishing Light shape: [Effects.MoveUntilSourceLeaves] exiles the permanent for as long as
+ * this Aura stays on the battlefield, and exiles nothing if the Aura left before the ETB resolves
+ * (ruling 2022-12-02). Ward {2} is granted to the enchanted creature as a static [GrantWard].
  */
 val ChainsOfCustody = card("Chains of Custody") {
     manaCost = "{2}{W}"
@@ -39,12 +38,7 @@ val ChainsOfCustody = card("Chains of Custody") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val permanent = target(TargetFilter.NonlandPermanentOpponentControls)
-        effect = Effects.ExileUntilLeaves(permanent)
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(permanent, Zone.EXILE)
     }
 
     staticAbility { ability = GrantWard(WardCost.Mana("{2}")) }

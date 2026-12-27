@@ -19,6 +19,20 @@ import com.wingedsheep.sdk.model.EntityId
  */
 object CombatDefenders {
 
+    /** Keep both the defending seat and the original kind of defender if it leaves combat (CR 702.19e). */
+    fun attackAt(
+        state: GameState,
+        defenderId: EntityId,
+        bandId: String? = null,
+        hadToAttack: Boolean = false,
+    ) = AttackingComponent(
+        defenderId = defenderId,
+        bandId = bandId,
+        defendingPlayerId = defendingPlayerOf(state, defenderId),
+        hadToAttack = hadToAttack,
+        attackedPlaneswalker = defenderId !in state.turnOrder && state.projectedState.isPlaneswalker(defenderId),
+    )
+
     /**
      * The player defending against an attack aimed at [defenderId]: a player defends as
      * themselves, a planeswalker defends on behalf of its controller (CR 508.5), and a **battle

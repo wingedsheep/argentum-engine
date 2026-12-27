@@ -89,6 +89,20 @@ class UnlessPaidTest : RulesTest({
             you.life shouldBe 23
         }
 
+        fact("unless an opponent pays lets each of them, told what they would prevent", players = 3) {
+            opponent.addMana("{1}")
+            thirdPlayer.addMana("{1}")
+            you.does(Effects.UnlessAnyPlayerPays(
+                Costs.pay.Mana("{1}"), Effects.GainLife(3), Player.EachOpponent, consequenceDescription = "they gain 3 life"
+            ))
+            decision!!.playerId shouldBe opponent.id
+            pending<YesNoDecision>().prompt shouldBe "Pay {1} or they gain 3 life?"
+            no()
+            decision!!.playerId shouldBe thirdPlayer.id
+            yes()
+            you.life shouldBe 20
+        }
+
         fact("a color chosen before an opponent declines to pay survives the prompt") {
             opponent.addMana("{1}")
             you.does(Effects.ChooseColorThen(
@@ -220,6 +234,20 @@ class UnlessPaidTest : RulesTest({
             again()
             (decision to you.life) shouldBe (null to 3)
         }
+        rule("118.3", "two discarded cards, not one, whether that is all there is or all that is chosen") {
+            val source = you.controls(artifact { activatedAbility { cost = Costs.Free; effect = Effects.PayOrSuffer(Costs.pay.Discard(count = 2), suffer = Effects.LoseLife(5, EffectTarget.Controller)) } })
+            fun again() { you.activates(source); resolve() }
+            val cards = mutableListOf(you.holds(land()))
+            again()
+            (decision to you.life) shouldBe (null to 15)
+            repeat(2) { cards += you.holds(land()) }
+            again()
+            choose(cards[0])
+            (you.hand.size to you.life) shouldBe (3 to 10)
+            again()
+            choose(cards[0], cards[2])
+            (you.hand to you.life) shouldBe (listOf(cards[1]) to 10)
+        }
         for (price in prices.filterNot { it.name in setOf("milled cards", "mana", "the whole hand") }) fact("${price.name}, and there is none") {
             you.does(Effects.PayOrSuffer(price.cost, suffer = Effects.LoseLife(5, EffectTarget.Controller)))
             decision shouldBe null
@@ -293,6 +321,23 @@ class UnlessPaidTest : RulesTest({
     }
 
     section("Unless anyone pays") {
+        rule("101.4", "with nothing but their word: opponents are asked in turn order until one agrees, and all over again each time", players = 3) {
+            val before = you.hand.size
+            you.does(Effects.Repeat(Amount.Fixed(3), Effects.AnyPlayerMayChoose(
+                prompt = "Have them draw a card?", consequence = Effects.DrawCards(1), otherwise = gainLife(), eligiblePlayers = Player.EachOpponent
+            )))
+            fun answers(seat: Seat, agrees: Boolean) {
+                seat(decision!!.playerId) shouldBe seat
+                if (agrees) yes() else no()
+            }
+            answers(opponent, true)
+            answers(opponent, false)
+            answers(thirdPlayer, true)
+            answers(opponent, false)
+            answers(thirdPlayer, false)
+            decision shouldBe null
+            (you.hand.size - before to you.life) shouldBe (2 to 21)
+        }
         for (price in prices.take(2)) with(price) {
             fact("$name, asking the next player when one declines") {
                 val source = you.controls(creature(3, 3) { activatedAbility { this.cost = Costs.Free; effect = Effects.AnyPlayerMayPay(price.cost, consequence = SacrificeSelfEffect, otherwise = gainLife()) } })

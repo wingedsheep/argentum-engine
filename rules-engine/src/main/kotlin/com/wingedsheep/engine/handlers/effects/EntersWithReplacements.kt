@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects
 
+import com.wingedsheep.engine.core.activeConspiracies
 import com.wingedsheep.engine.state.components.identity.entryReplacements
 import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
 import com.wingedsheep.engine.state.components.battlefield.chosenCreatureOf
@@ -858,15 +859,19 @@ object EntersWithReplacements {
         val sources = mutableListOf<GlobalReplacementSource>()
         for (sourceId in sourceState.getBattlefield()) {
             if (sourceId == enteringEntityId) continue
-            val container = sourceState.getEntity(sourceId) ?: continue
             val replacementComponent = sourceState.activeReplacementSource(sourceId) ?: continue
-            val sourceControllerId = container.get<ControllerComponent>()?.playerId ?: continue
+            val sourceControllerId = sourceState.controllerOf(sourceId) ?: continue
             val effects = replacementComponent.replacementEffects.filter { Zone.BATTLEFIELD in it.activeZones }
             if (effects.isEmpty()) continue
             sources.add(GlobalReplacementSource(sourceId, sourceControllerId, effects))
         }
         if (cardRegistry != null) {
             for (playerId in sourceState.turnOrder) {
+                for (sourceId in sourceState.activeConspiracies(playerId)) {
+                    val card = sourceState.getEntity(sourceId)?.get<CardComponent>() ?: continue
+                    val effects = cardRegistry.getCard(card.cardDefinitionId)?.script?.replacementEffects.orEmpty()
+                    if (effects.isNotEmpty()) sources.add(GlobalReplacementSource(sourceId, playerId, effects))
+                }
                 for (sourceId in sourceState.getGraveyard(playerId)) {
                     if (sourceId == enteringEntityId) continue
                     val cardComponent = sourceState.getEntity(sourceId)?.get<CardComponent>() ?: continue

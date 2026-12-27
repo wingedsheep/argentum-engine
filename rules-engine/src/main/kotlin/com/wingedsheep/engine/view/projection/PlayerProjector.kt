@@ -61,6 +61,10 @@ internal class PlayerProjector(
         return ClientPlayer(
             playerId = playerId,
             name = playerComponent?.name ?: "Unknown",
+            draftNotes = container?.get<DraftNotesComponent>()?.let { draft ->
+                draft.notes.publicEntries { id -> state.getEntity(id)?.get<PlayerComponent>()?.name ?: "Other seat" } +
+                    draft.revealedBeforeShuffle.map { "Revealed before shuffling • $it" }
+            }.orEmpty(),
             life = displayedLife ?: 20,
             // CR 810.10a — a player's displayed poison is the team's pooled total in Two-Headed
             // Giant, the same way [life] above is the team's shared total. The team orb and the

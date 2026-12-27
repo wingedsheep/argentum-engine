@@ -1327,8 +1327,9 @@
                             "gate": {
                                 "type": "Gate.WhenCondition",
                                 "condition": {
-                                    "type": "SacrificedPermanentHadSubtype",
-                                    "subtype": "Thrull"
+                                    "type": "EntityMatches",
+                                    "entity": "SacrificedAsCost",
+                                    "filter": "Thrull"
                                 }
                             },
                             "then": {
@@ -4631,12 +4632,18 @@
                             "type": "CreateDelayedTrigger",
                             "step": "END",
                             "effect": {
-                                "type": "GiveControlToTargetPlayer",
-                                "permanent": "Self",
-                                "newController": {
-                                    "type": "PlayerRef",
-                                    "player": "AnOpponent"
-                                }
+                                "type": "Composite",
+                                "effects": [
+                                    "ChooseOpponentForSource",
+                                    {
+                                        "type": "GiveControlToTargetPlayer",
+                                        "permanent": "Self",
+                                        "newController": {
+                                            "type": "PlayerRef",
+                                            "player": "ChosenOpponent"
+                                        }
+                                    }
+                                ]
                             }
                         }
                     ]

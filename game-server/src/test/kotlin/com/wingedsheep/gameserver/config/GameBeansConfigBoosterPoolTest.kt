@@ -407,6 +407,128 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         (mythics.toDouble() / packs) shouldBe (12.0 / 96 plusOrMinus 0.025)
     }
 
+    test("Battlebond packs contain complete partners at the draft-sheet rates") {
+        val bbd = boosterGenerator.availableSets["BBD"].shouldNotBeNull()
+        bbd.fullyImplemented shouldBe true
+        val eligible = bbd.cards.filter { it.metadata.inBooster && !it.typeLine.isBasicLand }
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 101, Rarity.UNCOMMON to 80, Rarity.RARE to 53, Rarity.MYTHIC to 15,
+        )
+        // Collectors 1–22 are eleven consecutive pairs, independently of their keyword scripts.
+        val partnerPairs = eligible.filter { checkNotNull(it.metadata.collectorNumber).toInt() in 1..22 }
+            .sortedBy { checkNotNull(it.metadata.collectorNumber).toInt() }.chunked(2)
+        partnerPairs.size shouldBe 11
+        val pairs = partnerPairs.associate { it.first().name to it.last().name }
+        val observed = mutableMapOf<Rarity, Int>()
+        val packs = 5000
+        repeat(packs) {
+            val pack = boosterGenerator.generateBooster("BBD")
+            val names = pack.map { it.name }.toSet()
+            names.size shouldBe 15
+            pack.last().typeLine.isBasicLand shouldBe true
+            val opened = pack.filter { it.name in pairs }
+            opened.size shouldBeIn listOf(0, 1)
+            for (card in opened) {
+                observed.merge(card.metadata.rarity, 1, Int::plus)
+            }
+            pairs.all { (first, second) -> (first in names) == (second in names) } shouldBe true
+            val regular = pack.filterNot { it.typeLine.isBasicLand || it.name in pairs || it.name in pairs.values }
+            regular.count { it.metadata.rarity == Rarity.COMMON } shouldBeIn listOf(9, 10)
+            val uncommons = regular.count { it.metadata.rarity == Rarity.UNCOMMON }
+            val rares = regular.count { it.metadata.rarity == Rarity.RARE || it.metadata.rarity == Rarity.MYTHIC }
+            when (opened.singleOrNull()?.metadata?.rarity) {
+                null -> {
+                    uncommons shouldBeIn listOf(3, 4)
+                    rares shouldBeIn listOf(1, 2)
+                }
+                Rarity.UNCOMMON -> {
+                    uncommons shouldBeIn listOf(1, 2)
+                    rares shouldBeIn listOf(1, 2)
+                }
+                else -> {
+                    uncommons shouldBeIn listOf(2, 3)
+                    rares shouldBeIn listOf(0, 1)
+                }
+            }
+        }
+        fun rate(rarity: Rarity) = observed.getValue(rarity).toDouble() / packs
+        rate(Rarity.UNCOMMON) shouldBe ((14080.0 / 62062) plusOrMinus 0.025)
+        rate(Rarity.RARE) shouldBe ((6420.0 / 62062) plusOrMinus 0.02)
+        rate(Rarity.MYTHIC) shouldBe ((642.0 / 62062) plusOrMinus 0.006)
+        repeat(100) {
+            val pack = boosterGenerator.generateBooster("BBD", bannedCardNames = setOf("Will Kenrith"))
+            pack.size shouldBe 15
+            pack.none { it.name == "Rowan Kenrith" } shouldBe true
+        }
+    }
+
+    test("Modern Horizons always opens one snow basic alongside its fourteen ordinary cards") {
+        val set = boosterSets.getValue("MH1")
+        set.fullyImplemented shouldBe true
+        set.boosterStrategy.shouldBeInstanceOf<LandSlotBooster>()
+        val eligible = set.cards.filter { it.metadata.inBooster }
+        eligible.none { it.name == "Flusterstorm" } shouldBe true
+        eligible.filterNot { it.typeLine.isBasicLand }.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 101, Rarity.UNCOMMON to 80, Rarity.RARE to 53, Rarity.MYTHIC to 15,
+        )
+        val snow = eligible.filter { it.typeLine.isBasicLand && it.typeLine.isSnow }
+        snow.size shouldBe 5
+        val packs = 2000
+        var mythics = 0
+        val lands = mutableMapOf<String, Int>()
+        repeat(packs) {
+            val pack = boosterGenerator.generateBooster("MH1")
+            pack.size shouldBe 15
+            pack.map { it.name }.distinct().size shouldBe 15
+            val land = pack.single { it.typeLine.isBasicLand }
+            land.typeLine.isSnow shouldBe true
+            lands[land.name] = lands.getOrDefault(land.name, 0) + 1
+            pack.count { it.metadata.rarity == Rarity.COMMON } shouldBe 11
+            pack.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+            mythics += pack.count { it.metadata.rarity == Rarity.MYTHIC }
+        }
+        lands.keys shouldBe snow.map { it.name }.toSet()
+        lands.values.forEach { (it.toDouble() / packs) shouldBe (0.2 plusOrMinus 0.04) }
+        (mythics.toDouble() / packs) shouldBe (15.0 / 121 plusOrMinus 0.03)
+        boosterGenerator.getBasicLands("MH1").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+    }
+
+    test("Modern Horizons 2 reserves its fifteenth slot for one new-to-Modern reprint") {
+        val set = boosterSets.getValue("MH2")
+        set.fullyImplemented shouldBe true
+        set.boosterStrategy.shouldBeInstanceOf<DedicatedSlotBooster>()
+        val eligible = set.cards.filter { it.metadata.inBooster && !it.typeLine.isBasicLand }
+        eligible.none { it.name == "Sanctum Prelate" } shouldBe true
+        val (reprints, ordinary) = eligible.partition { it.metadata.collectorNumber?.toIntOrNull() in 262..303 }
+        reprints.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.UNCOMMON to 20, Rarity.RARE to 18, Rarity.MYTHIC to 4,
+        )
+        ordinary.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 101, Rarity.UNCOMMON to 80, Rarity.RARE to 60, Rarity.MYTHIC to 20,
+        )
+        val names = reprints.map { it.name }.toSet()
+        val packs = 3000
+        var mythics = 0
+        var rareReprints = 0
+        var mythicReprints = 0
+        repeat(packs) {
+            val pack = boosterGenerator.generateBooster("MH2")
+            pack.size shouldBe 15
+            pack.map { it.name }.distinct().size shouldBe 15
+            pack.none { it.typeLine.isBasicLand } shouldBe true
+            val reprint = pack.single { it.name in names }
+            val base = pack.filterNot { it.name in names }
+            base.count { it.metadata.rarity == Rarity.COMMON } shouldBe 10
+            base.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+            mythics += base.count { it.metadata.rarity == Rarity.MYTHIC }
+            if (reprint.metadata.rarity == Rarity.RARE) rareReprints++
+            if (reprint.metadata.rarity == Rarity.MYTHIC) mythicReprints++
+        }
+        (mythics.toDouble() / packs) shouldBe (320.0 / 2375 plusOrMinus 0.025)
+        (rareReprints.toDouble() / packs) shouldBe (110.0 / 423 plusOrMinus 0.035)
+        (mythicReprints.toDouble() / packs) shouldBe (13.0 / 423 plusOrMinus 0.015)
+    }
+
     test("Kaldheim draft pack opens 10 commons, 3 uncommons, a rare or mythic and one snow land") {
         // WotC "Kaldheim Product Overview": 1 rare/mythic, 3 uncommons, 10 commons, 1 snow land (basic
         // or dual). MTGJSON's land sheet weights each snow dual 5 and each snow-basic art 7 (50/120
@@ -1174,6 +1296,83 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         basics.keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
     }
 
+    // Nonfoil sheets at mtg.wtf/pack/cns and mtg.wtf/pack/cn2. The first set shares its
+    // dedicated slot with twelve draft-matters cards (all except Coercive Portal in 53–65).
+    // CN2 puts draft creatures on ordinary sheets.
+    for (code in listOf("CNS", "CN2")) {
+        test("$code has the complete numbered set, 10 commons, 3 uncommons, one rare and one dedicated slot") {
+            val set = boosterGenerator.availableSets[code].shouldNotBeNull()
+            set.fullyImplemented shouldBe true
+            set.boosterStrategy.shouldBeInstanceOf<DedicatedSlotBooster>()
+            val cns = code == "CNS"
+            val size = if (cns) 210 else 221
+            val pool = set.cards.filter { it.metadata.inBooster }
+            pool.map { it.name }.toSet().size shouldBe size
+            pool.map { it.metadata.collectorNumber!!.toInt() }.sorted() shouldBe (1..size).toList()
+            pool.all { it.setCode == code } shouldBe true
+            boosterGenerator.getBasicLands(code).keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+
+            val conspiracies = pool.filter { CardType.CONSPIRACY in it.typeLine.cardTypes }
+            conspiracies.size shouldBe if (cns) 13 else 12
+            val draftCards = pool.filter { it.script.draftAbility != null }
+            draftCards.size shouldBe if (cns) 12 else 15
+            val dedicated = if (cns) conspiracies + draftCards else conspiracies
+            val sheet = dedicated.mapTo(hashSetOf()) { it.name }
+            val normal = pool.filterNot { it.name in sheet }
+            val rarities = listOf(Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.MYTHIC)
+            fun counts(cards: List<CardDefinition>) = rarities.map { rarity -> cards.count { it.metadata.rarity == rarity } }
+            counts(dedicated) shouldBe if (cns) listOf(9, 8, 8, 0) else listOf(5, 2, 3, 2)
+            counts(normal) shouldBe if (cns) listOf(80, 60, 35, 10) else listOf(85, 65, 47, 12)
+
+            val packs = 2500
+            val extra = mutableListOf<CardDefinition>()
+            var mythics = 0
+            val seen = mutableSetOf<String>()
+            repeat(packs) {
+                val pack = boosterGenerator.generateBooster(code)
+                pack.map { it.name }.toSet().size shouldBe 15
+                val (slot, base) = pack.partition { it.name in sheet }
+                extra.add(slot.single())
+                base.size shouldBe 14
+                base.count { it.metadata.rarity == Rarity.COMMON } shouldBe 10
+                base.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+                mythics += base.count { it.metadata.rarity == Rarity.MYTHIC }
+                pack.mapTo(seen) { it.name }
+            }
+            seen shouldBe pool.map { it.name }.toSet()
+            val mythicChance = if (cns) 10.0 / 80 else 12.0 / 106
+            mythics.toDouble() / packs shouldBe (mythicChance plusOrMinus 0.025)
+            val weights = if (cns) listOf(36, 16, 8, 0) else listOf(40, 8, 6, 2)
+            counts(extra).zip(weights).forEach { (opened, weight) ->
+                opened.toDouble() / packs shouldBe (weight.toDouble() / weights.sum() plusOrMinus 0.035)
+            }
+        }
+    }
+
+    test("Fifth Dawn packs draw eleven commons, three uncommons and a rare from the whole set") {
+        // Check the nonfoil configuration listed at mtg.wtf/pack/5dn.
+        val fifth = boosterGenerator.availableSets["5DN"].shouldNotBeNull()
+        fifth.fullyImplemented shouldBe true
+        fifth.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0)
+        val eligible = fifth.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 55, Rarity.UNCOMMON to 55, Rarity.RARE to 55,
+        )
+        val eligibleNames = eligible.mapTo(hashSetOf()) { it.name }
+        repeat(500) {
+            val pack = boosterGenerator.generateBooster("5DN")
+            withClue("pack ${pack.map { it.name }}") {
+                pack.size shouldBe 15
+                pack.map { it.name }.toSet().size shouldBe 15
+                pack.all { it.name in eligibleNames } shouldBe true
+                pack.count { it.metadata.rarity == Rarity.COMMON } shouldBe 11
+                pack.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+                pack.count { it.metadata.rarity == Rarity.RARE } shouldBe 1
+            }
+        }
+        boosterGenerator.getBasicLands("5DN").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+    }
+
     test("Darksteel packs draw eleven commons, three uncommons and a rare from the whole set") {
         // Check the nonfoil configuration listed at mtg.wtf/pack/dst.
         val dst = boosterGenerator.availableSets["DST"].shouldNotBeNull()
@@ -1292,6 +1491,31 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             }
         }
         boosterGenerator.getBasicLands("ULG").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+    }
+
+    test("Dissension packs draw eleven commons, three uncommons and a rare from the whole set") {
+        // mtg.wtf/pack/dis: 60 / 60 / 60 cards, and its foil variants replace a card of the same rarity.
+        val dis = boosterGenerator.availableSets["DIS"].shouldNotBeNull()
+        dis.fullyImplemented shouldBe true
+        dis.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0)
+        val eligible = dis.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 60, Rarity.UNCOMMON to 60, Rarity.RARE to 60,
+        )
+        val eligibleNames = eligible.mapTo(hashSetOf()) { it.name }
+        repeat(500) {
+            val pack = boosterGenerator.generateBooster("DIS")
+            withClue("pack ${pack.map { it.name }}") {
+                pack.size shouldBe 15
+                pack.map { it.name }.toSet().size shouldBe 15
+                pack.all { it.name in eligibleNames } shouldBe true
+                pack.count { it.metadata.rarity == Rarity.COMMON } shouldBe 11
+                pack.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+                pack.count { it.metadata.rarity == Rarity.RARE } shouldBe 1
+            }
+        }
+        // Dissension printed no basics; the free lands come from Ravnica.
+        boosterGenerator.getBasicLands("DIS").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
     }
 
     test("Urza's Saga packs draw eleven commons, three uncommons and a rare from the whole set") {
@@ -1413,6 +1637,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             }
         }
         boosterGenerator.getBasicLands("JUD").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+        jud.basicLands.all { it.setCode == "ODY" } shouldBe true
     }
 
     test("Torment packs draw eleven commons, one of each color, three uncommons and a rare from all 143 cards") {
@@ -1456,6 +1681,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             }
         }
         boosterGenerator.getBasicLands("TOR").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+        tor.basicLands.all { it.setCode == "ODY" } shouldBe true
     }
 
     test("Tempest packs draw eleven commons, three uncommons and a rare from the whole set") {
@@ -1650,6 +1876,37 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             }
         }
         boosterGenerator.getBasicLands("EVE").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+    }
+
+    test("Eighth Edition draft pack is 10 commons, 3 uncommons and a rare") {
+        // Eighth Edition booster (mtg.wtf/pack/8ed): 10 commons, 3 uncommons, a rare and a basic land
+        // (supplied at deck building). No mythics; the foils replacing same-rarity cards are cosmetic.
+        val ed8 = boosterGenerator.availableSets["8ED"].shouldNotBeNull()
+        ed8.fullyImplemented shouldBe true
+        ed8.boosterStrategy shouldBe StandardBooster(commons = 10, mythicChance = 0.0)
+        val eligible = ed8.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
+        // Scryfall `set:8ed is:booster -t:basic` (110 / 110 / 110 distinct names).
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 110, Rarity.UNCOMMON to 110, Rarity.RARE to 110,
+        )
+        val eligibleNames = eligible.mapTo(hashSetOf()) { it.name }
+        // The Core Game box cards (S1-S7) never open in a pack.
+        val boxOnly = setOf(
+            "Eager Cadet", "Vengeance", "Giant Octopus", "Sea Eagle", "Vizzerdrix", "Enormous Baloth", "Silverback Ape",
+        )
+        eligibleNames.intersect(boxOnly) shouldBe emptySet()
+        repeat(1000) {
+            val pack = boosterGenerator.generateBooster("8ED")
+            withClue("pack ${pack.map { it.name }}") {
+                pack.size shouldBe 14
+                pack.map { it.name }.toSet().size shouldBe 14
+                pack.all { it.name in eligibleNames } shouldBe true
+                pack.count { it.metadata.rarity == Rarity.COMMON } shouldBe 10
+                pack.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+                pack.count { it.metadata.rarity == Rarity.RARE } shouldBe 1
+            }
+        }
+        boosterGenerator.getBasicLands("8ED").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
     }
 
     test("Tenth Edition draft pack is 10 commons, 3 uncommons and a rare") {
@@ -3057,7 +3314,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
 
     test("Eighth Edition's booster pool is resolved from its reprints") {
         val ed8 = boosterGenerator.availableSets["8ED"].shouldNotBeNull()
-        // 8ED is an all-reprint set: its ~187 cards are resolved from printings, not own definitions.
+        // 8ED is an all-reprint set: its cards are resolved from printings, not own definitions.
         ed8.cards.size shouldBeGreaterThan 150
         ed8.distinctCardCount shouldBeGreaterThan 150
         // Every resolved card is stamped as the 8ED printing.
@@ -3138,6 +3395,28 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         }
     }
 
+    test("Guildpact opens its three equal sheets and supplies Ravnica basics separately") {
+        // mtg.wtf gpt-draft has 55 names per sheet. Foils replace the same rarity.
+        val gpt = boosterGenerator.availableSets["GPT"].shouldNotBeNull()
+        gpt.fullyImplemented shouldBe true
+        gpt.boosterStrategy shouldBe StandardBooster()
+        val eligible = gpt.cards.filter { it.metadata.inBooster && !it.typeLine.isBasicLand }
+        eligible.map { it.metadata.collectorNumber }.toSet() shouldBe (1..165).map { it.toString() }.toSet()
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 55, Rarity.UNCOMMON to 55, Rarity.RARE to 55,
+        )
+        repeat(100) {
+            val pack = boosterGenerator.generateBooster("GPT")
+            pack.map { it.name }.toSet().size shouldBe 15
+            pack.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+                Rarity.COMMON to 11, Rarity.UNCOMMON to 3, Rarity.RARE to 1,
+            )
+        }
+        val basics = boosterGenerator.getBasicLands("GPT")
+        basics.keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+        basics.values.all { it.setCode == "RAV" } shouldBe true
+    }
+
     test("complete sets open their paper pack size, never repeating a name") {
         // Paper pack minus what the engine doesn't model (basic-land slots outside a land-slot set,
         // foil/List/Special Guest/bonus-sheet cards).
@@ -3147,7 +3426,8 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             "MKM" to 13, "OTJ" to 13, "MH3" to 13, "BLB" to 13, "DSK" to 14, "FDN" to 14, "INR" to 13,
             "DFT" to 14, "TDM" to 14, "FIN" to 14, "EOE" to 13, "SPM" to 14, "TLA" to 14, "ECL" to 13,
             "TMT" to 14, "SOS" to 13, "MSH" to 14, "HOB" to 14, "ZNR" to 14, "STX" to 15,
-            "ICE" to 15, "HML" to 8, "ALL" to 12, "MIR" to 15, "ODY" to 15, "DST" to 15, "MMQ" to 15, "PCY" to 15, "UDS" to 15, "NEM" to 15, "ULG" to 15, "USG" to 15, "EXO" to 15, "STH" to 15, "TMP" to 15, "WTH" to 15, "VIS" to 15, "PLS" to 15, "APC" to 15, "TOR" to 15, "JUD" to 15, "PLC" to 15, "FUT" to 15, "TSP" to 15, "CSP" to 15,
+            "CNS" to 15, "CN2" to 15,
+            "ICE" to 15, "HML" to 8, "ALL" to 12, "MIR" to 15, "ODY" to 15, "DST" to 15, "5DN" to 15, "MMQ" to 15, "PCY" to 15, "UDS" to 15, "NEM" to 15, "ULG" to 15, "USG" to 15, "EXO" to 15, "STH" to 15, "TMP" to 15, "WTH" to 15, "VIS" to 15, "PLS" to 15, "APC" to 15, "TOR" to 15, "JUD" to 15, "PLC" to 15, "FUT" to 15, "TSP" to 15, "CSP" to 15, "DIS" to 15,
         )
         for ((code, size) in expected) {
             boosterGenerator.availableSets[code].shouldNotBeNull().fullyImplemented shouldBe true
@@ -3171,7 +3451,11 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             repeat(100) {
                 val pack = boosterGenerator.generateBooster(code)
                 withClue("$code pack ${pack.map { it.name }}") {
-                    pack.dropLast(1).none { it.name in strategy.nonbasicLandNames || it.typeLine.isBasicLand } shouldBe true
+                    // Battlebond can also open a basic in the foil slot just before the land.
+                    val ordinary = if (code == "BBD" && pack[pack.lastIndex - 1].typeLine.isBasicLand) {
+                        pack.dropLast(2)
+                    } else pack.dropLast(1)
+                    ordinary.none { it.name in strategy.nonbasicLandNames || it.typeLine.isBasicLand } shouldBe true
                     val land = pack.last()
                     (land.typeLine.isBasicLand || land.name in strategy.nonbasicLandNames) shouldBe true
                 }

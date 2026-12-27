@@ -43,6 +43,50 @@ class CommanderTest : RulesTest({
             illegal { you.casts(chief, paying = "{1}{G}") }
             you.resolves(chief, paying = "{3}{G}")
         }
+        rule("702.51a", "convoke and delve pay for one no mana can be spent on", format = Format.Commander(),
+            commander = creature(8, 8, Keyword.CONVOKE, Keyword.DELVE, cost = "{1}{B/G}", type = "Legendary Creature — Avatar") {
+                castManaSources = Filter.None
+            }) {
+            val avatar = commander()
+            val green = you.controls(creature(1, 1, cost = "{G}"))
+            you.canCast(avatar) shouldBe false
+            val buried = you.hasInGraveyard(land())
+            you.canCast(avatar) shouldBe true
+            you.resolves(avatar, paying = "") {
+                copy(alternativePayment = AlternativePaymentChoice(delvedCards = listOf(buried.id), convokedCreatures = mapOf(green.id to ConvokePayment(Color.GREEN))))
+            }
+            avatar.onBattlefield shouldBe true
+        }
+        rule("702.51a", "convoke given to spells cast from anywhere other than your hand helps pay for it", format = Format.Commander(),
+            commander = creature(2, 2, cost = "{2}", type = "Legendary Creature — Bear")) {
+            val helper = you.controls(creature(1, 1))
+            you.controls(static(GrantKeywordToOwnSpells(Keyword.CONVOKE, fromZoneOtherThan = Zone.HAND)))
+            you.casts(commander(), paying = "{1}") {
+                copy(alternativePayment = AlternativePaymentChoice(convokedCreatures = mapOf(helper.id to ConvokePayment())))
+            }
+            helper.isTapped shouldBe true
+        }
+        rule("118.9", "one with no mana cost is cast for its own alternative cost, plus the tax", format = Format.Commander(),
+            commander = creature(3, 3, cost = "", type = "Legendary Creature — Wizard") {
+                selfAlternativeCost = SelfAlternativeCost(ManaCost.parse("{B/R}"),
+                    condition = Conditions.CompareAmounts(DynamicAmounts.cardsDiscardedThisTurn(), ComparisonOperator.GTE, 1))
+            }) {
+            val wizard = commander()
+            you.controls(land("Basic Land — Swamp"))
+            you.canCast(wizard) shouldBe false
+            you.holds(land())
+            you.does(Effects.Discard(1))
+            val own = via(AlternativeCostType.SELF_ALTERNATIVE)
+            you.legalActions.filterIsInstance<CastSpell>().filter { it.cardId == wizard.id }.map { it.alternativeCostType } shouldBe
+                listOf(AlternativeCostType.SELF_ALTERNATIVE)
+            illegal { you.casts(wizard, paying = "") }
+            you.resolves(wizard, paying = "{B}", with = own)
+            opponent.resolves(destroySpell, wizard)
+            yes()
+            illegal { you.casts(wizard, paying = "{B}", with = own) }
+            you.resolves(wizard, paying = "{2}{R}", with = own)
+            wizard.onBattlefield shouldBe true
+        }
         commander("202.3", "its mana value counts wherever it is") {
             you.does(Effects.GainLife(DynamicAmounts.commanderMaxManaValue()))
             you.life shouldBe 42
@@ -99,6 +143,24 @@ class CommanderTest : RulesTest({
             }
             no()
             you.resolves(chief, paying = "{1}{G}") // it costs no more from anywhere else
+        }
+        commander("903.9b", "also when they order it into their library with other cards") {
+            val chief = commander()
+            you.resolves(chief, paying = "{1}{G}")
+            val other = you.controls(creature(1, 1))
+            you.does(Effects.ForEachPlayer(Player.Each, Effects.Pipeline {
+                toLibraryBottom(gather(CardSource.BattlefieldMatching(Filter.Creature.ownedByYou())), order = CardOrder.OwnerChooses)
+            }))
+            choose(other, chief)
+            legal {
+                yes()
+                resolve()
+                chief.zone shouldBe Zone.COMMAND
+                you.library.last() shouldBe other
+            }
+            no()
+            resolve()
+            you.library.takeLast(2) shouldBe listOf(other, chief)
         }
     }
 

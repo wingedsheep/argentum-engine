@@ -119,10 +119,24 @@ class ChangedTextTest : RulesTest({
             Zone.EXILE, EventPattern.ZoneChangeEvent(to = Zone.BATTLEFIELD), selfOnly = true, restrictions = listOf(control(green)),
         )) { it.zone == Zone.EXILE }
         rule("614.12", "the color it enters with, once") {
-            val spell = you.casts(with(EntersAs(EntersWithCharacteristics(addedColors = setOf(green)), selfOnly = true)))
-            reword(spell)
+            for (entry in listOf(EntersWithCharacteristics(addedColors = setOf(green)), EntersWithCharacteristics(overrideColors = setOf(green)))) {
+                val spell = you.casts(with(EntersAs(entry, selfOnly = true)))
+                reword(spell)
+                resolve()
+                spell.colors shouldBe setOf("RED")
+            }
+        }
+        rule("614.12", "the creature types it enters with instead of its own, once") {
+            fun type(name: String) = Subtype(name)
+            val spell = you.casts(creature(1, 1, type = "Creature — Human") {
+                replacementEffect(EntersAs(EntersWithCharacteristics(creatureSubtypes = emptySet(), addedSubtypes = setOf(type("Elf"), type("Goblin"))), selfOnly = true))
+            })
+            for ((from, to) in listOf("Elf" to "Beast", "Goblin" to "Elf")) {
+                you.does(spell) { Effects.ChangeCreatureTypeText(it) }
+                changeWord(from, to)
+            }
             resolve()
-            spell.colors shouldBe setOf("RED")
+            spell.subtypes shouldBe setOf("Beast", "Elf")
         }
         enters("what it devours", with(EntersWithDevour(1, sacrificeFilter = of(green)))) { it, color ->
             val fodder = you.controls(bear(color))
@@ -188,6 +202,30 @@ class ChangedTextTest : RulesTest({
         everyWay("a token") { card ->
             you.does(opponent.hasInGraveyard(card)) { Effects.CreateTokenCopyOfTarget(it) }
             you.tokens.single()
+        }
+    }
+
+    section("In a state trigger") {
+        rule("612.2", "what it can target") {
+            val source = you.controls(enchantment {
+                stateTriggeredAbility {
+                    condition = Conditions.YouControl(Filter.Artifact)
+                    targets(TargetFilter(of(red)), count = 1, optional = true)
+                    effect = Effects.IfYouDo(
+                        Effects.SacrificeTarget(EffectTarget.Self),
+                        Effects.Pipeline { destroy(gather(CardSource.ChosenTargets)) },
+                        successCriterion = SuccessCriterion.PermanentsSacrificed
+                    )
+                }
+            })
+            val (asPrinted, asChanged) = opponent.controls(bear(red)) to opponent.controls(bear(blue))
+            recolor(source, red, blue)
+            you.casts(artifact())
+            resolveTop()
+            pending<ChooseTargetsDecision>().legalTargetsFor(0, emptyMap()) shouldBe listOf(asChanged.id)
+            chooseTargets(asChanged)
+            resolve()
+            (asPrinted.onBattlefield to asChanged.inGraveyard) shouldBe (true to true)
         }
     }
 
@@ -433,6 +471,10 @@ class ChangedTextTest : RulesTest({
         fun Game.pick(other: Obj) { if (decision != null) choose(other) }
         retargets("by one means") { spell, other -> you.does(spell) { Effects.ChangeSpellTarget() }; pick(other) }
         retargets("or another") { spell, other -> you.does(spell) { Effects.ChangeTarget(spell = it) }; pick(other) }
+        retargets("or all at once") { spell, other ->
+            you.does(spell) { Effects.ChangeTriggeringObjectTargets(spell = it, allOrNone = true) }
+            pick(other)
+        }
         fun Section.meddled(how: String, retarget: () -> Effect) = rule("115.7a", "or $how as it is cast") {
             you.controls(enchantment { triggeredAbility { trigger = Triggers.you.casts(spells(green)); effect = retarget() } })
             val first = opponent.controls(bear(green))

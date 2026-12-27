@@ -73,9 +73,10 @@ class RandomDeckGenerator(
         val colors = pickColors()
 
         // Step 2: Filter card pool to matching colors (non-lands). Meld results are in the pool as
-        // corpus entries but are never cards a player owns, so they can't go in a deck.
+        // corpus entries but are never cards a player owns, so they can't go in a deck. Nor can a
+        // conspiracy (CR 315.3).
         val availableSpells = cardPool.filter { card ->
-            !card.isLand && !card.meldResult && cardMatchesColors(card, colors)
+            !card.isLand && !card.meldResult && card.script.conspiracy == null && cardMatchesColors(card, colors)
         }
 
         // Step 3: Select spells with good mana curve

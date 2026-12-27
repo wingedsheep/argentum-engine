@@ -53,6 +53,17 @@ class MtgSetCatalogTest : FunSpec({
         clashes.shouldBeEmpty()
     }
 
+    // Two agents once added the same reprint as `WarSTollReprint.kt` and `WarsTollReprint.kt`: a
+    // doubled row here, and a file that overwrites the other on a case-insensitive disk (macOS).
+    test("no set declares the same printing twice") {
+        val doubled = MtgSetCatalog.all.flatMap { set ->
+            set.printings.groupBy { it.collectorNumber to it.name }
+                .filterValues { it.size > 1 }
+                .keys.map { (number, name) -> "${set.code}-$number $name" }
+        }
+        doubled.shouldBeEmpty()
+    }
+
     // The same hollow-set failure GameBeansConfig guards at server boot, caught here in CI: a set
     // that contributes no cards, printings, or basic lands has almost always typo'd its
     // CARDS_PACKAGE. (All-reprint sets like Eighth Edition have no own cards but do carry printings.)

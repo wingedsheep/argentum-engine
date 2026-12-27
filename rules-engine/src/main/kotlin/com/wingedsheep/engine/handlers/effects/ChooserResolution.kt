@@ -113,7 +113,7 @@ object ChooserResolution {
             val iterationSafe = context.effectControllerId
             val sourceId = context.sourceId
             val controller = iterationSafe
-                ?: sourceId?.let { state.getEntity(it)?.get<ControllerComponent>()?.playerId }
+                ?: sourceId?.let(state::controllerOf)
             controller?.let { Outcome.Resolved(it) }
                 ?: Outcome.Unresolvable("Source has no controller to make the choice")
         }

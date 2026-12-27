@@ -224,7 +224,7 @@ class SpectatorStateBuilder(
         val poisonCounters = state.teamPoison(playerId)
         val hand = state.getZone(playerId, Zone.HAND)
         val library = state.getZone(playerId, Zone.LIBRARY)
-        val battlefield = state.getZone(playerId, Zone.BATTLEFIELD)
+        val battlefield = state.controlledBattlefield(playerId)
         val graveyard = state.getZone(playerId, Zone.GRAVEYARD)
 
         // Stack is shared between players - get all stack items

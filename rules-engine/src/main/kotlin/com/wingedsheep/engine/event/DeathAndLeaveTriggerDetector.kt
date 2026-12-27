@@ -160,6 +160,11 @@ class DeathAndLeaveTriggerDetector(
             val abilities = abilityResolver.getDepartedTriggeredAbilities(departedEvent, info.cardDefinitionId, state, statics)
             val controllerId = departedEvent.lastKnown?.controllerId ?: departedEvent.ownerId
 
+            // Abilities that already saw the departed source itself reach the same player's library.
+            val batchesFired = abilities.filter {
+                it.binding == TriggerBinding.ANY &&
+                    matcher.matchesTrigger(it.trigger, it.binding, departedEvent, departedId, controllerId, state)
+            }.mapTo(HashSet()) { it.id to departedEvent.ownerId }
             for (ability in abilities) {
                 if (matcher.battlefieldExitAtoms(ability.trigger).isEmpty()) continue
                 // One that functions only from the graveyard (Boneyard Scourge, Nether Traitor) wasn't
@@ -171,7 +176,13 @@ class DeathAndLeaveTriggerDetector(
                     // first, or in the same event. One a later instruction removed left after it.
                     if (otherIndex > departedIndex && !sameEvent(departedEvent, otherEvent)) continue
 
-                    if (matcher.matchesTrigger(ability.trigger, ability.binding, otherEvent, departedId, controllerId, state)) {
+                    if (matcher.matchesTrigger(
+                            ability.trigger, ability.binding, otherEvent, departedId, controllerId, state,
+                            departedSource = departedEvent.oldObject,
+                        )) {
+                        // "One or more cards" is one trigger per library, its own departure included.
+                        if ((ability.trigger as? EventPattern.ZoneChangeEvent)?.batch == true &&
+                            !batchesFired.add(ability.id to otherEvent.ownerId)) continue
                         triggers.add(
                             PendingTrigger(
                                 ability = ability,

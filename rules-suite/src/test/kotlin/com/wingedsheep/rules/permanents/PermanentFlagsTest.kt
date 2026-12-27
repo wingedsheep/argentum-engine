@@ -183,6 +183,17 @@ class PermanentFlagsTest : RulesTest({
             advanceTo(Step.UPKEEP, whose = you)
             sword.isTapped shouldBe true
         }
+        fact("only the declaration of an attacker can tap it") {
+            val guarded = you.controls(creature(2, 2) {
+                flags(AbilityFlag.CANT_TAP_EXCEPT_TO_ATTACK)
+                activatedAbility { cost = Costs.Tap; effect = Effects.GainLife(1) }
+            })
+            you.does(guarded) { Effects.Tap(it) }
+            guarded.isTapped shouldBe false
+            illegal { you.activates(guarded) }
+            attack(guarded)
+            guarded.isTapped shouldBe true
+        }
         fact("can't become untapped at all") {
             val frozen = afterYourUntapStep(AbilityFlag.CANT_BECOME_UNTAPPED)
             you.does(frozen) { Effects.Untap(it) }
@@ -269,6 +280,37 @@ class PermanentFlagsTest : RulesTest({
             you.does(beast) { Effects.GrantKeyword(AbilityFlag.CANT_BE_ENCHANTED, it) }
             aura.onBattlefield shouldBe true
             illegal { you.casts(aura(), beast) }
+        }
+        rule("701.3b", "be equipped, although equip may target it and Auras can enchant it") {
+            val host = you.controls(bear)
+            val other = you.controls(flagged(AbilityFlag.CANT_BE_EQUIPPED))
+            val sword = you.controls(equipment { staticAbility { ability = ModifyStats(1, 1, Filters.EquippedCreature) } })
+            you.activates(sword, host)
+            resolve()
+            you.activates(sword, other)
+            resolve()
+            you.does(sword, other) { equipment, creature -> Effects.AttachTargetEquipmentToCreature(equipment, creature) }
+            host.stats shouldBe (3 to 3)
+            other.stats shouldBe (2 to 2)
+            you.resolves(aura(), other).onBattlefield shouldBe true
+        }
+        rule("301.5e", "be chosen as a host for entering Equipment, which enters unattached") {
+            val host = you.controls(flagged(AbilityFlag.CANT_BE_EQUIPPED))
+            val sword = you.hasInGraveyard(equipment { staticAbility { ability = ModifyStats(1, 1, Filters.EquippedCreature) } })
+            you.does(sword) { Effects.PutOntoBattlefieldAttachedToChosen(it) }
+            decision shouldBe null
+            host.stats shouldBe (2 to 2)
+            sword.onBattlefield shouldBe true
+        }
+        rule("704.5n", "stay equipped when it gains the restriction") {
+            val host = you.controls(bear)
+            val sword = you.controls(equipment { staticAbility { ability = ModifyStats(1, 1, Filters.EquippedCreature) } })
+            you.activates(sword, host)
+            resolve()
+            host.stats shouldBe (3 to 3)
+            you.does(host) { Effects.GrantKeyword(AbilityFlag.CANT_BE_EQUIPPED, it) }
+            host.stats shouldBe (2 to 2)
+            sword.onBattlefield shouldBe true
         }
         rule("101.2", "change control") {
             val loyal = opponent.controls(flagged(AbilityFlag.CANT_GAIN_CONTROL))

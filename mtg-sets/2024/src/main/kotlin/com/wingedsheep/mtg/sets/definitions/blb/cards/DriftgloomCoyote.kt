@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.blb.cards
 
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
@@ -40,13 +41,7 @@ val DriftgloomCoyote = card("Driftgloom Coyote") {
         effect = Effects.If(
             condition = Conditions.TargetPowerAtMost(DynamicAmounts.fixed(2), creature),
             then = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.Self)
-        ) then Effects.ExileUntilLeaves(creature)
-    }
-
-    // LTB: return exiled card
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        ) then Effects.MoveUntilSourceLeaves(creature, Zone.EXILE)
     }
 
     metadata {

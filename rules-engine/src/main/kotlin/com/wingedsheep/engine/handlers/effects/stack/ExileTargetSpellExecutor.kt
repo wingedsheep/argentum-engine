@@ -12,7 +12,9 @@ import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.bend.BendEvents
+import com.wingedsheep.engine.handlers.effects.permanent.types.withIntrinsicComponentsOf
 import com.wingedsheep.engine.mechanics.stack.SpellCounterer
+import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
@@ -119,7 +121,9 @@ class ExileTargetSpellExecutor(
 private const val HELD = "heldSpell"
 
 /** A countered upkeep ability leaves the watcher and its original choices intact. */
-class ResumeDelayedSpellExecutor : EffectExecutor<ResumeDelayedSpellEffect> {
+class ResumeDelayedSpellExecutor(
+    private val cardRegistry: CardRegistry
+) : EffectExecutor<ResumeDelayedSpellEffect> {
     override val effectType = ResumeDelayedSpellEffect::class
 
     override fun execute(state: GameState, effect: ResumeDelayedSpellEffect, context: EffectContext): EffectResult {
@@ -149,7 +153,8 @@ class ResumeDelayedSpellExecutor : EffectExecutor<ResumeDelayedSpellEffect> {
                 // The real card must still regain its printed identity when it leaves.
                 val restored = if (held.announcement.castFaceDown) {
                     val copy = checkNotNull(base.with(FaceDownComponent).copiableCardComponent())
-                    base.with(copy).with(CopyOfComponent(card.cardDefinitionId, copy.cardDefinitionId, card))
+                    base.with(copy).withIntrinsicComponentsOf(copy, cardRegistry)
+                        .with(CopyOfComponent(card.cardDefinitionId, copy.cardDefinitionId, card))
                         .with(held.announcement.copy(castFaceDown = false, turnsFaceUpInstead = false))
                 } else base.with(held.announcement)
                 held.targets?.let { restored.with(it) } ?: restored

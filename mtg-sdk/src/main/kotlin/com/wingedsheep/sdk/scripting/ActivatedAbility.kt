@@ -32,6 +32,12 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 
 /**
  * An activated ability is an ability that a player can activate by paying a cost.
@@ -152,7 +158,8 @@ data class ActivatedAbility(
      * you activate a ninjutsu ability" (Satoru Umezawa — [EventPattern.AbilityActivatedEvent.keywords]),
      * "whenever you activate an eternalize or embalm ability" (Vizier of the Anointed) and "ninjutsu
      * abilities you activate cost {1} less" (Silver-Fur Master — [ReduceActivatedAbilityCost.keyword]).
-     * Set today by `ninjutsu`, `embalm` and `eternalize`. A *granted* copy of the ability (Satoru's
+     * Set today by `ninjutsu`, `embalm` and `eternalize`, and by the engine on the ability a cycling or
+     * typecycling activation puts on the stack ([Keyword.CYCLING]). A *granted* copy of the ability (Satoru's
      * "each creature card in your hand has ninjutsu", Cursecloth Wrappings' granted embalm) carries
      * the same marker, so it counts too.
      */
@@ -267,6 +274,8 @@ data class ActivatedAbility(
      * so the ability itself and any references to "you" still belong to the activator.
      */
     val xPlayerChoices: Player? = null,
+    /** Announce a matching exiled card without targeting it. Its mana value gives X (CR 107.3c). */
+    val xExiledCardChoices: GameObjectFilter? = null,
     /**
      * When true, this activated ability can't be copied by effects that copy abilities (CR 707.10e).
      * The engine tags the ability instance on the stack with a can't-be-copied marker so a
@@ -278,6 +287,9 @@ data class ActivatedAbility(
     val requiresPriority: Boolean = false
 ) : TextReplaceable<ActivatedAbility> {
     init {
+        require(xExiledCardChoices == null || (xDefinedAs != null && !isManaAbility && xPlayerChoices == null)) {
+            "An exiled card may define X for a non-mana ability with no player choice"
+        }
         require(xPlayerChoices == null || (
             xDefinedAs != null && !isManaAbility && xPlayerChoices in setOf(Player.Each, Player.EachOpponent)
         )) { "xPlayerChoices needs a non-mana ability with X defined for a player or opponent" }
@@ -343,6 +355,15 @@ data class ActivatedAbility(
             else -> null
         }
 
+    /**
+     * Whether this ability, granted by another permanent, refers to that permanent in its cost, targets or
+     * effect ("Put a blood counter on Rakdos Riteknife", "Sacrifice Blazing Torch"). The same ability granted
+     * by two permanents is then two different abilities rather than two copies of one.
+     */
+    val namesGranter: Boolean by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        namesGrantingPermanent(Json.encodeToJsonElement(serializer(), this))
+    }
+
     val description: String
         get() = descriptionOverride ?: describeWithCost(cost)
 
@@ -395,19 +416,24 @@ data class ActivatedAbility(
         val newConditionalReduction = conditionalCostReduction?.applyTextReplacement(replacer)
         val newXMana = xManaRestriction.replaceColorWords(replacer)
         val newDefinedX = xDefinedAs?.applyTextReplacement(replacer)
+        val newXExiled = xExiledCardChoices?.applyTextReplacement(replacer)
         val newPayOnlyWithManaOf = payOnlyWithManaOf?.applyTextReplacement(replacer)
         return if (newCost !== cost || newEffect !== effect || newTargetReqs !== targetRequirements ||
             newRestrictions !== restrictions || newEquipQuality != equipQuality ||
             newGenericReduction !== genericCostReduction || newConditionalReduction !== conditionalCostReduction ||
-            newXMana != xManaRestriction || newDefinedX !== xDefinedAs || newPayOnlyWithManaOf !== payOnlyWithManaOf)
+            newXMana != xManaRestriction || newDefinedX !== xDefinedAs ||
+            newXExiled !== xExiledCardChoices || newPayOnlyWithManaOf !== payOnlyWithManaOf)
             copy(cost = newCost, effect = newEffect, targetRequirements = newTargetReqs,
                 restrictions = newRestrictions, equipQuality = newEquipQuality,
                 genericCostReduction = newGenericReduction, conditionalCostReduction = newConditionalReduction,
-                xManaRestriction = newXMana, xDefinedAs = newDefinedX,
+                xManaRestriction = newXMana, xDefinedAs = newDefinedX, xExiledCardChoices = newXExiled,
                 payOnlyWithManaOf = newPayOnlyWithManaOf) else this
     }
 
     companion object {
+
+        /** Pipeline binding shared by the cost and the resolving effect. */
+        const val X_EXILED_CARD = "xExiledCard"
 
         /**
          * The ability "Equip [cost]" *is* — CR 702.6a's "attach this Equipment to target creature you
@@ -1197,4 +1223,18 @@ data class ConditionalCostReduction(
         val newCondition = condition.applyTextReplacement(replacer)
         return if (newCondition !== condition) copy(condition = newCondition) else this
     }
+}
+
+/** Encoding reaches every nesting site; each reference to the granter has it in its serial name or its flag's name. */
+private fun namesGrantingPermanent(element: JsonElement): Boolean = when (element) {
+    is JsonObject -> element.any { (key, value) ->
+        when (value) {
+            is JsonPrimitive ->
+                (key == "type" && ("GrantingSource" in value.content || "GrantingPermanent" in value.content)) ||
+                    ("GrantingPermanent" in key && value.booleanOrNull == true)
+            else -> namesGrantingPermanent(value)
+        }
+    }
+    is JsonArray -> element.any(::namesGrantingPermanent)
+    is JsonPrimitive -> false
 }

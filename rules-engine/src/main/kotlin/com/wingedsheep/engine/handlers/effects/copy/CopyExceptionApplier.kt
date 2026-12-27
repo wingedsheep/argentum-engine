@@ -1,17 +1,24 @@
 package com.wingedsheep.engine.handlers.effects.copy
 
 import com.wingedsheep.engine.core.CardEntityFactory
+import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.components.identity.copiableNumericKeywords
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.handlers.effects.permanent.types.withIntrinsicQualitiesOf
+import com.wingedsheep.engine.state.components.identity.HexproofFromComponent
 import com.wingedsheep.engine.state.components.identity.NumericKeywordValuesComponent
+import com.wingedsheep.engine.state.components.identity.ProtectionComponent
+import com.wingedsheep.engine.state.components.identity.SelfZoneRedirectComponent
 import com.wingedsheep.engine.state.components.identity.ToxicComponent
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.TypeLine
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CharacteristicValue
 import com.wingedsheep.sdk.model.CreatureStats
+import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.effects.CopyExceptions
 
@@ -46,6 +53,40 @@ import com.wingedsheep.sdk.scripting.effects.CopyExceptions
  * other components.
  */
 object CopyExceptionApplier {
+
+    /**
+     * “Except it has this ability.” Keep the activation id stable across repeated copies.
+     * Copying itself or a permanent with that same ability adds another instance, which
+     * needs a distinct id so both can be activated.
+     */
+    internal fun withRetainedAbility(
+        base: CardComponent,
+        ability: ActivatedAbility,
+        registry: CardRegistry
+    ): CardComponent {
+        val printed = registry.getCard(base.cardDefinitionId)?.activatedAbilities.orEmpty()
+        val occupied = (printed + base.copyActivatedAbilities).mapTo(mutableSetOf()) { it.id }
+        var id = ability.id
+        var index = base.copyActivatedAbilities.size
+        while (id in occupied) id = ability.id.qualifiedBy("copy_act:${index++}")
+        return base.withAddedActivations(listOf(ability.copy(id = id))).copy(
+            flipSide = base.flipSide?.let { withRetainedAbility(it, ability, registry) }
+        )
+    }
+
+    /** Extend the face's intrinsic ability flags using the same criteria as CardDefinition. */
+    private fun CardComponent.withAddedActivations(added: List<ActivatedAbility>): CardComponent {
+        if (added.isEmpty()) return this
+        return copy(
+            copyActivatedAbilities = copyActivatedAbilities + added,
+            hasActivatedAbility = hasActivatedAbility || added.any {
+                it.activateFromZone == Zone.BATTLEFIELD || it.activateFromZone == Zone.GRAVEYARD
+            },
+            hasNonManaActivatedAbility = hasNonManaActivatedAbility || added.any {
+                !it.isManaAbility && !it.isPlaneswalkerAbility && it.activateFromZone == Zone.BATTLEFIELD
+            }
+        )
+    }
 
     /**
      * The type line a copy of [base] ends up with. Split out so callers that need to know what the
@@ -119,7 +160,10 @@ object CopyExceptionApplier {
             if (exceptions.retainResolvingTriggeredAbility && resolvingTrigger != null) listOf(resolvingTrigger)
             else emptyList()
         val typeLine = typeLine(base.typeLine, exceptions)
-        return base.copy(
+        val activated = exceptions.addedActivatedAbilities.mapIndexed { index, ability ->
+            ability.copy(id = ability.id.qualifiedBy("copy_act:${base.copyActivatedAbilities.size + index}"))
+        }
+        return base.withAddedActivations(activated).copy(
             flipSide = base.flipSide?.let { apply(it, exceptions, resolvingTrigger, copierColors, copierStats) },
             copyNumericKeywords = base.copyNumericKeywords + exceptions.addedNumericKeywords,
             copyStaticAbilities = base.copyStaticAbilities + exceptions.addedStaticAbilities,
@@ -128,9 +172,6 @@ object CopyExceptionApplier {
             // trigger. Plain subsequent copies retain these ids rather than adding instances.
             copyTriggeredAbilities = base.copyTriggeredAbilities + addedTriggers.mapIndexed { index, ability ->
                 ability.copy(id = ability.id.qualifiedBy("copy:${base.copyTriggeredAbilities.size + index}"))
-            },
-            copyActivatedAbilities = base.copyActivatedAbilities + exceptions.addedActivatedAbilities.mapIndexed { index, ability ->
-                ability.copy(id = ability.id.qualifiedBy("copy_act:${base.copyActivatedAbilities.size + index}"))
             },
             typeLine = typeLine,
             // "Its power and toughness are equal to this creature's" keeps the copier's own base
@@ -164,7 +205,14 @@ object CopyExceptionApplier {
     }
 
     /**
-     * Stamp the copy's numeric-keyword values onto [copy]: the N of every numeric keyword the
+     * Stamp the components keyword abilities live on onto [copy], a newly made token or spell copy
+     * that so far has only its copied [CardComponent]. An existing object that turns into a copy uses
+     * [withCopyIdentity]; one entering as a copy, `withIntrinsicComponentsOf`.
+     *
+     * Printed protection, hexproof-from and self-redirects are the ones the copied definition
+     * prints (CR 707.2); without a [registry] they are read off [source], which already has them.
+     *
+     * Numeric-keyword values: the N of every numeric keyword the
      * copied object [source] has (toxic N, bushido N — the N is part of the ability, so it is a
      * copiable value, CR 707.2) plus [exceptions]' `addedNumericKeywords`.
      *
@@ -176,7 +224,7 @@ object CopyExceptionApplier {
      * different: its active components describe the alternative half, while a new token enters
      * upright. Rebuild that half from its definition and frozen copy-added abilities instead.
      */
-    fun withNumericKeywords(
+    fun withKeywordComponents(
         copy: ComponentContainer,
         source: ComponentContainer,
         exceptions: CopyExceptions,
@@ -184,10 +232,18 @@ object CopyExceptionApplier {
     ): ComponentContainer {
         val numeric = source.copiableNumericKeywords(registry) + exceptions.addedNumericKeywords +
             exceptions.numericKeywordsIfAbsent.filterNot { it.keyword in source.get<CardComponent>()?.baseKeywords.orEmpty() }
-        return CardEntityFactory.applyNumericKeywords(
+        val withNumeric = CardEntityFactory.applyNumericKeywords(
             copy.without<ToxicComponent>().without<NumericKeywordValuesComponent>(),
             numeric,
         )
+        if (registry != null) {
+            return withNumeric.withIntrinsicQualitiesOf(withNumeric.get<CardComponent>() ?: return withNumeric, registry)
+        }
+        var result = withNumeric
+        source.get<ProtectionComponent>()?.let { result = result.with(it) }
+        source.get<HexproofFromComponent>()?.let { result = result.with(it) }
+        source.get<SelfZoneRedirectComponent>()?.let { result = result.with(it) }
+        return result
     }
 
     /**

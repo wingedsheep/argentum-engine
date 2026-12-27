@@ -1161,6 +1161,9 @@
     "manaCost": "{4}{R}",
     "typeLine": "Sorcery",
     "oracleText": "Demonstrate (When you cast this spell, you may copy it. If you do, choose an opponent to also copy it.)\nShuffle your library, then reveal cards from the top of it until you reveal a nonland card. Exile that card and put the rest on the bottom of your library in a random order. You may cast the exiled card without paying its mana cost.",
+    "keywords": [
+        "DEMONSTRATE"
+    ],
     "script": {
         "spellEffect": {
             "type": "Composite",
@@ -1233,7 +1236,7 @@
                             {
                                 "type": "SelectTarget",
                                 "requirement": "TargetOpponent",
-                                "storeAs": "target1",
+                                "storeAs": "demonstrate_opponent",
                                 "nonTargeting": true,
                                 "prompt": "Choose an opponent to copy this spell."
                             },
@@ -1243,7 +1246,7 @@
                                     "type": "IterationSpace.Players",
                                     "players": {
                                         "type": "InCollection",
-                                        "collection": "target1"
+                                        "collection": "demonstrate_opponent"
                                     }
                                 },
                                 "body": {
@@ -1251,10 +1254,12 @@
                                     "target": "TriggeringEntity"
                                 }
                             }
-                        ]
-                    }
+                        ],
+                        "descriptionOverride": "Copy this spell. Choose an opponent to also copy it."
+                    },
+                    "descriptionOverride": "You may copy this spell. If you do, choose an opponent to also copy it."
                 },
-                "descriptionOverride": "Demonstrate — You may copy this spell. If you do, choose an opponent to also copy it."
+                "descriptionOverride": "Demonstrate"
             }
         ]
     },
@@ -2021,6 +2026,9 @@
     "manaCost": "{3}{W}",
     "typeLine": "Sorcery",
     "oracleText": "Demonstrate (When you cast this spell, you may copy it. If you do, choose an opponent to also copy it. Players may choose new targets for their copies.)\nDestroy target nonland permanent. Its controller creates two Treasure tokens.",
+    "keywords": [
+        "DEMONSTRATE"
+    ],
     "script": {
         "spellEffect": {
             "type": "Composite",
@@ -2089,7 +2097,7 @@
                             {
                                 "type": "SelectTarget",
                                 "requirement": "TargetOpponent",
-                                "storeAs": "target1",
+                                "storeAs": "demonstrate_opponent",
                                 "nonTargeting": true,
                                 "prompt": "Choose an opponent to copy this spell."
                             },
@@ -2099,7 +2107,7 @@
                                     "type": "IterationSpace.Players",
                                     "players": {
                                         "type": "InCollection",
-                                        "collection": "target1"
+                                        "collection": "demonstrate_opponent"
                                     }
                                 },
                                 "body": {
@@ -2107,10 +2115,12 @@
                                     "target": "TriggeringEntity"
                                 }
                             }
-                        ]
-                    }
+                        ],
+                        "descriptionOverride": "Copy this spell. Choose an opponent to also copy it."
+                    },
+                    "descriptionOverride": "You may copy this spell. If you do, choose an opponent to also copy it."
                 },
-                "descriptionOverride": "Demonstrate — You may copy this spell. If you do, choose an opponent to also copy it."
+                "descriptionOverride": "Demonstrate"
             }
         ]
     },
@@ -3090,6 +3100,9 @@
     "manaCost": "{3}{G}",
     "typeLine": "Sorcery",
     "oracleText": "Demonstrate (When you cast this spell, you may copy it. If you do, choose an opponent to also copy it. Players may choose new targets for their copies.)\nReturn target card from your graveyard to your hand. You gain life equal to that card's mana value. Exile Healing Technique.",
+    "keywords": [
+        "DEMONSTRATE"
+    ],
     "script": {
         "spellEffect": {
             "type": "Composite",
@@ -3150,7 +3163,7 @@
                             {
                                 "type": "SelectTarget",
                                 "requirement": "TargetOpponent",
-                                "storeAs": "target1",
+                                "storeAs": "demonstrate_opponent",
                                 "nonTargeting": true,
                                 "prompt": "Choose an opponent to copy this spell."
                             },
@@ -3160,7 +3173,7 @@
                                     "type": "IterationSpace.Players",
                                     "players": {
                                         "type": "InCollection",
-                                        "collection": "target1"
+                                        "collection": "demonstrate_opponent"
                                     }
                                 },
                                 "body": {
@@ -3168,10 +3181,12 @@
                                     "target": "TriggeringEntity"
                                 }
                             }
-                        ]
-                    }
+                        ],
+                        "descriptionOverride": "Copy this spell. Choose an opponent to also copy it."
+                    },
+                    "descriptionOverride": "You may copy this spell. If you do, choose an opponent to also copy it."
                 },
-                "descriptionOverride": "Demonstrate — You may copy this spell. If you do, choose an opponent to also copy it."
+                "descriptionOverride": "Demonstrate"
             }
         ],
         "selfExileOnResolve": true
@@ -3215,6 +3230,9 @@
     "manaCost": "{4}{B}",
     "typeLine": "Sorcery",
     "oracleText": "Demonstrate (When you cast this spell, you may copy it. If you do, choose an opponent to also copy it.)\nMill five cards, then return a creature card from your graveyard to the battlefield.",
+    "keywords": [
+        "DEMONSTRATE"
+    ],
     "script": {
         "spellEffect": {
             "type": "Composite",
@@ -3287,7 +3305,7 @@
                             {
                                 "type": "SelectTarget",
                                 "requirement": "TargetOpponent",
-                                "storeAs": "target1",
+                                "storeAs": "demonstrate_opponent",
                                 "nonTargeting": true,
                                 "prompt": "Choose an opponent to copy this spell."
                             },
@@ -3297,7 +3315,7 @@
                                     "type": "IterationSpace.Players",
                                     "players": {
                                         "type": "InCollection",
-                                        "collection": "target1"
+                                        "collection": "demonstrate_opponent"
                                     }
                                 },
                                 "body": {
@@ -3305,10 +3323,12 @@
                                     "target": "TriggeringEntity"
                                 }
                             }
-                        ]
-                    }
+                        ],
+                        "descriptionOverride": "Copy this spell. Choose an opponent to also copy it."
+                    },
+                    "descriptionOverride": "You may copy this spell. If you do, choose an opponent to also copy it."
                 },
-                "descriptionOverride": "Demonstrate — You may copy this spell. If you do, choose an opponent to also copy it."
+                "descriptionOverride": "Demonstrate"
             }
         ]
     },
@@ -5023,6 +5043,9 @@
     "manaCost": "{4}{U}",
     "typeLine": "Sorcery",
     "oracleText": "Demonstrate (When you cast this spell, you may copy it. If you do, choose an opponent to also copy it. Players may choose new targets for their copies.)\nCreate a token that's a copy of target permanent you control.",
+    "keywords": [
+        "DEMONSTRATE"
+    ],
     "script": {
         "spellEffect": {
             "type": "CreateTokenCopyOfTarget",
@@ -5057,7 +5080,7 @@
                             {
                                 "type": "SelectTarget",
                                 "requirement": "TargetOpponent",
-                                "storeAs": "target1",
+                                "storeAs": "demonstrate_opponent",
                                 "nonTargeting": true,
                                 "prompt": "Choose an opponent to copy this spell."
                             },
@@ -5067,7 +5090,7 @@
                                     "type": "IterationSpace.Players",
                                     "players": {
                                         "type": "InCollection",
-                                        "collection": "target1"
+                                        "collection": "demonstrate_opponent"
                                     }
                                 },
                                 "body": {
@@ -5075,10 +5098,12 @@
                                     "target": "TriggeringEntity"
                                 }
                             }
-                        ]
-                    }
+                        ],
+                        "descriptionOverride": "Copy this spell. Choose an opponent to also copy it."
+                    },
+                    "descriptionOverride": "You may copy this spell. If you do, choose an opponent to also copy it."
                 },
-                "descriptionOverride": "Demonstrate — You may copy this spell. If you do, choose an opponent to also copy it."
+                "descriptionOverride": "Demonstrate"
             }
         ]
     },

@@ -25,7 +25,7 @@ import com.wingedsheep.sdk.scripting.SpellCostTarget
  *  - **Web-slinging {W}** — the `webSlinging(cost)` alternative-cost keyword (CR 702.188).
  *  - **Choose a card type (durable)** — a "When Arachne enters" trigger running
  *    [Effects.ChooseCardTypeForSource] with `lookAtOpponentHand = true` and the seven non-creature
- *    card types. It reveals an opponent's hand to the controller, then writes the chosen type onto
+ *    card types. It reveals the chosen opponent's hand to the controller, then writes the chosen type onto
  *    Arachne's `CastChoicesComponent` under [com.wingedsheep.sdk.scripting.ChoiceSlot.CARD_TYPE].
  *    (An ETB trigger + durable-slot write — the on-resolution analogue of an as-enters replacement,
  *    the same relationship `ChooseNumberForSource` has to the `NUMBER` enters-with choice — because
@@ -50,7 +50,7 @@ val ArachnePsionicWeaver = card("Arachne, Psionic Weaver") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        effect = Effects.ChooseCardTypeForSource(
+        effect = Effects.ChooseOpponent("Choose an opponent whose hand to look at") then Effects.ChooseCardTypeForSource(
             allowedCardTypes = listOf(
                 "Artifact", "Battle", "Enchantment", "Instant", "Land", "Planeswalker", "Sorcery"
             ),

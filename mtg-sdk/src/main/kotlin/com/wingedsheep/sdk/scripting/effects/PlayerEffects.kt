@@ -551,15 +551,15 @@ data object ReverseTurnOrderEffect : Effect {
 }
 
 /**
- * Restart the game (CR 727). The game ends with no winner, loser or draw, and every player still in
+ * Restart the game (CR 728). The game ends with no winner, loser or draw, and every player still in
  * it starts a new game by the usual procedure (CR 103) — shuffled libraries, starting life totals,
  * seven-card hands, mulligans, opening-hand actions — except that the player who controlled this
- * effect is the starting player (CR 727.1a). Ownership never changes (CR 727.2).
+ * effect is the starting player (CR 728.1a). Ownership never changes (CR 728.2).
  *
  * [exempt] names a pipeline collection whose cards sit the procedure out: they are left in exile
- * instead of joining their owners' decks (CR 727.5). [afterRestart] is the rest of the resolving
+ * instead of joining their owners' decks (CR 728.5). [afterRestart] is the rest of the resolving
  * spell or ability's text: the restarting effect finishes resolving just before the new game's first
- * untap step, and those instructions are followed then (CR 727.4). It runs with the effect's
+ * untap step, and those instructions are followed then (CR 728.4). It runs with the effect's
  * controller as its controller and the [exempt] collection under the same name.
  *
  * Like [EndTurnOrPhaseEffect], the engine performs the restart once the current resolution completes, so
@@ -880,6 +880,7 @@ enum class HijackScope {
  *   Single Combat), UntilYourNextTurn, DuringAffectedPlayersNextTurn (only during each banned
  *   player's own next turn — Sphinx's Decree), or Permanent
  * @param spellFilter Which announced spells are prohibited; Any preserves the blanket ban.
+ * @param includesLandPlays For "can't play" restrictions, apply the same filter to land plays too.
  * @param moreAllowed How many more spells each target may still cast before the ban takes hold,
  *   counted from resolution — "You can cast only one more spell this turn" (Irencrag Feat) is
  *   `moreAllowed = 1`. 0 (the default) bans at once. The allowance counts every spell against the
@@ -891,10 +892,12 @@ data class CantCastSpellsEffect(
     val target: EffectTarget,
     val duration: Duration = Duration.EndOfTurn,
     val spellFilter: GameObjectFilter = GameObjectFilter.Any,
-    val moreAllowed: Int = 0
+    val moreAllowed: Int = 0,
+    val includesLandPlays: Boolean = false
 ) : Effect {
     init {
         require(moreAllowed >= 0)
+        require(!includesLandPlays || moreAllowed == 0) { "A spell count can't limit land plays" }
         require(moreAllowed == 0 || (spellFilter == GameObjectFilter.Any && duration == Duration.EndOfTurn)) {
             "moreAllowed counts every spell this turn: it needs spellFilter = Any and duration = EndOfTurn"
         }
@@ -907,9 +910,11 @@ data class CantCastSpellsEffect(
             append(duration.description)
             return@buildString
         }
-        append("${target.description.replaceFirstChar { it.uppercase() }} can't cast ")
+        append("${target.description.replaceFirstChar { it.uppercase() }} can't ")
+        append(if (includesLandPlays) "play " else "cast ")
         if (spellFilter != GameObjectFilter.Any) append("${spellFilter.description} ")
-        append("spells ${duration.description}")
+        append(if (includesLandPlays) "cards " else "spells ")
+        append(duration.description)
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect =
@@ -2080,7 +2085,8 @@ data class ChooseOpponentForSourceEffect(
  * @property allowedCardTypes Restrict the offered set to these card types (values from CR 205.2a:
  *   "Artifact", "Battle", "Creature", "Enchantment", "Instant", "Land", "Planeswalker", "Sorcery").
  *   `null` offers all of them. Arachne passes the seven non-creature types ("other than creature").
- * @property lookAtOpponentHand Reveal an opponent's hand to the controller before the choice.
+ * @property lookAtOpponentHand Reveal an opponent's hand to the controller before the choice: the
+ *   opponent an earlier [ChooseOpponentForSourceEffect] picked.
  * @property slot Durable cast-choices slot to write (default
  *   [com.wingedsheep.sdk.scripting.ChoiceSlot.CARD_TYPE]).
  * @property prompt Player-facing prompt text.

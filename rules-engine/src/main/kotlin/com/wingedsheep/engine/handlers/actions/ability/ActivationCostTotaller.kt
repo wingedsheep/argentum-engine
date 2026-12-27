@@ -62,7 +62,7 @@ internal class ActivationCostTotaller(
                 // "Exile a card … and pay its mana cost" is priced by the card the payer chose.
                 exiledCards = action.costPayment?.exiledCards,
             ),
-            ability, state, action.sourceId, action.playerId, action.xPlayerId
+            ability, state, action.sourceId, action.playerId, action.xChoiceId
         )
         val costAfterConditionalReduction = AbilityCostReduction.applyConditional(
             costWithDefinedX, ability, state, action.sourceId, action.playerId, conditionEvaluator

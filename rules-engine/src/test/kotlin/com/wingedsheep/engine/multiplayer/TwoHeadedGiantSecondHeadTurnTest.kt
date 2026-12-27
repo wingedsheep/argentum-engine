@@ -33,6 +33,7 @@ import com.wingedsheep.sdk.core.TurnPart
 import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
@@ -58,7 +59,12 @@ import com.wingedsheep.engine.core.Outcome
  */
 class TwoHeadedGiantSecondHeadTurnTest : FunSpec({
 
-    fun registry(): CardRegistry = CardRegistry().also { it.register(TestCards.all) }
+    val teamSaga = card("Team Saga") {
+        typeLine = "Enchantment — Saga"
+        for (chapter in 1..3) sagaChapter(chapter) { effect = Effects.GainLife(1) }
+    }
+
+    fun registry(): CardRegistry = CardRegistry().also { it.register(TestCards.all + teamSaga) }
 
     fun boot(): Triple<GameState, List<EntityId>, ActionProcessor> {
         val result = GameInitializer(registry()).initializeGame(
@@ -234,7 +240,7 @@ class TwoHeadedGiantSecondHeadTurnTest : FunSpec({
         backOnTeam0.floatingEffects.any { it.id == fx.id }.shouldBeFalse()
     }
 
-    test("the second head's Saga gets a lore counter at the team's precombat main phase (CR 714.3c)") {
+    test("the second head's Saga gets a lore counter at the team's precombat main phase (CR 715.3c)") {
         val (base, p, proc) = boot()
         val (withSaga, saga) = base.withPermanent(p[1], "Team Saga", "Enchantment — Saga") { with(SagaComponent()) }
         withSaga.getEntity(saga)?.get<CountersComponent>()?.getCount(CounterType.LORE) shouldBe null

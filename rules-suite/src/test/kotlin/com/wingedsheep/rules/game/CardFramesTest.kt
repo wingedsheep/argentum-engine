@@ -47,6 +47,62 @@ class CardFramesTest : RulesTest({
             resolve()
             you.life shouldBe 23
         }
+        rule("715.3c", "that lost its abilities gains no lore counters, and is not sacrificed for the ones it has") {
+            val saga = you.holds(land("Enchantment Land — Saga") {
+                sagaChapter(1) { effect = gainLife(1) }
+                sagaChapter(2) { effect = gainLife(10) }
+            })
+            you.plays(saga)
+            resolve()
+            opponent.controls(static(SetLandTypesForGroup(Group(Filter.NonbasicLand), setOf("Mountain"))))
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            (you.life to saga.counters(CounterType.LORE)) shouldBe (21 to 1)
+            you.does(saga) { Effects.AddCounters(CounterType.LORE, 2, it) }
+            resolve()
+            Triple(you.life, saga.counters(CounterType.LORE), saga.onBattlefield) shouldBe Triple(21, 3, true)
+        }
+        rule("715.4", "is sacrificed at once when it gets its abilities back with enough counters") {
+            val saga = you.resolves(permanent("Enchantment — Saga") {
+                sagaChapter(1) { effect = gainLife(1) }
+                sagaChapter(2) { effect = gainLife(10) }
+            })
+            val silence = opponent.controls(static(LoseAllAbilities(Group(Filter.Enchantment.withSubtype(Subtype.SAGA)))))
+            you.does(saga) { Effects.AddCounters(CounterType.LORE, 1, it) }
+            saga.onBattlefield shouldBe true
+            you.does(silence) { Effects.Destroy(it) }
+            (you.life to saga.inGraveyard) shouldBe (21 to true)
+        }
+        rule("715.4", "stays until its last chapter has resolved, also when that chapter was given a target") {
+            val bears = List(2) { opponent.controls(creature(2, 2)) }
+            val saga = you.casts(permanent("Enchantment — Saga") {
+                sagaChapter(1) { val t = target(TargetFilter.Creature); effect = Effects.Destroy(t) }
+            })
+            resolveTop()
+            chooseTargets(bears.first())
+            (stackSize to saga.onBattlefield) shouldBe (1 to true)
+            resolveTop()
+            (bears.first().inGraveyard to saga.inGraveyard) shouldBe (true to true)
+        }
+        rule("715.4", "is sacrificed while an ability of its own that isn't a chapter is on the stack") {
+            val saga = you.casts(creature(2, 2, type = "Enchantment Creature — Saga Bear") {
+                sagaChapter(1) { effect = gainLife(1) }
+                triggeredAbility { trigger = Triggers.you.gainsLife(); effect = Effects.DrawCards(1) }
+            })
+            resolveTop()
+            (stackSize to saga.onBattlefield) shouldBe (1 to true)
+            resolveTop()
+            (stackSize to saga.inGraveyard) shouldBe (1 to true)
+        }
+        rule("715.3c", "advances for whoever controls it, and that player controls its chapters") {
+            val saga = you.resolves(permanent("Enchantment — Saga") {
+                (1..3).forEach { sagaChapter(it) { effect = gainLife() } }
+            })
+            opponent.does(saga) { Effects.GainControl(it) }
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            resolve()
+            Triple(you.life, opponent.life, saga.counters(CounterType.LORE)) shouldBe Triple(21, 21, 2)
+        }
     }
 
     section("Class") {
@@ -87,6 +143,28 @@ class CardFramesTest : RulesTest({
         }
     }
 
+    section("Split card") {
+        val duskDawn = card("Dusk // Dawn") {
+            layout = CardLayout.SPLIT
+            face("Dusk") { manaCost = "{U}"; typeLine = "Instant"; spell { effect = gainLife() } }
+            face("Dawn") { manaCost = "{R}"; typeLine = "Instant"; spell { effect = gainLife() } }
+        }
+        rule("709.4b", "is every color of its halves in a library") {
+            val split = you.hasOnTopOfLibrary(duskDawn)
+            you.hasOnTopOfLibrary(creature(1, 1, cost = "{U}"))
+            you.does(Patterns.Library.searchLibrary(Filter.Multicolored, reveal = true))
+            pending<SelectCardsDecision>().options shouldBe listOf(split.id)
+            choose(split)
+            split.zone shouldBe Zone.HAND
+        }
+        rule("709.3b", "is only the colors of the half that was cast on the stack") {
+            val split = you.casts(duskDawn, paying = "{U}") { copy(faceIndex = 0) }
+            fun countering(filter: Filter) = targeting(TargetFilter(filter, zone = Zone.STACK)) { Effects.CounterSpell() }
+            illegal { opponent.casts(countering(Filter.Multicolored), split) }
+            opponent.resolves(countering(Filter.Any.withColor(Color.BLUE)), split)
+            (split.zone to you.life) shouldBe (Zone.GRAVEYARD to 20)
+        }
+    }
     section("Room") {
         rule("709.5", "has only the abilities of the doors that are unlocked, replacement effects too") {
             val room = you.casts(card("Hall // Pit") {

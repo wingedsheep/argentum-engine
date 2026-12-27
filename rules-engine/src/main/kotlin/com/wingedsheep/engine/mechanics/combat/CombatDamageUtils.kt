@@ -239,7 +239,7 @@ internal object CombatDamageUtils {
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator
     ): UnblockedAssignment {
-        val covering = CombatStaticScan.collect(state, cardRegistry, predicateEvaluator) {
+        val covering = CombatStaticScan.collect(state, cardRegistry, predicateEvaluator, includePlayerGrants = true) {
             it as? AssignCombatDamageAsUnblocked
         }.filter { (holder, controller, ability) ->
             predicateEvaluator.matchesStaticGroup(state, projected, holder, creatureId, ability.filter, controller)

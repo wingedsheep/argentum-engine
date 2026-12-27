@@ -18,7 +18,7 @@ import io.kotest.matchers.shouldBe
  * "As an additional cost to cast this spell, sacrifice an artifact or creature.
  *  Destroy target creature or Vehicle. If the sacrificed permanent was a Vehicle, draw a card."
  *
- * This is the first card to use `SacrificedPermanentHadSubtype`, so these tests pin that condition
+ * This is the first card to use `Conditions.SacrificedHadSubtype`, so these tests pin that condition
  * end to end: the rider reads the cost-time **snapshot** of the sacrificed permanent (CR 601.2h),
  * not the battlefield — by resolution the sacrificed permanent is already in the graveyard. Both
  * branches matter: sacrificing a Vehicle draws, sacrificing a non-Vehicle artifact or creature

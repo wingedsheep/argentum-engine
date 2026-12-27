@@ -8,12 +8,14 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.craft
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.CantAttackYou
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.PlayersCantCastSpells
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.Chooser
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Unstable Glyphbridge // Sandswirl Wanderglyph (CR 702.167, The Lost Caverns of Ixalan)
@@ -46,23 +48,11 @@ import com.wingedsheep.sdk.scripting.references.Player
  *    return (and any reanimation/blink), so the wipe only fires on a cast.
  *  - **Craft with artifact {3}{W}{W}** — exact-count craft (`minCount = 1, maxCount = 1`) via the
  *    `craft(...)` helper; returns transformed as Sandswirl Wanderglyph.
- *  - **Back trigger** — `Triggers.anOpponent.casts()` gated on [Conditions.IsNotYourTurn]
- *    ("during their turn"; exact in two-player games). The one-shot effect is a floating
- *    until-end-of-turn [Effects.CantAttackGroup] over creatures the *active player* controls:
- *    for the remainder of that turn the triggering opponent is the active player, and only the
- *    active player's creatures can be declared as attackers, so this is "that player can't attack"
- *    — which in a two-player game is precisely "can't attack you or planeswalkers you control".
- *    (In multiplayer, both the gate and the restriction would over-approximate; the engine's
- *    scenario coverage is two-player.) Rule 611.2c dynamics come free: a creature they cast later
- *    that turn (e.g. with haste) is also restricted.
- *  - **Back static** — [PlayersCantCastSpells] scoped to opponents, conditioned on
- *    [Conditions.PlayerAttackedPlayer] (attacker = [Player.AnOpponent], defender = you).
- *    The per-turn attacked-players record ("attacked [a player]", CR 508.6) already counts attacks
- *    on you *or a planeswalker you control* — the defending player of an attack on a planeswalker
- *    is that planeswalker's controller (CR 508.5).
- *    Exact in two-player games ("an opponent" = the only opponent, who is also the only candidate
- *    caster); a multiplayer-exact per-caster scoping would need the cast-legality check to bind
- *    the casting player into the condition context.
+ *  - **Back trigger** — "during their turn" is [Conditions.IsPlayersTurn] of the caster. The effect grants
+ *    you a [CantAttackYou] over that player's creatures for the turn, so it also reaches a creature
+ *    they get later that turn, and leaves them free to attack anyone else.
+ *  - **Back static** — [PlayersCantCastSpells] over opponents, conditioned on
+ *    [Conditions.PlayerAttackedPlayer] with [Player.Candidate], the player casting, as the attacker.
  */
 
 private val UnstableGlyphbridgeFront = card("Unstable Glyphbridge") {
@@ -128,14 +118,15 @@ private val SandswirlWanderglyph = card("Sandswirl Wanderglyph") {
 
     keywords(Keyword.FLYING)
 
-    // Whenever an opponent casts a spell during their turn, they can't attack you or
-    // planeswalkers you control this turn. (See KDoc: active-player-scoped floating
-    // restriction, exact for two-player games.)
     triggeredAbility {
         trigger = Triggers.anOpponent.casts()
-        triggerRestriction = Conditions.IsNotYourTurn
-        effect = Effects.CantAttackGroup(
-            GroupFilter(GameObjectFilter.Creature.controlledByActivePlayer())
+        triggerRestriction = Conditions.IsPlayersTurn(Player.TriggeringPlayer)
+        effect = Effects.GrantStaticAbility(
+            ability = CantAttackYou(
+                GroupFilter(GameObjectFilter.Creature.controlledByTriggeringPlayer()),
+                coversPlaneswalkers = true
+            ),
+            target = EffectTarget.Controller
         )
     }
 
@@ -144,8 +135,9 @@ private val SandswirlWanderglyph = card("Sandswirl Wanderglyph") {
         ability = PlayersCantCastSpells(
             affected = Player.EachOpponent,
             condition = Conditions.PlayerAttackedPlayer(
-                attacker = Player.AnOpponent,
-                defender = Player.You
+                attacker = Player.Candidate,
+                defender = Player.You,
+                orTheirPlaneswalker = true
             )
         )
     }

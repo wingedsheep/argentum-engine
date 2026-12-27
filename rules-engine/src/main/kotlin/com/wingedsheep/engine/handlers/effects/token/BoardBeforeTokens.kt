@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.token
 
+import com.wingedsheep.engine.event.GrantedReplacementEffect
 import com.wingedsheep.engine.event.GrantedStaticAbility
 import com.wingedsheep.engine.mechanics.layers.ActiveFloatingEffect
 import com.wingedsheep.engine.state.ComponentContainer
@@ -17,6 +18,7 @@ import kotlinx.serialization.Serializable
  * one. That permanent was there as the tokens would be created, so it still modifies every one of
  * them (CR 614.4, 614.12).
  *
+ * Also used by simultaneous departures to keep the sources of zone replacements in view.
  * The permanents and the players as they were, and the continuous effects on them. The other zones
  * are read as they are now, less what left the battlefield for them during the event.
  */
@@ -27,6 +29,8 @@ data class BoardBeforeTokens(
     val identities: Map<EntityId, ObjectIdentity>,
     val floatingEffects: List<ActiveFloatingEffect>,
     val grantedStaticAbilities: List<GrantedStaticAbility>,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val grantedReplacementEffects: List<GrantedReplacementEffect> = emptyList(),
 ) {
     /** [state] with this board in place of its own; [state] itself while nothing has entered or left. */
     fun over(state: GameState): GameState {
@@ -42,6 +46,7 @@ data class BoardBeforeTokens(
             objectIdentities = state.objectIdentities + identities,
             floatingEffects = floatingEffects,
             grantedStaticAbilities = grantedStaticAbilities,
+            grantedReplacementEffects = grantedReplacementEffects,
         )
         for ((id, container) in containers) board = board.withEntity(id, container)
         return board
@@ -56,6 +61,7 @@ data class BoardBeforeTokens(
                 identities = permanents.mapNotNull { id -> state.objectIdentities[id]?.let { id to it } }.toMap(),
                 floatingEffects = state.floatingEffects,
                 grantedStaticAbilities = state.grantedStaticAbilities,
+                grantedReplacementEffects = state.grantedReplacementEffects,
             )
         }
     }

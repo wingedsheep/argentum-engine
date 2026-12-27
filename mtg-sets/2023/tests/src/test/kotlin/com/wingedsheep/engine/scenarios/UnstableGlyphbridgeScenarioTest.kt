@@ -278,7 +278,6 @@ class UnstableGlyphbridgeScenarioTest : FunSpec({
         driver.activePlayer shouldBe p2
 
         driver.putPermanentOnBattlefield(p1, "Sandswirl Wanderglyph")
-        val defenderRunt = driver.putCreatureOnBattlefield(p1, "Test Runt")
         val attackerSquire = driver.putCreatureOnBattlefield(p2, "Test Squire")
         driver.removeSummoningSickness(attackerSquire)
 
@@ -291,23 +290,15 @@ class UnstableGlyphbridgeScenarioTest : FunSpec({
         driver.bothPass() // resolve the trigger (on top of the creature spell)
         driver.bothPass() // resolve the creature spell
 
-        withClue("the casting opponent's creatures can't attack this turn") {
-            driver.state.projectedState.cantAttack(attackerSquire) shouldBe true
-        }
-        withClue("the creature they cast after the trigger resolved is restricted too (Rule 611.2c)") {
-            val castRunt = driver.findPermanent(p2, "Test Runt")!!
-            driver.state.projectedState.cantAttack(castRunt) shouldBe true
-        }
-        withClue("your own creatures are unaffected") {
-            driver.state.projectedState.cantAttack(defenderRunt) shouldBe false
-        }
-
-        // Force the declare-attackers step (the engine would otherwise skip it with no legal
-        // attacker) and verify the declaration is rejected.
+        // Force the declare-attackers step (the engine would otherwise skip it with no legal attack).
+        val castRunt = driver.findPermanent(p2, "Test Runt")!!
+        driver.removeSummoningSickness(castRunt)
         driver.replaceState(driver.state.copy(phase = Phase.COMBAT, step = Step.DECLARE_ATTACKERS))
-        val attack = driver.declareAttackers(p2, mapOf(attackerSquire to p1))
-        withClue("declaring the restricted creature as an attacker is rejected") {
-            attack.error shouldNotBe null
+        withClue("the creature they cast after the trigger resolved is restricted too") {
+            driver.declareAttackers(p2, mapOf(castRunt to p1)).error shouldNotBe null
+        }
+        withClue("the casting opponent's creatures can't attack you this turn") {
+            driver.declareAttackers(p2, mapOf(attackerSquire to p1)).error shouldNotBe null
         }
     }
 

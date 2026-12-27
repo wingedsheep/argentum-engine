@@ -5223,7 +5223,7 @@
                     ]
                 },
                 "effect": {
-                    "type": "PayOrSuffer",
+                    "type": "AnyPlayerMayPay",
                     "cost": {
                         "type": "PayAtom",
                         "atom": {
@@ -5231,7 +5231,7 @@
                             "cost": "{2}"
                         }
                     },
-                    "suffer": {
+                    "consequenceIfNonePaid": {
                         "type": "GainControl",
                         "target": {
                             "type": "BoundVariable",
@@ -5242,10 +5242,7 @@
                             "sourceDescription": "this creature"
                         }
                     },
-                    "player": {
-                        "type": "PlayerRef",
-                        "player": "AnOpponent"
-                    },
+                    "eligiblePlayers": "EachOpponent",
                     "consequenceDescription": "Scarwood Bandits' controller gains control of that artifact for as long as Scarwood Bandits remains on the battlefield"
                 },
                 "targetRequirements": [

@@ -97,9 +97,11 @@ class GrantKeywordToOwnSpellsTest : FunSpec({
         val resolver = GrantedKeywordResolver(driver.cardRegistry)
         val beneficiary = driver.cardRegistry.requireCard("Convoke Beneficiary")
         val noncreature = driver.cardRegistry.requireCard("Convoke Noncreature")
+        val beneficiaryCard = driver.putCardInHand(caster, "Convoke Beneficiary")
+        val noncreatureCard = driver.putCardInHand(caster, "Convoke Noncreature")
 
-        resolver.hasKeyword(driver.state, caster, beneficiary, Keyword.CONVOKE) shouldBe true
-        resolver.hasKeyword(driver.state, caster, noncreature, Keyword.CONVOKE) shouldBe false
+        resolver.hasKeyword(driver.state, caster, beneficiary, Keyword.CONVOKE, beneficiaryCard) shouldBe true
+        resolver.hasKeyword(driver.state, caster, noncreature, Keyword.CONVOKE, noncreatureCard) shouldBe false
     }
 
     test("GrantedKeywordResolver returns false when the granter is not on the battlefield") {
@@ -109,8 +111,9 @@ class GrantKeywordToOwnSpellsTest : FunSpec({
 
         val resolver = GrantedKeywordResolver(driver.cardRegistry)
         val beneficiary = driver.cardRegistry.requireCard("Convoke Beneficiary")
+        val beneficiaryCard = driver.putCardInHand(caster, "Convoke Beneficiary")
 
-        resolver.hasKeyword(driver.state, caster, beneficiary, Keyword.CONVOKE) shouldBe false
+        resolver.hasKeyword(driver.state, caster, beneficiary, Keyword.CONVOKE, beneficiaryCard) shouldBe false
     }
 
     test("GrantedKeywordResolver is scoped to the granter's controller") {
@@ -123,10 +126,11 @@ class GrantKeywordToOwnSpellsTest : FunSpec({
 
         val resolver = GrantedKeywordResolver(driver.cardRegistry)
         val beneficiary = driver.cardRegistry.requireCard("Convoke Beneficiary")
+        val beneficiaryCard = driver.putCardInHand(caster, "Convoke Beneficiary")
 
         // Caster benefits; opponent does not.
-        resolver.hasKeyword(driver.state, caster, beneficiary, Keyword.CONVOKE) shouldBe true
-        resolver.hasKeyword(driver.state, opponent, beneficiary, Keyword.CONVOKE) shouldBe false
+        resolver.hasKeyword(driver.state, caster, beneficiary, Keyword.CONVOKE, beneficiaryCard) shouldBe true
+        resolver.hasKeyword(driver.state, opponent, beneficiary, Keyword.CONVOKE, beneficiaryCard) shouldBe false
     }
 
     test("a creature spell with granted convoke can be cast by tapping a creature for mana") {

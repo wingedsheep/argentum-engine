@@ -1,13 +1,13 @@
 package com.wingedsheep.mtg.sets.definitions.bro.cards
 
 import com.wingedsheep.sdk.core.Step
-import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -21,8 +21,8 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * under your control. It's a Phyrexian in addition to its other types.
  *
  * The enters trigger is the Barter in Blood edict at `count = 3` over [Player.EachOpponent]; the
- * upkeep trigger is Reanimate's "from a graveyard … under your control" move followed by Terror of
- * Towashi's permanent Phyrexian type grant on the same target.
+ * upkeep trigger is Reanimate's "from a graveyard … under your control" move with Terror of
+ * Towashi's rider: the creature is a Phyrexian as it enters.
  */
 val PortalToPhyrexia = card("Portal to Phyrexia") {
     manaCost = "{9}"
@@ -44,13 +44,11 @@ val PortalToPhyrexia = card("Portal to Phyrexia") {
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
         val creatureCard = target(TargetFilter.CreatureInGraveyard)
-        effect = Effects.Move(
+        effect = Effects.PutOntoBattlefieldFromGraveyard(
             creatureCard,
-            Zone.BATTLEFIELD,
-            controllerOverride = EffectTarget.Controller,
-            fromZone = Zone.GRAVEYARD
-        ) then
-            Effects.AddCreatureType("Phyrexian", creatureCard, Duration.Permanent)
+            underYourControl = true,
+            entersWith = EntersWithCharacteristics.adding(Subtype.PHYREXIAN)
+        )
     }
 
     metadata {

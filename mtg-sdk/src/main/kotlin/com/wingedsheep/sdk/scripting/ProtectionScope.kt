@@ -292,6 +292,14 @@ sealed interface ProtectionScope : TextReplaceable<ProtectionScope> {
     @Serializable
     data object RingBearers : ProtectionScope
 
+    /** Matches a permanent with at least one counter of the given type. */
+    @Serializable
+    @SerialName("ProtectionScope.WithCounter")
+    data class WithCounter(val counterType: com.wingedsheep.sdk.core.CounterType) : ProtectionScope {
+        fun describe() = "permanents with ${counterType.printed} counters on them"
+        fun protectionKeyword() = "PROTECTION_FROM_COUNTER_${counterType.name}"
+    }
+
     /**
      * From activated abilities — only the targeting leg applies, since an ability never deals
      * damage, blocks, or enchants on its own (its *source* does). Volatile Stormdrake's "hexproof

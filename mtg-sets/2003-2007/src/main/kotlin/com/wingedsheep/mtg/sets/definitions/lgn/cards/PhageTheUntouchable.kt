@@ -25,7 +25,9 @@ val PhageTheUntouchable = card("Phage the Untouchable") {
     typeLine = "Legendary Creature — Avatar Minion"
     power = 4
     toughness = 4
-    oracleText = "When Phage the Untouchable enters, if you didn't cast it from your hand, you lose the game.\nWhenever Phage the Untouchable deals combat damage to a creature, destroy that creature. It can't be regenerated.\nWhenever Phage the Untouchable deals combat damage to a player, that player loses the game."
+    oracleText = "When Phage enters, if you didn't cast it from your hand, you lose the game.\n" +
+        "Whenever Phage deals combat damage to a creature, destroy that creature. It can't be regenerated.\n" +
+        "Whenever Phage deals combat damage to a player, that player loses the game."
 
     // ETB: if you didn't cast it from your hand, you lose the game
     triggeredAbility {

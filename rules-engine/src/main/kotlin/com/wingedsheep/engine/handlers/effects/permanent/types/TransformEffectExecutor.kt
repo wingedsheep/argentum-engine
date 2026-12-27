@@ -9,6 +9,7 @@ import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.EntersWithReplacements
 import com.wingedsheep.engine.handlers.effects.ZoneEntryOptions
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionResult
+import com.wingedsheep.engine.handlers.effects.zones.EntryLocks
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.mechanics.layers.LayerTimestamps
 import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
@@ -18,13 +19,15 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent
 import com.wingedsheep.engine.mechanics.layers.ContinuousEffectSourceComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.CopyHistoryComponent
 import com.wingedsheep.engine.state.components.identity.CopyOfComponent
 import com.wingedsheep.engine.state.components.identity.DoubleFacedComponent
+import com.wingedsheep.engine.state.components.identity.HexproofFromComponent
+import com.wingedsheep.engine.state.components.identity.NumericKeywordValuesComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.engine.state.components.identity.ProtectionComponent
 import com.wingedsheep.engine.state.components.identity.SelfZoneRedirectComponent
+import com.wingedsheep.engine.state.components.identity.ToxicComponent
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
@@ -33,6 +36,7 @@ import com.wingedsheep.sdk.model.CardLayout
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AttachToPlayerAsTransforms
 import com.wingedsheep.sdk.scripting.BecomesCopyAsTransforms
+import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.RedirectZoneChange
 import com.wingedsheep.engine.state.components.battlefield.PendingTransformAttachComponent
 import com.wingedsheep.engine.state.components.battlefield.PendingTransformCopyComponent
@@ -162,7 +166,7 @@ internal fun flipDfcInPlace(
 
     // A DFC on the battlefield always has a controller; fall back to owner, and treat a truly
     // owner-less object as un-flippable (null → the caller's no-op contract) rather than fabricate an id.
-    val controllerId = container.get<ControllerComponent>()?.playerId ?: currentCard.ownerId ?: return null
+    val controllerId = state.controllerOf(entityId) ?: currentCard.ownerId ?: return null
 
     // CR 712.8e: a nonmodal DFC keeps its *front* face's mana value while the back is up.
     // `currentCard` is the front face on the way in, so its mana value is that number; flipping to
@@ -404,7 +408,8 @@ internal fun stampDoubleFacedFrontFace(
 /**
  * Re-derive the entity's face-intrinsic components from [face]: the card-intrinsic "would be put
  * into [zone] from anywhere → redirect instead" self-replacements ([SelfZoneRedirectComponent]) and
- * the printed protection keywords ([ProtectionComponent]).
+ * the printed protection and "hexproof from [quality]" keywords ([ProtectionComponent],
+ * [HexproofFromComponent]).
  *
  * Those components are normally built once, at entity creation, from the printed front face — so
  * without this a face swap would leave the wrong face's redirects in place. It matters for the
@@ -414,7 +419,8 @@ internal fun stampDoubleFacedFrontFace(
  * than put into the graveyard), and stop applying when Rule 712.8a turns the card back over.
  *
  * Called from every face swap: [flipDfcInPlace], [returnDfcFace], `flipPermanent` (flip cards), the disturb cast in
- * `StackResolver.castSpell`, and the 712.8a / 710.4 restores in `ZoneTransitionService`.
+ * `StackResolver.castSpell`, and the 712.8a / 710.4 restores in `ZoneTransitionService`. A copy takes
+ * the copied object's through [withIntrinsicComponentsOf].
  */
 internal fun withFaceIntrinsicComponents(
     container: ComponentContainer,
@@ -430,10 +436,39 @@ internal fun withFaceIntrinsicComponents(
     }
     // Printed protection is likewise stamped once at creation; a face that prints it (Tok-Tok,
     // Volcano Born) must gain it, and a face that doesn't must lose it.
-    return CardEntityFactory.protectionComponentFor(face)
+    val withProtection = CardEntityFactory.protectionComponentFor(face)
         ?.let { withRedirects.with(it) }
         ?: withRedirects.without<ProtectionComponent>()
+    return CardEntityFactory.hexproofFromComponentFor(face)
+        ?.let { withProtection.with(it) }
+        ?: withProtection.without<HexproofFromComponent>()
 }
+
+/**
+ * [withFaceIntrinsicComponents] for an object that has just taken on [copied]'s copiable values
+ * (CR 707.2): it has the copied object's intrinsic components and none of its own. A copied object
+ * with no definition — a face-down permanent, an inline token — prints none of them.
+ */
+internal fun ComponentContainer.withIntrinsicQualitiesOf(
+    copied: CardComponent,
+    registry: CardRegistry,
+): ComponentContainer = registry.getCard(copied.cardDefinitionId)
+    ?.let { withFaceIntrinsicComponents(this, it) }
+    ?: without<SelfZoneRedirectComponent>().without<ProtectionComponent>().without<HexproofFromComponent>()
+
+/**
+ * [withIntrinsicQualitiesOf], and the copied object's numeric keyword values (toxic 2, bushido 1)
+ * in place of its own: for an object that enters as a copy.
+ */
+internal fun ComponentContainer.withIntrinsicComponentsOf(
+    copied: CardComponent,
+    registry: CardRegistry,
+): ComponentContainer = CardEntityFactory.applyNumericKeywords(
+    withIntrinsicQualitiesOf(copied, registry)
+        .without<ToxicComponent>().without<NumericKeywordValuesComponent>(),
+    registry.getCard(copied.cardDefinitionId)?.keywordAbilities.orEmpty()
+        .filterIsInstance<KeywordAbility.Numeric>() + copied.copyNumericKeywords,
+)
 
 /**
  * The mana value a double-faced object keeps while its **back** face is up, or null when the back
@@ -545,10 +580,30 @@ internal fun returnDfcFace(
         ?: return ZoneTransitionResult(state, emptyList())
     val ownerId = container.get<OwnerComponent>()?.playerId ?: currentCard.ownerId
         ?: return ZoneTransitionResult(state, emptyList())
-    val enteringControllerId = controllerId ?: ownerId
     val prepared = prepareDfcFaceSwap(state, cardRegistry, entityId, destinationFace)
         ?: return ZoneTransitionResult(state, emptyList())
+    return returnPreparedFace(zones, state, prepared, cardRegistry, entityId, controllerId ?: ownerId, tapped)
+}
+
+/**
+ * A transformed card and a flipped card both enter with the destination characteristics, so [prepared]
+ * already shows them. Whether the card may enter at all is asked of [original], where it is still the
+ * card in its zone: Grafdigger's Cage stops a creature card that would return as an enchantment, and a
+ * card that stays put keeps its ordinary characteristics.
+ */
+internal fun returnPreparedFace(
+    zones: ZoneTransitionService,
+    original: GameState,
+    prepared: GameState,
+    cardRegistry: CardRegistry,
+    entityId: EntityId,
+    enteringControllerId: EntityId,
+    tapped: Boolean
+): ZoneTransitionResult {
     val origin = prepared.logicalZone(entityId)
+    if (origin != null && EntryLocks.cantEnter(original, entityId, origin.zoneType, cardRegistry, zones.predicateEvaluator)) {
+        return ZoneTransitionResult(original, emptyList())
+    }
     val moved = zones.moveToZone(
         prepared,
         entityId,

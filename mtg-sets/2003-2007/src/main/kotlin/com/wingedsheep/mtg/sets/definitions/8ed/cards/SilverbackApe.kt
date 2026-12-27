@@ -20,4 +20,6 @@ val SilverbackApeReprint = Printing(
     imageUri = "https://cards.scryfall.io/normal/front/0/2/025b3156-975d-4f64-b19c-172cb21266c5.jpg",
     releaseDate = "2003-07-28",
     rarity = Rarity.UNCOMMON,
+    // Core Game box only; never in a booster.
+    inBooster = false,
 )

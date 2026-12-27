@@ -629,26 +629,18 @@ the prefix probe, over the whole corpus). It delivered **22 hand-written cards r
 7,186)** and took the family off the implemented tail entirely (34 cards → 0); the gap to the probe is
 the unimplemented half of the corpus plus lines whose *other* sentences still decline.
 
-### One sentence, two abilities
+### One sentence, one ability
 
-"When ~ enters, exile target creature an opponent controls until ~ leaves the battlefield." is, in
-42 of 46 goldens, **two** triggered abilities: `Effects.ExileUntilLeaves(target)` on the printed
-trigger, and a `Triggers.self.leaves()` ability running `Effects.ReturnLinkedExileUnderOwnersControl()`.
-The exile half is one more row family beside "exile {q}target {filter}" — singular quantifiers only,
-because the effect takes one target and no card spells a plural one through `ForEachTargetEffect`.
-The return half is a *lowering* of the first, the same shape as amplify and equip: a step rule can
-only return an effect, so `Grammar.triggerLine` and `activatedLine` append the return whenever the
-line's script exiles until the source leaves, and refuse to print one that lacks it — an exile whose
-card never comes back is not what the sentence says.
+"When ~ enters, exile target creature an opponent controls until ~ leaves the battlefield." is one
+triggered ability running `Effects.MoveUntilSourceLeaves(target, Zone.EXILE)`, whose return is part of
+the effect rather than a trigger (CR 610.3). It is one more row family beside "exile
+{q}target {filter}" — singular quantifiers only, because the effect takes one target.
 
-### What the differential found
-
-Differential **6,789 compared / 53 divergent → 6,810 / 55**. Both new divergences are one **standing
-SDK finding**: Memory Trap and Ossification spell the sentence as
-`Effects.MoveUntilSourceLeaves(target, Zone.EXILE)`, the one-shot "until" whose return is not a
-triggered ability — the reading the Comprehensive Rules give "until" durations on one-shot effects.
-Two spellings of one concept; the grammar prints the majority (42 goldens), so the two cards stay
-divergent until the corpus converges on one of them.
+The band first read it as two abilities, an `Effects.ExileUntilLeaves` plus a leaves trigger, which is
+how 42 of 46 goldens spelled it. The differential named Memory Trap and Ossification as divergent from
+that majority, and they were the ones that were right: a leaves trigger is lost when its controller
+leaves the game, so the exiled card never came back. The corpus and the grammar have since converged on
+the duration. The two-ability shape stays for cards that print both abilities (Journey to Nowhere).
 
 ## The "if it was kicked" band
 

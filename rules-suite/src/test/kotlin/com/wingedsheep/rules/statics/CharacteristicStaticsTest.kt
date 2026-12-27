@@ -40,6 +40,34 @@ class CharacteristicStaticsTest : RulesTest({
     }
 
     section("Color, type and name") {
+        rule("201.2a", "additional creature card names include neither legends nor noncreatures") {
+            you.holds(creature(3, 3, name = "Fox"))
+            you.holds(creature(3, 3, type = "Legendary Creature", name = "Hero"))
+            val bear = enchanted(SetName(addNonlegendaryCreatureNames = true), creature(2, 2, name = "Wolf"))
+            you.does(Effects.DestroyAll(Filter.Creature.named("Hero")))
+            bear.onBattlefield shouldBe true
+            you.does(Effects.DestroyAll(Filter.Creature.named("Fox")))
+            bear.inGraveyard shouldBe true
+            val hero = enchanted(SetName(addNonlegendaryCreatureNames = true),
+                creature(4, 4, type = "Legendary Creature", name = "Champion"))
+            you.does(Effects.DestroyAll(Filter.Creature.named("Champion")))
+            hero.inGraveyard shouldBe true
+        }
+        rule("201.2a", "a static ability that names one card sees the additional names too") {
+            you.holds(creature(3, 3, name = "Fox"))
+            you.holds(creature(3, 3, type = "Legendary Creature", name = "Hero"))
+            fun boosts(name: String) = having(ModifyStats(1, 1, Group(Filter.Creature.named(name))))
+            fun counts(name: String) = having(ConditionalStaticAbility(ModifyStats(1, 1, self), Conditions.YouControl(Filter.Creature.named(name))))
+            val (fox, hero) = listOf("Fox", "Hero").map { you.controls(counts(it)) }
+            you.controls(boosts("Fox"))
+            you.controls(boosts("Hero"))
+            val other = you.controls(creature(2, 2, name = "Owl"))
+            val bear = enchanted(SetName(addNonlegendaryCreatureNames = true), creature(2, 2, name = "Wolf"))
+            bear.power shouldBe 3
+            other.power shouldBe 2
+            fox.power shouldBe 3
+            hero.power shouldBe 2
+        }
         fact("a color, a supertype, a subtype, a card type or a name") {
             enchanted(GrantColor(Color.RED)).colors shouldBe setOf("GREEN", "RED")
             enchanted(GrantSupertype("LEGENDARY")).types shouldContain "LEGENDARY"
@@ -83,6 +111,25 @@ class CharacteristicStaticsTest : RulesTest({
             you.casts(damageSpell(0, "{R}"), knight)
             resolve()
             illegal { you.casts(damageSpell(0, "{U}"), knight) }
+        }
+        fact("a chosen creature type can be limited to cards in your graveyard") {
+            you.casts(artifact {
+                replacementEffect(EntersWithChoice(ChoiceType.CREATURE_TYPE))
+                staticAbility {
+                    ability = GrantChosenSubtype(
+                        Group(Filter.Creature.currentlyIn(Zone.GRAVEYARD)), includeOwnedCardsOutsideBattlefield = true
+                    )
+                }
+            })
+            resolveTop()
+            chooseOption("Elf")
+            val bear = creature(1, 1, type = "Creature — Bear")
+            val buried = you.hasInGraveyard(bear)
+            you.controls(bear)
+            you.holds(bear)
+            opponent.hasInGraveyard(bear)
+            matching(Filter.Any.withSubtype("Elf")) shouldBe setOf(buried)
+            matching(Filter.Any.withSubtype("Bear")) shouldContain buried
         }
         rule("612.3", "once, in what a permanent gives another") {
             val bear = you.controls(creature(2, 2))
@@ -208,6 +255,28 @@ class CharacteristicStaticsTest : RulesTest({
             bear.stats shouldBe (3 to 3)
             you.does(bear) { Effects.ChangeColor(it, emptySet()) }
             bear.stats shouldBe (2 to 2)
+        }
+        rule("109.5", "\"as long as you ...\" on an Aura is about its controller, not the enchanted creature's") {
+            val bear = opponent.controls(creature(2, 2))
+            val card = opponent.holds(land())
+            you.resolves(aura { staticAbility { condition = Conditions.EmptyHand; ability = ModifyStats(2, 0, Group.attachedCreature()) } }, bear)
+            bear.stats shouldBe (4 to 2)
+            card.putInto(Zone.LIBRARY)
+            you.holds(land())
+            bear.stats shouldBe (2 to 2)
+        }
+        rule("704.5f", "-4/-4 for each card in its controller's hand, whoever that is, until that is too many") {
+            val penalty = DynamicAmounts.cardsInYourHand() * -4
+            val slag = you.controls(creature(9, 9) { staticAbility { ability = GrantDynamicStats(self, penalty, penalty) } })
+            slag.stats shouldBe (9 to 9)
+            repeat(2) { you.holds(land()) }
+            slag.stats shouldBe (1 to 1)
+            opponent.does(slag) { Effects.GainControl(it) }
+            slag.stats shouldBe (9 to 9)
+            repeat(2) { opponent.holds(land()) }
+            slag.stats shouldBe (1 to 1)
+            you.does(opponent) { Effects.DrawCards(1, it) }
+            slag.inGraveyard shouldBe true
         }
         rule("611.3a", "an activated ability, for only as long as it is enchanted") {
             val archer = you.controls(creature(2, 2) {
@@ -362,6 +431,16 @@ class CharacteristicStaticsTest : RulesTest({
             you.does(trail) { Effects.RemoveAllAbilities(it) }
             illegal { block(blocker to walker) }
         }
+        rule("612.2", "every landwalk switched off, whatever land type a text change names") {
+            val walker = you.controls(creature(2, 2, Keyword.FORESTWALK))
+            opponent.controls(land("Basic Land — Forest"))
+            val blocker = opponent.controls(creature(2, 2))
+            val staff = opponent.controls(static(SuppressLandwalkForGroup(Keyword.LANDWALK)))
+            you.does(staff) { Effects.ChangeWordInText(setOf(TextWordCategory.BASIC_LAND_TYPE), it) }
+            changeWord("Forest", "Swamp")
+            attack(walker)
+            block(blocker to walker)
+        }
         fact("Auras can't enchant it") {
             val bear = you.controls(having(PreventEnchantment()))
             illegal { you.casts(aura(), bear) }
@@ -405,6 +484,25 @@ class CharacteristicStaticsTest : RulesTest({
             repeat(2) { you.resolves(bob) }
             decision shouldBe null
             you.creatures.size shouldBe 2
+        }
+        fact("a global legend rule exemption extends to opponents") {
+            opponent.controls(static(LegendRuleDoesNotApplyTo(creatures, controllerOnly = false)))
+            val bear = creature(1, 1, type = "Legendary Creature — Bear")
+            repeat(2) { you.resolves(bear) }
+            decision shouldBe null
+            you.creatures.size shouldBe 2
+        }
+        fact("a temporary entry prohibition on a player survives its source and expires at cleanup") {
+            you.resolves(spell(Effects.GrantStaticAbility(
+                CantEnterTheBattlefield(creatures, setOf(Zone.GRAVEYARD)), EffectTarget.Controller,
+            )))
+            val bear = you.hasInGraveyard(creature(1, 1))
+            you.does(bear) { Effects.PutOntoBattlefieldFromGraveyard(it) }
+            bear.inGraveyard shouldBe true
+            advanceToNextTurn()
+            advanceToNextTurn()
+            you.does(bear) { Effects.PutOntoBattlefieldFromGraveyard(it) }
+            bear.onBattlefield shouldBe true
         }
         fact("cards can't enter the battlefield from graveyards") {
             you.controls(static(CantEnterTheBattlefield(creatures, setOf(Zone.GRAVEYARD))))

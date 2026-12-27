@@ -8755,93 +8755,6 @@
     ]
 }
 
-// Goatnap
-{
-    "name": "Goatnap",
-    "manaCost": "{2}{R}",
-    "typeLine": "Sorcery",
-    "oracleText": "Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn. If that creature is a Goat, it also gets +3/+0 until end of turn.",
-    "script": {
-        "spellEffect": {
-            "type": "Composite",
-            "effects": [
-                {
-                    "type": "GainControl",
-                    "target": {
-                        "type": "BoundVariable",
-                        "name": "t0"
-                    },
-                    "duration": "EndOfTurn"
-                },
-                {
-                    "type": "TapUntap",
-                    "target": {
-                        "type": "BoundVariable",
-                        "name": "t0"
-                    },
-                    "tap": false
-                },
-                {
-                    "type": "GrantKeyword",
-                    "keyword": "HASTE",
-                    "target": {
-                        "type": "BoundVariable",
-                        "name": "t0"
-                    }
-                },
-                {
-                    "type": "Gated",
-                    "gate": {
-                        "type": "Gate.WhenCondition",
-                        "condition": {
-                            "type": "EntityMatches",
-                            "entity": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            },
-                            "filter": "Goat"
-                        }
-                    },
-                    "then": {
-                        "type": "ModifyStats",
-                        "powerModifier": {
-                            "type": "Fixed",
-                            "amount": 3
-                        },
-                        "toughnessModifier": {
-                            "type": "Fixed",
-                            "amount": 0
-                        },
-                        "target": {
-                            "type": "BoundVariable",
-                            "name": "t0"
-                        }
-                    }
-                }
-            ]
-        },
-        "targetRequirements": [
-            {
-                "type": "TargetObject",
-                "filter": {
-                    "baseFilter": "creature"
-                },
-                "id": "t0"
-            }
-        ]
-    },
-    "metadata": {
-        "collectorNumber": "142",
-        "rarity": "UNCOMMON",
-        "artist": "Vincent Christiaens",
-        "flavorText": "Jealous of his sister's cloudgoat, the giant went to find the next best thing.",
-        "imageUri": "https://cards.scryfall.io/normal/front/7/d/7d8dbec5-ae71-4f82-898a-b930ec677403.jpg?1767658184"
-    },
-    "colorIdentityOverride": [
-        "RED"
-    ]
-}
-
 // Goldmeadow Nomad
 {
     "name": "Goldmeadow Nomad",
@@ -11030,11 +10943,12 @@
                     "type": "Composite",
                     "effects": [
                         {
-                            "type": "ExileUntilLeaves",
+                            "type": "MoveUntilSourceLeaves",
                             "target": {
                                 "type": "BoundVariable",
                                 "name": "t0"
-                            }
+                            },
+                            "destination": "Exile"
                         },
                         {
                             "type": "GainLife",
@@ -11052,32 +10966,6 @@
                         "baseFilter": "nonland permanent ctrl:opponent"
                     },
                     "id": "t0"
-                }
-            },
-            {
-                "id": "Liminal Hold:2",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "from": "Battlefield"
-                },
-                "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": "FromLinkedExile",
-                            "storeAs": "linked_return"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "linked_return",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Battlefield"
-                            },
-                            "underOwnersControl": true
-                        }
-                    ]
                 }
             }
         ]

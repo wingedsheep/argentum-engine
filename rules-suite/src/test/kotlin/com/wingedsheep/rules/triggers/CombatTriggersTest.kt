@@ -231,6 +231,25 @@ class CombatTriggersTest : RulesTest({
             resolve()
             you.life shouldBe 23
         }
+        rule("603.2", "an opponent is dealt 3 or more damage by one source, not by several together", players = 3) {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.a().dealsDamage(Recipient.Opponent)
+                    triggerRestriction = Conditions.CompareAmounts(DynamicAmounts.triggerDamageAmount(), ComparisonOperator.GTE, 3)
+                    effect = Effects.DrawCards(1, EffectTarget.PlayerRef(Player.TriggeringPlayer))
+                }
+            })
+            val before = seats.map { it.hand.size }
+            fun drawn() = seats.map { it.hand.size }.zip(before, Int::minus)
+            attackEach(you.controls(bear()) to opponent, you.controls(bear()) to opponent, you.controls(creature(3, 3)) to thirdPlayer)
+            combatDamage()
+            drawn() shouldBe listOf(0, 0, 1)
+            you.resolves(damageSpell(2), opponent)
+            you.resolves(damageSpell(3), you)
+            drawn() shouldBe listOf(0, 0, 1)
+            you.does(Effects.DealDamage(3, EffectTarget.PlayerRef(Player.EachOpponent)))
+            drawn() shouldBe listOf(0, 1, 2)
+        }
         fires("creatures deal combat damage to a player, together", Triggers.oneOrMore(mine).dealCombatDamageToAPlayer()) {
             attack(you.controls(bear()), you.controls(bear()))
             combatDamage()
@@ -246,6 +265,53 @@ class CombatTriggersTest : RulesTest({
             combatDamage()
         }
         itself("it is dealt damage", Triggers.self.isDealtDamage(), times = 1) { opponent.resolves(damageSpell(1), it) }
+        rule("510.2", "it is dealt damage by several at once: the sum counts, and still does if it died") {
+            val poppet = you.controls(creature(3, 4) {
+                triggeredAbility { trigger = Triggers.self.isDealtDamage(); effect = Effects.Discard(DynamicAmounts.triggerDamageAmount()) }
+            })
+            val cards = List(4) { you.holds(land()) }
+            val pair = List(2) { opponent.controls(creature(1, 5)) }
+            attack(poppet)
+            block(*pair.map { it to poppet }.toTypedArray())
+            advanceTo(Step.COMBAT_DAMAGE)
+            if (decision != null) assign((poppet to pair[0]) to 3)
+            resolve()
+            choose(cards[0], cards[1])
+            (decision to you.hand.size) shouldBe (null to 2)
+            opponent.resolves(damageSpell(9), poppet)
+            listOf(poppet.inGraveyard, decision, you.hand.size) shouldBe listOf(true, null, 0)
+        }
+        rule("603.4", "the damaged player discards that many, if your hand is empty as it deals the damage and as this resolves") {
+            fun emptyHanded(yes: Boolean) {
+                you.hand.forEach { it.putInto(Zone.LIBRARY) }
+                if (!yes) you.holds(land())
+            }
+            val poppet = you.controls(creature(2, 2) {
+                triggeredAbility {
+                    trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)
+                    interveningIf = Conditions.EmptyHand
+                    effect = Effects.Discard(DynamicAmounts.triggerDamageAmount(), EffectTarget.PlayerRef(Player.TriggeringPlayer))
+                }
+            })
+            for ((asDealt, asItResolves) in listOf(false to true, true to false, true to true)) {
+                advanceTo(Step.PRECOMBAT_MAIN, you)
+                while (opponent.hand.size < 3) opponent.holds(land())
+                val before = opponent.hand
+                attack(poppet)
+                emptyHanded(asDealt)
+                advanceTo(Step.COMBAT_DAMAGE)
+                stackSize shouldBe if (asDealt) 1 else 0
+                emptyHanded(asItResolves)
+                resolve()
+                val discards = asDealt && asItResolves
+                if (discards) {
+                    seat(decision!!.playerId) shouldBe opponent
+                    choose(before[0], before[1])
+                }
+                (decision to opponent.hand) shouldBe (null to if (discards) before.drop(2) else before)
+                advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            }
+        }
         fact("an Aura can put a counter on the creature that dealt the damage") {
             val attacker = you.controls(creature(2, 2))
             val blocker = opponent.controls(creature(1, 1))
@@ -340,6 +406,30 @@ class CombatTriggersTest : RulesTest({
             attack(you.controls(bear()))
             combatDamage()
         }
+        val firstTime = Triggers.a(Filter.Creature).dealsDamage(
+            Recipient.AnyPlayer, requires = setOf(DamagePredicate.SourcesFirstToPlayersThisTurn)
+        )
+        val pinger = creature(1, 1) {
+            activatedAbility {
+                cost = Costs.Free
+                effect = Effects.ForEachPlayer(Player.EachOpponent, Effects.DealDamage(1, EffectTarget.Controller))
+            }
+        }
+        fires("a creature damages players for the first time each turn", firstTime, times = 3, players = 3, theirs = 3) {
+            val two = List(2) { you.controls(pinger) }
+            two.forEach { creature -> repeat(2) { you.activates(creature); resolve() } }
+            advanceToNextTurn()
+            you.activates(two[0])
+        }
+        fact("damage dealt before the ability was there counts as the first time") {
+            val creature = you.controls(pinger)
+            you.activates(creature)
+            resolve()
+            you.controls(enchantment { countsEach(firstTime) })
+            you.activates(creature)
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 0
+        }
         fires("a source's only target is dealt damage", Triggers.a().dealsDamage(requires = setOf(DamagePredicate.SourceSoleTargetIsRecipient)), theirs = 1) {
             you.resolves(damageSpell(1), opponent)
         }
@@ -363,6 +453,22 @@ class CombatTriggersTest : RulesTest({
         itself("it enters attacking", Triggers.self.entersAttacking(), times = 0) { attack(it) }
         fires("creatures fight", Triggers.a(mine).fights(), theirs = 1) {
             you.does(you.controls(bear()), opponent.controls(creature(1, 1))) { a, b -> Effects.Fight(a, b) }
+        }
+        val batch = Triggers.or(Triggers.a(mine).fights(batch = true), Triggers.a(mine).oneOrMoreBecomeBlocked())
+        fires("two defenders declaring blocks make one set of attackers become blocked", batch, players = 3) {
+            val first = you.controls(bear())
+            val second = you.controls(bear())
+            val firstBlocker = opponent.controls(bear())
+            val secondBlocker = thirdPlayer.controls(bear())
+            attackEach(first to opponent, second to thirdPlayer)
+            block(firstBlocker to first)
+            block(secondBlocker to second)
+        }
+        fires("one or more creatures fight counts both sides together", batch) {
+            you.does(you.controls(bear()), you.controls(bear())) { a, b -> Effects.Fight(a, b) }
+        }
+        fires("each controller observes one fight even if theirs fights second", batch, theirs = 1) {
+            you.does(you.controls(bear()), opponent.controls(bear())) { a, b -> Effects.Fight(a, b) }
         }
         itself("it fights, not others", Triggers.self.fights()) {
             you.does(you.controls(bear()), opponent.controls(creature(1, 1))) { a, b -> Effects.Fight(a, b) }

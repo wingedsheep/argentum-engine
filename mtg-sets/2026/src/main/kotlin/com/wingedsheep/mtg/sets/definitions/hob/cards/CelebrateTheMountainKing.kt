@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.hob.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
@@ -25,11 +26,9 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * shape the multiplayer per-opponent targeting work generalizes. `optional = true` carries the "up
  * to one", so declining is legal and the trigger still resolves.
  *
- * The exile half is the Banishing Light pair: [Effects.ExileUntilLeaves] links the exiled card to
- * this enchantment, and a `Triggers.self.leaves()` trigger returns the linked pile under its
- * owner's control. Bouncing or destroying the enchantment in response to its own enters trigger
- * gives the usual O-Ring result — the leaves trigger resolves with an empty linked pile and the
- * exile then never happens.
+ * The exile half is Banishing Light's [Effects.MoveUntilSourceLeaves]: the card returns under its
+ * owner's control the moment this enchantment leaves. Bouncing or destroying the enchantment in
+ * response to its own enters trigger means the exile never happens.
  */
 val CelebrateTheMountainKing = card("Celebrate the Mountain-king") {
     manaCost = "{3}{W}"
@@ -43,14 +42,9 @@ val CelebrateTheMountainKing = card("Celebrate the Mountain-king") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val exiled = target(TargetFilter.NonlandPermanentOpponentControls, optional = true)
-        effect = Effects.ExileUntilLeaves(exiled)
+        effect = Effects.MoveUntilSourceLeaves(exiled, Zone.EXILE)
         description = "When this enchantment enters, for each opponent, exile up to one target " +
             "nonland permanent that player controls until this enchantment leaves the battlefield."
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
     }
 
     triggeredAbility {

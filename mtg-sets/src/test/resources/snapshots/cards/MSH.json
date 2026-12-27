@@ -3905,11 +3905,11 @@
                                                         },
                                                         "filter": "nonland"
                                                     },
-                                                    "storeAs": "chosenCardCandidates"
+                                                    "storeAs": "gathered0"
                                                 },
                                                 {
                                                     "type": "SelectFromCollection",
-                                                    "from": "chosenCardCandidates",
+                                                    "from": "gathered0",
                                                     "selection": {
                                                         "type": "ChooseExactly",
                                                         "count": {
@@ -3917,21 +3917,16 @@
                                                             "amount": 1
                                                         }
                                                     },
-                                                    "storeSelected": "chosenCard",
+                                                    "storeSelected": "selected1",
                                                     "prompt": "Choose a nonland card to exile"
                                                 },
                                                 {
-                                                    "type": "MoveCollection",
-                                                    "from": "chosenCard",
-                                                    "destination": {
-                                                        "type": "ToZone",
-                                                        "zone": "Exile",
-                                                        "player": {
-                                                            "type": "BoundVariable",
-                                                            "name": "t0"
-                                                        }
+                                                    "type": "MoveUntilSourceLeaves",
+                                                    "target": {
+                                                        "type": "PipelineTarget",
+                                                        "collectionName": "selected1"
                                                     },
-                                                    "linkToSource": true
+                                                    "destination": "Exile"
                                                 }
                                             ]
                                         }
@@ -3939,11 +3934,12 @@
                                     {
                                         "label": "Exile the chosen creature",
                                         "effect": {
-                                            "type": "ExileUntilLeaves",
+                                            "type": "MoveUntilSourceLeaves",
                                             "target": {
                                                 "type": "BoundVariable",
                                                 "name": "t1"
-                                            }
+                                            },
+                                            "destination": "Exile"
                                         }
                                     }
                                 ]
@@ -3966,30 +3962,6 @@
                     }
                 ],
                 "descriptionOverride": "When Cloak and Dagger enter, choose target opponent and up to one target creature they control. They reveal their hand. You may exile a nonland card from their hand or the chosen creature until Cloak and Dagger leave the battlefield."
-            },
-            {
-                "id": "Cloak and Dagger, Entwined:2",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "from": "Battlefield"
-                },
-                "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": "FromLinkedExile",
-                            "storeAs": "linked_return_origin"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "linked_return_origin",
-                            "destination": "ToZoneExiledFrom",
-                            "underOwnersControl": true
-                        }
-                    ]
-                },
-                "descriptionOverride": "When Cloak and Dagger leave the battlefield, return the exiled card to the zone it was exiled from."
             }
         ]
     },
@@ -14647,11 +14619,12 @@
                     "type": "Composite",
                     "effects": [
                         {
-                            "type": "ExileUntilLeaves",
+                            "type": "MoveUntilSourceLeaves",
                             "target": {
                                 "type": "BoundVariable",
                                 "name": "t0"
-                            }
+                            },
+                            "destination": "Exile"
                         },
                         {
                             "type": "BecomeCopyOfLinkedExile",
@@ -14676,32 +14649,6 @@
                         }
                     },
                     "id": "t0"
-                }
-            },
-            {
-                "id": "Secret Invasion:2",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "from": "Battlefield"
-                },
-                "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": "FromLinkedExile",
-                            "storeAs": "linked_return"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "linked_return",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Battlefield"
-                            },
-                            "underOwnersControl": true
-                        }
-                    ]
                 }
             }
         ],
@@ -15939,11 +15886,12 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ExileUntilLeaves",
+                    "type": "MoveUntilSourceLeaves",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "destination": "Exile"
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -15953,32 +15901,6 @@
                     "id": "t0"
                 },
                 "descriptionOverride": "When this enchantment enters, exile target tapped creature an opponent controls until this enchantment leaves the battlefield."
-            },
-            {
-                "id": "Super Villain Lockup:2",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "from": "Battlefield"
-                },
-                "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": "FromLinkedExile",
-                            "storeAs": "linked_return"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "linked_return",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Battlefield"
-                            },
-                            "underOwnersControl": true
-                        }
-                    ]
-                }
             }
         ]
     },
@@ -19018,24 +18940,19 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "Composite",
-                    "effects": [
+                    "type": "MoveToZone",
+                    "target": "TriggeringEntity",
+                    "destination": "Battlefield",
+                    "entryCounters": [
                         {
-                            "type": "MoveToZone",
-                            "target": "TriggeringEntity",
-                            "destination": "Battlefield",
-                            "entryCounters": [
-                                {
-                                    "counterType": "FINALITY"
-                                }
-                            ]
-                        },
-                        {
-                            "type": "AddCreatureType",
-                            "subtype": "Hero",
-                            "target": "TriggeringEntity"
+                            "counterType": "FINALITY"
                         }
-                    ]
+                    ],
+                    "entersWith": {
+                        "addedSubtypes": [
+                            "Hero"
+                        ]
+                    }
                 }
             }
         ]

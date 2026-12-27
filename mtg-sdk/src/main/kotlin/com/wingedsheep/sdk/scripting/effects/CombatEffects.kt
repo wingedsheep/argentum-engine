@@ -138,9 +138,10 @@ sealed interface PreventionSourceFilter : TextReplaceable<PreventionSourceFilter
  * A [PreventionSourceFilter.Matching] shield names its recipients through [recipientGroup] /
  * [recipientGroupIncludesController] ("to you by attacking creatures"), names none with
  * [PreventionDirection.FromTarget] ("by creatures"), or — with [nextInstanceOnly] — protects the
- * single [target] ("the next time a creature of the chosen type would deal damage to you"). A
- * `Matching` shield over a single [target] for more than one instance has no lowering and fails
- * at resolution rather than guessing a scope.
+ * single [target] ("the next time a creature of the chosen type would deal damage to you"). Without
+ * it, a `Matching` shield over an explicit single [target] prevents all the damage those sources would
+ * deal it; "to you by …" is [recipientGroupIncludesController], and an [amount], halving or life-gaining
+ * one fails at resolution.
  *
  * @property target The entity the shield is attached to (protected or silenced, depending on direction).
  *   Ignored when [recipientGroup] is set.
@@ -173,7 +174,9 @@ sealed interface PreventionSourceFilter : TextReplaceable<PreventionSourceFilter
  *   the rest of the replacement (no stack), with that instance's amount and the shield's own card
  *   as the effect source — "for each 1 damage prevented this way, create a 2/1 … Inkling"
  *   (Inkshield: `PreventDamage(combatOnly = true, alsoToYou = true, onPrevented = CreateToken(count =
- *   preventedDamage(), …))`). Any other shape with an [onPrevented] fails at resolution. It runs with the prevented
+ *   preventedDamage(), …))`). On a prevent-all or [amount] shield over a single [target] it runs once
+ *   for all the damage prevented at once, with the total — "for each 1 damage prevented this way, put
+ *   a +1/+1 counter on that creature" (Brace for Impact). Any other shape with an [onPrevented] fails at resolution. It runs with the prevented
  *   amount bound as `DynamicAmount.ContextProperty(PREVENTED_DAMAGE_AMOUNT)` and the prevented source's
  *   controller reachable as `EffectTarget.ControllerOfTriggeringEntity`, with the shield's own card as
  *   the effect source. This is plain effect composition — Deflecting Palm reflects
@@ -368,12 +371,17 @@ data class ProvokeEffect(
 @Serializable
 data class MustBeBlockedEffect(
     val target: EffectTarget,
-    val allCreatures: Boolean = true
+    val allCreatures: Boolean = true,
+    val duration: Duration = Duration.EndOfTurn
 ) : Effect {
-    override val description: String = if (allCreatures) {
-        "All creatures able to block ${target.description} this turn do so"
-    } else {
-        "${target.description} must be blocked this turn if able"
+    override val description: String get() {
+        val period = when (duration) {
+            Duration.EndOfCombat -> "this combat"
+            Duration.EndOfTurn -> "this turn"
+            else -> duration.description
+        }
+        return if (allCreatures) "All creatures able to block ${target.description} $period do so"
+            else "${target.description} must be blocked $period if able"
     }
 }
 
@@ -512,7 +520,7 @@ data class MustAttackGroupEffect(
     val namedPlayer: EffectTarget? = null
 ) : Effect {
     init {
-        require(defender != MustAttackDefender.EnchantedCreatureController && defender != MustAttackDefender.OpponentWithMostLife) {
+        require(defender != MustAttackDefender.EnchantedCreatureController && defender != MustAttackDefender.OpponentWithMostLife && defender != MustAttackDefender.NotedPlayer) {
             "MustAttackGroupEffect can't name enchanted creature's controller"
         }
         require(duration != Duration.DuringAffectedPlayersNextTurn || namesOnePlayer(filter)) {

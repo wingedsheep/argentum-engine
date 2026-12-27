@@ -159,6 +159,8 @@ data class GrantCantBeCountered(
  *   This leaves any printed evoke ability and its own payment available.
  * @property asThoughFlash A spell cast by paying this cost may be cast as though it had flash
  *   (CR 702.8). Only the granted-cost cast gains the timing; other ways of casting the card don't.
+ * @property payManaValue "pay {X} rather than its mana cost, where X is its mana value" (Kentaro, the
+ *   Smiling Cat): X is fixed per spell instead of chosen, so [cost] must be exactly `"{X}"`.
  */
 @SerialName("GrantAlternativeCastingCost")
 @Serializable
@@ -177,7 +179,14 @@ data class GrantAlternativeCastingCost(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val asEvokeFromHand: Boolean = false,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val payManaValue: Boolean = false,
 ) : StaticAbility {
+    init {
+        require(!payManaValue || cost == "{X}") { "payManaValue fixes the X of a cost that is exactly {X}, not $cost" }
+    }
+
     override val description: String = buildString {
         if (asEvokeFromHand) {
             append("${spellFilter.description} spells you cast from your hand gain evoke $cost as you cast them")
@@ -193,6 +202,7 @@ data class GrantAlternativeCastingCost(
             append("You may cast ${spellFilter.description} spells by ${describePayment().replaceFirst("pay ", "paying ")} ")
             append("rather than paying their mana costs")
         }
+        if (payManaValue) append(", where X is that spell's mana value")
         if (asThoughFlash) append(if (controllerOnly) ". If you cast a spell this way, you may cast it as though it had flash" else " and as though they had flash")
     }
 
@@ -372,6 +382,9 @@ data class GrantMayCastFromLinkedExile(
  * @property fromZone When set, only spells cast **from** this zone gain the keyword — "Spells you
  *   cast from exile have convoke" (Hoarding Broodlord) → `fromZone = Zone.EXILE`. The zone is the
  *   one the spell left when it was cast (CR 601.2a), not where it is now; null means any zone.
+ * @property fromZoneOtherThan When set, only spells cast from any other zone gain the keyword — "The
+ *   first spell you cast from anywhere other than your hand each turn has demonstrate" (The Twelfth
+ *   Doctor) → `fromZoneOtherThan = Zone.HAND`.
  */
 @SerialName("GrantKeywordToOwnSpells")
 @Serializable
@@ -380,20 +393,27 @@ data class GrantKeywordToOwnSpells(
     val spellFilter: GameObjectFilter = GameObjectFilter.Creature,
     val keywordParameter: Int? = null,
     val fromZone: Zone? = null,
-    /** Only the first spell each turn that this grant covers ([spellFilter] and [fromZone]) gets the keyword. */
+    /** Only the first spell each turn that this grant covers (filter and zone alike) gets the keyword. */
     val firstEachTurn: Boolean = false,
     /** An explicit cost including colored mana, e.g. replicate {2}{U}. */
     val keywordCost: ManaCost? = null,
+    /** Which players' spells receive the keyword, relative to the source controller. */
+    val player: Player = Player.You,
+    val fromZoneOtherThan: Zone? = null,
 ) : StaticAbility {
     init {
+        require(fromZone == null || fromZoneOtherThan == null) { "Name one zone the spells are or aren't cast from" }
+        require(player == Player.You || player == Player.Each || player == Player.EachOpponent)
         require(keyword != Keyword.RIPPLE || keywordParameter != null) { "Granted ripple needs a keywordParameter" }
     }
     override val description: String = buildString {
         val noun = if (firstEachTurn) "spell" else "spells"
         val covered = if (spellFilter == GameObjectFilter.Any) noun else "${spellFilter.description} $noun"
         append(if (firstEachTurn) "The first $covered" else covered.replaceFirstChar { it.uppercase() })
-        append(" you cast")
+        if (player == Player.You) append(" you cast")
+        if (player == Player.EachOpponent) append(" your opponents cast")
         fromZone?.let { append(" from ${it.displayName.lowercase()}") }
+        fromZoneOtherThan?.let { append(" from anywhere other than ${it.displayName.lowercase()}") }
         append(if (firstEachTurn) " each turn has " else " have ")
         append(keyword.displayName.lowercase())
         keywordParameter?.let { append(" $it") }
@@ -1363,6 +1383,8 @@ data class MayCastWithoutPayingManaCost(
  * @property affected Who is forbidden, relative to the source's controller.
  * @property spellFilter Which spells are forbidden (matched against the card being cast).
  * @property condition Optional timing/state gate, evaluated in the controller's context; null = always.
+ *   [Player.Candidate] in it is the player casting: "each opponent who attacked you this turn can't
+ *   cast spells" is `PlayerAttackedPlayer(attacker = Player.Candidate)` (Sandswirl Wanderglyph).
  * @property conditionFromCaster When true, [condition] is evaluated in the *casting player's*
  *   context instead, so `IsYourTurn` reads "during their own turn".
  * @property fromZones The **where** axis — the zones a forbidden spell is cast *from*, read off

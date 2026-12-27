@@ -86,7 +86,7 @@ class ConditionalSelfGrantLookBackTest : FunSpec({
         spell {
             val first = target(TargetFilter(GameObjectFilter.Artifact))
             val second = target(TargetFilter(GameObjectFilter.Creature.nonartifact()))
-            effect = Effects.Destroy(first) then Effects.Destroy(second)
+            effect = Effects.Sentences(Effects.Destroy(first), Effects.Destroy(second))
         }
     }
 

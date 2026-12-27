@@ -17,7 +17,7 @@ import io.kotest.matchers.shouldBe
 
 /**
  * "When this creature leaves the battlefield, return the exiled card to its owner's hand"
- * (Tidehollow Sculler, Deep-Cavern Bat): the pile only ever holds a card taken from an opponent's
+ * (Tidehollow Sculler): the pile only ever holds a card taken from an opponent's
  * hand, so handing it back is the release that ends the entry's discard — it needs no intent, and is
  * never card advantage for us. A pile of our own cards returned to hand is not that release.
  */
@@ -27,13 +27,22 @@ class OpponentPileReleaseReadingTest : FunSpec({
     fun named(name: String) = byName[name] ?: error("'$name' is not in the corpus")
 
     test("returning an opponent's exiled hand card reads fully, and is not recursion") {
-        for (name in listOf("Tidehollow Sculler", "Deep-Cavern Bat")) {
+        val card = named("Tidehollow Sculler")
+        AiReadingAudit.read(card).readFully shouldBe true
+        CardIntentAnalyzer.stashesOpponentsCards(listOf(card.script)) shouldBe true
+        val tags = CardIntentAnalyzer.analyze(card).tags
+        tags shouldContain IntentTag.DISCARD
+        tags shouldNotContain IntentTag.RECURSION
+    }
+
+    test("a hand card exiled until the creature leaves is hand disruption, not removal") {
+        for (name in listOf("Deep-Cavern Bat", "Brain Maggot", "Kitesail Freebooter")) {
             val card = named(name)
             AiReadingAudit.read(card).readFully shouldBe true
-            CardIntentAnalyzer.stashesOpponentsCards(listOf(card.script)) shouldBe true
             val tags = CardIntentAnalyzer.analyze(card).tags
             tags shouldContain IntentTag.DISCARD
-            tags shouldNotContain IntentTag.RECURSION
+            tags shouldNotContain IntentTag.REMOVAL
+            tags shouldNotContain IntentTag.EXILE_REMOVAL
         }
     }
 

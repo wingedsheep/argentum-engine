@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.tla.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -21,9 +22,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
  *
  * Implementation notes:
- *  - Banishing Light / Static Snare family: an ETB trigger exiles the chosen permanent with a
- *    source link via [Effects.ExileUntilLeaves], and a LTB trigger returns it with
- *    [Effects.ReturnLinkedExileUnderOwnersControl]. "up to one other target nonland permanent"
+ *  - Banishing Light / Static Snare family: an ETB trigger exiles the chosen permanent with
+ *    [Effects.MoveUntilSourceLeaves]. "up to one other target nonland permanent"
  *    is an optional target (`optional = true`) over [TargetFilter.NonlandPermanent] restricted
  *    to permanents other than this enchantment (`.other()` / excludeSelf).
  *  - "Waterbend {3}" is an activated ability whose mana cost carries the waterbend
@@ -48,13 +48,7 @@ val AangsIceberg = card("Aang's Iceberg") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val permanent = target(TargetFilter.NonlandPermanent.other(), optional = true)
-        effect = Effects.ExileUntilLeaves(permanent)
-    }
-
-    // LTB: return the exiled card under its owner's control.
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(permanent, Zone.EXILE)
     }
 
     // Waterbend {3}: Sacrifice this enchantment. If you do, scry 2.

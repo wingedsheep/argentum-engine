@@ -12589,18 +12589,24 @@
                 "id": "Risky Move:2",
                 "trigger": "ControlChangeEvent",
                 "effect": {
-                    "type": "FlipCoin",
-                    "lostEffect": {
-                        "type": "GiveControlToTargetPlayer",
-                        "permanent": {
-                            "type": "BoundVariable",
-                            "name": "t0"
-                        },
-                        "newController": {
-                            "type": "PlayerRef",
-                            "player": "AnOpponent"
+                    "type": "Composite",
+                    "effects": [
+                        "ChooseOpponentForSource",
+                        {
+                            "type": "FlipCoin",
+                            "lostEffect": {
+                                "type": "GiveControlToTargetPlayer",
+                                "permanent": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "newController": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                }
+                            }
                         }
-                    }
+                    ]
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -12939,7 +12945,7 @@
     "name": "Screaming Seahawk",
     "manaCost": "{4}{U}",
     "typeLine": "Creature — Bird",
-    "oracleText": "Flying\nWhen Screaming Seahawk enters the battlefield, you may search your library for a card named Screaming Seahawk, reveal it, put it into your hand, then shuffle.",
+    "oracleText": "Flying\nWhen this creature enters, you may search your library for a card named Screaming Seahawk, reveal it, put it into your hand, then shuffle.",
     "creatureStats": {
         "power": 2,
         "toughness": 2

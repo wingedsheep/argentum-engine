@@ -189,7 +189,7 @@ class ActionProcessor(
         }
 
         // Nobody has priority before the first turn (CR 103.8): until every player has kept and
-        // bottomed, only mulligan decisions are made. A restarted game (CR 727) is back at that point.
+        // bottomed, only mulligan decisions are made. A restarted game (CR 728) is back at that point.
         if (action !is TakeMulligan && action !is KeepHand && action !is BottomCards && action !is Concede &&
             com.wingedsheep.engine.handlers.MulliganHandler.openingHandsPending(state)
         ) {
