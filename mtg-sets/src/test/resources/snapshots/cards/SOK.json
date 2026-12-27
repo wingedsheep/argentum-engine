@@ -69,6 +69,38 @@
     ]
 }
 
+// Araba Mothrider
+{
+    "name": "Araba Mothrider",
+    "manaCost": "{1}{W}",
+    "typeLine": "Creature — Human Samurai",
+    "oracleText": "Flying\nBushido 1 (Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING",
+        "BUSHIDO"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "BUSHIDO",
+            "n": 1
+        }
+    ],
+    "metadata": {
+        "collectorNumber": "2",
+        "artist": "Anthony S. Waters",
+        "flavorText": "\"My finest creations are fashioned after the moths of Eiganjo. They fly higher, faster, and more gracefully than any of my own designs.\"\n—Noboru, master kitemaker",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/6/f6e4a170-1075-47e4-abe6-996b161573c1.jpg?1783944173"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Arashi, the Sky Asunder
 {
     "name": "Arashi, the Sky Asunder",
