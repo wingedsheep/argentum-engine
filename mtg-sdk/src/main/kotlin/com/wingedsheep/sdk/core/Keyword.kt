@@ -234,6 +234,7 @@ enum class Keyword(val displayName: String) {
      * [com.wingedsheep.sdk.scripting.GrantKeywordToOwnSpells] (Ironheart, Clever Champion).
      */
     IMPROVISE("Improvise"),
+    ASSIST("Assist"),
 
     /**
      * Emerge [cost] (CR 702.119, Eldritch Moon). "You may cast this spell by paying [cost] and

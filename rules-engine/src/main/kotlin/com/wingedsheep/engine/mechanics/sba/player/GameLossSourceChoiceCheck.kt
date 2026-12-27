@@ -38,6 +38,10 @@ class GameLossSourceChoiceCheck(
     private val leavesThisPass = listOf(ZeroToughnessCheck(zones), LethalDamageCheck(zones))
 
     override fun check(state: GameState): ExecutionResult {
+        // Choose the replacement before determining whether its source is leaving.
+        state.pendingReplacementRiders.firstOrNull { it.lossOptions.isNotEmpty() }?.let {
+            return GameLoss.ask(state, it)
+        }
         val rider = state.pendingReplacementRiders.firstOrNull {
             it.replacesGameLoss && !it.sourceChoiceMade && it.hostId in state.getBattlefield()
         } ?: return ExecutionResult.success(state)

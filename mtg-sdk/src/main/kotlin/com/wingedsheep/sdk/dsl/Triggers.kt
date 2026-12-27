@@ -708,7 +708,7 @@ class ObjectTriggerSubject internal constructor(
     fun connives(): TriggerSpec = spec(ConnivedEvent(filter = filter))
 
     /** "fights" (CR 701.14) — once per creature that fights; the fighter is the triggering entity. */
-    fun fights(): TriggerSpec = spec(FoughtEvent(filter = filterOrAny))
+    fun fights(batch: Boolean = false): TriggerSpec = spec(FoughtEvent(filter = filterOrAny, batch = batch))
 
     /**
      * The subject (an Aura or Equipment) "becomes attached to" a permanent matching [to] (CR 603.2f).

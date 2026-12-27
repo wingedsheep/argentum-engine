@@ -380,10 +380,13 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
         val count: Int = 1,
         val filter: GameObjectFilter = GameObjectFilter.Any,
         val random: Boolean = false,
-        val sameName: Boolean = false
+        val sameName: Boolean = false,
+        /** Choose at most one of each name (Ormos). Same activation-only scope as [sameName]. */
+        val distinctNames: Boolean = false
     ) : CostAtom {
         init {
-            require(!(random && sameName)) { "A same-name discard is chosen, not random" }
+            require(!(sameName && distinctNames)) { "Conflicting name requirements" }
+            require(!random || (!sameName && !distinctNames)) { "A name-constrained discard must be chosen" }
         }
 
         // A random discard is paid without the player choosing which cards, so it takes no selection.
@@ -393,6 +396,7 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
             append(quantify(count, filter.description))
             if (random) append(" at random")
             if (sameName) append(" with the same name")
+            if (distinctNames) append(" with different names")
         }
 
         override fun applyTextReplacement(replacer: TextReplacer): CostAtom {

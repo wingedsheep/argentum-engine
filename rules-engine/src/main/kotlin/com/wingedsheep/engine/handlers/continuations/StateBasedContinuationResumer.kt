@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.continuations
 
+import com.wingedsheep.engine.mechanics.sba.player.GameLoss
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.effects.permanent.attachments.TransformAttachToPlayer
@@ -19,6 +20,7 @@ class StateBasedContinuationResumer(
         resumer(LegendRuleContinuation::class, ::resumeLegendRule),
         resumer(CommanderZoneChoiceContinuation::class, ::resumeCommanderZoneChoice),
         resumer(GameLossSourceChoiceContinuation::class, ::resumeGameLossSourceChoice),
+        resumer(GameLossReplacementContinuation::class, ::resumeGameLossReplacement),
         resumer(BattleProtectorChoiceContinuation::class, ::resumeBattleProtectorChoice),
         resumer(TransformAttachToPlayerContinuation::class, ::resumeTransformAttachToPlayer),
         resumer(TransformCopyContinuation::class, ::resumeTransformCopy),
@@ -75,6 +77,19 @@ class StateBasedContinuationResumer(
      * The battle may have left the battlefield while the prompt was open (the SBA loop pauses
      * mid-pass), in which case there is nothing to assign and the loop simply carries on.
      */
+    private fun resumeGameLossReplacement(
+        state: GameState,
+        continuation: GameLossReplacementContinuation,
+        response: DecisionResponse,
+        checkForMore: CheckForMore,
+    ): ExecutionResult {
+        val index = (response as? OptionChosenResponse)?.optionIndex
+            ?: return ExecutionResult.error(state, "Expected a game-loss replacement")
+        val selected = GameLoss.select(state, continuation.subjectId, index)
+            ?: return ExecutionResult.error(state, "Invalid game-loss replacement")
+        return checkForMore(selected, emptyList())
+    }
+
     private fun resumeBattleProtectorChoice(
         state: GameState,
         continuation: BattleProtectorChoiceContinuation,

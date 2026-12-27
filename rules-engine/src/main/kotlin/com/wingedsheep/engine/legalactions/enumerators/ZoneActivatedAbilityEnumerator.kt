@@ -263,6 +263,7 @@ class ZoneActivatedAbilityEnumerator(
                                 xConstrainsTargetManaValue = targetInfos.size == 1 && firstInfo.xConstrainsManaValue,
                                 xConstrainsTargetManaValueExactly = targetInfos.size == 1 && firstInfo.xConstrainsManaValueExactly,
                                 xConstrainsTargetPower = targetInfos.size == 1 && firstInfo.xConstrainsPower,
+                                xConstrainsTargetPowerAtMost = targetInfos.size == 1 && firstInfo.xConstrainsPowerAtMost,
                                 xConstrainsTargetCount = targetInfos.size == 1 && firstInfo.xConstrainsCount,
                                 xConstrainsTargetCountExactly = targetInfos.size == 1 && firstInfo.xConstrainsCountExactly,
                                 additionalCostInfo = costInfo,
@@ -375,6 +376,7 @@ class ZoneActivatedAbilityEnumerator(
                                 costType = "DiscardCard",
                                 validDiscardTargets = candidates,
                                 discardCount = atom.count,
+                                discardDistinctNames = atom.distinctNames,
                                 discardSameName = atom.sameName,
                             )
                         )

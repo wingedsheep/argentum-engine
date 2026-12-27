@@ -565,6 +565,7 @@ val engineSerializersModule = SerializersModule {
         subclass(LegendRuleContinuation::class)
         subclass(CommanderZoneChoiceContinuation::class)
         subclass(GameLossSourceChoiceContinuation::class)
+        subclass(GameLossReplacementContinuation::class)
         subclass(BattleProtectorChoiceContinuation::class)
         subclass(TransformAttachToPlayerContinuation::class)
         subclass(TransformCopyContinuation::class)

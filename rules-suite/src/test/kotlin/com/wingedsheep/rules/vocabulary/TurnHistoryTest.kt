@@ -57,6 +57,17 @@ class TurnHistoryTest : RulesTest({
             you.resolves(damageSpell(3, cost = "{R}"), opponent)
             you.resolves(damageSpell(1), opponent)
         }
+        fact("greatest damage to one opponent includes a departed player, without adding opponents together", players = 3) {
+            val greatest = DynamicAmounts.greatestAmongPlayers(DynamicAmounts.damageReceivedThisTurn(), Player.EachOpponent)
+            you.resolves(damageSpell(2), opponent)
+            you.resolves(damageSpell(1), seats[2])
+            count(greatest) shouldBe 2
+            opponent.holds(bear)
+            opponent.does(Patterns.Hand.discardHand())
+            you.resolves(damageSpell(18), opponent)
+            count(greatest) shouldBe 20
+            count(DynamicAmounts.cardsDiscardedThisTurn(Player.EachOpponent)) shouldBe 1
+        }
         fact("damage a player was dealt by this very object") {
             val sources = List(2) { you.controls(creature(it + 1, 2)) }
             attack(*sources.toTypedArray())

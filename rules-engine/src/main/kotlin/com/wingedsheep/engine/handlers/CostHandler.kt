@@ -1082,7 +1082,10 @@ class CostHandler(
                     return CostPaymentResult.failure("Must choose ${atom.count} matching card(s) in hand to discard")
                 }
                 if (!SameNameDiscardCost.satisfiedBy(state, atom, chosen)) {
-                    return CostPaymentResult.failure("The discarded cards must have the same name")
+                    return CostPaymentResult.failure(
+                        if (atom.distinctNames) "The discarded cards must have different names"
+                        else "The discarded cards must have the same name"
+                    )
                 }
                 chosen
             }

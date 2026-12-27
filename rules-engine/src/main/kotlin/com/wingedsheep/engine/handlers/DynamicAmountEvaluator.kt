@@ -560,10 +560,19 @@ class DynamicAmountEvaluator(
             // primitives above: those flatten every player's objects into one list before
             // aggregating. Each iteration rebinds the controller so `Player.You` inside [inner]
             // means the player being measured, exactly as `ForEachPlayerEffect` does.
-            is DynamicAmount.GreatestAmongPlayers ->
-                resolveUnifiedPlayerIds(state, amount.players, context, projectedState).maxOfOrNull { playerId ->
+            is DynamicAmount.GreatestAmongPlayers -> {
+                val current = resolveUnifiedPlayerIds(state, amount.players, context, projectedState)
+                // Damage history includes a player who has since lost (Lightning Phoenix).
+                // Preserve that scope when comparing individual opponents instead of summing them.
+                val inner = amount.inner as? DynamicAmount.TurnTracking
+                val players = if (inner?.player == Player.You && (inner.tracker == TurnTracker.DAMAGE_RECEIVED ||
+                        inner.tracker == TurnTracker.NONCOMBAT_DAMAGE_RECEIVED || inner.tracker == TurnTracker.CARDS_DISCARDED))
+                    opponentsIncludingDeparted(state, amount.players, context, current)
+                else current
+                players.maxOfOrNull { playerId ->
                     evaluate(state, amount.inner, context.forIteratedPlayer(playerId), projectedState)
                 } ?: 0
+            }
 
             // The minimum twin: "the player who controls the fewest" (Balance).
             is DynamicAmount.LeastAmongPlayers ->
@@ -1256,7 +1265,8 @@ class DynamicAmountEvaluator(
                             state.getEntity(id)?.has<com.wingedsheep.engine.state.components.battlefield.TappedComponent>() != true
                     }
             }
-            TurnTracker.CARDS_DISCARDED -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsDiscardedThisTurnComponent>(state) { it.count }
+            TurnTracker.CARDS_DISCARDED -> opponentsIncludingDeparted(state, amount.player, context, playerIds)
+                .sumTracked<com.wingedsheep.engine.state.components.player.CardsDiscardedThisTurnComponent>(state) { it.count }
             TurnTracker.CARDS_PUT_INTO_EXILE -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsPutIntoExileThisTurnComponent>(state) { it.count }
             TurnTracker.RED_NONCOMBAT_DAMAGE_DEALT -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.RedNoncombatDamageDealtThisTurnComponent>(state) { it.amount }
             // Distinct source objects, so a multi-player scope unions rather than sums —
@@ -1315,14 +1325,18 @@ class DynamicAmountEvaluator(
                 // Zone qualifier is checked independently of the filter (see condition note).
                 (amount.fromZone == null || record.castFromZone == amount.fromZone) &&
                 predicates.matchesFilter(record, amount.filter, predicateContext, state)
-        // beforeTriggeringSpell truncates each player's history at the triggering spell's own
-        // cast record ("each other spell you've cast BEFORE IT this turn"), so neither the
-        // triggering spell nor anything cast in response to the trigger is counted. A history
-        // with no record for the triggering spell contributes nothing.
+        // Count earlier casts across players at the same boundary, even if a player responded
+        // after the trigger was put on the stack. Old saves have only local cast order.
+        val cutoff = if (amount.beforeTriggeringSpell && context.triggeringEntityId != null) {
+            state.spellsCastThisTurnByPlayer.values.firstNotNullOfOrNull { casts ->
+                casts.lastOrNull { it.sourceEntityId == context.triggeringEntityId }?.turnIndex
+            }
+        } else null
         fun history(playerId: EntityId): List<com.wingedsheep.engine.state.CastSpellRecord> {
             val records = state.spellsCastThisTurnByPlayer[playerId] ?: emptyList()
             if (!amount.beforeTriggeringSpell) return records
-            val boundary = records.indexOfFirst { it.sourceEntityId == context.triggeringEntityId }
+            if (cutoff != null) return records.takeWhile { (it.turnIndex ?: -1) < cutoff }
+            val boundary = records.indexOfLast { it.sourceEntityId == context.triggeringEntityId }
             return if (boundary < 0) emptyList() else records.subList(0, boundary)
         }
         if (amount.aggregation != com.wingedsheep.sdk.scripting.values.Aggregation.COUNT) {

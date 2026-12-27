@@ -580,6 +580,10 @@ data class GameLossSourceChoiceContinuation(
     val subjectId: EntityId
 ) : AnswerContinuation
 
+/** The options remain on the queued loss until its affected player decides. */
+@Serializable
+data class GameLossReplacementContinuation(val subjectId: EntityId) : AnswerContinuation
+
 @Serializable
 data class CommanderZoneChoiceContinuation(
     val commanderId: EntityId,

@@ -211,6 +211,24 @@ class PlayPermissionTest : RulesTest({
             resolve()
             (you.life to spell.zone) shouldBe (21 to Zone.GRAVEYARD)
         }
+        for (type in listOf(CardType.INSTANT, CardType.SORCERY)) {
+            fact("a destination restricted to $type applies only to a spell of that type") {
+                val spell = you.hasInGraveyard(artifact("{4}") {
+                    modalBack("Echo") {
+                        manaCost = "{1}"
+                        typeLine = "Instant"
+                        spell { effect = gainLife() }
+                    }
+                })
+                withGraveyard { run(Effects.CastFromCollectionWithoutPayingCost(
+                    it, insteadOfGraveyard = AfterResolveDestination.EXILE, redirectSpellTypes = setOf(type)
+                )) }
+                chooseOption("Echo")
+                resolve()
+                you.life shouldBe 21
+                spell.zone shouldBe (if (type == CardType.INSTANT) Zone.EXILE else Zone.GRAVEYARD)
+            }
+        }
         rule("608.2g", "any number of spells cast free") {
             val spells = List(3) { you.hasInGraveyard(instant("{4}") { effect = gainLife() }) }
             withGraveyard { castSpellsForFree(it, insteadOfGraveyard = AfterResolveDestination.EXILE) }

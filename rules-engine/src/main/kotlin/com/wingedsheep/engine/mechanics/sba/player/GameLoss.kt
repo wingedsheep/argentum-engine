@@ -1,5 +1,13 @@
 package com.wingedsheep.engine.mechanics.sba.player
 
+import com.wingedsheep.engine.core.ChooseOptionDecision
+import com.wingedsheep.engine.core.DecisionContext
+import com.wingedsheep.engine.core.DecisionPhase
+import com.wingedsheep.engine.core.ExecutionResult
+import com.wingedsheep.engine.core.GameLossReplacementContinuation
+import com.wingedsheep.engine.core.suspendForDecision
+import com.wingedsheep.engine.replacement.ActiveReplacement
+import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.core.GameEndReason
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.PlayerLostEvent
@@ -10,6 +18,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.player.LossReason
 import com.wingedsheep.engine.state.components.player.PlayerLostComponent
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.ReplaceGameLossWith
 import com.wingedsheep.sdk.scripting.references.Player
 
@@ -44,40 +53,70 @@ internal object GameLoss {
         if (state.pendingReplacementRiders.any { it.replacesGameLoss && it.subjectId in team }) {
             return state to emptyList()
         }
-        replacementFor(state, playerId, team)?.let { rider ->
-            return state.copy(pendingReplacementRiders = state.pendingReplacementRiders + rider) to emptyList()
-        }
+        replaceLoss(state, playerId, team)?.let { return it to emptyList() }
 
         val lost = state.updateEntity(playerId) { it.with(PlayerLostComponent(reason)) }
         return lost to listOf(PlayerLostEvent(playerId, endReason, message).capturePermanents(state, predicateEvaluator))
     }
 
-    /**
-     * The first [ReplaceGameLossWith] in force whose "whose loss" pattern covers [playerId]. Two
-     * applicable replacements are the affected player's choice (CR 616.1). Every printed one today
-     * is Exquisite Archangel, so two copies under one controller are interchangeable and the
-     * earliest is taken; the one case where the pick matters — each head of a Two-Headed Giant
-     * team controlling one — still takes the earliest rather than asking.
-     */
-    private fun replacementFor(state: GameState, playerId: EntityId, team: Set<EntityId>): PendingReplacementRider? {
-        for (active in ActiveReplacements.all(state) { it is ReplaceGameLossWith }) {
-            // ActiveReplacements already drops a source that lost its abilities or is face down.
-            val effect = active.effect as ReplaceGameLossWith
-            val matches = when (effect.appliesTo.player) {
+    private fun replaceLoss(state: GameState, playerId: EntityId, team: Set<EntityId>): GameState? {
+        val options = ActiveReplacements.all(state) { it is ReplaceGameLossWith }.filter { active ->
+            when ((active.effect as ReplaceGameLossWith).appliesTo.player) {
                 Player.Each, Player.Any -> true
                 Player.You -> active.controllerId in team
                 Player.EachOpponent -> state.isOpponentOf(playerId, active.controllerId)
                 else -> false
             }
-            if (!matches) continue
-            return PendingReplacementRider(
-                effect = effect.replacementEffect,
-                hostId = active.sourceId,
-                controllerId = active.controllerId,
-                subjectId = playerId,
-                replacesGameLoss = true
-            )
         }
-        return null
+        val first = options.firstOrNull() ?: return null
+        val pending = riderFor(first, playerId).copy(lossOptions = if (options.size > 1) options else emptyList())
+        val queued = state.copy(pendingReplacementRiders = state.pendingReplacementRiders + pending)
+        return if (options.size == 1) spendGrant(queued, first) else queued
+    }
+
+    private fun riderFor(active: ActiveReplacement, subjectId: EntityId) = PendingReplacementRider(
+        effect = (active.effect as ReplaceGameLossWith).replacementEffect,
+        hostId = active.sourceId,
+        controllerId = active.controllerId,
+        subjectId = subjectId,
+        replacesGameLoss = true,
+    )
+
+    fun ask(state: GameState, rider: PendingReplacementRider, events: List<GameEvent> = emptyList()): ExecutionResult =
+        state.suspendForDecision(
+            question = { id -> ChooseOptionDecision(
+                id = id,
+                playerId = rider.subjectId,
+                prompt = "Choose which effect replaces losing the game",
+                context = DecisionContext(phase = DecisionPhase.STATE_BASED),
+                options = rider.lossOptions.map { option ->
+                    val name = state.getEntity(option.sourceId)?.get<CardComponent>()?.name
+                    listOfNotNull(name, option.effect.description).joinToString(": ")
+                },
+            ) },
+            answer = GameLossReplacementContinuation(rider.subjectId),
+            events = events,
+        )
+
+    fun select(state: GameState, subjectId: EntityId, index: Int): GameState? {
+        val pending = state.pendingReplacementRiders.firstOrNull {
+            it.subjectId == subjectId && it.lossOptions.isNotEmpty()
+        } ?: return null
+        val selected = pending.lossOptions.getOrNull(index) ?: return null
+        val riders = state.pendingReplacementRiders.map {
+            if (it === pending) riderFor(selected, subjectId) else it
+        }
+        return spendGrant(state.copy(pendingReplacementRiders = riders), selected)
+    }
+
+    // Simultaneous losses are absorbed by the queued rider. Only the chosen grant is spent,
+    // before its instructions (such as drawing from an empty library) can cause another loss.
+    private fun spendGrant(state: GameState, selected: ActiveReplacement): GameState {
+        if (!selected.granted) return state
+        val grant = state.grantedReplacementEffects.firstOrNull {
+            it.entityId == selected.sourceId && it.controllerId == selected.controllerId &&
+                it.replacement == selected.effect && it.duration is Duration.NextUse
+        } ?: return state
+        return state.copy(grantedReplacementEffects = state.grantedReplacementEffects - grant)
     }
 }

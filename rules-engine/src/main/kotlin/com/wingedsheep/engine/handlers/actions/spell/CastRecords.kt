@@ -178,6 +178,7 @@ internal class CastRecords(
         )
 
         val record = CastSpellRecord(
+            turnIndex = stormCount.takeIf { it > 0 },
             // A transformed cast is on the stack back face up, so "a Spirit spell was cast" and
             // colour/type history read the back face (CR 712.8c / 712.8f). Mana value splits by
             // route: a disturb cast keeps the front face's (CR 712.8c), which is what

@@ -870,7 +870,8 @@ class CastSpellHandler(
 
         val assistGrants = if (totalCost.genericAmount > 0 || assist != null)
             Assist.grants(announcedState, action.playerId, cardRegistry) else emptyList()
-        if (lockedCost == null && assistGrants.isNotEmpty()) {
+        val printedAssist = !action.castFaceDown && cardDef?.hasKeyword(Keyword.ASSIST) == true
+        if (lockedCost == null && totalCost.genericAmount > 0 && (printedAssist || assistGrants.isNotEmpty())) {
             // A spell cast face down has no name to give away (CR 708.4).
             val spellName = if (action.castFaceDown) com.wingedsheep.engine.state.FACE_DOWN_DISPLAY_NAME else cardComponent.name
             val candidates = announcedState.getOtherPlayers(action.playerId)

@@ -132,6 +132,13 @@ class PlayerStaticsTest : RulesTest({
             you.controls(artifact())
             you.plays(you.holds(land()))
         }
+        fact("a grant against countering follows the current controller") {
+            val source = opponent.controls(static(GrantCantBeCountered(creatures.youControl())))
+            opponent.does(source, you) { it, recipient -> Effects.GiveControl(it, recipient) }
+            val spell = you.casts(bear)
+            opponent.resolves(counterSpell, spell)
+            spell.onBattlefield shouldBe true
+        }
         fact("spells that can't be countered") {
             you.controls(static(GrantCantBeCountered(creatures)))
             val spell = you.casts(bear)

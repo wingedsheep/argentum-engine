@@ -313,7 +313,7 @@ class CastFromZoneEnumerator(
                     state, playerId, precomputedSources = cachedSources, spellContext = spellContext,
                 )
                 context.costCalculator.maxAffordableX(
-                    state, cardDef, playerId, cardId, payable = availableSources - context.manaSolver.leastManaOwed(state, playerId, effectiveCost),
+                    state, cardDef, playerId, cardId, payable = availableSources + context.assistReach(form.payment) - context.manaSolver.leastManaOwed(state, playerId, effectiveCost),
                     xCount = effectiveCost.xCount, fromZone = Zone.COMMAND,
                 )
             } else null
@@ -342,6 +342,7 @@ class CastFromZoneEnumerator(
                             xConstrainsTargetManaValue = firstInfo.xConstrainsManaValue,
                             xConstrainsTargetManaValueExactly = firstInfo.xConstrainsManaValueExactly,
                             xConstrainsTargetPower = firstInfo.xConstrainsPower,
+                            xConstrainsTargetPowerAtMost = firstInfo.xConstrainsPowerAtMost,
                             xConstrainsTargetCount = firstInfo.xConstrainsCount,
                             xConstrainsTargetCountExactly = firstInfo.xConstrainsCountExactly,
                             hasXCost = hasXCost,
@@ -572,7 +573,7 @@ class CastFromZoneEnumerator(
                     // A free cast still owes the cost increases (CR 601.2f).
                     val topFreeCost by lazy { context.freeCastCost(topCardDef, Zone.LIBRARY, topCardId) }
                     val canAfford = (if (freeCastFromTop) context.canPayMana(topFreeCost) else
-                        context.canPayForSpell(state, topPayableCost, form.payment)) &&
+                        context.canPayForSpell(state, topPayableCost, form.payment, assistLimit = topEffectiveCost.genericAmount)) &&
                         lifeAffordable && canPayGrantCost
                     // A battlefield `MayCastWithoutPayingManaCost` source whose zones include the
                     // library (One with the Multiverse) frees this cast. Offered as its own variant
@@ -626,6 +627,7 @@ class CastFromZoneEnumerator(
                             xConstrainsTargetManaValue = firstInfo.xConstrainsManaValue,
                             xConstrainsTargetManaValueExactly = firstInfo.xConstrainsManaValueExactly,
                             xConstrainsTargetPower = firstInfo.xConstrainsPower,
+                            xConstrainsTargetPowerAtMost = firstInfo.xConstrainsPowerAtMost,
                             xConstrainsTargetCount = firstInfo.xConstrainsCount,
                             xConstrainsTargetCountExactly = firstInfo.xConstrainsCountExactly,
                             hasXCost = hasXCost,
@@ -643,7 +645,7 @@ class CastFromZoneEnumerator(
                         val hasXCost = topEffectiveCost.hasX
                         val maxAffordableX: Int? = if (hasXCost) {
                             val availableSources = context.manaSolver.getAvailableManaCount(state, playerId, precomputedSources = cachedSources)
-                            val payable = availableSources - context.manaSolver.leastManaOwed(state, playerId, topEffectiveCost)
+                            val payable = availableSources + context.assistReach(form.payment) - context.manaSolver.leastManaOwed(state, playerId, topEffectiveCost)
                             // An alternative cost replaces the printed one the X-aware pricing reads.
                             if (topCardDef == null || topAltCost != null) {
                                 (payable / topEffectiveCost.xCount.coerceAtLeast(1)).coerceAtLeast(0)
@@ -919,10 +921,7 @@ class CastFromZoneEnumerator(
                             context.costUtils.findConvokeCreatures(state, playerId).also { convokeByCard[cardId] = it }
                         } else emptyList()
                         val canAfford = if (playForFree) context.canPayMana(effectiveCost, spellContext) else
-                            context.manaSolver.canPay(
-                                state, playerId, effectiveCost,
-                                precomputedSources = context.availableManaSources, spellContext = spellContext
-                            ) ||
+                            context.canPayForSpell(state, effectiveCost, spellContext) ||
                             (convokeCreatures.isNotEmpty() && context.costUtils.canAffordWithConvoke(
                                 state, playerId, effectiveCost, convokeCreatures,
                                 precomputedSources = context.availableManaSources, spellContext = spellContext
@@ -939,7 +938,7 @@ class CastFromZoneEnumerator(
                         val hasXCost = !playForFree && effectiveCost.hasX
                         val maxAffordableX: Int? = if (hasXCost) {
                             val availableSources = context.manaSolver.getAvailableManaCount(state, playerId, precomputedSources = context.availableManaSources)
-                            val payable = availableSources - context.manaSolver.leastManaOwed(state, playerId, effectiveCost)
+                            val payable = availableSources + context.assistReach(spellContext) - context.manaSolver.leastManaOwed(state, playerId, effectiveCost)
                             if (castDef == null || runtimeFixedAltCost != null) {
                                 (payable / effectiveCost.xCount.coerceAtLeast(1)).coerceAtLeast(0)
                             } else context.costCalculator.maxAffordableX(
@@ -1001,6 +1000,7 @@ class CastFromZoneEnumerator(
                                             xConstrainsTargetManaValue = firstInfo.xConstrainsManaValue,
                                             xConstrainsTargetManaValueExactly = firstInfo.xConstrainsManaValueExactly,
                                             xConstrainsTargetPower = firstInfo.xConstrainsPower,
+                                            xConstrainsTargetPowerAtMost = firstInfo.xConstrainsPowerAtMost,
                                             xConstrainsTargetCount = firstInfo.xConstrainsCount,
                                             xConstrainsTargetCountExactly = firstInfo.xConstrainsCountExactly,
                                             manaCostString = costString,
@@ -1328,6 +1328,7 @@ class CastFromZoneEnumerator(
                                 xConstrainsTargetManaValue = firstInfo.xConstrainsManaValue,
                                 xConstrainsTargetManaValueExactly = firstInfo.xConstrainsManaValueExactly,
                                 xConstrainsTargetPower = firstInfo.xConstrainsPower,
+                                xConstrainsTargetPowerAtMost = firstInfo.xConstrainsPowerAtMost,
                                 xConstrainsTargetCount = firstInfo.xConstrainsCount,
                                 xConstrainsTargetCountExactly = firstInfo.xConstrainsCountExactly,
                                 manaCostString = costString,
@@ -1574,6 +1575,7 @@ class CastFromZoneEnumerator(
                                         xConstrainsTargetManaValue = firstInfo.xConstrainsManaValue,
                                         xConstrainsTargetManaValueExactly = firstInfo.xConstrainsManaValueExactly,
                                         xConstrainsTargetPower = firstInfo.xConstrainsPower,
+                                        xConstrainsTargetPowerAtMost = firstInfo.xConstrainsPowerAtMost,
                                         xConstrainsTargetCount = firstInfo.xConstrainsCount,
                                         xConstrainsTargetCountExactly = firstInfo.xConstrainsCountExactly,
                                         manaCostString = costString,
@@ -1869,7 +1871,8 @@ class CastFromZoneEnumerator(
             val maxAffordableX: Int? = if (hasXCost) context.costCalculator.maxAffordableX(
                 state, cardDef, playerId, cardId,
                 payable = context.manaSolver.getAvailableManaCount(state, playerId,
-                    precomputedSources = context.availableManaSources) - context.manaSolver.leastManaOwed(state, playerId, effectiveCost),
+                    precomputedSources = context.availableManaSources) + context.assistReach(spellContext) -
+                    context.manaSolver.leastManaOwed(state, playerId, effectiveCost),
                 xCount = effectiveCost.xCount, fromZone = Zone.GRAVEYARD
             ) else null
 

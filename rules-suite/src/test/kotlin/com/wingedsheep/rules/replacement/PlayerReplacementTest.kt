@@ -40,6 +40,16 @@ class PlayerReplacementTest : RulesTest({
             bear.counters() shouldBe total
         }
         twoCounters("one more", ModifyCounterPlacement(), total = 3)
+        rule("614.1a", "add one of any kind to permanents your team controls", players = 4, format = Format.TwoHeadedGiant()) {
+            you.controls(replacing(ModifyCounterPlacement(
+                appliesTo = CounterPlacementEvent(recipient = Recipient.Object(Filter.Permanent.yourTeamControls()))
+            )))
+            val lands = seats.map { it.controls(land()) }
+            for (target in lands) {
+                thirdPlayer.does(target) { Effects.AddCounters(CounterType.CHARGE, 2, it) }
+            }
+            lands.map { it.counters(CounterType.CHARGE) } shouldBe listOf(3, 3, 2, 2)
+        }
         twoCounters("twice as many", ScaleCounterPlacement(), total = 4)
         twoCounters("half as many", ScaleCounterPlacement(CounterPlacementScale.HALF_ROUNDED_DOWN), total = 1)
         fact("only one, and no more this turn") {
@@ -569,6 +579,38 @@ class PlayerReplacementTest : RulesTest({
             opponent.resolves(damageSpell(30), you)
             you.hasLost shouldBe true
         }
+        for (explicit in listOf(false, true)) {
+            fact("choose between a one-use grant and a permanent for ${if (explicit) "an explicit" else "a lethal"} loss") {
+                you.controls(enchantment {
+                    replacementEffect(ReplaceGameLossWith(Effects.Exile(EffectTarget.Self) then Effects.SetLifeTotal(8)))
+                })
+                you.resolves(instant {
+                    effect = Effects.GrantReplacementEffect(
+                        ReplaceGameLossWith(Effects.SetLifeTotal(3)), duration = Duration.NextUse("you would lose")
+                    )
+                })
+                if (explicit) you.does(Effects.LoseGame()) else opponent.resolves(damageSpell(20), you)
+                chooseOption(if (explicit) 0 else 1)
+                you.life shouldBe if (explicit) 8 else 3
+                you.does(Effects.LoseGame())
+                you.life shouldBe if (explicit) 3 else 8
+                you.does(Effects.LoseGame())
+                you.hasLost shouldBe true
+            }
+        }
+        fact("the next loss this turn is replaced only once, even after the spell is exiled") {
+            you.hasOnTopOfLibrary(artifact())
+            you.resolves(instant {
+                effect = Effects.GrantReplacementEffect(
+                    ReplaceGameLossWith(Effects.DrawCards(1) then Effects.SetLifeTotal(1)),
+                    duration = Duration.NextUse("you would lose the game")
+                ) then Effects.Exile(EffectTarget.Self)
+            })
+            opponent.resolves(damageSpell(20), you)
+            listOf(you.life, you.hand.size, you.exile.size) shouldBe listOf(1, 1, 1)
+            opponent.resolves(damageSpell(1), you)
+            you.hasLost shouldBe true
+        }
         fact("gained, no longer, though it can still be exchanged") {
             you.controls(replacing(PreventLifeGain(EventPattern.LifeGainEvent(player = Player.Each), replacesOnly = true)))
             opponent.life = 10
@@ -595,6 +637,19 @@ class PlayerReplacementTest : RulesTest({
         draw2("one more", ModifyDrawAmount(1), hand = 3)
         draw2("not at all", PreventDraw(), hand = 0)
         draw2("something else, for each card", ReplaceDrawWith(gainLife()), hand = 0, life = 22)
+        fact("an empty-library replacement puts counters on its source for each remaining draw") {
+            val source = you.controls(creature(1, 1) {
+                replacementEffect(ReplaceDrawWith(
+                    replacementEffect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 5, EffectTarget.Self),
+                    restrictions = listOf(Exists(player = Player.You, zone = Zone.LIBRARY, negate = true))
+                ))
+            })
+            you.does(Patterns.Library.mill(you.library.size - 1))
+            you.does(Effects.DrawCards(3))
+            you.hand.size shouldBe 1
+            source.counters() shouldBe 10
+            you.hasLost shouldBe false
+        }
         fact("discarded onto the library") {
             val card = you.holds(bear)
             you.controls(replacing(OptionalEffectDiscardDestination(CardDestination.ToZone(Zone.LIBRARY, placement = ZonePlacement.Top))))

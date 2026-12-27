@@ -205,6 +205,21 @@ class TriggeredAbilitiesTest : RulesTest({
     }
 
     section("Targets") {
+        rule("702.124j", "partner with lets the target search their own library for the named card") {
+            val friend = creature(1, 1, name = "Friend")
+            val theirs = opponent.hasOnTopOfLibrary(friend)
+            val mine = you.hasOnTopOfLibrary(friend)
+            you.resolves(creature(1, 1) { partnerWith("Friend") })
+            chooseTargets(opponent)
+            resolve()
+            pending<YesNoDecision>().playerId shouldBe opponent.id
+            yes()
+            pending<SelectCardsDecision>().playerId shouldBe opponent.id
+            choose(theirs)
+            resolve()
+            theirs.zone shouldBe Zone.HAND
+            mine.zone shouldBe Zone.LIBRARY
+        }
         rule("603.3d", "are chosen as it goes on the stack") {
             val target = opponent.controls(bear)
             wheneverAnArtifactEnters { val it = target(TargetFilter.Creature); effect = Effects.Destroy(it) }

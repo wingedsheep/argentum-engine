@@ -2458,6 +2458,8 @@ data class CastSpellRecord(
      */
     val declaredCostSlot: com.wingedsheep.sdk.scripting.ChoiceSlot? = null,
     val manaCost: com.wingedsheep.sdk.core.ManaCost? = null,
+    /** Zero-based cast order across players. Omitted for the first spell and older saves. */
+    val turnIndex: Int? = null,
 )
 
 /**

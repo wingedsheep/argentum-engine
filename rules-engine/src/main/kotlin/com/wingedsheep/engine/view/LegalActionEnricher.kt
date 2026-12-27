@@ -147,6 +147,7 @@ class LegalActionEnricher(
             xConstrainsTargetManaValue = action.xConstrainsTargetManaValue,
             xConstrainsTargetManaValueExactly = action.xConstrainsTargetManaValueExactly,
             xConstrainsTargetPower = action.xConstrainsTargetPower,
+            xConstrainsTargetPowerAtMost = action.xConstrainsTargetPowerAtMost,
             xConstrainsTargetCount = action.xConstrainsTargetCount,
             xConstrainsTargetCountExactly = action.xConstrainsTargetCountExactly,
             validAttackers = action.validAttackers,
@@ -331,6 +332,7 @@ class LegalActionEnricher(
         xConstrainsManaValue = xConstrainsManaValue,
         xConstrainsManaValueExactly = xConstrainsManaValueExactly,
         xConstrainsPower = xConstrainsPower,
+        xConstrainsPowerAtMost = xConstrainsPowerAtMost,
         xConstrainsCount = xConstrainsCount,
         xConstrainsCountExactly = xConstrainsCountExactly,
         mustDifferFromEarlier = mustDifferFromEarlier
@@ -351,6 +353,7 @@ class LegalActionEnricher(
         discardCount = discardCount,
         discardMaxCount = discardMaxCount,
         discardSelectionGroups = discardSelectionGroups,
+        discardDistinctNames = discardDistinctNames,
         validBounceTargets = validBounceTargets,
         bounceCount = bounceCount,
         validExileTargets = validExileTargets,

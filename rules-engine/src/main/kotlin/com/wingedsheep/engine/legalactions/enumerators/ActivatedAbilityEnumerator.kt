@@ -686,6 +686,7 @@ class ActivatedAbilityEnumerator(
                             xConstrainsTargetManaValue = targetReqInfos.size == 1 && firstReqInfo.xConstrainsManaValue,
                             xConstrainsTargetManaValueExactly = targetReqInfos.size == 1 && firstReqInfo.xConstrainsManaValueExactly,
                             xConstrainsTargetPower = targetReqInfos.size == 1 && firstReqInfo.xConstrainsPower,
+                            xConstrainsTargetPowerAtMost = targetReqInfos.size == 1 && firstReqInfo.xConstrainsPowerAtMost,
                             xConstrainsTargetCount = targetReqInfos.size == 1 && firstReqInfo.xConstrainsCount,
                             xConstrainsTargetCountExactly = targetReqInfos.size == 1 && firstReqInfo.xConstrainsCountExactly,
                             additionalCostInfo = costInfo,
@@ -1628,6 +1629,7 @@ class ActivatedAbilityEnumerator(
                 costType = "DiscardCard",
                 validDiscardTargets = discardTargets,
                 discardCount = discardCost.count,
+                discardDistinctNames = discardCost.distinctNames,
                 discardSameName = discardCost.sameName,
                 counterRemovalCreatures = counterRemovalCreatures
             )

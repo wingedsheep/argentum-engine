@@ -64,6 +64,8 @@ data class LegalAction(
      * picks it. For multi-requirement abilities, see [TargetInfo.xConstrainsPower].
      */
     val xConstrainsTargetPower: Boolean = false,
+    /** Keep only creatures with projected power at most the announced X. */
+    val xConstrainsTargetPowerAtMost: Boolean = false,
     /**
      * True when the (single) target requirement's max-count is dynamically driven by the
      * chosen X (i.e. [TargetRequirement.dynamicMaxCount] is [DynamicAmount.XValue]).
@@ -384,6 +386,8 @@ data class TargetInfo(
      * after X selection (Ent-Draught Basin).
      */
     val xConstrainsPower: Boolean = false,
+    /** Keep only creatures with projected power at most the announced X. */
+    val xConstrainsPowerAtMost: Boolean = false,
     /**
      * True when this requirement's max-count is dynamically driven by the chosen X
      * (`TargetRequirement.dynamicMaxCount == DynamicAmount.XValue`). The client should
@@ -573,10 +577,9 @@ data class AdditionalCostData(
      * copies, grouped by name, largest group first; a mixed-name payment is rejected at payment.
      */
     val discardSameName: Boolean = false,
-    /**
-     * For a [discardSameName] cost, [validDiscardTargets] split into its name groups: the cards one
-     * payment may take together, so the client narrows the picks to the first pick's name.
-     */
+    /** Take at most one card from each name group. */
+    val discardDistinctNames: Boolean = false,
+    /** Name groups to stay within ([discardSameName]) or pick once from ([discardDistinctNames]). */
     val discardSelectionGroups: List<List<EntityId>>? = null,
     /**
      * Upper bound for a variable discard ("discard X cards", Channeled Force): the caster picks

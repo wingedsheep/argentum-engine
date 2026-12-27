@@ -121,6 +121,22 @@ class CombatEffectsTest : RulesTest({
             attack(attacker)
             illegal { block() }
         }
+        rule("509.1c", "a requirement for this combat expires before an extra combat") {
+            val guard = you.controls(creature(1, 4, Keyword.VIGILANCE))
+            val wall = opponent.controls(creature(1, 4))
+            attack(guard)
+            you.does(guard) { Effects.MustBeBlocked(it, allCreatures = false, duration = Duration.EndOfCombat) }
+            you.does(Effects.AddCombatPhaseAfter(ExtraPhaseAnchor.ThisPhase))
+            illegal { block() }
+            block(wall to guard)
+            advanceTo(Step.END_COMBAT)
+            pass()
+            pass()
+            attack(guard)
+            block()
+            combatDamage()
+            opponent.life shouldBe 19
+        }
         rule("509.1c", "a creature, or every creature, blocks if able") {
             val attacker = you.controls(bear)
             val blocker = opponent.controls(bear)

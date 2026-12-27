@@ -347,6 +347,19 @@ class ChoiceEffectsTest : RulesTest({
     }
 
     section("Choosing something") {
+        fact("the caster labels everyone before friends and foes act, regardless of team") {
+            you.resolves(instant {
+                effect = Effects.Pipeline {
+                    val (friends, foes) = chooseFriendsAndFoes()
+                    forEachPlayer(friends) { run(Effects.GainLife(2)) }
+                    forEachPlayer(foes) { run(Effects.LoseLife(1, EffectTarget.Controller)) }
+                }
+            })
+            chooseOption(1)
+            listOf(you.life, opponent.life) shouldBe listOf(20, 20)
+            chooseOption(0)
+            listOf(you.life, opponent.life) shouldBe listOf(19, 22)
+        }
         fact("a creature type") {
             val (elf, orc) = listOf("Elf", "Orc").map { opponent.controls(creature(1, 1, type = "Creature — $it")) }
             you.does(Effects.Pipeline {
