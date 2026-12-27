@@ -5,6 +5,7 @@
  * re-renders when the *hovered card* changes.
  */
 import { useEffect, useState } from 'react'
+import { useHasHover } from '@/hooks/useHasHover'
 import { HoverCardPreview } from '@/components/ui/HoverCardPreview'
 
 export function HoverFollowPreview({
@@ -20,9 +21,11 @@ export function HoverFollowPreview({
   hint?: React.ReactNode
   imageRotateDeg?: 0 | 90
 }) {
+  // A tap can synthesize mouseenter and mousemove without a matching mouseleave.
+  const hasHover = useHasHover()
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
   useEffect(() => {
-    if (!name) {
+    if (!hasHover || !name) {
       setPos(null)
       return
     }
@@ -41,8 +44,8 @@ export function HoverFollowPreview({
       window.removeEventListener('mousemove', onMove)
       if (rafId !== null) cancelAnimationFrame(rafId)
     }
-  }, [name])
-  if (!name || !pos) return null
+  }, [hasHover, name])
+  if (!hasHover || !name || !pos) return null
   return (
     <HoverCardPreview
       name={name}

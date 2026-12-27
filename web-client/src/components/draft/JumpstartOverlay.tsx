@@ -53,6 +53,7 @@ function DeckBar({ slots, ghosts, locked, onView, confirm }: {
   onView: (slot: 0 | 1) => void
   confirm: ReactNode
 }) {
+  const hasHover = useHasHover()
   const [first, second] = slots
   const parts = useMemo(() => [first, second].filter((p): p is JumpstartOffer => p !== undefined)
     .map((p) => summarizePack(p.cards)), [first, second])
@@ -75,7 +76,7 @@ function DeckBar({ slots, ghosts, locked, onView, confirm }: {
           <span className={styles.deckCounts}>{total('creatures')} creatures · {total('spells')} spells · {total('lands')} lands</span>
         </> : <>
           <div className={styles.deckColors}><strong className={styles.deckEmpty}>Two packs, forty cards</strong></div>
-          <span className={styles.deckCounts}>Hover a pack to preview it here.</span>
+          <span className={styles.deckCounts}>{hasHover ? 'Hover a pack to preview it here.' : 'Choose a pack to see its cards and colors.'}</span>
         </>}
         {confirm}
       </div>
@@ -195,6 +196,7 @@ export function JumpstartOverlay() {
         <h1>{ready ? 'Two themes. One deck. Let’s play.' : 'Choose two themes'}</h1>
         <p className={styles.intro}>
           {ready ? 'Your 40-card deck is ready. The game starts when everyone has chosen.'
+            : !hasHover ? 'Choose one theme from each group. Tap “Explore this pack” to read the cards. You can change either theme until you tap Play.'
             : 'Pick one pack from each row — together they make your 40-card deck, all the lands included. Hover a pack to see the pair it would make, or explore it card by card.'}
         </p>
         {ready && <span className={styles.srOnly} aria-label="Chosen themes">{state.selectedPacks.map((name) => `✓ ${name}`).join(' ')}</span>}
@@ -203,7 +205,7 @@ export function JumpstartOverlay() {
             onView={(slot) => ready ? setExplorer({ from: 'chosen', index: slot })
               : setExplorer({ from: slot, index: rows[slot].findIndex((o) => o.id === choice[slot]) })} />
         </div>
-        {connection !== 'connected' && <p role="status" className={styles.intro}>Reconnecting… Your choices are saved.</p>}
+        {connection !== 'connected' && <p role="status" className={styles.intro}>Reconnecting… {ready ? 'Your deck is saved.' : 'Wait to confirm your choices.'}</p>}
         {error && <p className={styles.error} role="alert">{error.message}</p>}
         {!ready && ([0, 1] as const).map((row) => <section key={row} aria-label={row === 0 ? 'First pack' : 'Second pack'}>
           <h2 className={`${styles.rowHeading} ${row === 0 ? styles.rowBase : styles.rowPack}`}>

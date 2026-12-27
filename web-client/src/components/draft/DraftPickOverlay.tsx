@@ -1,6 +1,8 @@
-import { useState, useRef, useMemo, useCallback, useEffect } from 'react'
+import { useState, useMemo, useCallback, useEffect } from 'react'
 import { useGameStore, type DraftState } from '@/store/gameStore.ts'
 import type { SealedCardInfo, LobbySettings } from '@/types'
+import { draftPress } from './draftPress'
+import { useHasHover } from '@/hooks/useHasHover'
 import { useResponsive } from '@/hooks/useResponsive.ts'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
 import { ManaCost } from '../ui/ManaSymbols'
@@ -30,6 +32,7 @@ export function DraftPickOverlay() {
 
 function DraftPicker({ draftState, settings }: { draftState: DraftState; settings: LobbySettings }) {
   const responsive = useResponsive()
+  const hasHover = useHasHover()
   const makePick = useGameStore((s) => s.makePick)
   const leaveLobby = useGameStore((s) => s.leaveLobby)
   const stopLobby = useGameStore((s) => s.stopLobby)
@@ -106,6 +109,7 @@ function DraftPicker({ draftState, settings }: { draftState: DraftState; setting
 
   useEffect(() => {
     setSelected([])
+    setPreviewCard(null)
     setHoveredCard(null)
   }, [revision, draftState.packNumber, draftState.pickNumber])
 
@@ -120,27 +124,19 @@ function DraftPicker({ draftState, settings }: { draftState: DraftState; setting
       : prev.length < picksRequired ? [...prev, index] : prev)
   }, [picksRequired])
 
+  const canConfirm = !waitingFor && draftState.timeRemaining !== 0 && selectedCards.length === picksRequired
   const handleConfirmPick = () => {
-    if (waitingFor || selectedCards.length !== picksRequired) return
+    if (!canConfirm) return
     makePick(selectedCards, undefined, revision)
     setSelected([])
   }
 
-  const submittedOnTimeout = useRef(false)
-  // Auto-submit the selection before the server's fallback, preserving pick order.
+  // The server picks as soon as it sends zero. Submitting again here can
+  // accidentally select matching cards from the next pack.
   useEffect(() => {
-    const pack = draftState.currentPack
-    if (draftState.timeRemaining !== 0 || pack.length === 0) {
-      submittedOnTimeout.current = false
-      return
-    }
-    if (waitingFor || submittedOnTimeout.current) return
-    submittedOnTimeout.current = true
-    const indices = [...selected.filter(i => i < pack.length), ...pack.map((_, i) => i).filter(i => !selected.includes(i))]
-    makePick(indices.slice(0, picksRequired).map(i => pack[i]!.name), undefined, revision)
-  }, [draftState.timeRemaining, draftState.currentPack, selected, picksRequired, makePick, revision, waitingFor])
+    if (draftState.timeRemaining === 0) setPreviewCard(null)
+  }, [draftState.timeRemaining])
 
-  // Timer warning threshold. An untimed draft never warns.
   const timerWarning = draftState.timeRemaining !== null && draftState.timeRemaining <= 10
 
   // Group picked cards by color for sidebar, with counts for duplicates
@@ -362,10 +358,12 @@ function DraftPicker({ draftState, settings }: { draftState: DraftState; setting
                     if (!cards || cards.length === 0) return []
                     return cards.map((card) => (
                       <PackCard
-                        key={draftState.currentPack.indexOf(card)}
+                        key={`${revision}-${draftState.packNumber}-${draftState.pickNumber}-${draftState.currentPack.indexOf(card)}`}
                         card={card}
                         rarity={rarity}
                         isSelected={selected.includes(draftState.currentPack.indexOf(card))}
+                        onPreview={setPreviewCard}
+                        showInspect={responsive.isMobile || !hasHover}
                         onClick={() => handleCardClick(draftState.currentPack.indexOf(card))}
                         onHover={handleHover}
                         responsive={responsive}
@@ -392,7 +390,7 @@ function DraftPicker({ draftState, settings }: { draftState: DraftState; setting
                 <button
                   type="button"
                   onClick={handleConfirmPick}
-                  disabled={!!waitingFor || selectedCards.length !== picksRequired}
+                  disabled={!canConfirm}
                   className={`${ls.primary} ${ls.large}`}
                   style={{ minWidth: responsive.isMobile ? undefined : 280 }}
                 >
@@ -415,6 +413,7 @@ function DraftPicker({ draftState, settings }: { draftState: DraftState; setting
             pickedByColor={pickedByColor}
             analytics={pickedAnalytics}
             totalPicked={totalPicked}
+            onPreview={hasHover ? undefined : setPreviewCard}
             onHover={handleHover}
             responsive={responsive}
           />
@@ -430,12 +429,16 @@ function DraftPicker({ draftState, settings }: { draftState: DraftState; setting
         />
       )}
 
-      {previewCard && responsive.isMobile && (
-        <MobileCardPreview card={previewCard} onClose={() => setPreviewCard(null)} />
+      {previewCard && (
+        <MobileCardPreview
+          card={previewCard}
+          onClose={() => setPreviewCard(null)}
+          timer={draftState.timeRemaining !== null && <Timer seconds={draftState.timeRemaining} warning={timerWarning} />}
+        />
       )}
 
       {/* Card preview on hover */}
-      {hoveredCard && !responsive.isMobile && (
+      {hoveredCard && hasHover && !responsive.isMobile && !previewCard && (
         <HoverCardPreview
           name={dfc.displayName ?? hoveredCard.name}
           imageUri={dfc.displayImageUri ?? hoveredCard.imageUri}
@@ -759,6 +762,8 @@ function PackCard({
   card,
   rarity,
   isSelected,
+  onPreview,
+  showInspect,
   onClick,
   onHover,
   responsive,
@@ -770,6 +775,8 @@ function PackCard({
   card: SealedCardInfo
   rarity: 'MYTHIC' | 'RARE' | 'UNCOMMON' | 'COMMON'
   isSelected: boolean
+  onPreview: (card: SealedCardInfo) => void
+  showInspect: boolean
   onClick: () => void
   onHover: (card: SealedCardInfo | null, e?: React.MouseEvent) => void
   responsive: ReturnType<typeof useResponsive>
@@ -782,6 +789,9 @@ function PackCard({
   /** Width fitted to the pack area; falls back to the fixed phone / desktop size. */
   cardWidth?: number
 }) {
+  const [press] = useState(draftPress)
+  // This card is keyed by pick and revision. A new pack must not inherit a timer.
+  useEffect(() => press.end, [press])
   const cardWidth = cardWidthProp ?? (responsive.isMobile ? 120 : 160)
   const cardHeight = Math.round(cardWidth * 1.4)
   const imageUrl = getCardImageUrl(card.name, card.imageUri, 'normal')
@@ -810,7 +820,6 @@ function PackCard({
 
   return (
     <div
-      onClick={onClick}
       onMouseEnter={(e) => onHover(card, e)}
       onMouseMove={(e) => onHover(card, e)}
       onMouseLeave={() => onHover(null)}
@@ -917,6 +926,36 @@ function PackCard({
         >
           ✓
         </div>
+      )}
+      <button
+        type="button"
+        className={ls.pickCard}
+        aria-label={card.name}
+        aria-pressed={isSelected}
+        onPointerDown={(e) => {
+          if (!e.isPrimary) { press.cancel(); return }
+          if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+            press.begin(e.clientX, e.clientY, () => onPreview(card))
+          }
+        }}
+        onPointerMove={(e) => press.move(e.clientX, e.clientY)}
+        onPointerUp={press.end}
+        onPointerCancel={press.cancel}
+        onContextMenu={(e) => { if (showInspect) e.preventDefault() }}
+        onClick={(e) => { if (e.detail === 0 || press.allowClick()) onClick() }}
+      />
+      {showInspect && (
+        <button
+          type="button"
+          className={ls.inspectCard}
+          aria-label={`View ${card.name}`}
+          onClick={() => onPreview(card)}
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="10" cy="10" r="7" />
+            <path d="M15 15l7 7M6 10h8M10 6v8" />
+          </svg>
+        </button>
       )}
     </div>
   )
@@ -1028,12 +1067,14 @@ function PickedCardsSidebar({
   pickedByColor,
   analytics,
   totalPicked,
+  onPreview,
   onHover,
   responsive,
 }: {
   pickedByColor: Record<string, Array<{ card: SealedCardInfo; count: number }>>
   analytics: { creatures: number; spells: number; curve: Record<number, number>; creatureTypes: Array<{ type: string; count: number; legendaryCount: number }> }
   totalPicked: number
+  onPreview: ((card: SealedCardInfo) => void) | undefined
   onHover: (card: SealedCardInfo | null, e?: React.MouseEvent) => void
   responsive: ReturnType<typeof useResponsive>
 }) {
@@ -1181,6 +1222,7 @@ function PickedCardsSidebar({
                     key={card.name}
                     card={card}
                     count={count}
+                    onPreview={onPreview}
                     onHover={onHover}
                   />
                 ))}
@@ -1196,21 +1238,32 @@ function PickedCardsSidebar({
 function PickedCardRow({
   card,
   count,
+  onPreview,
   onHover,
 }: {
   card: SealedCardInfo
   count: number
+  onPreview: ((card: SealedCardInfo) => void) | undefined
   onHover: (card: SealedCardInfo | null, e?: React.MouseEvent) => void
 }) {
   return (
     <div
+      role={onPreview ? 'button' : undefined}
+      tabIndex={onPreview ? 0 : undefined}
+      onClick={() => onPreview?.(card)}
+      onKeyDown={(e) => {
+        if (onPreview && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault()
+          onPreview(card)
+        }
+      }}
       onMouseEnter={(e) => onHover(card, e)}
       onMouseMove={(e) => onHover(card, e)}
       onMouseLeave={() => onHover(null)}
       style={{
         display: 'flex',
         alignItems: 'center',
-        height: 26,
+        height: onPreview ? 44 : 26,
         padding: '0 14px',
         borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
       }}
