@@ -2621,8 +2621,8 @@ function GameCardImpl({
             sizing={{
               fontSize: effFont,
               padding: `1px ${Math.max(2, Math.round(effFont / 2))}px`,
-              // Tie the column's lift to the (also-scaled) P/T overlay so it stays just above it.
-              bottom: Math.round(responsive.badges.ptFontSize * 2.2),
+              // Clear the P/T overlay: its text line scales, its padding, border and offset don't.
+              bottom: Math.round(responsive.badges.ptFontSize * 1.5) + 14,
               gap: 1,
               borderRadius: Math.max(2, Math.round(effFont / 2.5)),
             }}
