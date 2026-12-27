@@ -36,6 +36,25 @@ class SetCoverageServiceTest : FunSpec({
         service.limitedCardNames("FRA").shouldNotBeNull() shouldContain "Cast Away Doubt"
     }
 
+    test("Unfinity counts format-legal cards with digitally representable effects") {
+        val row = coverage.single { it.code == "UNF" }
+        row.total shouldBe 130
+        row.extraTotal shouldBe 11
+
+        val detail = service.detail("UNF").shouldNotBeNull()
+        val draft = detail.draft.map { it.name }
+        draft shouldContain "Saw in Half"
+        draft shouldContain "Ferris Wheel" // Commander-legal Attraction
+        draft shouldContain "_____ Goblin" // Name sticker
+        draft shouldNotContain "Dart Throw"
+        draft shouldNotContain "Omniclown Colossus"
+
+        val extras = detail.extraGroups.flatMap { it.cards }.map { it.name }
+        extras shouldContain "Blood Crypt"
+        extras shouldNotContain "Water Gun Balloon Game"
+        service.limitedProducts("UNF").values.flatten() shouldNotContain "Water Gun Balloon Game"
+    }
+
     test("Commander products count their planes, phenomena and schemes") {
         for ((code, count) in mapOf("MOC" to 388, "WHO" to 358, "DSC" to 346)) {
             val row = coverage.single { it.code == code }

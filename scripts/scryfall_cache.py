@@ -1,11 +1,34 @@
-"""Safe per-set cache filenames, automatically migrating legacy names on access."""
+"""Shared per-set Scryfall cache conventions."""
 
+from __future__ import annotations
+
+import json
 import os
 from pathlib import Path
 import re
+import sys
 
 
 CACHE_ROOT = Path.home() / ".cache" / "scryfall"
+
+
+def cache_schema_version(code: str) -> int:
+    # v9 removed tokens and emblems. Only UNF needs a refresh for v10's narrower
+    # coverage pool. Keep existing caches usable for every other set.
+    return 10 if code.upper() == "UNF" else 9
+
+
+def read_coverage_cache(code: str, path: Path) -> dict | None:
+    """Read a cache suitable for coverage, including offline fallback and regeneration."""
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return None
+    if code.upper() == "UNF" and payload.get("_v") != cache_schema_version(code):
+        # An unfiltered fallback would put acorn cards back into the published totals.
+        print("warning: ignoring outdated UNF cache. Run scripts/card-status --set UNF", file=sys.stderr)
+        return None
+    return payload
 
 
 def _native_path(path: Path) -> str:

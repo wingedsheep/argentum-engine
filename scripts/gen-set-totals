@@ -62,13 +62,12 @@ from pathlib import Path
 
 from card_exclusions import load_exclusions, load_reasons
 from set_dirs import iter_set_dirs
-from scryfall_cache import set_cache_path
+from scryfall_cache import cache_schema_version, read_coverage_cache, set_cache_path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = REPO_ROOT / "game-server/src/main/resources/coverage/set-totals.json"
 PRODUCTS_OUTPUT = REPO_ROOT / "game-server/src/main/resources/coverage/set-products.json"
 CACHE_ROOT = Path.home() / ".cache" / "scryfall"
-CACHE_SCHEMA_VERSION = 9
 # Scryfall's oracle_cards bulk (downloaded by `just assay corpus`). Only read for print orientation,
 # which the per-set cache doesn't carry; missing file = no card flagged landscape.
 ORACLE_BULK = CACHE_ROOT / "_bulk-oracle-cards.jsonl.gz"
@@ -165,15 +164,12 @@ def load_published(path: Path, empty):
 
 
 def load_cache(code: str) -> dict | None:
-    path = set_cache_path(code, CACHE_ROOT)
-    if not path.is_file():
+    payload = read_coverage_cache(code, set_cache_path(code, CACHE_ROOT))
+    if payload is None:
         return None
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
-        return None
-    if payload.get("_v") != CACHE_SCHEMA_VERSION:
-        print(f"warning: {code} cache is schema v{payload.get('_v')} (expected v{CACHE_SCHEMA_VERSION})",
+    expected = cache_schema_version(code)
+    if payload.get("_v") != expected:
+        print(f"warning: {code} cache is schema v{payload.get('_v')} (expected v{expected})",
               file=sys.stderr)
     return payload
 
