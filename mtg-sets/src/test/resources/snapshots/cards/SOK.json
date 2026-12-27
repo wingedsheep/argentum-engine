@@ -2631,6 +2631,44 @@
     ]
 }
 
+// Sunder from Within
+{
+    "name": "Sunder from Within",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Sorcery — Arcane",
+    "oracleText": "Destroy target artifact or land.",
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Graveyard",
+            "byDestruction": true
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "artifact|land"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "117",
+        "rarity": "UNCOMMON",
+        "artist": "Jeff Miracola",
+        "flavorText": "Trapped for eons within the sacred gong, the kami boomed and clanged to a deafening tempo as they destroyed their erstwhile prison.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/6/46783ba7-6e23-43d0-b5aa-9a0ea75cfb67.jpg?1783944142"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Torii Watchward
 {
     "name": "Torii Watchward",
