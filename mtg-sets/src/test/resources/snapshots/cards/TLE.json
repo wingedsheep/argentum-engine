@@ -8609,6 +8609,46 @@
     ]
 }
 
+// Tale of Katara and Toph
+{
+    "name": "Tale of Katara and Toph",
+    "manaCost": "{2}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "Creatures you control have \"Whenever this creature becomes tapped for the first time during each of your turns, put a +1/+1 counter on it.\"",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Tale of Katara and Toph:1",
+                    "trigger": "TapEvent",
+                    "effect": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "Self"
+                    },
+                    "triggerRestriction": "IsYourTurn",
+                    "oncePerTurn": true
+                },
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "143",
+        "rarity": "RARE",
+        "artist": "Ichiko Milk Tei",
+        "flavorText": "\"It's about time we did something fun together.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/f/8fe2bd89-a7cc-4e8e-98b4-69f196bd1024.jpg?1783904811"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // The Cabbage Merchant
 {
     "name": "The Cabbage Merchant",
