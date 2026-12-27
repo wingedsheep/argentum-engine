@@ -2034,7 +2034,7 @@ serialized shape; the facade for each is:
 | `AddNotedManaEffect` | `Effects.AddNotedMana` |
 | `AddSubtypeEffect` | `Effects.AddSubtype` |
 | `AllowLoyaltyActivationsThisTurnEffect` | `Effects.AllowLoyaltyActivationsThisTurn` |
-| `AnyPlayerMayPayEffect` | `Effects.AnyPlayerMayPay(cost, consequence, eligiblePlayers, storePayerAs?, otherwise?, prompt?)` / `UnlessAnyPlayerPays(cost, effect, eligiblePlayers)` / `AnyPlayerMayChoose(prompt, consequence, otherwise, eligiblePlayers, storePayerAs)` |
+| `AnyPlayerMayPayEffect` | `Effects.AnyPlayerMayPay(cost, consequence, eligiblePlayers, storePayerAs?, otherwise?, prompt?)` / `UnlessAnyPlayerPays(cost, effect, eligiblePlayers, consequenceDescription?)` / `AnyPlayerMayChoose(prompt, consequence, otherwise, eligiblePlayers, storePayerAs)` |
 | `AttachEquipmentEffect` | `Effects.AttachEquipment` |
 | `AttachToChosenHostEffect` | `Effects.AttachToChosenHost`, `Effects.AttachAllToChosenHost` |
 | `BecomeArtifactEffect` | `Effects.BecomeArtifact` |
@@ -6047,6 +6047,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   the player who paid in a pipeline collection `consequence` reads as
   `EffectTarget.PipelineTarget(storePayerAs)` — "if a player does, *that player* …" (also on the
   `AnyPlayerMayPay` facade).
+  `consequenceDescription` words what an unpaid mana offer leads to for the player being asked (Scarwood Bandits).
   Use `otherwise` for the branch where nobody pays. **Zur's Weirding** uses
   `eligiblePlayers = Player.EachOtherPlayer` in a draw replacement to offer a life payment to
   everyone except the drawing player. `Costs.pay.Mana` offers each eligible player a normal
@@ -7579,8 +7580,9 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   creature type"). As an `EntersWithChoice.chooser` it is "an opponent of your choice": with more than one
   opponent the entering permanent's controller first picks one (a `ChooseOptionDecision` naming the card,
   recorded under `ChoiceSlot.OPPONENT`), and that opponent then makes the choice; with one opponent nobody is
-  asked. Elsewhere it still resolves to the first opponent in turn order. Do **not** use it where the text means
-  `TargetOpponent`, `EachOpponent`, `DefendingPlayer`, or `TriggeringPlayer`.
+  asked. In an effect it is only the first opponent in turn order, so for "an opponent gains control of …" run
+  `Effects.ChooseOpponent()` first and name `Player.ChosenOpponent` (Rainbow Vale, Shared Fate). Do **not** use it
+  where the text means `TargetOpponent`, `EachOpponent`, `DefendingPlayer`, or `TriggeringPlayer`.
 - `Player.ChosenOpponent` — the opponent locked into the source's `ChoiceSlot.OPPONENT` slot.
 - `Keyword.PROTECTION_FROM_CHOSEN_PLAYER` reads the player selected as the permanent entered. It prevents targeting, damage, attachment and blocking by that player or objects they control. A player may choose themselves (True-Name Nemesis).
 - `Player.ChosenPlayer` — the player (any player, the source's controller included) recorded in the source's

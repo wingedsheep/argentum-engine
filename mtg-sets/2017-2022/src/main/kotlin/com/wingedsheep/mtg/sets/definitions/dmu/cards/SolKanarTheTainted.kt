@@ -56,11 +56,12 @@ val SolKanarTheTainted = card("Sol'Kanar the Tainted") {
                 effect = Effects.DealDamage(3, victim)
             },
             Mode.noTarget(
-                Effects.Move(EffectTarget.Self, Zone.EXILE) then
+                Effects.ChooseOpponent() then
+                    Effects.Move(EffectTarget.Self, Zone.EXILE) then
                     Effects.Move(
                         target = EffectTarget.Self,
                         destination = Zone.BATTLEFIELD,
-                        controllerOverride = EffectTarget.PlayerRef(Player.AnOpponent)
+                        controllerOverride = EffectTarget.PlayerRef(Player.ChosenOpponent)
                     ),
                 "Exile Sol'Kanar, then return it to the battlefield under an opponent's control"
             )

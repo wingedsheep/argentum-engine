@@ -918,6 +918,23 @@ class PlayerReplacementTest : RulesTest({
         draw2("one more", ModifyDrawAmount(1), hand = 3)
         draw2("not at all", PreventDraw(), hand = 0)
         draw2("something else, for each card", ReplaceDrawWith(gainLife()), hand = 0, life = 22)
+        fact("a card off the library of an opponent the drawing player picks, for each card", players = 3) {
+            you.controls(replacing(ReplaceDrawWith(
+                Effects.Pipeline {
+                    run(Effects.ChooseOpponent())
+                    exile(gather(CardSource.TopOfLibrary(1, Player.ChosenOpponent)))
+                },
+                appliesTo = EventPattern.DrawEvent(Player.Each),
+            )))
+            thirdPlayer.does(Effects.DrawCards(2))
+            for (picked in listOf(opponent, you)) {
+                decision!!.playerId shouldBe thirdPlayer.id
+                chooseOption("$picked")
+            }
+            resolve()
+            listOf(you, opponent, thirdPlayer).map { it.exile.size } shouldBe listOf(1, 1, 0)
+            thirdPlayer.hand.size shouldBe 0
+        }
         fact("an empty-library replacement puts counters on its source for each remaining draw") {
             val source = you.controls(creature(1, 1) {
                 replacementEffect(ReplaceDrawWith(

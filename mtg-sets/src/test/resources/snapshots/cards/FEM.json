@@ -4632,12 +4632,18 @@
                             "type": "CreateDelayedTrigger",
                             "step": "END",
                             "effect": {
-                                "type": "GiveControlToTargetPlayer",
-                                "permanent": "Self",
-                                "newController": {
-                                    "type": "PlayerRef",
-                                    "player": "AnOpponent"
-                                }
+                                "type": "Composite",
+                                "effects": [
+                                    "ChooseOpponentForSource",
+                                    {
+                                        "type": "GiveControlToTargetPlayer",
+                                        "permanent": "Self",
+                                        "newController": {
+                                            "type": "PlayerRef",
+                                            "player": "ChosenOpponent"
+                                        }
+                                    }
+                                ]
                             }
                         }
                     ]

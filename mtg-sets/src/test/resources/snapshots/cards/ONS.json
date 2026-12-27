@@ -12589,18 +12589,24 @@
                 "id": "Risky Move:2",
                 "trigger": "ControlChangeEvent",
                 "effect": {
-                    "type": "FlipCoin",
-                    "lostEffect": {
-                        "type": "GiveControlToTargetPlayer",
-                        "permanent": {
-                            "type": "BoundVariable",
-                            "name": "t0"
-                        },
-                        "newController": {
-                            "type": "PlayerRef",
-                            "player": "AnOpponent"
+                    "type": "Composite",
+                    "effects": [
+                        "ChooseOpponentForSource",
+                        {
+                            "type": "FlipCoin",
+                            "lostEffect": {
+                                "type": "GiveControlToTargetPlayer",
+                                "permanent": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "newController": {
+                                    "type": "PlayerRef",
+                                    "player": "ChosenOpponent"
+                                }
+                            }
                         }
-                    }
+                    ]
                 },
                 "targetRequirement": {
                     "type": "TargetObject",

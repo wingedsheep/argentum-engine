@@ -1230,6 +1230,13 @@ data class AnyPlayerMayPayEffect(
     val manaCostOfSpell: EffectTarget? = null,
     /** A player excluded from the offer, e.g. the player whose cast triggered the ability. */
     val except: Player? = null,
+    /**
+     * What happens if nobody pays, in the words of the player asked for mana ("Pay {2} or …"). Null
+     * uses [consequenceIfNonePaid]'s own text, which speaks from the controller's side.
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val consequenceDescription: String? = null,
 ) : Effect {
     init {
         require(manaCostOfSpell == null || cost == null)

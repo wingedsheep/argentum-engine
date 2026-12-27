@@ -1013,11 +1013,17 @@ object Effects {
      * "[effect] unless any player pays [cost]." — the inverse reading of [AnyPlayerMayPay].
      * Each player in APNAP order may pay; if any does, nothing happens. If none pays, [effect] runs.
      * (Aether Rift: "return it from your graveyard to the battlefield unless any player pays 5 life.")
+     * [consequenceDescription] words [effect] for the player asked for mana (Scarwood Bandits).
      */
-    fun UnlessAnyPlayerPays(cost: PayCost, effect: Effect, eligiblePlayers: Player = Player.Each): Effect =
-        AnyPlayerMayPayEffect(
-            cost = cost, consequence = null, consequenceIfNonePaid = effect, eligiblePlayers = eligiblePlayers
-        )
+    fun UnlessAnyPlayerPays(
+        cost: PayCost,
+        effect: Effect,
+        eligiblePlayers: Player = Player.Each,
+        consequenceDescription: String? = null,
+    ): Effect = AnyPlayerMayPayEffect(
+        cost = cost, consequence = null, consequenceIfNonePaid = effect, eligiblePlayers = eligiblePlayers,
+        consequenceDescription = consequenceDescription
+    )
 
     /**
      * Each player returns a permanent they control to its owner's hand.

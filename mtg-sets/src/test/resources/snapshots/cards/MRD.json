@@ -12011,6 +12011,7 @@
                 "replacementEffect": {
                     "type": "Composite",
                     "effects": [
+                        "ChooseOpponentForSource",
                         {
                             "type": "GatherCards",
                             "source": {
@@ -12019,13 +12020,13 @@
                                     "type": "Fixed",
                                     "amount": 1
                                 },
-                                "player": "AnOpponent"
+                                "player": "ChosenOpponent"
                             },
-                            "storeAs": "gathered0"
+                            "storeAs": "gathered1"
                         },
                         {
                             "type": "MoveCollection",
-                            "from": "gathered0",
+                            "from": "gathered1",
                             "destination": {
                                 "type": "ToZone",
                                 "zone": "Exile"
@@ -12035,7 +12036,7 @@
                         },
                         {
                             "type": "GrantMayPlayFromExile",
-                            "from": "gathered0",
+                            "from": "gathered1",
                             "expiry": {
                                 "type": "WhileSourceOnBattlefield",
                                 "sourceDescription": "this enchantment"

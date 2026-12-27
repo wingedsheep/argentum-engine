@@ -89,6 +89,20 @@ class UnlessPaidTest : RulesTest({
             you.life shouldBe 23
         }
 
+        fact("unless an opponent pays lets each of them, told what they would prevent", players = 3) {
+            opponent.addMana("{1}")
+            thirdPlayer.addMana("{1}")
+            you.does(Effects.UnlessAnyPlayerPays(
+                Costs.pay.Mana("{1}"), Effects.GainLife(3), Player.EachOpponent, consequenceDescription = "they gain 3 life"
+            ))
+            decision!!.playerId shouldBe opponent.id
+            pending<YesNoDecision>().prompt shouldBe "Pay {1} or they gain 3 life?"
+            no()
+            decision!!.playerId shouldBe thirdPlayer.id
+            yes()
+            you.life shouldBe 20
+        }
+
         fact("a color chosen before an opponent declines to pay survives the prompt") {
             opponent.addMana("{1}")
             you.does(Effects.ChooseColorThen(

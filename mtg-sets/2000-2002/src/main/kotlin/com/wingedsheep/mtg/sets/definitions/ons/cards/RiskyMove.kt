@@ -39,13 +39,10 @@ val RiskyMove = card("Risky Move") {
     triggeredAbility {
         trigger = Triggers.self.controlChanges(ControlChangeDirection.GAINED)
         val t = target(TargetFilter.CreatureYouControl)
-        // "Choose ... an opponent" is a non-targeted choice; until the multiplayer
-        // choose-an-opponent flow exists (backlog/multiplayer.md), AnOpponent resolves
-        // to the first opponent in turn order — exact in two-player games.
-        effect = Effects.FlipCoin(
+        effect = Effects.ChooseOpponent() then Effects.FlipCoin(
             lostEffect = Effects.GiveControl(
                 permanent = t,
-                newController = EffectTarget.PlayerRef(Player.AnOpponent)
+                newController = EffectTarget.PlayerRef(Player.ChosenOpponent)
             )
         )
     }
