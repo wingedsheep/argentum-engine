@@ -199,7 +199,8 @@ class LegalActionEnricher(
             maxRepeatableActivations = action.maxRepeatableActivations,
             modalEnumeration = action.modalEnumeration?.toDto(),
             holdPriority = action.holdPriority,
-            inertReason = action.inertReason
+            inertReason = action.inertReason,
+            onlyThisStep = action.onlyThisStep
         )
     }
 

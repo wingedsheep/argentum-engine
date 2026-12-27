@@ -18785,8 +18785,10 @@
                             "type": "CostCraft",
                             "filter": {
                                 "cardPredicates": [
-                                    "IsNonland",
-                                    "HasActivatedAbility"
+                                    "IsNonland"
+                                ],
+                                "statePredicates": [
+                                    "HasActivatedAbilities"
                                 ]
                             },
                             "minCount": 4

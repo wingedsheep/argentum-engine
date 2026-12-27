@@ -5738,6 +5738,16 @@
     "manaCost": "",
     "typeLine": "Land",
     "oracleText": "This land enters tapped.\n{T}: Add {G}.\nGraft 1 (This land enters with a +1/+1 counter on it. Whenever a creature enters, you may move a +1/+1 counter from this land onto it.)",
+    "keywords": [
+        "GRAFT"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "GRAFT",
+            "n": 1
+        }
+    ],
     "script": {
         "triggeredAbilities": [
             {
@@ -5750,7 +5760,10 @@
                 "binding": "OTHER",
                 "effect": {
                     "type": "Gated",
-                    "gate": "Gate.MayDecide",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "prompt": "Move a +1/+1 counter from this permanent onto that creature?"
+                    },
                     "then": {
                         "type": "MoveCounters",
                         "counterType": "PLUS_ONE_PLUS_ONE",
@@ -5760,8 +5773,7 @@
                         },
                         "source": "Self",
                         "destination": "TriggeringEntity"
-                    },
-                    "descriptionOverride": "Graft — you may move a +1/+1 counter from this land onto the creature that entered."
+                    }
                 },
                 "interveningIf": {
                     "type": "EntityMatches",
@@ -5775,7 +5787,7 @@
                         ]
                     }
                 },
-                "descriptionOverride": "Graft — you may move a +1/+1 counter from this land onto the creature that entered."
+                "descriptionOverride": "Graft 1 (Whenever another creature enters, if this permanent has a +1/+1 counter on it, you may move a +1/+1 counter from this permanent onto that creature.)"
             }
         ],
         "activatedAbilities": [
@@ -10370,7 +10382,8 @@
         "toughness": 1
     },
     "keywords": [
-        "SHADOW"
+        "SHADOW",
+        "FORECAST"
     ],
     "script": {
         "activatedAbilities": [
@@ -10386,7 +10399,13 @@
                                 "cost": "{1}{W}"
                             }
                         },
-                        "CostRevealSelf"
+                        {
+                            "type": "CostRevealSelf",
+                            "until": {
+                                "type": "UntilStepOtherThan",
+                                "step": "UPKEEP"
+                            }
+                        }
                     ]
                 },
                 "effect": {
@@ -10407,20 +10426,15 @@
                     }
                 ],
                 "restrictions": [
+                    "OnlyDuringYourTurn",
                     {
-                        "type": "ActivationAll",
-                        "restrictions": [
-                            "OnlyDuringYourTurn",
-                            {
-                                "type": "DuringStep",
-                                "step": "UPKEEP"
-                            },
-                            "OncePerTurn"
-                        ]
-                    }
+                        "type": "DuringStep",
+                        "step": "UPKEEP"
+                    },
+                    "OncePerTurn"
                 ],
                 "activateFromZone": "Hand",
-                "descriptionOverride": "Forecast — {1}{W}, Reveal this creature from your hand: Target creature gains shadow until end of turn"
+                "descriptionOverride": "Forecast — {1}{W}, Reveal this card from your hand: Target creature gains shadow until end of turn"
             }
         ]
     },

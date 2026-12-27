@@ -90,10 +90,14 @@ interface ObjectFilterBuilder<out Self> {
     /**
      * "With an activated ability" / "with activated abilities that aren't mana abilities" — counts
      * the object's current activated abilities, granted ones included (see
-     * [StatePredicate.HasActivatedAbilities]).
+     * [StatePredicate.HasActivatedAbilities]). "That has an activated ability with {T} in its cost" is
+     * `withActivatedAbilities(tapInCost = TapSymbolInCost.WITH)`.
      */
-    fun withActivatedAbilities(atLeast: Int = 1, excludeManaAbilities: Boolean = false) =
-        withStatePredicate(StatePredicate.HasActivatedAbilities(atLeast, excludeManaAbilities))
+    fun withActivatedAbilities(
+        atLeast: Int = 1,
+        excludeManaAbilities: Boolean = false,
+        tapInCost: TapSymbolInCost? = null,
+    ) = withStatePredicate(StatePredicate.HasActivatedAbilities(atLeast, excludeManaAbilities, tapInCost))
 
     /** Add a subtype requirement */
     fun withSubtype(subtype: Subtype) = withCardPredicate(CardPredicate.HasSubtype(subtype))
@@ -159,8 +163,8 @@ interface ObjectFilterBuilder<out Self> {
 
     /**
      * Add an arbitrary [CardPredicate] requirement. General-purpose combinator for predicates that
-     * don't have a dedicated helper — e.g. `GameObjectFilter.Nonland.withCardPredicate(
-     * CardPredicate.HasActivatedAbility)` for The Enigma Jewel's craft materials.
+     * don't have a dedicated helper — e.g. `GameObjectFilter.Any.withCardPredicate(
+     * CardPredicate.HasActivatedAbility)` for Zirda's companion condition.
      */
     fun withCardPredicate(predicate: CardPredicate): Self =
         mapObjectFilter { it.copy(cardPredicates = it.cardPredicates + predicate) }

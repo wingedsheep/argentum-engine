@@ -108,6 +108,8 @@ class KeywordGrammarTest : StringSpec({
             listOf(KeywordAbility.Protection(ProtectionScope.Color(Color.BLACK)))
         roundTrips("Protection from black")
         roundTrips("Protection from everything")
+        roundTrips("Protection from monocolored")
+        roundTrips("Hexproof from monocolored")
         roundTrips("Protection from each opponent")
         roundTrips("Protection from artifacts")
         roundTrips("Protection from Goblins")
@@ -219,6 +221,12 @@ class KeywordGrammarTest : StringSpec({
 
     "ninjutsu declines: the keyword alone is display-only, the ability is a hand activation" {
         Grammar.abilityLine.parseLine("Ninjutsu {1}{U}").shouldBeInstanceOf<ParseOutcome.Declined>()
+    }
+
+    "hexproof from a quality the SDK has no hexproof from declines rather than throwing" {
+        for (line in listOf("Hexproof from Goblins", "Hexproof from Goblins and from black")) {
+            Grammar.abilityLine.parseLine(line).shouldBeInstanceOf<ParseOutcome.Declined>()
+        }
     }
 
     "a mana symbol the SDK cannot express declines rather than throwing" {

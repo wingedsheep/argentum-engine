@@ -251,7 +251,9 @@ data class LegalActionInfo(
     val modalEnumeration: ModalLegalEnumerationInfo? = null,
     val holdPriority: Boolean = false,
     /** Why activating this right now would do nothing; the client marks the option with it. */
-    val inertReason: String? = null
+    val inertReason: String? = null,
+    /** An activated ability this step is the only one for ("Activate only during your upkeep"). */
+    val onlyThisStep: Boolean = false
 )
 
 /**

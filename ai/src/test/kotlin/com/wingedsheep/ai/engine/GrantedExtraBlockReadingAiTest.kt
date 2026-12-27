@@ -5,13 +5,19 @@ import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.HoldPolicy
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
 import com.wingedsheep.ai.engine.knowledge.IntentTag
+import com.wingedsheep.ai.engine.knowledge.TargetPolarity
+import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
 import com.wingedsheep.ai.engine.knowledge.TimingVerdict
 import com.wingedsheep.ai.puzzles.advanceToDeclaration
 import com.wingedsheep.ai.puzzles.advanceToPriority
 import com.wingedsheep.engine.core.ActivateAbility
+import com.wingedsheep.engine.core.CastSpell
+import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Zone
 import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -102,6 +108,39 @@ class GrantedExtraBlockReadingAiTest : ScenarioTestBase() {
             withClue("two attackers give the Chimera a second creature to block") {
                 verdictAfterAttack("Hill Giant", "Grizzly Bears") shouldNotBe TimingVerdict.NoWindow
             }
+        }
+
+        test("blocks granted to a target go to our creature, not the removal ranking's pick") {
+            val valor = cardRegistry.requireCard("Valor Made Real")
+            TargetPolarityAnalyzer.forSpell(valor) shouldBe listOf(TargetPolarity.BENEFICIAL)
+            AiReadingAudit.audit(valor).shouldBeEmpty()
+
+            val game = scenario().withPlayers().withTurnNumber(6).withActivePlayer(2)
+                .withCardInHand(1, "Valor Made Real")
+                .withLandsOnBattlefield(1, "Plains", 1)
+                .withCardOnBattlefield(1, "Craw Wurm")
+                .withCardOnBattlefield(2, "Hill Giant")
+                .withCardOnBattlefield(2, "Grizzly Bears")
+                .build()
+                .advanceToDeclaration(2, Step.DECLARE_ATTACKERS)
+            game.declareAttackers(mapOf("Hill Giant" to 1, "Grizzly Bears" to 1)).error shouldBe null
+            game.advanceToPriority(1, Step.DECLARE_ATTACKERS)
+            val valorInHand = game.state.getZone(game.player1Id, Zone.HAND).single()
+            val cast = GameSimulator(cardRegistry).getLegalActions(game.state, game.player1Id)
+                .first { (it.action as? CastSpell)?.cardId == valorInHand }
+            val filled = TargetSelection.fillHeuristically(
+                game.state, cast, game.player1Id, fillPartialRequirements = true,
+                intents = intents, polarityFromEffect = true,
+            ) as CastSpell
+            withClue("only our creature blocks this attack, so the extra blocks are its") {
+                filled.targets shouldBe listOf(ChosenTarget.Permanent(game.findPermanent("Craw Wurm")!!))
+            }
+        }
+
+        test("an extra block that is also forced serves either side") {
+            // Blaze of Glory: our attack drags their creature into every fight; theirs runs into our wall.
+            TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard("Blaze of Glory")) shouldBe
+                listOf(TargetPolarity.FLEXIBLE)
         }
     }
 }

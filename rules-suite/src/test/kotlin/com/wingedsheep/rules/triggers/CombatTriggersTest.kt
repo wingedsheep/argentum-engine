@@ -84,6 +84,26 @@ class CombatTriggersTest : RulesTest({
             resolve()
             you.counters(CounterType.ENERGY) shouldBe 0
         }
+        rule("603.4", "the enchanted creature, if its power is small enough, as it attacks and still as this resolves") {
+            for ((power, pumped) in listOf(2 to false, 2 to true, 3 to false)) {
+                advanceTo(Step.PRECOMBAT_MAIN, you)
+                val attacker = you.controls(creature(power, 9))
+                you.resolves(aura {
+                    triggeredAbility {
+                        trigger = Triggers.attached.attacks()
+                        interveningIf = Conditions.EntityMatches(EffectTarget.TriggeringEntity, Filter.Any.powerAtMost(2))
+                        effect = Effects.GrantKeyword(AbilityFlag.CANT_BE_BLOCKED, EffectTarget.TriggeringEntity)
+                    }
+                }, attacker)
+                attack(attacker)
+                stackSize shouldBe if (power > 2) 0 else 1
+                if (pumped) you.does(attacker) { Effects.ModifyStats(1, 0, it) }
+                resolve()
+                val blocker = opponent.controls(creature(0, 9))
+                if (power > 2 || pumped) block(blocker to attacker) else illegal { block(blocker to attacker) }
+                advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            }
+        }
         fact("alone against a player, or a battle", players = 3) {
             you.controls(enchantment { countsEach(Triggers.a(Filter.Creature.youControl()).attacks(setOf(AttackPredicate.AloneAgainstPlayer))) })
             attackEach(you.controls(bear()) to opponent, you.controls(bear()) to thirdPlayer, you.controls(bear()) to thirdPlayer)

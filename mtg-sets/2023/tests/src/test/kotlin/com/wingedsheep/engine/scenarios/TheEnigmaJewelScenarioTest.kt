@@ -47,7 +47,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  *  - "{T}: Add {C}{C}. Spend this mana only to activate abilities."
  *    ([ManaRestriction.AbilityActivationOnly]) — funds any source's ability activation, never a spell.
  *  - "Craft with four or more nonlands with activated abilities {8}{U}" (CR 702.167a/b): the material
- *    filter `Nonland + CardPredicate.HasActivatedAbility`. A mana-only artifact qualifies (the
+ *    filter `Nonland.withActivatedAbilities()`. A mana-only artifact qualifies (the
  *    predicate counts mana abilities); a vanilla nonland and a land-with-an-ability do not; fewer than
  *    four is rejected; graveyard cards are eligible material. Craft returns the card transformed.
  *
@@ -93,7 +93,7 @@ class TheEnigmaJewelScenarioTest : FunSpec({
     }
 
     // A mana-only artifact — has ONLY a mana ability. It must still qualify as craft material
-    // (HasActivatedAbility counts mana abilities, unlike HasNonManaActivatedAbility).
+    // (the material filter counts mana abilities).
     val manaCache = card("Enigma Mana Cache") {
         manaCost = "{0}"
         typeLine = "Artifact"
@@ -297,7 +297,7 @@ class TheEnigmaJewelScenarioTest : FunSpec({
         val me = driver.activePlayer!!
 
         val jewel = driver.putPermanentOnBattlefield(me, "The Enigma Jewel")
-        // Includes the mana-only Enigma Mana Cache: HasActivatedAbility counts mana abilities.
+        // Includes the mana-only Enigma Mana Cache: the material filter counts mana abilities.
         val materials = listOf("Enigma Cache A", "Enigma Cache B", "Enigma Cache C", "Enigma Mana Cache")
             .map { driver.putPermanentOnBattlefield(me, it) }
 

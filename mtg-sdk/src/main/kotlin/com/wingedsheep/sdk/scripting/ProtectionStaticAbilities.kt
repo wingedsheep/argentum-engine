@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.effects.protectionDescription
+import com.wingedsheep.sdk.scripting.effects.protectsPlayers
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import kotlinx.serialization.SerialName
@@ -236,7 +237,7 @@ data class GrantProtectionFromToGroup(
          * [GrantProtectionFromCardType].
          */
         fun isSupported(scope: ProtectionScope): Boolean = when (scope) {
-            is ProtectionScope.Colors, ProtectionScope.Multicolored,
+            is ProtectionScope.Colors, ProtectionScope.Monocolored, ProtectionScope.Multicolored,
             is ProtectionScope.Subtype, is ProtectionScope.Supertype,
             ProtectionScope.EachOpponent, is ProtectionScope.ChosenCardType, is ProtectionScope.ChosenSubtype,
             ProtectionScope.Spells, ProtectionScope.ColoredSpells, ProtectionScope.PermanentsCastThisTurn, ProtectionScope.RingBearers,
@@ -245,7 +246,7 @@ data class GrantProtectionFromToGroup(
             // A plain card type keeps its older spelling; one scoped to opponents has none.
             is ProtectionScope.CardType -> scope.controller != null
             is ProtectionScope.Color,
-            is ProtectionScope.NonColor, ProtectionScope.Monocolored,
+            is ProtectionScope.NonColor,
             is ProtectionScope.ChosenCardName -> false
         }
     }
@@ -594,7 +595,7 @@ data class GrantProtectionToController(
     val scope: ProtectionScope = ProtectionScope.EachOpponent
 ) : StaticAbility {
     init {
-        require(scope !is ProtectionScope.CardType || !scope.spellsOnly) { "Player protection from spells of a card type is not supported" }
+        require(scope.protectsPlayers()) { "A player can't have protection from $scope" }
     }
 
     override val description: String =

@@ -80,6 +80,21 @@ class StackEffectsTest : RulesTest({
             taxed(Effects.CounterUnlessPays("{2}")).also { yes(); resolve() }.onBattlefield shouldBe true
             taxed(Effects.CounterUnlessDynamicPays(Amount.Fixed(2))).also { no(); resolve() }.inGraveyard shouldBe true
         }
+        rule("608.2c", "unless its controller pays {X}, and what comes after happens either way") {
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            for (pays in listOf(true, false)) {
+                val before = you.life
+                val bear = opponent.casts(creature(1, 1))
+                opponent.addMana("{2}")
+                you.resolves(instant("{X}") {
+                    target(TargetFilter.SpellOnStack)
+                    effect = Effects.CounterUnlessDynamicPays(DynamicAmounts.xValue()) then Effects.GainLife(DynamicAmounts.xValue())
+                }, bear, x = 2)
+                if (pays) yes() else no()
+                resolve()
+                (bear.onBattlefield to you.life - before) shouldBe (pays to 2)
+            }
+        }
         rule("118.5", "unless its controller pays {0}, which they can do without mana but may decline to") {
             fun Game.taxedNothing(amount: Amount, answer: Game.() -> Unit): Obj {
                 val bear = opponent.casts(creature(1, 1))
@@ -139,6 +154,33 @@ class StackEffectsTest : RulesTest({
             opponent.casts(instant("{G}") { effect = gainLife(5) })
             you.does(Effects.CounterAllStackObjects(abilities = false, filter = TargetFilter.SpellOnStack.withColor(Color.RED)))
             (you.life to opponent.life) shouldBe (20 to 25)
+        }
+        rule("101.2", "a card for each other spell countered this way, not for one that can't be countered") {
+            you.casts(spell(gainLife()))
+            opponent.casts(spell(gainLife()))
+            opponent.casts(instant(text = { cantBeCountered = true }) { effect = gainLife(5) })
+            val held = you.hand.size
+            you.does(Effects.Pipeline {
+                val countered = runStoringCollection { Effects.CounterAllStackObjects(abilities = false, storeCountAs = it) }
+                run(Effects.DrawCards(countered.count))
+            })
+            resolve()
+            Triple(you.hand.size - held, you.life, opponent.life) shouldBe Triple(2, 20, 25)
+        }
+        rule("101.2", "its caster gets what comes after, even if the spell can't be countered") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.anyPlayer.casts(Filter.Noncreature)
+                    effect = Effects.CounterTriggeringSpell() then Effects.CreateToken(
+                        count = DynamicAmounts.triggeringSpellManaValue(), power = 1, toughness = 1, creatureTypes = setOf("Bird"),
+                        controller = EffectTarget.PlayerRef(Player.TriggeringPlayer),
+                    )
+                }
+            })
+            opponent.resolves(instant("{2}") { effect = gainLife() })
+            (opponent.tokens.size to opponent.life) shouldBe (2 to 20)
+            opponent.resolves(instant("{3}", text = { cantBeCountered = true }) { effect = gainLife() })
+            Triple(opponent.tokens.size, opponent.life, you.tokens.size) shouldBe Triple(5, 21, 0)
         }
         fact("exiled instead of countered, even if it can't be countered") {
             val spell = opponent.casts(spell(gainLife()))

@@ -1,0 +1,1 @@
+- #5442 The AI now uses abilities that can only be activated during its own upkeep (forecast, Eternal Dragon), taps its own creature for a lasting +1/+1 counter at the opponent's end step (Evolution Vat), and gives "destroy the creature it deals combat damage to" and "can block any number of creatures" (Simic Basilisk, Valor Made Real) to its own creatures

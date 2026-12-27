@@ -19,7 +19,7 @@ import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
 import io.kotest.matchers.string.shouldContain
 
-/** Keywords that count turns: the permanent must be paid for, or runs out. */
+/** Keywords that count turns, where the permanent must be paid for or runs out, and forecast, used only in your upkeep. */
 class UpkeepKeywordsTest : RulesTest({
 
     fun Game.myNextUpkeep() {
@@ -394,6 +394,94 @@ class UpkeepKeywordsTest : RulesTest({
             opponent.does(goblin) { Effects.GainControl(it) }
             resolve()
             (goblin.controller to goblin.onBattlefield) shouldBe (opponent to true)
+        }
+    }
+
+    keyword(Keyword.FORECAST) {
+        /** An instant you may cast for {0}, or forecast for {1} to gain 1 life. */
+        val card = instant(text = { forecast("{1}") { effect = gainLife() } }) { effect = gainLife(10) }
+
+        rule("702.57a", "is activated from your hand, where the card stays") {
+            val inPlay = you.controls(artifact { forecast("{1}") { effect = gainLife() } })
+            val forecast = you.holds(card)
+            advanceTo(Step.UPKEEP, you)
+            illegal { you.activates(inPlay, paying = "{1}") }
+            illegal { you.activates(forecast) }
+            you.activates(forecast, paying = "{1}")
+            resolve()
+            (you.life to forecast.zone) shouldBe (21 to Zone.HAND)
+        }
+        rule("702.57b", "only in the upkeep of the card's owner, and once each turn") {
+            val forecast = you.holds(card)
+            illegal { you.activates(forecast, paying = "{1}") }
+            advanceTo(Step.UPKEEP, opponent)
+            illegal { you.activates(forecast, paying = "{1}") }
+            advanceTo(Step.UPKEEP, you)
+            you.does(Effects.AddAdditionalUpkeepSteps(1, afterThisStep = true))
+            you.activates(forecast, paying = "{1}")
+            illegal { you.activates(forecast, paying = "{1}") }
+            resolve()
+            pass()
+            pass()
+            step shouldBe Step.UPKEEP
+            illegal { you.activates(forecast, paying = "{1}") }
+            advanceTo(Step.DRAW, you)
+            illegal { you.activates(forecast, paying = "{1}") }
+            advanceTo(Step.UPKEEP, opponent)
+            advanceTo(Step.UPKEEP, you)
+            you.activates(forecast, paying = "{1}")
+        }
+        rule("702.57b", "stays revealed until a step that isn't an upkeep begins") {
+            val forecast = you.holds(card)
+            advanceTo(Step.UPKEEP, you)
+            you.does(Effects.AddAdditionalUpkeepSteps(1, afterThisStep = true))
+            opponent.sees(forecast) shouldBe false
+            you.activates(forecast, paying = "{1}")
+            opponent.sees(forecast) shouldBe true
+            resolve()
+            opponent.sees(forecast) shouldBe true
+            pass()
+            pass()
+            (step to opponent.sees(forecast)) shouldBe (Step.UPKEEP to true)
+            advanceTo(Step.DRAW, you)
+            opponent.sees(forecast) shouldBe false
+        }
+        rule("702.57b", "stays revealed even as another card of that name is played") {
+            val forecast = you.holds(card)
+            val other = you.holds(card)
+            advanceTo(Step.UPKEEP, you)
+            you.activates(forecast, paying = "{1}")
+            you.casts(other)
+            resolve()
+            opponent.sees(forecast) shouldBe true
+        }
+        rule("702.57b", "ends with the card leaving your hand, and what comes back is a new object") {
+            val forecast = you.holds(card)
+            advanceTo(Step.UPKEEP, you)
+            you.activates(forecast, paying = "{1}")
+            you.does(forecast) { Effects.PutOnTopOfLibrary(it) }
+            you.does(Effects.DrawCards(1))
+            (forecast.zone to opponent.sees(forecast)) shouldBe (Zone.HAND to false)
+            you.activates(forecast, paying = "{1}")
+            opponent.sees(forecast) shouldBe true
+            resolve()
+            you.life shouldBe 22
+        }
+        fact("leaves a card the opponent already knew known afterwards") {
+            val bear = you.controls(creature(1, 1) { forecast("{1}") { effect = gainLife() } })
+            you.does(bear) { Effects.ReturnToHand(it) }
+            advanceTo(Step.UPKEEP, you)
+            you.activates(bear, paying = "{1}")
+            resolve()
+            advanceTo(Step.DRAW, you)
+            opponent.sees(bear) shouldBe true
+        }
+        fact("costs something other than mana") {
+            val forecast = you.holds(artifact { forecast(Costs.PayLife(2)) { effect = gainLife(5) } })
+            advanceTo(Step.UPKEEP, you)
+            you.activates(forecast)
+            resolve()
+            you.life shouldBe 23
         }
     }
 

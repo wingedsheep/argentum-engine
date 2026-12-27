@@ -742,6 +742,7 @@ class CleanupPhaseManager(
                 is Duration.DuringAffectedPlayersNextTurn ->
                     floatingEffect.duringTurnOf != null && !floatingEffect.inAffectedPlayersTurn(state)
                 is Duration.UntilNextEndStep -> true  // Expired on entry to the next end step (performNextEndStepExpiry)
+                is Duration.UntilStepOtherThan -> false  // Hand-only (HandObjectRestrictions); no floating effect carries it
                 is Duration.UntilTurnedFaceDown -> true  // Copy-only: the copy ends in TurnFaceDownExecutor; no floating effect carries it
                 is Duration.Permanent -> true  // Never expires
                 // Event-bounded, never by a turn: SpellCaster ends both as the spell is cast. Only the

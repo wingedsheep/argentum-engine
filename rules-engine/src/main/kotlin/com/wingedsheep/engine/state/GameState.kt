@@ -18,6 +18,7 @@ import com.wingedsheep.sdk.core.Format
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.TypeLine
+import com.wingedsheep.engine.state.components.battlefield.AbilityActivatedThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
@@ -1057,8 +1058,13 @@ data class GameState(
             else unattachFromDepartedCard(entityId)
         // A spell can go straight to its next zone without passing through the battlefield transition
         // service. Its counters don't follow it (CR 122.2), except to where a card says it keeps them.
-        val cleaned = if (old != null && losesCountersEntering(key.zoneType, old.logicalZone.zoneType, entityId))
+        val uncountered = if (old != null && losesCountersEntering(key.zoneType, old.logicalZone.zoneType, entityId))
             unenchanted.updateEntity(entityId) { it.without<CountersComponent>() } else unenchanted
+        // Nor do the uses of its "only once each turn" abilities: a card forecast in hand (CR 702.57b)
+        // that leaves and comes back may be forecast again (CR 400.7). The battlefield clears its own.
+        val cleaned = if (old != null && old.logicalZone.zoneType != Zone.BATTLEFIELD &&
+            getEntity(entityId)?.has<AbilityActivatedThisTurnComponent>() == true
+        ) uncountered.updateEntity(entityId) { it.without<AbilityActivatedThisTurnComponent>() } else uncountered
         return cleaned.copy(
             objectIdentities = objectIdentities + (entityId to ObjectIdentity(nextObjectGeneration, key, old?.generation)),
             nextObjectGeneration = nextObjectGeneration + 1

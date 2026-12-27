@@ -72,6 +72,11 @@ class ThatMuchTest : RulesTest({
         thatMuch("the counters on a creature that died", Triggers.a(Filter.Creature).dies(), DynamicAmounts.lastKnownCounterCount(), 3) {
             you.does(you.controls(bear).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 2).withCounters(CounterType.SHIELD, 1)) { Effects.SacrificeTarget(it) }
         }
+        thatMuch("the toughness of a creature that died, as it last was", Triggers.a(Filter.Creature).dies(), DynamicAmounts.triggeringToughness(), 6) {
+            val victim = you.controls(bear).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
+            you.resolves(aura { staticAbility { ability = ModifyStats(0, 3) } }, victim)
+            you.does(victim) { Effects.Destroy(it) }
+        }
         thatMuch("the total power of the creatures that died", Triggers.oneOrMore(Filter.Creature).die(), DynamicAmounts.diedBatchTotalPower(), 5) {
             you.controls(bear); you.controls(creature(3, 3))
             you.does(Effects.DestroyAll(Filter.Creature))

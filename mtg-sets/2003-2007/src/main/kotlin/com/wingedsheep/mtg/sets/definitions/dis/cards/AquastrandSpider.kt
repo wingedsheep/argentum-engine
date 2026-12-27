@@ -2,17 +2,12 @@ package com.wingedsheep.mtg.sets.definitions.dis.cards
 
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
-import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.graft
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.EntersWithCounters
-import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val AquastrandSpider = card("Aquastrand Spider") {
     manaCost = "{1}{G}"
@@ -25,15 +20,7 @@ val AquastrandSpider = card("Aquastrand Spider") {
         "{G}: Target creature with a +1/+1 counter on it gains reach until end of turn. (It can block " +
         "creatures with flying.)"
 
-    replacementEffect(EntersWithCounters(counterType = CounterType.PLUS_ONE_PLUS_ONE, count = 2, selfOnly = true))
-
-    triggeredAbility {
-        trigger = Triggers.another(GameObjectFilter.Creature).enters()
-        interveningIf = Conditions.SourceHasCounter(CounterType.PLUS_ONE_PLUS_ONE)
-        effect = Effects.May(
-            Effects.MoveCounters(CounterType.PLUS_ONE_PLUS_ONE, DynamicAmounts.fixed(1), EffectTarget.Self, EffectTarget.TriggeringEntity)
-        )
-    }
+    graft(2)
 
     activatedAbility {
         cost = Costs.Mana("{G}")

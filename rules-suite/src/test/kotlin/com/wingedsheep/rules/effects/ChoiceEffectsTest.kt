@@ -526,6 +526,31 @@ class ChoiceEffectsTest : RulesTest({
             resolve()
             (opponent.life + thirdPlayer.life) shouldBe 39
         }
+        fact("a card type, for the cards revealed from a hand or the top of a library") {
+            listOf(creature(1, 1), permanent("Artifact Creature — Golem") { power = 1; toughness = 1 }, artifact()).forEach { opponent.holds(it) }
+            you.resolves(instant {
+                val them = target(Targets.Opponent)
+                effect = Effects.Pipeline {
+                    val type = chooseOption(OptionType.CARD_TYPE)
+                    val hand = gather(CardSource.FromZone(Zone.HAND, them.asPlayer), revealed = true)
+                    run(Effects.GainLife(filter(hand, Filter.Any.ofChosenCardTypeFromVariable(type)).count))
+                }
+            }, opponent)
+            chooseOption("Creature")
+            resolve()
+            you.life shouldBe 22
+            val (below, land, relic) = listOf(artifact(), land(), artifact()).map { you.hasOnTopOfLibrary(it) }
+            you.does(Effects.Pipeline {
+                val type = chooseOption(OptionType.CARD_TYPE)
+                run(Patterns.Library.revealTopPutAllMatchingToHand(
+                    count = 2, filter = Filter.Any.ofChosenCardTypeFromVariable(type),
+                    restDestination = CardDestination.ToZone(Zone.GRAVEYARD), restOrder = CardOrder.Preserve,
+                ))
+            })
+            chooseOption("Artifact")
+            resolve()
+            listOf(relic, land, below).map { it.zone } shouldBe listOf(Zone.HAND, Zone.GRAVEYARD, Zone.LIBRARY)
+        }
         fact("a card type, a card name, or a land type") {
             val (relic, bear) = you.controls(artifact()) to you.controls(creature(2, 2))
             you.does(Effects.Pipeline {
