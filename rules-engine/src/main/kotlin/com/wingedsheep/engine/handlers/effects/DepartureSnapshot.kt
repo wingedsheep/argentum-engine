@@ -70,7 +70,7 @@ internal fun captureDeparture(
     val lastKnownDamageSources =
         container.get<DamagedBySourcesThisTurnComponent>()
             ?.sources ?: emptySet()
-    // A card is turned face up as it leaves the battlefield for a graveyard (CR 708.4), and
+    // A card is turned face up as it leaves the battlefield for a graveyard (CR 708.9), and
     // the battlefield entity is gone by trigger-gating time either way, so "whenever a
     // face-down creature you control dies" (Yarus, Roar of the Old Gods) has to read this
     // as last-known information (CR 608.2h).
