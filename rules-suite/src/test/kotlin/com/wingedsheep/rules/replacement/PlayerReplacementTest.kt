@@ -963,6 +963,32 @@ class PlayerReplacementTest : RulesTest({
             yes()
             you.hand.size shouldBe 0
         }
+        val doubler = replacing(ReplaceDrawWith(Effects.DrawCards(2)))
+        val offer = replacing(ReplaceDrawWith(gainLife(), optional = true))
+        for (inDrawStep in listOf(false, true)) {
+            val where = if (inDrawStep) "in your draw step" else "from a spell"
+            rule("616.1", "one you must use before one you may, which is then offered for both its draws, $where") {
+                listOf(doubler, offer).forEach { you.controls(it) }
+                if (inDrawStep) {
+                    advanceToNextTurn()
+                    advanceTo(Step.UPKEEP, whose = you)
+                    advanceToDecision()
+                } else you.does(Effects.DrawCards(1))
+                val hand = you.hand.size
+                chooseOption(doubler.name)
+                yes()
+                no()
+                (you.life to you.hand.size) shouldBe (21 to hand + 1)
+                decision shouldBe null
+                advanceTo(Step.END)
+            }
+        }
+        rule("616.1", "one you may use before one you must, which then has nothing left to replace") {
+            listOf(doubler, offer).forEach { you.controls(it) }
+            you.does(Effects.DrawCards(1))
+            chooseOption(offer.name)
+            Triple(decision, you.life, you.hand.size) shouldBe Triple(null, 21, 0)
+        }
         rule("616.1", "two that draw one more while your hand is empty: only the first draw finds it empty") {
             repeat(2) { you.controls(replacing(ReplaceDrawWith(Effects.DrawCards(2) then Effects.LoseLife(1, EffectTarget.Controller), restrictions = listOf(Conditions.EmptyHand)))) }
             you.does(Patterns.Hand.discardHand())
