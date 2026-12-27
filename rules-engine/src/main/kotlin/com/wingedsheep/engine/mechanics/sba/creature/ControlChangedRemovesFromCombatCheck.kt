@@ -28,6 +28,10 @@ import com.wingedsheep.sdk.model.EntityId
  * single id swept the non-active teammate's entire attack out of combat on the next SBA pass.
  * Every format without shared team turns reduces to the plain equality, unchanged.
  *
+ * A change between two players on the same team passes both tests. It is dealt with as it happens, by
+ * [com.wingedsheep.engine.handlers.effects.permanent.control.afterControlChange] and
+ * [com.wingedsheep.engine.core.StaticControlChanges].
+ *
  * Removal uses [CombatRemovalHelper] so dependent `BlockedComponent` / `BlockingComponent`
  * references stay consistent.
  */

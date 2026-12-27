@@ -123,7 +123,7 @@ class GainControlExecutor : EffectExecutor<GainControlEffect> {
         }
 
         val newState = stateWithSickness
-            .let { clearRingBearerOnControlChange(it, targetId, newControllerId) }
+            .let { afterControlChange(it, targetId, newControllerId) }
 
         val events = listOf(
             ControlChangedEvent(

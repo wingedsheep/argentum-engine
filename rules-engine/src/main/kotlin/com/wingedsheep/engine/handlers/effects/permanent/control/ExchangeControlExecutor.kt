@@ -186,6 +186,6 @@ class ExchangeControlExecutor : EffectExecutor<ExchangeControlEffect> {
             timestamp = timestamp
         )
             .updateEntity(entityId) { it.with(SummoningSicknessComponent) }
-            .let { clearRingBearerOnControlChange(it, entityId, newControllerId) }
+            .let { afterControlChange(it, entityId, newControllerId) }
     }
 }
