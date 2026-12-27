@@ -4639,6 +4639,203 @@
     ]
 }
 
+// Ketria
+{
+    "name": "Ketria",
+    "manaCost": "",
+    "typeLine": "Plane — Ikoria",
+    "oracleText": "When you planeswalk to Ketria and at the beginning of your upkeep, put your choice of a vigilance, menace, or trample counter on target creature you control.\nWhenever chaos ensues, exile cards from the top of your library until you exile a nonland permanent card. Put that card onto the battlefield or into your hand.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ketria:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "ARRIVE"
+                },
+                "effect": {
+                    "type": "ChooseAction",
+                    "choices": [
+                        {
+                            "label": "Vigilance",
+                            "effect": {
+                                "type": "AddCounters",
+                                "counterType": "VIGILANCE",
+                                "count": 1,
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        },
+                        {
+                            "label": "Menace",
+                            "effect": {
+                                "type": "AddCounters",
+                                "counterType": "MENACE",
+                                "count": 1,
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        },
+                        {
+                            "label": "Trample",
+                            "effect": {
+                                "type": "AddCounters",
+                                "counterType": "TRAMPLE",
+                                "count": 1,
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature ctrl:you"
+                    },
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "Ketria:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ChooseAction",
+                    "choices": [
+                        {
+                            "label": "Vigilance",
+                            "effect": {
+                                "type": "AddCounters",
+                                "counterType": "VIGILANCE",
+                                "count": 1,
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
+                            }
+                        },
+                        {
+                            "label": "Menace",
+                            "effect": {
+                                "type": "AddCounters",
+                                "counterType": "MENACE",
+                                "count": 1,
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
+                            }
+                        },
+                        {
+                            "label": "Trample",
+                            "effect": {
+                                "type": "AddCounters",
+                                "counterType": "TRAMPLE",
+                                "count": 1,
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature ctrl:you"
+                    },
+                    "id": "t1"
+                }
+            },
+            {
+                "id": "Ketria:3",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherUntilMatch",
+                            "filter": "nonland permanent",
+                            "storeMatch": "matched0",
+                            "storeRevealed": "revealed0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "revealed0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            }
+                        },
+                        {
+                            "type": "ConditionalOnCollection",
+                            "collection": "matched0",
+                            "ifNotEmpty": {
+                                "type": "ChooseAction",
+                                "choices": [
+                                    {
+                                        "label": "Put onto the battlefield",
+                                        "effect": {
+                                            "type": "MoveToZone",
+                                            "target": {
+                                                "type": "PipelineTarget",
+                                                "collectionName": "matched0"
+                                            },
+                                            "destination": "Battlefield"
+                                        }
+                                    },
+                                    {
+                                        "label": "Put into your hand",
+                                        "effect": {
+                                            "type": "MoveToZone",
+                                            "target": {
+                                                "type": "PipelineTarget",
+                                                "collectionName": "matched0"
+                                            },
+                                            "destination": "Hand"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "55",
+        "artist": "Piotr Dura",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/d/8d63dc8a-101c-4b12-bf56-06a8a3cea64e.jpg?1783917279",
+        "rulings": [
+            {
+                "date": "2023-04-14",
+                "text": "You choose which counter you’re putting on the target creature as Ketria’s first ability resolves."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "While resolving the chaos ability, the cards you exile before exiling a nonland permanent card remain exiled."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Liliana's Talent
 {
     "name": "Liliana's Talent",
