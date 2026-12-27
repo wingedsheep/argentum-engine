@@ -547,6 +547,162 @@
     "hasNoManaCost": true
 }
 
+// Choose Your Champion
+{
+    "name": "Choose Your Champion",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, target opponent chooses a player. Until your next turn, only you and the chosen player can cast spells and attack with creatures.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Choose Your Champion:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "TargetOpponent"
+                            },
+                            "body": {
+                                "type": "SelectTarget",
+                                "requirement": "TargetPlayer",
+                                "storeAs": "target1",
+                                "nonTargeting": true,
+                                "prompt": "Choose a player who may cast spells and attack"
+                            },
+                            "collectCollections": {
+                                "target1": "collected2"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent",
+                                "readsCollections": [
+                                    "target1",
+                                    "collected2",
+                                    "collected4"
+                                ]
+                            },
+                            "body": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.WhenCondition",
+                                    "condition": {
+                                        "type": "Not",
+                                        "condition": {
+                                            "type": "PlayerIs",
+                                            "subject": "You",
+                                            "player": {
+                                                "type": "InCollection",
+                                                "collection": "collected2"
+                                            }
+                                        }
+                                    }
+                                },
+                                "then": {
+                                    "type": "StorePlayer",
+                                    "storeAs": "players5"
+                                }
+                            },
+                            "collectCollections": {
+                                "players5": "collected4"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Collection",
+                                "collection": "collected4"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "Entity",
+                                            "entity": "IterationEntity"
+                                        },
+                                        "storeAs": "entities6"
+                                    },
+                                    {
+                                        "type": "CantCastSpells",
+                                        "target": {
+                                            "type": "PipelineTarget",
+                                            "collectionName": "entities6"
+                                        },
+                                        "duration": "UntilYourNextTurn"
+                                    },
+                                    {
+                                        "type": "CantAttackGroup",
+                                        "filter": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsCreature"
+                                                ],
+                                                "controllerPredicate": {
+                                                    "type": "ControlledByReferencedPlayer",
+                                                    "target": {
+                                                        "type": "PipelineTarget",
+                                                        "collectionName": "entities6"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "duration": "UntilYourNextTurn"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetOpponent",
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "330",
+        "artist": "Pavel Kolomeyets",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/4/4432d03e-fbeb-4b76-b76d-3394520d02ea.jpg?1783909562",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "The player is chosen as the ability resolves. Once a player is chosen, it's too late for other players to respond by casting spells."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "The targeted opponent may choose you. In that case, only you can cast spells and attack with creatures before your next turn begins."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "The effect doesn't wear off until just before your next untap step (even if an effect will cause that untap step to be skipped)."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "Players other than you and the chosen player may still perform game actions besides casting spells and attacking with creatures: They may block with creatures, activate abilities, perform special actions, and so on."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "The targeted opponent may choose themselves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Convert to Slime
 {
     "name": "Convert to Slime",
