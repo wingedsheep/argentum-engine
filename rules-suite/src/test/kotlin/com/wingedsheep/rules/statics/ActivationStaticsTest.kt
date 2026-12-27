@@ -27,6 +27,30 @@ import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 
 /** Static abilities about activating: what it costs, how often and when, and what may be equipped, crewed or looked at. */
 class ActivationStaticsTest : RulesTest({
+    section("Counters on the granting permanent") {
+        fact("two copies on the same creature give separate choices") {
+            val host = you.controls(creature(2, 2))
+            val grant = aura {
+                staticAbility {
+                    ability = GrantActivatedAbility(grantedActivatedAbility {
+                        cost = Costs.Tap
+                        effect = Effects.AddCounters(CounterType.BLOOD, 1, EffectTarget.GrantingSource)
+                    })
+                }
+            }
+            val first = you.resolves(grant, host)
+            val second = you.resolves(grant, host)
+            you.activates(host, index = 1)
+            resolve()
+            advanceToNextTurn()
+            advanceToNextTurn()
+            you.activates(host, index = 0)
+            resolve()
+            first.counters(CounterType.BLOOD) shouldBe 1
+            second.counters(CounterType.BLOOD) shouldBe 1
+        }
+    }
+
 
     val creatures = Filter.Creature
     val bear = creature(2, 2)

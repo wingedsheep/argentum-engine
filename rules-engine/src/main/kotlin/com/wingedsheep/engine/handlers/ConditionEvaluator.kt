@@ -1267,6 +1267,14 @@ class ConditionEvaluator(
                     evaluateTriggeringSpellFilterMatch(state, condition.filter, it.effectContext)
                 }
             } ?: false
+        is EffectTarget.SacrificedAsCost ->
+            (ctx as? Resolution)?.let {
+                val snapshot = it.effectContext.sacrificedPermanents.getOrNull(entity.index) ?: return@let false
+                predicates.matchesSnapshot(
+                    state, snapshot, condition.filter, PredicateContext.fromEffectContext(it.effectContext),
+                    zone = com.wingedsheep.sdk.core.Zone.BATTLEFIELD
+                )
+            } ?: false
         is EffectTarget.DiscardedAsCost ->
             (ctx as? Resolution)?.let {
                 evaluateDiscardedCardFilterMatch(state, condition.filter, entity.index, it.effectContext)
@@ -1362,7 +1370,6 @@ class ConditionEvaluator(
         is EffectTarget.PipelineTarget,
         is EffectTarget.PlayerRef,
         is EffectTarget.RingBearer,
-        is EffectTarget.SacrificedAsCost,
         is EffectTarget.TappedAsCost,
         is EffectTarget.ExiledAsCost,
         is EffectTarget.PutIntoGraveyardAsCost,

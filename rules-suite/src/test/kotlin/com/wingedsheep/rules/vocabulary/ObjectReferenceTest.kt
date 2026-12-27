@@ -48,6 +48,20 @@ class ObjectReferenceTest : RulesTest({
                 resolve()
                 you.life shouldBe 23
             }
+        fact("a sacrifice condition checks the colors just before payment") {
+            val victim = you.controls(creature(1, 1, cost = "{G}"))
+            you.does(victim) { Effects.ChangeColor(it, setOf(Color.RED, Color.BLACK)) }
+            val source = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Sacrifice(Filter.Creature)
+                    effect = Effects.If(Conditions.EntityMatches(EffectTarget.SacrificedAsCost(), Filter.Any.withColor(Color.RED)), gainLife(2)) then
+                        Effects.If(Conditions.EntityMatches(EffectTarget.SacrificedAsCost(), Filter.Any.withColor(Color.GREEN)), gainLife(5))
+                }
+            })
+            you.activates(source) { copy(costPayment = costs(sacrificing = listOf(victim))) }
+            resolve()
+            you.life shouldBe 22
+        }
         paid("the sacrificed creature", Costs.Sacrifice(Filter.Creature), EffectTarget.SacrificedAsCost(), Zone.BATTLEFIELD) { costs(sacrificing = listOf(it)) }
         paid("the discarded card", Costs.Discard(), EffectTarget.DiscardedAsCost(), Zone.HAND) { costs(discarding = listOf(it)) }
         paid("the exiled card", Costs.ExileFromGraveyard(1), EffectTarget.ExiledAsCost(), Zone.GRAVEYARD) { costs(exiling = listOf(it)) }

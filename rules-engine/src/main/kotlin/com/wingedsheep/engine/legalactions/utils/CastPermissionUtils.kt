@@ -7,6 +7,7 @@ import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.mechanics.optout.StaticEffectOptOuts
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
+import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.engine.state.components.battlefield.liveStaticAbilities
 import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
@@ -1945,8 +1946,20 @@ class CastPermissionUtils(
         // on one creature leave it only the ability of the most recently attached one, so
         // activating it ticks down only that Aura's counters (ruling 2020-01-24). Ties keep the
         // first granter found.
-        return result.groupBy { it.ability.id }.values.map { grants ->
-            grants.maxBy { state.getEntity(it.granterId)?.get<TimestampComponent>()?.timestamp ?: Long.MIN_VALUE }
+        return result.groupBy { it.ability.id }.values.flatMap { grants ->
+            // Each copy can put a counter on a different granting permanent (Rakdos Riteknife).
+            val effect = grants.first().ability.effect
+            if (grants.size > 1 && effect is AddCountersEffect && effect.target == EffectTarget.GrantingSource) {
+                grants.distinctBy { it.granterId }.mapIndexed { index, grant ->
+                    val id = com.wingedsheep.sdk.scripting.AbilityId("${grant.ability.id.value}:${grant.granterId.value}")
+                    val granter = state.getEntity(grant.granterId)
+                    val count = granter?.get<CountersComponent>()?.getCount(effect.counterType) ?: 0
+                    val label = "${granter?.get<CardComponent>()?.name} #${index + 1} ($count ${effect.counterType.printed})"
+                    grant.copy(ability = grant.ability.copy(id = id, descriptionOverride = "$label — ${grant.ability.description}"))
+                }
+            } else {
+                listOf(grants.maxBy { state.getEntity(it.granterId)?.get<TimestampComponent>()?.timestamp ?: Long.MIN_VALUE })
+            }
         }
     }
 

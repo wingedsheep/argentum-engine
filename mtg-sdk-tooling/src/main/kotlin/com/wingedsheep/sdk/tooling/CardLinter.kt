@@ -1712,6 +1712,7 @@ object CardLinter {
         "IterationEntity",
         "SourceOfAbility",
         "DiscardedAsCost",
+        "SacrificedAsCost",
         "RevealedAsCost",
         "LibraryTop",
         "LinkedExiledCard",
