@@ -1691,6 +1691,77 @@
     ]
 }
 
+// Soramaro, First to Dream
+{
+    "name": "Soramaro, First to Dream",
+    "manaCost": "{4}{U}{U}",
+    "typeLine": "Legendary Creature — Spirit",
+    "oracleText": "Flying\nSoramaro's power and toughness are each equal to the number of cards in your hand.\n{4}, Return a land you control to its owner's hand: Draw a card.",
+    "creatureStats": {
+        "power": {
+            "type": "Dynamic",
+            "source": {
+                "type": "AggregateZone",
+                "player": "You",
+                "zone": "Hand"
+            }
+        },
+        "toughness": {
+            "type": "Dynamic",
+            "source": {
+                "type": "AggregateZone",
+                "player": "You",
+                "zone": "Hand"
+            }
+        }
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Soramaro, First to Dream:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{4}"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomReturnToHand",
+                                "filter": "land"
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "58",
+        "rarity": "RARE",
+        "artist": "Brian Despain",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/5/e56de23d-7281-42f9-afce-7a81438dae5d.jpg?1783944159"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Spiritual Visit
 {
     "name": "Spiritual Visit",
