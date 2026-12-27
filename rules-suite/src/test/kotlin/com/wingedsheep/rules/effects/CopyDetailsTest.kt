@@ -231,6 +231,18 @@ class CopyDetailsTest : RulesTest({
                 it.inGraveyard shouldBe true
             }
         }
+        rule("707.2", "and a copy keeps out of the graveyard as the card it copies does") {
+            val phoenix = opponent.controls(creature(2, 2) {
+                replacementEffect(RedirectZoneChange(Zone.EXILE, EventPattern.ZoneChangeEvent(to = Zone.GRAVEYARD), selfOnly = true))
+            })
+            you.controls(artifact { triggeredAbility { trigger = Triggers.a(creatures).dies(); effect = gainLife() } })
+            you.does(phoenix) { Effects.CreateTokenCopyOfTarget(it) }
+            val cast = you.resolves(clone)
+            choose(phoenix)
+            resolve()
+            listOf(you.tokens.single(), cast).forEach { copy -> you.does(copy) { Effects.Destroy(it) } }
+            (you.life to cast.zone) shouldBe (20 to Zone.EXILE)
+        }
         rule("707.10f", "a copy of a creature spell, or of a creature card, has them as a token") {
             val spell = you.casts(knight)
             you.does(spell) { Effects.CopyTargetSpell(it) }

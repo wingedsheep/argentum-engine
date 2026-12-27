@@ -55,6 +55,18 @@ class TransformationTest : RulesTest({
             you.does(you.creatures.single()) { Effects.Destroy(it) }
             you.graveyard.filter { it == left || it == right }.toSet() shouldBe setOf(left, right)
         }
+        rule("712.6d", "with protection and hexproof from what the face that is up says") {
+            fun face(protection: Color, hexproof: Color) = creature(1, 1) {
+                keywordAbility(KeywordAbility.protectionFrom(protection))
+                keywordAbility(KeywordAbility.hexproofFrom(hexproof))
+            }
+            val shifter = you.controls(CardDefinition.doubleFacedCreature(face(Color.BLACK, Color.RED), face(Color.GREEN, Color.BLUE)))
+            for ((barred, allowed) in listOf(listOf("{B}", "{R}") to listOf("{G}", "{U}"), listOf("{G}", "{U}") to listOf("{B}", "{R}"))) {
+                barred.forEach { illegal { opponent.casts(damageSpell(0, it), shifter) } }
+                allowed.forEach { opponent.resolves(damageSpell(0, it), shifter) }
+                you.does(shifter) { Effects.Transform(it) }
+            }
+        }
         rule("701.28a", "exiled and returned with the other face up") {
             fun werewolf(front: CardBuilder.() -> Unit) =
                 CardDefinition.doubleFacedCreature(creature(1, 1, text = front), creature(3, 3, cost = ""))
