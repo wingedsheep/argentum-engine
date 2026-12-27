@@ -8738,6 +8738,209 @@
     "hasNoManaCost": true
 }
 
+// The Aether Flues
+{
+    "name": "The Aether Flues",
+    "manaCost": "",
+    "typeLine": "Plane — Iquatana",
+    "oracleText": "When you planeswalk to The Aether Flues and at the beginning of your upkeep, you may sacrifice a creature. If you do, reveal cards from the top of your library until you reveal a creature card, put that card onto the battlefield, then shuffle all other cards revealed this way into your library.\nWhenever chaos ensues, you may put a creature card from your hand onto the battlefield.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Aether Flues:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "ARRIVE"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "Sacrifice",
+                            "filter": "creature"
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherUntilMatch",
+                                "filter": "creature",
+                                "storeMatch": "matched0",
+                                "storeRevealed": "revealed0"
+                            },
+                            {
+                                "type": "RevealCollection",
+                                "from": "revealed0"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "matched0",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Battlefield"
+                                }
+                            },
+                            {
+                                "type": "FilterCollection",
+                                "from": "revealed0",
+                                "filter": "noncreature",
+                                "storeMatching": "matching3"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "matching3",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Library",
+                                    "placement": "Bottom"
+                                }
+                            },
+                            "ShuffleLibrary"
+                        ]
+                    }
+                }
+            },
+            {
+                "id": "The Aether Flues:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "Sacrifice",
+                            "filter": "creature"
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherUntilMatch",
+                                "filter": "creature",
+                                "storeMatch": "matched0",
+                                "storeRevealed": "revealed0"
+                            },
+                            {
+                                "type": "RevealCollection",
+                                "from": "revealed0"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "matched0",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Battlefield"
+                                }
+                            },
+                            {
+                                "type": "FilterCollection",
+                                "from": "revealed0",
+                                "filter": "noncreature",
+                                "storeMatching": "matching3"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "matching3",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Library",
+                                    "placement": "Bottom"
+                                }
+                            },
+                            "ShuffleLibrary"
+                        ]
+                    }
+                }
+            },
+            {
+                "id": "The Aether Flues:3",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Hand",
+                                    "filter": "creature"
+                                },
+                                "storeAs": "put_candidates"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "put_candidates",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeSelected": "putting"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "putting",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Battlefield"
+                                }
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "139",
+        "artist": "Jason A. Engle",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/2/a22dfe5f-82cc-4d99-b454-82157ffd6a59.jpg?1783917227",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "A face-up plane card that's turned face down becomes a new object with no relation to its previous existence. In particular, it loses all counters it may have had."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If you use the first ability of The Aether Flues but there are no creatures in your library, you'll reveal your entire library then shuffle it."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If an ability of a plane refers to \"you,\" it's referring to whoever the plane's controller is at the time, not to the player that started the game with that plane card in their deck. Many abilities of plane cards affect all players, while many others affect only the planar controller, so read each ability carefully."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "The first ability of The Aether Flues doesn't target a creature. You don't choose a creature to sacrifice until the ability resolves. Once you choose a creature to sacrifice, it's too late for players to respond."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "The controller of a face-up plane card is the player designated as the \"planar controller.\" Normally, the planar controller is whoever the active player is. However, if the current planar controller would leave the game, instead the next player in turn order that wouldn't leave the game becomes the planar controller, then the old planar controller leaves the game. The new planar controller retains that designation until they leave the game or a different player becomes the active player, whichever comes first."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "A plane card is treated as if its text box included \"When you roll {PW}, put this card on the bottom of its owner's planar deck face down, then move the top card of your planar deck off that planar deck and turn it face up.\" This is called the \"planeswalking ability.\""
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Uncivil Unrest
 {
     "name": "Uncivil Unrest",
