@@ -1,5 +1,7 @@
 package com.wingedsheep.sdk.scripting
 
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
+import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.Serializable
 
@@ -37,4 +39,9 @@ import kotlinx.serialization.Serializable
 data class CastTimeCapture(
     val captureName: String,
     val value: DynamicAmount
-)
+) : TextReplaceable<CastTimeCapture> {
+    override fun applyTextReplacement(replacer: TextReplacer): CastTimeCapture {
+        val newValue = value.applyTextReplacement(replacer)
+        return if (newValue !== value) copy(value = newValue) else this
+    }
+}

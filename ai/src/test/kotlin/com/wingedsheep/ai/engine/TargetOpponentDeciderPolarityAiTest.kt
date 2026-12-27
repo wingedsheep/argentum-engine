@@ -5,6 +5,7 @@ import com.wingedsheep.ai.engine.knowledge.TargetPolarity
 import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
 import com.wingedsheep.mtg.sets.definitions.ala.cards.CovenantOfMinds
 import com.wingedsheep.mtg.sets.definitions.chk.cards.GiftsUngiven
+import com.wingedsheep.mtg.sets.definitions.dis.cards.FertileImagination
 import com.wingedsheep.mtg.sets.definitions.emn.cards.FortunesFavor
 import com.wingedsheep.mtg.sets.definitions.ltr.cards.SauronsRansom
 import io.kotest.assertions.withClue
@@ -37,6 +38,12 @@ class TargetOpponentDeciderPolarityAiTest : FunSpec({
     test("a target opponent who only decides a punisher gate is aimed at the opponent's side") {
         TargetPolarityAnalyzer.forSpell(CovenantOfMinds) shouldBe listOf(TargetPolarity.HARMFUL)
         val reading = AiReadingAudit.read(CovenantOfMinds)
+        withClue("$reading") { reading.readFully shouldBe true }
+    }
+
+    test("a target opponent whose revealed hand is only counted is aimed at the opponent's side") {
+        TargetPolarityAnalyzer.forSpell(FertileImagination) shouldBe listOf(TargetPolarity.HARMFUL)
+        val reading = AiReadingAudit.read(FertileImagination)
         withClue("$reading") { reading.readFully shouldBe true }
     }
 })

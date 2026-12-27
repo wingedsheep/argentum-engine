@@ -943,9 +943,9 @@ internal fun com.wingedsheep.engine.handlers.EffectContext.withoutDepartedCaptur
 }
 
 /**
- * The context a delayed trigger's intervening "if" is rechecked in: its carried collections without
- * the objects that changed zones after it triggered. Only the check narrows them; the effect still
- * resolves with everything it named, and handles departed objects itself.
+ * Drops from a resolving delayed trigger's carried collections every object that changed zones after
+ * it triggered: the ability doesn't affect one that is no longer where it was expected (CR 603.7c).
+ * Its intervening "if" and its effect both read what is left.
  */
 internal fun com.wingedsheep.engine.handlers.EffectContext.withoutDepartedCarries(
     state: com.wingedsheep.engine.state.GameState,

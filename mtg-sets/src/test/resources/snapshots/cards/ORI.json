@@ -10413,31 +10413,76 @@
                             {
                                 "type": "FilterCollection",
                                 "from": "milled",
-                                "filter": "nonland white",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsNonland",
+                                        {
+                                            "type": "HasColor",
+                                            "color": "WHITE",
+                                            "fixedColor": true
+                                        }
+                                    ]
+                                },
                                 "storeMatching": "tutelageNonlandWhite"
                             },
                             {
                                 "type": "FilterCollection",
                                 "from": "milled",
-                                "filter": "nonland blue",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsNonland",
+                                        {
+                                            "type": "HasColor",
+                                            "color": "BLUE",
+                                            "fixedColor": true
+                                        }
+                                    ]
+                                },
                                 "storeMatching": "tutelageNonlandBlue"
                             },
                             {
                                 "type": "FilterCollection",
                                 "from": "milled",
-                                "filter": "nonland black",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsNonland",
+                                        {
+                                            "type": "HasColor",
+                                            "color": "BLACK",
+                                            "fixedColor": true
+                                        }
+                                    ]
+                                },
                                 "storeMatching": "tutelageNonlandBlack"
                             },
                             {
                                 "type": "FilterCollection",
                                 "from": "milled",
-                                "filter": "nonland red",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsNonland",
+                                        {
+                                            "type": "HasColor",
+                                            "color": "RED",
+                                            "fixedColor": true
+                                        }
+                                    ]
+                                },
                                 "storeMatching": "tutelageNonlandRed"
                             },
                             {
                                 "type": "FilterCollection",
                                 "from": "milled",
-                                "filter": "nonland green",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsNonland",
+                                        {
+                                            "type": "HasColor",
+                                            "color": "GREEN",
+                                            "fixedColor": true
+                                        }
+                                    ]
+                                },
                                 "storeMatching": "tutelageNonlandGreen"
                             }
                         ]

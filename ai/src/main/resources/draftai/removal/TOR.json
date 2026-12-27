@@ -1,0 +1,144 @@
+{
+  "Cabal Torturer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Chainer's Edict": [
+    "removal",
+    "creature-removal"
+  ],
+  "Churning Eddy": [
+    "removal",
+    "creature-removal"
+  ],
+  "Coral Net": [
+    "removal",
+    "creature-removal"
+  ],
+  "Crackling Club": [
+    "removal",
+    "creature-removal"
+  ],
+  "Crippling Fatigue": [
+    "removal",
+    "creature-removal"
+  ],
+  "Devastating Dreams": [
+    "removal",
+    "creature-removal"
+  ],
+  "Faceless Butcher": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fiery Temper": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Frantic Purification": [
+    "removal"
+  ],
+  "Gloomdrifter": [
+    "removal",
+    "creature-removal"
+  ],
+  "Grim Lavamancer": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Grotesque Hybrid": [
+    "removal",
+    "creature-removal"
+  ],
+  "Kamahl's Sledge": [
+    "removal",
+    "creature-removal"
+  ],
+  "Last Laugh": [
+    "removal",
+    "creature-removal"
+  ],
+  "Llawan, Cephalid Empress": [
+    "removal",
+    "creature-removal"
+  ],
+  "Major Teroh": [
+    "removal",
+    "creature-removal"
+  ],
+  "Mutilate": [
+    "removal",
+    "creature-removal"
+  ],
+  "Pardic Arsonist": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Possessed Aven": [
+    "removal",
+    "creature-removal"
+  ],
+  "Possessed Barbarian": [
+    "removal",
+    "creature-removal"
+  ],
+  "Possessed Centaur": [
+    "removal",
+    "creature-removal"
+  ],
+  "Possessed Nomad": [
+    "removal",
+    "creature-removal"
+  ],
+  "Psychotic Haze": [
+    "removal",
+    "creature-removal"
+  ],
+  "Pyromania": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Shambling Swarm": [
+    "removal",
+    "creature-removal"
+  ],
+  "Sickening Dreams": [
+    "removal",
+    "creature-removal"
+  ],
+  "Slithery Stalker": [
+    "removal",
+    "creature-removal"
+  ],
+  "Sonic Seizure": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Spirit Flare": [
+    "removal",
+    "creature-removal"
+  ],
+  "Turbulent Dreams": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Vengeful Dreams": [
+    "removal",
+    "creature-removal"
+  ],
+  "Violent Eruption": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Waste Away": [
+    "removal",
+    "creature-removal"
+  ]
+}

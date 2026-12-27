@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.event
 
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.registry.CardRegistry
@@ -39,11 +40,12 @@ internal class DepartedEntryObservers private constructor(
         fun saw(index: Int, event: ZoneChangeEvent): Boolean = index < leftAt && (index >= enteredAt ||
             (entry?.simultaneousEntryGroup != null && entry.simultaneousEntryGroup == event.simultaneousEntryGroup))
 
-        /** The static abilities printed on it, if it had its own abilities. */
+        /** The static abilities printed on it, as they read when it left, if it had its own abilities. */
         fun staticAbilities(state: GameState, cardRegistry: CardRegistry): List<StaticAbility> {
             val lastKnown = departure.lastKnown ?: return emptyList()
             if (lastKnown.wasFaceDown || lastKnown.lostAllAbilities) return emptyList()
             return cardDefinitionId(state)?.let(cardRegistry::getCard)?.script?.staticAbilities.orEmpty()
+                .applyTextReplacement(lastKnown.textChanges)
         }
 
         fun cardDefinitionId(state: GameState): String? = departure.lastKnown?.cardDefinitionId ?: card(state)?.cardDefinitionId

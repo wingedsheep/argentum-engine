@@ -52,6 +52,7 @@ internal class AbilityResolver(
             targetRequirements = targetReqs
         ).forAbilityResolution(state, abilityId)
             .withoutDepartedCaptures(state, abilityComponent.triggerContext)
+            .withoutDepartedCarries(state, abilityComponent.carriedPipeline)
 
         // CR 608.2a, then CR 608.2b — in that lettered order. 608.2a: "If a triggered ability has
         // an intervening 'if' clause, it checks whether the clause's condition is true. If it
@@ -68,7 +69,7 @@ internal class AbilityResolver(
         // restriction on the trigger event and was already spent when the ability triggered;
         // re-checking it would fizzle abilities that must resolve.
         abilityComponent.interveningIf?.let { condition ->
-            if (!conditionEvaluator.evaluate(state, condition, context.withoutDepartedCarries(state, abilityComponent.carriedPipeline))) {
+            if (!conditionEvaluator.evaluate(state, condition, context)) {
                 return abilityFizzled(
                     state, abilityId, abilityComponent.sourceId, abilityComponent.description,
                     "Intervening-if condition is no longer true"

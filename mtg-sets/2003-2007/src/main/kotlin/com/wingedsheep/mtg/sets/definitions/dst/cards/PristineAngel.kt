@@ -8,8 +8,9 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.GrantProtection
 import com.wingedsheep.sdk.scripting.GrantProtectionFromCardType
+import com.wingedsheep.sdk.scripting.GrantProtectionFromToGroup
+import com.wingedsheep.sdk.scripting.ProtectionScope
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -25,11 +26,9 @@ val PristineAngel = card("Pristine Angel") {
 
     keywords(Keyword.FLYING)
 
-    Color.entries.forEach { color ->
-        staticAbility {
-            ability = GrantProtection(color, GroupFilter.source())
-            condition = Conditions.SourceIsUntapped
-        }
+    staticAbility {
+        ability = GrantProtectionFromToGroup(ProtectionScope.Colors(Color.entries.toSet()), GroupFilter.source())
+        condition = Conditions.SourceIsUntapped
     }
 
     staticAbility {

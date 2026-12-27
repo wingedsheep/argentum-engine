@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.library
 
+import com.wingedsheep.engine.handlers.predicates.EnchantRestriction
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PipelineState
@@ -35,7 +36,6 @@ import com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender
 import com.wingedsheep.sdk.scripting.effects.FaceDownMode
 import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
-import com.wingedsheep.engine.state.components.stack.captureEntitySnapshots
 import com.wingedsheep.sdk.scripting.effects.MoveType
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
@@ -984,8 +984,7 @@ class MoveCollectionExecutor(
         entryGroup: String? = null
     ): EffectResult {
         val cardComponent = state.getEntity(auraId)?.get<CardComponent>()
-        val cardDef = cardComponent?.let { cardRegistry.getCard(it.cardDefinitionId) }
-        val auraTarget = cardDef?.script?.auraTarget
+        val auraTarget = cardComponent?.let { EnchantRestriction.requirementOf(state, auraId, it, cardRegistry) }
 
         if (auraTarget == null) {
             // No aura target defined — skip this aura (leave in current zone)
@@ -1511,7 +1510,7 @@ class MoveCollectionExecutor(
         // creature's power." Snapshots are taken from the pre-move projected state since the
         // permanents have already left the battlefield by now. Mirrors the cost-sacrifice path.
         val sacrificedSnapshots = if (moveType == MoveType.Sacrifice && cards.isNotEmpty()) {
-            captureEntitySnapshots(cards, state)
+            predicateEvaluator.lastKnownInformation(state, cards)
         } else {
             emptyList()
         }

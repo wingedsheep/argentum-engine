@@ -93,7 +93,7 @@ data class CantAttackYou(
  * @property defender which defender the requirement points at — see [MustAttackDefender]. The
  *   default, [MustAttackDefender.Any], is met by attacking anything.
  * @property joins binds the group only once the proposed declaration contains that attacker
- *   (Magnetic Web, Viashino Bey). `null` binds every combat.
+ *   (Magnetic Web, War's Toll, Viashino Bey). `null` binds every combat.
  */
 @SerialName("MustAttack")
 @Serializable
@@ -114,6 +114,8 @@ data class MustAttack(
     override val description: String = when (joins) {
         JoinAttackOf.Source -> "If this creature attacks, ${filter.description} attack if able"
         JoinAttackOf.AnyMember -> "If any of ${filter.description} attack, all of them attack if able"
+        JoinAttackOf.MemberWithSameController ->
+            "If any of ${filter.description} attack, all of them that player controls attack if able"
         null -> defender.describe(filter.description)
     }
 
@@ -128,6 +130,13 @@ data class MustAttack(
 enum class JoinAttackOf {
     /** "If a creature with a magnet counter on it attacks, all creatures with magnet counters on them attack if able." */
     AnyMember,
+
+    /**
+     * "If a creature an opponent controls attacks, all creatures that opponent controls attack if
+     * able." (War's Toll) A member's attack binds only the members its own controller controls, so
+     * in a shared team turn (CR 805.10b) one teammate's attack leaves the other's creatures alone.
+     */
+    MemberWithSameController,
 
     /** "If this creature attacks, all creatures you control attack if able." */
     Source
@@ -639,7 +648,9 @@ data class CantAttackUnlessCoAttacker(
         else "can't attack unless at least $minimum other creatures also attack"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newCoAttackerFilter = coAttackerFilter.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newCoAttackerFilter !== coAttackerFilter)
+            copy(filter = newFilter, coAttackerFilter = newCoAttackerFilter) else this
     }
 }
 
@@ -724,7 +735,9 @@ data class CantBlockUnlessCoBlocker(
         else "can't block unless at least $minimum other creatures also block"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newCoBlockerFilter = coBlockerFilter.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newCoBlockerFilter !== coBlockerFilter)
+            copy(filter = newFilter, coBlockerFilter = newCoBlockerFilter) else this
     }
 }
 

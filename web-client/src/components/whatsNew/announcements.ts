@@ -30,8 +30,18 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-tor',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'TOR',
+    title: 'Torment is complete',
+    body:
+      'Black takes over the second set of the Odyssey block. Discard Arrogant Wurm to Aquamoeba and cast it at a discount, exile a blocker with Faceless Butcher, or fill the table with Swamps for a huge Mind Sludge. All 143 cards are available for Draft and Sealed play.',
+    tryIf: 'madness, Nightmares and heavy-black decks',
+  },
+  {
     id: 'set-cn2',
-    date: '2026-12-26',
+    date: '2026-12-27',
     kind: 'set',
     setCode: 'CN2',
     title: 'Conspiracy: Take the Crown is complete',
@@ -41,7 +51,7 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
   },
   {
     id: 'set-cns',
-    date: '2026-12-26',
+    date: '2026-12-27',
     kind: 'set',
     setCode: 'CNS',
     title: 'Conspiracy is complete',

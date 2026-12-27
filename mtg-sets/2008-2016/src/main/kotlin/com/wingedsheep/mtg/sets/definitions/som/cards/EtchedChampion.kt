@@ -6,7 +6,8 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.GrantProtection
+import com.wingedsheep.sdk.scripting.GrantProtectionFromToGroup
+import com.wingedsheep.sdk.scripting.ProtectionScope
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 /**
@@ -16,8 +17,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
  * Metalcraft — This creature has protection from each color as long as you control three or more
  * artifacts.
  *
- * "Protection from each color" is five [GrantProtection] statics over [GroupFilter.source], one per
- * color — the Favor of the Mighty shape — each gated by the same metalcraft
+ * "Protection from each color" is one [GrantProtectionFromToGroup] over [GroupFilter.source], gated by the same metalcraft
  * [ConditionalStaticAbility] Chrome Steed uses. The gate is recomputed at projection, so the
  * protection appears and disappears with the third artifact; the Champion counts itself.
  */
@@ -30,13 +30,11 @@ val EtchedChampion = card("Etched Champion") {
     oracleText = "Metalcraft — This creature has protection from each color as long as you control " +
         "three or more artifacts."
 
-    Color.entries.forEach { color ->
-        staticAbility {
-            ability = ConditionalStaticAbility(
-                ability = GrantProtection(color, GroupFilter.source()),
-                condition = Conditions.YouControlAtLeast(3, GameObjectFilter.Artifact),
-            )
-        }
+    staticAbility {
+        ability = ConditionalStaticAbility(
+            ability = GrantProtectionFromToGroup(ProtectionScope.Colors(Color.entries.toSet()), GroupFilter.source()),
+            condition = Conditions.YouControlAtLeast(3, GameObjectFilter.Artifact),
+        )
     }
 
     metadata {

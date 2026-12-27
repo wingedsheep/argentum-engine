@@ -1,6 +1,8 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
+import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.ai.engine.knowledge.TargetPolarity
 import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
 import com.wingedsheep.ai.puzzles.advanceToPriority
@@ -37,6 +39,13 @@ class ForceSacrificeReadingAiTest : ScenarioTestBase() {
                 TargetPolarityAnalyzer.forRequirements(minusTwo.effect, minusTwo.targetRequirements) shouldBe listOf(TargetPolarity.HARMFUL)
                 TargetPolarityAnalyzer.forRequirements(minusSix.effect, minusSix.targetRequirements) shouldBe listOf(TargetPolarity.HARMFUL)
             }
+        }
+
+        test("Rakdos the Defiler's sacrifice is a price when it attacks and an edict when it connects") {
+            val (attacks, connects) = cardRegistry.getCard("Rakdos the Defiler")!!.script.triggeredAbilities
+                .map { CardIntentAnalyzer.analyzeEffect(it.effect).tags }
+            attacks shouldBe emptySet()
+            connects shouldBe setOf(IntentTag.REMOVAL)
         }
 
         test("Diabolic Edict is not cast at ourselves when the opponent can't be targeted") {

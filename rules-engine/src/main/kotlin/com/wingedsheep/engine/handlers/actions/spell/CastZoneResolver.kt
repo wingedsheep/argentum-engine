@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.handlers.actions.spell
 
 import com.wingedsheep.engine.mechanics.GraveyardPlay
+import com.wingedsheep.engine.mechanics.withCastingCostsOf
 import com.wingedsheep.engine.state.permissions.oncePerTurnGranterToSpend
 import com.wingedsheep.engine.state.components.battlefield.controlledActiveStaticAbilities
 import com.wingedsheep.engine.state.components.battlefield.liveStaticAbilities
@@ -661,7 +662,7 @@ class CastZoneResolver(
     ): Boolean {
         if (!GraveyardPlay.contains(state, playerId, cardId)) return false
         val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return false
-        val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId)
+        val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId)?.withCastingCostsOf(state, cardId)
         return FlashbackGrants.effectiveFlashback(
             state, cardId, cardDef, playerId, cardRegistry, predicateEvaluator
         ) != null
@@ -683,7 +684,7 @@ class CastZoneResolver(
         if (!GraveyardPlay.contains(state, playerId, cardId)) return null
         val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return null
         if (state.projectedState.hasLostAbilitiesInGraveyard(cardId)) return null
-        return DisturbCasts.castFace(cardRegistry.getCard(cardComponent.cardDefinitionId))
+        return DisturbCasts.castFace(cardRegistry.getCard(cardComponent.cardDefinitionId)?.withCastingCostsOf(state, cardId))
     }
 
     /**
@@ -710,7 +711,7 @@ class CastZoneResolver(
         }
         if (!transformedGrant) return null
         val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return null
-        return cardRegistry.getCard(cardComponent.cardDefinitionId)?.backFace
+        return cardRegistry.getCard(cardComponent.cardDefinitionId)?.withCastingCostsOf(state, cardId)?.backFace
     }
 
     /**
@@ -733,7 +734,7 @@ class CastZoneResolver(
             com.wingedsheep.engine.legalactions.utils.HandPlayGrants.isInOpenHand(state, playerId, cardId)
         if (!inHand && !isInExileWithPlayPermission(state, playerId, cardId)) return null
         val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return null
-        val back = ModalDfcCasts.castFace(cardRegistry.getCard(cardComponent.cardDefinitionId)) ?: return null
+        val back = ModalDfcCasts.castFace(cardRegistry.getCard(cardComponent.cardDefinitionId)?.withCastingCostsOf(state, cardId)) ?: return null
         if (!inHand && state.activeMayPlayFor(cardId, playerId, conditionEvaluator, cardRegistry).none { it.authorizesModalBack }) {
             return null
         }
@@ -794,7 +795,7 @@ class CastZoneResolver(
         if (!GraveyardPlay.contains(state, playerId, cardId)) return false
         val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return false
         return EscapeCasts.effectiveEscape(
-            state, cardId, cardRegistry.getCard(cardComponent.cardDefinitionId),
+            state, cardId, cardRegistry.getCard(cardComponent.cardDefinitionId)?.withCastingCostsOf(state, cardId),
             playerId, cardRegistry, predicateEvaluator
         ) != null
     }
@@ -813,7 +814,7 @@ class CastZoneResolver(
         cardId: EntityId
     ): Boolean {
         val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return false
-        val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId) ?: return false
+        val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId)?.withCastingCostsOf(state, cardId) ?: return false
         val warp = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Warp>().firstOrNull()
         if (warp != null) {
             if (cardId in state.getZone(ZoneKey(playerId, Zone.HAND))) return true
@@ -909,7 +910,7 @@ class CastZoneResolver(
         cardId: EntityId
     ): Boolean {
         val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return false
-        val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId) ?: return false
+        val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId)?.withCastingCostsOf(state, cardId) ?: return false
         if (com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry).blitz(state, playerId, cardDef, cardId) == null) return false
         if (cardId in state.getZone(ZoneKey(playerId, Zone.HAND))) return true
         val blitzCast = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.BLITZ)

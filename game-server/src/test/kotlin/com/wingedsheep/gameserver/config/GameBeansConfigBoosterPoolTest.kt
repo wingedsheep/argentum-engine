@@ -5,6 +5,7 @@ import com.wingedsheep.gameserver.coverage.SetCoverageService
 import com.wingedsheep.mtg.sets.definitions.emn.EldritchMoonSet
 import com.wingedsheep.mtg.sets.definitions.plc.PlanarChaosSet
 import com.wingedsheep.sdk.core.CardType
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.limited.DedicatedSlotBooster
 import com.wingedsheep.sdk.limited.EchoedPairsPlayBooster
@@ -1465,6 +1466,49 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             }
         }
         boosterGenerator.getBasicLands("JUD").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+    }
+
+    test("Torment packs draw eleven commons, one of each color, three uncommons and a rare from all 143 cards") {
+        // All eight configurations at mtg.wtf/pack/tor have the same slots once foil finishes are ignored.
+        val tor = boosterGenerator.availableSets["TOR"].shouldNotBeNull()
+        tor.fullyImplemented shouldBe true
+        tor.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColor = true)
+        val eligible = tor.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 55, Rarity.UNCOMMON to 44, Rarity.RARE to 44,
+        )
+        val eligibleNames = eligible.mapTo(hashSetOf()) { it.name }
+        eligibleNames.size shouldBe 143
+        // Torment's colours are deliberately uneven: black has the most commons, white and green the fewest.
+        val commonsByColor = mapOf(
+            Color.WHITE to 8, Color.BLUE to 11, Color.BLACK to 17, Color.RED to 11, Color.GREEN to 8,
+        )
+        eligible.filter { it.metadata.rarity == Rarity.COMMON }
+            .groupingBy { it.colors.single() }.eachCount() shouldBe commonsByColor
+        repeat(500) {
+            val pack = boosterGenerator.generateBooster("TOR")
+            withClue("pack ${pack.map { it.name }}") {
+                pack.size shouldBe 15
+                pack.map { it.name }.toSet().size shouldBe 15
+                pack.all { it.name in eligibleNames } shouldBe true
+                pack.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+                    Rarity.COMMON to 11, Rarity.UNCOMMON to 3, Rarity.RARE to 1,
+                )
+                pack.filter { it.metadata.rarity == Rarity.COMMON }.flatMapTo(hashSetOf()) { it.colors } shouldBe Color.entries.toSet()
+            }
+        }
+        // Every common opens equally often, so a pack averages 11 / 55 of each colour's commons.
+        val random = Random(2002)
+        val packs = 4000
+        val opened = List(packs) { tor.boosterStrategy.generate(eligible, random) }.flatten()
+            .filter { it.metadata.rarity == Rarity.COMMON }
+            .groupingBy { it.colors.single() }.eachCount()
+        for ((color, count) in commonsByColor) {
+            withClue(color) {
+                opened.getValue(color).toDouble() / packs shouldBe (count * 11 / 55.0 plusOrMinus 0.15)
+            }
+        }
+        boosterGenerator.getBasicLands("TOR").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
     }
 
     test("Tempest packs draw eleven commons, three uncommons and a rare from the whole set") {
@@ -3157,7 +3201,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             "DFT" to 14, "TDM" to 14, "FIN" to 14, "EOE" to 13, "SPM" to 14, "TLA" to 14, "ECL" to 13,
             "TMT" to 14, "SOS" to 13, "MSH" to 14, "HOB" to 14, "ZNR" to 14, "STX" to 15,
             "CNS" to 15, "CN2" to 15,
-            "ICE" to 15, "HML" to 8, "ALL" to 12, "MIR" to 15, "ODY" to 15, "DST" to 15, "MMQ" to 15, "PCY" to 15, "UDS" to 15, "NEM" to 15, "ULG" to 15, "USG" to 15, "EXO" to 15, "STH" to 15, "TMP" to 15, "WTH" to 15, "VIS" to 15, "PLS" to 15, "APC" to 15, "JUD" to 15, "PLC" to 15, "FUT" to 15, "TSP" to 15, "CSP" to 15,
+            "ICE" to 15, "HML" to 8, "ALL" to 12, "MIR" to 15, "ODY" to 15, "DST" to 15, "MMQ" to 15, "PCY" to 15, "UDS" to 15, "NEM" to 15, "ULG" to 15, "USG" to 15, "EXO" to 15, "STH" to 15, "TMP" to 15, "WTH" to 15, "VIS" to 15, "PLS" to 15, "APC" to 15, "TOR" to 15, "JUD" to 15, "PLC" to 15, "FUT" to 15, "TSP" to 15, "CSP" to 15,
         )
         for ((code, size) in expected) {
             boosterGenerator.availableSets[code].shouldNotBeNull().fullyImplemented shouldBe true

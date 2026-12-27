@@ -13,7 +13,7 @@ val FlaringFlameKinReprint = Printing(
     collectorNumber = "142",
     scryfallId = "cc7aa01f-c647-43d2-8c4a-b93a198d03b4",
     artist = "Brian Hagan",
-    imageUri = "https://cards.scryfall.io/normal/front/c/c/cc7aa01f-c647-43d2-8c4a-b93a198d03b4.jpg",
+    imageUri = "https://cards.scryfall.io/normal/front/c/c/cc7aa01f-c647-43d2-8c4a-b93a198d03b4.jpg?1783939349",
     releaseDate = "2014-06-06",
     rarity = Rarity.UNCOMMON,
 )

@@ -92,7 +92,7 @@ internal object TapForManaRiders {
             state.getBattlefield().any { id ->
                 val container = state.getEntity(id) ?: return@any false
                 val definition = state.functioningCardDefinition(id, cardRegistry) ?: return@any false
-                RoomFaceStatics.activeStaticAbilities(container, definition)
+                RoomFaceStatics.activeStaticAbilities(state, id, container, definition)
                     .any { (it as? AdditionalManaOnSourceTap)?.let(::applies) == true }
             }
 

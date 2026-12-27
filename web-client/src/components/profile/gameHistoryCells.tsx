@@ -4,7 +4,7 @@
  * opponents linked to their public profiles, and each player's ELO at the time of a ranked game.
  */
 import type React from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import type { GameHistoryEntry } from '@/api/account'
 import { gameModeLabel } from '@/components/admin/statFormat'
 import a from './account.module.css'

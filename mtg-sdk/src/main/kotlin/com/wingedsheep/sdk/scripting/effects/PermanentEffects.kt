@@ -8,6 +8,9 @@ import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
+import com.wingedsheep.sdk.scripting.text.replaceColorNames
+import com.wingedsheep.sdk.scripting.text.replaceColorWords
+import com.wingedsheep.sdk.scripting.text.replaceWords
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -130,8 +133,16 @@ data class BecomeCreatureEffect(
         val newToughness = toughness.applyTextReplacement(replacer)
         val newDynamicPower = dynamicPower?.applyTextReplacement(replacer)
         val newDynamicToughness = dynamicToughness?.applyTextReplacement(replacer)
-        return if (newPower === power && newToughness === toughness && newDynamicPower === dynamicPower && newDynamicToughness === dynamicToughness) this
-        else copy(power = newPower, toughness = newToughness, dynamicPower = newDynamicPower, dynamicToughness = newDynamicToughness)
+        val newColors = colors?.replaceColorNames(replacer)
+        val newCreatureTypes = creatureTypes.mapTo(linkedSetOf(), replacer::replaceCreatureType)
+        val newRemoveSubtypes = removeSubtypes.mapTo(linkedSetOf(), replacer::replaceCreatureType)
+        val newKeywords = keywords.replaceWords(replacer)
+        return if (newPower === power && newToughness === toughness && newDynamicPower === dynamicPower &&
+            newDynamicToughness === dynamicToughness && newColors == colors && newCreatureTypes == creatureTypes &&
+            newRemoveSubtypes == removeSubtypes && newKeywords === keywords) this
+        else copy(power = newPower, toughness = newToughness, dynamicPower = newDynamicPower,
+            dynamicToughness = newDynamicToughness, colors = newColors, creatureTypes = newCreatureTypes,
+            removeSubtypes = newRemoveSubtypes, keywords = newKeywords)
     }
 }
 
@@ -215,9 +226,12 @@ data class BecomeArtifactEffect(
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newAbility = grantedAbility?.applyTextReplacement(replacer)
         val newStatics = grantedStaticAbilities.applyTextReplacement(replacer)
-        return if (newAbility !== grantedAbility || newStatics != grantedStaticAbilities) {
-            copy(grantedAbility = newAbility, grantedStaticAbilities = newStatics)
-        } else this
+        val newColors = colors?.replaceColorWords(replacer)
+        val newSubtypes = subtypes?.mapTo(linkedSetOf(), replacer::replaceCreatureType)
+        return if (newAbility !== grantedAbility || newStatics != grantedStaticAbilities || newColors != colors ||
+            newSubtypes != subtypes)
+            copy(grantedAbility = newAbility, grantedStaticAbilities = newStatics, colors = newColors,
+                subtypes = newSubtypes) else this
     }
 }
 
@@ -469,6 +483,11 @@ data class TurnFaceDownEffect(
     val characteristics: EntersWithCharacteristics? = null
 ) : Effect {
     override val description: String = "Turn ${target.description} face down"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newCharacteristics = characteristics?.applyTextReplacement(replacer)
+        return if (newCharacteristics !== characteristics) copy(characteristics = newCharacteristics) else this
+    }
 }
 
 /**

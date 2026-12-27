@@ -3,6 +3,9 @@ package com.wingedsheep.sdk.scripting.values
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
+import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -17,7 +20,7 @@ import kotlinx.serialization.Serializable
  * commander identity, colors among permanents, colors lands could produce, etc.).
  */
 @Serializable
-sealed interface ManaColorSet {
+sealed interface ManaColorSet : TextReplaceable<ManaColorSet> {
 
     /** Human-readable description of the color pool, used in oracle/effect text. */
     val description: String
@@ -89,6 +92,11 @@ sealed interface ManaColorSet {
     @Serializable
     data class AmongPermanents(val filter: GameObjectFilter) : ManaColorSet {
         override val description: String = "any color among matching permanents you control"
+
+        override fun applyTextReplacement(replacer: TextReplacer): ManaColorSet {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
     }
 
     /**
@@ -100,6 +108,11 @@ sealed interface ManaColorSet {
     @Serializable
     data class AmongCardsInGraveyard(val filter: GameObjectFilter) : ManaColorSet {
         override val description: String = "any color among matching cards in your graveyard"
+
+        override fun applyTextReplacement(replacer: TextReplacer): ManaColorSet {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
     }
 
     /**
@@ -127,6 +140,11 @@ sealed interface ManaColorSet {
                 LandControllerScope.YOU -> "any color $land you control could produce"
                 LandControllerScope.ANY -> "any color $land could produce"
             }
+        }
+
+        override fun applyTextReplacement(replacer: TextReplacer): ManaColorSet {
+            val newLandFilter = landFilter?.applyTextReplacement(replacer)
+            return if (newLandFilter !== landFilter) copy(landFilter = newLandFilter) else this
         }
     }
 
@@ -186,6 +204,11 @@ sealed interface ManaColorSet {
         }
 
         override val description: String = members.joinToString(" or ") { it.description }
+
+        override fun applyTextReplacement(replacer: TextReplacer): ManaColorSet {
+            val newMembers = members.applyTextReplacement(replacer)
+            return if (newMembers !== members) copy(members = newMembers) else this
+        }
     }
 
     /**
@@ -204,6 +227,11 @@ sealed interface ManaColorSet {
     data class ExceptChosenColor(val base: ManaColorSet = AnyColor) : ManaColorSet {
         override val description: String =
             if (base == AnyColor) "any other color" else "${base.description} other than the chosen color"
+
+        override fun applyTextReplacement(replacer: TextReplacer): ManaColorSet {
+            val newBase = base.applyTextReplacement(replacer)
+            return if (newBase !== base) copy(base = newBase) else this
+        }
     }
 }
 

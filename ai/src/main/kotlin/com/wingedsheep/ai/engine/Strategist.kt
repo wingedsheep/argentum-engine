@@ -451,9 +451,10 @@ class Strategist(
         // Crew activations that buy nothing are set aside before they cost a simulation — see [idleCrew].
         // So is an activation that only charges a permanent already past its last threshold — see
         // [CounterThresholds.idle].
+        // So is one that spends the turn's mana before the main phase — see [crowdsOutASpell].
         // So is an activation gated on paying with its target's namesake when no card it may see is one.
         val idleCrews = if (forcedPlay) emptyList() else offered.mapNotNull { action ->
-            (idleCrew(state, action) ?: idleCharge(state, action)
+            (idleCrew(state, action) ?: idleCharge(state, action) ?: crowdsOutASpell(state, action, playerId)
                 ?: "no card to pay with shares a target's name".takeIf { namesakes.offers(state, action, playerId)?.isEmpty() == true })
                 ?.let { action to it }
         }
@@ -1170,6 +1171,26 @@ class Strategist(
     private fun idleCharge(state: GameState, action: LegalAction): String? =
         "its source is already past its last counter threshold"
             .takeIf { CounterThresholds.idle(state, action.action, intents) }
+
+    /**
+     * Why an ability only our upkeep allows ([LegalAction.onlyThisStep]) costs more than it brings, or
+     * null when it doesn't: its mana is what a spell in hand, at least as expensive, needs in the main
+     * phase. The simulation sees only the ability's gain, so a forecast Bird would delay Serra Angel a
+     * turn, every turn. Mana values only, counting a land still to be played.
+     */
+    private fun crowdsOutASpell(state: GameState, action: LegalAction, playerId: EntityId): String? {
+        if (!action.onlyThisStep || !intents.isEnabled || state.step != Step.UPKEEP) return null
+        val spent = action.manaCostString?.let { ManaCost.parse(it).cmc }?.takeIf { it > 0 } ?: return null
+        val source = (action.action as? ActivateAbility)?.sourceId
+        val hand = state.getZone(playerId, Zone.HAND).filter { it != source }
+            .mapNotNull { state.getEntity(it)?.get<CardComponent>() }
+        val (lands, spells) = hand.partition { it.typeLine.isLand }
+        val available = (intents.availableMana(state, playerId) ?: return null) + if (lands.isEmpty()) 0 else 1
+        val wanted = spells.map { intents.asCast(it) }
+            .filter { it.manaValue in spent..available && it.manaValue > available - spent }
+            .maxByOrNull { it.manaValue } ?: return null
+        return "its mana is worth more on ${wanted.name} this turn"
+    }
 
     private fun candidatesFrom(legalActions: List<LegalAction>): List<LegalAction> =
         if (useMeaningfulFilter) {
@@ -2425,15 +2446,22 @@ class Strategist(
         val activation = action.action as? ActivateAbility ?: return 0.0
         val sourceId = activation.sourceId
         if (!SelfTapGrowthWindow.tapIsFree(root, playerId)) return 0.0
-        if (root.getEntity(sourceId)?.has<TappedComponent>() != false) return 0.0
         val name = root.getEntity(sourceId)?.get<CardComponent>()?.name ?: return 0.0
         val ability = intents.activatedAbility(name, activation.abilityId) ?: return 0.0
-        if (ability.isManaAbility || !SelfTapGrowthWindow.tapsItself(ability.cost)) return 0.0
-        if (sourceId !in leaf.getBattlefield(playerId)) return 0.0
+        if (ability.isManaAbility) return 0.0
+        // The creature tapped is the source, or the target an effect taps to grow (Evolution Vat).
+        val tappedId = when {
+            SelfTapGrowthWindow.growsTheTargetItTaps(ability) ->
+                (activation.targets.singleOrNull() as? ChosenTarget.Permanent)?.entityId ?: return 0.0
+            SelfTapGrowthWindow.tapsItself(ability.cost) -> sourceId
+            else -> return 0.0
+        }
+        if (root.getEntity(tappedId)?.has<TappedComponent>() != false) return 0.0
         val leafProjected = leaf.projectedState
-        if (!leafProjected.isCreature(sourceId) || leafProjected.doesntUntapDuringUntapStep(sourceId)) return 0.0
-        if (leaf.getEntity(sourceId)?.has<TappedComponent>() != true) return 0.0
-        val untapped = leaf.updateEntity(sourceId) { it.without<TappedComponent>() }
+        if (tappedId !in leaf.getBattlefield() || leafProjected.getController(tappedId) != playerId) return 0.0
+        if (!leafProjected.isCreature(tappedId) || leafProjected.doesntUntapDuringUntapStep(tappedId)) return 0.0
+        if (leaf.getEntity(tappedId)?.has<TappedComponent>() != true) return 0.0
+        val untapped = leaf.updateEntity(tappedId) { it.without<TappedComponent>() }
         val charge = evaluator.evaluate(untapped, untapped.projectedState, playerId) -
             evaluator.evaluate(leaf, leafProjected, playerId)
         return charge.coerceAtLeast(0.0)

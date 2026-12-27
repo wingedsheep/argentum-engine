@@ -18,6 +18,7 @@ val Flashfires = card("Flashfires") {
     manaCost = "{3}{R}"
     colorIdentity = "R"
     typeLine = "Sorcery"
+    oracleText = "Destroy all Plains."
 
     spell {
         effect = Effects.ForEachInGroup(

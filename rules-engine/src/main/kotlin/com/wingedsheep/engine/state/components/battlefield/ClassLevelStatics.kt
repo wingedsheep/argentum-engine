@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.state.components.battlefield
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.state.GameState
@@ -13,11 +14,12 @@ import com.wingedsheep.sdk.scripting.StaticAbility
  * Class, those of every level it has reached (CR 716.2a). A scan that reads `script.staticAbilities`
  * directly sees only the base statics, so a level-gated permission (Fortune Teller's Talent's level 2
  * "play cards from the top of your library") silently never applies. None while the permanent is face
- * down (CR 708.2) or has lost all abilities.
+ * down (CR 708.2) or has lost all abilities. They read as its text does now (CR 612.1); don't change them again.
  */
 fun CardDefinition.liveStaticAbilities(state: GameState, entityId: EntityId): List<StaticAbility> =
     if (state.projectedState.hasNoPrintedAbilities(entityId)) emptyList()
     else script.effectiveStaticAbilities(state.getEntity(entityId)?.get<ClassLevelComponent>()?.currentLevel)
+        .withTextChangesOf(state, entityId)
 
 /**
  * Every live static ability on the battlefield permanents [playerId] controls, paired with its

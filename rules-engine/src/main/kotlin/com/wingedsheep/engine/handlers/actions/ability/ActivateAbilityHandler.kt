@@ -49,7 +49,6 @@ import com.wingedsheep.engine.state.components.battlefield.BattlefieldEntryTimes
 import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.DoubleFacedComponent
-import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.player.EquipActivationsThisTurnComponent
 import com.wingedsheep.engine.state.components.player.ExhaustAbilitiesActivatedThisTurnComponent
 import com.wingedsheep.engine.state.components.player.LoyaltyAbilitiesActivatedThisTurnComponent
@@ -68,7 +67,6 @@ import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.targets.TargetChooser
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.targets.withCount
-import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlin.reflect.KClass
 
 /**
@@ -350,12 +348,9 @@ class ActivateAbilityHandler(
         } else recordedActivation to emptyList()
         val payment = if (dilemmaEvents.isEmpty()) rawPayment else rawPayment.copy(events = rawPayment.events + dilemmaEvents)
 
-        // Apply text replacement if the source has a TextReplacementComponent
         val effect = if (modal != null && action.chosenModes?.isEmpty() == true) {
             com.wingedsheep.sdk.scripting.effects.CompositeEffect(emptyList())
-        } else activation.textReplacement
-            ?.let { activation.ability.effect.applyTextReplacement(it) }
-            ?: activation.ability.effect
+        } else activation.ability.effect
 
         // 5. Mana abilities don't use the stack (CR 605.3); everything else goes on it.
         if (activation.ability.isManaAbility) {
@@ -435,9 +430,8 @@ class ActivateAbilityHandler(
 
         // Resolve a *defined* {X} (CR 107.3c) before the reductions, matching validate() and the
         // enumerator so all three paths charge the same number.
-        val textReplacement = TextChanges.of(state, action.sourceId)
         val definedXValue = castPermissionUtils.definedXValue(state, ability, action.sourceId, action.playerId, action.xChoiceId)
-        val effectiveCost = costTotaller.total(state, action, ability, textReplacement)
+        val effectiveCost = costTotaller.total(state, action, ability)
             ?: return Announcement.Rejected(ActivationValidator.PAY_ONLY_WITH_MANA_OF_UNPAYABLE)
 
         // Variable-count "exile/sacrifice one or more permanents you control" cost: X is defined by
@@ -468,7 +462,6 @@ class ActivateAbilityHandler(
                 cardComponent = cardComponent,
                 sourceName = sourceName,
                 abilityLookup = abilityLookup,
-                textReplacement = textReplacement,
                 effectiveCost = effectiveCost,
                 effectiveXValue = effectiveXValue,
             )
@@ -672,8 +665,8 @@ class ActivateAbilityHandler(
                 explicitCounts = action.modeTargetGroupCountsOrdered.getOrNull(ordinal))
             requirements.mapIndexed { i, req -> req.withCount(binding.counts[i]) }
         }
-        // Apply text-changing effects to the target requirements for resolution-time re-validation,
-        // each narrowed to the targets the activation bound to it (CR 601.2c via 602.2b).
+        // The target requirements for resolution-time re-validation, each narrowed to the targets the
+        // activation bound to it (CR 601.2c via 602.2b).
         val effectiveTargetReqs = if (modal != null) {
             val outerCount = action.targets.size - action.modeTargetsOrdered.sumOf { it.size }
             val outer = activation.targetRequirements.take(activation.ability.targetRequirements.size)

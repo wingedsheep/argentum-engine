@@ -10188,10 +10188,9 @@
             {
                 "type": "EntersWithChoice",
                 "choiceType": "COLOR",
-                "excludedColors": [
-                    "WHITE",
-                    "BLUE",
-                    "GREEN"
+                "allowedColors": [
+                    "BLACK",
+                    "RED"
                 ]
             }
         ]

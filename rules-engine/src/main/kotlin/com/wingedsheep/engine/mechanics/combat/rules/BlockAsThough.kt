@@ -19,6 +19,8 @@ import com.wingedsheep.sdk.scripting.CanBlockAsThough
  * - [attackerHas] — the attacker has the keyword and no `AttackerLacks(keyword)` permission covering
  *   this blocker pretends it away ("can block creatures with shadow as though they didn't have
  *   shadow", Aetherflame Wall).
+ * - [attackerCountsAsLacking] — every keyword such permissions pretend away for the pair, for the
+ *   landwalk rules, which ask about a family of keywords at once (Street Savvy; [LandwalkSuppression]).
  *
  * The statics are read through [CombatStaticScan] like the other declaration-time combat statics:
  * live statics on battlefield permanents (not face down, not ability-stripped, text changes
@@ -27,7 +29,7 @@ import com.wingedsheep.sdk.scripting.CanBlockAsThough
  * predicate source. [blockerHas] scans only when the blocker lacks the keyword, [attackerHas] only
  * when the attacker has it; `ShadowRule` consults either only for a shadow attacker.
  *
- * Read by the engine's [FlyingRule] and [ShadowRule] and by the AI's combat math, so the blockers
+ * Read by the engine's [FlyingRule], [ShadowRule] and landwalk rules and by the AI's combat math, so the blockers
  * the AI predicts agree with the ones the engine allows.
  */
 object BlockAsThough {
@@ -40,9 +42,9 @@ object BlockAsThough {
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator
     ): Boolean = state.projectedState.hasKeyword(blockerId, keyword) ||
-        assumed(state, blockerId, attackerId, cardRegistry, predicateEvaluator) {
-            it is BlockingAssumption.BlockerHas && it.keyword == keyword
-        }
+        assumptions(state, blockerId, attackerId, cardRegistry, predicateEvaluator) {
+            (it as? BlockingAssumption.BlockerHas)?.takeIf { has -> has.keyword == keyword }
+        }.any()
 
     fun attackerHas(
         state: GameState,
@@ -52,28 +54,40 @@ object BlockAsThough {
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator
     ): Boolean = state.projectedState.hasKeyword(attackerId, keyword) &&
-        !assumed(state, blockerId, attackerId, cardRegistry, predicateEvaluator) {
-            it is BlockingAssumption.AttackerLacks && it.keyword == keyword
-        }
+        assumptions(state, blockerId, attackerId, cardRegistry, predicateEvaluator) {
+            (it as? BlockingAssumption.AttackerLacks)?.takeIf { lacks -> keyword in lacks.keywords }
+        }.none()
 
-    private inline fun assumed(
+    /** The keywords [blockerId] can block [attackerId] as though it didn't have, whether or not it has them. */
+    fun attackerCountsAsLacking(
+        state: GameState,
+        attackerId: EntityId,
+        blockerId: EntityId,
+        cardRegistry: CardRegistry,
+        predicateEvaluator: PredicateEvaluator
+    ): Set<Keyword> =
+        assumptions(state, blockerId, attackerId, cardRegistry, predicateEvaluator) { it as? BlockingAssumption.AttackerLacks }
+            .flatMapTo(mutableSetOf()) { it.keywords }
+
+    /** The assumptions [wanted] picks from the permissions covering this pair, matched lazily. */
+    private fun <T : BlockingAssumption> assumptions(
         state: GameState,
         blockerId: EntityId,
         attackerId: EntityId,
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator,
-        crossinline wanted: (BlockingAssumption) -> Boolean
-    ): Boolean {
+        wanted: (BlockingAssumption) -> T?
+    ): Sequence<T> {
         val projected = state.projectedState
         val entries = CombatStaticScan.collect(state, cardRegistry, predicateEvaluator) { ability ->
-            (ability as? CanBlockAsThough)?.takeIf { wanted(it.assumption) }
+            (ability as? CanBlockAsThough)?.takeIf { wanted(it.assumption) != null }
         }
-        return entries.any { entry ->
+        return entries.asSequence().filter { entry ->
             CombatStaticScan.covers(state, predicateEvaluator, entry.holder, entry.controller, entry.ability.filter, blockerId) &&
                 predicateEvaluator.matches(
                     state, projected, attackerId, entry.ability.attackers,
                     PredicateContext(sourceId = entry.holder, controllerId = entry.controller)
                 )
-        }
+        }.mapNotNull { wanted(it.ability.assumption) }
     }
 }

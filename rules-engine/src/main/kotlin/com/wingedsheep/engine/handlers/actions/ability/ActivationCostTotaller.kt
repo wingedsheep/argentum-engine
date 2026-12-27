@@ -7,16 +7,15 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.legalactions.utils.AbilityCostReduction
 import com.wingedsheep.engine.legalactions.utils.CastPermissionUtils
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 
 /**
- * Determines an activation's total cost (CR 601.2f, via CR 602.2b): the printed cost with
- * text-changing effects applied, a *defined* {X} fixed, then every reduction and relaxation, in the
- * order the validate path, the execute path and the enumerator all agree on.
+ * Determines an activation's total cost (CR 601.2f, via CR 602.2b): the ability's cost with a
+ * *defined* {X} fixed, then every reduction and relaxation, in the order the validate path, the
+ * execute path and the enumerator all agree on.
  */
 internal class ActivationCostTotaller(
     private val castPermissionUtils: CastPermissionUtils,
@@ -51,14 +50,7 @@ internal class ActivationCostTotaller(
         state: GameState,
         action: ActivateAbility,
         ability: ActivatedAbility,
-        textReplacement: TextReplacementComponent?,
     ): AbilityCost? {
-        // Apply text-changing effects to cost
-        val rawCost = if (textReplacement != null) {
-            ability.cost.applyTextReplacement(textReplacement)
-        } else {
-            ability.cost
-        }
         val equipTargetIdForCost = action.targets.filterIsInstance<ChosenTarget.Permanent>().firstOrNull()?.entityId
         // A cost naming a mana cost (Merseine's attached permanent's, a granted scavenge's own) is
         // priced first, so the reductions below see the mana they apply to (CR 602.2b, 601.2f).
@@ -66,7 +58,7 @@ internal class ActivationCostTotaller(
             castPermissionUtils.lowerReferencedManaCost(
                 state, action.sourceId,
                 // Carth the Lion's [+1] surcharge nets into the one loyalty payment.
-                castPermissionUtils.applyLoyaltyCostSurcharge(state, rawCost, action.playerId, action.xValue),
+                castPermissionUtils.applyLoyaltyCostSurcharge(state, ability.cost, action.playerId, action.xValue),
                 // "Exile a card … and pay its mana cost" is priced by the card the payer chose.
                 exiledCards = action.costPayment?.exiledCards,
             ),

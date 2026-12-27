@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.handlers.effects
 
 import com.wingedsheep.engine.core.activeConspiracies
+import com.wingedsheep.engine.state.components.identity.entryReplacements
 import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
 import com.wingedsheep.engine.state.components.battlefield.chosenCreatureOf
 import com.wingedsheep.engine.state.components.battlefield.entitiesChoice
@@ -29,7 +30,6 @@ import com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSour
 import com.wingedsheep.engine.state.components.battlefield.withCastChoice
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
-import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
@@ -274,10 +274,10 @@ object EntersWithReplacements {
             ?.let { Vanishing.entersWithCounters(it) }
         // [grantedReplacements]: enters-with effects the resolving spell gained on the stack
         // (CR 400.7a — Bloodlord of Vaasgoth's "it gains bloodthirst 3"), applied as its own.
-        val replacementEffects = cardDef.script.replacementEffects + listOfNotNull(vanishingEntry, com.wingedsheep.sdk.scripting.Fading.printedEntry(cardDef)) +
+        val replacementEffects = cardDef.entryReplacements(state, entityId) + listOfNotNull(vanishingEntry, com.wingedsheep.sdk.scripting.Fading.printedEntry(cardDef)) +
             grantedReplacements
 
-        for ((index, effect) in replacementEffects.withIndex()) {
+        for (effect in replacementEffects) {
             // A replacement effect that functions only from another zone (Dearly Departed's
             // graveyard-scoped grant, CR 113.6) is not live as its own card enters the battlefield —
             // entering *is* leaving the zone it works from. Guarded here as well as in the
@@ -419,8 +419,7 @@ object EntersWithReplacements {
                     events.addAll(grantEvents)
                 }
                 is EntersAs -> {
-                    val entry = if (index < cardDef.script.replacementEffects.size) effect.printedOn(state, entityId) else effect
-                    newState = entry.applyToSelf(newState, entityId, controllerId, predicateEvaluator)
+                    newState = effect.applyToSelf(newState, entityId, controllerId, predicateEvaluator)
                 }
                 else -> { /* Other replacement effects handled elsewhere */ }
             }
@@ -808,8 +807,8 @@ object EntersWithReplacements {
         var newState = scratch
         val cardDef = scratch.getEntity(entityId)?.get<CardComponent>()
             ?.let { cardRegistry.getCard(it.cardDefinitionId) }
-        cardDef?.script?.replacementEffects?.filterIsInstance<EntersAs>()?.forEach { effect ->
-            newState = effect.printedOn(scratch, entityId).applyToSelf(newState, entityId, controllerId, predicateEvaluator)
+        cardDef.entryReplacements(scratch, entityId).filterIsInstance<EntersAs>().forEach { effect ->
+            newState = effect.applyToSelf(newState, entityId, controllerId, predicateEvaluator)
         }
         for (source in globalSources(scratch, entityId, cardRegistry = null)) {
             for (effect in source.effects) {
@@ -821,9 +820,6 @@ object EntersWithReplacements {
         }
         return newState
     }
-
-    private fun EntersAs.printedOn(state: GameState, source: EntityId): EntersAs =
-        TextChanges.of(state, source)?.let { applyTextReplacement(it) } ?: this
 
     private fun EntersAs.applyToSelf(
         state: GameState,
@@ -866,13 +862,7 @@ object EntersWithReplacements {
             val container = sourceState.getEntity(sourceId) ?: continue
             val replacementComponent = sourceState.activeReplacementSource(sourceId) ?: continue
             val sourceControllerId = container.get<ControllerComponent>()?.playerId ?: continue
-            val effects = replacementComponent.replacementEffects.mapNotNull { effect ->
-                when {
-                    Zone.BATTLEFIELD !in effect.activeZones -> null
-                    effect is EntersAs -> effect.printedOn(sourceState, sourceId)
-                    else -> effect
-                }
-            }
+            val effects = replacementComponent.replacementEffects.filter { Zone.BATTLEFIELD in it.activeZones }
             if (effects.isEmpty()) continue
             sources.add(GlobalReplacementSource(sourceId, sourceControllerId, effects))
         }

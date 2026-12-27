@@ -142,6 +142,14 @@ class CostModificationTest : RulesTest({
             repeat(2) { you.controls(artifact()) }
             you.resolves(mob(), paying = "{2}")
         }
+        rule("118.7a", "ability that discounts one of its colors, down to its colored mana") {
+            for (color in listOf(Color.WHITE, Color.BLUE)) {
+                you.controls(static(ModifySpellCost(SpellCostTarget.YouCast(Filter.Any.withColor(color)), CostModification.ReduceGeneric(1))))
+            }
+            you.resolves(spell(gainLife(), "{3}{W}{U}"), paying = "{1}{W}{U}")
+            you.resolves(spell(gainLife(), "{1}{W}{U}"), paying = "{W}{U}")
+            you.resolves(spell(gainLife(), "{3}{W}"), paying = "{2}{W}")
+        }
         rule("607.2d", "chosen color it is") {
             you.casts(artifact {
                 replacementEffect(EntersWithChoice(ChoiceType.COLOR, colorCount = 2))

@@ -2330,15 +2330,17 @@ object Effects {
         GrantEvasionKeywordEffect(Keyword.SHROUD, target, duration)
 
     /**
-     * Grant a keyword to a target.
+     * Grant a keyword to a target. [fixedWord]: the card doesn't print the word in it, so a text change
+     * leaves it — one of the five branches of "landwalk of the chosen type" (Giant Slug).
      */
     fun GrantKeyword(
         keyword: Keyword,
         target: EffectTarget,
         duration: Duration = Duration.EndOfTurn,
-        condition: com.wingedsheep.sdk.scripting.conditions.Condition? = null
+        condition: com.wingedsheep.sdk.scripting.conditions.Condition? = null,
+        fixedWord: Boolean = false
     ): Effect =
-        GrantKeywordEffect(keyword.name, target, duration, condition)
+        GrantKeywordEffect(keyword.name, target, duration, condition, fixedWord = fixedWord)
 
     /**
      * Mark a permanent as unable to regenerate. Composed *before* a destroy for the "destroy it, it
@@ -2527,6 +2529,13 @@ object Effects {
      */
     fun RemoveKeyword(flag: AbilityFlag, target: EffectTarget, duration: Duration = Duration.EndOfTurn): Effect =
         RemoveKeywordEffect(flag.name, target, duration)
+
+    /** "Target creature loses all landwalk abilities" (Hammerheim): every variant, none of whose words the card prints. */
+    fun RemoveAllLandwalk(target: EffectTarget, duration: Duration = Duration.EndOfTurn): Effect =
+        Composite(
+            Keyword.LANDWALK.map { RemoveKeywordEffect(it.name, target, duration, fixedWord = true) },
+            descriptionOverride = "${target.description} loses all landwalk abilities ${duration.description}".trimEnd(),
+        )
 
     /**
      * "Target creature loses all 'bands with other' abilities" (CR 702.22b — Shelkin Brownie,
@@ -3101,9 +3110,11 @@ object Effects {
     /**
      * Add a subtype to a target permanent (any type — creature, land, artifact, etc.).
      * "Target land becomes a Forest in addition to its other types."
+     * [fixedWord]: the card doesn't print [subtype], as one of "all basic land types" (Energybending).
      */
-    fun AddSubtype(subtype: String, target: EffectTarget, duration: Duration = Duration.EndOfTurn): Effect =
-        AddSubtypeEffect(subtype, target, duration)
+    fun AddSubtype(
+        subtype: String, target: EffectTarget, duration: Duration = Duration.EndOfTurn, fixedWord: Boolean = false
+    ): Effect = AddSubtypeEffect(subtype, target, duration, fixedWord = fixedWord)
 
     /** [target] gains the subtype chosen into [fromChosen] (pipeline form — Navigator's Compass). */
     fun AddSubtype(target: EffectTarget, fromChosen: ChosenSlot, duration: Duration = Duration.EndOfTurn): Effect =
@@ -3682,12 +3693,13 @@ object Effects {
         manaCost: ManaCost = ManaCost.ZERO,
         characteristicStats: com.wingedsheep.sdk.model.CreatureStats? = null,
         landToken: Boolean = false,
+        templateSource: TokenTemplateSource = TokenTemplateSource.RULES_TEXT,
     ): CreateTokenEffect = CreateToken(
         DynamicAmount.Fixed(count), power, toughness, colors, creatureTypes, keywords, controller, imageUri,
         name, legendary, tapped, artifactToken, enchantmentToken, staticAbilities, exileAtStep,
         sacrificeAtStep, attacking, triggeredAbilities, activatedAbilities, dynamicPower, dynamicToughness,
         initialCounters, stampCreator, numericKeywords, attackDefender, attackedPlayer, triggeredAbilitiesOf,
-        devour, manaCost, characteristicStats, landToken,
+        devour, manaCost, characteristicStats, landToken, templateSource,
     )
 
     /**
@@ -3713,6 +3725,8 @@ object Effects {
      *   collections, as copiable values — see [CreateTokenEffect.triggeredAbilitiesOf].
      * @param devour "a … token with devour 2" (Dragon Broodmother): each token's controller may
      *   sacrifice permanents as it enters for counters — see [CreateTokenEffect.devour].
+     * @param templateSource [TokenTemplateSource.NOT_PRINTED] for a token whose characteristics the card has only
+     *   in reminder text ("create a Tarmogoyf token"), so no text change reaches them.
      */
     fun CreateToken(
         count: DynamicAmount,
@@ -3747,6 +3761,7 @@ object Effects {
         manaCost: ManaCost = ManaCost.ZERO,
         characteristicStats: com.wingedsheep.sdk.model.CreatureStats? = null,
         landToken: Boolean = false,
+        templateSource: TokenTemplateSource = TokenTemplateSource.RULES_TEXT,
     ): CreateTokenEffect = CreateTokenEffect(
         count = count, power = power, toughness = toughness, colors = colors,
         creatureTypes = creatureTypes, keywords = keywords, name = name, imageUri = imageUri,
@@ -3759,6 +3774,7 @@ object Effects {
         numericKeywords = numericKeywords, attackDefender = attackDefender, attackedPlayer = attackedPlayer,
         triggeredAbilitiesOf = triggeredAbilitiesOf.map { it.key }, devour = devour,
         manaCost = manaCost, characteristicStats = characteristicStats, landToken = landToken,
+        templateSource = templateSource,
     )
 
     /**
@@ -3773,14 +3789,16 @@ object Effects {
         keywords: Set<Keyword> = emptySet(),
         count: Int = 1,
         controller: EffectTarget? = null,
-        imageUri: String? = null
+        imageUri: String? = null,
+        templateSource: TokenTemplateSource = TokenTemplateSource.RULES_TEXT,
     ): Effect = CreateTokenEffect(
         count = DynamicAmount.Fixed(count),
         power = 0, toughness = 0,
         colors = colors, creatureTypes = creatureTypes, keywords = keywords,
         controller = controller,
         dynamicPower = dynamicPower, dynamicToughness = dynamicToughness,
-        imageUri = imageUri
+        imageUri = imageUri,
+        templateSource = templateSource
     )
 
     /**
@@ -3893,6 +3911,7 @@ object Effects {
         basePower: DynamicAmount? = null,
         baseToughness: DynamicAmount? = null,
         initialCounters: Map<com.wingedsheep.sdk.core.CounterType, DynamicAmount> = emptyMap(),
+        templateSource: TokenTemplateSource = TokenTemplateSource.RULES_TEXT,
     ): Effect = CreateTokenCopyOfTarget(
         target = target,
         count = DynamicAmount.Fixed(count),
@@ -3925,6 +3944,7 @@ object Effects {
         basePower = basePower,
         baseToughness = baseToughness,
         initialCounters = initialCounters,
+        templateSource = templateSource,
     )
 
     /**
@@ -3965,6 +3985,7 @@ object Effects {
         basePower: DynamicAmount? = null,
         baseToughness: DynamicAmount? = null,
         initialCounters: Map<com.wingedsheep.sdk.core.CounterType, DynamicAmount> = emptyMap(),
+        templateSource: TokenTemplateSource = TokenTemplateSource.RULES_TEXT,
     ): Effect = CreateTokenCopyOfTargetEffect(
         target = target,
         count = count,
@@ -3997,6 +4018,7 @@ object Effects {
         basePower = basePower,
         baseToughness = baseToughness,
         initialCounters = initialCounters,
+        templateSource = templateSource,
     )
 
     /**
@@ -4468,6 +4490,15 @@ object Effects {
         target: EffectTarget,
         duration: Duration = Duration.EndOfTurn
     ): Effect = GrantKeywordEffect("PROTECTION_FROM_${color.name}", target, duration)
+
+    /**
+     * "Target creature gains protection from each color until end of turn." (Eldritch Immunity)
+     *
+     * Five [GrantProtectionFromColor] grants. The card prints no color word, so unlike five separate
+     * grants these stay when a text-changing effect changes one (CR 612.2).
+     */
+    fun GrantProtectionFromEachColor(target: EffectTarget, duration: Duration = Duration.EndOfTurn): Effect =
+        Composite(Color.entries.map { GrantKeywordEffect("PROTECTION_FROM_${it.name}", target, duration, fixedWord = true) })
 
     /**
      * The inverse of [GrantProtectionFromColor]: "Target creature loses protection from black until
@@ -6374,16 +6405,19 @@ object Effects {
      * Counter all selected stack-object kinds, optionally regardless of controller, narrowed by
      * [filter] when given — "counter all spells with those names" (Grimoire Thief) is
      * `CounterAllStackObjects(abilities = false, filter = TargetFilter.SpellOnStack.sharingNameWithLinkedExile())`.
+     * [storeCountAs] records the objects actually countered, as on [CounterAllOpponentStackObjects].
      */
     fun CounterAllStackObjects(
         spells: Boolean = true,
         abilities: Boolean = true,
         opponentsOnly: Boolean = false,
         filter: TargetFilter? = null,
+        storeCountAs: String? = null,
     ): Effect = CounterAllOnStackEffect(
         spells = spells,
         abilities = abilities,
         opponentsOnly = opponentsOnly,
+        storeCountAs = storeCountAs,
         filter = filter,
     )
 
@@ -8419,7 +8453,7 @@ object Effects {
         val endure = Effects.May(
             effect = AddDynamicCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, amount, target),
             otherwise = CreateTokenEffect(
-                templateSource = TokenTemplateSource.KEYWORD,
+                templateSource = TokenTemplateSource.NOT_PRINTED,
                 count = DynamicAmount.Fixed(1),
                 power = 0,
                 toughness = 0,

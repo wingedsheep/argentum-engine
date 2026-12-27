@@ -2,7 +2,6 @@ package com.wingedsheep.engine.mechanics
 
 import com.wingedsheep.engine.core.CardsRevealedEvent
 import com.wingedsheep.engine.core.GameEvent
-import com.wingedsheep.engine.handlers.effects.library.LibraryRevealUtils
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -10,6 +9,7 @@ import com.wingedsheep.engine.state.components.identity.HandObjectRestriction
 import com.wingedsheep.engine.state.components.identity.HandObjectRestrictionKind
 import com.wingedsheep.engine.state.components.identity.HandObjectRestrictionsComponent
 import com.wingedsheep.engine.state.components.player.PlayerEffectRemoval
+import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
 
@@ -17,16 +17,19 @@ import com.wingedsheep.sdk.scripting.Duration
  * Card-scoped restrictions on one object in a hand — a card-targeted
  * [com.wingedsheep.sdk.scripting.effects.CantPlayCardsFromHandEffect] ("… can't play it") and
  * [com.wingedsheep.sdk.scripting.effects.RevealCardInHandEffect] ("plays with that card revealed in
- * their hand"), both stored on the card as a [HandObjectRestrictionsComponent].
+ * their hand"), both stored on the card as a [HandObjectRestrictionsComponent]. A reveal *cost* with a
+ * duration (forecast's [com.wingedsheep.sdk.scripting.AbilityCost.RevealSelf]) is the second of these.
  *
  * The one place that applies, reads and expires them:
  *  - **apply** — the executors and the inline replacement rider ([com.wingedsheep.engine.handlers.effects.ZoneMovementUtils.applyReplacementAdditionalEffect])
  *    both come here, so Firestorm Phoenix's "return it to its owner's hand instead" rider and a
  *    resolving spell behave the same.
  *  - **read** — [isCantBePlayed] gates the cast validator, the land-play handler and legal-action
- *    enumeration; [isPinnedRevealed] keeps [RevealedInHandTracker] from forgetting the card early.
- *  - **expire** — at the post-untap hook of the expiry player's turn and at cleanup; and when the
- *    card leaves the hand (CR 400.7: it becomes a new object) via [dropStale].
+ *    enumeration; [isPinnedRevealed] is what shows the card, through
+ *    [com.wingedsheep.engine.view.Visibility]. The reveal leaves no lasting knowledge behind: when it
+ *    ends, the table knows the card only if it learned it some other way ([RevealedInHandTracker]).
+ *  - **expire** — at the post-untap hook of the expiry player's turn, as a step begins, and at cleanup;
+ *    and when the card leaves the hand (CR 400.7: it becomes a new object) via [dropStale].
  */
 object HandObjectRestrictions {
 
@@ -53,13 +56,16 @@ object HandObjectRestrictions {
             Duration.UntilAffectedOwnersNextTurn -> PlayerEffectRemoval.UntilYourNextTurn to ownerId
             Duration.UntilYourNextTurn ->
                 PlayerEffectRemoval.UntilYourNextTurn to (effectControllerId ?: return null)
+            is Duration.UntilStepOtherThan -> PlayerEffectRemoval.EndOfTurn to null
             else -> return null
         }
         if (cardId !in state.getHand(ownerId)) return state to emptyList()
         val generation = state.objectRef(cardId)?.generation ?: return state to emptyList()
 
-        val entry = HandObjectRestriction(kind, generation, removeOn, expiresFor)
-        var newState = state.updateEntity(cardId) { c ->
+        val entry = HandObjectRestriction(
+            kind, generation, removeOn, expiresFor, (duration as? Duration.UntilStepOtherThan)?.step
+        )
+        val newState = state.updateEntity(cardId) { c ->
             val current = c.get<HandObjectRestrictionsComponent>()?.restrictions
                 ?.filter { it.objectGeneration == generation }
                 .orEmpty()
@@ -67,15 +73,15 @@ object HandObjectRestrictions {
         }
         val events = mutableListOf<GameEvent>()
         if (kind == HandObjectRestrictionKind.REVEALED) {
-            newState = LibraryRevealUtils.markRevealed(newState, listOf(cardId), newState.turnOrder)
             events += CardsRevealedEvent(
                 revealingPlayerId = ownerId,
                 cardIds = listOf(cardId),
                 cardNames = listOf(card.name),
-                imageUris = listOf(cardRegistry?.getCard(card.cardDefinitionId)?.metadata?.imageUri),
+                imageUris = listOf(card.imageUri ?: cardRegistry?.getCard(card.cardDefinitionId)?.metadata?.imageUri),
                 source = card.name,
                 // The owner already knows their own card; the reveal is for everyone else.
-                revealToSelf = false
+                revealToSelf = false,
+                heldRevealed = true
             )
         }
         return newState to events
@@ -85,7 +91,7 @@ object HandObjectRestrictions {
     fun isCantBePlayed(state: GameState, cardId: EntityId): Boolean =
         isActive(state, cardId, HandObjectRestrictionKind.CANT_BE_PLAYED)
 
-    /** Whether [cardId] is being played with revealed, so its hand knowledge must not lapse. */
+    /** Whether [cardId] is being played with revealed, and so face up to everyone. */
     fun isPinnedRevealed(state: GameState, cardId: EntityId): Boolean =
         isActive(state, cardId, HandObjectRestrictionKind.REVEALED)
 
@@ -121,6 +127,10 @@ object HandObjectRestrictions {
         expireWhere(state) {
             it.removeOn == PlayerEffectRemoval.UntilYourNextTurn && it.expiresForPlayerId in activeTeam
         }
+
+    /** Expire the "until a step other than … begins" restrictions as [step] begins. */
+    fun expireAsStepBegins(state: GameState, step: Step): GameState =
+        expireWhere(state) { it.endsUnlessStep != null && it.endsUnlessStep != step }
 
     /** Expire the "this turn" restrictions; called from the cleanup step. */
     fun expireAtEndOfTurn(state: GameState): GameState =

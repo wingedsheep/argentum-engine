@@ -130,6 +130,32 @@ class PlayPermissionTest : RulesTest({
         }
     }
 
+    section("Which exiled card may be played") {
+        for (leaves in listOf(false, true)) {
+            rule("607.2a", "only the one chosen among those this artifact exiled" + if (leaves) ", though it left in response" else "") {
+                val vessel = you.controls(artifact {
+                    activatedAbility { cost = Costs.Free; effect = Effects.Pipeline { exile(gather(Zone.HAND), linkToSource = true) } }
+                    activatedAbility {
+                        cost = Costs.Free
+                        effect = Effects.Pipeline { run(Effects.GrantMayPlayFromExile(chooseExactly(1, gather(CardSource.FromLinkedExile())))) }
+                    }
+                })
+                val (one, two) = List(2) { you.holds(artifact()) }
+                val stray = you.hasInExile(artifact())
+                you.activates(vessel)
+                resolve()
+                you.activates(vessel, index = 1)
+                if (leaves) you.does(vessel) { Effects.Destroy(it) } else resolve()
+                vessel.onBattlefield shouldBe !leaves
+                pending<SelectCardsDecision>().options.toSet() shouldBe setOf(one.id, two.id)
+                choose(two)
+                listOf(one, two, stray).map(you::canCast) shouldBe listOf(false, true, false)
+                you.resolves(two)
+                two.onBattlefield shouldBe true
+            }
+        }
+    }
+
     section("At what price") {
         /** Exiles [card] from your graveyard, playable this turn, then does [also] to it. */
         fun Game.exiled(card: CardDefinition, also: PipelineBuilder.(CollectionSlot) -> Unit): Obj {

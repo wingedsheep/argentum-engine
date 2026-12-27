@@ -22,6 +22,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
+import com.wingedsheep.sdk.scripting.text.replaceColorWords
 import com.wingedsheep.sdk.scripting.util.numberToWord
 import com.wingedsheep.sdk.scripting.util.pluralNounPhrase
 import com.wingedsheep.sdk.scripting.util.quantify
@@ -393,8 +394,22 @@ data class ActivatedAbility(
         val newCost = cost.applyTextReplacement(replacer)
         val newEffect = effect.applyTextReplacement(replacer)
         val newTargetReqs = targetRequirements.applyTextReplacement(replacer)
-        return if (newCost !== cost || newEffect !== effect || newTargetReqs !== targetRequirements)
-            copy(cost = newCost, effect = newEffect, targetRequirements = newTargetReqs) else this
+        val newRestrictions = restrictions.applyTextReplacement(replacer)
+        val newEquipQuality = equipQuality?.let(replacer::replaceCreatureType)
+        val newGenericReduction = genericCostReduction?.applyTextReplacement(replacer)
+        val newConditionalReduction = conditionalCostReduction?.applyTextReplacement(replacer)
+        val newXMana = xManaRestriction.replaceColorWords(replacer)
+        val newDefinedX = xDefinedAs?.applyTextReplacement(replacer)
+        val newPayOnlyWithManaOf = payOnlyWithManaOf?.applyTextReplacement(replacer)
+        return if (newCost !== cost || newEffect !== effect || newTargetReqs !== targetRequirements ||
+            newRestrictions !== restrictions || newEquipQuality != equipQuality ||
+            newGenericReduction !== genericCostReduction || newConditionalReduction !== conditionalCostReduction ||
+            newXMana != xManaRestriction || newDefinedX !== xDefinedAs || newPayOnlyWithManaOf !== payOnlyWithManaOf)
+            copy(cost = newCost, effect = newEffect, targetRequirements = newTargetReqs,
+                restrictions = newRestrictions, equipQuality = newEquipQuality,
+                genericCostReduction = newGenericReduction, conditionalCostReduction = newConditionalReduction,
+                xManaRestriction = newXMana, xDefinedAs = newDefinedX,
+                payOnlyWithManaOf = newPayOnlyWithManaOf) else this
     }
 
     companion object {
@@ -732,10 +747,15 @@ sealed interface AbilityCost : TextReplaceable<AbilityCost> {
      * Closest neighbours: [DiscardSelf] moves the card, so it can't take a "stay in hand" axis
      * without stopping being a discard; `CostAtom.RevealFromHand` is a choose-N-cards-matching
      * selection over the whole hand, and "this card" isn't a property a hand filter can name.
+     *
+     * @property until How long the card's owner then plays with it revealed in their hand — a forecast
+     *   card stays face up until its owner's upkeep is over (CR 702.57b). Null for the ordinary
+     *   momentary reveal (CR 701.20a). Takes the durations of a
+     *   [com.wingedsheep.sdk.scripting.effects.RevealCardInHandEffect].
      */
     @SerialName("CostRevealSelf")
     @Serializable
-    data object RevealSelf : AbilityCost {
+    data class RevealSelf(val until: Duration? = null) : AbilityCost {
         override val description: String = "Reveal this card from your hand"
     }
 
@@ -1180,4 +1200,9 @@ sealed interface AbilityCost : TextReplaceable<AbilityCost> {
 data class ConditionalCostReduction(
     val reduction: ManaCost,
     val condition: Condition
-)
+) : TextReplaceable<ConditionalCostReduction> {
+    override fun applyTextReplacement(replacer: TextReplacer): ConditionalCostReduction {
+        val newCondition = condition.applyTextReplacement(replacer)
+        return if (newCondition !== condition) copy(condition = newCondition) else this
+    }
+}

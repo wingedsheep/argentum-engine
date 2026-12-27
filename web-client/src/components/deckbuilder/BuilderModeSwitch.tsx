@@ -9,7 +9,7 @@
  * flip must never cost the player the deck or cube they were in the middle of building.
  */
 import { useEffect } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router'
 import styles from './BuilderModeSwitch.module.css'
 
 export type BuilderMode = 'deck' | 'cube'

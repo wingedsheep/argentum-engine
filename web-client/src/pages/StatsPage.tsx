@@ -4,7 +4,7 @@
  * dashboard from a single bundled response. Account-gated.
  */
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import {
   type AccountStats,
   type CardStat,

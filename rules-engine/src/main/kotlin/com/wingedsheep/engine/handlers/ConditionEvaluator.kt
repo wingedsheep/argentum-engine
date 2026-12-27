@@ -110,9 +110,6 @@ import com.wingedsheep.engine.state.components.battlefield.CastForImpendingCompo
 import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.conditions.WasCast
 import com.wingedsheep.sdk.scripting.conditions.SourceInZone
-import com.wingedsheep.sdk.scripting.conditions.SacrificedPermanentHadSubtype
-import com.wingedsheep.sdk.scripting.conditions.SacrificedPermanentWasLegendary
-import com.wingedsheep.sdk.scripting.conditions.SacrificedPermanentWasSuspected
 import com.wingedsheep.sdk.scripting.conditions.YouSacrificedPermanentThisWay
 import com.wingedsheep.sdk.scripting.conditions.AnotherPermanentWithSameNameAsTarget
 import com.wingedsheep.sdk.scripting.conditions.TargetMarkedDamageExceedsToughness
@@ -359,9 +356,6 @@ class ConditionEvaluator(
             is com.wingedsheep.sdk.scripting.conditions.CounterRemovedFromPermanentYouControlledThisTurn,
             is com.wingedsheep.sdk.scripting.conditions.PermanentWithCounterPutIntoGraveyardThisTurn,
             is RingHasTemptedPlayerAtLeast,
-            is SacrificedPermanentHadSubtype,
-            SacrificedPermanentWasLegendary,
-            SacrificedPermanentWasSuspected,
             SneakCostWasPaid,
             SourceCastForImpending,
             is SourceChosenModeIs,
@@ -908,12 +902,9 @@ class ConditionEvaluator(
             }
             is CastChoiceMade -> evaluateCastChoiceMade(state, condition, ctx)
             is CastChoiceIs -> evaluateCastChoiceIs(state, condition, ctx)
-            is SacrificedPermanentHadSubtype -> ifResolution { evaluateSacrificedPermanentHadSubtype(condition, it) }
             is ExiledAsCostHadSubtype -> ifResolution { evaluateExiledAsCostHadSubtype(state, condition, it) }
             is ThisAbilityActivatedThisTurnAtLeast ->
                 ifResolution { evaluateThisAbilityActivatedThisTurnAtLeast(state, condition, it) }
-            is SacrificedPermanentWasLegendary -> ifResolution { evaluateSacrificedPermanentWasLegendary(it) }
-            is SacrificedPermanentWasSuspected -> ifResolution { evaluateSacrificedPermanentWasSuspected(it) }
             is YouSacrificedPermanentThisWay -> ifResolution { evaluateYouSacrificedPermanentThisWay(it) }
             is TriggeringEntityWasHistoric -> ifResolution { evaluateTriggeringEntityWasHistoric(state, it) }
             is TriggeringEntityWasCast -> ifResolution { evaluateTriggeringEntityWasCast(state, it, condition, ctx) }
@@ -1194,6 +1185,8 @@ class ConditionEvaluator(
      *   match live.
      * - [EffectTarget.TriggeringEntity]: resolution-only; match the triggering spell by its static
      *   cast characteristics so the answer survives the spell leaving the stack (CR 603.4).
+     * - [EffectTarget.SacrificedAsCost]: resolution-only; match the snapshot taken as the permanent was
+     *   sacrificed.
      *
      * Other entity roles are unsupported: the `CardLinter` rejects them at card load
      * (`UnsupportedEntityMatchesRole` — its supported-role set must extend in lockstep with this
@@ -1271,6 +1264,18 @@ class ConditionEvaluator(
         is EffectTarget.DiscardedAsCost ->
             (ctx as? Resolution)?.let {
                 evaluateDiscardedCardFilterMatch(state, condition.filter, entity.index, it.effectContext)
+            } ?: false
+        // The permanent is gone, and may have been a token: only what it was as it was sacrificed
+        // answers (CR 608.2h). Predicates that record can't answer never get here — the CardLinter
+        // rejects them (`predicatesAnsweredByLastKnownInformation`).
+        is EffectTarget.SacrificedAsCost ->
+            (ctx as? Resolution)?.let {
+                val sacrificed = it.effectContext.sacrificedPermanents.getOrNull(entity.index)
+                sacrificed != null && predicates.matchesSnapshot(
+                    state, sacrificed, condition.filter,
+                    PredicateContext.fromEffectContext(it.effectContext),
+                    zone = com.wingedsheep.sdk.core.Zone.BATTLEFIELD
+                )
             } ?: false
         is EffectTarget.RevealedAsCost ->
             (ctx as? Resolution)?.let {
@@ -1363,7 +1368,6 @@ class ConditionEvaluator(
         is EffectTarget.PipelineTarget,
         is EffectTarget.PlayerRef,
         is EffectTarget.RingBearer,
-        is EffectTarget.SacrificedAsCost,
         is EffectTarget.TappedAsCost,
         is EffectTarget.ExiledAsCost,
         is EffectTarget.PutIntoGraveyardAsCost,
@@ -2342,15 +2346,6 @@ class ConditionEvaluator(
         return state.phase in condition.phases
     }
 
-    private fun evaluateSacrificedPermanentHadSubtype(
-        condition: SacrificedPermanentHadSubtype,
-        context: EffectContext
-    ): Boolean {
-        return context.sacrificedPermanents.any { snapshot ->
-            snapshot.subtypes.contains(condition.subtype)
-        }
-    }
-
     /**
      * Soul Exchange's "if the exiled creature was a Thrull". The additional cost is fully paid
      * before the spell resolves (CR 601.2h), so by resolution the exiled object is either a card
@@ -2399,16 +2394,6 @@ class ConditionEvaluator(
             ?.get<AbilityActivatedThisTurnComponent>()
             ?: return false
         return tracker.activationCount(abilityId) >= condition.count
-    }
-
-    private fun evaluateSacrificedPermanentWasLegendary(context: EffectContext): Boolean {
-        return context.sacrificedPermanents.any { snapshot ->
-            "LEGENDARY" in snapshot.supertypes
-        }
-    }
-
-    private fun evaluateSacrificedPermanentWasSuspected(context: EffectContext): Boolean {
-        return context.sacrificedPermanents.any { snapshot -> snapshot.wasSuspected }
     }
 
     private fun evaluateYouSacrificedPermanentThisWay(context: EffectContext): Boolean {

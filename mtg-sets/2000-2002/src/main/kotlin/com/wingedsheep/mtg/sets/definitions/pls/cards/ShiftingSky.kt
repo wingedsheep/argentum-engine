@@ -23,7 +23,7 @@ val ShiftingSky = card("Shifting Sky") {
     for (color in Color.entries) {
         staticAbility {
             condition = Conditions.CastChoiceIs(ChoiceSlot.COLOR, color.name)
-            ability = SetColors(setOf(color), GroupFilter(GameObjectFilter.NonlandPermanent))
+            ability = SetColors(setOf(color), GroupFilter(GameObjectFilter.NonlandPermanent), fixedColor = true)
         }
     }
 

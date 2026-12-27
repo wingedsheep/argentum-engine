@@ -12,6 +12,8 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.replaceColorWords
+import com.wingedsheep.sdk.scripting.text.replaceWords
 import com.wingedsheep.sdk.scripting.util.numberToWord
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -226,21 +228,28 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
     // Color Predicates
     // =============================================================================
 
+    /**
+     * @property fixedColor The text prints no word for [color], as one of the five that "shares a color" or
+     *   "the number of colors" asks about, so a text change leaves it (CR 612.2).
+     */
     @SerialName("HasColor")
     @Serializable
-    data class HasColor(val color: Color) : CardPredicate {
+    data class HasColor(val color: Color, val fixedColor: Boolean = false) : CardPredicate {
         override val description: String = color.displayName.lowercase()
         override fun applyTextReplacement(replacer: TextReplacer): CardPredicate {
+            if (fixedColor) return this
             val replaced = replacer.replaceColor(color)
             return if (replaced != color) copy(color = replaced) else this
         }
     }
 
+    /** @property fixedColor As for [HasColor]. */
     @SerialName("NotColor")
     @Serializable
-    data class NotColor(val color: Color) : CardPredicate {
+    data class NotColor(val color: Color, val fixedColor: Boolean = false) : CardPredicate {
         override val description: String = "non${color.displayName.lowercase()}"
         override fun applyTextReplacement(replacer: TextReplacer): CardPredicate {
+            if (fixedColor) return this
             val replaced = replacer.replaceColor(color)
             return if (replaced != color) copy(color = replaced) else this
         }
@@ -312,13 +321,18 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
     // Subtype Predicates
     // =============================================================================
 
+    /**
+     * @property fixedWord The text doesn't print [subtype], as "the first chosen type" asked about type by type,
+     *   so a text change leaves it (CR 612.2). [HasColor.fixedColor] is the same for a color.
+     */
     @SerialName("HasSubtype")
     @Serializable
-    data class HasSubtype(val subtype: Subtype) : CardPredicate {
+    data class HasSubtype(val subtype: Subtype, val fixedWord: Boolean = false) : CardPredicate {
         override val description: String = subtype.value
         override fun applyTextReplacement(replacer: TextReplacer): CardPredicate {
+            if (fixedWord) return this
             val new = replacer.replaceSubtype(subtype)
-            return if (new == subtype) this else HasSubtype(new)
+            return if (new == subtype) this else copy(subtype = new)
         }
     }
 
@@ -350,7 +364,11 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
         }
     }
 
-    /** Matches basic land types: Plains, Island, Swamp, Mountain, Forest */
+    /**
+     * One of the five answers to "a basic land type" (Boseiju's "a land card with a basic land type", Global
+     * Ruin's "a land of each basic land type"). The text prints no such word, so a text change leaves
+     * [landType] (CR 612.2); a card that prints "Forest" asks for [HasSubtype].
+     */
     @SerialName("HasBasicLandType")
     @Serializable
     data class HasBasicLandType(val landType: String) : CardPredicate {
@@ -482,16 +500,28 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
     // Keyword Predicates
     // =============================================================================
 
+    /**
+     * @property fixedWord The text doesn't print the word in [keyword], as one of the family that "landwalk"
+     *   asks about (Concerted Effort), so a text change leaves it (CR 612.2).
+     */
     @SerialName("HasKeyword")
     @Serializable
-    data class HasKeyword(val keyword: Keyword) : CardPredicate {
+    data class HasKeyword(val keyword: Keyword, val fixedWord: Boolean = false) : CardPredicate {
         override val description: String = "with ${keyword.displayName.lowercase()}"
+        override fun applyTextReplacement(replacer: TextReplacer): CardPredicate {
+            val new = if (fixedWord) keyword else keyword.replaceWords(replacer)
+            return if (new == keyword) this else copy(keyword = new)
+        }
     }
 
     @SerialName("NotKeyword")
     @Serializable
     data class NotKeyword(val keyword: Keyword) : CardPredicate {
         override val description: String = "without ${keyword.displayName.lowercase()}"
+        override fun applyTextReplacement(replacer: TextReplacer): CardPredicate {
+            val new = keyword.replaceWords(replacer)
+            return if (new == keyword) this else copy(keyword = new)
+        }
     }
 
     // =============================================================================
@@ -784,7 +814,7 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
             "with ${numberToWord(min)} or more ${colorPhrase(colors)} mana symbols in its mana cost"
 
         override fun applyTextReplacement(replacer: TextReplacer): CardPredicate {
-            val replaced = colors.map { replacer.replaceColor(it) }.distinct()
+            val replaced = colors.replaceColorWords(replacer)
             return if (replaced != colors) copy(colors = replaced) else this
         }
     }
@@ -1504,7 +1534,9 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
      * mana ability (and isn't a loyalty ability). Backed by the precomputed
      * `CardComponent.hasNonManaActivatedAbility` flag, so abilities granted by other
      * continuous effects are not counted. Used by Tsabo's Web: "Each land with an activated
-     * ability that isn't a mana ability doesn't untap during its controller's untap step."
+     * ability that isn't a mana ability doesn't untap during its controller's untap step." — a layer
+     * static, which can only read what is printed. Targeting, gathering and costs use
+     * [StatePredicate.HasActivatedAbilities], which sees granted and removed abilities.
      */
     @SerialName("HasNonManaActivatedAbility")
     @Serializable
@@ -1517,8 +1549,9 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
      * any kind — mana, loyalty, or otherwise — activatable from the battlefield. Backed by the
      * precomputed `CardComponent.hasActivatedAbility` flag, so abilities granted by other
      * continuous effects are not counted. Unlike [HasNonManaActivatedAbility] this DOES count mana
-     * abilities. Used by the craft material clause on The Enigma Jewel: "Craft with four or more
-     * nonlands with activated abilities."
+     * abilities. For questions asked without a game: Zirda's companion condition ("each permanent
+     * card in your starting deck has an activated ability"). In a game use
+     * [StatePredicate.HasActivatedAbilities].
      */
     @SerialName("HasActivatedAbility")
     @Serializable

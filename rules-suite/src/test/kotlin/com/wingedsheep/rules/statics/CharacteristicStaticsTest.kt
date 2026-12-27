@@ -97,6 +97,26 @@ class CharacteristicStaticsTest : RulesTest({
             resolve()
             illegal { you.casts(damageSpell(0, "{U}"), knight) }
         }
+        rule("612.3", "once, in what a permanent gives another") {
+            val bear = you.controls(creature(2, 2))
+            you.controls(static(GrantProtection(Color.RED, Group(creatures))))
+            you.casts(enchantment { replacementEffect(EntersWithChoice(ChoiceType.COLOR)); staticAbility { ability = ChangeAllColorWordsToChosenColor } })
+            resolve()
+            chooseColor(Color.BLUE)
+            you.resolves(damageSpell(0, "{R}"), bear)
+            illegal { you.casts(damageSpell(0, "{U}"), bear) }
+        }
+        fact("in what spells can't be cast too, until it leaves") {
+            opponent.controls(static(PlayersCantCastSpells(Player.EachOpponent, creatures.withColor(Color.RED))))
+            val mists = you.casts(enchantment { replacementEffect(EntersWithChoice(ChoiceType.COLOR)); staticAbility { ability = ChangeAllColorWordsToChosenColor } })
+            resolve()
+            chooseColor(Color.BLUE)
+            illegal { you.casts(creature(1, 1, cost = "{U}")) }
+            you.resolves(creature(1, 1, cost = "{R}"))
+            you.does(mists) { Effects.Destroy(it) }
+            illegal { you.casts(creature(1, 1, cost = "{R}")) }
+            you.resolves(creature(1, 1, cost = "{U}"))
+        }
         fact("the chosen creature type instead of its others, wherever your cards are") {
             you.casts(enchantment {
                 replacementEffect(EntersWithChoice(ChoiceType.CREATURE_TYPE))
@@ -191,6 +211,53 @@ class CharacteristicStaticsTest : RulesTest({
         }
         rule("613.4b", "base power and toughness that are counted") {
             you.controls(having(SetBasePowerToughnessDynamicStatic(Amount.Fixed(4), Amount.Fixed(5)))).stats shouldBe (4 to 5)
+        }
+        rule("611.3a", "+1/+1 for each color the enchanted creature has now, whatever the Aura's own are") {
+            val bear = you.controls(creature(2, 2, cost = "{G}{W}"))
+            val each = DynamicAmounts.colorCountOf(EffectTarget.EnchantedCreature)
+            you.resolves(aura("{R}") { staticAbility { ability = GrantDynamicStats(Group.attachedCreature(), each, each) } }, bear)
+            bear.stats shouldBe (4 to 4)
+            you.does(bear) { Effects.ChangeColor(it, setOf(Color.BLUE)) }
+            bear.stats shouldBe (3 to 3)
+            you.does(bear) { Effects.ChangeColor(it, emptySet()) }
+            bear.stats shouldBe (2 to 2)
+        }
+        rule("109.5", "\"as long as you ...\" on an Aura is about its controller, not the enchanted creature's") {
+            val bear = opponent.controls(creature(2, 2))
+            val card = opponent.holds(land())
+            you.resolves(aura { staticAbility { condition = Conditions.EmptyHand; ability = ModifyStats(2, 0, Group.attachedCreature()) } }, bear)
+            bear.stats shouldBe (4 to 2)
+            card.putInto(Zone.LIBRARY)
+            you.holds(land())
+            bear.stats shouldBe (2 to 2)
+        }
+        rule("704.5f", "-4/-4 for each card in its controller's hand, whoever that is, until that is too many") {
+            val penalty = DynamicAmounts.cardsInYourHand() * -4
+            val slag = you.controls(creature(9, 9) { staticAbility { ability = GrantDynamicStats(self, penalty, penalty) } })
+            slag.stats shouldBe (9 to 9)
+            repeat(2) { you.holds(land()) }
+            slag.stats shouldBe (1 to 1)
+            opponent.does(slag) { Effects.GainControl(it) }
+            slag.stats shouldBe (9 to 9)
+            repeat(2) { opponent.holds(land()) }
+            slag.stats shouldBe (1 to 1)
+            you.does(opponent) { Effects.DrawCards(1, it) }
+            slag.inGraveyard shouldBe true
+        }
+        rule("611.3a", "an activated ability, for only as long as it is enchanted") {
+            val archer = you.controls(creature(2, 2) {
+                staticAbility {
+                    condition = Conditions.SourceMatches(Filter.Any.enchanted())
+                    ability = GrantActivatedAbility(grantedActivatedAbility { cost = Costs.Free; effect = gainLife() }, self)
+                }
+            })
+            illegal { you.activates(archer) }
+            val charm = you.resolves(aura(), archer)
+            you.activates(archer)
+            resolve()
+            you.life shouldBe 21
+            you.does(charm) { Effects.Destroy(it) }
+            illegal { you.activates(archer) }
         }
         rule("113.6b", "a static ability that works from a graveyard") {
             you.hasInGraveyard(having(ZoneScopedStaticAbility(ModifyStats(1, 1, yours), setOf(Zone.GRAVEYARD))))
@@ -329,6 +396,16 @@ class CharacteristicStaticsTest : RulesTest({
             legal { block(blocker to walker) }
             you.does(trail) { Effects.RemoveAllAbilities(it) }
             illegal { block(blocker to walker) }
+        }
+        rule("612.2", "every landwalk switched off, whatever land type a text change names") {
+            val walker = you.controls(creature(2, 2, Keyword.FORESTWALK))
+            opponent.controls(land("Basic Land — Forest"))
+            val blocker = opponent.controls(creature(2, 2))
+            val staff = opponent.controls(static(SuppressLandwalkForGroup(Keyword.LANDWALK)))
+            you.does(staff) { Effects.ChangeWordInText(setOf(TextWordCategory.BASIC_LAND_TYPE), it) }
+            changeWord("Forest", "Swamp")
+            attack(walker)
+            block(blocker to walker)
         }
         fact("Auras can't enchant it") {
             val bear = you.controls(having(PreventEnchantment()))

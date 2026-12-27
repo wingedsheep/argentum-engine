@@ -3078,7 +3078,8 @@
                             "type": "Compare",
                             "left": {
                                 "type": "ManaOfColorSpent",
-                                "color": "WHITE"
+                                "color": "WHITE",
+                                "fixedColor": true
                             },
                             "operator": "GTE",
                             "right": {
@@ -3090,7 +3091,8 @@
                             "type": "Compare",
                             "left": {
                                 "type": "ManaOfColorSpent",
-                                "color": "BLUE"
+                                "color": "BLUE",
+                                "fixedColor": true
                             },
                             "operator": "GTE",
                             "right": {
@@ -3102,7 +3104,8 @@
                             "type": "Compare",
                             "left": {
                                 "type": "ManaOfColorSpent",
-                                "color": "BLACK"
+                                "color": "BLACK",
+                                "fixedColor": true
                             },
                             "operator": "GTE",
                             "right": {
@@ -3114,7 +3117,8 @@
                             "type": "Compare",
                             "left": {
                                 "type": "ManaOfColorSpent",
-                                "color": "RED"
+                                "color": "RED",
+                                "fixedColor": true
                             },
                             "operator": "GTE",
                             "right": {
@@ -3126,7 +3130,8 @@
                             "type": "Compare",
                             "left": {
                                 "type": "ManaOfColorSpent",
-                                "color": "GREEN"
+                                "color": "GREEN",
+                                "fixedColor": true
                             },
                             "operator": "GTE",
                             "right": {
@@ -8066,7 +8071,8 @@
                             "type": "Compare",
                             "left": {
                                 "type": "ManaOfColorSpent",
-                                "color": "WHITE"
+                                "color": "WHITE",
+                                "fixedColor": true
                             },
                             "operator": "GTE",
                             "right": {
@@ -8078,7 +8084,8 @@
                             "type": "Compare",
                             "left": {
                                 "type": "ManaOfColorSpent",
-                                "color": "BLUE"
+                                "color": "BLUE",
+                                "fixedColor": true
                             },
                             "operator": "GTE",
                             "right": {
@@ -8090,7 +8097,8 @@
                             "type": "Compare",
                             "left": {
                                 "type": "ManaOfColorSpent",
-                                "color": "BLACK"
+                                "color": "BLACK",
+                                "fixedColor": true
                             },
                             "operator": "GTE",
                             "right": {
@@ -8102,7 +8110,8 @@
                             "type": "Compare",
                             "left": {
                                 "type": "ManaOfColorSpent",
-                                "color": "RED"
+                                "color": "RED",
+                                "fixedColor": true
                             },
                             "operator": "GTE",
                             "right": {
@@ -8114,7 +8123,8 @@
                             "type": "Compare",
                             "left": {
                                 "type": "ManaOfColorSpent",
-                                "color": "GREEN"
+                                "color": "GREEN",
+                                "fixedColor": true
                             },
                             "operator": "GTE",
                             "right": {

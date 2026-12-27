@@ -652,12 +652,14 @@
                         "left": {
                             "type": "ManaOfColorSpent",
                             "color": "BLACK",
-                            "payment": "KEYWORD_COST"
+                            "payment": "KEYWORD_COST",
+                            "fixedColor": true
                         },
                         "right": {
                             "type": "ManaOfColorSpent",
                             "color": "RED",
-                            "payment": "KEYWORD_COST"
+                            "payment": "KEYWORD_COST",
+                            "fixedColor": true
                         }
                     },
                     "toughnessModifier": {

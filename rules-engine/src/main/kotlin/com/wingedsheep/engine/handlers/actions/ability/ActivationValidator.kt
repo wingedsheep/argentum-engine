@@ -54,7 +54,6 @@ import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.costs.manaCostOrNull
 import com.wingedsheep.sdk.scripting.targets.TargetChooser
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
-import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 
 /**
  * The authoritative legality check for an [ActivateAbility] (CR 602.5 and the activation
@@ -128,20 +127,17 @@ internal class ActivationValidator(
         ) return "X must be zero when paying {0} instead of the ${ability.onceOnlyKind?.displayName} cost"
         checkSourceZoneAndController(state, action, container, cardComponent, ability)?.let { return it }
 
-        // Apply text-changing effects to cost and target filters
-        val textReplacement = com.wingedsheep.engine.state.components.identity.TextChanges.of(state, action.sourceId)
-        val effectiveCost = costTotaller.total(state, action, ability, textReplacement)
+        val effectiveCost = costTotaller.total(state, action, ability)
             ?: return PAY_ONLY_WITH_MANA_OF_UNPAYABLE
         modalChoices.validate(state, action, ability.effect)?.let { return it }
         val modal = (ability.effect as? com.wingedsheep.sdk.scripting.effects.ModalEffect)
-        val allRequirements = ability.targetRequirements + action.chosenModes.orEmpty().flatMap {
+        val effectiveTargetReqs = ability.targetRequirements + action.chosenModes.orEmpty().flatMap {
             modal?.modes?.getOrNull(it)?.targetRequirements.orEmpty()
         }
-        val effectiveTargetReqs = allRequirements.applyTextReplacement(textReplacement)
 
         val targetAction = if (modal != null && action.chosenModes != null) {
             val outerCount = action.targets.size - action.modeTargetsOrdered.sumOf { it.size }
-            val outer = ability.targetRequirements.applyTextReplacement(textReplacement)
+            val outer = ability.targetRequirements
             val boundOuter = targetValidator.bindTargetGroups(state, action.targets.take(outerCount), outer,
                 action.playerId, sourceColors = modalChoices.sourceColors(state, action),
                 sourceSubtypes = modalChoices.sourceSubtypes(state, action), sourceId = action.sourceId,
@@ -329,7 +325,7 @@ internal class ActivationValidator(
         // creature face up …'"). Same own-vs-granted split as the lost-all-abilities check below.
         if (container.has<FaceDownComponent>()) {
             val isOwnAbility =
-                com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(cardComponent, cardDef, classLevel).any { it.id == action.abilityId } ||
+                com.wingedsheep.engine.state.components.identity.ownActivatedAbilitiesAsPrinted(cardComponent, cardDef, classLevel).any { it.id == action.abilityId } ||
                     action.abilityId.value.startsWith("class_level_up_")
             if (isOwnAbility) {
                 return "Face-down creatures have no abilities"
@@ -373,7 +369,7 @@ internal class ActivationValidator(
             val isIntrinsicMana = IntrinsicManaAbilities.lookup(action.abilityId) != null
             val intrinsicSurvives = isIntrinsicMana &&
                 IntrinsicManaAbilities.retainsIntrinsic(state.projectedState, action.sourceId)
-            val isOwnAbility = (com.wingedsheep.engine.state.components.identity.ownActivatedAbilities(cardComponent, cardDef, classLevel).any { it.id == action.abilityId })
+            val isOwnAbility = (com.wingedsheep.engine.state.components.identity.ownActivatedAbilitiesAsPrinted(cardComponent, cardDef, classLevel).any { it.id == action.abilityId })
                 || action.abilityId.value.startsWith("class_level_up_")
                 || isIntrinsicMana
             // "Except mana abilities" (Blood Sun) spares the permanent's own mana abilities.

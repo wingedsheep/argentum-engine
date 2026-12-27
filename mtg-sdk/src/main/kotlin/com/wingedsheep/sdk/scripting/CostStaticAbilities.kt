@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.values.EntityNumericProperty
@@ -263,9 +264,9 @@ data class ModifySpellCost(
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newTarget = target.applyTextReplacement(replacer)
         val newModification = modification.applyTextReplacement(replacer)
-        return if (newTarget !== target || newModification !== modification) {
-            copy(target = newTarget, modification = newModification)
-        } else this
+        val newGating = gating.applyTextReplacement(replacer)
+        return if (newTarget !== target || newModification !== modification || newGating !== gating)
+            copy(target = newTarget, modification = newModification, gating = newGating) else this
     }
 }
 
@@ -456,7 +457,12 @@ sealed interface CostModification {
     /** Reduce generic mana by a dynamic amount sourced from the game state. */
     @SerialName("ReduceGenericBy")
     @Serializable
-    data class ReduceGenericBy(val source: CostReductionSource) : CostModification
+    data class ReduceGenericBy(val source: CostReductionSource) : CostModification {
+        override fun applyTextReplacement(replacer: TextReplacer): CostModification {
+            val newSource = source.applyTextReplacement(replacer)
+            return if (newSource !== source) copy(source = newSource) else this
+        }
+    }
 
     /**
      * Remove specific colored mana symbols from the cost (e.g. `"{W}{B}"`).
@@ -475,7 +481,12 @@ sealed interface CostModification {
     data class ReduceColoredPerUnit(
         val symbols: String,
         val countSource: CostReductionSource,
-    ) : CostModification
+    ) : CostModification {
+        override fun applyTextReplacement(replacer: TextReplacer): CostModification {
+            val newCountSource = countSource.applyTextReplacement(replacer)
+            return if (newCountSource !== countSource) copy(countSource = newCountSource) else this
+        }
+    }
 
     /**
      * Remove specific colored mana [symbols] from the cost if the spell targets any object
@@ -535,7 +546,12 @@ sealed interface CostModification {
      */
     @SerialName("IncreaseGenericBy")
     @Serializable
-    data class IncreaseGenericBy(val source: CostReductionSource) : CostModification
+    data class IncreaseGenericBy(val source: CostReductionSource) : CostModification {
+        override fun applyTextReplacement(replacer: TextReplacer): CostModification {
+            val newSource = source.applyTextReplacement(replacer)
+            return if (newSource !== source) copy(source = newSource) else this
+        }
+    }
 
     /**
      * Add specific colored mana symbols to the cost (e.g. `"{W}"`), a colored tax effect.
@@ -564,7 +580,12 @@ sealed interface CostModification {
     data class IncreaseManaPerUnit(
         val symbols: String,
         val countSource: CostReductionSource,
-    ) : CostModification
+    ) : CostModification {
+        override fun applyTextReplacement(replacer: TextReplacer): CostModification {
+            val newCountSource = countSource.applyTextReplacement(replacer)
+            return if (newCountSource !== countSource) copy(countSource = newCountSource) else this
+        }
+    }
 
     /**
      * Damping-Sphere-style scaling tax: increase by `amountPerSpell` for each spell
@@ -614,7 +635,7 @@ sealed interface CostModification {
  * Optional gating restriction layered on top of [SpellCostTarget].
  */
 @Serializable
-sealed interface CostGating {
+sealed interface CostGating : TextReplaceable<CostGating> {
     /** No extra restriction — the modifier applies to every matching cast. */
     @SerialName("None")
     @Serializable
@@ -660,14 +681,19 @@ sealed interface CostGating {
          * more to cast except during its controller's turn" (Defense Grid).
          */
         val conditionFromCaster: Boolean = false
-    ) : CostGating
+    ) : CostGating {
+        override fun applyTextReplacement(replacer: TextReplacer): CostGating {
+            val newCondition = condition.applyTextReplacement(replacer)
+            return if (newCondition !== condition) copy(condition = newCondition) else this
+        }
+    }
 }
 
 /**
  * Sources for cost reduction amounts.
  */
 @Serializable
-sealed interface CostReductionSource {
+sealed interface CostReductionSource : TextReplaceable<CostReductionSource> {
     val description: String
 
     /** Number of the colors chosen by the modifier's source that the spell has. */
@@ -758,6 +784,11 @@ sealed interface CostReductionSource {
     @Serializable
     data class FixedIfControlFilter(val amount: Int, val filter: GameObjectFilter) : CostReductionSource {
         override val description: String = "$amount if you control a permanent matching ${filter.description}"
+
+        override fun applyTextReplacement(replacer: TextReplacer): CostReductionSource {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
     }
 
     /**
@@ -774,6 +805,11 @@ sealed interface CostReductionSource {
         val amountPerCard: Int = 1
     ) : CostReductionSource {
         override val description: String = "the number of ${filter.description} cards in your graveyard"
+
+        override fun applyTextReplacement(replacer: TextReplacer): CostReductionSource {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
     }
 
     /**
@@ -790,6 +826,11 @@ sealed interface CostReductionSource {
         val amountPerCard: Int = 1
     ) : CostReductionSource {
         override val description: String = "the number of ${filter.description} cards you own in exile and in your graveyard"
+
+        override fun applyTextReplacement(replacer: TextReplacer): CostReductionSource {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
     }
 
     /**
@@ -806,6 +847,11 @@ sealed interface CostReductionSource {
         val counterType: CounterType
     ) : CostReductionSource {
         override val description: String = "${filter.description} you control with a ${counterType.printed} counter on it"
+
+        override fun applyTextReplacement(replacer: TextReplacer): CostReductionSource {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
     }
 
     /**
@@ -825,6 +871,11 @@ sealed interface CostReductionSource {
         val filter: GameObjectFilter
     ) : CostReductionSource {
         override val description: String = "$amount if it targets ${filter.description}"
+
+        override fun applyTextReplacement(replacer: TextReplacer): CostReductionSource {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
     }
 
     /**
@@ -861,6 +912,11 @@ sealed interface CostReductionSource {
                 else -> "$each beyond the first $beyond"
             }
         }
+
+        override fun applyTextReplacement(replacer: TextReplacer): CostReductionSource {
+            val newFilter = filter?.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
     }
 
     /**
@@ -888,6 +944,13 @@ sealed interface CostReductionSource {
         val filter: GameObjectFilter
     ) : CostReductionSource {
         override val description: String = "the greatest ${property.description} among ${filter.description} you control"
+
+        override fun applyTextReplacement(replacer: TextReplacer): CostReductionSource {
+            val newProperty = property.applyTextReplacement(replacer)
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newProperty !== property || newFilter !== filter)
+                copy(property = newProperty, filter = newFilter) else this
+        }
     }
 
     /**
@@ -916,6 +979,13 @@ sealed interface CostReductionSource {
         val filter: GameObjectFilter
     ) : CostReductionSource {
         override val description: String = "the total ${property.description} of ${filter.description} you control"
+
+        override fun applyTextReplacement(replacer: TextReplacer): CostReductionSource {
+            val newProperty = property.applyTextReplacement(replacer)
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newProperty !== property || newFilter !== filter)
+                copy(property = newProperty, filter = newFilter) else this
+        }
     }
 
     /**
@@ -942,6 +1012,11 @@ sealed interface CostReductionSource {
         val property: EntityNumericProperty
     ) : CostReductionSource {
         override val description: String = "the attached permanent's ${property.description}"
+
+        override fun applyTextReplacement(replacer: TextReplacer): CostReductionSource {
+            val newProperty = property.applyTextReplacement(replacer)
+            return if (newProperty !== property) copy(property = newProperty) else this
+        }
     }
 
     /**
@@ -993,6 +1068,11 @@ sealed interface CostReductionSource {
         val amount: DynamicAmount
     ) : CostReductionSource {
         override val description: String = amount.description
+
+        override fun applyTextReplacement(replacer: TextReplacer): CostReductionSource {
+            val newAmount = amount.applyTextReplacement(replacer)
+            return if (newAmount !== amount) copy(amount = newAmount) else this
+        }
     }
 
     /**
@@ -1059,6 +1139,11 @@ sealed interface CostReductionSource {
     ) : CostReductionSource {
         override val description: String =
             "the number of ${filter.description} you control"
+
+        override fun applyTextReplacement(replacer: TextReplacer): CostReductionSource {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
     }
 
     /**
@@ -1074,6 +1159,11 @@ sealed interface CostReductionSource {
     ) : CostReductionSource {
         override val description: String =
             "the number of differently named ${filter.description} you control"
+
+        override fun applyTextReplacement(replacer: TextReplacer): CostReductionSource {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
     }
 
     /**
@@ -1089,6 +1179,11 @@ sealed interface CostReductionSource {
     ) : CostReductionSource {
         override val description: String =
             "the number of ${filter.description} on the battlefield"
+
+        override fun applyTextReplacement(replacer: TextReplacer): CostReductionSource {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter !== filter) copy(filter = newFilter) else this
+        }
     }
 
     /**

@@ -197,6 +197,19 @@ class CombatEffectsTest : RulesTest({
             late.damage shouldBe 2
             opponent.life shouldBe 20
         }
+        fact("a creature can block any number of attackers, this turn only") {
+            val attackers = List(2) { you.controls(creature(1, 9)) }
+            val wall = opponent.controls(creature(0, 9))
+            val both = attackers.map { wall to it }.toTypedArray()
+            attack(*attackers.toTypedArray())
+            opponent.does(wall) { Effects.GrantStaticAbility(CanBlockAnyNumber(), it, Duration.EndOfTurn, gainsAbility = false) }
+            block(*both)
+            combatDamage()
+            (wall.damage to opponent.life) shouldBe (2 to 20)
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            attack(*attackers.toTypedArray())
+            illegal { block(*both) }
+        }
         fact("two blockers swap what they block") {
             val (small, big) = you.controls(creature(1, 1)) to you.controls(creature(5, 5))
             val (x, y) = List(2) { opponent.controls(creature(0, 9)) }

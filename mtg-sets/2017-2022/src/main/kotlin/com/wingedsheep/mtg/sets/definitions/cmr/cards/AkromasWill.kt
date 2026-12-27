@@ -1,6 +1,5 @@
 package com.wingedsheep.mtg.sets.definitions.cmr.cards
 
-import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.DynamicAmounts
@@ -22,8 +21,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * The conditional mode count is Jeska's Will's cast-time `dynamicChooseCount` over
  * [Conditions.YouControlACommander] (any player's commander counts; checked as the spell is cast).
  * Each mode is one pass over the creatures you control at resolution, granting all of its
- * abilities to each; "protection from each color" is the five per-color grants Sygg, Wanderbrine
- * Shield composes (there is no single "from each color" protection quality).
+ * abilities to each; "protection from each color" is [Effects.GrantProtectionFromEachColor].
  */
 val AkromasWill = card("Akroma's Will") {
     manaCost = "{3}{W}"
@@ -56,11 +54,7 @@ val AkromasWill = card("Akroma's Will") {
                     GroupFilter.AllCreaturesYouControl,
                     Effects.GrantKeyword(Keyword.LIFELINK, EffectTarget.IterationEntity) then
                         Effects.GrantKeyword(Keyword.INDESTRUCTIBLE, EffectTarget.IterationEntity) then
-                        Effects.GrantProtectionFromColor(Color.WHITE, EffectTarget.IterationEntity) then
-                        Effects.GrantProtectionFromColor(Color.BLUE, EffectTarget.IterationEntity) then
-                        Effects.GrantProtectionFromColor(Color.BLACK, EffectTarget.IterationEntity) then
-                        Effects.GrantProtectionFromColor(Color.RED, EffectTarget.IterationEntity) then
-                        Effects.GrantProtectionFromColor(Color.GREEN, EffectTarget.IterationEntity),
+                        Effects.GrantProtectionFromEachColor(EffectTarget.IterationEntity),
                 )
             }
         }

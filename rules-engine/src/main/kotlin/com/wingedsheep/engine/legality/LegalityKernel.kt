@@ -18,6 +18,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
+import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.CardScript
 import com.wingedsheep.sdk.model.EntityId
@@ -27,6 +28,8 @@ import com.wingedsheep.sdk.scripting.CastRestriction
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.GrantMayCastFromLinkedExile
 import com.wingedsheep.sdk.scripting.StaticAbility
+import com.wingedsheep.sdk.scripting.conditions.IsInPhase
+import com.wingedsheep.sdk.scripting.conditions.IsInStep
 
 /**
  * The one place that decides whether an [ActivationRestriction] or a [CastRestriction] holds.
@@ -344,6 +347,30 @@ class LegalityKernel(
          */
         fun mayActivateOnStack(spell: ComponentContainer, ability: ActivatedAbility, playerId: EntityId): Boolean =
             spell.get<SpellOnStackComponent>()?.let { it.casterId == playerId || anyPlayerMay(ability) } == true
+
+        /**
+         * Whether [ability]'s own timing leaves [step] as the only step it can ever be activated in
+         * ("Activate only during your upkeep"): some restriction rules out every other step with a
+         * priority window. Says nothing about whose turn, or whether it can be activated now.
+         */
+        fun usableOnlyIn(ability: ActivatedAbility, step: Step): Boolean {
+            if (ability.restrictions.isEmpty()) return false
+            return Step.entries.all { other ->
+                other == step || !other.hasPriority || ability.restrictionLeaves().any { it.rulesOut(other) }
+            }
+        }
+
+        private fun ActivationRestriction.rulesOut(step: Step): Boolean = when (this) {
+            is ActivationRestriction.DuringStep -> step != this.step
+            is ActivationRestriction.DuringPhase -> step.phase != phase
+            is ActivationRestriction.BeforeStep -> step.ordinal >= this.step.ordinal
+            is ActivationRestriction.OnlyIfCondition -> when (val gate = condition) {
+                is IsInStep -> step !in gate.steps
+                is IsInPhase -> step.phase !in gate.phases
+                else -> false
+            }
+            else -> false
+        }
 
         /** Whether activating [ability] must be tallied on the source's per-turn tracker. */
         fun tracksActivationsPerTurn(ability: ActivatedAbility): Boolean =

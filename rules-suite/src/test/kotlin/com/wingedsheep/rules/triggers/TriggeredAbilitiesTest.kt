@@ -144,6 +144,36 @@ class TriggeredAbilitiesTest : RulesTest({
             resolve()
             you.life shouldBe 23
         }
+        rule("603.8", "a creature controlled by someone other than its owner, for whoever that is; if it has moved on, nothing, but then for them", players = 3) {
+            fun bomb() = you.controls(creature(4, 1) {
+                stateTriggeredAbility {
+                    condition = Conditions.SourceMatches(Filter.Any.youDontOwn())
+                    effect = Effects.IfYouDo(
+                        Effects.SacrificeTarget(EffectTarget.Self), Effects.DealDamage(7, EffectTarget.Controller),
+                        successCriterion = SuccessCriterion.PermanentsSacrificed
+                    )
+                }
+            })
+            fun gives(bomb: Obj, to: Seat) {
+                you.casts(instant { effect = Effects.GiveControl(target(TargetFilter.Permanent), target(Targets.Player)) }, bomb, to)
+                resolveTop()
+            }
+            val first = bomb()
+            gives(first, opponent)
+            stackSize shouldBe 1
+            resolve()
+            (first.zone to seats.map { it.life }) shouldBe (Zone.GRAVEYARD to listOf(20, 13, 20))
+            val second = bomb()
+            gives(second, opponent)
+            gives(second, thirdPlayer)
+            resolve()
+            (second.zone to seats.map { it.life }) shouldBe (Zone.GRAVEYARD to listOf(20, 13, 13))
+            val third = bomb()
+            gives(third, opponent)
+            gives(third, you)
+            resolve()
+            (third.controller to seats.map { it.life }) shouldBe (you to listOf(20, 13, 13))
+        }
         rule("603.10a", "leaving the battlefield looks back at what left together, being put into a graveyard from anywhere doesn't") {
             fun both(watching: TriggerSpec) {
                 you.controls(creature(1, 1) { countsEach(watching) })

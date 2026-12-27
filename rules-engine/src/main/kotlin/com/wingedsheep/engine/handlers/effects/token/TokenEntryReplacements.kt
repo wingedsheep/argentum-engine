@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.token
 
+import com.wingedsheep.engine.state.components.identity.entryReplacements
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.EntersWithReplacements
 import com.wingedsheep.engine.handlers.effects.ReplacementEffectUtils
@@ -123,9 +124,7 @@ object TokenEntryReplacements {
         val state = EntersWithReplacements.prospectiveEntryView(placed, tokenId, beforeEntry)
         val cardComponent = state.getEntity(tokenId)?.get<CardComponent>() ?: return null
         val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId)
-        val printedChoices = cardDef?.script?.replacementEffects
-            ?.filterIsInstance<EntersWithChoice>()
-            ?: emptyList()
+        val printedChoices = cardDef.entryReplacements(state, tokenId).filterIsInstance<EntersWithChoice>()
         val grantedRiotCount = RiotSynthesis.grantedRiotInstanceCount(
             state, tokenId, cardRegistry, predicateEvaluator
         )

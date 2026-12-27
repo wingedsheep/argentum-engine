@@ -6484,36 +6484,86 @@
                 "type": "GrantProtection",
                 "color": "WHITE",
                 "filter": {
-                    "baseFilter": "creature white"
-                }
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "HasColor",
+                                "color": "WHITE",
+                                "fixedColor": true
+                            }
+                        ]
+                    }
+                },
+                "fixedColor": true
             },
             {
                 "type": "GrantProtection",
                 "color": "BLUE",
                 "filter": {
-                    "baseFilter": "creature blue"
-                }
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "HasColor",
+                                "color": "BLUE",
+                                "fixedColor": true
+                            }
+                        ]
+                    }
+                },
+                "fixedColor": true
             },
             {
                 "type": "GrantProtection",
                 "color": "BLACK",
                 "filter": {
-                    "baseFilter": "creature black"
-                }
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "HasColor",
+                                "color": "BLACK",
+                                "fixedColor": true
+                            }
+                        ]
+                    }
+                },
+                "fixedColor": true
             },
             {
                 "type": "GrantProtection",
                 "color": "RED",
                 "filter": {
-                    "baseFilter": "creature red"
-                }
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "HasColor",
+                                "color": "RED",
+                                "fixedColor": true
+                            }
+                        ]
+                    }
+                },
+                "fixedColor": true
             },
             {
                 "type": "GrantProtection",
                 "color": "GREEN",
                 "filter": {
-                    "baseFilter": "creature green"
-                }
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "HasColor",
+                                "color": "GREEN",
+                                "fixedColor": true
+                            }
+                        ]
+                    }
+                },
+                "fixedColor": true
             }
         ]
     },

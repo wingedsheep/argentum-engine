@@ -9,6 +9,7 @@ import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
 import com.wingedsheep.engine.handlers.effects.FaceDownTurnUp
 import com.wingedsheep.engine.mechanics.SoulbondPairing
+import com.wingedsheep.engine.mechanics.withCastingCostsOf
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.layers.ProjectedValues
 import com.wingedsheep.engine.mechanics.layers.ProjectionReuse
@@ -584,6 +585,8 @@ internal class CardProjector(
         // rulings and printed supertypes are still this card's own.
         val printedDef = container.ownCardUnderTextExchange()
             ?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: cardDef
+        // The costs the cast menu names read as the spell's would.
+        val castAs = cardDef?.withCastingCostsOf(state, entityId)
         val spellOnStack = frame.spellOnStack
         val onBattlefield = frame.zoneType == Zone.BATTLEFIELD
 
@@ -698,7 +701,7 @@ internal class CardProjector(
             isWarped = zoneStatus.isWarped,
             isDashed = zoneStatus.isDashed,
             isBlitzed = zoneStatus.isBlitzed,
-            morphCost = if (frame.isFaceDown) container.get<MorphDataComponent>()?.morphCost?.description else null,
+            morphCost = if (frame.isFaceDown) container.get<MorphDataComponent>()?.proceduresOf(state, entityId)?.first()?.cost?.description else null,
             // Targets for spells/abilities on stack (for targeting arrows)
             targets = StackTextRenderer.toClientTargets(container.get<TargetsComponent>()),
             imageUri = state.imageOverrideFor(entityId)
@@ -797,11 +800,11 @@ internal class CardProjector(
                 ?.let { ClientImpending(cost = it.cost.toString(), time = it.time) },
             // Evoke (CR 702.74): same reason as impending — the alternative cost has to be on the
             // card so the menu can offer both prices even when only one of them is affordable.
-            evoke = cardDef?.keywordAbilities
+            evoke = castAs?.keywordAbilities
                 ?.filterIsInstance<KeywordAbility.Evoke>()
                 ?.firstOrNull()
                 ?.let { ClientEvoke(it.cost.toString(), it.additionalCost?.description) },
-            bestow = cardDef?.keywordAbilities
+            bestow = castAs?.keywordAbilities
                 ?.filterIsInstance<KeywordAbility.Bestow>()
                 ?.firstOrNull()
                 ?.let { ClientBestow(it.cost.toString(), it.additionalCost?.description) },

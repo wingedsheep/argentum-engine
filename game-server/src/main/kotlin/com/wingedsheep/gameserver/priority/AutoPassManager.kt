@@ -28,7 +28,8 @@ import org.slf4j.LoggerFactory
  *    stop the game.
  * 2. **Opponent's-turn compression** — upkeep/draw pass; main phases, combat windows and the end
  *    step stop when you have an instant-speed response; declare blockers stops when you can block.
- * 3. **Your-turn optimization** — you stop at your main phases and at declare attackers.
+ * 3. **Your-turn optimization** — you stop at your main phases and at declare attackers, and in your
+ *    upkeep while you can pay for an ability usable in no other step.
  * 4. **Stack response** — your own object on top auto-passes (unless the player keeps priority
  *    over that kind of their own object and can respond); an opponent's non-permanent spell or
  *    ability stops.

@@ -14,6 +14,7 @@ import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.AdditionalCost
 import com.wingedsheep.sdk.scripting.CardCostAction
 import com.wingedsheep.sdk.scripting.CostZone
+import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.costs.CardMeasure
 import com.wingedsheep.sdk.scripting.costs.CostAtom
@@ -242,7 +243,13 @@ object Costs {
      * Reveal this card from your hand (Tetzimoc, Primal Death) — pair with
      * `activateFromZone = Zone.HAND`. The card stays in hand; no player selection.
      */
-    val RevealSelf: AbilityCost = AbilityCost.RevealSelf
+    val RevealSelf: AbilityCost = AbilityCost.RevealSelf()
+
+    /**
+     * Reveal this card from your hand and play with it revealed [until] that duration ends or it
+     * leaves your hand — forecast's reveal (CR 702.57b). [RevealSelf] is the momentary reveal.
+     */
+    fun RevealSelf(until: Duration): AbilityCost = AbilityCost.RevealSelf(until)
 
     /**
      * Discard the specific card you drew most recently this turn (Jandor's Ring).
@@ -1138,8 +1145,8 @@ object Costs {
         /**
          * Pay X life — the caster declares X at cast time and pays X life (X declared at cast time,
          * min [minCount]). X is surfaced to the spell's effects via the resolution context's X value
-         * (read by `DynamicAmount.XValue` / `manaValueAtMostX()`). The card must not also
-         * carry an `{X}` mana cost (they share the same X slot).
+         * (read by `DynamicAmount.XValue` / `manaValueAtMostX()`). A card with an `{X}` in its mana cost
+         * announces one X and pays it in both mana and life.
          */
         fun PayXLife(minCount: Int = 0): AdditionalCost = AdditionalCost.PayXLife(minCount)
 

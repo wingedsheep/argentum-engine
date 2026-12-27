@@ -26,7 +26,9 @@ import com.wingedsheep.engine.core.ReplacementRidersContinuation
 import com.wingedsheep.engine.handlers.effects.copy.EffectCopyEntry
 import com.wingedsheep.engine.handlers.effects.permanent.types.becomeCopyInPlace
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.identity.copiableCardComponent
+import com.wingedsheep.engine.state.components.identity.ownText
 import com.wingedsheep.sdk.scripting.EntersAsCopy
 import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.ReplacementEffect
@@ -55,7 +57,8 @@ object TurnedFaceUpChoice {
 
     /**
      * The choice the card [container] currently is makes as it's turned face up, if any: an
-     * [EntersWithChoice] or an [EntersAsCopy] marked `alsoAsTurnedFaceUp`.
+     * [EntersWithChoice] or an [EntersAsCopy] marked `alsoAsTurnedFaceUp`. As printed: [queue] applies
+     * the permanent's text changes, once it is face up.
      */
     fun of(container: ComponentContainer, cardRegistry: CardRegistry): ReplacementEffect? =
         container.get<CardComponent>()?.let { cardRegistry.getCard(it.cardDefinitionId) }
@@ -78,7 +81,7 @@ object TurnedFaceUpChoice {
                 hostId = entityId,
                 controllerId = controllerId,
                 subjectId = entityId,
-                turnedFaceUpChoice = choice,
+                turnedFaceUpChoice = TextChanges.of(state, entityId)?.let(choice::ownText) ?: choice,
             )
         )
     }
