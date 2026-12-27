@@ -788,6 +788,59 @@
     ]
 }
 
+// Gods' Eye, Gate to the Reikai
+{
+    "name": "Gods' Eye, Gate to the Reikai",
+    "manaCost": "",
+    "typeLine": "Legendary Land",
+    "oracleText": "{T}: Add {C}.\nWhen Gods' Eye is put into a graveyard from the battlefield, create a 1/1 colorless Spirit creature token.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Gods' Eye, Gate to the Reikai:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [],
+                    "creatureTypes": [
+                        "Spirit"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/0/8/082c3bad-3fea-4c3f-8263-4b16139bb32a.jpg?1783937532"
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Gods' Eye, Gate to the Reikai:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddColorlessMana",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "164",
+        "rarity": "UNCOMMON",
+        "artist": "John Avon",
+        "flavorText": "Listen at its walls and you will hear the whispers of gods.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/d/bdc33a21-d196-4c17-a296-87ff08e7ef69.jpg?1783944176"
+    },
+    "colorIdentityOverride": []
+}
+
 // Goryo's Vengeance
 {
     "name": "Goryo's Vengeance",
