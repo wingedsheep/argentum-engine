@@ -10369,6 +10369,32 @@
     ]
 }
 
+// Wolf Cove Villager
+{
+    "name": "Wolf Cove Villager",
+    "manaCost": "{W}",
+    "typeLine": "Creature — Human Peasant",
+    "oracleText": "This creature enters tapped.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "replacementEffects": [
+            "EntersTapped"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "221",
+        "artist": "Gemi",
+        "flavorText": "Life is simply slower in the snow. Nobody knows that better than the villagers of Wolf Cove.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/d/7dbeced9-d27d-476c-92d4-3c14d8a40458.jpg?1783904785"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Zuko, Firebending Master
 {
     "name": "Zuko, Firebending Master",
