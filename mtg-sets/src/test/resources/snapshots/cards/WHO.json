@@ -3002,6 +3002,110 @@
     "hasNoManaCost": true
 }
 
+// Caught in a Parallel Universe
+{
+    "name": "Caught in a Parallel Universe",
+    "manaCost": "",
+    "typeLine": "Phenomenon",
+    "oracleText": "When you encounter Caught in a Parallel Universe, each player chooses a creature controlled by the player to their left. Each player creates a token that's a copy of the creature they chose, except it has menace. (Then planeswalk away from this phenomenon.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Caught in a Parallel Universe:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "ENCOUNTER"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "BattlefieldMatching",
+                                            "group": {
+                                                "baseFilter": {
+                                                    "cardPredicates": [
+                                                        "IsCreature"
+                                                    ],
+                                                    "controllerPredicate": {
+                                                        "type": "ControlledByReferencedPlayer",
+                                                        "target": {
+                                                            "type": "PlayerRef",
+                                                            "player": {
+                                                                "type": "Neighbor",
+                                                                "direction": "LEFT"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "storeAs": "gathered1"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered1",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "selected2"
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "selected2": "collected3"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Collection",
+                                "collection": "collected3"
+                            },
+                            "body": {
+                                "type": "CreateTokenCopyOfTarget",
+                                "target": "IterationEntity",
+                                "addedKeywords": [
+                                    "MENACE"
+                                ],
+                                "controller": {
+                                    "type": "PlayerRef",
+                                    "player": {
+                                        "type": "Neighbor",
+                                        "direction": "RIGHT",
+                                        "from": "ControllerOfIterationEntity"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "572",
+        "artist": "Jake Murray",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/8/d8ddc6d0-50cc-4914-a6f2-00fb93d4402a.jpg?1783914484"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // City of Death
 {
     "name": "City of Death",
