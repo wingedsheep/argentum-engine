@@ -315,3 +315,26 @@
         "GREEN"
     ]
 }
+
+// Zephyr Gull
+{
+    "name": "Zephyr Gull",
+    "manaCost": "{U}",
+    "typeLine": "Creature — Bird",
+    "oracleText": "Flying",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "metadata": {
+        "collectorNumber": "23",
+        "artist": "Antonio José Manzanedo",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/b/1bcec8de-c38a-4956-95e9-380177968017.jpg?1783934406"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
