@@ -4285,6 +4285,30 @@
     ]
 }
 
+// Gilacorn
+{
+    "name": "Gilacorn",
+    "manaCost": "{B}",
+    "typeLine": "Creature — Lizard",
+    "oracleText": "Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "DEATHTOUCH"
+    ],
+    "metadata": {
+        "collectorNumber": "231",
+        "artist": "Robin Olausson",
+        "flavorText": "For any creature to survive in the Si Wong Desert, they must be hardworking, extremely opportunistic, or both.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/7/b7f90eef-2393-4e44-9895-00489d3eaa92.jpg?1783904782"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Hei Bai, Forest Guardian
 {
     "name": "Hei Bai, Forest Guardian",
