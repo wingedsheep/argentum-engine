@@ -771,7 +771,10 @@ internal class CardProjector(
                 .toSet(),
             damageDistribution = spellOnStack?.damageDistribution?.takeIf { it.isNotEmpty() },
             damageDistributionUnit = distributionUnit(spellOnStack, cardDef),
-            sagaTotalChapters = cardDef?.finalChapter,
+            // A Saga that lost its abilities has final chapter number 0 (CR 715.2d): no track to show.
+            sagaTotalChapters = cardDef?.finalChapter?.let {
+                if (onBattlefield && frame.projectedState.hasLostAllAbilities(frame.entityId)) 0 else it
+            },
             classLevel = container.get<ClassLevelComponent>()?.currentLevel,
             classMaxLevel = cardDef?.maxClassLevel,
             thresholdInfo = conditionBadges.thresholdInfo(state, cardDef, frame.controllerId),

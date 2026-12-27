@@ -39,7 +39,7 @@ object SbaOrder {
     const val COUNTER_LIMIT = 710           // 704.5r
     const val UNATTACHED_AURAS = 800        // 704.5m/n/p
     const val SOULBOND_UNPAIRING = 850      // 702.95e (a soulbond pair whose halves no longer qualify)
-    const val SAGA_SACRIFICE = 900          // 714.4
+    const val SAGA_SACRIFICE = 900          // 715.4
     const val VARIANT_COMPLETION = 919
     const val DUNGEON_COMPLETION = 920      // 704.5t / 309.6 (a dungeon whose last room has resolved)
     const val LINKED_EXILE_LOOK_LATCH = 940 // not a CR 704 action: latches a "you may look at cards exiled with this" grant
