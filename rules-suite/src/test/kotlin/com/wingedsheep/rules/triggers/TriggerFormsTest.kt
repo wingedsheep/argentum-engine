@@ -627,6 +627,30 @@ class TriggerFormsTest : RulesTest({
             you.creatures shouldBe emptyList()
             you.counters(CounterType.ENERGY) shouldBe 10
         }
+        rule("608.2h", "the total power of those sacrificed was, bonus included, when the creature that gave the bonus goes first") {
+            you.controls(creature(2, 2))
+            you.controls(creature(1, 1) { staticAbility { ability = ModifyStats(3, 3, Group(creatures).other()) } })
+            you.does(Effects.Pipeline {
+                val (lord, others) = gather(creatures.toughnessAtMost(1)) to gather(creatures.toughnessAtLeast(2))
+                sacrifice(lord)
+                sacrifice(others)
+                run(Effects.GainLife(DynamicAmounts.totalPowerSacrificedThisWay()))
+            })
+            you.creatures shouldBe emptyList()
+            you.life shouldBe 26
+        }
+        rule("603.10a", "a creature sacrificed with the Aura that gave you control of it is one you sacrificed") {
+            val stolen = opponent.controls(creature(2, 2))
+            you.resolves(aura { staticAbility { ability = ControlEnchantedPermanent } }, stolen)
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.you.sacrifices(creatures); effect = gainLife() } })
+            you.does(Effects.Pipeline {
+                val (auras, others) = gather(Filter.Enchantment.withSubtype("Aura")) to gather(creatures)
+                sacrifice(auras)
+                sacrifice(others)
+            })
+            stolen.inGraveyard shouldBe true
+            (you.life to opponent.life) shouldBe (21 to 20)
+        }
         rule("608.2c", "its power was, without the bonus of a creature an earlier instruction destroyed") {
             val lord = you.controls(creature(1, 1) { staticAbility { ability = ModifyStats(3, 3, Group(creatures).other()) } })
             val scarred = you.controls(creature(2, 2) {

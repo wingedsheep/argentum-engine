@@ -1470,7 +1470,8 @@ class MoveCollectionExecutor(
         // (Balance) — is one sacrifice event per controller, read off the pre-move projection.
         if (moveType == MoveType.Sacrifice && cards.isNotEmpty()) {
             val byController = cards.groupBy { cardId ->
-                state.projectedState.getController(cardId) ?: context.controllerId
+                context.remembered(state, cardId)?.controllerId
+                    ?: state.projectedState.getController(cardId) ?: context.controllerId
             }
             var tracked = state
             val sacrificeEvents = mutableListOf<GameEvent>()
@@ -1479,7 +1480,7 @@ class MoveCollectionExecutor(
                     state.getEntity(cardId)?.get<CardComponent>()?.name ?: "Unknown"
                 }
                 tracked = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
-                    .trackPermanentSacrifice(tracked, sacrificed, sacrificerId)
+                    .trackPermanentSacrifice(tracked, sacrificed, sacrificerId) { context.remembered(state, it) }
                 // trackPermanentSacrifice records each sacrificed permanent on the controller's
                 // PermanentsSacrificedThisTurnComponent. That record lives on the controller entity
                 // (which the move above leaves untouched), so carry it over — otherwise "if you
@@ -1541,9 +1542,10 @@ class MoveCollectionExecutor(
         // following pipeline/composite sibling can read the sacrificed permanent's P/T as it last
         // existed — e.g. The Gitrog, Ravenous Ride: "draw X cards … where X is the sacrificed
         // creature's power." Snapshots are taken from the pre-move projected state since the
-        // permanents have already left the battlefield by now. Mirrors the cost-sacrifice path.
+        // permanents have already left the battlefield by now. Mirrors the cost-sacrifice path. What
+        // an earlier part of the same event took is still remembered for the rest of it.
         val sacrificedSnapshots = if (moveType == MoveType.Sacrifice && cards.isNotEmpty()) {
-            predicateEvaluator.lastKnownInformation(state, cards)
+            predicateEvaluator.lastKnownInformation(state, cards).map { context.remembered(state, it.entityId) ?: it }
         } else {
             emptyList()
         }
