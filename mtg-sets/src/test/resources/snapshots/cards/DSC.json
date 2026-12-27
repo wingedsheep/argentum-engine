@@ -4057,6 +4057,113 @@
     "hasNoManaCost": true
 }
 
+// My Will Is Irresistible
+{
+    "name": "My Will Is Irresistible",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, choose up to three nonland permanents you don't control. Target opponent chooses one of those permanents. You gain control of the rest.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "My Will Is Irresistible:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsNonland",
+                                            "IsPermanent"
+                                        ],
+                                        "controllerPredicate": {
+                                            "type": "ControllerNot",
+                                            "predicate": "ControlledByYou"
+                                        }
+                                    }
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Choose up to three nonland permanents you don't control"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "selected1",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "chooser": "TargetPlayer",
+                            "storeSelected": "selected2",
+                            "prompt": "Choose which permanent keeps its controller"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "selected1",
+                            "collectionFilter": {
+                                "type": "ExcludeOtherCollection",
+                                "otherCollectionName": "selected2"
+                            },
+                            "storeMatching": "matching3"
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Collection",
+                                "collection": "matching3"
+                            },
+                            "body": {
+                                "type": "GainControl",
+                                "target": "IterationEntity"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetOpponent",
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "347",
+        "artist": "Samuel Araya",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/e/ee4f0194-3ad0-49ab-8114-61961f4dd0e2.jpg?1783909548",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "If the target opponent is an illegal target as the triggered ability tries to resolve, it won't resolve and none of its effects will happen."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Persistent Constrictor
 {
     "name": "Persistent Constrictor",
