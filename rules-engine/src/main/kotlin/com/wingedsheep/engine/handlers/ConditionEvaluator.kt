@@ -1932,7 +1932,9 @@ class ConditionEvaluator(
                 player.get<com.wingedsheep.engine.state.components.combat.PlayerAttackedPlayersThisTurnComponent>()
                     ?.defendingPlayerIds
             }
-            return defenderId in defenders.orEmpty()
+            return defenderId in defenders.orEmpty() || condition.orTheirPlaneswalker && defenderId in
+                player.get<com.wingedsheep.engine.state.components.combat.PlayerAttackedPlayersThisTurnComponent>()
+                    ?.attackedPlaneswalkerControllers.orEmpty()
         }
         return anyInScope(state, condition.attacker, ctx) { attacker ->
             anyInScope(state, condition.defender, ctx) { defender -> attacked(attacker, defender) }

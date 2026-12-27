@@ -20638,17 +20638,20 @@
                     },
                     "binding": "ANY",
                     "effect": {
-                        "type": "CantAttackGroup",
-                        "filter": {
-                            "baseFilter": {
-                                "cardPredicates": [
-                                    "IsCreature"
-                                ],
-                                "controllerPredicate": "ControlledByActivePlayer"
-                            }
-                        }
+                        "type": "GrantStaticAbility",
+                        "ability": {
+                            "type": "CantAttackYou",
+                            "filter": {
+                                "baseFilter": "creature ctrl:triggering-player"
+                            },
+                            "coversPlaneswalkers": true
+                        },
+                        "target": "Controller"
                     },
-                    "triggerRestriction": "IsNotYourTurn"
+                    "triggerRestriction": {
+                        "type": "IsPlayersTurn",
+                        "player": "TriggeringPlayer"
+                    }
                 }
             ],
             "staticAbilities": [
@@ -20656,7 +20659,8 @@
                     "type": "PlayersCantCastSpells",
                     "condition": {
                         "type": "PlayerAttackedPlayer",
-                        "attacker": "Candidate"
+                        "attacker": "Candidate",
+                        "orTheirPlaneswalker": true
                     }
                 }
             ]

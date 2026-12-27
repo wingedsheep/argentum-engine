@@ -424,7 +424,7 @@ Families:
 - `PermanentTypeEnteredBattlefieldThisTurn(cardType: CardType, player: Player)` — Condition: "If a permanent of cardType entered the battlefield under player's control this turn." Pure event tracker — the permanent does not need to still be on the battlefield, still be of that t…
 - `PermanentWithCounterPutIntoGraveyardThisTurn(counterType: CounterType?)` — Condition: "if a permanent with a counterType counter on it was put into a graveyard this turn" — the second half of Churning Reservoir's activation gate.
 - `PlayerActivatedExhaustAbilitiesThisTurn(player: Player, atLeast: Int)` — Condition: "as long as player has activated atLeast or more exhaust abilities this turn" (CR 702.177).
-- `PlayerAttackedPlayer(attacker: Player, defender: Player, lastOwnTurn: Boolean, attackerFilter: GameObjectFilter?)` — Condition: "If attacker attacked defender this turn" — the attacker declared one or more creatures attacking that player directly.
+- `PlayerAttackedPlayer(attacker: Player, defender: Player, lastOwnTurn: Boolean, attackerFilter: GameObjectFilter?, orTheirPlaneswalker: Boolean)` — Condition: "If attacker attacked defender this turn" — the attacker declared one or more creatures attacking that player directly.
 - `PlayerAttackedWithCreaturesThisTurn(player: Player, filter: GameObjectFilter, atLeast: Int)` — Condition: "If player attacked with atLeast or more creatures matching filter this turn".
 - `PlayerCanGainLife(player: Player)` — Resolution-time condition: "player can gain life" — no "can't gain life" effect applies to them.
 - `PlayerCastSpellsThisTurn(player: Player, filter: GameObjectFilter, atLeast: Int, fromZone: Zone?, fromZoneOtherThan: Zone?)` — Condition: "If player has cast atLeast or more spells matching filter this turn".
