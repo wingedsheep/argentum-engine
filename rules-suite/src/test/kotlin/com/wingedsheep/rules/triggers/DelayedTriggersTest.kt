@@ -20,6 +20,7 @@ import io.kotest.matchers.collections.*
 import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
 import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+import com.wingedsheep.sdk.scripting.events.Recipient
 
 /** Triggers an effect sets up for later: when they go off, and how long they wait. */
 class DelayedTriggersTest : RulesTest({
@@ -92,6 +93,63 @@ class DelayedTriggersTest : RulesTest({
             block(blockers[0] to bear, blockers[1] to bear)
             resolve()
             blockers.map { it.inGraveyard } shouldBe listOf(true, true)
+        }
+        rule("603.2c", "each time it deals damage this turn, even as it dies") {
+            val bear = you.controls(creature(2, 2) {
+                activatedAbility { cost = Costs.Free; effect = Effects.DealDamage(1, target(Targets.Any)) }
+            })
+            you.does(bear) {
+                Effects.CreateDelayedTrigger(
+                    trigger = Triggers.self.dealsDamage(), watchedTarget = it,
+                    effect = Effects.GainLife(DynamicAmounts.triggerDamageAmount()),
+                )
+            }
+            you.activates(bear, opponent)
+            resolve()
+            you.life shouldBe 21
+            attack(bear)
+            block(opponent.controls(creature(2, 3)) to bear)
+            combatDamage()
+            (bear.zone to you.life) shouldBe (Zone.GRAVEYARD to 23)
+        }
+    }
+
+    section("At end of combat") {
+        /** "Whenever this creature deals combat damage to a creature, destroy that creature at end of combat." */
+        fun Game.petrifies(creature: Obj) = you.does(creature) {
+            Effects.GrantTriggeredAbility(grantedTriggeredAbility {
+                trigger = Triggers.self.dealsCombatDamage(Recipient.AnyCreature)
+                effect = Effects.CreateDelayedTrigger(
+                    step = Step.END_COMBAT, watchedTarget = EffectTarget.TriggeringEntity,
+                    effect = Effects.Destroy(EffectTarget.TriggeringEntity),
+                )
+            }, it)
+        }
+
+        rule("113.7a", "a creature it damaged is destroyed, though it died dealing that damage") {
+            val basilisk = you.controls(creature(1, 1))
+            val wall = opponent.controls(creature(1, 9))
+            petrifies(basilisk)
+            attack(basilisk)
+            block(wall to basilisk)
+            advanceTo(Step.COMBAT_DAMAGE)
+            resolve()
+            (basilisk.zone to wall.zone) shouldBe (Zone.GRAVEYARD to Zone.BATTLEFIELD)
+            combatDamage()
+            wall.zone shouldBe Zone.GRAVEYARD
+        }
+        rule("603.7c", "but not one that has left and come back") {
+            val basilisk = you.controls(creature(2, 9))
+            val (stays, returns) = List(2) { opponent.controls(creature(0, 9)) }
+            petrifies(basilisk)
+            attack(basilisk)
+            block(stays to basilisk, returns to basilisk)
+            advanceToDecision()
+            assign((basilisk to stays) to 1, (basilisk to returns) to 1)
+            resolve()
+            opponent.does(returns) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }
+            combatDamage()
+            listOf(stays, returns).map { it.zone } shouldBe listOf(Zone.GRAVEYARD, Zone.BATTLEFIELD)
         }
     }
 })

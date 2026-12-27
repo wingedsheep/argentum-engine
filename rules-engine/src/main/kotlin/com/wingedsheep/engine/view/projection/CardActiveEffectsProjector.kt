@@ -262,7 +262,8 @@ internal class CardActiveEffectsProjector(
     private fun wordReplacementBadges(state: GameState, entityId: EntityId): List<ClientCardEffect> {
         val all = TextChanges.of(state, entityId)?.replacements ?: return emptyList()
         val own = state.getEntity(entityId)?.get<TextReplacementComponent>()?.replacements.orEmpty()
-        val globalBadges = all.dropLast(own.size).map { it.toWord }.distinct().map { toWord ->
+        val global = if (all.size > own.size) state.globalTextChanges else emptyList()
+        val globalBadges = global.map { it.toWord }.distinct().map { toWord ->
             ClientCardEffect(
                 effectId = "text_modified_all_colors_$toWord",
                 name = "Text Modified",
@@ -1277,7 +1278,7 @@ internal class CardActiveEffectsProjector(
         val cardDefForRestrictions = state.functioningCardDefinition(entityId, cardRegistry) ?: return emptyList()
         val restrictionController = state.projectedState.getController(entityId) ?: return emptyList()
         val effects = mutableListOf<ClientCardEffect>()
-        for (ability in cardDefForRestrictions.script.staticAbilities) {
+        for (ability in cardDefForRestrictions.script.staticAbilities.withTextChangesOf(state, entityId)) {
             val active = visibility.activeStaticAbility(state, ability, entityId, restrictionController)
             if (active is CantBeBlockedByMoreThan && active.filter.scope is Scope.Self) {
                 val description = active.description.replaceFirstChar { it.uppercase() }

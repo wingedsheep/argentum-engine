@@ -36,6 +36,8 @@ import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.DEFAULT_SELF_NOUN
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.resolveSelfNoun
+import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.serialization.ScriptTreeWalker
 
 /**
@@ -51,6 +53,8 @@ internal class StackTextRenderer(
     /**
      * Generate stack text with dynamic amounts evaluated to concrete values.
      * Falls back to static description if evaluation fails.
+     *
+     * [effect] has its printed words; an amount is counted by the words [textChanges] left it with.
      */
     fun runtimeStackText(
         state: GameState,
@@ -58,7 +62,8 @@ internal class StackTextRenderer(
         spellOnStack: SpellOnStackComponent,
         cardDef: CardDefinition,
         effect: Effect,
-        printedText: String = cardDef.oracleText
+        printedText: String = cardDef.oracleText,
+        textChanges: TextReplacer? = null
     ): String {
         if (readsBetterAsPrinted(effect) && printedText.isNotBlank()) return printedText
         val leavesUnsaid = printedText.isNotBlank() && textLeavesUnsaid(effect)
@@ -78,7 +83,9 @@ internal class StackTextRenderer(
             // fire (Cinder Strike shows "deals 4 damage" once its blight cost is paid) instead of
             // the full "If X, do Y. Otherwise, do Z." description. See [CastSettledConditions].
             val resolvedEffect = resolveConditionalForStack(state, effect, context)
-            val text = resolvedEffect.runtimeDescription { amount -> evaluator.evaluateForDisplay(state, amount, context) }
+            val text = resolvedEffect.runtimeDescription { amount ->
+                evaluator.evaluateForDisplay(state, amount.asItReads(textChanges), context)
+            }
             // Generated text that worked out an amount is kept: the printed text only defines it.
             if (leavesUnsaid && text == effect.description) return printedText
             text
@@ -127,7 +134,7 @@ internal class StackTextRenderer(
         effect: Effect,
         context: EffectContext
     ): Effect {
-        effect.asConditional()?.takeIf { CastSettledConditions.isSettled(it.condition) }?.let { conditional ->
+        effect.asConditional()?.takeIf { CastSettledConditions.isSettled(it.condition, context.sacrificedPermanents.size) }?.let { conditional ->
             val taken = if (conditionEvaluator.evaluate(state, conditional.condition, context)) {
                 conditional.then
             } else {
@@ -152,11 +159,12 @@ internal class StackTextRenderer(
         state: GameState,
         spellEntityId: EntityId,
         spellOnStack: SpellOnStackComponent,
-        modal: ModalEffect
+        modal: ModalEffect,
+        textChanges: TextReplacer? = null
     ): List<String> {
         if (spellOnStack.chosenModes.isEmpty()) return emptyList()
         return modeDescriptions(
-            state, modal, spellOnStack.chosenModes, EffectContext.forSpellOnStack(spellEntityId, spellOnStack)
+            state, modal, spellOnStack.chosenModes, EffectContext.forSpellOnStack(spellEntityId, spellOnStack), textChanges
         )
     }
 
@@ -176,7 +184,8 @@ internal class StackTextRenderer(
         state: GameState,
         modal: ModalEffect,
         chosenModes: List<Int>,
-        context: EffectContext
+        context: EffectContext,
+        textChanges: TextReplacer? = null
     ): List<String> {
         val evaluator = conditionEvaluator.amounts
         return chosenModes.map { modeIndex ->
@@ -185,7 +194,9 @@ internal class StackTextRenderer(
             // pipeline would expose its closing event as a second "Give a gift" instruction.
             if (mode.giftKind != null) return@map mode.description
             try {
-                mode.effect.runtimeDescription { amount -> evaluator.evaluateForDisplay(state, amount, context) }
+                mode.effect.runtimeDescription { amount ->
+                    evaluator.evaluateForDisplay(state, amount.asItReads(textChanges), context)
+                }
             } catch (_: Exception) {
                 mode.description
             }
@@ -411,6 +422,9 @@ internal class StackTextRenderer(
         triggeringEntityId = triggered.triggerContext?.triggeringEntityId,
         triggeringPlayerId = triggered.triggerContext?.triggeringPlayerId
     )
+
+    private fun DynamicAmount.asItReads(textChanges: TextReplacer?): DynamicAmount =
+        if (textChanges == null) this else applyTextReplacement(textChanges)
 
     companion object {
         private val THAT_PLAYER = Regex("\\bthat player\\b(?!')", RegexOption.IGNORE_CASE)

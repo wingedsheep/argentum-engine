@@ -48,6 +48,37 @@ class WhoChoosesTest : RulesTest({
             you.does(opponent.controls(bear)) { choosingOne(Chooser.ControllerOfTarget) }
             opponentPicks()
         }
+        rule("701.9b", "a target opponent, from the hand you revealed") {
+            val cards = List(2) { you.holds(land()) }
+            you.does(opponent) {
+                Effects.Pipeline {
+                    run(Effects.RevealHand(EffectTarget.Controller))
+                    discard(chooseExactly(1, gather(Zone.HAND), chooser = Chooser.TargetPlayer))
+                }
+            }
+            asked() shouldBe opponent
+            pending<SelectCardsDecision>().options shouldContainExactlyInAnyOrder cards.map { it.id }
+            choose(cards[1])
+            cards.map { it.zone } shouldBe listOf(Zone.HAND, Zone.GRAVEYARD)
+        }
+        rule("701.9b", "you, from the hand a target opponent revealed, who then discards it") {
+            val cards = List(2) { opponent.holds(land()) }
+            you.holds(land())
+            you.controls(enchantment { countsEach(Triggers.anOpponent.discards()) })
+            you.resolves(instant {
+                val player = target(Targets.Opponent)
+                effect = Effects.Pipeline {
+                    run(Effects.RevealHand(player))
+                    discard(chooseExactly(1, gather(Zone.HAND, player.asPlayer)), player.asPlayer)
+                }
+            }, opponent)
+            asked() shouldBe you
+            pending<SelectCardsDecision>().options shouldContainExactlyInAnyOrder cards.map { it.id }
+            choose(cards[1])
+            resolve()
+            cards.map { it.zone } shouldBe listOf(Zone.HAND, Zone.GRAVEYARD)
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
         fact("the defending player") {
             attack(you.controls(creature(2, 2) { triggeredAbility { trigger = Triggers.self.attacks(); effect = choosingOne(Chooser.DefendingPlayer) } }))
             resolve()

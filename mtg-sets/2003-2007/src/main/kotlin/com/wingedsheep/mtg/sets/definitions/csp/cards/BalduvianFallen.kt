@@ -29,8 +29,8 @@ val BalduvianFallen = card("Balduvian Fallen") {
     triggeredAbility {
         trigger = Triggers.self.keywordCostPaid(Keyword.CUMULATIVE_UPKEEP)
         effect = Effects.ModifyStats(
-            power = DynamicAmounts.manaOfColorSpent(Color.BLACK, ManaPayment.KEYWORD_COST) +
-                DynamicAmounts.manaOfColorSpent(Color.RED, ManaPayment.KEYWORD_COST),
+            power = DynamicAmounts.manaOfColorSpent(Color.BLACK, ManaPayment.KEYWORD_COST, fixedColor = true) +
+                DynamicAmounts.manaOfColorSpent(Color.RED, ManaPayment.KEYWORD_COST, fixedColor = true),
             toughness = DynamicAmounts.fixed(0),
             target = EffectTarget.Self
         )

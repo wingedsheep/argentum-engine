@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.token
 
+import com.wingedsheep.engine.handlers.predicates.EnchantRestriction
 import com.wingedsheep.engine.core.suspendForDecision
 import com.wingedsheep.engine.core.ChooseTargetsDecision
 import com.wingedsheep.engine.core.CreateTokenCopyAuraHostContinuation
@@ -105,8 +106,6 @@ internal object AuraTokenHostChooser {
         cardRegistry: CardRegistry?,
         targetFinder: TargetFinder
     ): List<EntityId> {
-        val auraTarget = cardRegistry?.getCard(prospective.cardDefinitionId)?.script?.auraTarget
-            ?: return emptyList()
         // An Aura that's also a creature can't enchant anything (CR 303.4d), so a copy whose
         // exceptions make it a creature ("except they're 3/3 Dragon creatures" — Astral Dragon)
         // has no legal host and isn't created at all (CR 303.4g).
@@ -114,6 +113,7 @@ internal object AuraTokenHostChooser {
         // A copy is a different object: it never inherits the original Aura's source exception.
         val (previewId, allocated) = state.newEntity()
         val preview = allocated.withEntity(previewId, ComponentContainer.of(prospective, ControllerComponent(controllerId)))
+        val auraTarget = EnchantRestriction.requirementOf(preview, previewId, prospective, cardRegistry) ?: return emptyList()
         return targetFinder.findLegalTargets(
             state = preview,
             requirement = auraTarget,

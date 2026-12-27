@@ -7,7 +7,7 @@
  * drafts, and queues the server already knows about on its own.
  */
 import { useEffect } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router'
 import { useGameStore } from '@/store/gameStore.ts'
 import { getWebSocket } from '@/store/slices/shared.ts'
 import { createReportActivityMessage } from '@/types/messages.ts'

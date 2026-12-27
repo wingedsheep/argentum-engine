@@ -15,7 +15,9 @@ val EarnestFellowship = card("Earnest Fellowship") {
 
     for (color in Color.entries) {
         staticAbility {
-            ability = GrantProtection(color, GroupFilter(GameObjectFilter.Creature.withColor(color)))
+            ability = GrantProtection(
+                color, GroupFilter(GameObjectFilter.Creature.withColor(color, fixedColor = true)), fixedColor = true
+            )
         }
     }
 

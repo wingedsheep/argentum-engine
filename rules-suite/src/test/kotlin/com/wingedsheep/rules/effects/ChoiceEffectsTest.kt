@@ -92,6 +92,21 @@ class ChoiceEffectsTest : RulesTest({
             you.does(Effects.FlipTwoCoins(bothHeadsEffect = gainLife(1), bothTailsEffect = gainLife(5)))
             you.life shouldBe 21
         }
+        rule("705.2", "heads counters the target spell, tails copies it") {
+            val odds = targeting(TargetFilter.InstantOrSorcerySpellOnStack) {
+                Effects.FlipCoinHeadsOrTails(headsEffect = Effects.CounterSpell(), tailsEffect = Effects.CopyTargetSpell(it))
+            }
+            val seen = mutableSetOf<Boolean>()
+            while (seen.size < 2) {
+                for (seat in seats) seat.life = 20
+                you.resolves(odds, opponent.casts(damageSpell(1), you))
+                val heads = driver.events.filterIsInstance<CoinFlipEvent>().last().heads
+                if (!heads) chooseTargets(opponent)
+                resolve()
+                (you.life to opponent.life) shouldBe if (heads) (20 to 20) else (19 to 19)
+                seen += heads
+            }
+        }
         fact("until you lose, like it or not") {
             you.does(Effects.FlipCoinsUntilLoss(storeWinsAs = "wins", mayStop = false) then Effects.GainLife(DynamicAmounts.storedNumber("wins")))
             decision shouldBe null
@@ -540,6 +555,31 @@ class ChoiceEffectsTest : RulesTest({
             you.activates(ruhan)
             resolve()
             (opponent.life + thirdPlayer.life) shouldBe 39
+        }
+        fact("a card type, for the cards revealed from a hand or the top of a library") {
+            listOf(creature(1, 1), permanent("Artifact Creature — Golem") { power = 1; toughness = 1 }, artifact()).forEach { opponent.holds(it) }
+            you.resolves(instant {
+                val them = target(Targets.Opponent)
+                effect = Effects.Pipeline {
+                    val type = chooseOption(OptionType.CARD_TYPE)
+                    val hand = gather(CardSource.FromZone(Zone.HAND, them.asPlayer), revealed = true)
+                    run(Effects.GainLife(filter(hand, Filter.Any.ofChosenCardTypeFromVariable(type)).count))
+                }
+            }, opponent)
+            chooseOption("Creature")
+            resolve()
+            you.life shouldBe 22
+            val (below, land, relic) = listOf(artifact(), land(), artifact()).map { you.hasOnTopOfLibrary(it) }
+            you.does(Effects.Pipeline {
+                val type = chooseOption(OptionType.CARD_TYPE)
+                run(Patterns.Library.revealTopPutAllMatchingToHand(
+                    count = 2, filter = Filter.Any.ofChosenCardTypeFromVariable(type),
+                    restDestination = CardDestination.ToZone(Zone.GRAVEYARD), restOrder = CardOrder.Preserve,
+                ))
+            })
+            chooseOption("Artifact")
+            resolve()
+            listOf(relic, land, below).map { it.zone } shouldBe listOf(Zone.HAND, Zone.GRAVEYARD, Zone.LIBRARY)
         }
         fact("a card type, a card name, or a land type") {
             val (relic, bear) = you.controls(artifact()) to you.controls(creature(2, 2))

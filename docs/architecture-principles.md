@@ -1879,7 +1879,7 @@ phases advance. Without auto-pass, players would click "pass" dozens of times pe
    targets are invisible. Counterspells only matter when the stack is non-empty.
 2. **Opponent's Turn Compression:** Auto-pass through upkeep and draw, but stop during combat
    (crucial window for removal) and end step (control player's golden window).
-3. **My Turn Optimization:** Auto-pass through upkeep and draw, but stop during combat (for
+3. **My Turn Optimization:** Auto-pass through upkeep (unless you can pay for an ability usable in no other step) and draw, but stop during combat (for
    tricks like Giant Growth).
 4. **Stack Response:** Auto-pass if your own spell is on top; stop if opponent's non-permanent
    spell is on top (counterspell opportunity).

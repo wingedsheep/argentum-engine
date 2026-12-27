@@ -17482,7 +17482,8 @@
                                     "type": "BoundVariable",
                                     "name": "t0"
                                 },
-                                "duration": "UntilYourNextTurn"
+                                "duration": "UntilYourNextTurn",
+                                "fixedWord": true
                             },
                             {
                                 "type": "GrantKeyword",
@@ -17491,7 +17492,8 @@
                                     "type": "BoundVariable",
                                     "name": "t0"
                                 },
-                                "duration": "UntilYourNextTurn"
+                                "duration": "UntilYourNextTurn",
+                                "fixedWord": true
                             },
                             {
                                 "type": "GrantKeyword",
@@ -17500,7 +17502,8 @@
                                     "type": "BoundVariable",
                                     "name": "t0"
                                 },
-                                "duration": "UntilYourNextTurn"
+                                "duration": "UntilYourNextTurn",
+                                "fixedWord": true
                             },
                             {
                                 "type": "GrantKeyword",
@@ -17509,7 +17512,8 @@
                                     "type": "BoundVariable",
                                     "name": "t0"
                                 },
-                                "duration": "UntilYourNextTurn"
+                                "duration": "UntilYourNextTurn",
+                                "fixedWord": true
                             },
                             {
                                 "type": "GrantKeyword",
@@ -17518,7 +17522,8 @@
                                     "type": "BoundVariable",
                                     "name": "t0"
                                 },
-                                "duration": "UntilYourNextTurn"
+                                "duration": "UntilYourNextTurn",
+                                "fixedWord": true
                             }
                         ]
                     },

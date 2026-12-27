@@ -75,6 +75,16 @@ class PlayerReferenceTest : RulesTest({
             you.does(stolen) { gain(Player.OwnerOf("target creature")) }
             gained() shouldBe listOf(thirdPlayer, opponent)
         }
+        rule("608.2h", "as many as the target's controller has, whoever owns it", players = 3) {
+            val stolen = opponent.controls(creature(0, 9))
+            you.does(stolen, thirdPlayer) { it, player -> Effects.GiveControl(it, player) }
+            for ((player, count) in listOf(you to 4, opponent to 1, thirdPlayer to 2)) repeat(count) { player.controls(land()) }
+            thirdPlayer.controls(land("Basic Land — Forest"))
+            you.does(stolen) {
+                Effects.DealDamage(DynamicAmounts.count(Player.ControllerOf("target creature"), Zone.BATTLEFIELD, Filter.NonbasicLand), it)
+            }
+            stolen.damage shouldBe 2
+        }
         fact("only a player who fits the description") {
             val attacker = you.controls(creature(1, 1))
             val spell = instant {

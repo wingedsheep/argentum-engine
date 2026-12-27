@@ -1,9 +1,10 @@
 package com.wingedsheep.engine.view.projection
 
-import com.wingedsheep.engine.mechanics.stack.resolvingSpellEffect
+import com.wingedsheep.engine.mechanics.stack.printedSpellEffect
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.view.CastProvenance
 import com.wingedsheep.engine.view.ClientPerModeTargetGroup
@@ -58,15 +59,20 @@ internal class SpellOnStackProjector(
         // Per-mode breakdown for modal spells whose modes/targets were chosen at cast time (700.2).
         // Opponents see the same data so they can respond with counterspells knowing what's coming.
         val effect = if (onStack && !spellOnStack.castFaceDown && cardDef != null)
-            resolvingSpellEffect(state, entityId, spellOnStack, cardComponent, cardDef) else null
+            printedSpellEffect(spellOnStack, cardComponent, cardDef) else null
+        // The text is written from the printed words and changed as a whole, so that a target's wording,
+        // an authored sentence and the printed text all read as a text-changing effect left them.
+        val textChanges = if (onStack && !spellOnStack.castFaceDown) TextChanges.forSpell(state, entityId) else null
+        fun asItReads(text: String) = textChanges?.applyToText(text, castFace?.name ?: cardComponent.name) ?: text
         val chosenModeDescriptions = if (effect is ModalEffect) {
-            stackText.chosenModeDescriptions(state, entityId, spellOnStack, effect)
+            stackText.chosenModeDescriptions(state, entityId, spellOnStack, effect, textChanges).map(::asItReads)
         } else emptyList()
         fun renderedText(): String? = when {
             chosenModeDescriptions.isNotEmpty() -> chosenModeDescriptions.joinToString("\n")
             effect != null && cardDef != null -> stackText.runtimeStackText(
-                state, entityId, spellOnStack, cardDef, effect, printedText = castFace?.oracleText ?: cardDef.oracleText
-            )
+                state, entityId, spellOnStack, cardDef, effect, printedText = castFace?.oracleText ?: cardDef.oracleText,
+                textChanges = textChanges
+            ).let(::asItReads)
             else -> null
         }
 
@@ -128,7 +134,7 @@ internal class SpellOnStackProjector(
                 castFace != null || cardDef.typeLine.isInstant || cardDef.typeLine.isSorcery ->
                     renderedText()?.let { StackTextRenderer.nameSelf(it, castFace?.name ?: cardDef.name) }
                 cardDef.keywordAbilities.any { it is KeywordAbility.Cycling || it is KeywordAbility.Morph } ->
-                    renderedText() ?: cardComponent.oracleText
+                    renderedText() ?: asItReads(cardComponent.oracleText)
                 else -> null
             },
         )

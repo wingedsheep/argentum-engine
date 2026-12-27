@@ -1,33 +1,40 @@
 package com.wingedsheep.engine.mechanics.layers
 
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.model.EntityId
 
 /**
- * The earliest layer each multi-layer effect applies in, keyed like the CR 613.6 lock by its source
- * and [ContinuousEffect.groupId].
+ * The earliest layer each multi-layer effect applies in, and the earliest each of its sets of
+ * objects is used in (CR 613.6).
  */
 internal class EffectStarts(effects: Iterable<ContinuousEffect>) {
-    private val firstLayers = HashMap<Pair<EntityId, String>, Layer>()
+    private val firstLayers = HashMap<EffectGroup, Layer>()
+    private val firstLayersOfSets = HashMap<AffectedGroup, Layer>()
 
     init {
         effects.forEach(::add)
     }
 
     fun add(effect: ContinuousEffect) {
-        val groupId = effect.groupId ?: return
-        firstLayers.merge(effect.sourceId to groupId, effect.layer) { a, b -> if (a.ordinal <= b.ordinal) a else b }
+        val affected = effect.affectedGroup ?: return
+        firstLayers.merge(affected.effect, effect.layer, ::minOf)
+        firstLayersOfSets.merge(affected, effect.layer, ::minOf)
     }
 
     /**
      * Whether [effect] is part of one that began to apply before Layer 6. It goes on "even if the
-     * ability generating the effect is removed during this process", to the same objects (CR 613.6),
-     * so no change of abilities can end it or change what it applies to.
+     * ability generating the effect is removed during this process" (CR 613.6), so no change of
+     * abilities can end it.
      */
-    fun startedBeforeAbility(effect: ContinuousEffect): Boolean {
-        val first = effect.groupId?.let { firstLayers[effect.sourceId to it] } ?: return false
-        return first.isBeforeAbility()
-    }
+    fun startedBeforeAbility(effect: ContinuousEffect): Boolean =
+        effect.group?.let(firstLayers::get)?.isBeforeAbility() == true
+
+    /**
+     * Whether the objects [effect] applies to were settled before Layer 6, so that no change of
+     * abilities can move them. A part of an effect that [startedBeforeAbility] may still name objects
+     * no earlier part did ("this creature is black and creatures with flying have haste").
+     */
+    fun choseObjectsBeforeAbility(effect: ContinuousEffect): Boolean =
+        effect.affectedGroup?.let(firstLayersOfSets::get)?.isBeforeAbility() == true
 
     companion object {
         /** [startedBeforeAbility] for one of the effects [printed] on a single permanent. */
@@ -81,7 +88,7 @@ internal class EffectSorter {
         for (effectA in effects) {
             val dependsOn = mutableSetOf<ContinuousEffect>()
             val started = starts.startedBeforeAbility(effectA)
-            val readKeywords = keywordsRead(effectA, started)
+            val readKeywords = keywordsRead(effectA, starts)
             for (effectB in effects) {
                 if (effectA === effectB) continue
                 if (dependsOn(effectA, effectB, starts, started, readKeywords)) {
@@ -156,24 +163,24 @@ internal class EffectSorter {
         if (readKeywords.isNotEmpty() && changesKeywords(effectB.modification, readKeywords)) return true
         // "Creatures with no abilities" likewise depends on anything that gives or takes an ability.
         // Two such effects would depend on each other, a loop that timestamps settle (CR 613.8b).
-        if (effectB.layer == Layer.ABILITY && readsAbilityPresence(effectA, started) &&
-            !readsAbilityPresence(effectB, starts.startedBeforeAbility(effectB))) return true
+        if (effectB.layer == Layer.ABILITY && readsAbilityPresence(effectA, starts) &&
+            !readsAbilityPresence(effectB, starts)) return true
         return false
     }
 
     /**
-     * Keywords [effect]'s affected set, source condition or grant condition reads. The set of an
-     * effect [started] before Layer 6 is already locked and reads nothing any more (CR 613.6).
+     * Keywords [effect]'s affected set, source condition or grant condition reads. A set chosen
+     * before Layer 6 is already locked and reads nothing any more (CR 613.6).
      */
-    private fun keywordsRead(effect: ContinuousEffect, started: Boolean): Set<Keyword> {
-        val fromFilter = effect.affectsFilter?.takeUnless { started }?.let { keywordsReadBy(it) }.orEmpty()
+    private fun keywordsRead(effect: ContinuousEffect, starts: EffectStarts): Set<Keyword> {
+        val fromFilter = effect.affectsFilter?.takeUnless { starts.choseObjectsBeforeAbility(effect) }?.let { keywordsReadBy(it) }.orEmpty()
         val fromSource = effect.sourceCondition?.let { keywordsReadBy(it) }.orEmpty()
         val fromGrant = effect.grantCondition?.let { keywordsReadBy(it) }.orEmpty()
         return if (fromSource.isEmpty() && fromGrant.isEmpty()) fromFilter else fromFilter + fromSource + fromGrant
     }
 
-    private fun readsAbilityPresence(effect: ContinuousEffect, started: Boolean): Boolean =
-        effect.affectsFilter?.takeUnless { started }?.let(::readsAbilityPresence) == true ||
+    private fun readsAbilityPresence(effect: ContinuousEffect, starts: EffectStarts): Boolean =
+        effect.affectsFilter?.let(::readsAbilityPresence) == true && !starts.choseObjectsBeforeAbility(effect) ||
             effect.sourceCondition?.let(::readsAbilityPresence) == true ||
             effect.grantCondition?.let(::readsAbilityPresence) == true
 

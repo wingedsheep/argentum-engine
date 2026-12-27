@@ -34,7 +34,7 @@ class GrantCantBeBlockedExceptByExecutor : EffectExecutor<GrantCantBeBlockedExce
         effect: GrantCantBeBlockedExceptByEffect,
         context: EffectContext
     ): EffectResult {
-        val entityId = TargetResolutionUtils.resolveTarget(effect.target, context)
+        val entityId = TargetResolutionUtils.resolveTarget(effect.target, context, state)
             ?: return EffectResult.success(state)
         state.getEntity(entityId)?.get<CardComponent>()
             ?: return EffectResult.success(state)

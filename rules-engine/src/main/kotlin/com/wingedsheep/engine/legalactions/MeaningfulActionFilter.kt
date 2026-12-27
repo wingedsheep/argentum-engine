@@ -66,6 +66,13 @@ interface PriorityAction {
      * marks it with this text.
      */
     val inertReason: String? get() = null
+
+    /**
+     * Whether this is an activated ability whose own restrictions allow it in the current step and in
+     * no other ("Activate only during your upkeep"): letting the step go by gives the chance up, so
+     * it is worth a stop in a step that otherwise passes without asking.
+     */
+    val onlyThisStep: Boolean get() = false
 }
 
 /**
@@ -116,7 +123,8 @@ enum class OwnStackStop {
  *   paying ~0.40 ms to find that out, and a rollout crosses ~20-30 windows per playout.
  *
  * The third is a strict subset of the second by construction — it fires only on the
- * (turn, step) combinations where [autoPassVerdict] ignores the action list entirely — and
+ * (turn, step) combinations where [autoPassVerdict] ignores the action list entirely, and leaves
+ * your own upkeep to the full check while you may hold an ability only usable there — and
  * `AutoPassParityTest` holds that invariant over a corpus of real game states.
  */
 object MeaningfulActionFilter {
@@ -184,6 +192,8 @@ object MeaningfulActionFilter {
      * Steps on the player's **own** turn where [autoPassVerdict] passes no matter what actions are
      * available — the basis of [canAutoPassWithoutEnumerating]. Derived from
      * [shouldAutoPassOnMyTurn]: every branch there that ignores its `meaningfulActions` argument.
+     * The upkeep has two exceptions, checked before either gets here: [isLastWindowBeforeDeckingDraw]
+     * and an ability usable in no other step ([PriorityAction.onlyThisStep]).
      */
     private val UNCONDITIONAL_PASS_ON_MY_TURN = setOf(
         Step.UNTAP, Step.UPKEEP, Step.DRAW,
@@ -366,6 +376,10 @@ object MeaningfulActionFilter {
             return respondOrPass(meaningfulActions, "My upkeep with an empty library")
         }
 
+        if (isMyTurn && state.step == Step.UPKEEP && meaningfulActions.any { it.onlyThisStep }) {
+            return STOP_UPKEEP_ONLY_ABILITY
+        }
+
         return if (isMyTurn) {
             shouldAutoPassOnMyTurn(state.step, meaningfulActions)
         } else {
@@ -385,8 +399,12 @@ object MeaningfulActionFilter {
      * opponent's end step. It also requires an empty stack (a non-empty one routes through the
      * stack rules, which read `holdPriority`) and no stop overrides, which is why the human-facing
      * server never calls it.
+     *
+     * In the player's own upkeep it first looks for an ability usable only there
+     * ([StepOnlyAbilities.mayBeHeld]) — a walk over the card definitions in play and in hand, far
+     * cheaper than enumerating. Without a [cardRegistry] it can't look, so that step isn't skipped.
      */
-    fun canAutoPassWithoutEnumerating(state: GameState, playerId: EntityId): Boolean {
+    fun canAutoPassWithoutEnumerating(state: GameState, playerId: EntityId, cardRegistry: CardRegistry?): Boolean {
         if (state.priorityPlayerId != playerId) return false
         if (state.pendingDecision != null) return false
         if (state.stack.isNotEmpty()) return false
@@ -395,11 +413,27 @@ object MeaningfulActionFilter {
         if (isLastWindowBeforeDeckingDraw(state, playerId)) return false
         val unconditional =
             if (isMyTurn) UNCONDITIONAL_PASS_ON_MY_TURN else UNCONDITIONAL_PASS_ON_OPPONENT_TURN
-        if (state.step in unconditional) return true
+        if (state.step in unconditional) {
+            return !isMyTurn || state.step != Step.UPKEEP ||
+                (cardRegistry != null && !StepOnlyAbilities.mayBeHeld(state, playerId, Step.UPKEEP, cardRegistry))
+        }
 
         // The one action-independent window left: the opponent declared attackers and there are
         // none, so there is nothing to respond to. Cheap — `getBattlefield()` is memoized.
         return !isMyTurn && state.step == Step.DECLARE_ATTACKERS && !hasAttackers(state)
+    }
+
+    /**
+     * The [actions] a player who only takes windows auto-pass would stop in should weigh. In your own
+     * upkeep a stop is for the abilities usable only there, so nothing else is kept beside them: an
+     * instant is better held than spent because the window happened to open. Everywhere else, and with
+     * a stack to answer or an empty library ahead, the list comes back as it is.
+     */
+    fun <T : PriorityAction> actionsForWindow(state: GameState, playerId: EntityId, actions: List<T>): List<T> {
+        if (state.step != Step.UPKEEP || !state.isActiveTurnFor(playerId) || state.stack.isNotEmpty() ||
+            state.pendingDecision != null || isLastWindowBeforeDeckingDraw(state, playerId)
+        ) return actions
+        return actions.filter { it.onlyThisStep || it.actionType == "PassPriority" || it.isManaAbility }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -507,7 +541,8 @@ object MeaningfulActionFilter {
 
     /**
      * Rule 3 — your own turn. Arena is very aggressive here: you stop at main phases and at
-     * declare attackers, and speed through everything else unless a combat trick is live.
+     * declare attackers, and speed through everything else unless a combat trick is live. (An ability
+     * usable only in the upkeep has already stopped there, in [autoPassVerdict].)
      *
      * Every branch that ignores [meaningfulActions] is listed in [UNCONDITIONAL_PASS_ON_MY_TURN];
      * keep the two in step.
@@ -624,6 +659,8 @@ object MeaningfulActionFilter {
     // Verdicts with no interpolated detail, hoisted so the hot path allocates nothing.
     private val STOP_NO_PRIORITY = AutoPassVerdict(false, "STOP: Player does not hold priority")
     private val STOP_PENDING_DECISION = AutoPassVerdict(false, "STOP: A decision is pending")
+    private val STOP_UPKEEP_ONLY_ABILITY =
+        AutoPassVerdict(false, "STOP: My upkeep (have an ability usable only now)")
     private val PASS_NOTHING_MEANINGFUL = AutoPassVerdict(true, "AUTO-PASS: No meaningful actions available")
     private val PASS_ORPHANED_TURN =
         AutoPassVerdict(true, "AUTO-PASS: Main phase of a turn whose player has left the game (CR 800.4j)")

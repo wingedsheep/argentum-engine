@@ -3,6 +3,7 @@ package com.wingedsheep.engine.mechanics
 import com.wingedsheep.engine.core.CardsRevealedEvent
 import com.wingedsheep.engine.core.ExecutionResult
 import com.wingedsheep.engine.core.SpellCastEvent
+import com.wingedsheep.engine.core.StepChangedEvent
 import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.handlers.effects.library.LibraryRevealUtils
 import com.wingedsheep.engine.state.ComponentContainer
@@ -34,8 +35,8 @@ import com.wingedsheep.sdk.model.EntityId
  *    in the player's hand.
  *  - **Played with revealed** — a card under a [com.wingedsheep.sdk.scripting.effects.RevealCardInHandEffect]
  *    (see [HandObjectRestrictions]) is still being shown, so a same-named play doesn't forget it.
- *    When that window ends it stays known like any other returned card until the next
- *    same-named play.
+ *    The restriction shows the card for that window by itself and leaves nothing behind here: when
+ *    it ends, the card stays known only if it was known anyway (returned from a public zone).
  *  - **Leaving the hand** — a [ZoneChangeEvent] out of [Zone.HAND] to anywhere but a library
  *    drops that card's hand-knowledge, so it can't leak once the card is hidden again (e.g. cast
  *    face-down). A move *into* a library is left alone: `ZoneTransitionService` has already
@@ -75,6 +76,7 @@ object RevealedInHandTracker {
                 is CardsRevealedEvent -> onCardsRevealed(state, event)
                 is ZoneChangeEvent -> onZoneChange(state, event)
                 is SpellCastEvent -> onSpellCast(state, event)
+                is StepChangedEvent -> HandObjectRestrictions.expireAsStepBegins(state, event.newStep)
                 else -> state
             }
         }
@@ -82,6 +84,8 @@ object RevealedInHandTracker {
     }
 
     private fun onCardsRevealed(state: GameState, event: CardsRevealedEvent): GameState {
+        // Shown for a stated duration and no longer: the restriction on the card does the showing.
+        if (event.heldRevealed) return state
         val inHand = event.cardIds.filter { isInOwnersHand(state, it) }
         if (inHand.isEmpty()) return state
         return LibraryRevealUtils.markRevealed(state, inHand, state.turnOrder)

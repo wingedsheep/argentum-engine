@@ -17,7 +17,7 @@ import io.kotest.matchers.shouldBe
 import com.wingedsheep.engine.core.Outcome
 
 /**
- * Scenario coverage for Gap 17 (`SacrificedPermanentWasLegendary`) via Nasty End:
+ * Scenario coverage for Gap 17 (`Conditions.SacrificedWasLegendary`) via Nasty End:
  *
  *  - Sacrificing a legendary creature ⇒ draw 3.
  *  - Sacrificing a nonlegendary creature ⇒ draw 2.

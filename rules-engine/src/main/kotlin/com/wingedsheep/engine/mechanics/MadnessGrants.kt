@@ -11,6 +11,7 @@ import com.wingedsheep.engine.state.components.identity.MadnessComponent
 import com.wingedsheep.engine.state.components.identity.MadnessExiledComponent
 import com.wingedsheep.engine.state.components.identity.PlayWithFixedAlternativeManaCostComponent
 import com.wingedsheep.engine.state.components.identity.PlayWithoutPayingCostComponent
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
@@ -98,7 +99,7 @@ object MadnessGrants {
             if (state.projectedState.hasNoPrintedAbilities(permanentId)) continue
             val grant = state.getEntity(permanentId)
                 ?.get<GrantsMadnessToOwnedCardsComponent>() ?: continue
-            for (filter in grant.filters) {
+            for (filter in grant.filters.withTextChangesOf(state, permanentId)) {
                 if (predicateEvaluator.matches(state, state.projectedState, cardId, filter, context)) {
                     return card.manaCost
                 }

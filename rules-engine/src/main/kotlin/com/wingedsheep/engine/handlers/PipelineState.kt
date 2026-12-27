@@ -47,8 +47,8 @@ data class PipelineState(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val manaPaid: com.wingedsheep.engine.mechanics.mana.SpentMana? = null,
     /**
-     * Which objects a delayed trigger's carried collections named when it triggered, so its
-     * intervening "if" can tell on resolution which are still the same objects (CR 603.4, 603.7c).
+     * Which objects a delayed trigger's carried collections named when it triggered, so that as it
+     * resolves the ones that have since changed zones can be left out (CR 603.7c).
      */
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)

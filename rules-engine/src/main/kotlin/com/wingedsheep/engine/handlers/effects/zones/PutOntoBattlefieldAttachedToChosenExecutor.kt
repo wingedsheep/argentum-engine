@@ -103,7 +103,7 @@ class PutOntoBattlefieldAttachedToChosenExecutor(
 
         // For an Aura, narrow to hosts it can legally enchant (Rule 303.4f).
         if (isAura) {
-            val auraTarget = cardRegistry.getCard(cardComponent.cardDefinitionId)?.script?.auraTarget
+            val auraTarget = EnchantRestriction.requirementOf(state, cardId, cardComponent, cardRegistry)
             if (auraTarget != null) {
                 val auraLegal = targetFinder.findLegalTargets(
                     state = state,

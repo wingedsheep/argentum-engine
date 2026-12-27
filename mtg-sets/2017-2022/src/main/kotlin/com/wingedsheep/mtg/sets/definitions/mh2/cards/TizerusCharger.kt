@@ -30,7 +30,7 @@ val TizerusCharger = card("Tizerus Charger") {
                 ModeOption("grow", "A +1/+1 counter"),
                 ModeOption("fly", "A flying counter")
             ),
-            castCondition = Conditions.Escaped
+            condition = Conditions.Escaped
         )
     )
     replacementEffect(

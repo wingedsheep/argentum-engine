@@ -5,7 +5,6 @@ import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.AbilityId
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.core.Color
@@ -23,6 +22,8 @@ val ShadesBreath = card("Shade's Breath") {
     manaCost = "{1}{B}"
     colorIdentity = "B"
     typeLine = "Instant"
+    oracleText = "Until end of turn, each creature you control becomes a black Shade and gains " +
+        "\"{B}: This creature gets +1/+1 until end of turn.\""
 
     spell {
         effect = Effects.SetGroupCreatureSubtypes(

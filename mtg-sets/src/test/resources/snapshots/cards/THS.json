@@ -7573,44 +7573,18 @@
         ],
         "staticAbilities": [
             {
-                "type": "GrantSubtype",
-                "subtype": "Plains",
+                "type": "GrantAdditionalTypesToGroup",
                 "filter": {
                     "baseFilter": "permanent",
                     "scope": "AttachedTo"
-                }
-            },
-            {
-                "type": "GrantSubtype",
-                "subtype": "Island",
-                "filter": {
-                    "baseFilter": "permanent",
-                    "scope": "AttachedTo"
-                }
-            },
-            {
-                "type": "GrantSubtype",
-                "subtype": "Swamp",
-                "filter": {
-                    "baseFilter": "permanent",
-                    "scope": "AttachedTo"
-                }
-            },
-            {
-                "type": "GrantSubtype",
-                "subtype": "Mountain",
-                "filter": {
-                    "baseFilter": "permanent",
-                    "scope": "AttachedTo"
-                }
-            },
-            {
-                "type": "GrantSubtype",
-                "subtype": "Forest",
-                "filter": {
-                    "baseFilter": "permanent",
-                    "scope": "AttachedTo"
-                }
+                },
+                "addSubtypes": [
+                    "Plains",
+                    "Island",
+                    "Swamp",
+                    "Mountain",
+                    "Forest"
+                ]
             }
         ],
         "auraTarget": {

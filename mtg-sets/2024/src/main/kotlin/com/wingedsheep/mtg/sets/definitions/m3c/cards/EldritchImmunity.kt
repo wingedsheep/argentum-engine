@@ -1,6 +1,5 @@
 package com.wingedsheep.mtg.sets.definitions.m3c.cards
 
-import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
@@ -21,11 +20,8 @@ val EldritchImmunity = card("Eldritch Immunity") {
 
     spell {
         val t = target(TargetFilter.CreatureYouControl)
-        fun protection(creature: EffectTarget) = Effects.Composite(
-            Color.entries.map { color -> Effects.GrantProtectionFromColor(color, creature) }
-        )
-        effect = protection(t)
-        overloadEffect = Effects.ForEachInGroup(GroupFilter.AllCreaturesYouControl, protection(EffectTarget.IterationEntity))
+        effect = Effects.GrantProtectionFromEachColor(t)
+        overloadEffect = Effects.ForEachInGroup(GroupFilter.AllCreaturesYouControl, Effects.GrantProtectionFromEachColor(EffectTarget.IterationEntity))
     }
 
     metadata {

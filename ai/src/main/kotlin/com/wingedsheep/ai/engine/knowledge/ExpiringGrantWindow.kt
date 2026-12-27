@@ -40,6 +40,7 @@ import com.wingedsheep.engine.state.components.stack.TargetsComponent
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality
 import com.wingedsheep.sdk.scripting.AbilityCost
@@ -77,6 +78,7 @@ import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.DrawCardsEffect
 import com.wingedsheep.sdk.scripting.effects.LearnEffect
 import com.wingedsheep.sdk.scripting.effects.ChangeColorEffect
+import com.wingedsheep.sdk.scripting.effects.ChangeGroupColorEffect
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
@@ -529,6 +531,25 @@ internal object ExpiringGrantWindow {
                 }) ?: return false
                 return@none stripped.any { projected.hasKeyword(it, keyword) }
             }
+            if (payoff.kind == PayoffKind.COLOR) {
+                val members = groupMembers(state, projected, playerId, payoff.group ?: return false, sourceId, intents)
+                    ?: return false
+                return@none members.any { id ->
+                    projected.getColors(id) != payoff.colors &&
+                        if (projected.getController(id) == playerId) canStillFight(state, projected, playerId, id, sourceId, sourceTaps)
+                        else opposingCanStillFight(state, projected, playerId, id)
+                }
+            }
+            if (payoff.kind == PayoffKind.LAND && payoff.group != null) {
+                val lands = groupMembers(state, projected, playerId, payoff.group, sourceId, intents, creaturesOnly = false)
+                    ?: return false
+                return@none lands.any { id ->
+                    // A land that has only that type already is not changed. A type chosen on resolution can change any land.
+                    val basicTypes = projected.getSubtypes(id).intersect(Subtype.ALL_BASIC_LAND_TYPES)
+                    (payoff.landType == null || basicTypes != setOf(payoff.landType)) &&
+                        canStillMatter(state, projected, playerId, id)
+                }
+            }
             val affected = affectedBy(state, projected, playerId, payoff.target, sourceId, targets)
                 ?: return false
             when (payoff.kind) {
@@ -598,7 +619,7 @@ internal object ExpiringGrantWindow {
                 }
                 PayoffKind.SHIELD, PayoffKind.SILENCE, PayoffKind.CONNECT, PayoffKind.STRIP, PayoffKind.ACTIVATION,
                 PayoffKind.LURE, PayoffKind.FORCED_ATTACK, PayoffKind.PREVENT_ATTACK, PayoffKind.ENTRY, PayoffKind.GRAVEYARD_DRAIN,
-                PayoffKind.LIFE_GAIN_DRAIN -> true // answered above
+                PayoffKind.LIFE_GAIN_DRAIN, PayoffKind.COLOR -> true // answered above
                 PayoffKind.BORROW -> affected.any { projected.isCreature(it) } &&
                     (state.step in UNTIL_ATTACKERS_DECLARED || state.step in FIGHT_STILL_AHEAD ||
                         controlsASacrificeOutlet(state, playerId, intents))
@@ -684,6 +705,16 @@ internal object ExpiringGrantWindow {
      */
     fun readsSpellActivationGrant(effect: Effect): Boolean =
         expiringPayoffs(effect)?.all { it.kind == PayoffKind.ACTIVATION } == true
+
+    /**
+     * Whether a spell's whole payoff is colors and land types rewritten over a group until end of turn
+     * — "until end of turn, all creatures become black and all lands become Swamps" (Nightcreep). Cast
+     * with no fight left for the colors and no land whose type still matters, it is a card thrown away.
+     */
+    private fun readsSpellBoardRewrite(effect: Effect): Boolean =
+        expiringPayoffs(effect)?.all {
+            it.kind == PayoffKind.COLOR || (it.kind == PayoffKind.LAND && it.group != null)
+        } == true
 
     /** See [PayoffKind.ACTIVATION]: a non-mana `{T}` ability granted to a group that isn't only theirs. */
     private fun grantsTapActivationToOurGroup(leaf: Effect): Boolean =
@@ -827,7 +858,8 @@ internal object ExpiringGrantWindow {
             pendingSelfGrant = false,
             intents = intents,
             readGrants = readKeywordGrants &&
-                (readsSpellKeywordGrant(effect) || readsSpellActivationGrant(effect) || readsSpellDeathGrant(effect)),
+                (readsSpellKeywordGrant(effect) || readsSpellActivationGrant(effect) || readsSpellDeathGrant(effect) ||
+                    readsSpellBoardRewrite(effect)),
             readShrinks = readShrinks,
             readBorrows = readBorrows,
             fightMustBeOn = fightMustBeOn,
@@ -1895,6 +1927,13 @@ internal object ExpiringGrantWindow {
         CREATURE_TYPE,
 
         /**
+         * The colors of a group of creatures set until end of turn — "all creatures become black"
+         * (Nightcreep). Which creatures can block or be blocked, and what protection stops, changes
+         * with them, so it is spent only while one of those creatures has a fight left this turn.
+         */
+        COLOR,
+
+        /**
          * "Prevent all combat damage that would be dealt to and dealt by target creature this turn"
          * (Cephalid Illusionist, Maze of Ith): the creature is taken out of this turn's fight, so it
          * is spent only while that creature — ours or theirs — still has one. Best raised once blocks
@@ -2099,6 +2138,9 @@ internal object ExpiringGrantWindow {
         PayoffKind.SHRINK, PayoffKind.SET_BASE, PayoffKind.RETYPE, PayoffKind.STRIP, PayoffKind.LURE, PayoffKind.FORCED_ATTACK, PayoffKind.PREVENT_ATTACK,
     )
 
+    /** The payoffs judged on every permanent of the group they are walked over ([Payoff.group]), not just our creatures. */
+    private val READ_OVER_THEIR_GROUP = setOf(PayoffKind.STRIP, PayoffKind.ACTIVATION, PayoffKind.LAND)
+
     /** The payoffs [holds]' deferral holds for a later window this turn. */
     private val DEFERRABLE = setOf(
         PayoffKind.CREATURE, PayoffKind.SHIELD, PayoffKind.SILENCE, PayoffKind.CONNECT, PayoffKind.ISOLATE,
@@ -2141,9 +2183,14 @@ internal object ExpiringGrantWindow {
         val matching: GameObjectFilter? = null,
         /**
          * For a [PayoffKind.STRIP] over a group: the group it strips — `IterationEntity` is its members.
-         * For a [PayoffKind.ACTIVATION]: the group handed the ability.
+         * For a [PayoffKind.ACTIVATION]: the group handed the ability. For a [PayoffKind.LAND] or
+         * [PayoffKind.COLOR] over a group: the permanents it rewrites.
          */
         val group: GroupFilter? = null,
+        /** For a [PayoffKind.LAND]: the type it sets, or null when it is chosen on resolution. */
+        val landType: String? = null,
+        /** For a [PayoffKind.COLOR]: the colors it sets. */
+        val colors: Set<String> = emptySet(),
         /** For a [PayoffKind.SET_BASE]: its creature also loses all abilities until end of turn. */
         val neutralizes: Boolean = false,
         /**
@@ -2280,7 +2327,7 @@ internal object ExpiringGrantWindow {
                         leaf.body, readShrinks, source = source, ownTeam = group == GroupFilter.AllCreaturesYouControl
                     ) ?: return null
                     if (body.any { it.target != EffectTarget.IterationEntity }) return null
-                    payoffs += body.map { if (it.kind == PayoffKind.STRIP || it.kind == PayoffKind.ACTIVATION) it.copy(group = group) else it }
+                    payoffs += body.map { if (it.kind in READ_OVER_THEIR_GROUP) it.copy(group = group) else it }
                 }
                 // "Any number of target creatures each gain double strike until end of turn" (Phalanx
                 // Formation): the body runs once per declared target, each seeing it as
@@ -2308,7 +2355,9 @@ internal object ExpiringGrantWindow {
                 leaf is BecomeCreatureTypeEffect && leaf.duration == Duration.EndOfTurn ->
                     payoffs += Payoff(PayoffKind.CREATURE_TYPE, leaf.target)
                 leaf is SetLandTypeEffect && leaf.duration == Duration.EndOfTurn ->
-                    payoffs += Payoff(PayoffKind.LAND, leaf.target)
+                    payoffs += Payoff(PayoffKind.LAND, leaf.target, landType = leaf.landType.takeIf { leaf.fromChosenValueKey == null })
+                leaf is ChangeGroupColorEffect && leaf.duration == Duration.EndOfTurn ->
+                    payoffs += Payoff(PayoffKind.COLOR, null, group = leaf.filter, colors = leaf.colors)
                 // "Until end of turn, target creature loses all abilities and becomes a green Elephant
                 // with base power and toughness 3/3" (Gift of Tusks, Turn to Frog): the body is the
                 // base set beside the strip ([SetBaseStatsEffect], below, marked neutralizing) — a big

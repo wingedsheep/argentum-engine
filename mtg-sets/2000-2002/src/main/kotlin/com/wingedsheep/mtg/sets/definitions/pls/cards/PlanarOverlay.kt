@@ -23,7 +23,7 @@ val PlanarOverlay = card("Planar Overlay") {
                 val types = listOf("Plains", "Island", "Swamp", "Mountain", "Forest")
                 val unchosen = types.fold(lands) { rest, type ->
                     val selected = chooseExactly(
-                        1, from = lands, filter = GameObjectFilter.Land.withSubtype(type),
+                        1, from = lands, filter = GameObjectFilter.Land.withSubtype(type, fixedWord = true),
                         prompt = "Choose a $type", useTargetingUI = true
                     )
                     exclude(rest, selected)

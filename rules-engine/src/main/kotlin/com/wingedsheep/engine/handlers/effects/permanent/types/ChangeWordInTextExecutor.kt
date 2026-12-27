@@ -6,6 +6,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.stack.isFaceDownObject
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.model.EntityId
@@ -21,6 +22,13 @@ import kotlin.reflect.KClass
 internal fun oracleWords(oracleText: String?): Set<String> =
     if (oracleText.isNullOrBlank()) emptySet()
     else Regex("[^A-Za-z'\\-]+").split(oracleText).filter { it.isNotBlank() }.map { it.lowercase() }.toSet()
+
+/**
+ * The card whose name and text a text-change prompt may show. Null for a face-down object: it has no name
+ * and no text (CR 708.2a), and the player choosing may not know what lies under it.
+ */
+internal fun shownCard(state: GameState, targetId: EntityId): CardComponent? =
+    state.getEntity(targetId)?.takeUnless { it.isFaceDownObject }?.get<CardComponent>()
 
 /** Offers a single FROM/TO decision constrained to the effect's word categories. */
 class ChangeWordInTextExecutor(
@@ -64,7 +72,7 @@ class ChangeWordInTextExecutor(
             val projected = state.projectedState
             val subtypes = projected.getSubtypes(targetId)
             val keywords = projected.getKeywords(targetId)
-            val words = oracleWords(state.getEntity(targetId)?.get<CardComponent>()?.oracleText)
+            val words = oracleWords(shownCard(state, targetId)?.oracleText)
             val text = com.wingedsheep.engine.state.components.identity.TextChanges.of(state, targetId)
             return buildSet {
                 Subtype.ALL_BASIC_LAND_TYPES.forEach { landType ->
@@ -129,7 +137,7 @@ class ChangeWordInTextExecutor(
         }
 
         val sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name }
-        val targetName = state.getEntity(targetId)?.get<CardComponent>()?.name
+        val targetName = shownCard(state, targetId)?.name
 
         val relevant = relevantWords(state, targetId)
         val words = wordsFor(effect.categories)

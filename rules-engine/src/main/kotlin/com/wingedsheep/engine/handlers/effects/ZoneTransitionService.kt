@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects
 
+import com.wingedsheep.engine.state.components.identity.entryReplacements
 import com.wingedsheep.engine.core.CardExiledWithMadnessEvent
 import com.wingedsheep.engine.core.CardsDiscardedEvent
 import com.wingedsheep.engine.core.CardsMilledEvent
@@ -2404,7 +2405,7 @@ class ZoneTransitionService(
         val cardDefinitionId = state.getEntity(entityId)?.get<CardComponent>()?.cardDefinitionId
             ?: return false
         val cardDef = cardRegistry.getCard(cardDefinitionId) ?: return false
-        val entersTapped = cardDef.script.replacementEffects
+        val entersTapped = cardDef.entryReplacements(state, entityId)
             .filterIsInstance<EntersTapped>()
             .firstOrNull()
             ?: return false

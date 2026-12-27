@@ -27,7 +27,6 @@ import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.CompositeStaticAbility
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
-import com.wingedsheep.engine.state.components.identity.TextChanges
 
 // =========================================================================
 // Per-creature attack restrictions (AttackRestrictionRule)
@@ -259,10 +258,8 @@ class CantAttackUnlessDefenderRule(
             val cardComponent = container.get<CardComponent>() ?: continue
             val cardDef = ctx.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
             val you = projected.getController(holder) ?: continue
-            val text = TextChanges.of(state, holder)
-            for (ability in RoomFaceStatics.activeStaticAbilities(container, cardDef)) {
-                val restriction = violated(holder, you, if (text == null) ability else ability.applyTextReplacement(text))
-                    ?: continue
+            for (ability in RoomFaceStatics.activeStaticAbilities(state, holder, container, cardDef)) {
+                val restriction = violated(holder, you, ability) ?: continue
                 val name = state.getEntity(ctx.attackerId)?.get<CardComponent>()?.name ?: "Creature"
                 return "$name ${restriction.description}"
             }
@@ -329,10 +326,8 @@ class CantBeAttackedByDefenderRule(
             if (container.has<FaceDownComponent>() || ctx.projected.hasLostAllAbilities(permId)) continue
             val cardComponent = container.get<CardComponent>() ?: continue
             val cardDef = ctx.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
-            val text = TextChanges.of(ctx.state, permId)
-            for (ability in RoomFaceStatics.activeStaticAbilities(container, cardDef)) {
-                checkAbility(if (text == null) ability else ability.applyTextReplacement(text), permId)
-                    ?.let { return it }
+            for (ability in RoomFaceStatics.activeStaticAbilities(ctx.state, permId, container, cardDef)) {
+                checkAbility(ability, permId)?.let { return it }
             }
         }
         // A player-held grant changes the rules of combat, not an object's characteristics.
@@ -413,11 +408,8 @@ class CantAttackYouDefenderRule(
             val cardComponent = container.get<CardComponent>() ?: continue
             val cardDef = ctx.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
             val you = projected.getController(holder) ?: continue
-            val text = TextChanges.of(state, holder)
-            for (ability in RoomFaceStatics.activeStaticAbilities(container, cardDef)) {
-                if (violates(holder, you, if (text == null) ability else ability.applyTextReplacement(text))) {
-                    return error()
-                }
+            for (ability in RoomFaceStatics.activeStaticAbilities(state, holder, container, cardDef)) {
+                if (violates(holder, you, ability)) return error()
             }
         }
         for (grant in projected.liveStaticGrants) {

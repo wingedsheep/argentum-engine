@@ -69,7 +69,7 @@ class EffectOptionSerializationTest : FunSpec({
 
     test("a choice conditional on how the entering permanent was cast") {
         val choice = EntersWithChoice(ChoiceType.COLOR)
-        checkOption<ReplacementEffect>(choice, choice.copy(castCondition = Conditions.Escaped), "castCondition")
+        checkOption<ReplacementEffect>(choice, choice.copy(condition = Conditions.Escaped), "condition")
     }
 
     test("permission that opens only on the turn it expires") {

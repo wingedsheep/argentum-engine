@@ -2,6 +2,8 @@ package com.wingedsheep.ai.engine
 
 import com.wingedsheep.ai.audit.AiReadingAudit
 import com.wingedsheep.ai.engine.knowledge.CombatReach
+import com.wingedsheep.ai.engine.knowledge.TargetPolarity
+import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
 import com.wingedsheep.ai.puzzles.advanceToDeclaration
 import com.wingedsheep.ai.puzzles.advanceToPriority
 import com.wingedsheep.engine.core.ActivateAbility
@@ -76,6 +78,12 @@ class BecomeBlockingReadingAiTest : ScenarioTestBase() {
                 .also { it.declareBlockers(mapOf("Hill Giant" to listOf("Grizzly Bears"))).error shouldBe null }
                 .advanceToPriority(1, Step.DECLARE_BLOCKERS)
             game.warlordSends("Hill Giant", "Craw Wurm")
+        }
+
+        test("a token created blocking a target attacker is aimed at the attacker it stops") {
+            val foliage = cardRegistry.requireCard("Flash Foliage")
+            TargetPolarityAnalyzer.forSpell(foliage) shouldBe listOf(TargetPolarity.HARMFUL)
+            AiReadingAudit.audit(foliage).shouldBeEmpty()
         }
     }
 }

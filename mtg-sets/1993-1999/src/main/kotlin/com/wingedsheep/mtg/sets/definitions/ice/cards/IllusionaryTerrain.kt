@@ -35,8 +35,9 @@ val IllusionaryTerrain = card("Illusionary Terrain") {
         staticAbility {
             condition = SourceChosenModeIs("$from-$to")
             ability = SetLandTypesForGroup(
-                filter = GroupFilter(GameObjectFilter.BasicLand.withSubtype(from)),
-                landTypes = setOf(to)
+                filter = GroupFilter(GameObjectFilter.BasicLand.withSubtype(from, fixedWord = true)),
+                landTypes = setOf(to),
+                fixedWord = true
             )
         }
     }

@@ -23,8 +23,8 @@ val PerilousForays = card("Perilous Forays") {
         effect = Patterns.Library.searchLibrary(
             // "a land card with a basic land type" — any land whose type line includes a basic
             // land type (Plains/Island/Swamp/Mountain/Forest), e.g. the Ravnica shocklands, not
-            // just basic lands. Mirrors Farseek's withAnySubtype rendering.
-            filter = GameObjectFilter.Land.withAnySubtype("Plains", "Island", "Swamp", "Mountain", "Forest"),
+            // just basic lands.
+            filter = GameObjectFilter.LandWithBasicLandType,
             destination = SearchDestination.BATTLEFIELD,
             entersTapped = true
         )

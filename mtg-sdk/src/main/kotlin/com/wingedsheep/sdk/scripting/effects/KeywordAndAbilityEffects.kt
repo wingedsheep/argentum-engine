@@ -11,6 +11,9 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.selfNounToken
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.replaceColorWords
+import com.wingedsheep.sdk.scripting.text.replaceKeywordText
+import com.wingedsheep.sdk.scripting.text.replaceWords
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -38,6 +41,8 @@ import kotlinx.serialization.Serializable
  *   correctly stops applying if another player gains control of the permanent mid-turn. Unlike the
  *   `Duration.While…` family this never latches off: the keyword comes back if the condition
  *   becomes true again within [duration].
+ * @property fixedWord The text doesn't print the word in [keyword], as one of the five of "protection from each
+ *   color" or of "landwalk of the chosen type", so a text change leaves it (CR 612.2).
  */
 @SerialName("GrantKeyword")
 @Serializable
@@ -46,7 +51,8 @@ data class GrantKeywordEffect(
     val target: EffectTarget,
     val duration: Duration = Duration.EndOfTurn,
     val condition: com.wingedsheep.sdk.scripting.conditions.Condition? = null,
-    val perpetual: Boolean = false
+    val perpetual: Boolean = false,
+    val fixedWord: Boolean = false
 ) : Effect {
     constructor(
         keyword: Keyword,
@@ -66,8 +72,9 @@ data class GrantKeywordEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newCondition = condition?.applyTextReplacement(replacer)
-        return if (newCondition === condition) this
-        else copy(condition = newCondition)
+        val newKeyword = if (fixedWord) keyword else replaceKeywordText(keyword, replacer)
+        return if (newCondition === condition && newKeyword == keyword) this
+        else copy(condition = newCondition, keyword = newKeyword)
     }
 }
 
@@ -78,13 +85,16 @@ data class GrantKeywordEffect(
  * The [keyword] field stores the enum name (e.g., "FLYING")
  * which the engine uses for string-based keyword checks in projected state, or the parameterized
  * form a quality projects as (e.g., "PROTECTION_FROM_BLACK").
+ *
+ * @property fixedWord As for [GrantKeywordEffect]: one of the family that "loses all landwalk abilities" removes.
  */
 @SerialName("RemoveKeyword")
 @Serializable
 data class RemoveKeywordEffect(
     val keyword: String,
     val target: EffectTarget,
-    val duration: Duration = Duration.EndOfTurn
+    val duration: Duration = Duration.EndOfTurn,
+    val fixedWord: Boolean = false
 ) : Effect {
     constructor(keyword: Keyword, target: EffectTarget, duration: Duration = Duration.EndOfTurn) :
         this(keyword.name, target, duration)
@@ -92,6 +102,11 @@ data class RemoveKeywordEffect(
     override val description: String = buildString {
         append(com.wingedsheep.sdk.scripting.util.describeKeywordLoss(target.description, keyword))
         if (duration.description.isNotEmpty()) append(" ${duration.description}")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newKeyword = if (fixedWord) keyword else replaceKeywordText(keyword, replacer)
+        return if (newKeyword != keyword) copy(keyword = newKeyword) else this
     }
 }
 
@@ -589,5 +604,12 @@ data class GrantToEnchantedCreatureTypeGroupEffect(
             append(protectionColors.joinToString(" and from ") { it.displayName.lowercase() })
         }
         if (duration.description.isNotEmpty()) append(" ${duration.description}")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newProtectionColors = protectionColors.replaceColorWords(replacer)
+        val newKeyword = keyword?.replaceWords(replacer)
+        return if (newProtectionColors != protectionColors || newKeyword != keyword)
+            copy(protectionColors = newProtectionColors, keyword = newKeyword) else this
     }
 }

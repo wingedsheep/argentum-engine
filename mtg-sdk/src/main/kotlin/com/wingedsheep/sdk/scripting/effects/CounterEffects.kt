@@ -651,6 +651,11 @@ data class MoveChosenCountersToTargetEffect(
         append("Move $what from $from onto ${destination.description}")
         if (drawCardOnMove) append(". If you do, draw a card")
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newSource = source.applyTextReplacement(replacer)
+        return if (newSource !== source) copy(source = newSource) else this
+    }
 }
 
 /**

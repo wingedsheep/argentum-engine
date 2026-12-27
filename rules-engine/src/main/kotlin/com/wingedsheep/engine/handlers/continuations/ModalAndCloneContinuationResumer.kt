@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.continuations
 
+import com.wingedsheep.engine.state.components.identity.entryChoices
 import com.wingedsheep.engine.core.playerChoice
 import com.wingedsheep.engine.core.playerPairs
 import com.wingedsheep.engine.mechanics.targeting.withTargetConstraints
@@ -964,11 +965,8 @@ class ModalAndCloneContinuationResumer(
         // can't be presented is skipped for the next one.
         if (copyApplied) {
             val choices = services.cardRegistry.getCard(finalCardComponent.cardDefinitionId)
-                ?.script?.replacementEffects
-                ?.filterIsInstance<com.wingedsheep.sdk.scripting.EntersWithChoice>()
-                ?.filter { it.castCondition == null }
-                ?.sortedBy { it.choiceType.ordinal }
-                .orEmpty()
+                .entryChoices(newState, entityId, continuation.controllerId, services.predicateEvaluator.conditions)
+                .sortedBy { it.choiceType.ordinal }
             for (choice in choices) {
                 com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements.pauseForEntersWithChoice(
                     newState, entityId, continuation.controllerId, finalCardComponent, choice,
@@ -1189,15 +1187,7 @@ class ModalAndCloneContinuationResumer(
 
         // A granted read-ahead choice isn't printed, so it is synthesized here too in case an
         // earlier choice (a printed one, or granted riot) paused first.
-        val nextChoice = (cardDef?.script?.replacementEffects
-            ?.filterIsInstance<com.wingedsheep.sdk.scripting.EntersWithChoice>().orEmpty()
-            .filter { choice ->
-                choice.castCondition?.let {
-                    services.predicateEvaluator.conditions.evaluate(
-                        newState, it, EffectContext(sourceId = spellId, controllerId = continuation.controllerId)
-                    )
-                } != false
-            } +
+        val nextChoice = (cardDef.entryChoices(newState, spellId, continuation.controllerId, services.predicateEvaluator.conditions) +
             listOfNotNull(com.wingedsheep.engine.mechanics.ReadAheadSynthesis.grantedChoice(
                 newState, spellId, cardDef, services.cardRegistry, services.predicateEvaluator
             )))
@@ -1362,9 +1352,7 @@ class ModalAndCloneContinuationResumer(
         val cardComponent = entityContainer?.get<CardComponent>()
         val cardDef = cardComponent?.let { services.cardRegistry.getCard(it.cardDefinitionId) }
 
-        val nextChoices = (cardDef?.script?.replacementEffects
-            ?.filterIsInstance<com.wingedsheep.sdk.scripting.EntersWithChoice>().orEmpty()
-            .filter { it.castCondition == null } +
+        val nextChoices = (cardDef.entryChoices(newState, entityId, continuation.controllerId, services.predicateEvaluator.conditions) +
             listOfNotNull(com.wingedsheep.engine.mechanics.ReadAheadSynthesis.grantedChoice(
                 newState, entityId, cardDef, services.cardRegistry, services.predicateEvaluator
             )))

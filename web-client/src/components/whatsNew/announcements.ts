@@ -31,7 +31,7 @@ export interface Announcement {
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
     id: 'set-mh2',
-    date: '2026-12-26',
+    date: '2026-12-27',
     kind: 'set',
     setCode: 'MH2',
     title: 'Modern Horizons 2 is complete',
@@ -41,13 +41,23 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
   },
   {
     id: 'set-mh1',
-    date: '2026-12-26',
+    date: '2026-12-27',
     kind: 'set',
     setCode: 'MH1',
     title: 'Modern Horizons is complete',
     body:
       'Every pack includes a snow basic. Pick them up to grow Abominable Treefolk, or pass them along and sneak Ninjas through with cheap fliers.',
     tryIf: 'snow decks, Slivers and surprise attackers',
+  },
+  {
+    id: 'set-tor',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'TOR',
+    title: 'Torment is complete',
+    body:
+      'Black takes over the second set of the Odyssey block. Discard Arrogant Wurm to Aquamoeba and cast it at a discount, exile a blocker with Faceless Butcher, or fill the table with Swamps for a huge Mind Sludge. All 143 cards are available for Draft and Sealed play.',
+    tryIf: 'madness, Nightmares and heavy-black decks',
   },
   {
     id: 'set-dst',

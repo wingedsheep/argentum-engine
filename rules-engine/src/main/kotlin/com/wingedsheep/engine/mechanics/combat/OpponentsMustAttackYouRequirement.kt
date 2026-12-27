@@ -47,7 +47,7 @@ object OpponentsMustAttackYouRequirement {
                 if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(permId)) return@any false
                 val cardDef = container.get<CardComponent>()
                     ?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: return@any false
-                RoomFaceStatics.activeStaticAbilities(container, cardDef).any {
+                RoomFaceStatics.activeStaticAbilities(state, permId, container, cardDef).any {
                     imposes(state, predicateEvaluator, it, permId, player, anyDefender)
                 }
             }

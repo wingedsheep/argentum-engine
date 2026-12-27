@@ -26,7 +26,7 @@ class GrantAttackBlockTaxPerCreatureTypeExecutor : EffectExecutor<GrantAttackBlo
         effect: GrantAttackBlockTaxPerCreatureTypeEffect,
         context: EffectContext
     ): EffectResult {
-        val entityId = context.resolveTarget(effect.target)
+        val entityId = context.resolveTarget(effect.target, state)
             ?: return EffectResult.success(state)
         val container = state.getEntity(entityId) ?: return EffectResult.success(state)
         container.get<CardComponent>() ?: return EffectResult.success(state)

@@ -10,6 +10,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.EmblemOwnedActivatedAbilityComponent
+import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CardDefinition
@@ -91,6 +92,8 @@ internal class ActivatedAbilityResolver(
      * concrete id for execution while remaining semantically identityless. Static and emblem
      * grants come from the same shared resolvers used by legal-action enumeration, so the engine
      * cannot advertise one grant set and validate another.
+     *
+     * The ability comes back in its current words (CR 613.1c): no later stage changes its text.
      */
     fun lookup(
         state: GameState,
@@ -128,12 +131,14 @@ internal class ActivatedAbilityResolver(
         // elsewhere is being looked up mid-activation, its source already paid into the graveyard.
         val lostInGraveyard = state.projectedState.hasLostAbilitiesInGraveyard(sourceId)
         fun lost(ability: ActivatedAbility) = lostInGraveyard && ability.activateFromZone == Zone.GRAVEYARD
+        // Only the object's own abilities read its text changes; a granted one never does (CR 612.3).
+        fun asItReads(own: ActivatedAbility) = TextChanges.of(state, sourceId)?.let(own::applyTextReplacement) ?: own
 
         cardDef?.script?.effectiveActivatedAbilities(classLevel)
             ?.firstOrNull { it.id == abilityId && !lost(it) }
             ?.let {
                 return ActivatedAbilityLookup.DirectDefinition(
-                    it,
+                    asItReads(it),
                     AbilityIdentity(cardDefinitionId, it.id),
                 )
             }
@@ -152,7 +157,7 @@ internal class ActivatedAbilityResolver(
 
         container.get<CardComponent>()?.copyActivatedAbilities
             ?.firstOrNull { it.id == abilityId && !lost(it) }
-            ?.let { return ActivatedAbilityLookup.CopyException(it) }
+            ?.let { return ActivatedAbilityLookup.CopyException(asItReads(it)) }
 
         state.grantedActivatedAbilities
             .firstOrNull {
@@ -160,8 +165,7 @@ internal class ActivatedAbilityResolver(
                     !GrantDurationGate.activatedGrantLost(state.projectedState, it) &&
                     !(lost(it.ability) && state.projectedState.graveyardGrantLost(sourceId, it.timestamp))
             }
-            ?.ability
-            ?.let { return ActivatedAbilityLookup.RuntimeGranted(it) }
+            ?.let { return ActivatedAbilityLookup.RuntimeGranted(it.abilityIn(state)) }
 
         castPermissionUtils.getStaticGrantedAbilitiesWithGranter(sourceId, state)
             .firstOrNull { it.ability.id == abilityId }

@@ -131,7 +131,8 @@ data class DelayedTriggeredAbility(
      * at creation and seeded into the pipeline the delayed ability's effect resolves in (CR 603.7c:
      * "those cards" still means the objects the creating effect referred to). Each entry keeps the
      * object's identity, so one that has since changed zones — a new object, or a token that ceased
-     * to exist — is dropped when the trigger fires ([carriedPipelineFor]).
+     * to exist — is dropped when the trigger fires ([carriedPipelineFor]) and again as it resolves
+     * ([withoutDepartedCarries]).
      */
     val carriedCollections: Map<String, List<com.wingedsheep.engine.handlers.CapturedObjectBinding>> = emptyMap(),
     /**

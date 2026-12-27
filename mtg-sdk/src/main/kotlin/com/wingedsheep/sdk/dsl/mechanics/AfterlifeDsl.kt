@@ -19,8 +19,9 @@ fun afterlifeAbility(count: Int, imageUri: String? = null, description: String? 
             colors = setOf(Color.WHITE, Color.BLACK),
             creatureTypes = setOf("Spirit"),
             keywords = setOf(Keyword.FLYING),
-            imageUri = imageUri
-        ).copy(templateSource = TokenTemplateSource.KEYWORD),
+            imageUri = imageUri,
+            templateSource = TokenTemplateSource.NOT_PRINTED,
+        ),
         descriptionOverride = description ?: "Afterlife $count (When this creature dies, create $quantity " +
             "1/1 white and black Spirit creature $noun with flying.)"
     )

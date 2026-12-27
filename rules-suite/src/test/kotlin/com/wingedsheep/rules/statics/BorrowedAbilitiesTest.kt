@@ -251,10 +251,12 @@ class BorrowedAbilitiesTest : RulesTest({
             ward.onBattlefield shouldBe false
         }
         rule("702.16n", "protection that spares this Aura, or every Aura") {
-            for ((spares, survivors) in listOf(ProtectionSpares.SELF to 1, ProtectionSpares.AURAS to 2)) {
+            fun red(spares: ProtectionSpares) = GrantProtection(Color.RED, spares = spares)
+            fun each(spares: ProtectionSpares) = GrantProtectionFromToGroup(ProtectionScope.Colors(Color.entries.toSet()), spares = spares)
+            for (protection in listOf(::red, ::each)) for ((spares, survivors) in listOf(ProtectionSpares.SELF to 1, ProtectionSpares.AURAS to 2)) {
                 val it = you.controls(bear)
                 val other = you.resolves(aura(cost = "{R}"), it)
-                val ward = you.resolves(aura(cost = "{R}") { staticAbility { ability = GrantProtection(Color.RED, spares = spares) } }, it)
+                val ward = you.resolves(aura(cost = "{R}") { staticAbility { ability = protection(spares) } }, it)
                 listOf(other, ward).count { a -> a.onBattlefield } shouldBe survivors
             }
         }

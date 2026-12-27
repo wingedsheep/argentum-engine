@@ -181,6 +181,19 @@ class PlayerEffectsTest : RulesTest({
             card.inGraveyard shouldBe true
             listOf(you.life, opponent.life) shouldBe listOf(17, 20)
         }
+        rule("101.4", "each player chooses what to discard in turn order, and then it all goes at once", players = 3) {
+            for (player in listOf(you, opponent)) while (player.hand.size < 3) player.holds(land())
+            val (mine, theirs) = you.hand to opponent.hand
+            thirdPlayer.holds(land())
+            you.does(Effects.EachPlayerDiscards(2))
+            for ((player, cards) in listOf(you to mine, opponent to theirs)) {
+                seat(decision!!.playerId) shouldBe player
+                seats.map { it.hand.size } shouldBe listOf(3, 3, 1)
+                choose(cards[0], cards[2])
+            }
+            decision shouldBe null
+            seats.map { it.hand } shouldBe listOf(listOf(mine[1]), listOf(theirs[1]), emptyList())
+        }
         rule("121.2c", "every hand is shuffled away first, then the active player draws all of theirs") {
             repeat(2) { you.holds(land()) }
             opponent.holds(land())

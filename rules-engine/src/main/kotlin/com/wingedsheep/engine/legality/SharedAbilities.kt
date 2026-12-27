@@ -14,7 +14,7 @@ import com.wingedsheep.sdk.scripting.ActivatedAbility
  * may activate this ability", by permanent. The permission belongs to the individual ability, never
  * to the whole permanent.
  *
- * Reads the abilities' text only: callers still check whether the permanent is face down or has lost
+ * Reads the abilities' current text only: callers still check whether the permanent is face down or has lost
  * its abilities, and whether each ability can be activated now.
  */
 internal fun abilitiesSharedByOthers(
@@ -29,7 +29,7 @@ internal fun abilitiesSharedByOthers(
             val entity = state.getEntity(id) ?: continue
             val card = entity.get<CardComponent>() ?: continue
             val shared = ownActivatedAbilities(
-                card, cardRegistry.getCard(card.cardDefinitionId), entity.get<ClassLevelComponent>()?.currentLevel
+                state, id, card, cardRegistry.getCard(card.cardDefinitionId), entity.get<ClassLevelComponent>()?.currentLevel
             ).filter {
                 it.activateFromZone == Zone.BATTLEFIELD && it.restrictions.isNotEmpty() && LegalityKernel.anyPlayerMay(it)
             }

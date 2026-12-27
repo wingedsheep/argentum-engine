@@ -4,6 +4,9 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
+import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.replaceKeywordText
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -23,7 +26,7 @@ import kotlinx.serialization.Serializable
  * ([com.wingedsheep.sdk.scripting.PlayLandsAndCastFilteredFromTopOfLibrary.castThisWayRider]).
  */
 @Serializable
-sealed interface ManaSpellRider {
+sealed interface ManaSpellRider : TextReplaceable<ManaSpellRider> {
     val description: String
 
     /** Which spells the rider does anything for. */
@@ -59,6 +62,11 @@ sealed interface ManaSpellRider {
         override val description: String =
             if (spellFilter == GameObjectFilter.Any) outcome.replaceFirstChar { it.uppercase() }
             else "If that mana is spent on ${article(spellFilter.description)} spell, $outcome"
+
+        override fun applyTextReplacement(replacer: TextReplacer): ManaSpellRider {
+            val newSpellFilter = spellFilter.applyTextReplacement(replacer)
+            return if (newSpellFilter !== spellFilter) copy(spellFilter = newSpellFilter) else this
+        }
     }
 
     /**
@@ -124,6 +132,13 @@ sealed interface ManaSpellRider {
         override val description: String =
             if (alsoOnActivation) "When you spend this mana to cast a spell or activate an ability, $outcome"
             else "When you spend this mana to cast ${article(spellFilter.description)} spell, $outcome"
+
+        override fun applyTextReplacement(replacer: TextReplacer): ManaSpellRider {
+            val newSpellFilter = spellFilter.applyTextReplacement(replacer)
+            val newEffect = effect.applyTextReplacement(replacer)
+            return if (newSpellFilter !== spellFilter || newEffect !== effect)
+                copy(spellFilter = newSpellFilter, effect = newEffect) else this
+        }
     }
 
     /**
@@ -174,6 +189,13 @@ sealed interface ManaSpellRider {
 
         override val description: String =
             "If that mana is spent on ${article(spellFilter.description)} spell, $outcome"
+
+        override fun applyTextReplacement(replacer: TextReplacer): ManaSpellRider {
+            val newKeyword = replaceKeywordText(keyword, replacer)
+            val newSpellFilter = spellFilter.applyTextReplacement(replacer)
+            return if (newKeyword != keyword || newSpellFilter !== spellFilter)
+                copy(keyword = newKeyword, spellFilter = newSpellFilter) else this
+        }
     }
 
     /**
@@ -221,6 +243,13 @@ sealed interface ManaSpellRider {
 
         override val description: String =
             "If that mana is spent on ${article(spellFilter.description)} spell, $outcome"
+
+        override fun applyTextReplacement(replacer: TextReplacer): ManaSpellRider {
+            val newSpellFilter = spellFilter.applyTextReplacement(replacer)
+            val newCount = count.applyTextReplacement(replacer)
+            return if (newSpellFilter !== spellFilter || newCount !== count)
+                copy(spellFilter = newSpellFilter, count = newCount) else this
+        }
     }
 }
 

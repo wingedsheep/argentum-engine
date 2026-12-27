@@ -13,6 +13,7 @@ import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.GainedEnchantRestrictionComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
@@ -33,6 +34,15 @@ import com.wingedsheep.sdk.scripting.targets.TargetRequirement
  * CR 303.4f).
  */
 object EnchantRestriction {
+
+    /**
+     * The printed enchant ability of [auraCard] in the words [auraId] has on the battlefield, or will
+     * have there (CR 612.2, 614.12). Null when it isn't an Aura, or has no enchant ability.
+     */
+    fun requirementOf(state: GameState, auraId: EntityId, auraCard: CardComponent, cardRegistry: CardRegistry?): TargetRequirement? {
+        val printed = cardRegistry?.getCard(auraCard.cardDefinitionId)?.script?.auraTarget ?: return null
+        return TextChanges.forSpell(state, auraId)?.let(printed::applyTextReplacement) ?: printed
+    }
 
     /**
      * The battlefield filter behind an Aura's `auraTarget`, or null when the requirement isn't one
@@ -79,7 +89,7 @@ object EnchantRestriction {
             val requirement = if (state.getEntity(auraId)?.has<com.wingedsheep.engine.mechanics.BestowedComponent>() == true) {
                 if (!projected.hasKeyword(auraId, com.wingedsheep.engine.mechanics.BestowCasts.ENCHANT_CREATURE)) return false
                 com.wingedsheep.engine.mechanics.BestowCasts.enchantCreature
-            } else cardRegistry.getCard(auraCard.cardDefinitionId)?.script?.auraTarget ?: return false
+            } else requirementOf(state, auraId, auraCard, cardRegistry) ?: return false
             if (hostSatisfies(state, projected, predicateEvaluator, requirement, hostId, controllerId, auraId, hostZone) != true) {
                 return false
             }
@@ -105,7 +115,7 @@ object EnchantRestriction {
         controllerId: EntityId
     ): Boolean {
         if (playerId !in state.activePlayers) return false
-        val restriction = when (val requirement = cardRegistry.getCard(auraCard.cardDefinitionId)?.script?.auraTarget) {
+        val restriction = when (val requirement = requirementOf(state, auraId, auraCard, cardRegistry)) {
             is TargetPlayer -> requirement.restriction
             is TargetOpponent -> if (!state.isOpponentOf(playerId, controllerId)) return false else requirement.restriction
             else -> return false
@@ -216,10 +226,8 @@ object EnchantRestriction {
         ) return true
         if (ControllerProtection.matchedQuality(state, projected, hostId, attachmentControllerNow) != null) return true
         val colors: Set<String> = projected.colorsOf(attachmentId)
-        // A colorless attachment meets protection from colorless (CR 105.2c, 702.16c/d).
-        if (colors.isEmpty()) return projected.hasKeyword(hostId, ColorProtection.PROTECTION_FROM_COLORLESS)
-        // A multicolored attachment meets protection from multicolored (CR 105.2b).
-        if (colors.size >= 2 && projected.hasKeyword(hostId, ColorProtection.PROTECTION_FROM_MULTICOLORED)) return true
+        // Protection from colorless, monocolored or multicolored, whichever the attachment is (CR 105.2a-c).
+        if (projected.hasKeyword(hostId, ColorProtection.countKeyword(colors))) return true
         return Color.entries.any { color ->
             color.name in colors && removes("PROTECTION_FROM_${color.name}")
         }

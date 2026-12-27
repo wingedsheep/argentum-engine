@@ -8,6 +8,7 @@ import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.GameAction
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Step
@@ -92,6 +93,33 @@ class SelfTapGrowthWindowTest : ScenarioTestBase() {
 
             game.hydraVerdict(on) shouldBe TimingVerdict.Neutral
             game.activatesHydra(AiProfile.LIVE) shouldBe true
+        }
+
+        test("tapping a target to grow it (Evolution Vat): our creature, at their end step, not in our main") {
+            fun vatTargets(activePlayer: Int, step: Step): Pair<TestGame, List<ChosenTarget>?> {
+                val game = scenario().withPlayers()
+                    .withRngSeed(20261023L)
+                    .withActivePlayer(activePlayer)
+                    .withCardOnBattlefield(1, "Evolution Vat")
+                    .withCardOnBattlefield(1, "Craw Wurm")
+                    .withLandsOnBattlefield(1, "Forest", 3)
+                    .withCardOnBattlefield(2, "Grizzly Bears")
+                    .withLandsOnBattlefield(2, "Forest", 3)
+                    .apply { repeat(8) { withCardInLibrary(1, "Plains") } }
+                    .apply { repeat(8) { withCardInLibrary(2, "Forest") } }
+                    .build()
+                    .advanceToPriority(1, step)
+                val action = AIPlayer.create(cardRegistry, game.player1Id, AiProfile.LIVE).chooseAction(game.state)
+                val vat = game.findPermanent("Evolution Vat")
+                return game to (action as? ActivateAbility)?.takeIf { it.sourceId == vat }?.targets
+            }
+            withClue("our main: the tap would cost the Wurm its attack") {
+                vatTargets(activePlayer = 1, step = Step.PRECOMBAT_MAIN).second shouldBe null
+            }
+            withClue("their end step: the Wurm untaps with the counter before it could fight again") {
+                val (game, targets) = vatTargets(activePlayer = 2, step = Step.END)
+                targets shouldBe listOf(ChosenTarget.Permanent(game.findPermanent("Craw Wurm")!!))
+            }
         }
     }
 }

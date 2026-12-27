@@ -70,6 +70,26 @@ class IfYouDoTest : RulesTest({
             swap(bear(), bear())
             you.life shouldBe 21
         }
+        rule("608.2h", "a source that sacrificed itself deals the damage, as it last was; one already gone does nothing") {
+            fun scout() = you.controls(creature(2, 4, Keyword.LIFELINK) {
+                triggeredAbility {
+                    trigger = Triggers.another(Filter.Creature).enters()
+                    effect = Effects.IfYouDo(
+                        Effects.SacrificeTarget(EffectTarget.Self), Effects.DealDamage(4, EffectTarget.TriggeringEntity),
+                        successCriterion = SuccessCriterion.PermanentsSacrificed
+                    )
+                }
+            })
+            val scout = scout()
+            val burnt = you.resolves(creature(0, 9))
+            listOf(scout.zone, burnt.damage, you.life) shouldBe listOf(Zone.GRAVEYARD, 4, 24)
+            val gone = scout()
+            val spared = you.casts(creature(0, 9))
+            resolveTop()
+            you.casts(destroySpell, gone)
+            resolve()
+            listOf(gone.zone, spared.damage, you.life) shouldBe listOf(Zone.GRAVEYARD, 0, 24)
+        }
         fact("or whatever happened") {
             for ((by, life) in listOf(SuccessCriterion.Auto to 20, SuccessCriterion.Always to 21)) {
                 you.does(Effects.IfYouDo(Patterns.Hand.discardHand(), gainLife(), successCriterion = by))

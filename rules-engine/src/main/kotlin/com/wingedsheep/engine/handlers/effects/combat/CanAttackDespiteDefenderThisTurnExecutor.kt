@@ -24,7 +24,7 @@ class CanAttackDespiteDefenderThisTurnExecutor : EffectExecutor<CanAttackDespite
         effect: CanAttackDespiteDefenderThisTurnEffect,
         context: EffectContext
     ): EffectResult {
-        val targetId = context.resolveTarget(effect.target)
+        val targetId = context.resolveTarget(effect.target, state)
             ?: return EffectResult.success(state)
 
         if (targetId !in state.getBattlefield()) {

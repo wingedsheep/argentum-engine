@@ -128,6 +128,22 @@ class TeamAndAvatarFormatsTest : RulesTest({
             ally.inGraveyard shouldBe true
             enemy.life shouldBe 29
         }
+        rule("805.10b", "one head's attack doesn't bring along the creatures of the other, when each opponent attacks together",
+            players = 4, format = Format.TwoHeadedGiant()) {
+            val ally = seats[1]
+            val enemy = seats[2]
+            enemy.controls(enchantment {
+                staticAbility {
+                    ability = MustAttack(Group(Filter.Creature.opponentControls()), joins = JoinAttackOf.MemberWithSameController)
+                }
+            })
+            val (mine, another) = List(2) { you.controls(creature(2, 2)) }
+            val theirs = ally.controls(creature(2, 2))
+            illegal { attack(mine, defender = enemy) }
+            illegal { attack(mine, theirs, defender = enemy) }
+            legal { attack(theirs, defender = enemy) }
+            attack(mine, another, defender = enemy)
+        }
         rule("810.8d", "at 15 poison counters", players = 4, format = Format.TwoHeadedGiant()) {
             val enemy = seats[2]
             you.does(enemy) { Effects.AddCounters(CounterType.POISON, 14, it) }

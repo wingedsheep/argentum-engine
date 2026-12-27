@@ -837,7 +837,8 @@ export function enterPhase(
               : actionInfo.description,
           minX: actionInfo.minX ?? 0,
           maxX: actionInfo.maxAffordableX ?? 0,
-          selectedX: actionInfo.maxAffordableX ?? 0,
+          // Never propose a life payment the player didn't ask for: the maximum may be all they have.
+          selectedX: actionInfo.xAlsoPaidInLife ? (actionInfo.minX ?? 0) : (actionInfo.maxAffordableX ?? 0),
         })
       }
       break

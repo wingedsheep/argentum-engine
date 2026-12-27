@@ -109,7 +109,7 @@ class GraveyardKeywordsTest : RulesTest({
             val card = creature(1, 1, cost = "{0}") {
                 keywordAbility(KeywordAbility.escape("{1}", Costs.additional.ExileOtherCards(1)))
                 replacementEffect(EntersWithChoice(
-                    ChoiceType.MODE, castCondition = Conditions.Escaped,
+                    ChoiceType.MODE, condition = Conditions.Escaped,
                     modeOptions = listOf(ModeOption("grow", "Grow"), ModeOption("fly", "Fly"))
                 ))
                 replacementEffect(EntersWithCounters(

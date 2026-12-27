@@ -13,7 +13,6 @@ import com.wingedsheep.sdk.scripting.HasAllActivatedAbilitiesOfCards
 import com.wingedsheep.sdk.scripting.EntersTapped
 import com.wingedsheep.sdk.scripting.TimingRule
 import com.wingedsheep.sdk.scripting.effects.ManaRestriction
-import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -38,10 +37,10 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *    [ManaRestriction.AbilityActivationOnly] — the pool-level spend check accepts any ability
  *    activation (of any source) and rejects spell casts and special actions.
  *  - The **craft** ability is the `craft(...)` DSL over the material filter
- *    `GameObjectFilter.Nonland.withCardPredicate(CardPredicate.HasActivatedAbility)` — "four or
+ *    `GameObjectFilter.Nonland.withActivatedAbilities()` — "four or
  *    more nonlands with activated abilities" (CR 702.167a/b; the material pool spans battlefield
- *    permanents you control and cards in your graveyard, and `HasActivatedAbility` counts mana
- *    abilities too, so a mana rock/dork qualifies).
+ *    permanents you control and cards in your graveyard, and the filter counts mana
+ *    abilities and granted abilities too, so a mana rock/dork qualifies).
  *  - The back face's **ability grant** is the [HasAllActivatedAbilitiesOfCards] static with
  *    `source = CRAFTED` and `oncePerTurnEach = true` (CR 702.167c): the Locus has each activated
  *    ability of the cards exiled to craft it, each usable only once each turn (tracked per exiled
@@ -58,7 +57,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /** "Four or more nonlands with activated abilities" — the craft material filter (CR 702.167a/b). */
 private val CraftMaterialFilter: GameObjectFilter =
-    GameObjectFilter.Nonland.withCardPredicate(CardPredicate.HasActivatedAbility)
+    GameObjectFilter.Nonland.withActivatedAbilities()
 
 private val TheEnigmaJewelFront = card("The Enigma Jewel") {
     manaCost = "{U}"

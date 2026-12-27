@@ -8,7 +8,12 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
+import com.wingedsheep.sdk.scripting.util.pluralNounPhrase
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /**
@@ -33,7 +38,14 @@ data class TextReplacement(
     val fromWord: String,
     val toWord: String,
     val category: TextReplacementCategory,
-    val duration: Duration = Duration.Permanent
+    val duration: Duration = Duration.Permanent,
+    /**
+     * When the change was made (CR 613.7b), on the same clock as [TimestampComponent]. Null, as in games
+     * saved before it was recorded, counts as later than every change that reaches all permanents.
+     */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val timestamp: Long? = null,
 )
 
 /**
@@ -95,6 +107,42 @@ data class TextReplacementComponent(
 
     fun withReplacement(replacement: TextReplacement): TextReplacementComponent =
         copy(replacements = replacements + replacement)
+
+    /**
+     * [text] as it now reads: every changed word, also as a plural ("Elves"), after "non" or as the land type
+     * of a landwalk ("swampwalk", CR 702.14a), replaced once.
+     * [text] must be the printed wording, not one built from an already rewritten effect. [cardName]
+     * stays, since a word inside a name isn't changed (CR 612.2).
+     */
+    fun applyToText(text: String, cardName: String): String {
+        val changed = buildMap {
+            for (rule in replacements) {
+                val from = rule.fromWord
+                if (rule.category == TextReplacementCategory.COLOR_WORD) {
+                    val to = Color.entries.firstOrNull { it.displayName.equals(from, ignoreCase = true) }?.let(::replaceColor)
+                    if (to != null) put(from.lowercase(), to.displayName.lowercase())
+                    if (to != null) put(from.lowercase().replaceFirstChar(Char::uppercase), to.displayName)
+                } else {
+                    val to = applyToCreatureType(from)
+                    put(pluralNounPhrase(from), pluralNounPhrase(to))
+                    put(from, to)
+                    if (rule.category == TextReplacementCategory.BASIC_LAND_TYPE) {
+                        put("${from.lowercase()}walk", "${to.lowercase()}walk")
+                        put("${from}walk", "${to}walk")
+                    }
+                }
+            }
+        }.filter { (from, to) -> from != to }
+        if (changed.isEmpty()) return text
+        val words = changed.keys.sortedByDescending { it.length }.joinToString("|", transform = Regex::escape)
+        val name = if (cardName.isBlank()) "(?!)" else Regex.escape(cardName)
+        return Regex("$name|\\b(?:([Aa])n? )?(?!$name)([Nn]on-?)?($words)\\b").replace(text) { match ->
+            val (article, non, word) = match.destructured
+            val to = changed[word] ?: return@replace match.value
+            val an = article.isNotEmpty() && non.isEmpty() && to.first().lowercaseChar() in "aeiou"
+            (if (article.isEmpty()) "" else if (an) "${article}n " else "$article ") + non + to
+        }
+    }
 }
 
 /**
@@ -110,12 +158,10 @@ data object ChangesAllColorWordsComponent : Component
 /**
  * The one read path for Layer 3 text-changing effects (CR 613.1c). An object's effective text
  * replacements are the global ones — a battlefield [ChangesAllColorWordsComponent] source's
- * "every color word becomes the chosen color", which reaches only spells and permanents — followed
- * by the object's own [TextReplacementComponent] rules (Crystal Spray, Artificial Evolution).
- *
- * Global rules come first: the object-specific rules are almost always the later effect (an instant
- * cast while the global source is out), and a later text change reads the text as already changed,
- * so "Blue" → "Red" on top of "every color word is blue" turns them all red.
+ * "every color word becomes the chosen color", which reaches only spells and permanents — and the
+ * object's own [TextReplacementComponent] rules (Crystal Spray, Artificial Evolution), in the order
+ * they were made (CR 613.7). A later text change reads the text as already changed, so "Blue" → "Red"
+ * on top of "every color word is blue" turns them all red, while one made before it does nothing more.
  *
  * Every reader of text replacements goes through here instead of reading [TextReplacementComponent]
  * directly; a direct read silently ignores the global effect.
@@ -140,6 +186,9 @@ object TextChanges {
     fun forSpell(state: GameState, cardId: EntityId): TextReplacementComponent? =
         merge(state.globalTextChanges, state.getEntity(cardId)?.get<TextReplacementComponent>())
 
+    /** The replacements that reach an object nothing can have changed by itself yet: a copy, or a token about to be created. */
+    fun forNewObject(state: GameState): TextReplacementComponent? = merge(state.globalTextChanges, null)
+
     /**
      * The global rules in force: for each battlefield source (in timestamp order), every other
      * color word becomes its chosen color. Read it through [GameState.globalTextChanges], which
@@ -153,17 +202,33 @@ object TextChanges {
             (container.get<TimestampComponent>()?.timestamp ?: 0L) to color
         }
         if (sources.isEmpty()) return emptyList()
-        return sources.sortedBy { it.first }.flatMap { (_, chosen) ->
+        return sources.sortedBy { it.first }.flatMap { (since, chosen) ->
             Color.entries.filter { it != chosen }.map {
-                TextReplacement(it.displayName, chosen.displayName, TextReplacementCategory.COLOR_WORD)
+                TextReplacement(it.displayName, chosen.displayName, TextReplacementCategory.COLOR_WORD, timestamp = since)
             }
         }
     }
 
-    /** [global] rules followed by the object's [own] rules; null when there are none. */
+    /** [global] and the object's [own] rules in timestamp order (CR 613.7); null when there are none. */
     fun merge(global: List<TextReplacement>, own: TextReplacementComponent?): TextReplacementComponent? = when {
         global.isEmpty() -> own
         own == null -> TextReplacementComponent(global)
-        else -> TextReplacementComponent(global + own.replacements)
+        else -> TextReplacementComponent(buildList {
+            var next = 0
+            for (rule in own.replacements) {
+                val since = rule.timestamp ?: Long.MAX_VALUE
+                while (next < global.size && (global[next].timestamp ?: 0L) < since) add(global[next++])
+                add(rule)
+            }
+            addAll(global.subList(next, global.size))
+        })
     }
 }
+
+/**
+ * These printed words as the object [entityId] has them now (CR 613.1c): the same list when nothing
+ * changes its text. Only for words of the object itself. What another object or effect gave it keeps
+ * the words of whatever gave it (CR 612.3), so a granter's text is read through the granter's id.
+ */
+fun <T : TextReplaceable<T>> List<T>.withTextChangesOf(state: GameState, entityId: EntityId): List<T> =
+    if (isEmpty()) this else applyTextReplacement(TextChanges.of(state, entityId))

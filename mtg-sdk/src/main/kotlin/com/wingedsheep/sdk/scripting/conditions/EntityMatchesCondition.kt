@@ -38,6 +38,12 @@ import kotlinx.serialization.Serializable
  * - [EffectTarget.DiscardedAsCost] — a card discarded to pay this spell's or ability's discard cost;
  *   **resolution-only**, matched against that card's graveyard characteristics (CR 608.2), where it
  *   lives by the time the spell resolves (Grab the Prize, via `Conditions.DiscardedCardMatches`).
+ * - [EffectTarget.SacrificedAsCost] — a permanent sacrificed to pay this spell's or ability's cost, or
+ *   by an earlier instruction of it; **resolution-only**, matched against the snapshot taken as it was
+ *   sacrificed (CR 608.2h): its colors, types, counters and status then, continuous effects included,
+ *   and a token as readily as a card (Lyzolda, the Blood Witch, via
+ *   `Conditions.SacrificedPermanentMatches`). The `CardLinter` rejects a filter predicate that
+ *   snapshot can't answer.
  * - [EffectTarget.RevealedAsCost] — a card revealed from hand to pay this spell's reveal cost;
  *   **resolution-only**, matched against the card where it is now (usually still in hand).
  * - [EffectTarget.LibraryTop] — the current library top; dual-mode, false for an empty library.
@@ -71,6 +77,8 @@ data class EntityMatches(
             "if it's ${filter.description.ifEmpty { "a matching" }} spell"
         is EffectTarget.DiscardedAsCost ->
             "if the discarded card is ${filter.description}"
+        is EffectTarget.SacrificedAsCost ->
+            "if the sacrificed permanent ${pastPhrase(filter)}"
         is EffectTarget.RevealedAsCost ->
             "if the revealed card is ${filter.description}"
         is EffectTarget.LinkedExiledCard ->
@@ -91,6 +99,17 @@ data class EntityMatches(
         text.startsWith("with ") -> "has ${text.removePrefix("with ")}"
         text.substringBefore(' ') in FINITE_VERBS && ' ' in text -> text
         else -> null
+    }
+
+    /** What a permanent that is gone was: "was red", "was an Elf", "had power 4 or greater". */
+    private fun pastPhrase(filter: GameObjectFilter): String {
+        val text = filter.description
+        return when {
+            text.startsWith("with ") -> "had ${text.removePrefix("with ")}"
+            text.substringBefore(' ') in FINITE_VERBS && ' ' in text -> text
+            filter.readsAsAdjective -> "was $text"
+            else -> "was ${filter.indefiniteArticle} $text"
+        }
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Condition {
