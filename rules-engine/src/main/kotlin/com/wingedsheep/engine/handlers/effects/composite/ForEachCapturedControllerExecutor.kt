@@ -36,7 +36,8 @@ import com.wingedsheep.engine.core.Outcome
  */
 class ForEachCapturedControllerExecutor(
     /** Runs each controller's sub-effects as an effect program. */
-    private val interpreter: EffectProgramInterpreter
+    private val interpreter: EffectProgramInterpreter,
+    private val forEach: ForEachExecutor,
 ) : EffectExecutor<ForEachCapturedControllerEffect> {
 
     override val effectType: KClass<ForEachCapturedControllerEffect> =
@@ -49,7 +50,7 @@ class ForEachCapturedControllerExecutor(
     ): EffectResult {
         val deadCards = context.pipeline.storedCollections[effect.collection]
             ?: return EffectResult.error(state, "No collection named '${effect.collection}' in storedCollections")
-        if (deadCards.isEmpty() && !effect.includeEmpty) return EffectResult.success(state)
+        if (deadCards.isEmpty() && !effect.includeEmpty && effect.collectCollections.isEmpty()) return EffectResult.success(state)
 
         val original = context.pipeline.storedCollections[effect.originalCollection]
             ?: return EffectResult.error(state, "No collection named '${effect.originalCollection}' in storedCollections")
@@ -71,7 +72,7 @@ class ForEachCapturedControllerExecutor(
             val weight = context.pipeline.storedNumbers["${effect.controllerSnapshot}_power_$idx"] ?: 1
             tallies.merge(controllers[idx], weight, Int::plus)
         }
-        if (tallies.isEmpty()) return EffectResult.success(state)
+        if (tallies.isEmpty() && effect.collectCollections.isEmpty()) return EffectResult.success(state)
 
         // Sort controllers by turn order, starting from the active player, for deterministic
         // ordering of any state-mutating sub-effects (damage, life loss, etc.).
@@ -81,6 +82,19 @@ class ForEachCapturedControllerExecutor(
             .filter { tallies.containsKey(it) }
             .map { it to tallies.getValue(it) }
 
+        if (effect.collectCollections.isNotEmpty()) {
+            // Reuse the standard collector, including its decision continuation. An empty
+            // tally also goes through it so the following move reads an empty collection.
+            val loop = ForEachEffect(
+                space = IterationSpace.Players(Player.Each),
+                body = effect.effects.singleOrNull() ?: CompositeEffect(effect.effects),
+                collectCollections = effect.collectCollections,
+            )
+            val items = ordered.map { (player, count) ->
+                ForEachItem.OfPlayer(player, boundNumbers = mapOf(effect.countVariable to count), keptCollections = null)
+            }
+            return forEach.processItems(state, loop, items, context)
+        }
         return processControllers(state, effect, ordered, context)
     }
 

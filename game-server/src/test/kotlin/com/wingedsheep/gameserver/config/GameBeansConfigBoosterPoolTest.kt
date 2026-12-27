@@ -407,6 +407,73 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         (mythics.toDouble() / packs) shouldBe (12.0 / 96 plusOrMinus 0.025)
     }
 
+    test("Modern Horizons always opens one snow basic alongside its fourteen ordinary cards") {
+        val set = boosterSets.getValue("MH1")
+        set.fullyImplemented shouldBe true
+        set.boosterStrategy.shouldBeInstanceOf<LandSlotBooster>()
+        val eligible = set.cards.filter { it.metadata.inBooster }
+        eligible.none { it.name == "Flusterstorm" } shouldBe true
+        eligible.filterNot { it.typeLine.isBasicLand }.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 101, Rarity.UNCOMMON to 80, Rarity.RARE to 53, Rarity.MYTHIC to 15,
+        )
+        val snow = eligible.filter { it.typeLine.isBasicLand && it.typeLine.isSnow }
+        snow.size shouldBe 5
+        val packs = 2000
+        var mythics = 0
+        val lands = mutableMapOf<String, Int>()
+        repeat(packs) {
+            val pack = boosterGenerator.generateBooster("MH1")
+            pack.size shouldBe 15
+            pack.map { it.name }.distinct().size shouldBe 15
+            val land = pack.single { it.typeLine.isBasicLand }
+            land.typeLine.isSnow shouldBe true
+            lands[land.name] = lands.getOrDefault(land.name, 0) + 1
+            pack.count { it.metadata.rarity == Rarity.COMMON } shouldBe 11
+            pack.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+            mythics += pack.count { it.metadata.rarity == Rarity.MYTHIC }
+        }
+        lands.keys shouldBe snow.map { it.name }.toSet()
+        lands.values.forEach { (it.toDouble() / packs) shouldBe (0.2 plusOrMinus 0.04) }
+        (mythics.toDouble() / packs) shouldBe (15.0 / 121 plusOrMinus 0.03)
+        boosterGenerator.getBasicLands("MH1").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+    }
+
+    test("Modern Horizons 2 reserves its fifteenth slot for one new-to-Modern reprint") {
+        val set = boosterSets.getValue("MH2")
+        set.fullyImplemented shouldBe true
+        set.boosterStrategy.shouldBeInstanceOf<DedicatedSlotBooster>()
+        val eligible = set.cards.filter { it.metadata.inBooster && !it.typeLine.isBasicLand }
+        eligible.none { it.name == "Sanctum Prelate" } shouldBe true
+        val (reprints, ordinary) = eligible.partition { it.metadata.collectorNumber?.toIntOrNull() in 262..303 }
+        reprints.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.UNCOMMON to 20, Rarity.RARE to 18, Rarity.MYTHIC to 4,
+        )
+        ordinary.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 101, Rarity.UNCOMMON to 80, Rarity.RARE to 60, Rarity.MYTHIC to 20,
+        )
+        val names = reprints.map { it.name }.toSet()
+        val packs = 3000
+        var mythics = 0
+        var rareReprints = 0
+        var mythicReprints = 0
+        repeat(packs) {
+            val pack = boosterGenerator.generateBooster("MH2")
+            pack.size shouldBe 15
+            pack.map { it.name }.distinct().size shouldBe 15
+            pack.none { it.typeLine.isBasicLand } shouldBe true
+            val reprint = pack.single { it.name in names }
+            val base = pack.filterNot { it.name in names }
+            base.count { it.metadata.rarity == Rarity.COMMON } shouldBe 10
+            base.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+            mythics += base.count { it.metadata.rarity == Rarity.MYTHIC }
+            if (reprint.metadata.rarity == Rarity.RARE) rareReprints++
+            if (reprint.metadata.rarity == Rarity.MYTHIC) mythicReprints++
+        }
+        (mythics.toDouble() / packs) shouldBe (320.0 / 2375 plusOrMinus 0.025)
+        (rareReprints.toDouble() / packs) shouldBe (110.0 / 423 plusOrMinus 0.035)
+        (mythicReprints.toDouble() / packs) shouldBe (13.0 / 423 plusOrMinus 0.015)
+    }
+
     test("Kaldheim draft pack opens 10 commons, 3 uncommons, a rare or mythic and one snow land") {
         // WotC "Kaldheim Product Overview": 1 rare/mythic, 3 uncommons, 10 commons, 1 snow land (basic
         // or dual). MTGJSON's land sheet weights each snow dual 5 and each snow-basic art 7 (50/120

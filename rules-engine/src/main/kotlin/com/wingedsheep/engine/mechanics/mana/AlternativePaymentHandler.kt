@@ -13,11 +13,11 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
-import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AlternativePaymentChoice
+import com.wingedsheep.sdk.scripting.ConvokePayment
 import com.wingedsheep.sdk.scripting.KeywordAbility
 
 /**
@@ -91,6 +91,19 @@ class AlternativePaymentHandler(
         allowsHarmonize = hasHarmonize(state, cardId, cardDef),
         tapForGeneric = tapForGeneric,
     )
+
+    /**
+     * Each creature tapped or card exiled must pay an actual pip in the locked-in total
+     * (CR 702.51a, 702.66a). In particular delve and convoke share the generic portion.
+     */
+    fun validateConvokeAndDelve(payment: AlternativePaymentChoice, cost: ManaCost): String? {
+        val generic = payment.delvedCards.size + payment.convokedCreatures.values.count { it.color == null }
+        if (generic > cost.genericAmount) return "Delve and convoke exceed the generic cost"
+        val colors = payment.convokedCreatures.values.mapNotNull { it.color }
+        val remaining = cost.reduceByConvokeColors(colors)
+        if (cost.symbols.size - remaining.symbols.size != colors.size) return "No remaining pip matches this convoke color"
+        return null
+    }
 
     /**
      * Validate [payment] for an **activated ability** — see [validateForSpell]. An ability carries
@@ -332,11 +345,10 @@ class AlternativePaymentHandler(
     private fun applyConvoke(
         state: GameState,
         cost: ManaCost,
-        convokedCreatures: Map<EntityId, com.wingedsheep.sdk.scripting.ConvokePayment>,
+        convokedCreatures: Map<EntityId, ConvokePayment>,
         playerId: EntityId
     ): AlternativePaymentResult {
         var currentState = state
-        var reducedCost = cost
         val events = mutableListOf<GameEvent>()
 
         val battlefieldZone = ZoneKey(playerId, Zone.BATTLEFIELD)
@@ -346,7 +358,7 @@ class AlternativePaymentHandler(
         val projected = state.projectedState
         val convoked = linkedMapOf<EntityId, Long>()
 
-        for ((creatureId, payment) in convokedCreatures) {
+        for (creatureId in convokedCreatures.keys) {
             // Validation already rejected anything illegal; these guards only keep a direct engine
             // caller from tapping what it shouldn't.
             if (creatureId !in currentState.getZone(battlefieldZone)) continue
@@ -362,19 +374,10 @@ class AlternativePaymentHandler(
             val (tappedState, tapEvent) = tap(currentState, creatureId)
             currentState = tappedState
             events.addAll(tapEvent)
-
-            // Apply the payment
-            val paymentColor = payment.color
-            if (paymentColor != null) {
-                // Pay for colored mana
-                reducedCost = reduceColoredCost(reducedCost, paymentColor)
-            } else {
-                // Pay for generic mana
-                reducedCost = reduceGenericCost(reducedCost, 1)
-            }
         }
 
-        return AlternativePaymentResult(reducedCost, currentState, events, convoked)
+        val paid = convoked.keys.map { convokedCreatures.getValue(it) }
+        return AlternativePaymentResult(reduceConvoke(cost, paid), currentState, events, convoked)
     }
 
     /**
@@ -430,35 +433,10 @@ class AlternativePaymentHandler(
         return cost.reduceGeneric(reduction)
     }
 
-    /**
-     * Reduce colored mana cost by one of the specified color.
-     *
-     * Under CR 107.4e a hybrid symbol like {W/U} is itself a colored mana symbol of both
-     * colors, and CR 702.51a lets convoke pay "colored mana" by tapping a creature of that
-     * color — so a white creature paying convoke can cover a {W/U} pip (choosing its white
-     * half), and a hybrid Phyrexian {R/G/P} pip is the same (CR 107.4f). A monocolored hybrid pip like {2/B} is also a colored symbol of its color, so a
-     * black creature can pay its colored side. Prefer an exact colored match first so we don't
-     * waste a hybrid pip when a plain colored pip is available.
-     */
-    private fun reduceColoredCost(cost: ManaCost, color: Color): ManaCost {
-        val mutableSymbols = cost.symbols.toMutableList()
-        val coloredSymbol = ManaSymbol.Colored(color)
-
-        val exactIndex = mutableSymbols.indexOfFirst { it == coloredSymbol }
-        if (exactIndex >= 0) {
-            mutableSymbols.removeAt(exactIndex)
-            return ManaCost(mutableSymbols)
-        }
-
-        val hybridIndex = mutableSymbols.indexOfFirst { symbol ->
-            (symbol is ManaSymbol.HybridPair && (symbol.color1 == color || symbol.color2 == color)) ||
-                (symbol is ManaSymbol.MonocolorHybrid && symbol.color == color)
-        }
-        if (hybridIndex >= 0) {
-            mutableSymbols.removeAt(hybridIndex)
-        }
-
-        return ManaCost(mutableSymbols)
+    /** Resolve all colored taps together so the order of overlapping hybrid payments is immaterial. */
+    private fun reduceConvoke(cost: ManaCost, choices: Collection<ConvokePayment>): ManaCost {
+        val colors = choices.mapNotNull { it.color }
+        return cost.reduceByConvokeColors(colors).reduceGeneric(choices.size - colors.size)
     }
 
     /**
@@ -486,14 +464,7 @@ class AlternativePaymentHandler(
 
         val hasConvoke = effectivelyHasKeyword(state, playerId, cardDef, Keyword.CONVOKE, cardId)
         if (payment.convokedCreatures.isNotEmpty() && hasConvoke) {
-            for ((_, convokePayment) in payment.convokedCreatures) {
-                val paymentColor = convokePayment.color
-                reducedCost = if (paymentColor != null) {
-                    reduceColoredCost(reducedCost, paymentColor)
-                } else {
-                    reduceGenericCost(reducedCost, 1)
-                }
-            }
+            reducedCost = reduceConvoke(reducedCost, payment.convokedCreatures.values)
         }
 
         val harmonizeCreature = payment.harmonizeCreature
@@ -621,18 +592,7 @@ class AlternativePaymentHandler(
         cost: ManaCost,
         payment: AlternativePaymentChoice
     ): ManaCost {
-        var reducedCost = cost
-        if (payment.convokedCreatures.isNotEmpty()) {
-            for ((_, convokePayment) in payment.convokedCreatures) {
-                val paymentColor = convokePayment.color
-                reducedCost = if (paymentColor != null) {
-                    reduceColoredCost(reducedCost, paymentColor)
-                } else {
-                    reduceGenericCost(reducedCost, 1)
-                }
-            }
-        }
-        return reducedCost
+        return reduceConvoke(cost, payment.convokedCreatures.values)
     }
 
     /**

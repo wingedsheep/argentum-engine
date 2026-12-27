@@ -42,6 +42,21 @@ class ChoiceEffectsTest : RulesTest({
     }
 
     section("Coins") {
+        rule("705.2", "a batch of called flips triggers once per win and stores the total") {
+            you.controls(static(WinCoinFlips()))
+            you.controls(creature(1, 1) {
+                triggeredAbility {
+                    trigger = Triggers.you.flipsCoin(won = true)
+                    effect = Effects.GainLife(1)
+                }
+            })
+            you.resolves(instant {
+                effect = Effects.FlipCoins(DynamicAmounts.fixed(3), "wins", hasWinner = true) then
+                    Effects.GainLife(DynamicAmounts.storedNumber("wins"))
+            })
+            resolve()
+            you.life shouldBe 26
+        }
         rule("705.2", "flipping several, counting the wins") {
             you.controls(static(WinCoinFlips()))
             you.does(Effects.FlipCoins(3, storeHeadsAs = "heads") then Effects.GainLife(DynamicAmounts.storedNumber("heads")))

@@ -79,6 +79,7 @@ private val notWords: Map<String, String> = mapOf(
 /** Keyword fields that name a mechanic (ninjutsu, wither, convoke), never a landwalk: the only keywords with a word inside. */
 private val namesAMechanic: Set<String> = setOf(
     "ActivatedAbility.keyword",
+    "AddDynamicCountersEffect.fromKeyword",
     "BlockingAssumption.BlockerHas.keyword",
     "CastFromCollectionWithoutPayingCostEffect.castUsing",
     "DamageAsThoughSourceHad.keyword",
@@ -97,6 +98,7 @@ private val namesAMechanic: Set<String> = setOf(
     "IterationSpace.KeywordCounterKinds.keywords",
     "ManaRestriction.SpellsWithKeywordOnly.keyword",
     "MayCastSelfFromZones.castUsing",
+    "ModifyCounterPlacement.fromKeyword",
     "ModifySpellCost.castUsing",
     "PayOrSufferEffect.keyword",
     "ReduceActivatedAbilityCost.keyword",

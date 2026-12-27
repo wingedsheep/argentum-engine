@@ -456,11 +456,7 @@ internal class AttackPhaseManager(
                 val required = taunted || joint.binds(attackerId, attackers.keys) || hasMarkedAttackRequirement(container) ||
                     mustAttackThisCombat(state, attackerId) || goad.isGoaded(attackerId) ||
                     (!directed.isEmpty && directed.namedDefendersOf(attackerId).isNotEmpty())
-                container.with(AttackingComponent(
-                    defenderId, bandIdByAttacker[attackerId],
-                    defendingPlayerId = CombatDefenders.defendingPlayerOf(newState, defenderId),
-                    hadToAttack = required,
-                ))
+                container.with(CombatDefenders.attackAt(newState, defenderId, bandIdByAttacker[attackerId], required))
                     .with(AttackedThisCombatComponent)
                     .with(
                         newState.objectRef(attackerId).let { current ->

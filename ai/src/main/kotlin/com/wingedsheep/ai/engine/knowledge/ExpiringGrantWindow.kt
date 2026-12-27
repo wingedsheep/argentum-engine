@@ -101,6 +101,7 @@ import com.wingedsheep.sdk.scripting.effects.GrantEvasionKeywordEffect
 import com.wingedsheep.sdk.scripting.effects.GrantHexproofFromChosenColorEffect
 import com.wingedsheep.sdk.scripting.effects.GrantKeywordEffect
 import com.wingedsheep.sdk.scripting.effects.GrantProtectionFromChosenColorEffect
+import com.wingedsheep.sdk.scripting.effects.GrantProtectionFromColorlessOrChosenColorEffect
 import com.wingedsheep.sdk.scripting.effects.GrantReplacementEffectEffect
 import com.wingedsheep.sdk.scripting.effects.IterationSpace
 import com.wingedsheep.sdk.scripting.effects.ModifyStatsEffect
@@ -1066,6 +1067,10 @@ internal object ExpiringGrantWindow {
         val ourTurn = state.isActiveTurnFor(playerId)
         for ((kind, target) in restrictions) {
             if (kind == Restriction.CANT_CAST) {
+                if (target is EffectTarget.PlayerRef && target.player == Player.EachOpponent) {
+                    if (state.turnOrder.any { it != playerId && castBanHasWindow(state, playerId, it) }) return false
+                    continue
+                }
                 val banned = bannedPlayer(playerId, target, activation.targets) ?: return false
                 if (banned == playerId || castBanHasWindow(state, playerId, banned)) return false
                 continue
@@ -1186,6 +1191,18 @@ internal object ExpiringGrantWindow {
      */
     fun readsRestriction(effect: Effect): Boolean = restrictionShape(effect) != null
 
+    /** In a player loop the controller of the inner effect is the opponent being visited. */
+    fun bansEachOpponentThisTurn(effect: ForEachEffect): Boolean {
+        if ((effect.space as? IterationSpace.Players)?.players != Player.EachOpponent) return false
+        val ban = effect.body as? CantCastSpellsEffect ?: return false
+        return ban.duration == Duration.EndOfTurn && ban.target == EffectTarget.Controller
+    }
+
+    /** Player shroud and hexproof can answer a target on the stack, but never change a block. */
+    fun shieldsPlayerThisTurn(effect: Effect): Boolean =
+        effect is GrantEvasionKeywordEffect && effect.target == EffectTarget.Controller &&
+            effect.duration == Duration.EndOfTurn && effect.keyword.name in SPENT_ONLY_AGAINST_TARGETING
+
     /** Defender handed to another creature until end of turn: it can't attack this turn. */
     private fun bansAttackWithDefender(leaf: Effect): Boolean = leaf is GrantKeywordEffect &&
         leaf.keyword == Keyword.DEFENDER.name && leaf.duration == Duration.EndOfTurn && leaf.target != EffectTarget.Self
@@ -1226,6 +1243,8 @@ internal object ExpiringGrantWindow {
                 // can't attack this turn" (Oriss, Samite Guardian's Grandeur): a lock on a player's
                 // turn, worth something only while that turn's casting or attack is still ahead.
                 leaf is CantCastSpellsEffect && leaf.duration == Duration.EndOfTurn -> restrictions += Restriction.CANT_CAST to leaf.target
+                leaf is ForEachEffect && bansEachOpponentThisTurn(leaf) ->
+                    restrictions += Restriction.CANT_CAST to EffectTarget.PlayerRef(Player.EachOpponent)
                 leaf is CantAttackGroupEffect && leaf.duration == Duration.EndOfTurn -> groupAttackLevers += leaf.filter
                 locksActivatedAbilities(leaf) -> restrictions += Restriction.TAPPED_AND_LOCKED to (leaf as GrantStaticAbilityEffect).target
                 leaf is AddCountersEffect && leaf.target == EffectTarget.Self -> sideBenefit = true
@@ -2493,6 +2512,8 @@ internal object ExpiringGrantWindow {
                 // it answers removal on the stack, which releases this floor on its own.
                 leaf is GrantProtectionFromChosenColorEffect && leaf.duration == Duration.EndOfTurn ->
                     payoffs += Payoff(PayoffKind.CREATURE, leaf.target)
+                leaf is GrantProtectionFromColorlessOrChosenColorEffect && leaf.duration == Duration.EndOfTurn ->
+                    payoffs += Payoff(PayoffKind.CREATURE, leaf.target)
                 // Its hexproof form changes no fight: like hexproof, it is spent only against
                 // something that targets the creature, so it reads as that keyword.
                 leaf is GrantHexproofFromChosenColorEffect && leaf.duration == Duration.EndOfTurn ->
@@ -2653,6 +2674,7 @@ internal object ExpiringGrantWindow {
                 is GrantCantBeBlockedByChosenColorEffect -> leaf.duration == Duration.EndOfTurn
                 is GrantCantBeBlockedExceptByEffect -> leaf.duration == Duration.EndOfTurn
                 is GrantProtectionFromChosenColorEffect -> leaf.duration == Duration.EndOfTurn
+                is GrantProtectionFromColorlessOrChosenColorEffect -> leaf.duration == Duration.EndOfTurn
                 is GrantHexproofFromChosenColorEffect -> leaf.duration == Duration.EndOfTurn
                 is ModifyStatsEffect ->
                     leaf.duration == Duration.EndOfTurn && isPump(leaf)

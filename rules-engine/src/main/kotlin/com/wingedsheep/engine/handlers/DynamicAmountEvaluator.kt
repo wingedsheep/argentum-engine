@@ -1368,11 +1368,17 @@ class DynamicAmountEvaluator(
         projectedState: ProjectedState?,
     ): Int {
         val predicateContext = PredicateContext.fromEffectContext(context)
+        val source = context.sourceId.takeIf { amount.excludeSource }
+        val timestamp = source?.let { state.getEntity(it)?.get<BattlefieldEntryTimestampComponent>()?.timestamp }
         return resolveUnifiedPlayerIds(state, amount.player, context, projectedState).sumOf { playerId ->
             state.getEntity(playerId)
                 ?.get<com.wingedsheep.engine.state.components.player.PermanentsEnteredUnderControlThisTurnComponent>()
                 ?.entries
-                ?.count { predicates.matchesSnapshot(state, it.asSnapshot(), amount.filter, predicateContext) }
+                ?.count { record ->
+                    val self = source != null && record.entityId == source &&
+                        (timestamp == null || record.entryTimestamp == null || record.entryTimestamp == timestamp)
+                    !self && predicates.matchesSnapshot(state, record.asSnapshot(), amount.filter, predicateContext)
+                }
                 ?: 0
         }
     }

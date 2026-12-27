@@ -983,6 +983,14 @@ object CardIntentAnalyzer {
             payoff.flatMap { leaf ->
             when (leaf) {
                 is ReflexiveTriggerEffect -> readingLeaves(leaf.reflexiveEffect, leaf.reflexiveTargetRequirements)
+                // A suspended battlefield target can return when the counters run out. The
+                // conditional exile is the gate's action and is absent from payoffLeaves.
+                is GrantSuspendEffect -> {
+                    val slot = slotOf(leaf.target, requirements)
+                    if (slot != null && TargetPolarityAnalyzer.objectFilter(slot)?.zone == Zone.BATTLEFIELD &&
+                        !TargetPolarityAnalyzer.isOwnSide(slot)
+                    ) listOf(TEMPORARY_EXILE) else listOf(leaf)
+                }
                 is CreateDelayedTriggerEffect -> EffectWalker.firedLeaves(leaf, payoff).flatMap { readingLeaves(it) }
                 // Damage to a slot only a player fills ("target player", "target opponent": Lava
                 // Spike, Risk Factor) is a clock on that player, not an answer to a permanent.
@@ -1223,11 +1231,13 @@ object CardIntentAnalyzer {
                         leaf.from in TargetPolarityAnalyzer.allChosenTargets(effect) &&
                         slots.none { TargetPolarityAnalyzer.isOwnSide(requirements[it]) }
                     ) return@flatMap slots.map { MoveToZoneEffect(EffectTarget.ContextTarget(it), Zone.GRAVEYARD, byDestruction = true) }
-                    val destroysTrackedTarget = slot != null && leaf.moveType == MoveType.Destroy &&
+                    // Tracking the exiled permanent's controller for compensation leaves the
+                    // exile itself intact. pipelineRemovals excludes blinks and recasts.
+                    val removesTrackedTarget = slot != null && (leaf.moveType == MoveType.Destroy || zone == Zone.EXILE) &&
                         TargetPolarityAnalyzer.pipelineRemovals(effect, requirements)
                             .any { (index, move) -> index == slot && move == leaf }
                     if (slot != null && zone != null &&
-                        (destroysTrackedTarget || TargetPolarityAnalyzer.removesChosenTargets(leaf, effect))
+                        (removesTrackedTarget || TargetPolarityAnalyzer.removesChosenTargets(leaf, effect))
                     ) {
                         readingLeaves(
                             MoveToZoneEffect(
@@ -4006,12 +4016,14 @@ object CardIntentAnalyzer {
         val leaves = readingLeaves(effect)
         fun selectsBearers(filter: GameObjectFilter) =
             filter.statePredicates.any { it is StatePredicate.HasCounter && it.counterType == type }
-        // A group destruction can visit each bearer directly without gathering a collection.
+        // A group destruction or theft can visit each bearer directly without gathering a collection.
         for (loop in leaves.filterIsInstance<ForEachEffect>()) {
             val group = (loop.space as? IterationSpace.Group)?.filter ?: continue
             if (group.scope == Scope.Battlefield && selectsBearers(group.baseFilter) &&
                 EffectWalker.payoffLeaves(loop.body).any {
-                    it is MoveToZoneEffect && it.target == EffectTarget.IterationEntity && it.byDestruction
+                    (it is MoveToZoneEffect && it.target == EffectTarget.IterationEntity && it.byDestruction) ||
+                        (it is GainControlEffect && it.target == EffectTarget.IterationEntity &&
+                            group.baseFilter.controllerPredicate != ControllerPredicate.ControlledByYou)
                 }
             ) return true
         }
@@ -5139,12 +5151,16 @@ object CardIntentAnalyzer {
         is com.wingedsheep.sdk.scripting.effects.MakeSpellUncounterableEffect -> setOf(IntentTag.PROTECTION)
         is GrantKeywordToSpellEffect ->
             runCatching { Keyword.valueOf(effect.keyword) }.getOrNull()?.let(::ownSpellKeywordTags) ?: emptySet()
-        is GrantEvasionKeywordEffect, is GrantCantBeBlockedByChosenColorEffect, is GrantCantBeBlockedExceptByEffect ->
+        is GrantEvasionKeywordEffect -> if (ExpiringGrantWindow.shieldsPlayerThisTurn(effect)) {
+            setOf(IntentTag.PROTECTION)
+        } else setOf(IntentTag.EVASION_GRANT)
+        is GrantCantBeBlockedByChosenColorEffect, is GrantCantBeBlockedExceptByEffect ->
             setOf(IntentTag.EVASION_GRANT)
         // "Target creature you control gains protection from (hexproof from) the color of your
         // choice" (Center Soul, Gods Willing, Mother of Runes): the chosen-color form of the
         // `PROTECTION_FROM_<X>` grant [keywordTags] reads — the same shield.
-        is GrantProtectionFromChosenColorEffect, is GrantHexproofFromChosenColorEffect -> setOf(IntentTag.PROTECTION)
+        is GrantProtectionFromChosenColorEffect, is GrantProtectionFromColorlessOrChosenColorEffect,
+        is GrantHexproofFromChosenColorEffect -> setOf(IntentTag.PROTECTION)
         // "Target creature must be blocked this turn if able" / "all creatures able to block it do
         // so" (Magitek Scythe, Lure effects): the attacker picks its fight, or drags every blocker
         // off the rest of the team. Read for our attacker; nobody lures their opponent's creature.
@@ -5349,6 +5365,7 @@ object CardIntentAnalyzer {
             val space = effect.space
             when {
                 chosenGroupRetype(effect) != null -> inner + IntentTag.TRIBAL_ENABLER
+                ExpiringGrantWindow.bansEachOpponentThisTurn(effect) -> inner + IntentTag.CAST_BAN
                 space is IterationSpace.Group && space.filter.baseFilter.controllerPredicate == ControllerPredicate.ControlledByYou &&
                     EffectWalker.payoffLeaves(effect.body).any { it is GoadEffect && it.target == EffectTarget.IterationEntity } ->
                     inner - IntentTag.FORCED_ATTACK + IntentTag.COMBAT_RESTRICTION
@@ -6468,6 +6485,7 @@ object CardIntentAnalyzer {
     private fun isExpiringProtection(effect: Effect): Boolean = when (effect) {
         is GrantKeywordEffect -> effect.duration == Duration.EndOfTurn && IntentTag.PROTECTION in keywordTags(effect.keyword)
         is GrantProtectionFromChosenColorEffect -> effect.duration == Duration.EndOfTurn
+        is GrantProtectionFromColorlessOrChosenColorEffect -> effect.duration == Duration.EndOfTurn
         is GrantHexproofFromChosenColorEffect -> effect.duration == Duration.EndOfTurn
         else -> false
     }
