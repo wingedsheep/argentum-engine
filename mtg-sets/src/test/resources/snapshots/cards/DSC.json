@@ -439,6 +439,114 @@
     "hasNoManaCost": true
 }
 
+// Chaos Is My Plaything
+{
+    "name": "Chaos Is My Plaything",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, for each opponent, exile target permanent that player controls. Then each player reveals cards from the top of their library until they reveal a permanent card, puts it onto the battlefield, and puts the rest on the bottom of their library in a random order.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Chaos Is My Plaything:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "ChosenTargets",
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherUntilMatch",
+                                        "filter": "permanent",
+                                        "storeMatch": "matched3",
+                                        "storeRevealed": "revealed3"
+                                    },
+                                    {
+                                        "type": "RevealCollection",
+                                        "from": "revealed3"
+                                    },
+                                    {
+                                        "type": "FilterCollection",
+                                        "from": "revealed3",
+                                        "collectionFilter": {
+                                            "type": "ExcludeOtherCollection",
+                                            "otherCollectionName": "matched3"
+                                        },
+                                        "storeMatching": "matching5"
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "matched3": "collected6",
+                                "matching5": "collected7"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected6",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            },
+                            "underOwnersControl": true
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected7",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Library",
+                                "placement": "Bottom"
+                            },
+                            "order": "Random"
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "permanent ctrl:opponent"
+                    },
+                    "id": "t0",
+                    "dynamicMaxCount": "PlayerCount",
+                    "dynamicMinCount": "PlayerCount",
+                    "differentControllers": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "329",
+        "artist": "Alix Branwyn",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/a/9aca80a4-8973-412c-8f9e-7f66cf51bef5.jpg?1783909562"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Convert to Slime
 {
     "name": "Convert to Slime",
