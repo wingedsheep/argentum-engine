@@ -31,6 +31,11 @@
     "removal",
     "creature-removal"
   ],
+  "Chandra, Bold Pyromancer": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
   "D'Avenant Trapper": [
     "removal",
     "creature-removal"
@@ -128,6 +133,10 @@
     "creature-removal"
   ],
   "Slinn Voda, the Rising Deep": [
+    "removal",
+    "creature-removal"
+  ],
+  "Temporal Machinations": [
     "removal",
     "creature-removal"
   ],

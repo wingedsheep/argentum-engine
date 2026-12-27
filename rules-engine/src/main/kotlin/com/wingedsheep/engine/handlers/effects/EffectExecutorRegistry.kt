@@ -2,6 +2,10 @@ package com.wingedsheep.engine.handlers.effects
 
 import com.wingedsheep.engine.mechanics.targeting.TargetValidator
 import com.wingedsheep.engine.core.EffectResult
+import com.wingedsheep.engine.core.GameEvent
+import com.wingedsheep.engine.core.LifeChangedEvent
+import com.wingedsheep.engine.core.LifeChangeReason
+import com.wingedsheep.engine.state.components.stack.captureCardSnapshots
 import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.engine.handlers.continuations.stateWithOutputsHandedOn
@@ -175,6 +179,7 @@ class EffectExecutorRegistry(
         val instructionContext = context.withCurrentObjectReferences(state,
             com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter.originFor(effect, context))
         val executed = executor.execute(state, effect, instructionContext)
+            .withLifeGainSource(state, instructionContext)
             .withDepartureController(context.effectControllerId ?: context.controllerId)
         // An entrant this put onto the battlefield owes its controller an entry-copy order
         // (CR 616.1): ask, then replay this instruction with the answer.
@@ -235,4 +240,17 @@ class EffectExecutorRegistry(
      * subtype is either executable or declared as a non-executable marker.
      */
     fun registeredEffectTypes(): Set<KClass<out Effect>> = executors.keys.toSet()
+}
+
+/** Capture a resolving spell before it leaves the stack. Its controller need not be the player gaining life. */
+private fun EffectResult.withLifeGainSource(state: GameState, context: EffectContext): EffectResult {
+    val source = context.sourceId ?: return this
+    fun GameEvent.unattributedGain() = this is LifeChangedEvent && reason == LifeChangeReason.LIFE_GAIN &&
+        causingSpell == null && causeControllerId == context.causeControllerId
+    if (events.none { it.unattributedGain() } || context.triggerContext != null || context.activatedAbility != null ||
+        !state.isSpellOnStack(source)) return this
+    val snapshot = captureCardSnapshots(state, listOf(source)).single()
+    return copy(events = events.map {
+        if (it is LifeChangedEvent && it.unattributedGain()) it.copy(causingSpell = snapshot) else it
+    })
 }

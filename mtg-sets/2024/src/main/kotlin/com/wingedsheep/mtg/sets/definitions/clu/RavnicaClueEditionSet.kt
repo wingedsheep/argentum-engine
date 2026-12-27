@@ -11,10 +11,13 @@ object RavnicaClueEditionSet : MtgSet {
     override val displayName = "Ravnica: Clue Edition"
     override val releaseDate = "2024-02-23"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)
+    }
+
+    override val basicLands: List<CardDefinition> by lazy {
+        CardDiscovery.findBasicLandsIn(CARDS_PACKAGE, code)
     }
 
     override val printings: List<Printing> by lazy {

@@ -1310,6 +1310,11 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   `CastValidator.validateTiming` waives sorcery timing only for an explicit
   `alternativeCostType = SELF_ALTERNATIVE` cast. The condition still gates it, so with no attacker the
   card has no instant-speed cast at all.
+- `freerunning("{U}{B}")` / `freerunning(Costs.additional.…)` — freerunning (CR 702.173), a recipe over
+  `selfAlternativeCost`: available if a player was dealt combat damage this turn by a creature that was an
+  Assassin or a commander under your control when it dealt the damage. The damage record answers it, so the
+  creature may have left or changed controller since. The second form is a nonmana cost paid instead of mana
+  (Escape Detection: `ReturnToHand(Creature.withColor(BLUE))`).
 - `evoke` — pay evoke cost; creature is sacrificed at ETB. `KeywordAbility.Evoke(cost,
   additionalCost = null)` carries an optional non-mana part, paid alongside the mana only when evoke
   is the alternative cost chosen (`CastAdditionalCosts.owedAdditionalCosts`), like the bundled costs
@@ -3287,6 +3292,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   projection resolves only references meaningful in its context, and context-free historical/untap
   evaluators cannot resolve this relation.
 - `Effects.ReselectAttackDefender(target)` — the effect controller chooses what the attacker is now attacking among legal players, planeswalkers and battles. Declaration history remains unchanged.
+  Pass `defender = player` when the player is already chosen, usually as a target (Portal Manipulator). It does nothing
+  unless that player is an opponent of the attacker's controller (CR 508.7c).
 - `RemoveFromCombat(target, unblockSoleBlockedAttackers = true)` — the explicit older-card exception to
   retaining blocked status consults every blocker **object identity** that blocked an attacker this combat,
   including departed blockers. Combat-end cleanup clears the history; repeated blocks by the same object
@@ -3409,6 +3416,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
     `DynamicAmounts.playerCounterCount(CounterType.EXPERIENCE)`. Projected to the client as
     `ClientPlayer.experienceCounters` (an "XP n" badge beside the life total, like energy's ⚡). Aang, Airbending
     Master; Toph, Earthbending Master.
+  - **Ticket counters** (`CounterType.TICKET`, {TK}) work the same way: "you get {TK}{TK}" =
+    `AddCounters(CounterType.TICKET, 2, EffectTarget.Controller)`. Projected as `ClientPlayer.ticketCounters`.
   - `GetEnergy(amount, target = Controller)` — sugar for `AddCounters(CounterType.ENERGY, amount, target)`. "You get
     {E}{E}{E}" (three energy counters, CR 107.14) = `GetEnergy(3)`.
   - `PayCounters(counterType, player = Player.You, storeAmountAs)` — a player pays any amount of `counterType`
@@ -3587,10 +3596,11 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   DynamicAmounts.lifeGainedThisTurn(Player.You))` with
   `DistributeCountersAmongTargets(DynamicAmounts.lifeGainedThisTurn(Player.You), upTo = true)`.
 - `DistributeCountersAmongFiltered(total, type?, filter, minPerTarget?)` — distribute N **new** counters among permanents matching `filter`, chosen at resolution (not the spell's targets); `minPerTarget = 0` models "among any number of". `total` is an `Int` or a `DynamicAmount` evaluated once at resolution — Feast of the Victorious Dead's "distribute that many +1/+1 counters" passes `DynamicAmounts.creaturesDiedThisTurn(Player.Each)`. Unlike `DistributeCountersFromSelf` nothing is removed from a source. Crashing Wave: `DistributeCountersAmongFiltered(3, CounterType.STUN, Filters.Creature.tapped().opponentControls())` — "distribute three stun counters among any number of tapped creatures your opponents control."
-- `RemoveCountersFromAmong(counterType, filter, storeAmountAs)` — "you may **remove any number of** `counterType`
+- `RemoveCountersFromAmong(counterType, filter, storeAmountAs, maxTotal?)` — "you may **remove any number of** `counterType`
   counters **from among** permanents matching `filter`": one `DistributeDecision` over the matching battlefield
   permanents that carry the kind (projected state), each share capped at that permanent's count, any total including
-  none. Emits a `CountersRemovedEvent` per permanent and stores the total actually removed under `storeAmountAs`
+  none. `maxTotal` caps the combined amount across all permanents (Sensational Spider-Man).
+  Emits a `CountersRemovedEvent` per permanent and stores the total actually removed under `storeAmountAs`
   (read with `DynamicAmounts.storedNumber(storeAmountAs)`); with nothing eligible it stores 0 without asking. Galloping
   Lizrog: `RemoveCountersFromAmong(PLUS_ONE_PLUS_ONE, Creature.youControl(), "removed") then
   AddDynamicCounters(PLUS_ONE_PLUS_ONE, storedNumber("removed") * 2, Self)`. A one-target, every-kind removal is
@@ -6501,6 +6511,10 @@ one-off pipeline belongs inline in the card file via `Effects.Pipeline { }` (§5
   for a separate handle per mill. `Patterns.Library.milled` refers to the latest standalone mill.
   Standalone library patterns use stable names for their results and leave the caller’s generated
   slot sequence unchanged.
+- `seek(filter, count = 1, top = null)` — Alchemy's seek: put `count` random cards matching `filter` from your
+  library into your hand. Nothing is searched, looked at, revealed or shuffled, and the other cards keep their
+  order. `top = n` is "from among the top n cards", applied before the filter, so it can find fewer
+  (Wandering Treefolk).
 - `anteTop(target = Controller)` — ante the top card of a player's library: put it into `Zone.ANTE`
   (CR 407.4). Same Gather → Move pipeline as `exileTop`, destination the ante. Contract from Below
   (`discardHand() then anteTop() then DrawCards(7)`), Demonic Attorney (`ForEachPlayer(ActivePlayerFirst,
@@ -8611,6 +8625,9 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
 - `.controlledByActivePlayer()` — controlled by the player whose turn it is (`ControllerPredicate.ControlledByActivePlayer`).
   Pairs with `Triggers.anyPlayer.beginningOf(Step.UPKEEP)` for "at the beginning of each player's upkeep, do X to permanents that player
   controls" (the upkeep player is the active player — Temporal Distortion).
+- `.opponentOfTargetPlayerControls(target)` — controlled by an opponent of a referenced player, resolved like
+  `.targetPlayerControls(target)`. It is team-aware: a teammate's permanent never matches
+  ("target attacking creatures their opponents control", Portal Manipulator).
 - `.targetPlayerControls(target)` — controlled by a referenced player. Resolves `EffectTarget`
   bindings/context targets, plus `EffectTarget.ControllerOfTriggeringEntity` (controller of the
   entity that fired the trigger — e.g. Tectonic Instability "tap all lands its controller controls"),
@@ -10353,7 +10370,7 @@ minLoyaltyRemoved, exhaust, includeManaAbilities, excludeManaAbilities, tapInCos
 put on the player by anyone: "whenever you get one or more {E}", `CountersPlacedEvent.recipient`),
 `draws(firstInDrawStep?)`,
 `drawsNth(n)`, `revealsFirstDraw(card?)`, `discards(card?, batch?, firstTimeEachTurn?, cause?)`, `mills(card?, batch?)`, `cycles(firstTimeEachTurn?)`, `playsLand(…)`,
-`permanentTurnedFaceUp(filter)`, `searchesLibrary()`, `shufflesLibrary()`, `gainsLife(firstTimeEachTurn?, cause?)`,
+`permanentTurnedFaceUp(filter)`, `searchesLibrary()`, `shufflesLibrary()`, `gainsLife(firstTimeEachTurn?, cause?, causedBySpell?)`,
 `losesLife(batch?, exactly?, firstTimeEachTurn?, cause?)`, `paysLife()`, `losesGame()`, `sacrifices(filter, batch?)`,
 `sacrificesAnother(filter)`, `taps(filter, batch?)`, `tapsLandForMana(land?)`, `tapsPermanentForMana(permanent?)`, `createsToken(token?)`,
 `makesRandomChoice()` (a target or mode chosen at random, or a random discard — Chira, All In),
@@ -11968,6 +11985,11 @@ Triggers.you.casts(GameObjectFilter.Noncreature or
   target. The mana-adding family (Mana Flare, Heartbeat of Spring, Groundchuck & Dirtbag) is a
   triggered mana ability (CR 605.1b) and uses `AdditionalManaOnSourceTap` or the other mana statics
   in §9 instead.
+- `Triggers.attached.mentors()` — "whenever equipped creature mentors a creature" (`EventPattern.Mentored`,
+  ATTACHED only, no subject filter — Aegis of the Legion). It fires when a mentor ability of the attached creature
+  resolves (CR 702.134c), even if the counter couldn't be placed, and never when that ability's target became
+  illegal. `EffectTarget.TriggeringEntity` is the mentored creature. The ability is recognised by
+  `TriggeredAbility.keyword = Keyword.MENTOR`, which `mentor()` sets, so author mentor through that helper.
 - `Triggers.self.manaAbilityResolves()` — "whenever a mana ability of this creature resolves"
   (`EventPattern.ManaAbilityResolved`, SELF only, no subject filter) — the ability Tyvar the Bellicose
   grants each creature you control. Unlike `tappedForMana()` it fires for **every** mana ability of the
@@ -12097,6 +12119,9 @@ Triggers.you.casts(GameObjectFilter.Noncreature or
 ### Life
 
 - `Triggers.you.gainsLife()` — you gain any life.
+- `Triggers.you.gainsLife(causedBySpell = GameObjectFilter.InstantOrSorcery.withColor(Color.WHITE))`
+  matches gains caused by a resolving white instant or sorcery, including lifelink damage. The
+  trigger checks the spell as it was on the stack, regardless of who controlled it (**Firesong and Sunspeaker**).
 - `Triggers.you.gainsLife(true)` — you gain life for the first time each turn (Leech Collector). Backed by `LifeGainEvent(firstTimeEachTurn = true)`, matched against `LifeChangedEvent.firstThisTurn` (computed in `DamageUtils.gainLife` before the per-turn life-gained marker is set).
 - `Triggers.anyPlayer.gainsLife()` — anyone gains life.
 - `Triggers.you.gainsLife(cause = LifeChangeCause.OwnSpellOrAbility)` — "whenever a spell or ability you control causes you to gain life", and `losesLife(cause = …)` for losing it: Sahir's "causes you to lose exactly 1 life" is `losesLife(exactly = 1, cause = LifeChangeCause.OwnSpellOrAbility)`. Per event only (`batch` rejects a cause). See `LifeChangeCause` under life-gain replacements.
@@ -18024,6 +18049,8 @@ MacCready, Lamplight Mayor (granted).
 - `Amplify(n)` — ETB reveal-creatures-for-counters.
 - `Effects.GrantReplacementEffect(EntersWithDevour(5), EffectTarget.TriggeringEntity)` grants
   devour to a creature spell on the stack. The spell's controller chooses sacrifices as the creature enters.
+- For devour X (**Thromok the Insatiable**), pass `multiplier = null` to both `KeywordAbility.Devour`
+  and `EntersWithDevour`. Each entering object uses its own sacrifice count as its multiplier.
 - `Devour(multiplier, sacrificeFilter, variant)` — "As this enters, you may sacrifice any number of [sacrificeFilter]. It enters with [multiplier] × that many +1/+1 counters." Plain Devour uses `sacrificeFilter = Creature` and `variant = ""`; the Edge of Eternities variant "Devour land N" uses `KeywordAbility.devourLand(n)` (`sacrificeFilter = Land`, `variant = "land"`). The keyword surfaces the rules text; pair with [`EntersWithDevour`](#15-replacement-effects) for the mechanical behavior.
 - `Annihilator(n)` — attacker forces sacrifices. Display-only; nothing in the engine reads
   `Keyword.ANNIHILATOR`. Lower it alongside the keyword ability as the trigger it abbreviates —
@@ -20668,6 +20695,9 @@ default to "you" so card authors don't need to pass it explicitly.
   madness doesn't count). Same per-origin component, same turn-history semantics. "From your hand or
   library" sums the two with `+` — Welcome the Dead:
   `CreateToken(count = cardsPutIntoGraveyardFromHandThisTurn() + cardsPutIntoGraveyardFromLibraryThisTurn(), …)`.
+- `DynamicAmounts.cardsPutIntoGraveyardNotFromBattlefieldThisTurn(player)` counts cards by origin,
+  including discarded cards, milled cards and spells from the stack. It excludes deaths and all other
+  moves from the battlefield (**Dimir Strandcatcher**).
 - `DynamicAmounts.cardsPutIntoGraveyardThisTurn(player)` / `TurnTracker.CARDS_PUT_INTO_GRAVEYARD` — the
   number of cards put into `player`'s graveyard **from anywhere** this turn (resolved or countered spells,
   discards, deaths, sacrifices, mills, …). Reads the size of the owner-keyed

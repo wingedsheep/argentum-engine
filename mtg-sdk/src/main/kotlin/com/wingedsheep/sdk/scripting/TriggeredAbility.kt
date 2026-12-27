@@ -192,7 +192,11 @@ data class TriggeredAbility(
      */
     val linksTargetedPlayer: Boolean = false,
     /** Optional human-readable description that overrides the auto-generated one. */
-    val descriptionOverride: String? = null
+    val descriptionOverride: String? = null,
+    /** Keyword represented by this ability, independent of the permanent's other keywords. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val keyword: com.wingedsheep.sdk.core.Keyword? = null
 ) : TextReplaceable<TriggeredAbility> {
     init {
         require(triggersPerTurn == null || triggersPerTurn >= 2) {

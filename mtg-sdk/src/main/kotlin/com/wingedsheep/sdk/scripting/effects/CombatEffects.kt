@@ -1352,8 +1352,14 @@ data class ReselectAttackDefenderEffect(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val assignment: AttackAssignment = AttackAssignment.RESELECT,
+    /** A previously chosen player. Omit to choose a new defender during resolution. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val defender: EffectTarget? = null,
 ) : Effect {
-    override val description: String = when (assignment) {
+    override val description: String = if (defender != null) {
+        "${target.description} is now attacking ${defender.description}"
+    } else when (assignment) {
         AttackAssignment.RESELECT -> "reselect which player or permanent ${target.description} is attacking"
         AttackAssignment.RESELECT_PLAYER -> "reselect which player ${target.description} is attacking"
         AttackAssignment.JOIN_AGAINST_DEFENDING_PLAYER -> "${target.description} is attacking the defending player"

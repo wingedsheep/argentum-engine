@@ -4,6 +4,7 @@ import com.wingedsheep.mtg.sets.discovery.CardDiscovery
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
+import com.wingedsheep.sdk.model.TokenPrinting
 
 /**
  * Secret Lair Drop (2019–)
@@ -28,9 +29,22 @@ object SecretLairDropSet : MtgSet {
         CardDiscovery.findIn(CARDS_PACKAGE)
     }
 
+    override val basicLands: List<CardDefinition> by lazy {
+        CardDiscovery.findBasicLandsIn(CARDS_PACKAGE, code)
+    }
+
     override val printings: List<Printing> by lazy {
         CardDiscovery.findPrintingsIn(CARDS_PACKAGE)
     }
+
+    override val tokenArt: List<TokenPrinting> = listOf(
+        TokenPrinting(
+            name = "Mechtitan",
+            power = 10,
+            toughness = 10,
+            imageUri = "https://cards.scryfall.io/normal/front/5/d/5d02dee4-2071-448f-9fd3-58d63635d712.jpg?1783907927",
+        ),
+    )
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.sld.cards"
 }

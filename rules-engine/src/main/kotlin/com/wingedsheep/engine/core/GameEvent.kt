@@ -187,7 +187,8 @@ data class LifeChangedEvent(
     val newLife: Int,
     val reason: LifeChangeReason,
     val firstThisTurn: Boolean = false,
-    val causeControllerId: EntityId? = null
+    val causeControllerId: EntityId? = null,
+    val causingSpell: com.wingedsheep.engine.state.components.stack.EntitySnapshot? = null
 ) : GameEvent
 
 @Serializable
@@ -1237,7 +1238,8 @@ data class AbilityResolvedEvent(
     val sourceName: String,
     val controllerId: EntityId,
     val description: String,
-    val abilityEntityId: EntityId? = null
+    val abilityEntityId: EntityId? = null,
+    val mentoredCreatureId: EntityId? = null
 ) : GameEvent
 
 /**

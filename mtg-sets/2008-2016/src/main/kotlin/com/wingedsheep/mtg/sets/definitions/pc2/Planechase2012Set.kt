@@ -5,22 +5,12 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
 
-/**
- * Planechase 2012 (2012)
- *
- * mtgish-tooling auto-generated seed: only the cards relocated here as their canonical
- * earliest printing. Intentionally incomplete relative to the official set.
- *
- * Set Code: PC2
- * Release Date: 2012-06-01
- */
 object Planechase2012Set : MtgSet {
 
     override val code = "PC2"
     override val displayName = "Planechase 2012"
     override val releaseDate = "2012-06-01"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

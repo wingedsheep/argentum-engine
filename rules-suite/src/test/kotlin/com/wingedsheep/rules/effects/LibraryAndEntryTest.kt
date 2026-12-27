@@ -1,5 +1,6 @@
 package com.wingedsheep.rules.effects
 
+import com.wingedsheep.engine.state.components.identity.RevealedToComponent
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.scripting.Duration
@@ -15,6 +16,27 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.matchers.shouldBe
 
 class LibraryAndEntryTest : RulesTest({
+    section("Seek") {
+        fact("only the chosen card leaves the library and the rest stay hidden and in order") {
+            val first = you.hasOnTopOfLibrary(creature(2, 2))
+            val second = you.hasOnTopOfLibrary(creature(3, 3))
+            val before = you.library.toList()
+            you.does(Patterns.Library.seek(GameObjectFilter.Creature, top = 2))
+            val chosen = listOf(first, second).single { it in you.hand }
+            you.library shouldBe before - chosen
+            val remaining = if (chosen == first) second else first
+            state.getEntity(remaining.id)?.has<RevealedToComponent>() shouldBe false
+        }
+        fact("the top limit applies before filtering and finding fewer cards is allowed") {
+            val deep = you.hasOnTopOfLibrary(creature(2, 2))
+            you.hasOnTopOfLibrary(enchantment())
+            val near = you.hasOnTopOfLibrary(creature(1, 1))
+            you.does(Patterns.Library.seek(GameObjectFilter.Creature, count = 2, top = 2))
+            (near in you.hand) shouldBe true
+            (deep in you.library) shouldBe true
+        }
+    }
+
     section("Library destinations") {
         val observer = enchantment {
             triggeredAbility {

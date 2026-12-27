@@ -127,7 +127,10 @@ internal class AbilityResolver(
                 nameVisibleToAll(state, abilityComponent.sourceId, abilityComponent.sourceName),
                 abilityComponent.controllerId,
                 abilityComponent.description,
-                abilityEntityId = abilityId
+                abilityEntityId = abilityId,
+                // Mentoring happens at resolution, even if placing the counter is impossible.
+                mentoredCreatureId = if (abilityComponent.resolvingTriggeredAbility?.keyword == com.wingedsheep.sdk.core.Keyword.MENTOR)
+                    (context.targets.singleOrNull() as? ChosenTarget.Permanent)?.entityId else null,
             ),
             sagaChapterResolvedEvent = sagaChapterResolvedEvent(state, abilityComponent)
         )

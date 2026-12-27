@@ -259,6 +259,7 @@ class CounterTypeTest : DescribeSpec({
             CounterType.STORAGE to "storage", CounterType.HUNGER to "hunger", CounterType.PETRIFICATION to "petrification", CounterType.PRESSURE to "pressure", CounterType.TOWER to "tower", CounterType.SLIME to "slime", CounterType.OIL to "oil",
             CounterType.JAVELIN to "javelin", CounterType.CREDIT to "credit", CounterType.CUBE to "cube",
             CounterType.TIDE to "tide", CounterType.SKEWER to "skewer", CounterType.ENERGY to "energy",
+            CounterType.TICKET to "ticket",
             CounterType.ICE to "ice", CounterType.PLAN to "plan", CounterType.INVASION to "invasion",
             CounterType.UNLOCK to "unlock", CounterType.JUDGMENT to "judgment",
             CounterType.BRAIN to "brain", CounterType.HATCHING to "hatching",

@@ -102,6 +102,7 @@ private val namesAMechanic: Set<String> = setOf(
     "PayOrSufferEffect.keyword",
     "ReduceActivatedAbilityCost.keyword",
     "SuppressTargetingKeywordForGroup.keyword",
+    "TriggeredAbility.keyword",
     "TriggeringEntityWasCast.castUsing",
 ) + SdkSurface.classes
     // Each parameterized ability's own keyword.

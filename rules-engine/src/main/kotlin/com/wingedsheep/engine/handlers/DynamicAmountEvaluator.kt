@@ -1205,6 +1205,10 @@ class DynamicAmountEvaluator(
             TurnTracker.CREATURE_CARDS_PUT_INTO_GRAVEYARD -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CreatureCardsPutIntoGraveyardThisTurnComponent>(state) { it.count }
             TurnTracker.CARDS_PUT_INTO_GRAVEYARD_FROM_LIBRARY -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardByOriginThisTurnComponent>(state) { it.count(Zone.LIBRARY) }
             TurnTracker.CARDS_PUT_INTO_GRAVEYARD_FROM_HAND -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardByOriginThisTurnComponent>(state) { it.count(Zone.HAND) }
+            TurnTracker.CARDS_PUT_INTO_GRAVEYARD_NOT_FROM_BATTLEFIELD ->
+                playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardByOriginThisTurnComponent>(state) {
+                    it.counts.values.sum() - it.count(Zone.BATTLEFIELD)
+                }
             TurnTracker.CARDS_PUT_INTO_GRAVEYARD -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardThisTurnComponent>(state) { it.cardIds?.size }
             TurnTracker.CARDS_DRAWN_LAST_TURN -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsDrawnThisTurnComponent>(state) { it.lastTurnCount }
             TurnTracker.CARDS_DRAWN -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsDrawnThisTurnComponent>(state) { it.count }

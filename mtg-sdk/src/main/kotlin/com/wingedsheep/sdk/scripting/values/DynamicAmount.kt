@@ -265,6 +265,8 @@ enum class TurnTracker {
      * exiles it) doesn't count. Welcome the Dead sums the two: "from your hand or library".
      */
     CARDS_PUT_INTO_GRAVEYARD_FROM_HAND,
+    /** Counts cards by origin, including spells from the stack and cards from exile. */
+    CARDS_PUT_INTO_GRAVEYARD_NOT_FROM_BATTLEFIELD,
     /**
      * Number of cards put into the player's graveyard **from anywhere** this turn — every zone
      * (battlefield, stack, hand, library, exile, command), keyed on the card's owner, tokens excluded
@@ -491,6 +493,8 @@ enum class TurnTracker {
             "the number of creature cards put into ${player.possessive} graveyard this turn"
         CARDS_PUT_INTO_GRAVEYARD_FROM_LIBRARY ->
             "the number of cards that were put into ${player.possessive} graveyard from their library this turn"
+        CARDS_PUT_INTO_GRAVEYARD_NOT_FROM_BATTLEFIELD ->
+            "the number of cards put into ${player.possessive} graveyard from anywhere other than the battlefield this turn"
         CARDS_PUT_INTO_GRAVEYARD_FROM_HAND ->
             "the number of cards that were put into ${player.possessive} graveyard from their hand this turn"
         CARDS_PUT_INTO_GRAVEYARD ->

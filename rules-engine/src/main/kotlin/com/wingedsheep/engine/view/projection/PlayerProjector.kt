@@ -89,6 +89,7 @@ internal class PlayerProjector(
             speed = state.speed(playerId),
             // CR 107.14 — public information like poison counters, and 0 outside energy decks.
             energyCounters = container?.get<CountersComponent>()?.getCount(CounterType.ENERGY) ?: 0,
+            ticketCounters = container?.get<CountersComponent>()?.getCount(CounterType.TICKET) ?: 0,
             radCounters = container?.get<CountersComponent>()?.getCount(CounterType.RAD) ?: 0,
             // CR 122.1 — experience counters live on the player too; public, and 0 in nearly every game.
             experienceCounters = container?.get<CountersComponent>()?.getCount(CounterType.EXPERIENCE) ?: 0,

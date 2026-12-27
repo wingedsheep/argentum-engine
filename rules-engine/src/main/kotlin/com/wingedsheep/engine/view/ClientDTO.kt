@@ -1009,6 +1009,7 @@ data class ClientPlayer(
      * serializes it away and the field costs nothing.
      */
     val energyCounters: Int = 0,
+    val ticketCounters: Int = 0,
     val radCounters: Int = 0,
 
     /**

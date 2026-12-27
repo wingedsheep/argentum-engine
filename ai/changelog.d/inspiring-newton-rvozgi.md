@@ -1,0 +1,1 @@
+- #5494 The AI recognizes removal that picks a creature per opponent, values granted combat and death triggers, and tracks more temporary play permissions.

@@ -474,6 +474,13 @@ class ObjectTriggerSubject internal constructor(
         return spec(EventPattern.ManaAbilityResolved)
     }
 
+    /** The triggering entity is the creature mentored by the current attachment's host. */
+    fun mentors(): TriggerSpec {
+        only("mentors", TriggerBinding.ATTACHED)
+        unfiltered("mentors")
+        return spec(EventPattern.Mentored)
+    }
+
     /**
      * "is turned face up" — this, the attached, or (under an unfiltered [Triggers.a]) any permanent
      * (Aphetto Runecaster). "Whenever a [filter] you control is turned face up", matched on its
@@ -1436,8 +1443,11 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
     }
 
     /** "gains life [for the first time each turn]"; [cause] narrows it by what makes them gain it. */
-    fun gainsLife(firstTimeEachTurn: Boolean = false, cause: LifeChangeCause = LifeChangeCause.Any): TriggerSpec =
-        spec(LifeGainEvent(player, firstTimeEachTurn = firstTimeEachTurn, cause = cause))
+    fun gainsLife(
+        firstTimeEachTurn: Boolean = false,
+        cause: LifeChangeCause = LifeChangeCause.Any,
+        causedBySpell: GameObjectFilter? = null
+    ): TriggerSpec = spec(LifeGainEvent(player, firstTimeEachTurn, cause, causedBySpell))
 
     /**
      * "loses life" — once per life-loss event; the amount is `TRIGGER_LIFE_LOST`. [batch] is "one or

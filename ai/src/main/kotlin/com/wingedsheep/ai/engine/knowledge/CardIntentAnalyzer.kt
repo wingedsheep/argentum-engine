@@ -2541,6 +2541,18 @@ object CardIntentAnalyzer {
         requirements: List<TargetRequirement>,
     ): Set<IntentTag> = buildSet {
         addAll(markerCounterTags(source, leaves, requirements))
+        // A roll can enable the source's own "whenever you roll" combat abilities.
+        // Read the actual grants, without treating every roll as a combat trick.
+        if (source != null && leaves.any { it is com.wingedsheep.sdk.scripting.effects.RollDiceEffect &&
+                !it.planar && it.player == EffectTarget.Controller }) {
+            for (ability in source.script.triggeredAbilities) {
+                val trigger = ability.trigger as? EventPattern.DieRolledEvent ?: continue
+                if (trigger.player != Player.You) continue
+                for (grant in readingLeaves(ability.effect).filterIsInstance<GrantKeywordEffect>()) {
+                    if (grant.target == EffectTarget.Self) addAll(keywordTags(grant.keyword))
+                }
+            }
+        }
         for (effect in leaves.filterIsInstance<AmplifyDamageThisTurnEffect>()) {
             // Doubling a chosen source can amplify one of ours without amplifying theirs.
             val target = effect.onlyFromSource ?: continue
@@ -3935,11 +3947,16 @@ object CardIntentAnalyzer {
             if (StatePredicate.CreatedBySource in filter.statePredicates) continue
             // An upkeep loop over the active player evaluates "you control" for that player
             // (Noetic Scales). It can clear the opposing board just as it can clear ours.
-            if (filter.controllerPredicate == ControllerPredicate.ControlledByYou && eachPlayer != Player.ActivePlayer) continue
+            // In an opponent loop the same gather belongs to the visited opponent.
+            // A later selection can narrow each group before the results are pooled.
+            val visitedOpponent = eachPlayer == Player.EachOpponent && ownOnly
+            if (filter.controllerPredicate == ControllerPredicate.ControlledByYou &&
+                eachPlayer != Player.ActivePlayer && !visitedOpponent
+            ) continue
             groups[leaf.storeAs] = true
             // "Exile all attacking creatures target player controls" (Settle the Wreckage) answers
             // the player you point it at — one-sided, like a target-opponent gather.
-            val opponentsOnly = opponentsOnly(filter.controllerPredicate) ||
+            val opponentsOnly = visitedOpponent || opponentsOnly(filter.controllerPredicate) ||
                 filter.controllerPredicate == ControllerPredicate.ControlledByTargetPlayer ||
                 filter.controllerPredicate is ControllerPredicate.ControlledByReferencedPlayer ||
                 (player == Player.You && eachPlayer != null && !includesYou(eachPlayer)) ||
@@ -4296,8 +4313,14 @@ object CardIntentAnalyzer {
         val leaves = readingLeaves(root)
         val fromOurTop = collectionsFromTop(leaves) { it == Player.You }
         val fromLibrary = collectionsFromTop(leaves, includeBottom = true) { true }
+        // Seek adds cards to our hand without giving us a choice of what to take.
+        val sought = leaves.filterIsInstance<SelectFromCollectionEffect>().filter { pick ->
+            pick.selection is SelectionMode.Random && leaves.any { gather ->
+                gather is GatherCardsEffect && gather.storeAs == pick.from && gather.isBlindLibraryPool()
+            }
+        }.map { it.storeSelected }
         val movesThemToOurHand = leaves.any {
-            it is MoveCollectionEffect && it.from in fromOurTop &&
+            it is MoveCollectionEffect && (it.from in fromOurTop || it.from in sought) &&
                 (it.destination as? CardDestination.ToZone)?.let { to -> to.zone == Zone.HAND && to.player == Player.You } == true
         }
         // A later Saga chapter can grant access to cards banked by an earlier chapter.
@@ -4510,14 +4533,16 @@ object CardIntentAnalyzer {
     /**
      * Whether [grant] lets its controller play the cards — an impulse of ours, whatever its window.
      * A gate counts as open when our own turn opens it: "during your turn", or "during any turn you
-     * attacked with this creature" (Goblin Researcher), where attacking is our own call to make. Any
+     * attacked with this creature" (Goblin Researcher), or an attack with enough creatures
+     * (Boros Strike-Captain). The legality check still enforces the actual threshold. Any
      * other condition may never hold, so the grant stays unread.
      */
     private fun grantsToUs(grant: GrantMayPlayFromExileEffect): Boolean =
         grant.recipient == EffectTarget.Controller && !grant.ownerControls &&
             grant.condition.let { gate ->
                 gate == null || gate == IsYourTurn ||
-                    (gate is PlayerAttackedWithCreaturesThisTurn && gate.player == Player.You && gate.atLeast == 1)
+                    (gate is PlayerAttackedWithCreaturesThisTurn && gate.player == Player.You &&
+                        (gate.atLeast == 1 || gate.filter == GameObjectFilter.Creature))
             }
 
     /** The collections [leaf] stores from one of [sources] — the pipeline steps that split or narrow a collection. */
@@ -5396,6 +5421,9 @@ object CardIntentAnalyzer {
             EffectTarget.Self -> setOf(IntentTag.COMBAT_RESTRICTION)
             else -> emptySet()
         }
+        // Suspect both gives menace and prevents the creature from blocking. Either side
+        // of the exchange can clear a path for attackers.
+        is SuspectEffect -> setOf(IntentTag.EVASION_GRANT)
         is GoadEffect -> if (effect.remove) emptySet() else when (effect.target) {
             EffectTarget.Self -> setOf(IntentTag.COMBAT_RESTRICTION)
             is EffectTarget.ContextTarget, is EffectTarget.BoundVariable, EffectTarget.IterationEntity ->
@@ -5459,7 +5487,8 @@ object CardIntentAnalyzer {
         // attacker's controller) is their gain, not ours.
         is GatherCardsEffect -> when (val source = effect.source) {
             is CardSource.FromZone ->
-                if (source.zone == Zone.LIBRARY && searchesOwnZones(effect, source.player)) setOf(IntentTag.TUTOR) else emptySet()
+                if (source.zone == Zone.LIBRARY && searchesOwnZones(effect, source.player) && !effect.isBlindLibraryPool())
+                    setOf(IntentTag.TUTOR) else emptySet()
             // "Search your library and/or graveyard for a card named …" (Vraska's Scorn, the
             // planeswalker-deck tutors): a search of our own zones that reaches the library is a
             // tutor. Searching an opponent's (Cranial Extraction, Lobotomy) is disruption, not this.
@@ -6700,6 +6729,13 @@ object CardIntentAnalyzer {
         val toughness = AmountSign.of(static.toughnessBonus)
         return power != AmountSign.GAIN && toughness != AmountSign.GAIN &&
             (power == AmountSign.LOSS || toughness == AmountSign.LOSS)
+    }
+
+    /** Our whole library gathered unseen, for a random pick (seek): no search, no look, no choice. */
+    private fun GatherCardsEffect.isBlindLibraryPool(): Boolean {
+        val zone = source as? CardSource.FromZone ?: return false
+        return zone.zone == Zone.LIBRARY && zone.player == Player.You &&
+            !revealed && !search && lookAudience == com.wingedsheep.sdk.scripting.effects.LookAudience.None
     }
 
     /**

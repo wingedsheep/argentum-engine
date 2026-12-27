@@ -170,6 +170,7 @@ import com.wingedsheep.sdk.scripting.effects.UnprepareEffect
 import com.wingedsheep.sdk.scripting.effects.CantBeRegeneratedEffect
 import com.wingedsheep.sdk.scripting.effects.CantAttackEffect
 import com.wingedsheep.sdk.scripting.effects.CantBlockEffect
+import com.wingedsheep.sdk.scripting.effects.CantBlockGroupEffect
 import com.wingedsheep.sdk.scripting.effects.CanAttackDespiteDefenderThisTurnEffect
 import com.wingedsheep.sdk.scripting.effects.CopyTargetSpellEffect
 import com.wingedsheep.sdk.scripting.effects.CopyTargetSpellOrAbilityEffect
@@ -947,6 +948,13 @@ object TargetPolarityAnalyzer {
                     continue
                 }
                 for (inner in EffectWalker.payoffLeaves(leaf.body)) {
+                    // The chosen defender receives the attacks. The attacker slot can
+                    // redirect either our own attackers or an opposing army.
+                    if (inner is ReselectAttackDefenderEffect) {
+                        inner.defender?.let { defender ->
+                            slotOf(defender, requirements)?.let { perSlot[it] += TargetPolarity.HARMFUL }
+                        }
+                    }
                     // A group of our team's creatures can lend their power to one bite (Combo
                     // Attack). The victim is still the separate slot named by the damage effect.
                     if (iterated >= 0 && inner is DealDamageEffect && inner.damageSource == EffectTarget.IterationEntity) {
@@ -1121,8 +1129,14 @@ object TargetPolarityAnalyzer {
             // "During target opponent's next turn, creatures that player controls attack Gideon Jura
             // if able" (Gideon Jura): a group attack requirement over a target player's creatures
             // takes that player's attack choice away — the group mirror of MarkMustAttackEffect.
-            if (leaf is MustAttackGroupEffect) {
-                controllingPlayerSlot(leaf.filter.baseFilter, requirements)?.let { perSlot[it] += TargetPolarity.HARMFUL }
+            // Preventing that player's creatures from blocking also takes a combat choice away.
+            val restrictedGroup = when (leaf) {
+                is MustAttackGroupEffect -> leaf.filter
+                is CantBlockGroupEffect -> leaf.filter
+                else -> null
+            }
+            if (restrictedGroup != null) {
+                controllingPlayerSlot(restrictedGroup.baseFilter, requirements)?.let { perSlot[it] += TargetPolarity.HARMFUL }
             }
             val protectedCombatant = combatPartnerSweepSlot(leaf, requirements)
             if (protectedCombatant != null) {
@@ -2317,6 +2331,13 @@ object TargetPolarityAnalyzer {
         // Huddle Up stores the targeted players, then visits that same collection in turn order.
         // The payoff is for each player in the original declaration, regardless of pick order.
         if (players == Player.EachTargetedPlayer) {
+            // The loop rebinds "you" to each selected player. A separate creature
+            // requirement (for example, creatures to tap) is unaffected by the draw.
+            val draw = each.body as? DrawCardsEffect
+            if (draw?.target == EffectTarget.Controller || draw?.target == EffectTarget.PlayerRef(Player.You)) {
+                return requirements.indices.filter { requirements[it] is TargetPlayer || requirements[it] is TargetOpponent }
+                    .map { it to TargetPolarity.BENEFICIAL }
+            }
             val stored = each.body as? StorePlayerEffect
             if (stored?.player == Player.You) {
                 val collection = each.collectCollections[stored.storeAs] ?: return emptyList()
@@ -5598,6 +5619,7 @@ object TargetPolarityAnalyzer {
         val player = when (leaf) {
             is ForceSacrificeEffect -> leaf.target
             is LoseLifeEffect -> leaf.target
+            is DealDamageEffect -> leaf.target
             // A poison counter on that player is the same clock as life loss (poisonous).
             is AddCountersEffect -> if (leaf.counterType == CounterType.POISON) leaf.target else return null
             else -> return null

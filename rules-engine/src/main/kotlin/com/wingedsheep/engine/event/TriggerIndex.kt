@@ -271,6 +271,7 @@ class TriggerIndex(
                 !(trigger is SdkGameEvent.BlockEvent && trigger.attackerFilter != null) &&
                 trigger !is SdkGameEvent.BecomesBlockedEvent &&
                 trigger !is SdkGameEvent.BlocksOrBecomesBlockedByEvent &&
+                trigger !is SdkGameEvent.Mentored &&
                 trigger !is SdkGameEvent.BecomesUnblockedEvent
             ) return emptyList()
 
@@ -429,6 +430,7 @@ class TriggerIndex(
                 // stack. A mana-adding one is a triggered mana ability (CR 605.1b), authored as
                 // AdditionalManaOnSourceTap so it resolves immediately instead.
                 is SdkGameEvent.PermanentTappedForMana -> PERMANENT_TAPPED_FOR_MANA_LIST
+                SdkGameEvent.Mentored -> SPELL_OR_ABILITY_LIST
                 // "Whenever a mana ability of this creature resolves" (Tyvar the Bellicose's grant).
                 is SdkGameEvent.ManaAbilityResolved -> MANA_ABILITY_RESOLVED_LIST
             }
@@ -450,6 +452,8 @@ class TriggerIndex(
             is com.wingedsheep.engine.core.LandPlayedEvent -> LAND_PLAYED_LIST
             is AbilityActivatedEvent -> SPELL_OR_ABILITY_LIST
             is AbilityTriggeredEvent -> SPELL_OR_ABILITY_LIST
+            is com.wingedsheep.engine.core.AbilityResolvedEvent ->
+                if (event.mentoredCreatureId != null) SPELL_OR_ABILITY_LIST else emptyList()
             is CardCycledEvent -> CARD_CYCLED_LIST
             is TappedEvent -> TAPPED_LIST
             is UntappedEvent -> UNTAPPED_LIST
@@ -548,7 +552,6 @@ class TriggerIndex(
             is com.wingedsheep.engine.core.TriggersOrderedAutomaticallyEvent,
             is com.wingedsheep.engine.core.AbilityCounteredEvent,
             is com.wingedsheep.engine.core.AbilityFizzledEvent,
-            is com.wingedsheep.engine.core.AbilityResolvedEvent,
             is com.wingedsheep.engine.core.AttackerOrderDeclaredEvent,
             is com.wingedsheep.engine.core.RemovedFromCombatEvent,
             is com.wingedsheep.engine.core.AttackDefenderChangedEvent,

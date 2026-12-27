@@ -615,6 +615,103 @@ class CombatOrdersTest : RulesTest({
     }
 
     section("Changed on the way") {
+        val redirect = enchantment {
+            keywords(Keyword.FLASH)
+            triggeredAbility {
+                trigger = Triggers.self.enters()
+                triggerRestriction = Conditions.IsInStep(Step.DECLARE_ATTACKERS, yoursOnly = false)
+                val player = target(Targets.Player)
+                val attackers = targets(
+                    TargetFilter(Filter.Creature.attacking().opponentOfTargetPlayerControls(player)),
+                    unlimited = true, optional = true
+                )
+                effect = Effects.ForEachTargetOf(
+                    attackers,
+                    Effects.ReselectAttackDefender(EffectTarget.IterationEntity, defender = player)
+                )
+            }
+        }
+        rule("508.7", "several attackers change defender together without attacking again", players = 3) {
+            val first = you.controls(creature(3, 3) {
+                triggeredAbility { trigger = Triggers.self.attacks(); effect = Effects.GainLife(1) }
+            })
+            val second = you.controls(bear)
+            attack(first, second)
+            resolve()
+            opponent.resolves(redirect)
+            chooseTargets(thirdPlayer)
+            chooseTargets(first, second)
+            resolve()
+            combatDamage()
+            seats.map { it.life } shouldBe listOf(21, 20, 15)
+        }
+        rule("102.3", "a player's teammate cannot be made to attack them", players = 4, format = Format.TwoHeadedGiant()) {
+            val attacker = you.controls(bear)
+            attack(attacker, defender = seats[2])
+            val change = instant {
+                val player = target(Targets.Player)
+                val creature = target(TargetFilter(Filter.Creature.attacking().opponentOfTargetPlayerControls(player)))
+                effect = Effects.ReselectAttackDefender(creature, defender = player)
+            }
+            illegal { you.casts(change, seats[1], attacker) }
+            legal { you.casts(change, seats[3], attacker) }
+        }
+        val shield = enchantment {
+            triggeredAbility {
+                trigger = Triggers.you.isAttacked()
+                interveningIf = Conditions.CompareAmounts(
+                    DynamicAmounts.countPlayersWith(
+                        Player.EachOtherPlayer,
+                        Conditions.All(
+                            Conditions.PlayerIsOpponentOf(Player.You, Player.ActivePlayer),
+                            Conditions.CompareAmounts(
+                                DynamicAmounts.battlefield(
+                                    Player.Each,
+                                    Filter.Creature.attackingPlayer(EffectTarget.Controller)
+                                ).count(),
+                                ComparisonOperator.EQ, 0
+                            )
+                        )
+                    ),
+                    ComparisonOperator.GT, 0
+                )
+                effect = Effects.PreventDamage(combatOnly = true, duration = Duration.EndOfCombat)
+            }
+        }
+        rule("603.4", "an attack spares another opponent", players = 3) {
+            opponent.controls(shield)
+            attack(you.controls(bear))
+            resolve()
+            combatDamage()
+            opponent.life shouldBe 20
+        }
+        rule("603.4", "all opponents are attacked", players = 3) {
+            opponent.controls(shield)
+            attackEach(you.controls(bear) to opponent, you.controls(bear) to thirdPlayer)
+            combatDamage()
+            opponent.life shouldBe 18
+        }
+        for (legalTarget in listOf(true, false)) {
+            rule("702.134c", "equipment notices an innate mentor ability only if it resolves (legal target $legalTarget)") {
+                val gear = you.controls(equipment {
+                    triggeredAbility {
+                        trigger = Triggers.attached.mentors()
+                        effect = Effects.AddCounters(CounterType.SHIELD, 1, EffectTarget.TriggeringEntity)
+                    }
+                })
+                val teacher = you.controls(creature(3, 3) { mentor() })
+                val student = you.controls(bear)
+                you.activates(gear, teacher)
+                resolve()
+                attack(teacher, student)
+                chooseTargets(student)
+                if (!legalTarget) you.does(student) { Effects.ModifyStats(2, 2, it) }
+                resolve()
+                stackSize shouldBe 0
+                student.counters(CounterType.SHIELD) shouldBe if (legalTarget) 1 else 0
+            }
+        }
+
         rule("508.7", "whom it attacks is reselected, among players", players = 3) {
             val goat = you.controls(creature(3, 3) { activatedAbility { cost = Costs.Free; effect = Effects.ReselectAttackDefender(EffectTarget.Self, AttackAssignment.RESELECT_PLAYER) } })
             opponent.controls(planeswalker(3))

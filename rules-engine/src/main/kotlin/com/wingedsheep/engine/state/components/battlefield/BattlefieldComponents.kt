@@ -1204,6 +1204,13 @@ data class DamageSourceLki(
         filterSourceId: EntityId? = null,
     ): Boolean {
         for (predicate in filter.statePredicates) {
+            // Commander designation stays with the card through zone changes (CR 903.3).
+            // Use the controller in the damage record, even after a change of control.
+            if (predicate == com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsCommander) {
+                if (sourceId == null || state.getEntity(sourceId)
+                        ?.has<com.wingedsheep.engine.state.components.identity.CommanderComponent>() != true) return false
+                continue
+            }
             // "By enchanted creature" identifies the current host, even for hits before the
             // Aura was attached. Compare object references to exclude earlier battlefield visits.
             if (predicate != com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttachedToBySource) return false

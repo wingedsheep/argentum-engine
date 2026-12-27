@@ -163,6 +163,23 @@ class TriggerFormsTest : RulesTest({
     }
 
     section("Only sometimes") {
+        fires("a white damage spell with lifelink and a separate gain causes two gains",
+            Triggers.you.gainsLife(causedBySpell = Filter.InstantOrSorcery.withColor(Color.WHITE)), times = 2) {
+            you.resolves(instant(cost = "{R}{W}", text = { keywords(Keyword.LIFELINK) }) {
+                effect = Effects.DealDamage(3, EffectTarget.PlayerRef(Player.EachOpponent)) then gainLife()
+            })
+        }
+        fires("life gained because of a white instant, even one an opponent controls",
+            Triggers.you.gainsLife(causedBySpell = Filter.InstantOrSorcery.withColor(Color.WHITE)), times = 2) {
+            you.resolves(spell(gainLife(), cost = "{G}"))
+            you.resolves(spell(gainLife(), cost = "{W}"))
+            opponent.resolves(spell(Effects.GainLife(2, EffectTarget.PlayerRef(Player.EachOpponent)), cost = "{W}"))
+            val source = you.controls(artifact {
+                activatedAbility { cost = Costs.Tap; effect = gainLife() }
+            })
+            you.activates(source)
+            resolve()
+        }
         fires("the first time each turn you gain life", Triggers.you.gainsLife(firstTimeEachTurn = true)) {
             repeat(2) { you.does(gainLife()) }
         }

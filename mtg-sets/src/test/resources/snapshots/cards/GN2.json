@@ -1,1 +1,162 @@
+// Earthshaker Giant
+{
+    "name": "Earthshaker Giant",
+    "manaCost": "{4}{G}{G}",
+    "typeLine": "Creature — Giant Druid",
+    "oracleText": "Trample\nWhen this creature enters, other creatures you control get +3/+3 and gain trample until end of turn.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Earthshaker Giant:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you",
+                            "excludeSelf": true
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ModifyStats",
+                                "powerModifier": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                },
+                                "toughnessModifier": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                },
+                                "target": "IterationEntity"
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "TRAMPLE",
+                                "target": "IterationEntity"
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "5",
+        "rarity": "MYTHIC",
+        "artist": "Milivoj Ćeran",
+        "flavorText": "\"Come, my wild children. Let's give the interlopers a woodland welcome.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/b/dbcdbf7a-9294-47ad-9f93-c16b78c7463a.jpg?1783931668"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
 
+// Highcliff Felidar
+{
+    "name": "Highcliff Felidar",
+    "manaCost": "{5}{W}{W}",
+    "typeLine": "Creature — Cat Beast",
+    "oracleText": "Vigilance\nWhen this creature enters, for each opponent, choose a creature with the greatest power among creatures that player controls. Destroy those creatures.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "VIGILANCE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Highcliff Felidar:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "BattlefieldMatching",
+                                            "group": {
+                                                "baseFilter": "creature ctrl:you"
+                                            }
+                                        },
+                                        "storeAs": "gathered1"
+                                    },
+                                    {
+                                        "type": "FilterCollection",
+                                        "from": "gathered1",
+                                        "collectionFilter": "GreatestPower",
+                                        "storeMatching": "matching2"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "matching2",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "chooser": "SourceController",
+                                        "storeSelected": "selected3",
+                                        "prompt": "Choose a creature to destroy"
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "selected3": "collected4"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected4",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Destroy"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "1",
+        "rarity": "MYTHIC",
+        "artist": "Kimonas Theodossiou",
+        "flavorText": "Once the felidar has marked you as prey, there's no point in running.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/c/ecbeac44-9392-4522-8ff5-87079386bd0a.jpg?1783931668"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}

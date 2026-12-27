@@ -168,6 +168,13 @@ class TurnHistoryTest : RulesTest({
             you.does(Effects.Discard(1, EffectTarget.Controller)); choose(card); resolve()
             you.does(Patterns.Library.mill(2))
         }
+        fact("a death is excluded from nonbattlefield arrivals, but the spell and the milled cards count") {
+            val creature = you.controls(bear)
+            opponent.does(creature) { Effects.Destroy(it) }
+            you.does(Patterns.Library.mill(2))
+            count(DynamicAmounts.cardsPutIntoGraveyardThisTurn()) shouldBe 4
+            count(DynamicAmounts.cardsPutIntoGraveyardNotFromBattlefieldThisTurn()) shouldBe 3
+        }
         tallies("every card put into a graveyard, spells too", TurnTracker.CARDS_PUT_INTO_GRAVEYARD to 1) { you.does(Effects.Nothing) }
         tallies("a countered spell and what countered it, but no token", TurnTracker.CARDS_PUT_INTO_GRAVEYARD to 2, TurnTracker.DESCENDED to 0) {
             you.casts(counterSpell, you.casts(spell(gainLife())))

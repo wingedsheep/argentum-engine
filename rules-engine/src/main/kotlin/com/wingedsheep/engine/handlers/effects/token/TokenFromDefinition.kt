@@ -194,7 +194,7 @@ object TokenFromDefinition {
         if (devour != null && !devoured.isNullOrEmpty()) {
             newState = newState.updateEntity(tokenId) { it.with(DevouredComponent(devoured)) }
             val (devourState, devourEvents) = EntersWithReplacements.placeEntryCounters(
-                newState, tokenId, devour.counterType, devoured.size * devour.multiplier, controllerId, cardDef.name,
+                newState, tokenId, devour.counterType, devour.counterCount(devoured.size), controllerId, cardDef.name,
                 predicateEvaluator = predicateEvaluator, replacementSourceState = board
             )
             newState = devourState

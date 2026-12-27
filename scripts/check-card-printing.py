@@ -112,6 +112,14 @@ def scryfall_get(url: str, *, max_retries: int = 5) -> dict:
     raise RuntimeError("unreachable")
 
 
+def is_real_printing(card: dict, card_name: str) -> bool:
+    """`include_extras` (needed for playtest cards) also returns art-series cards, tokens, and cards
+    whose names differ only in punctuation ("Monster Mash-Up" for "Monster Mashup")."""
+    if card.get("layout") in {"art_series", "token", "double_faced_token", "emblem"}:
+        return False
+    return card.get("name", "").split(" // ")[0].casefold() == card_name.split(" // ")[0].casefold()
+
+
 def fetch_printings(card_name: str, *, refresh: bool) -> list[Printing]:
     """Return all printings of a card from Scryfall, sorted oldest -> newest."""
     CACHE_ROOT.mkdir(parents=True, exist_ok=True)
@@ -128,12 +136,14 @@ def fetch_printings(card_name: str, *, refresh: bool) -> list[Printing]:
     q = f'!"{card_name}"'
     url = (
         f"{SCRYFALL_BASE}/cards/search"
-        f"?q={urllib.parse.quote(q)}&unique=prints&order=released&dir=asc"
+        f"?q={urllib.parse.quote(q)}&unique=prints&order=released&dir=asc&include_extras=true"
     )
     printings: list[Printing] = []
     while url:
         data = scryfall_get(url)
         for card in data.get("data", []):
+            if not is_real_printing(card, card_name):
+                continue
             printings.append(
                 Printing(
                     set_code=card.get("set", ""),
@@ -189,6 +199,11 @@ def find_reprint_rows(card_name: str) -> dict[str, Path]:
     return result
 
 
+# Game Night and the M19 Gift Pack debuted new cards. Scryfall groups them
+# with other boxed products, including bonus printings that we normally skip.
+ORIGINAL_BOX_SETS = {"g18", "gnt", "gn2"}
+
+
 def expected_canonical(printings: list[Printing]) -> Printing | None:
     """Earliest real-expansion printing of the card on Scryfall.
 
@@ -201,7 +216,7 @@ def expected_canonical(printings: list[Printing]) -> Printing | None:
     for p in printings:
         if p.set_code in IGNORED_SET_CODES:
             continue
-        if p.set_type in SCAFFOLDABLE_SET_TYPES:
+        if p.set_type in SCAFFOLDABLE_SET_TYPES or p.set_code in ORIGINAL_BOX_SETS:
             return p
     return printings[0] if printings else None
 

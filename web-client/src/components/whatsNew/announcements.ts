@@ -30,6 +30,146 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-clu',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'CLU',
+    title: 'Ravnica: Clue Edition is complete',
+    body:
+      'Build around Ravnica’s guilds and their detectives. Send attackers toward a different opponent with Portal Manipulator, or equip a mentor with Aegis of the Legion to shield its students.',
+    tryIf: 'multiplayer politics and surprise moves during combat',
+  },
+  {
+    id: 'set-spe',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'SPE',
+    title: 'Spider-Man Eternal is complete',
+    body:
+      'Gain life with Amateur Hero and let Peter Parker put a counter on a creature and protect it for the turn. Miles Morales can give the rest of your team trample.',
+    tryIf: 'building a team of Heroes and growing it with counters',
+  },
+  {
+    id: 'set-gs1',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'GS1',
+    title: 'Global Series is complete',
+    body:
+      'Jiang Yanggu brings his dog Mowu into battle. Across the table, Mu Yanling can slip a creature past the blockers or tap the opposing team and take another turn.',
+    tryIf: 'planeswalker duels and evasive creatures',
+  },
+  {
+    id: 'set-gn2',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'GN2',
+    title: 'Game Night 2019 is complete',
+    body:
+      'Highcliff Felidar destroys a strongest creature for each opponent. Earthshaker Giant turns a crowd of small creatures into a trampling attack.',
+    tryIf: 'big multiplayer swings',
+  },
+  {
+    id: 'set-gnt',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'GNT',
+    title: 'Game Night is complete',
+    body:
+      'Attack several opponents before casting Militant Angel to bring along a Knight for each one. Avatar of Growth gives every player a chance to find two lands.',
+    tryIf: 'multiplayer combat and shared rewards',
+  },
+  {
+    id: 'set-g18',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'G18',
+    title: 'M19 Gift Pack is complete',
+    body:
+      'Send Vengeant Vampire into combat to gain life. If it dies, its last strike can take down another creature and give you four more life.',
+    tryIf: 'large creatures and tough blocking choices',
+  },
+  {
+    id: 'set-pz2',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'PZ2',
+    title: 'Treasure Chest is complete',
+    body:
+      'Pair Firesong and Sunspeaker with red damage spells to gain life, then use a white healing spell to deal three damage to a creature or player.',
+    tryIf: 'building around spells and life gain',
+  },
+  {
+    id: 'set-pc2',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'PC2',
+    title: 'Planechase 2012 is complete',
+    body:
+      'Feed three creatures to Thromok the Insatiable for nine counters, or suit up Krond the Dawn-Clad and exile a permanent every time it attacks.',
+    tryIf: 'devour, Auras and enormous attackers',
+  },
+  {
+    id: 'set-hop',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'HOP',
+    title: 'Planechase is complete',
+    body:
+      'Build around artifact lands such as Ancient Den or take the slower route and clear the battlefield with Akroma’s Vengeance.',
+    tryIf: 'artifact synergies and sweeping resets',
+  },
+  {
+    id: 'set-arc',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'ARC',
+    title: 'Archenemy is complete',
+    body:
+      'Ramp into Artisan of Kozilek to bring a creature back from your graveyard as you cast it. Dragon Breath can give your new threat haste.',
+    tryIf: 'graveyard tricks and expensive finishers',
+  },
+  {
+    id: 'set-ddf',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'DDF',
+    title: 'Elspeth vs. Tezzeret is complete',
+    body:
+      'Tap Soldiers to exile creatures with Catapult Master, or keep mana open to bounce a threat with Aether Spellbomb.',
+    tryIf: 'creature armies against artifact engines',
+  },
+  {
+    id: 'set-ddl',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'DDL',
+    title: 'Heroes vs. Monsters is complete',
+    body:
+      'Put Bonds of Faith on Fencing Ace for a bigger double strike, or use the same Aura to keep a monster out of combat.',
+    tryIf: 'flexible Auras and combat tricks',
+  },
+  {
+    id: 'set-ddn',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'DDN',
+    title: 'Speed vs. Cunning is complete',
+    body:
+      'Kathari Bomber trades itself for Goblins after hitting a player. Unearth it for another attack and a second wave of tokens.',
+    tryIf: 'fast attacks and graveyard surprises',
+  },
+  {
+    id: 'set-ddp',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'DDP',
+    title: 'Zendikar vs. Eldrazi is complete',
+    body:
+      'Cast Harrow in combat to bring in two lands at once. Each one can trigger landfall on a different target with Affa Guard Hound.',
+    tryIf: 'instant-speed landfall and giant Eldrazi',
+  },
+  {
     id: 'set-drb',
     date: '2026-12-27',
     kind: 'set',

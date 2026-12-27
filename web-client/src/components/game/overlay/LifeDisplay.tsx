@@ -6,7 +6,7 @@ import type { EntityId, ClientPlayerEffect, ClientCommanderDamage } from '@/type
 import { useResponsiveContext, getEffectIcon } from '../board/shared'
 import { styles } from '../board/styles'
 import { HoverCardPreview } from '../../ui/HoverCardPreview'
-import { AbilityText } from '../../ui/ManaSymbols'
+import { AbilityText, ManaSymbol } from '../../ui/ManaSymbols'
 import { TheRingBadge } from './TheRingBadge'
 import { isLoneTargetRequirement } from '@/utils/targeting.ts'
 import { EmoteBubble } from '../../tableTalk/EmoteBubble'
@@ -25,6 +25,7 @@ export function LifeDisplay({
   playerName,
   spectatorMode = false,
   poisonCounters = 0,
+  ticketCounters = 0,
   energyCounters = 0,
   radCounters = 0,
   experienceCounters = 0,
@@ -44,6 +45,7 @@ export function LifeDisplay({
   poisonCounters?: number
   /** Current energy counter total (Kaladesh block onward, CR 107.14). No badge when 0. */
   energyCounters?: number
+  ticketCounters?: number
   radCounters?: number
   /** Current experience counter total (CR 122.1 — a counter on a player). No badge when 0. */
   experienceCounters?: number
@@ -524,6 +526,14 @@ export function LifeDisplay({
         <div title="Radiation: at this player's precombat main phase, they mill this many cards. Each nonland costs 1 life and removes a rad counter."
           style={{ marginTop: 4, color: '#a3e635', fontSize: 11, fontWeight: 800 }}>
           ☢ {radCounters} RAD
+        </div>
+      )}
+      {ticketCounters > 0 && (
+        <div
+          title={`${ticketCounters} ticket counter${ticketCounters === 1 ? '' : 's'}`}
+          style={{ display: 'flex', alignItems: 'center', gap: 3, marginTop: 4, fontSize: 12, fontWeight: 800, color: '#f6abda' }}
+        >
+          <ManaSymbol symbol="TK" size={16} /> {ticketCounters}
         </div>
       )}
       {energyCounters > 0 && (

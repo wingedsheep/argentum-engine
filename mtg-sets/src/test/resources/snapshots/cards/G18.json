@@ -1,0 +1,64 @@
+// Vengeant Vampire
+{
+    "name": "Vengeant Vampire",
+    "manaCost": "{4}{B}{B}",
+    "typeLine": "Creature — Vampire",
+    "oracleText": "Lifelink\nWhen this creature dies, destroy target creature an opponent controls and you gain 4 life.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "LIFELINK"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Vengeant Vampire:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "destination": "Graveyard",
+                            "byDestruction": true
+                        },
+                        {
+                            "type": "GainLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 4
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature ctrl:opponent"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "GP3",
+        "rarity": "RARE",
+        "artist": "Mitchell Malloy",
+        "flavorText": "\"Those who stood in my path now lay behind me.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/d/7dbd00dc-0d61-4960-8bc4-1b6ba34fc599.jpg?1783933995"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}

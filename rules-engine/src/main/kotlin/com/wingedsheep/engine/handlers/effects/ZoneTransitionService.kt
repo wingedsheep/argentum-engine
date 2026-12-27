@@ -1794,7 +1794,7 @@ class ZoneTransitionService(
             val entered = newState.getEntity(entityId)?.get<CardComponent>()
             val devour = entered?.let { cardRegistry.getCard(it.cardDefinitionId) }?.script?.replacementEffects
                 ?.filterIsInstance<com.wingedsheep.sdk.scripting.EntersWithDevour>()?.firstOrNull()
-            val counters = options.devoured.size * (devour?.multiplier ?: 0)
+            val counters = devour?.counterCount(options.devoured.size) ?: 0
             if (devour != null && entryCounterTotals != null) {
                 entryCounterTotals[devour.counterType] = (entryCounterTotals[devour.counterType] ?: 0) + counters
             } else if (devour != null) {

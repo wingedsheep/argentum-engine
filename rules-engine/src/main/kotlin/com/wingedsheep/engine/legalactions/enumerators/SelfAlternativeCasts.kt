@@ -33,6 +33,8 @@ internal object SelfAlternativeCasts {
         val additionalCostInfo: AdditionalCostData?,
         /** Button text: the cost, plus whose mana pays it when the alternative restricts that. */
         val label: String,
+        /** The most X can be when this cost itself contains {X} (Monastery Raid). Null when it doesn't. */
+        val maxAffordableX: Int?,
     )
 
     /**
@@ -93,7 +95,16 @@ internal object SelfAlternativeCasts {
                 // "…without paying its mana cost" (Qasali Ambusher, Once Upon a Time):
                 // `ManaCost.ZERO` prints as nothing, so name it like any other free cast.
                 ?: cost.toString().ifEmpty { "Free" },
+            maxAffordableX = if (cost.hasX) maxAffordableX(context, payingIn, cardId, cost) else null,
         )
+    }
+
+    private fun maxAffordableX(context: EnumerationContext, payingIn: GameState, cardId: EntityId, cost: ManaCost): Int {
+        val payment = context.paymentFor(cardId)?.copy(hasXInCost = true, costSymbols = cost.symbols.toSet())
+        val available = context.manaSolver.getAvailableManaCount(
+            payingIn, context.playerId, precomputedSources = context.availableManaSources, spellContext = payment,
+        )
+        return ((available - context.manaSolver.leastManaOwed(payingIn, context.playerId, cost)) / cost.xCount).coerceAtLeast(0)
     }
 }
 

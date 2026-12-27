@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type React from 'react'
 import { useGameStore } from '@/store/gameStore'
+import { ManaSymbol } from '../ui/ManaSymbols'
 import { isFollowingAction } from '@/store/slices/ui/boardViewSlice'
 import {
   selectGameState,
@@ -649,6 +650,11 @@ function BottomSeatRailChip({ seat, isViewerSeat }: { seat: ClientPlayer; isView
           <span title="Radiation: at this player's precombat main phase, they mill this many cards. Each nonland costs 1 life and removes a rad counter."
             style={{ fontSize: 11, fontWeight: 800, color: '#a3e635' }}>☢{seat.radCounters}</span>
         )}
+        {!tomb && (seat.ticketCounters ?? 0) > 0 && (
+          <span title={`${seat.ticketCounters} ticket counters`} style={{ fontSize: compact ? 10 : 11, fontWeight: 800, color: '#f6abda' }}>
+            <ManaSymbol symbol="TK" size={compact ? 12 : 14} />{seat.ticketCounters}
+          </span>
+        )}
         {/* Energy (CR 107.14) */}
         {!tomb && (seat.energyCounters ?? 0) > 0 && (
           <span
@@ -1234,6 +1240,11 @@ function RailChip({
           <span title="Radiation: at this player's precombat main phase, they mill this many cards. Each nonland costs 1 life and removes a rad counter."
             style={{ fontSize: 11, fontWeight: 800, color: '#a3e635' }}>☢{opponent.radCounters}</span>
         )}
+        {!tomb && (opponent.ticketCounters ?? 0) > 0 && (
+          <span title={`${opponent.ticketCounters} ticket counters`} style={{ fontSize: compact ? 10 : 11, fontWeight: 800, color: '#f6abda' }}>
+            <ManaSymbol symbol="TK" size={compact ? 12 : 14} />{opponent.ticketCounters}
+          </span>
+        )}
         {/* Energy (CR 107.14) */}
         {!tomb && (opponent.energyCounters ?? 0) > 0 && (
           <span
@@ -1489,6 +1500,7 @@ function chipTitle(opponent: ClientPlayer): string {
   }
   if (opponent.poisonCounters > 0) lines.push(`Poison ${opponent.poisonCounters}/10`)
   if ((opponent.radCounters ?? 0) > 0) lines.push(`Rad ${opponent.radCounters}`)
+  if ((opponent.ticketCounters ?? 0) > 0) lines.push(`Tickets ${opponent.ticketCounters}`)
   if ((opponent.energyCounters ?? 0) > 0) lines.push(`Energy ${opponent.energyCounters}`)
   if ((opponent.experienceCounters ?? 0) > 0) lines.push(`Experience ${opponent.experienceCounters}`)
   for (const e of opponent.commanderDamage ?? []) {

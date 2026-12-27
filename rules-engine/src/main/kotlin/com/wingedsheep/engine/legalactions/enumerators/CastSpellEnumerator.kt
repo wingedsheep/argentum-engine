@@ -734,7 +734,7 @@ class CastSpellEnumerator(
             // Compute self-alternative cost info (e.g., Zahid)
             val selfAltCostResult = if (canAffordSelfAlternative && selfAltCost != null) {
                 SelfAlternativeCasts.price(context, selfAltPayState, cardDef, cardId, selfAltCost, selfAltCosts?.second).let {
-                    SelfAltCostResult(it.cost.toString(), it.autoTapPreview, it.additionalCostInfo, it.manaCostByTargetCount, it.label)
+                    SelfAltCostResult(it.cost.toString(), it.autoTapPreview, it.additionalCostInfo, it.manaCostByTargetCount, it.label, it.maxAffordableX)
                 }
             } else null
 
@@ -1322,6 +1322,8 @@ class CastSpellEnumerator(
                         actionType = "CastWithAlternativeCost",
                         description = "Cast ${cardComponent.name} (${selfAltCostResult.label})",
                         action = CastSpell(playerId, cardId, targets = listOf(autoSelectedTarget), useAlternativeCost = true, alternativeCostType = AlternativeCostType.SELF_ALTERNATIVE),
+                        hasXCost = selfAltCostResult.maxAffordableX != null,
+                        maxAffordableX = selfAltCostResult.maxAffordableX,
                         manaCostString = selfAltCostResult.manaCostString,
                         manaCostByTargetCount = selfAltCostResult.manaCostByTargetCount,
                         additionalCostInfo = selfAltCostResult.additionalCostInfo,
@@ -1466,6 +1468,8 @@ class CastSpellEnumerator(
                         xConstrainsTargetPowerAtMost = firstReqInfo.xConstrainsPowerAtMost,
                         xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
                         xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
+                        hasXCost = selfAltCostResult.maxAffordableX != null,
+                        maxAffordableX = selfAltCostResult.maxAffordableX,
                         manaCostString = selfAltCostResult.manaCostString,
                         manaCostByTargetCount = selfAltCostResult.manaCostByTargetCount,
                         additionalCostInfo = selfAltCostResult.additionalCostInfo,
@@ -1642,6 +1646,8 @@ class CastSpellEnumerator(
                 actionType = "CastWithAlternativeCost",
                 description = "Cast ${cardComponent.name} (${selfAltCostResult.label})",
                 action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.SELF_ALTERNATIVE),
+                hasXCost = selfAltCostResult.maxAffordableX != null,
+                maxAffordableX = selfAltCostResult.maxAffordableX,
                 manaCostString = selfAltCostResult.manaCostString,
                 manaCostByTargetCount = selfAltCostResult.manaCostByTargetCount,
                 additionalCostInfo = selfAltCostResult.additionalCostInfo,
@@ -3562,6 +3568,8 @@ class CastSpellEnumerator(
         val manaCostByTargetCount: Map<Int, String>? = null,
         /** Button text: the cost, plus whose mana pays it when the alternative restricts that. */
         val label: String = manaCostString,
+        /** The most X can be when the alternative cost itself contains {X}, null when it doesn't. */
+        val maxAffordableX: Int? = null,
     )
 
     /**

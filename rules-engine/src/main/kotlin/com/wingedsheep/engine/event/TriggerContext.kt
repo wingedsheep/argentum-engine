@@ -741,6 +741,10 @@ data class TriggerContext(
                     triggeringEntityId = event.abilityEntityId ?: event.sourceId,
                     triggeringPlayerId = event.controllerId
                 )
+                is com.wingedsheep.engine.core.AbilityResolvedEvent -> TriggerContext(
+                    triggeringEntityId = event.mentoredCreatureId,
+                    triggeringPlayerId = event.controllerId
+                )
                 is AbilityTriggeredEvent -> TriggerContext(
                     triggeringEntityId = event.abilityEntityId,
                     triggeringPlayerId = event.controllerId

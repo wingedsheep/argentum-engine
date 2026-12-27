@@ -488,7 +488,7 @@ class CreateTokenExecutor(
                     it.with(com.wingedsheep.engine.state.components.battlefield.DevouredComponent(devoured))
                 }
                 val (devourState, events) = EntersWithReplacements.placeEntryCounters(
-                    newState, tokenId, devour.counterType, devoured.size * devour.multiplier, tokenControllerId, tokenName,
+                    newState, tokenId, devour.counterType, devour.counterCount(devoured.size), tokenControllerId, tokenName,
                     predicateEvaluator = amountEvaluator.predicates, replacementSourceState = board
                 )
                 newState = devourState
