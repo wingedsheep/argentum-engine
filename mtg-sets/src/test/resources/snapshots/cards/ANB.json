@@ -62,6 +62,66 @@
     ]
 }
 
+// Compound Fracture
+{
+    "name": "Compound Fracture",
+    "manaCost": "{B}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature gets -1/-1 until end of turn. It gets an additional -1/-1 until end of turn for each card named Compound Fracture in your graveyard.",
+    "script": {
+        "spellEffect": {
+            "type": "ModifyStats",
+            "powerModifier": {
+                "type": "Subtract",
+                "left": {
+                    "type": "Fixed",
+                    "amount": -1
+                },
+                "right": {
+                    "type": "AggregateZone",
+                    "player": "You",
+                    "zone": "Graveyard",
+                    "filter": "name:Compound Fracture"
+                }
+            },
+            "toughnessModifier": {
+                "type": "Subtract",
+                "left": {
+                    "type": "Fixed",
+                    "amount": -1
+                },
+                "right": {
+                    "type": "AggregateZone",
+                    "player": "You",
+                    "zone": "Graveyard",
+                    "filter": "name:Compound Fracture"
+                }
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "46",
+        "artist": "Anna Pavleeva",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/b/fba3d009-6cd3-4a2a-9154-954812097069.jpg?1783929822"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Shorecomber Crab
 {
     "name": "Shorecomber Crab",
