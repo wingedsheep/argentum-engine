@@ -1,0 +1,1 @@
+- #5476 The AI reads Deep-Cavern Bat, Brain Maggot and Kitesail Freebooter as hand disruption rather than removal, and no longer expects a return trigger it could respond to when an "exile until this leaves" card goes away.
