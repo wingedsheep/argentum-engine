@@ -5,7 +5,6 @@ import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
 import com.wingedsheep.engine.mechanics.cost.SameNameDiscardCost
-import com.wingedsheep.engine.mechanics.cost.SharedCreatureTypeTapCost
 import com.wingedsheep.engine.handlers.costs.CostAtomAmounts
 import com.wingedsheep.engine.mechanics.cost.CostPaymentService
 import com.wingedsheep.engine.mechanics.cost.CounterRemovalPool
@@ -17,6 +16,7 @@ import com.wingedsheep.engine.legalactions.ActionEnumerator
 import com.wingedsheep.engine.legalactions.AdditionalCostData
 import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.legalactions.LegalAction
+import com.wingedsheep.engine.legalactions.utils.CostEnumerationUtils
 import com.wingedsheep.engine.legality.LegalityKernel
 import com.wingedsheep.engine.mechanics.SummoningSicknessRules
 import com.wingedsheep.engine.mechanics.mana.BorrowedManaAbilities
@@ -231,13 +231,7 @@ class ManaAbilityEnumerator(
                     is AbilityCost.Atom -> when (val atom = effectiveCost.atom) {
                         is CostAtom.TapPermanents -> {
                             tapCost = atom
-                            tapTargets = SharedCreatureTypeTapCost.eligible(
-                                state, atom,
-                                context.costUtils.findTapCostTargets(
-                                    state, playerId, atom,
-                                    if (atom.excludeSelf) entityId else null, sourceId = entityId
-                                )
-                            )
+                            tapTargets = context.costUtils.tapCostCandidates(state, playerId, atom, entityId)
                             if (tapTargets.size < atom.count) affordable = false
                         }
                         is CostAtom.Sacrifice -> {
@@ -326,12 +320,8 @@ class ManaAbilityEnumerator(
                                     }
                                     is CostAtom.TapPermanents -> {
                                         tapCost = atom
-                                        tapTargets = SharedCreatureTypeTapCost.eligible(
-                                            state, atom,
-                                            context.costUtils.findTapCostTargets(
-                                                state, playerId, atom,
-                                                if (atom.excludeSelf) entityId else null, sourceId = entityId
-                                            )
+                                        tapTargets = context.costUtils.tapCostCandidates(
+                                            state, playerId, atom, entityId, sourcePaysTapSymbol = hasTapCost
                                         )
                                         if (tapTargets.size < atom.count) {
                                             affordable = false; break
@@ -412,12 +402,7 @@ class ManaAbilityEnumerator(
                 if (!context.legality.activationRestrictionsMet(state, playerId, entityId, ability)) continue
 
                 val costInfo = if (tapTargets != null && tapCost != null) {
-                    AdditionalCostData(
-                        description = tapCost.description.replaceFirstChar { it.uppercase() },
-                        costType = "TapPermanents",
-                        validTapTargets = tapTargets,
-                        tapCount = tapCost.count
-                    )
+                    CostEnumerationUtils.tapCostInfo(tapCost, tapTargets)
                 } else if (sacrificeTargets != null && sacrificeCost != null) {
                     AdditionalCostData(
                         description = sacrificeCost.description.replaceFirstChar { it.uppercase() },

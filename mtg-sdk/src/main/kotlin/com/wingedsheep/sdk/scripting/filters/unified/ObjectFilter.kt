@@ -105,11 +105,12 @@ data class GameObjectFilter(
         this == CardPredicate.IsNonartifact || this == CardPredicate.IsNonland ||
             this == CardPredicate.IsNoncreature || this == CardPredicate.IsNonenchantment
 
-    /** One-word color predicates that read as an adjective ahead of the noun ("nonblack", "multicolored"). */
+    /** Color predicates that read as an adjective ahead of the noun ("nonblack", "multicolored", "white or blue"). */
     private fun CardPredicate.isColorAdjective(): Boolean =
         this is CardPredicate.HasColor || this is CardPredicate.NotColor ||
             this == CardPredicate.IsColorless || this == CardPredicate.IsMulticolored ||
-            this == CardPredicate.IsMonocolored
+            this == CardPredicate.IsMonocolored ||
+            (this is CardPredicate.Or && predicates.all { it.isColorAdjective() })
 
     /**
      * A basic land narrowed by land type reads the way Oracle prints it — "basic Island, Swamp, or

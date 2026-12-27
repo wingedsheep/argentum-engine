@@ -418,6 +418,18 @@ class TriggerFormsTest : RulesTest({
             opponent.does(thief) { Effects.GainControl(it) }
             (you.counters(CounterType.ENERGY) to opponent.counters(CounterType.ENERGY)) shouldBe (1 to 0)
         }
+        rule("603.10a", "a permanent you own goes to your hand, whoever controls it, this one too") {
+            val mage = you.controls(enchantment { countsEach(Triggers.a(Filter.Permanent.ownedByYou()).leaves(to = Zone.HAND)) })
+            val (yours, theirs) = you.controls(bear) to opponent.controls(bear)
+            opponent.does(yours) { Effects.GainControl(it) }
+            you.does(theirs) { Effects.GainControl(it) }
+            you.does(theirs) { Effects.ReturnToHand(it) }
+            (theirs.zone to you.counters(CounterType.ENERGY)) shouldBe (Zone.HAND to 0)
+            you.does(yours) { Effects.ReturnToHand(it) }
+            you.counters(CounterType.ENERGY) shouldBe 1
+            you.does(mage) { Effects.ReturnToHand(it) }
+            you.counters(CounterType.ENERGY) shouldBe 2
+        }
         fact("this card is discarded, not another one while it is on the battlefield") {
             val skeleton = creature(2, 2) { triggeredAbility { trigger = Triggers.self.isDiscarded(); effect = gainLife() } }
             you.controls(skeleton)

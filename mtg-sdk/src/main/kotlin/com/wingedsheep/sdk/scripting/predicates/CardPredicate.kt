@@ -1520,7 +1520,9 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
      * mana ability (and isn't a loyalty ability). Backed by the precomputed
      * `CardComponent.hasNonManaActivatedAbility` flag, so abilities granted by other
      * continuous effects are not counted. Used by Tsabo's Web: "Each land with an activated
-     * ability that isn't a mana ability doesn't untap during its controller's untap step."
+     * ability that isn't a mana ability doesn't untap during its controller's untap step." — a layer
+     * static, which can only read what is printed. Targeting, gathering and costs use
+     * [StatePredicate.HasActivatedAbilities], which sees granted and removed abilities.
      */
     @SerialName("HasNonManaActivatedAbility")
     @Serializable
@@ -1533,8 +1535,9 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
      * any kind — mana, loyalty, or otherwise — activatable from the battlefield. Backed by the
      * precomputed `CardComponent.hasActivatedAbility` flag, so abilities granted by other
      * continuous effects are not counted. Unlike [HasNonManaActivatedAbility] this DOES count mana
-     * abilities. Used by the craft material clause on The Enigma Jewel: "Craft with four or more
-     * nonlands with activated abilities."
+     * abilities. For questions asked without a game: Zirda's companion condition ("each permanent
+     * card in your starting deck has an activated ability"). In a game use
+     * [StatePredicate.HasActivatedAbilities].
      */
     @SerialName("HasActivatedAbility")
     @Serializable

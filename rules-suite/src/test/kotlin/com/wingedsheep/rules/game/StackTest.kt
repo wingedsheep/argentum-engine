@@ -230,6 +230,18 @@ class StackTest : RulesTest({
             resolve()
             you.life shouldBe 21
         }
+        rule("608.2h", "use the counters their source had as it left") {
+            val archive = you.controls(artifact {
+                triggeredAbility {
+                    trigger = Triggers.anyPlayer.beginningOf(Step.UPKEEP)
+                    effect = Effects.DrawCards(DynamicAmounts.countersOnSelf(CounterType.CHARGE), EffectTarget.PlayerRef(Player.TriggeringPlayer))
+                }
+            }).withCounters(CounterType.CHARGE, 1)
+            advanceTo(Step.UPKEEP, opponent)
+            you.does(archive) { Effects.AddCounters(CounterType.CHARGE, 1, it) then Effects.Destroy(it) }
+            resolve()
+            (archive.zone to opponent.hand.size) shouldBe (Zone.GRAVEYARD to 2)
+        }
         rule("603.4", "an intervening \"if\" is asked when it triggers and again as it resolves") {
             fun trigger() = enchantment {
                 triggeredAbility { trigger = Triggers.a(Filter.Artifact).enters(); interveningIf = Conditions.YouControl(Filter.Creature); effect = gainLife() }

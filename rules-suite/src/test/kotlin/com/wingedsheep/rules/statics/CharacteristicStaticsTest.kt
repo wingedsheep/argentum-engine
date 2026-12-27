@@ -199,6 +199,31 @@ class CharacteristicStaticsTest : RulesTest({
         rule("613.4b", "base power and toughness that are counted") {
             you.controls(having(SetBasePowerToughnessDynamicStatic(Amount.Fixed(4), Amount.Fixed(5)))).stats shouldBe (4 to 5)
         }
+        rule("611.3a", "+1/+1 for each color the enchanted creature has now, whatever the Aura's own are") {
+            val bear = you.controls(creature(2, 2, cost = "{G}{W}"))
+            val each = DynamicAmounts.colorCountOf(EffectTarget.EnchantedCreature)
+            you.resolves(aura("{R}") { staticAbility { ability = GrantDynamicStats(Group.attachedCreature(), each, each) } }, bear)
+            bear.stats shouldBe (4 to 4)
+            you.does(bear) { Effects.ChangeColor(it, setOf(Color.BLUE)) }
+            bear.stats shouldBe (3 to 3)
+            you.does(bear) { Effects.ChangeColor(it, emptySet()) }
+            bear.stats shouldBe (2 to 2)
+        }
+        rule("611.3a", "an activated ability, for only as long as it is enchanted") {
+            val archer = you.controls(creature(2, 2) {
+                staticAbility {
+                    condition = Conditions.SourceMatches(Filter.Any.enchanted())
+                    ability = GrantActivatedAbility(grantedActivatedAbility { cost = Costs.Free; effect = gainLife() }, self)
+                }
+            })
+            illegal { you.activates(archer) }
+            val charm = you.resolves(aura(), archer)
+            you.activates(archer)
+            resolve()
+            you.life shouldBe 21
+            you.does(charm) { Effects.Destroy(it) }
+            illegal { you.activates(archer) }
+        }
         rule("113.6b", "a static ability that works from a graveyard") {
             you.hasInGraveyard(having(ZoneScopedStaticAbility(ModifyStats(1, 1, yours), setOf(Zone.GRAVEYARD))))
             you.controls(creature(2, 2)).stats shouldBe (3 to 3)

@@ -11,6 +11,7 @@ import com.wingedsheep.sdk.scripting.conditions.*
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
@@ -326,6 +327,28 @@ class ObjectEffectsTest : RulesTest({
             you.does(sword) { Effects.PutOntoBattlefieldAttachedToChosen(it) }
             if (decision != null) choose(bear)
             bear.power shouldBe 3
+        }
+        rule("701.3b", "an Aura moves to another permanent its host's controller has, if there is one it can enchant") {
+            val host = opponent.controls(creature(1, 1))
+            val curse = you.resolves(aura { staticAbility { ability = ModifyStats(2, 0) } }, host)
+            val mine = you.controls(creature(1, 1))
+            opponent.controls(artifact())
+            fun move() = you.resolves(instant {
+                val aura = target(TargetFilter.Enchantment)
+                effect = Effects.Pipeline {
+                    val current = gather(Filter.Permanent.hasAttached(Filter.Any.withStatePredicate(StatePredicate.IsEntity(aura))))
+                    val controller = storePlayer(Player.ControllerOf("that permanent", current.asTarget))
+                    run(Effects.AttachToChosenHost(aura, Filter.Permanent.targetPlayerControls(controller.asTarget)))
+                }
+            }, curse)
+            move()
+            (decision to host.power) shouldBe (null to 3)
+            val other = opponent.controls(creature(1, 1))
+            move()
+            pending<ChooseTargetsDecision>().let { it.playerId to it.legalTargets.values.flatten() } shouldBe (you.id to listOf(other.id))
+            chooseTargets(other)
+            listOf(host, other, mine).map { it.power } shouldBe listOf(1, 3, 1)
+            curse.controller shouldBe you
         }
         fact("moved at random onto another creature, without asking") {
             val bears = List(3) { you.controls(creature(1, 1)) }

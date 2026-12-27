@@ -8,7 +8,6 @@ import com.wingedsheep.sdk.dsl.riot
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -18,7 +17,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *
  * Riot, plus an ETB "choose up to one" modal trigger (`chooseCount = 1, minChooseCount = 0`):
  * fight a creature you don't control, or destroy a land that has a non-mana activated ability
- * ([CardPredicate.HasNonManaActivatedAbility], the same predicate Tsabo's Web reads).
+ * (`withActivatedAbilities(excludeManaAbilities = true)`, granted abilities included).
  */
 val RavagerWurm = card("Ravager Wurm") {
     manaCost = "{3}{R}{G}{G}"
@@ -49,14 +48,7 @@ val RavagerWurm = card("Ravager Wurm") {
                 },
                 mode("Destroy target land with an activated ability that isn't a mana ability") {
                     val land = target(
-                        TargetFilter(
-                            GameObjectFilter(
-                                cardPredicates = listOf(
-                                    CardPredicate.IsLand,
-                                    CardPredicate.HasNonManaActivatedAbility
-                                )
-                            )
-                        )
+                        TargetFilter(GameObjectFilter.Land.withActivatedAbilities(excludeManaAbilities = true))
                     )
                     effect = Effects.Destroy(land)
                 }

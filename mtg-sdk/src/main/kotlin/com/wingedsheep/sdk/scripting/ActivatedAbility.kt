@@ -739,10 +739,15 @@ sealed interface AbilityCost : TextReplaceable<AbilityCost> {
      * Closest neighbours: [DiscardSelf] moves the card, so it can't take a "stay in hand" axis
      * without stopping being a discard; `CostAtom.RevealFromHand` is a choose-N-cards-matching
      * selection over the whole hand, and "this card" isn't a property a hand filter can name.
+     *
+     * @property until How long the card's owner then plays with it revealed in their hand — a forecast
+     *   card stays face up until its owner's upkeep is over (CR 702.57b). Null for the ordinary
+     *   momentary reveal (CR 701.20a). Takes the durations of a
+     *   [com.wingedsheep.sdk.scripting.effects.RevealCardInHandEffect].
      */
     @SerialName("CostRevealSelf")
     @Serializable
-    data object RevealSelf : AbilityCost {
+    data class RevealSelf(val until: Duration? = null) : AbilityCost {
         override val description: String = "Reveal this card from your hand"
     }
 

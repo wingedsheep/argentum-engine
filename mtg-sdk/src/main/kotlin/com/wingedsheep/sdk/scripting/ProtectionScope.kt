@@ -64,9 +64,9 @@ sealed interface ProtectionScope : TextReplaceable<ProtectionScope> {
 
     /**
      * From monocolored — matches a source with exactly one color (CR 105.2a), the twin of
-     * [Multicolored]. Engine-wired for *hexproof*, printed ([KeywordAbility.Hexproof]) or granted
-     * (Dragonfire Blade, via [GrantHexproofFromToGroup]), and for player protection; creature
-     * *protection* from monocolored is not projected, and [KeywordAbility.Protection] rejects it.
+     * [Multicolored], so neither a colorless nor a multicolored source has the quality. Protection
+     * from it covers damage, enchanting/equipping, blocking and targeting (Guardian of the
+     * Guildpact); hexproof from it is Dragonfire Blade's.
      */
     @SerialName("ProtectionScope.Monocolored")
     @Serializable

@@ -323,6 +323,27 @@ class SeveralTargetsTest : RulesTest({
             chooseTargets(others)
             resolve()
         }
+        rule("115.3", "one permanent for each \"target\" is destroyed once, and both halves apply to it") {
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.a(Filter.Artifact).dies(); effect = gainLife() } })
+            val relic = opponent.controls(permanent("Artifact Enchantment"))
+            you.resolves(sorcery {
+                target(TargetFilter.Artifact)
+                target(TargetFilter.Enchantment)
+                effect = Effects.Pipeline { destroy(gather(CardSource.ChosenTargets)) }
+            }, relic, relic)
+            (relic.zone to you.life) shouldBe (Zone.GRAVEYARD to 21)
+            val (attacker, blocker) = you.controls(creature(2, 9)) to opponent.controls(creature(3, 9))
+            attack(attacker)
+            block(blocker to attacker)
+            you.resolves(instant {
+                val dealer = target(creatures)
+                val recipient = target(creatures)
+                effect = Effects.PreventAllDamageDealtBy(dealer, scope = PreventionScope.CombatOnly) then
+                    Effects.PreventDamage(target = recipient, combatOnly = true)
+            }, attacker, attacker)
+            combatDamage()
+            (attacker.damage to blocker.damage) shouldBe (0 to 0)
+        }
         fact("a second target that may be the source itself, or be left out") {
             val rock = artifact {
                 activatedAbility {

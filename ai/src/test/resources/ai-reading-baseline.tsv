@@ -1756,6 +1756,7 @@ Azog, Moria's Ruin
 Azor's Elocutors
 Azor's Gateway
 Azor, the Lawbringer
+Azorius Aethermage
 Azorius Arrester
 Azorius Chancery
 Azorius Charm
@@ -1768,6 +1769,7 @@ Azorius Justiciar
 Azorius Keyrune
 Azorius Knight-Arbiter
 Azorius Locket
+Azorius Ploy
 Azorius Signet
 Azorius Skyguard
 Azra Smokeshaper
@@ -2521,7 +2523,7 @@ Blastoneuron
 Blatant Thievery
 Blaze
 Blaze Commando
-Blaze of Glory	polarity: GrantStaticAbilityEffect; timing: GrantStaticAbilityEffect
+Blaze of Glory	timing: GrantStaticAbilityEffect
 Blazemire Verge
 Blazethorn Scarecrow
 Blazing Archon
@@ -2560,6 +2562,7 @@ Blessed Wine
 Blessing
 Blessing of Belzenlok
 Blessing of Frost
+Blessing of the Nephilim
 Blessings of Nature
 Blex, Vexing Pest
 Blight
@@ -3822,6 +3825,7 @@ Carnivorous Cultivator
 Carnivorous Moss-Beast
 Carnivorous Plant
 Carnophage
+Carom
 Carpet of Flowers	polarity: AddManaOfChoiceEffect
 Carrier Pigeons
 Carrier Thrall
@@ -5721,6 +5725,10 @@ Cylian Sunsinger
 Cynette, Jelly Drover
 Cynical Loner
 Cystbearer
+Cytoplast Manipulator
+Cytoplast Root-Kin
+Cytoshape
+Cytospawn Shambler
 Círdan the Shipwright
 D'Avenant Archer
 D'Avenant Healer
@@ -6962,6 +6970,7 @@ Dour Port-Mage
 Douse
 Douse in Gloom
 Douser of Lights
+Dovescape
 Dovin Baan
 Dovin's Acuity
 Dovin's Automaton
@@ -8400,6 +8409,7 @@ Eviscerator
 Eviscerator's Insight
 Evolution Charm
 Evolution Sage
+Evolution Vat
 Evolution Witness
 Evolutionary Escalation
 Evolutionary Leap
@@ -9009,6 +9019,7 @@ Ferrafor, Young Yew	polarity: CreateTokenEffect
 Ferrous Lake
 Ferrovore
 Fertile Ground
+Fertile Imagination
 Fertile Thicket
 Fertilid	polarity: ForEachEffect
 Fertilid's Favor	polarity: ForEachEffect
@@ -9351,6 +9362,7 @@ Flash
 Flash Conscription	polarity: mixed(GainControlEffect+GrantKeywordEffect+GrantTriggeredAbilityEffect+TapUntapEffect); timing: GrantTriggeredAbilityEffect
 Flash Counter
 Flash Flood
+Flash Foliage
 Flash Photography
 Flash Thompson, Spider-Fan
 Flash of Defiance
@@ -9766,6 +9778,7 @@ Freejam Regent
 Freelance Muscle
 Freestrider Commando
 Freestrider Lookout
+Freewind Equenaut
 Freewind Falcon
 Freeze in Place
 Frenetic Efreet
@@ -11074,6 +11087,7 @@ Gossip's Talent
 Gosta Dirk
 Gothmog, Morgul Lieutenant
 Gourmand's Talent
+Govern the Guildless
 Gowron, Eager for Battle
 Graaz, Unstoppable Juggernaut
 Grab the Prize
@@ -11104,6 +11118,7 @@ Grakmaw, Skyclave Ravager
 Gran Pulse Ochu
 Gran-Gran
 Grand Abolisher
+Grand Arbiter Augustin IV
 Grand Architect
 Grand Ball Guest
 Grand Coliseum
@@ -11496,6 +11511,7 @@ Guardian of the Forgotten
 Guardian of the Gateless
 Guardian of the Great Conduit
 Guardian of the Great Door
+Guardian of the Guildpact
 Guardian of the Halls
 Guardians of Akrasa
 Guardians of Koilos
@@ -11606,6 +11622,7 @@ HYDRA Disintegrator
 HYDRA Infiltration
 HYDRA Troopers
 Haakon, Stromgald Scourge
+Haazda Exonerator
 Haazda Marshal
 Haazda Officer
 Haazda Shield Mate
@@ -12032,6 +12049,7 @@ Heliod, Sun-Crowned
 Heliod, the Radiant Dawn
 Helionaut
 Helitrooper
+Helium Squirter
 Helix Pinnacle
 Hell Mongrel
 Hell Swarm
@@ -13466,6 +13484,7 @@ Isolation Cell
 Isolation Zone
 Isolation at Orthanc
 Isolinear Processor
+Isperia the Inscrutable
 Isperia's Skywatch
 Isperia, Supreme Judge
 Isshin, Two Heavens as One
@@ -15733,6 +15752,7 @@ Magefire Wings
 Mages' Contest	polarity: OpenLifeBidEffect
 Mageta the Lion
 Mageta's Boon
+Magewright's Stone
 Maggot Carrier
 Maggot Therapy
 Magic Damper
@@ -16354,7 +16374,7 @@ Memory Trap
 Memory Vessel
 Memory Worm	polarity: Pipeline(hand→graveyard)
 Memory's Journey
-Menacing Ogre	intent: SecretChoiceEffect; intent: StorePlayerEffect
+Menacing Ogre	intent: SecretChoiceEffect
 Mendicant Core, Guidelight
 Mending Touch
 Meneldor, Swift Savior
@@ -16553,6 +16573,7 @@ Might of Old Krosa
 Might of the Ancestors
 Might of the Masses
 Might of the Meek
+Might of the Nephilim
 Might of the Old Ways
 Mightform Harmonizer
 Mightstone
@@ -17036,6 +17057,7 @@ Momentous Fall
 Momentum
 Momentum Breaker
 Momentum Rumbler
+Momir Vig, Simic Visionary
 Momo, Friendly Flier
 Momo, Playful Pet
 Mona Lisa, Science Geek
@@ -18076,6 +18098,7 @@ Novice Dissector
 Novice Inspector
 Novice Knight
 Novice Occultist
+Novijen Sages
 Novijen, Heart of Progress
 Now for Wrath, Now for Ruin!
 Nowhere to Run
@@ -18749,6 +18772,7 @@ Overlord of the Mistmoors
 Overmaster
 Overprotect
 Override
+Overrule
 Overrun
 Overseer of Vault 76
 Overseer of the Damned
@@ -18843,6 +18867,7 @@ Paladin Danse, Steel Maverick
 Paladin Elizabeth Taggerdy
 Paladin en-Vec
 Paladin of Atonement
+Paladin of Prahv
 Paladin of Predation
 Paladin of the Bloodstained
 Paladin's Arms
@@ -18861,6 +18886,7 @@ Palisade Giant
 Palladia-Mors
 Palladia-Mors, the Ruiner
 Palladium Myr
+Palliation Accord
 Pallid Mycoderm
 Pallimud
 Panacea
@@ -19546,6 +19572,7 @@ Plow Under
 Plumb the Forbidden
 Plumecreed Escort
 Plumecreed Mentor
+Plumes of Peace
 Plumeveil
 Plummet
 Plunder
@@ -19682,6 +19709,7 @@ Practiced Tactics
 Pradesh Gypsies
 Praetor's Counsel
 Praetor's Grasp
+Prahv, Spires of Order
 Prairie Dog	intent: GrantCounterPlacementModifierEffect; timing: GrantCounterPlacementModifierEffect
 Prairie Stream
 Prakhata Club Security
@@ -19759,6 +19787,7 @@ Pride Guardian
 Pride Sovereign
 Pride of Conquerors
 Pride of Lions
+Pride of the Clouds
 Pride of the Perfect
 Pride of the Road
 Prideful Feastling
@@ -19877,6 +19906,7 @@ Prizefight
 Prizefighter Construct
 Probe
 Processor Assault
+Proclamation of Rebirth
 Procrastinate
 Proctor of Potential
 Proctor's Gaze
@@ -19925,6 +19955,7 @@ Prompto Argentum
 Propaganda
 Propagator Drone
 Propeller Pioneer
+Proper Burial
 Prophecy
 Prophesied End
 Prophet of Distortion
@@ -23741,11 +23772,14 @@ Simian Simulacrum
 Simian Sling
 Simian Spirit Guide
 Simic Ascendancy
+Simic Basilisk
 Simic Charm
 Simic Cluestone
 Simic Fluxmage
 Simic Growth Chamber
 Simic Guildgate
+Simic Guildmage
+Simic Initiate
 Simic Keyrune
 Simic Locket
 Simic Manipulator
@@ -23943,6 +23977,7 @@ Skullwinder
 Sky Crier
 Sky Cycle
 Sky Diamond
+Sky Hussar
 Sky Ruin Drake
 Sky Scourer
 Sky Skiff
@@ -24946,6 +24981,7 @@ Spore Crawler
 Spore Flower
 Spore Frog
 Spore Swarm
+Sporeback Troll
 Sporeback Wolf
 Sporecap Spider
 Sporecrown Thallid
@@ -25231,6 +25267,7 @@ Steelclaw Lance
 Steelfin Whale
 Steelform Sliver
 Steelgaze Griffin
+Steeling Stance
 Steelshaper Apprentice
 Steelshaper's Gift
 Steelswarm Operator
@@ -25328,6 +25365,7 @@ Stockpiling Celebrant
 Stoic Angel
 Stoic Builder
 Stoic Champion
+Stoic Ephemera
 Stoic Farmer
 Stoic Grove-Guide
 Stoic Rebuttal
@@ -25341,6 +25379,7 @@ Stolen Strategy
 Stolen Uniform
 Stolen Vitality
 Stolen by the Fae
+Stomp and Howl
 Stomped by the Foot
 Stomper Cub
 Stomping Ground
@@ -25997,6 +26036,7 @@ Swift Maneuver
 Swift Reckoning
 Swift Reconfiguration	polarity: Aura>GrantKeyword; polarity: Aura>TransformPermanent
 Swift Response
+Swift Silence
 Swift Spinner
 Swift Warden
 Swift Warkite
@@ -28777,6 +28817,7 @@ Valley Rannet
 Valley Rotcaller
 Valleymaker
 Valor
+Valor Made Real
 Valor Singer
 Valor in Akros
 Valor of the Worthy
@@ -29156,6 +29197,9 @@ Victory's Envoy
 Victory's Herald
 Victual Sliver
 View from Above	timing: GrantKeywordEffect
+Vigean Graftmage
+Vigean Hydropon
+Vigean Intuition
 Vigil for the Lost
 Vigilance
 Vigilant Baloth
@@ -29402,6 +29446,7 @@ Voidmage Apprentice
 Voidmage Husher
 Voidmage Prodigy
 Voidpouncer
+Voidslime
 Voidstone Gargoyle
 Voidwalk
 Voidwielder
@@ -29596,6 +29641,7 @@ Walk with the Ancestors
 Walk-In Closet // Forgotten Cellar
 Walker of the Grove
 Walker of the Wastes
+Walking Archive
 Walking Atlas
 Walking Ballista
 Walking Bulwark
@@ -30302,6 +30348,7 @@ Winding Way
 Winding Wurm
 Windreader Sphinx
 Windreaper Falcon
+Windreaver
 Windrider Eel
 Windrider Patrol
 Windrider Wizard
@@ -30646,6 +30693,7 @@ Wretched Throng
 Wrexial, the Risen Deep
 Wriggling Grub
 Wring Flesh
+Writ of Passage
 Writ of Return
 Write into Being
 Writhing Chrysalis

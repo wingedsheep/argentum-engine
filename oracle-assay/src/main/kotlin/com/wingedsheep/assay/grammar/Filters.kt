@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.TapSymbolInCost
 import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
@@ -469,6 +470,24 @@ object Filters {
             }
         }
 
+    /**
+     * "creature that has an activated ability with {T} in its cost" — Magewright's Stone. Singular
+     * only, like [wasDealtDamage]: no card prints the plural.
+     */
+    private fun withTapAbility(inner: Phrase<GameObjectFilter>, name: String): Phrase<GameObjectFilter> =
+        phrase("{type} that has an activated ability with {tap} in its cost", name = name) {
+            slot("type", inner)
+            slot("tap", constant("{T}", TapSymbolInCost.WITH))
+            build { it.value<GameObjectFilter>("type").withActivatedAbilities(tapInCost = it.value("tap")) }
+            match { filter ->
+                filter.stripTopState<StatePredicate.HasActivatedAbilities>()
+                    ?.takeIf { (predicate, _) ->
+                        predicate == StatePredicate.HasActivatedAbilities(tapInCost = TapSymbolInCost.WITH)
+                    }
+                    ?.let { (_, rest) -> bind("type" to rest, "tap" to TapSymbolInCost.WITH) }
+            }
+        }
+
     /** "white creature" — one colour, as an adjective in front of the type noun. */
     private fun colour(inner: Phrase<GameObjectFilter>, name: String): Phrase<GameObjectFilter> =
         phrase("{color} {type}", name = name) {
@@ -766,6 +785,7 @@ object Filters {
             listOf(
                 ofChosenType(inner, "a permanent of the chosen type$label"),
                 wasDealtDamage(inner, "a permanent dealt damage this turn$label"),
+                withTapAbility(inner, "a permanent with an activated ability that has {T} in its cost$label"),
             )
         }
 

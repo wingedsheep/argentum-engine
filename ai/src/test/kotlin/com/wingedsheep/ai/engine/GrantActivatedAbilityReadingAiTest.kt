@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.ai.audit.AiReadingAudit
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
 import com.wingedsheep.ai.engine.knowledge.IntentTag
@@ -7,8 +8,8 @@ import com.wingedsheep.ai.engine.knowledge.TargetPolarity
 import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
 import com.wingedsheep.ai.puzzles.advanceToPriority
 import com.wingedsheep.engine.core.ActivateAbility
-import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
@@ -117,6 +118,13 @@ class GrantActivatedAbilityReadingAiTest : ScenarioTestBase() {
             withClue("a granted '{T}: Add {C}{C}' is mana for the land's controller, so the land is ours to pick") {
                 game.state.projectedState.getController(target) shouldBe game.player1Id
             }
+        }
+
+        test("Evolution Vat: a tap that leaves a counter behind is a gift to its target, and fully read") {
+            val vat = card("Evolution Vat")
+            TargetPolarityAnalyzer.forAbility(vat, vat.script.activatedAbilities.single()) shouldBe
+                listOf(TargetPolarity.BENEFICIAL)
+            AiReadingAudit.audit(vat) shouldBe emptyList()
         }
     }
 }

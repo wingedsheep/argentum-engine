@@ -6405,16 +6405,19 @@ object Effects {
      * Counter all selected stack-object kinds, optionally regardless of controller, narrowed by
      * [filter] when given — "counter all spells with those names" (Grimoire Thief) is
      * `CounterAllStackObjects(abilities = false, filter = TargetFilter.SpellOnStack.sharingNameWithLinkedExile())`.
+     * [storeCountAs] records the objects actually countered, as on [CounterAllOpponentStackObjects].
      */
     fun CounterAllStackObjects(
         spells: Boolean = true,
         abilities: Boolean = true,
         opponentsOnly: Boolean = false,
         filter: TargetFilter? = null,
+        storeCountAs: String? = null,
     ): Effect = CounterAllOnStackEffect(
         spells = spells,
         abilities = abilities,
         opponentsOnly = opponentsOnly,
+        storeCountAs = storeCountAs,
         filter = filter,
     )
 

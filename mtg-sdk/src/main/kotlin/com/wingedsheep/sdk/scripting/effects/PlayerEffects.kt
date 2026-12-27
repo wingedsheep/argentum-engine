@@ -987,8 +987,8 @@ data class BlockerCountLimitThisCombatEffect(
  * @param target The player whose hand is locked (default: controller), or one card in a hand.
  * @param duration How long the restriction lasts (default: until your next turn, matching
  *   the impulse window it usually accompanies). A card target also takes
- *   [Duration.UntilAffectedOwnersNextTurn] ("until that player's next turn"), [Duration.EndOfTurn]
- *   and [Duration.Permanent].
+ *   [Duration.UntilAffectedOwnersNextTurn] ("until that player's next turn"), [Duration.EndOfTurn],
+ *   [Duration.UntilStepOtherThan] and [Duration.Permanent].
  */
 @SerialName("CantPlayCardsFromHand")
 @Serializable

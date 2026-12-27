@@ -372,6 +372,56 @@ class ActivationCostsTest : RulesTest({
             you.activates(you.controls(engine(Costs.TapPermanents(2)))) { copy(costPayment = costs(tapping = crew.take(2))) }
             crew.map { it.isTapped } shouldBe listOf(true, true, false)
         }
+        fact("tapping itself and a creature, for mana: itself is no such creature") {
+            val dryad = you.controls(creature(1, 1) {
+                activatedAbility {
+                    cost = Costs.Composite(Costs.Tap, Costs.TapPermanents(1))
+                    manaAbility = true
+                    effect = Effects.AddMana(Color.GREEN, 1)
+                }
+            })
+            fun offer() = driver.legalActions(you.id).single { (it.action as? ActivateAbility)?.sourceId == dryad.id }
+                .let { it.affordable to it.additionalCostInfo?.validTapTargets }
+            offer() shouldBe (false to emptyList())
+            val bear = you.controls(creature(2, 2))
+            offer() shouldBe (true to listOf(bear.id))
+        }
+        fact("tapping creatures, for a card in your hand or graveyard") {
+            val crew = List(3) { you.controls(creature(1, 1), summoningSick = true) }
+            val blue = Costs.TapPermanents(2, creatures.withColor(Color.BLUE))
+            val cards = listOf(
+                you.holds(artifact { gainsLifeFor(blue, from = Zone.HAND) }),
+                you.hasInGraveyard(artifact { gainsLifeFor(Costs.Composite(Costs.Mana("{1}"), blue), from = Zone.GRAVEYARD) })
+            )
+            fun candidates() = cards.map { card ->
+                driver.legalActions(you.id).singleOrNull { (it.action as? ActivateAbility)?.sourceId == card.id }
+                    ?.additionalCostInfo?.let { it.tapCount to it.validTapTargets.size }
+            }
+            you.addMana("{1}")
+            you.does(crew[0]) { Effects.ChangeColor(it, setOf(Color.BLUE)) }
+            candidates() shouldBe listOf(null, null)
+            you.does(crew[1]) { Effects.ChangeColor(it, setOf(Color.BLUE)) }
+            candidates() shouldBe listOf(2 to 2, 2 to 2)
+            illegal { you.activates(cards[0]) { copy(costPayment = costs(tapping = crew.drop(1))) } }
+            you.activates(cards[0]) { copy(costPayment = costs(tapping = crew.take(2))) }
+            (crew.map { it.isTapped } to cards[0].zone) shouldBe (listOf(true, true, false) to Zone.HAND)
+            gained(1)
+            candidates() shouldBe listOf(null, null)
+            crew.forEach { you.does(it) { Effects.Untap(it) } }
+            you.activates(cards[1]) { copy(costPayment = costs(tapping = crew.take(2))) }
+            gained(2)
+        }
+        rule("118.3", "and nothing you don't have, for a card outside the battlefield either") {
+            val unpayable = listOf(
+                Costs.PayLife(21), Costs.Mill(1000), Costs.ExileTopOfLibrary(1000), Costs.CollectEvidence(50),
+                Costs.RevealFromHand(count = 9), Costs.RemoveCounters(1), Costs.ReturnToHand(creatures),
+                Costs.Tap, Costs.SacrificeSelf,
+            )
+            val cards = unpayable.map { you.hasInGraveyard(artifact { gainsLifeFor(it, from = Zone.GRAVEYARD) }) }
+            you.hasInGraveyard(artifact { gainsLifeFor(Costs.PayLife(1), from = Zone.GRAVEYARD) })
+            you.legalActions.filterIsInstance<ActivateAbility>().map { it.sourceId }.filter { it in cards.map(Obj::id) } shouldBe emptyList()
+            you.legalActions.count { it is ActivateAbility } shouldBe 1
+        }
         fact("tapping X creatures") {
             val crew = List(3) { you.controls(creature(1, 1)) }
             you.activates(you.controls(engine(Costs.TapXPermanents())), x = 2) { copy(costPayment = costs(tapping = crew.take(2))) }

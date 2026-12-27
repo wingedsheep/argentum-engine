@@ -3,6 +3,7 @@ package com.wingedsheep.sdk.scripting.predicates
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.TapSymbolInCost
 import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.sdk.scripting.text.TextReplaceable
 import com.wingedsheep.sdk.scripting.text.TextReplacer
@@ -53,7 +54,9 @@ sealed interface StatePredicate : TextReplaceable<StatePredicate> {
      * an effect, static ability or emblem grants it — whether or not any of them can be activated
      * right now, or even from this zone. Abilities a lose-all-abilities effect removed, and a face-down
      * permanent's own abilities, don't count. [excludeManaAbilities] narrows the count to "activated
-     * abilities that aren't mana abilities".
+     * abilities that aren't mana abilities"; [tapInCost] counts only the abilities whose cost includes
+     * the {T} symbol, or only those whose cost doesn't (null = either) — "has an activated ability with
+     * {T} in its cost" (Magewright's Stone). {Q} and "tap an untapped creature you control" are not {T}.
      *
      * "Has another activated ability" in an ability's own activation restriction is `atLeast = 2`:
      * the ability being activated is always one of its source's own, so a second one is "another"
@@ -69,6 +72,7 @@ sealed interface StatePredicate : TextReplaceable<StatePredicate> {
     data class HasActivatedAbilities(
         val atLeast: Int = 1,
         val excludeManaAbilities: Boolean = false,
+        val tapInCost: TapSymbolInCost? = null,
     ) : Entity {
         init {
             require(atLeast >= 1) { "atLeast must be positive, was $atLeast" }
@@ -82,7 +86,13 @@ sealed interface StatePredicate : TextReplaceable<StatePredicate> {
                     atLeast == 1 -> " that isn't a mana ability"
                     else -> " that aren't mana abilities"
                 }
-                return "with $what$nonMana"
+                val cost = if (atLeast == 1) "its cost" else "their costs"
+                val tap = when (tapInCost) {
+                    TapSymbolInCost.WITH -> " with {T} in $cost"
+                    TapSymbolInCost.WITHOUT -> " without {T} in $cost"
+                    null -> ""
+                }
+                return "with $what$tap$nonMana"
             }
     }
 

@@ -145,10 +145,8 @@ sealed interface KeywordAbility : TextReplaceable<KeywordAbility> {
     @Serializable
     data class Protection(val scope: ProtectionScope) : KeywordAbility {
         init {
-            // Monocolored exists for hexproof (CR 105.2a); protection from monocolored has no
-            // engine reading, so it fails here rather than printing text nothing enforces.
-            require(scope != ProtectionScope.Monocolored) { "Protection from monocolored is not supported" }
-            // Same for the complement of a color, which exists for hexproof and "can't be the target of".
+            // The complement of a color exists for hexproof and "can't be the target of"; protection from
+            // it has no engine reading, so it fails here rather than printing text nothing enforces.
             require(scope !is ProtectionScope.NonColor) { "Protection from everything but a color is not supported" }
             // A chosen card type is read off the permanent that grants it — a static grant, not a
             // printed keyword (GrantProtectionFromToGroup / GrantProtectionToController).
@@ -197,11 +195,9 @@ sealed interface KeywordAbility : TextReplaceable<KeywordAbility> {
     }
 
     /**
-     * Hexproof from a quality. Parameterized by [ProtectionScope]; `ProtectionScope.Color`,
-     * `ProtectionScope.Colors`, `ProtectionScope.NonColor`, `ProtectionScope.CardType` and the
-     * source-kind scopes (`Spells`, `PermanentsCastThisTurn`, `RingBearers`, `ActivatedAbilities`,
-     * `TriggeredAbilities`) are engine-supported (the remaining scopes format the oracle text but
-     * have no rules-engine wiring yet).
+     * Hexproof from a quality. Parameterized by [ProtectionScope], and like the granted form accepts
+     * only the scopes the engine enforces ([GrantHexproofFromToGroup.isSupported]); the rest are
+     * rejected rather than printing text nothing enforces.
      *
      * Examples:
      * - `Hexproof(ProtectionScope.Color(Color.WHITE))`    — "Hexproof from white" (Knight of Malice)
@@ -215,11 +211,7 @@ sealed interface KeywordAbility : TextReplaceable<KeywordAbility> {
     @Serializable
     data class Hexproof(val scope: ProtectionScope) : KeywordAbility {
         init {
-            require(scope !is ProtectionScope.ChosenCardType) { "Hexproof from the chosen card type is not supported" }
-            require(scope !is ProtectionScope.ChosenSubtype) { "Hexproof from the chosen subtype is not supported" }
-            require(scope !is ProtectionScope.ChosenCardName) { "Hexproof from the chosen card name is not supported" }
-            require(scope !is ProtectionScope.ManaValue) { "Hexproof from a mana-value threshold is not supported" }
-            require(scope !is ProtectionScope.CardType || !scope.spellsOnly) { "Hexproof from spells of a card type is not supported" }
+            require(GrantHexproofFromToGroup.isSupported(scope)) { "Hexproof from $scope is not supported" }
         }
 
         override val description: String = when (scope) {

@@ -12152,8 +12152,13 @@
                                     "filter": {
                                         "baseFilter": {
                                             "cardPredicates": [
-                                                "IsLand",
-                                                "HasNonManaActivatedAbility"
+                                                "IsLand"
+                                            ],
+                                            "statePredicates": [
+                                                {
+                                                    "type": "HasActivatedAbilities",
+                                                    "excludeManaAbilities": true
+                                                }
                                             ]
                                         }
                                     },
