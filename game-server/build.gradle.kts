@@ -181,3 +181,10 @@ val generateEngineAiHistory = tasks.register<GenerateEngineAiHistory>("generateE
 sourceSets.main {
     resources.srcDir(generateEngineAiHistory)
 }
+
+tasks.withType<Test>().configureEach {
+    // The whole server suite, with every Spring context it caches, runs in one test JVM. With coverage
+    // instrumentation on top, the shared 2g default ran out (OutOfMemoryError, or lobby and tournament
+    // tests timing out just before it).
+    maxHeapSize = "3g"
+}
