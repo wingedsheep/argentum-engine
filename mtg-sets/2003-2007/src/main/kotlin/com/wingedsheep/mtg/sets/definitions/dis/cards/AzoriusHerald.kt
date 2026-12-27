@@ -29,8 +29,7 @@ val AzoriusHerald = card("Azorius Herald") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.Not(Conditions.ManaSpentToCastIncludes(requiredBlue = 1))
-        effect = Effects.SacrificeTarget(EffectTarget.Self)
+        effect = Effects.If(Conditions.Not(Conditions.ManaSpentToCastIncludes(requiredBlue = 1)), Effects.SacrificeTarget(EffectTarget.Self))
     }
 
     metadata {

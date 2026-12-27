@@ -69,6 +69,7 @@ import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
+import com.wingedsheep.engine.state.components.stack.captureLastKnown
 import com.wingedsheep.engine.state.components.stack.chosenSubtype
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
@@ -427,7 +428,7 @@ class PredicateEvaluator(
             StatePredicate.IsAttachedToBySource -> context.sourceId?.let { it in snapshot.attachmentIds }
             StatePredicate.IsMonstrous -> snapshot.wasMonstrous
             StatePredicate.IsEnchanted -> snapshot.wasEnchanted || snapshot.attachments.any { it.hasSubtype(Subtype.AURA) }
-            StatePredicate.IsEquipped -> snapshot.wasEquipped
+            StatePredicate.IsEquipped -> snapshot.wasEquipped || snapshot.attachments.any { it.hasSubtype(Subtype.EQUIPMENT) }
             is StatePredicate.HasCounter -> (snapshot.counters[predicate.counterType] ?: 0) >= predicate.minCount
             StatePredicate.HasAnyCounter -> snapshot.totalCounters > 0
             is StatePredicate.CanReceiveCounter -> AbilityFlag.CANT_RECEIVE_COUNTERS.name !in snapshot.keywords &&
@@ -488,6 +489,15 @@ class PredicateEvaluator(
             is StatePredicate.WasCast -> if (zone == Zone.BATTLEFIELD) false else null
             else -> null
         }
+
+    /**
+     * Each of [ids] as it is now, with every fact [matchesSnapshot] answers from recorded — what a
+     * sacrifice keeps of the permanents it is about to move (CR 608.2h), so "if the sacrificed
+     * creature was …" can be asked of them. Take it before the zone change.
+     */
+    fun lastKnownInformation(state: GameState, ids: List<EntityId>): List<EntitySnapshot> = ids.map { id ->
+        captureLastKnown(state, id).copy(statusWords = statusWordsOf(state, id))
+    }
 
     /** Which of [FROZEN_STATUS_WORDS] are true of [entityId] now, for the record it leaves behind (CR 608.2h). */
     fun statusWordsOf(state: GameState, entityId: EntityId): Set<StatePredicate> =

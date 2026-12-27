@@ -8617,8 +8617,9 @@
                             "gate": {
                                 "type": "Gate.WhenCondition",
                                 "condition": {
-                                    "type": "SacrificedPermanentHadSubtype",
-                                    "subtype": "Klingon"
+                                    "type": "EntityMatches",
+                                    "entity": "SacrificedAsCost",
+                                    "filter": "Klingon"
                                 }
                             },
                             "then": {

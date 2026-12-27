@@ -638,12 +638,14 @@ internal fun lastKnownName(container: ComponentContainer?, projected: ProjectedS
 /**
  * [captureEntitySnapshots] overload that also records the facts only [GameState] carries, not
  * [ProjectedState]: each permanent's **token-ness** ([EntitySnapshot.wasToken], via [TokenComponent])
- * and its **name** ([EntitySnapshot.name]). Use at a sacrifice site when a
- * following sibling needs either — Exploit's `ExploitedEvent.sacrificedWasToken` (read by Skull
- * Skaab's "exploits a nontoken creature" clause) for the first, naming what an alternative cost ate
- * for the second. It also freezes the permanent's battlefield visit and copiable values, so a
- * token copy of a sacrificed permanent is made from them (Three Dog, Galaxy News DJ). Caller must invoke this BEFORE the zone change so projected values, the token
- * component and the card component all still resolve.
+ * and its **name** ([EntitySnapshot.name]), plus its battlefield visit and copiable values.
+ *
+ * Not for what a spell or ability sacrifices (`EffectContext.sacrificedPermanents`): this record lacks
+ * keywords, counters and status, so "if the sacrificed creature was …" would read "no" off it. Such a
+ * site records [com.wingedsheep.engine.handlers.PredicateEvaluator.lastKnownInformation].
+ *
+ * Caller must invoke this BEFORE the zone change so projected values, the token component and the card
+ * component all still resolve.
  */
 fun captureEntitySnapshots(
     ids: List<EntityId>,

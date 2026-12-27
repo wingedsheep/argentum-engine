@@ -24,7 +24,7 @@ class ViashinoBeyAiTest : FunSpec({
         driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
 
         fun joined(plan: Map<EntityId, EntityId>) =
-            AttackRequirementRepair.withJoiningAttackers(driver.state, driver.cardRegistry, plan, listOf(bey, bear)) { _, defender ->
+            AttackRequirementRepair.withJoiningAttackers(driver.state, driver.cardRegistry, me, plan, listOf(bey, bear)) { _, defender ->
                 defender == foe
             }
         joined(mapOf(bear to foe)) shouldBe mapOf(bear to foe)

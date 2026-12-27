@@ -1713,10 +1713,67 @@ object CardLinter {
         "SourceOfAbility",
         "DiscardedAsCost",
         "RevealedAsCost",
+        "SacrificedAsCost",
         "LibraryTop",
         "LinkedExiledCard",
         "DamageSource",
     )
+
+    /**
+     * The filter predicates `PredicateEvaluator.matchesSnapshot` answers from the record a sacrifice
+     * keeps of the permanent (`PredicateEvaluator.lastKnownInformation`). That matcher reads any other
+     * predicate as "no", so an `EntityMatches` over `SacrificedAsCost` may only use these; a predicate
+     * it learns to answer is added here. Controller and owner predicates are all answered.
+     */
+    private val predicatesAnsweredByLastKnownInformation = setOf(
+        // Card types, supertypes, subtypes
+        "IsCreature", "IsLand", "IsArtifact", "IsEnchantment", "IsPlaneswalker", "IsBattle", "IsKindred",
+        "IsInstant", "IsSorcery", "IsPermanent", "IsBasicLand", "IsNonland", "IsNoncreature",
+        "IsNonenchantment", "IsNonartifact", "IsLegendary", "IsNonlegendary", "IsSnow", "HasSubtype",
+        "HasAnyOfSubtypes", "NotSubtype", "HasBasicLandType", "HasChosenSubtype",
+        // Colors, names, keywords, token or card
+        "HasColor", "NotColor", "IsColorless", "IsColored", "IsMulticolored", "IsMonocolored",
+        "HasExactlyColors", "SharesChosenColorWithSource", "NameEquals", "NameEqualsChosen",
+        "NameEqualsChosenComponent", "HasKeyword", "NotKeyword", "IsToken", "IsNontoken",
+        // Numbers
+        "ManaValueEquals", "ManaValueAtMost", "ManaValueAtLeast", "ManaValueIsEven", "ManaValueIsOdd",
+        "PowerEquals", "PowerAtMost", "PowerAtLeast", "BasePowerEquals", "BaseToughnessEquals",
+        "ToughnessEquals", "ToughnessAtMost", "ToughnessAtLeast", "PowerOrToughnessAtLeast",
+        "PowerOrToughnessAtMost", "TotalPowerAndToughnessAtMost", "ToughnessGreaterThanPower",
+        "PowerGreaterThanBase",
+        // Status and history
+        "IsTapped", "IsUntapped", "IsAttacking", "IsBlocking", "AttackingOrBlockingAlone", "IsFaceDown",
+        "IsFaceUp", "TurnedFaceUpThisTurn", "HasCounter", "HasAnyCounter", "IsModified", "IsEquipped",
+        "IsEnchanted", "IsMonstrous", "EnteredThisTurn", "EnteredSinceYourLastTurnEnded",
+        "IsPrepared", "IsBlocked", "IsUnblocked", "ActivatedThisTurn", "BecameTappedOnlyOnceThisTurn",
+        "StartedTurnUntapped", "AttackedThisTurn", "AttackedABattleThisTurn", "AttackedLastTurn",
+        "FoughtThisTurn", "AttackedThisCombat", "BlockedThisCombat", "BlockedThisTurn", "IsTransformed",
+        "HasMorphAbility", "HasDisguiseAbility", "HasDoctorsCompanion", "IsRingBearer", "HasLockedDoor",
+        "IsSuspected", "IsSolved", "IsRenowned", "IsEmbalmed", "IsSaddled", "WasCastForWarp",
+        "CouldNotHaveAttackedThisTurn", "WasDealtDamageThisTurn", "HasDealtDamage",
+        // Logic over the above, checked operand by operand
+        "And", "Or", "Not", "StateAnd", "StateOr", "StateNot",
+    )
+
+    /** The predicates in a serialized `GameObjectFilter` that last-known information can't answer. */
+    private fun unansweredByLastKnownInformation(filter: JsonElement?): Set<String> {
+        fun predicates(node: JsonElement?): List<String> = when (node) {
+            is JsonArray -> node.flatMap(::predicates)
+            is JsonPrimitive -> listOfNotNull(node.contentOrNull)
+            is JsonObject -> {
+                val type = node.typeName()
+                // "Entered under your control" and "you cast it" are read off the live entry log.
+                val name = if (type == "EnteredThisTurn" && node.values.any { (it as? JsonPrimitive)?.booleanOrNull == true })
+                    "EnteredThisTurn(underYourControl/castByYou)" else type
+                listOfNotNull(name) + predicates(node["predicate"]) + predicates(node["predicates"])
+            }
+            else -> emptyList()
+        }
+        if (filter !is JsonObject) return emptySet()
+        val here = predicates(filter["cardPredicates"]) + predicates(filter["statePredicates"])
+        return here.filterNotTo(mutableSetOf()) { it in predicatesAnsweredByLastKnownInformation } +
+            (filter["anyOf"] as? JsonArray).orEmpty().flatMap(::unansweredByLastKnownInformation)
+    }
 
     /** Records this node's dataflow accesses and target references (not its children). */
     private fun visitNode(obj: JsonObject, scope: Scope, state: LintState) {
@@ -1745,6 +1802,17 @@ object CardLinter {
                                 "'${role ?: "(none)"}', which the ConditionEvaluator doesn't dispatch — " +
                                 "the condition would silently evaluate to false. Supported roles: " +
                                 supportedEntityMatchesRoles.joinToString(", ") + ".",
+                        )
+                    )
+                }
+                if (role == "SacrificedAsCost") {
+                    val unanswered = unansweredByLastKnownInformation(obj["filter"])
+                    if (unanswered.isNotEmpty()) state.findings.add(
+                        CardValidationError.UnansweredByLastKnownInformation(
+                            cardName = state.cardName,
+                            message = "'${state.cardName}': EntityMatches asks a sacrificed permanent about " +
+                                "${unanswered.joinToString(", ")}, which its last-known information doesn't " +
+                                "record — the condition would silently evaluate to false.",
                         )
                     )
                 }

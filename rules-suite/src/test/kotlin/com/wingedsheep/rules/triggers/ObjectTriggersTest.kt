@@ -87,6 +87,22 @@ class ObjectTriggersTest : RulesTest({
             you.does(bear) { Effects.Untap(it) }
         }
         fires("you tap a land for mana", Triggers.you.tapsLandForMana()) { you.activates(you.controls(land("Basic Land — Forest"))) }
+        fact("an opponent taps a land for mana, and it can say what happens to that player's lands") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.anOpponent.tapsLandForMana()
+                    effect = Effects.Pipeline { run(Effects.TapCollection(gather(Filter.Land, player = Player.TriggeringPlayer))) }
+                }
+            })
+            val mine = List(2) { you.controls(land("Basic Land — Forest")) }
+            val theirs = List(3) { opponent.controls(land("Basic Land — Forest")) }
+            you.activates(mine.first())
+            resolve()
+            (mine + theirs).filter { it.isTapped } shouldBe listOf(mine.first())
+            opponent.activates(theirs.first())
+            resolve()
+            (mine + theirs).filter { it.isTapped } shouldBe listOf(mine.first()) + theirs
+        }
         itself("its mana ability resolves", Triggers.self.manaAbilityResolves(), text = {
             activatedAbility { cost = Costs.Free; manaAbility = true; effect = Effects.AddMana(Color.GREEN) }
         }) { you.activates(it) }

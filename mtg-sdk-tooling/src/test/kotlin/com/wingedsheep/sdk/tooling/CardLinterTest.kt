@@ -9,6 +9,8 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.CardBuilder
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
+import com.wingedsheep.sdk.scripting.predicates.CardPredicate
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Patterns
@@ -803,6 +805,35 @@ class CardLinterTest : DescribeSpec({
             CardLinter.lint(card)
                 .filterIsInstance<CardValidationError.UnsupportedEntityMatchesRole>()
                 .shouldBeEmpty()
+        }
+    }
+
+    describe("EntityMatches over a sacrificed permanent") {
+
+        fun unanswered(filter: GameObjectFilter) = CardLinter.lint(
+            instant(
+                "Altar Bolt",
+                CardScript(spellEffect = Effects.If(Conditions.SacrificedPermanentMatches(filter), Effects.DrawCards(1))),
+            )
+        ).filterIsInstance<CardValidationError.UnansweredByLastKnownInformation>()
+
+        it("accepts what its last-known information records, through any and/or/not") {
+            unanswered(GameObjectFilter.Any).shouldBeEmpty()
+            unanswered(GameObjectFilter.Creature.withAnyColor(Color.RED, Color.BLACK).youControl().tapped()).shouldBeEmpty()
+            unanswered(GameObjectFilter.Creature.withSubtype("Elf") or GameObjectFilter.Artifact.suspected()).shouldBeEmpty()
+            unanswered(GameObjectFilter(statePredicates = listOf(StatePredicate.EnteredThisTurn()))).shouldBeEmpty()
+        }
+
+        it("flags what it doesn't, however deep — the condition would silently be false") {
+            val adventure = CardPredicate.HasAdventure
+            for (filter in listOf(
+                GameObjectFilter(cardPredicates = listOf(adventure)),
+                GameObjectFilter(cardPredicates = listOf(CardPredicate.Not(CardPredicate.Or(listOf(CardPredicate.IsLand, adventure))))),
+                GameObjectFilter.Creature or GameObjectFilter(cardPredicates = listOf(adventure)),
+            )) {
+                unanswered(filter).shouldHaveSize(1).single().message shouldContain "HasAdventure"
+            }
+            unanswered(GameObjectFilter(statePredicates = listOf(StatePredicate.EnteredThisTurn(underYourControl = true)))).shouldHaveSize(1)
         }
     }
 

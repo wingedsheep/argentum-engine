@@ -518,7 +518,9 @@ sealed interface EffectTarget : TextReplaceable<EffectTarget> {
      * SACRIFICED AS COST: a permanent sacrificed to pay this spell/ability's cost, by index —
      * "the sacrificed creature". A value read of it ("damage equal to the sacrificed creature's
      * power") uses the snapshot taken as the cost was paid (CR 608.2h), since the permanent is
-     * gone by resolution.
+     * gone by resolution. What the resolution itself sacrifices is appended to the same list, after
+     * every permanent sacrificed as a cost, a casualty creature included: a spell reads the one its
+     * own instruction sacrifices through `PipelineBuilder.sacrificing`.
      */
     @SerialName("SacrificedAsCost")
     @Serializable

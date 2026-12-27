@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.scripting.conditions.CastChoiceIs
 import com.wingedsheep.sdk.scripting.conditions.CastChoiceMade
 import com.wingedsheep.sdk.scripting.conditions.Compare
 import com.wingedsheep.sdk.scripting.conditions.Condition
+import com.wingedsheep.sdk.scripting.conditions.EntityMatches
 import com.wingedsheep.sdk.scripting.conditions.Escaped
 import com.wingedsheep.sdk.scripting.conditions.ExiledAsCostHadSubtype
 import com.wingedsheep.sdk.scripting.conditions.ManaSpentToCastIncludes
@@ -14,14 +15,12 @@ import com.wingedsheep.sdk.scripting.conditions.MayhemCostWasPaid
 import com.wingedsheep.sdk.scripting.conditions.NoManaSpentToCast
 import com.wingedsheep.sdk.scripting.conditions.NotCondition
 import com.wingedsheep.sdk.scripting.conditions.NumberMatches
-import com.wingedsheep.sdk.scripting.conditions.SacrificedPermanentHadSubtype
-import com.wingedsheep.sdk.scripting.conditions.SacrificedPermanentWasLegendary
-import com.wingedsheep.sdk.scripting.conditions.SacrificedPermanentWasSuspected
 import com.wingedsheep.sdk.scripting.conditions.SneakCostWasPaid
 import com.wingedsheep.sdk.scripting.conditions.WasCast
 import com.wingedsheep.sdk.scripting.conditions.WasKicked
 import com.wingedsheep.sdk.scripting.conditions.WaterbendWasPaid
 import com.wingedsheep.sdk.scripting.conditions.WebSlungCostWasPaid
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.ContextPropertyKey
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
@@ -46,24 +45,29 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
  */
 internal object CastSettledConditions {
 
-    fun isSettled(condition: Condition): Boolean = when (condition) {
-        is AllConditions -> condition.conditions.all(::isSettled)
-        is AnyCondition -> condition.conditions.all(::isSettled)
-        is NotCondition -> isSettled(condition.condition)
-        is Compare -> isSettled(condition.left) && isSettled(condition.right)
-        is NumberMatches -> isSettled(condition.amount)
+    /**
+     * [sacrificedToCast] is how many permanents were sacrificed to cast the spell: "if a Goblin is
+     * sacrificed this way" about a sacrifice the spell itself will ask for (Warren Weirding) is still open.
+     */
+    fun isSettled(condition: Condition, sacrificedToCast: Int): Boolean = when (condition) {
+        is AllConditions -> condition.conditions.all { isSettled(it, sacrificedToCast) }
+        is AnyCondition -> condition.conditions.all { isSettled(it, sacrificedToCast) }
+        is NotCondition -> isSettled(condition.condition, sacrificedToCast)
+        is Compare -> isSettled(condition.left, sacrificedToCast) && isSettled(condition.right, sacrificedToCast)
+        is NumberMatches -> isSettled(condition.amount, sacrificedToCast)
         // Costs paid, and how the spell was cast.
         WasKicked, BlightWasPaid, WaterbendWasPaid, SneakCostWasPaid, WebSlungCostWasPaid,
         MayhemCostWasPaid, Escaped, NoManaSpentToCast -> true
         is WasCast, is ManaSpentToCastIncludes, is CastChoiceIs -> true
         is CastChoiceMade -> condition.spell == null
         // Last-known snapshots of what paid the cost.
-        SacrificedPermanentWasLegendary, SacrificedPermanentWasSuspected -> true
-        is SacrificedPermanentHadSubtype, is ExiledAsCostHadSubtype -> true
+        is EntityMatches ->
+            (condition.entity as? EffectTarget.SacrificedAsCost)?.let { it.index < sacrificedToCast } == true
+        is ExiledAsCostHadSubtype -> true
         else -> false
     }
 
-    private fun isSettled(amount: DynamicAmount): Boolean = when (amount) {
+    private fun isSettled(amount: DynamicAmount, sacrificedToCast: Int): Boolean = when (amount) {
         is DynamicAmount.Fixed, DynamicAmount.XValue, DynamicAmount.CastX,
         is DynamicAmount.CastChoice, is DynamicAmount.CapturedAtCast,
         DynamicAmount.TotalManaSpent, is DynamicAmount.ManaSpentOnX, is DynamicAmount.ManaOfColorSpent,
@@ -73,15 +77,15 @@ internal object CastSettledConditions {
         is DynamicAmount.ContextProperty -> amount.key == ContextPropertyKey.ADDITIONAL_COST_EXILED_COUNT ||
             amount.key == ContextPropertyKey.TAPPED_AS_COST_COUNT ||
             amount.key == ContextPropertyKey.DISCARDED_AS_COST_TOTAL_MANA_VALUE
-        is DynamicAmount.Add -> isSettled(amount.left) && isSettled(amount.right)
-        is DynamicAmount.Subtract -> isSettled(amount.left) && isSettled(amount.right)
-        is DynamicAmount.Max -> isSettled(amount.left) && isSettled(amount.right)
-        is DynamicAmount.Min -> isSettled(amount.left) && isSettled(amount.right)
-        is DynamicAmount.Multiply -> isSettled(amount.amount)
-        is DynamicAmount.Divide -> isSettled(amount.numerator) && isSettled(amount.denominator)
-        is DynamicAmount.Power -> isSettled(amount.exponent)
+        is DynamicAmount.Add -> isSettled(amount.left, sacrificedToCast) && isSettled(amount.right, sacrificedToCast)
+        is DynamicAmount.Subtract -> isSettled(amount.left, sacrificedToCast) && isSettled(amount.right, sacrificedToCast)
+        is DynamicAmount.Max -> isSettled(amount.left, sacrificedToCast) && isSettled(amount.right, sacrificedToCast)
+        is DynamicAmount.Min -> isSettled(amount.left, sacrificedToCast) && isSettled(amount.right, sacrificedToCast)
+        is DynamicAmount.Multiply -> isSettled(amount.amount, sacrificedToCast)
+        is DynamicAmount.Divide -> isSettled(amount.numerator, sacrificedToCast) && isSettled(amount.denominator, sacrificedToCast)
+        is DynamicAmount.Power -> isSettled(amount.exponent, sacrificedToCast)
         is DynamicAmount.Conditional ->
-            isSettled(amount.condition) && isSettled(amount.ifTrue) && isSettled(amount.ifFalse)
+            isSettled(amount.condition, sacrificedToCast) && isSettled(amount.ifTrue, sacrificedToCast) && isSettled(amount.ifFalse, sacrificedToCast)
         else -> false
     }
 }

@@ -6,6 +6,7 @@ import com.wingedsheep.engine.support.ScenarioTestBase
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.shouldBe
 
 /**
  * A wish — a card fetched from outside the game (our sideboard) into our hand — reads as a tutor:
@@ -26,6 +27,12 @@ class WishTutorReadingAiTest : ScenarioTestBase() {
                     intents.forName(name)!!.tags shouldContain IntentTag.TUTOR
                 }
             }
+        }
+
+        test("a wish shuffled into our library is the same search, but no card for our hand") {
+            val research = intents.forName("Research // Development")!!
+            research.tags shouldContain IntentTag.TUTOR
+            research.selectsIntoHand shouldBe false
         }
 
         test("a library search that hands the opponent the card is not our tutor") {

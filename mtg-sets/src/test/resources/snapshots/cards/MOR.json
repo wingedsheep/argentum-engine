@@ -11051,6 +11051,11 @@
             "type": "Composite",
             "effects": [
                 {
+                    "type": "StoreNumber",
+                    "name": "number0",
+                    "amount": "PermanentsSacrificedThisWay"
+                },
+                {
                     "type": "ForceSacrifice",
                     "filter": "creature",
                     "target": {
@@ -11063,8 +11068,106 @@
                     "gate": {
                         "type": "Gate.WhenCondition",
                         "condition": {
-                            "type": "SacrificedPermanentHadSubtype",
-                            "subtype": "Goblin"
+                            "type": "Any",
+                            "conditions": [
+                                {
+                                    "type": "All",
+                                    "conditions": [
+                                        {
+                                            "type": "Compare",
+                                            "left": {
+                                                "type": "VariableReference",
+                                                "variableName": "number0"
+                                            },
+                                            "operator": "EQ",
+                                            "right": {
+                                                "type": "Fixed",
+                                                "amount": 0
+                                            }
+                                        },
+                                        {
+                                            "type": "EntityMatches",
+                                            "entity": "SacrificedAsCost",
+                                            "filter": "Goblin"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "All",
+                                    "conditions": [
+                                        {
+                                            "type": "Compare",
+                                            "left": {
+                                                "type": "VariableReference",
+                                                "variableName": "number0"
+                                            },
+                                            "operator": "EQ",
+                                            "right": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        {
+                                            "type": "EntityMatches",
+                                            "entity": {
+                                                "type": "SacrificedAsCost",
+                                                "index": 1
+                                            },
+                                            "filter": "Goblin"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "All",
+                                    "conditions": [
+                                        {
+                                            "type": "Compare",
+                                            "left": {
+                                                "type": "VariableReference",
+                                                "variableName": "number0"
+                                            },
+                                            "operator": "EQ",
+                                            "right": {
+                                                "type": "Fixed",
+                                                "amount": 2
+                                            }
+                                        },
+                                        {
+                                            "type": "EntityMatches",
+                                            "entity": {
+                                                "type": "SacrificedAsCost",
+                                                "index": 2
+                                            },
+                                            "filter": "Goblin"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "All",
+                                    "conditions": [
+                                        {
+                                            "type": "Compare",
+                                            "left": {
+                                                "type": "VariableReference",
+                                                "variableName": "number0"
+                                            },
+                                            "operator": "EQ",
+                                            "right": {
+                                                "type": "Fixed",
+                                                "amount": 3
+                                            }
+                                        },
+                                        {
+                                            "type": "EntityMatches",
+                                            "entity": {
+                                                "type": "SacrificedAsCost",
+                                                "index": 3
+                                            },
+                                            "filter": "Goblin"
+                                        }
+                                    ]
+                                }
+                            ]
                         }
                     },
                     "then": {
@@ -11106,7 +11209,8 @@
                         ]
                     }
                 }
-            ]
+            ],
+            "descriptionOverride": "Target player sacrifices a creature of their choice. If a Goblin is sacrificed this way, that player creates two 1/1 black Goblin Rogue creature tokens, and those tokens gain haste until end of turn"
         },
         "targetRequirements": [
             {
