@@ -8713,6 +8713,69 @@
     ]
 }
 
+// War's Toll
+{
+    "name": "War's Toll",
+    "manaCost": "{3}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever an opponent taps a land for mana, tap all lands that player controls.\nIf a creature an opponent controls attacks, all creatures that opponent controls attack if able.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "War's Toll:1",
+                "trigger": {
+                    "type": "PermanentTappedForMana",
+                    "player": "EachOpponent",
+                    "permanentFilter": {
+                        "cardPredicates": [
+                            "IsLand"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "land ctrl:triggering-player"
+                        }
+                    },
+                    "body": {
+                        "type": "TapUntap",
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "MustAttack",
+                "filter": {
+                    "baseFilter": "creature ctrl:opponent"
+                },
+                "joins": "SameController"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "77",
+        "rarity": "RARE",
+        "artist": "Dana Knutson",
+        "flavorText": "Razia, archangel of war, demands total commitment.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/e/de5f6c39-55eb-4d8d-83cf-94652b07bc46.jpg?1783943416",
+        "rulings": [
+            {
+                "date": "2006-05-01",
+                "text": "Your opponent can tap lands for mana in response to the triggered ability. The effect won't prevent your opponent from casting spells or activating abilities, but it will make it difficult for that player to cast other spells or activate abilities later in the turn because unspent mana is lost at the end of each step."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Whiptail Moloch
 {
     "name": "Whiptail Moloch",

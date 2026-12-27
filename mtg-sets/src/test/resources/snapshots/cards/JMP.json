@@ -1764,7 +1764,26 @@
                 "id": "Sethron, Hurloon General:1",
                 "trigger": {
                     "type": "ZoneChangeEvent",
-                    "filter": "creature Minotaur nontoken ctrl:you",
+                    "filter": {
+                        "anyOf": [
+                            {
+                                "statePredicates": [
+                                    "IsSource"
+                                ]
+                            },
+                            {
+                                "cardPredicates": [
+                                    "IsPermanent",
+                                    {
+                                        "type": "HasSubtype",
+                                        "subtype": "Minotaur"
+                                    },
+                                    "IsNontoken"
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            }
+                        ]
+                    },
                     "to": "Battlefield"
                 },
                 "binding": "ANY",
@@ -1797,7 +1816,7 @@
                     "space": {
                         "type": "IterationSpace.Group",
                         "filter": {
-                            "baseFilter": "creature Minotaur ctrl:you"
+                            "baseFilter": "permanent Minotaur ctrl:you"
                         }
                     },
                     "body": {

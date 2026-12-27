@@ -2509,7 +2509,9 @@
                         "cardPredicates": [
                             "IsCreature",
                             {
-                                "type": "PowerAtMostDynamic",
+                                "type": "CompareNumericProperty",
+                                "property": "POWER",
+                                "operator": "LTE",
                                 "amount": "XValue"
                             }
                         ]
@@ -2888,18 +2890,44 @@
     ],
     "script": {
         "spellEffect": {
-            "type": "ForEach",
-            "space": {
-                "type": "IterationSpace.Players",
-                "players": "EachTargetedPlayer"
-            },
-            "body": {
-                "type": "DrawCards",
-                "count": {
-                    "type": "Fixed",
-                    "amount": 1
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "EachTargetedPlayer"
+                    },
+                    "body": {
+                        "type": "StorePlayer",
+                        "storeAs": "players1"
+                    },
+                    "collectCollections": {
+                        "players1": "collected2"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": {
+                            "type": "InCollection",
+                            "collection": "collected2"
+                        },
+                        "readsCollections": [
+                            "players1",
+                            "collected2"
+                        ]
+                    },
+                    "body": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
                 }
-            }
+            ]
         },
         "targetRequirements": [
             {
@@ -3486,7 +3514,7 @@
                 "filter": {
                     "baseFilter": {
                         "cardPredicates": [
-                            "IsCreature",
+                            "IsPermanent",
                             {
                                 "type": "HasSubtype",
                                 "subtype": "Knight"
@@ -3505,7 +3533,7 @@
                 "filter": {
                     "baseFilter": {
                         "cardPredicates": [
-                            "IsCreature",
+                            "IsPermanent",
                             {
                                 "type": "HasSubtype",
                                 "subtype": "Knight"
@@ -7768,7 +7796,7 @@
                 "filter": {
                     "baseFilter": {
                         "cardPredicates": [
-                            "IsCreature",
+                            "IsPermanent",
                             {
                                 "type": "HasSubtype",
                                 "subtype": "Dragon"
