@@ -528,6 +528,10 @@ layout and odds from WotC's "Collecting …" articles and print-sheet checklists
 aren't in the engine, and the basic-land slot of a set whose land slot holds only basics (basics are supplied at deck
 building). The strategies compose:
 
+**A common of each color** — `StandardBooster(commonOfEachColor = true)` puts at least one common of each color in
+every pack, as the sheets of sets like Torment do, and still opens every common equally often: the other common slots
+favor the colors with more commons.
+
 **Dedicated-slot boosters** — `DedicatedSlotBooster(base, slots)` adds slots that each draw from their own print
 sheet to a `StandardBooster` or `PlayBooster` base. A `DedicatedSlot(sheet, rarityWeights, rareChance, sharedRarities,
 mythicChance, ordinaryRarities)` names its cards with a `SheetSelector` — `DoubleFaced`, `Battle`, `LegendaryCreature`,

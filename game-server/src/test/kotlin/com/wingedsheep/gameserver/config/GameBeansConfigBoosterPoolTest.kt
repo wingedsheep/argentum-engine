@@ -1313,11 +1313,11 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         boosterGenerator.getBasicLands("JUD").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
     }
 
-    test("Torment packs draw eleven commons, three uncommons and a rare from all 143 cards, black the most") {
+    test("Torment packs draw eleven commons, one of each color, three uncommons and a rare from all 143 cards") {
         // All eight configurations at mtg.wtf/pack/tor have the same slots once foil finishes are ignored.
         val tor = boosterGenerator.availableSets["TOR"].shouldNotBeNull()
         tor.fullyImplemented shouldBe true
-        tor.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0)
+        tor.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColor = true)
         val eligible = tor.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
             Rarity.COMMON to 55, Rarity.UNCOMMON to 44, Rarity.RARE to 44,
@@ -1339,6 +1339,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
                 pack.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
                     Rarity.COMMON to 11, Rarity.UNCOMMON to 3, Rarity.RARE to 1,
                 )
+                pack.filter { it.metadata.rarity == Rarity.COMMON }.flatMapTo(hashSetOf()) { it.colors } shouldBe Color.entries.toSet()
             }
         }
         // Every common opens equally often, so a pack averages 11 / 55 of each colour's commons.
