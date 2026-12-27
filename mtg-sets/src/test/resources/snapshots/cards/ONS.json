@@ -12591,14 +12591,36 @@
                 "effect": {
                     "type": "Composite",
                     "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "ControlledPermanents",
+                                "filter": "creature"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Choose a creature an opponent gains control of if you lose the flip",
+                            "useTargetingUI": true
+                        },
                         "ChooseOpponentForSource",
                         {
                             "type": "FlipCoin",
                             "lostEffect": {
                                 "type": "GiveControlToTargetPlayer",
                                 "permanent": {
-                                    "type": "BoundVariable",
-                                    "name": "t0"
+                                    "type": "PipelineTarget",
+                                    "collectionName": "selected1"
                                 },
                                 "newController": {
                                     "type": "PlayerRef",
@@ -12607,13 +12629,6 @@
                             }
                         }
                     ]
-                },
-                "targetRequirement": {
-                    "type": "TargetObject",
-                    "filter": {
-                        "baseFilter": "creature ctrl:you"
-                    },
-                    "id": "t0"
                 }
             }
         ]

@@ -43,6 +43,7 @@ import com.wingedsheep.sdk.scripting.effects.ForEachEffect
 import com.wingedsheep.sdk.scripting.effects.Gate
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
 import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
+import com.wingedsheep.sdk.scripting.effects.GiveControlToTargetPlayerEffect
 import com.wingedsheep.sdk.scripting.effects.GrantAttackBlockTaxPerCreatureTypeEffect
 import com.wingedsheep.sdk.scripting.effects.GrantStaticAbilityEffect
 import com.wingedsheep.sdk.scripting.effects.IterationSpace
@@ -151,6 +152,12 @@ object EffectWalker {
                 exile.from == pick.storeSelected && exile.linkToSource && exile.filter == null &&
                 (exile.destination as? CardDestination.ToZone)?.zone == Zone.EXILE
         }
+    }
+
+    /** Whether [root] hands the permanent picked as [selection] to a player, for sure or on a lost flip. */
+    internal fun givesPickAway(root: Effect, selection: String): Boolean = payoffLeaves(root).any {
+        it is GiveControlToTargetPlayerEffect &&
+            (it.permanent as? EffectTarget.PipelineTarget)?.collectionName == selection
     }
 
     /** A selection whose entire payoff is untapping the permanents just chosen. */
