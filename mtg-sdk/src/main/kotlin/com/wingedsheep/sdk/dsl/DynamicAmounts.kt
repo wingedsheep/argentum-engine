@@ -1059,6 +1059,10 @@ object DynamicAmounts {
     fun cardsDrawnThisTurn(player: Player = Player.You): DynamicAmount =
         DynamicAmount.TurnTracking(player, TurnTracker.CARDS_DRAWN)
 
+    /** Cards drawn during the preceding turn, including draws on another player's turn. */
+    fun cardsDrawnLastTurn(player: Player = Player.You): DynamicAmount =
+        DynamicAmount.TurnTracking(player, TurnTracker.CARDS_DRAWN_LAST_TURN)
+
     /**
      * The number of dilemmas [player] has faced this turn — one per time they chose one or more
      * modes for a spell or ability (Captain Benjamin Sisko).

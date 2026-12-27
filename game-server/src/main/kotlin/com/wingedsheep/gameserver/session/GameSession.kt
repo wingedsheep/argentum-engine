@@ -1,5 +1,6 @@
 package com.wingedsheep.gameserver.session
 
+import com.wingedsheep.gameserver.lobby.CommanderVariant
 import com.wingedsheep.engine.legalactions.OwnStackStop
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.view.ClientEvent
@@ -251,6 +252,8 @@ class GameSession(
      */
     @Volatile
     var playingForAnte: Boolean = false
+
+    var commanderVariant: CommanderVariant = CommanderVariant.NONE
 
     /**
      * Who takes the first turn, when the server already knows (CR 103.1): in games 2+ of a
@@ -752,12 +755,15 @@ class GameSession(
             )
         }
 
+        val supplement = commanderVariant.deck(cardRegistry)
         val config = GameConfig(
             players = playerConfigs,
             useHandSmoother = useHandSmoother,
             format = engineFormat,
             attackMode = attackMode,
             playingForAnte = playingForAnte,
+            planarDeck = supplement.takeIf { commanderVariant.isPlanar }.orEmpty(),
+            schemeDeck = supplement.takeIf { commanderVariant == CommanderVariant.ARCHENEMY }.orEmpty(),
             startingPlayerIndex = startingPlayerId?.let { id -> players.keys.indexOf(id).takeIf { it >= 0 } },
             // Team partitioning for Two-Headed Giant (CR 810); null for non-team games. The seat
             // indices line up with playerConfigs, which preserves the join/turn order of `players`.
@@ -777,6 +783,8 @@ class GameSession(
             format = engineFormat,
             attackMode = attackMode,
             playingForAnte = config.playingForAnte,
+            planarDeck = config.planarDeck,
+            schemeDeck = config.schemeDeck,
             startingHandSize = config.startingHandSize,
             skipMulligans = config.skipMulligans,
             useHandSmoother = config.useHandSmoother,

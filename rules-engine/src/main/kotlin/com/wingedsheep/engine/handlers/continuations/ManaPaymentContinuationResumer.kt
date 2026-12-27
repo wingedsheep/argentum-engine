@@ -24,7 +24,6 @@ import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.activeManaSpendingScope
 import com.wingedsheep.engine.state.forcedPlayFor
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
@@ -1552,7 +1551,7 @@ class ManaPaymentContinuationResumer(
         val options = projected.getBattlefieldControlledBy(payingPlayerId)
             .filter { candidate ->
                 candidate != headSourceId &&
-                    state.getEntity(candidate)?.has<TappedComponent>() == false &&
+                    state.canTapForCost(candidate) &&
                     predicateEvaluator.matches(state, projected, candidate, subCost.filter, predicateContext)
             }
 
@@ -1626,8 +1625,8 @@ class ManaPaymentContinuationResumer(
             }
             val container = state.getEntity(chosen)
                 ?: return ExecutionResult.error(state, "Chosen permanent not found")
-            if (container.has<TappedComponent>()) {
-                return ExecutionResult.error(state, "Chosen permanent is already tapped")
+            if (!state.canTapForCost(chosen, container)) {
+                return ExecutionResult.error(state, state.tapCostError(chosen, "Chosen permanent is already tapped"))
             }
             if (!predicateEvaluator.matches(state, projected, chosen, subCost.filter, predicateContext)) {
                 return ExecutionResult.error(state, "Chosen permanent does not match ${sourceOption.name}'s tap requirement")

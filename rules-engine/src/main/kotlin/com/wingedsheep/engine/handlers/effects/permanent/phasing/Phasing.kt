@@ -38,8 +38,10 @@ internal object Phasing {
         for (id in state.allBattlefieldEntities()) {
             val phased = state.getEntity(id)?.get<PhasedOutComponent>() ?: continue
             if (phased.phaseInLock != null) continue
+            val source = phased.phaseInOnSourceLeaves
+            if (phased.heldByPlane && source != null && source in state.faceUpVariants) continue
             if (untapping != null &&
-                (phased.phasedOutByController !in untapping || phased.phaseInOnSourceLeaves != null)) continue
+                (phased.phasedOutByController !in untapping || (source != null && !phased.heldByPlane))) continue
             // A spell can explicitly phase in objects outside the normal untap event. Check
             // the host, since an indirectly phased Aura follows it regardless of its own type. A
             // phased-out permanent has no projection, so a face-down one is read by the values it
@@ -82,6 +84,8 @@ internal object Phasing {
                         phasedOutByController = controller,
                         phaseInOnSourceLeaves = phaseInOnSourceLeaves,
                         returnsByAbility = returnsByAbility,
+                        heldByPlane = returnsByAbility && phaseInOnSourceLeaves != null &&
+                            phaseInOnSourceLeaves in state.variants?.planes.orEmpty(),
                         tapOnPhaseIn = tapOnPhaseIn && id == root,
                         phaseInLock = phaseInLock,
                         indirectHost = root.takeUnless { it == id }

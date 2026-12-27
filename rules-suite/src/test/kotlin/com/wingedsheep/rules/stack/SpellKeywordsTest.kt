@@ -80,6 +80,15 @@ class SpellKeywordsTest : RulesTest({
             val kicked = you.casts(disaster, paying = "{2}", with = paying(ChoiceSlot.KICKED))
             illegal { opponent.casts(counterSpell, kicked) }
         }
+        rule("708.2", "a face-down creature spell can receive split second from an external grant") {
+            opponent.controls(enchantment {
+                staticAbility { ability = GrantKeywordToOwnSpells(Keyword.SPLIT_SECOND, player = Player.Each) }
+            })
+            val spell = you.casts(creature(1, 1, cost = "{5}") { morph = "{1}" }, paying = "{3}") {
+                copy(castFaceDown = true)
+            }
+            illegal { opponent.casts(counterSpell, spell) }
+        }
         rule("708.2", "not while it is face down, nor anything else its text says") {
             you.does(gainLife())
             val spell = you.casts(creature(1, 1, Keyword.SPLIT_SECOND, Keyword.STORM, cost = "{5}") {

@@ -1,3 +1,107 @@
+// A Premonition of Your Demise
+{
+    "name": "A Premonition of Your Demise",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, reveal the top two cards of your library and put them into your hand. When you reveal one or more nonland cards this way, this scheme deals damage equal to their total mana value to any target.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "A Premonition of Your Demise:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                }
+                            },
+                            "storeAs": "gathered0",
+                            "revealed": true
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "gathered0",
+                            "filter": "nonland",
+                            "storeMatching": "matching1"
+                        },
+                        {
+                            "type": "StoreNumber",
+                            "name": "number2",
+                            "amount": {
+                                "type": "SumOfCollection",
+                                "collectionName": "matching1"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        },
+                        {
+                            "type": "ConditionalOnCollection",
+                            "collection": "matching1",
+                            "ifNotEmpty": {
+                                "type": "ReflexiveTrigger",
+                                "action": {
+                                    "type": "Composite",
+                                    "effects": []
+                                },
+                                "optional": false,
+                                "reflexiveEffect": {
+                                    "type": "DealDamage",
+                                    "amount": {
+                                        "type": "VariableReference",
+                                        "variableName": "number2"
+                                    },
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    }
+                                },
+                                "reflexiveTargetRequirements": [
+                                    {
+                                        "type": "AnyTarget",
+                                        "id": "t0"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "353",
+        "artist": "Jessica Fong",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/e/ced0976e-b855-4491-ae16-7280be818ab9.jpg?1783909530",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "If the mana cost of a card revealed this way includes {X}, X is 0 for the purpose of determining its mana value."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "You don't choose a target for A Premonition of Your Demise at the time its ability triggers. Rather, a second \"reflexive\" ability triggers when you reveal one or more nonland cards this way. You choose a target for that ability as it goes on the stack. Each player may respond to this triggered ability as normal."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Aminatou, Veil Piercer
 {
     "name": "Aminatou, Veil Piercer",
@@ -267,6 +371,440 @@
     "colorIdentityOverride": [
         "RED"
     ]
+}
+
+// Behold the Power of Destruction
+{
+    "name": "Behold the Power of Destruction",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, destroy all nonland permanents target opponent controls.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Behold the Power of Destruction:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsNonland",
+                                            "IsPermanent"
+                                        ],
+                                        "controllerPredicate": {
+                                            "type": "ControlledByReferencedPlayer",
+                                            "target": {
+                                                "type": "BoundVariable",
+                                                "name": "t0"
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "storeAs": "destroyAll_gathered"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "destroyAll_gathered",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Destroy"
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetOpponent",
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "328",
+        "artist": "Alix Branwyn",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/5/c539d952-5c3d-4351-b682-db966348f862.jpg?1783909565"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// Chaos Is My Plaything
+{
+    "name": "Chaos Is My Plaything",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, for each opponent, exile target permanent that player controls. Then each player reveals cards from the top of their library until they reveal a permanent card, puts it onto the battlefield, and puts the rest on the bottom of their library in a random order.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Chaos Is My Plaything:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "ChosenTargets",
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherUntilMatch",
+                                        "filter": "permanent",
+                                        "storeMatch": "matched3",
+                                        "storeRevealed": "revealed3"
+                                    },
+                                    {
+                                        "type": "RevealCollection",
+                                        "from": "revealed3"
+                                    },
+                                    {
+                                        "type": "FilterCollection",
+                                        "from": "revealed3",
+                                        "collectionFilter": {
+                                            "type": "ExcludeOtherCollection",
+                                            "otherCollectionName": "matched3"
+                                        },
+                                        "storeMatching": "matching5"
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "matched3": "collected6",
+                                "matching5": "collected7"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected6",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            },
+                            "underOwnersControl": true
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected7",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Library",
+                                "placement": "Bottom"
+                            },
+                            "order": "Random"
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "permanent ctrl:opponent"
+                    },
+                    "id": "t0",
+                    "ownerDistribution": "EXACTLY_ONE",
+                    "distributeByController": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "329",
+        "artist": "Alix Branwyn",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/a/9aca80a4-8973-412c-8f9e-7f66cf51bef5.jpg?1783909562"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// Choose Your Champion
+{
+    "name": "Choose Your Champion",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, target opponent chooses a player. Until your next turn, only you and the chosen player can cast spells and attack with creatures.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Choose Your Champion:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "TargetOpponent"
+                            },
+                            "body": {
+                                "type": "SelectTarget",
+                                "requirement": "TargetPlayer",
+                                "storeAs": "target1",
+                                "nonTargeting": true,
+                                "prompt": "Choose a player who may cast spells and attack"
+                            },
+                            "collectCollections": {
+                                "target1": "collected2"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent",
+                                "readsCollections": [
+                                    "target1",
+                                    "collected2",
+                                    "collected4"
+                                ]
+                            },
+                            "body": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.WhenCondition",
+                                    "condition": {
+                                        "type": "Not",
+                                        "condition": {
+                                            "type": "PlayerIs",
+                                            "subject": "You",
+                                            "player": {
+                                                "type": "InCollection",
+                                                "collection": "collected2"
+                                            }
+                                        }
+                                    }
+                                },
+                                "then": {
+                                    "type": "StorePlayer",
+                                    "storeAs": "players5"
+                                }
+                            },
+                            "collectCollections": {
+                                "players5": "collected4"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Collection",
+                                "collection": "collected4"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "Entity",
+                                            "entity": "IterationEntity"
+                                        },
+                                        "storeAs": "entities6"
+                                    },
+                                    {
+                                        "type": "CantCastSpells",
+                                        "target": {
+                                            "type": "PipelineTarget",
+                                            "collectionName": "entities6"
+                                        },
+                                        "duration": "UntilYourNextTurn"
+                                    },
+                                    {
+                                        "type": "CantAttackGroup",
+                                        "filter": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsCreature"
+                                                ],
+                                                "controllerPredicate": {
+                                                    "type": "ControlledByReferencedPlayer",
+                                                    "target": {
+                                                        "type": "PipelineTarget",
+                                                        "collectionName": "entities6"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "duration": "UntilYourNextTurn"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetOpponent",
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "330",
+        "artist": "Pavel Kolomeyets",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/4/4432d03e-fbeb-4b76-b76d-3394520d02ea.jpg?1783909562",
+        "rulings": [
+            {
+                "date": "2010-06-15",
+                "text": "The player is chosen as the ability resolves. Once a player is chosen, it's too late for other players to respond by casting spells."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "The targeted opponent may choose you. In that case, only you can cast spells and attack with creatures before your next turn begins."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "The effect doesn't wear off until just before your next untap step (even if an effect will cause that untap step to be skipped)."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "Players other than you and the chosen player may still perform game actions besides casting spells and attacking with creatures: They may block with creatures, activate abilities, perform special actions, and so on."
+            },
+            {
+                "date": "2010-06-15",
+                "text": "The targeted opponent may choose themselves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// Choose Your Demise
+{
+    "name": "Choose Your Demise",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, look at the top four cards of your library and separate them into a face-down pile and a face-up pile. An opponent chooses one of those piles. Put the cards in that pile into your hand and the rest on the bottom of your library in any order.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Choose Your Demise:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 4
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": "ChooseAnyNumber",
+                            "storeSelected": "selected1",
+                            "storeRemainder": "remainder1",
+                            "prompt": "Choose which cards to reveal in the face-up pile",
+                            "selectedLabel": "Face-up pile",
+                            "remainderLabel": "Face-down pile",
+                            "alwaysPrompt": true
+                        },
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromVariable",
+                                "variableName": "selected1"
+                            },
+                            "storeAs": "gathered2",
+                            "revealed": true
+                        },
+                        {
+                            "type": "ChoosePile",
+                            "pileA": "gathered2",
+                            "pileB": "remainder1",
+                            "pileALabel": "Face-up pile",
+                            "pileBLabel": "Face-down pile",
+                            "chooser": "Opponent",
+                            "storeChosenAs": "chosenPile3",
+                            "storeOtherAs": "otherPile3",
+                            "prompt": "Choose which pile goes to your opponent's hand"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "chosenPile3",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "otherPile3",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Library",
+                                "placement": "Bottom"
+                            },
+                            "order": "ControllerChooses"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "331",
+        "artist": "Volkan Baǵa",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/9/b905efac-6373-4dbf-8d74-0c8509e52b57.jpg?1783909562",
+        "rulings": [
+            {
+                "date": "2017-06-13",
+                "text": "You don't have to reveal the cards in the face-down pile, no matter which zone they're put into. Resist the urge to gloat at the heroes if their decision serves your master plan."
+            },
+            {
+                "date": "2017-06-13",
+                "text": "You choose one opponent to make the final choice of which pile is put into your hand, but all players may discuss and advise this choice."
+            },
+            {
+                "date": "2017-06-13",
+                "text": "The split doesn't have to be even. The piles can be split with a single card in one pile and three cards in another. A pile can even have zero cards in it—in this case, an opponent chooses whether to put all the cards into your hand or into your library."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
 }
 
 // Convert to Slime
@@ -730,6 +1268,79 @@
     "colorIdentityOverride": [
         "GREEN"
     ]
+}
+
+// Dark Wings Bring Your Downfall
+{
+    "name": "Dark Wings Bring Your Downfall",
+    "manaCost": "",
+    "typeLine": "Ongoing Scheme",
+    "oracleText": "(An ongoing scheme remains face up until it's abandoned.)\nWhenever you attack, create a 5/5 black Demon creature token with flying that's tapped and attacking.\nAt the beginning of each end step, if two or more creatures died under your control this turn, abandon this scheme.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Dark Wings Bring Your Downfall:1",
+                "trigger": "YouAttackEvent",
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 5,
+                    "toughness": 5,
+                    "colors": [
+                        "BLACK"
+                    ],
+                    "creatureTypes": [
+                        "Demon"
+                    ],
+                    "keywords": [
+                        "FLYING"
+                    ],
+                    "tapped": true,
+                    "attacking": true,
+                    "attackDefender": "CONTROLLER_CHOOSES"
+                }
+            },
+            {
+                "id": "Dark Wings Bring Your Downfall:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "VariantDeckEffect",
+                    "operation": "ABANDON"
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "TurnTracking",
+                        "player": "You",
+                        "tracker": "CREATURES_DIED"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "332",
+        "artist": "Miklós Ligeti",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/0/60d9e943-5475-41de-95fa-65555257268b.jpg?1783909561",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "If one or fewer creatures have died under your control during the turn by the time that turn's end step begins, Dark Wings Bring Your Downfall's last ability won't trigger at all. Causing creatures to die during the end step won't cause the ability to trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
 }
 
 // Deluge of Doom
@@ -1506,6 +2117,108 @@
     ]
 }
 
+// Fear My Authority
+{
+    "name": "Fear My Authority",
+    "manaCost": "",
+    "typeLine": "Ongoing Scheme",
+    "oracleText": "(An ongoing scheme remains face up until it's abandoned.)\nCreatures you control get +2/+2 and have fear. (They can't be blocked except by artifact creatures and/or black creatures.)\nAt the beginning of your upkeep, abandon this scheme unless you discard a card or pay 3 life.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Fear My Authority:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Discard a card, or skip to pay 3 life or abandon this scheme",
+                            "selectedLabel": "Discard"
+                        },
+                        {
+                            "type": "ConditionalOnCollection",
+                            "collection": "selected1",
+                            "ifNotEmpty": {
+                                "type": "MoveCollection",
+                                "from": "selected1",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard"
+                                },
+                                "moveType": "Discard"
+                            },
+                            "ifEmpty": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.MayPay",
+                                    "cost": {
+                                        "type": "PayLife",
+                                        "amount": 3
+                                    }
+                                },
+                                "then": {
+                                    "type": "Composite",
+                                    "effects": []
+                                },
+                                "otherwise": {
+                                    "type": "VariantDeckEffect",
+                                    "operation": "ABANDON"
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 2,
+                "toughnessBonus": 2,
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                }
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "FEAR",
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "333",
+        "artist": "Steven Belledin",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/9/d946f827-22d4-4681-b6dd-4e05b0101aa9.jpg?1783909559"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Fear of Sleep Paralysis
 {
     "name": "Fear of Sleep Paralysis",
@@ -2080,6 +2793,437 @@
     ]
 }
 
+// I Am Duskmourn
+{
+    "name": "I Am Duskmourn",
+    "manaCost": "",
+    "typeLine": "Ongoing Scheme",
+    "oracleText": "(An ongoing scheme remains face up until it's abandoned.)\nAt the beginning of your end step, you may cast a spell from your hand without paying its mana cost. If you do, abandon this scheme.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "I Am Duskmourn:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "CastAnyNumberFromCollectionWithoutPayingCost",
+                            "from": "gathered0",
+                            "maxCasts": 1,
+                            "storeCastTo": "stored1"
+                        },
+                        {
+                            "type": "ConditionalOnCollection",
+                            "collection": "stored1",
+                            "ifNotEmpty": {
+                                "type": "VariantDeckEffect",
+                                "operation": "ABANDON"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "334",
+        "artist": "Liiga Smilshkalne",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/e/fe69d226-ded2-43b3-aa37-b311f97199c5.jpg?1783909556",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "If you cast a spell for another cost \"rather than pay its mana cost,\" you can't choose to cast it for any alternative costs. You can, however, pay additional costs. If the spell has any mandatory additional costs, such as that of Abhorrent Oculus, those must be paid to cast the spell."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "You choose whether to cast the spell as I Am Duskmourn's ability resolves. If you do, you do so as part of the resolution of the ability. Timing restrictions based on the card's types are ignored."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "If a spell has {X} in its mana cost, you must choose 0 as the value of X when casting it without paying its mana cost."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// I Am Never Alone
+{
+    "name": "I Am Never Alone",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, create a token that's a copy of your commander, except it's not legendary.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "I Am Never Alone:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromMultipleZones",
+                                "zones": [
+                                    "Command",
+                                    "Battlefield",
+                                    "Graveyard",
+                                    "Exile",
+                                    "Hand",
+                                    "Library",
+                                    "Stack"
+                                ],
+                                "player": "Each",
+                                "filter": {
+                                    "statePredicates": [
+                                        "IsCommander"
+                                    ],
+                                    "controllerPredicate": "OwnedByYou"
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Choose your commander"
+                        },
+                        {
+                            "type": "CreateTokenCopyOfTarget",
+                            "target": {
+                                "type": "PipelineTarget",
+                                "collectionName": "selected1"
+                            },
+                            "removedSupertypes": [
+                                "LEGENDARY"
+                            ]
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "335",
+        "artist": "Marcela Bolívar",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/e/beb6fa82-0b01-457f-9d74-288241d63424.jpg?1783909558",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "Except for the stated exception, the token created by I Am Never Alone's ability copies exactly what was printed on the original card and nothing else (unless the original is copying something else; see below). It doesn't copy whether that commander is tapped or untapped, whether it has any counters on it or Auras and Equipment attached to it, or any non-copy effects that have changed its power, toughness, types, color, and so on."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "Any enters abilities of the copied commander will trigger when the token enters. Any \"as [this creature] enters\" or \"[this creature] enters with\" abilities of the copied commander will also work."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "This effect can find your commander in all zones, including your library or hand and the stack."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "If the copied commander has {X} in its mana cost, X is 0 unless it's a spell on the stack. In that situation, X is the value chosen for the spell."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "If the copied commander is copying something else, then the token enters as whatever that creature copied, with the stated exception."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "The token created won't be considered your commander. Similarly, spells that are copies of your commander aren't considered your commander."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// I Am Untouchable
+{
+    "name": "I Am Untouchable",
+    "manaCost": "",
+    "typeLine": "Ongoing Scheme",
+    "oracleText": "(An ongoing scheme remains face up until it's abandoned.)\nYou and permanents you control have hexproof.\nWhen combat damage is dealt to you, create a 4/4 colorless Scarecrow artifact creature token with vigilance, then abandon this scheme.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "I Am Untouchable:1",
+                "trigger": {
+                    "type": "OneOrMoreDealCombatDamageToYouEvent",
+                    "sourceFilter": {}
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "CreateToken",
+                            "power": 4,
+                            "toughness": 4,
+                            "colors": [],
+                            "creatureTypes": [
+                                "Scarecrow"
+                            ],
+                            "keywords": [
+                                "VIGILANCE"
+                            ],
+                            "artifactToken": true
+                        },
+                        {
+                            "type": "VariantDeckEffect",
+                            "operation": "ABANDON"
+                        }
+                    ]
+                }
+            }
+        ],
+        "staticAbilities": [
+            "GrantHexproofToController",
+            {
+                "type": "GrantKeyword",
+                "keyword": "HEXPROOF",
+                "filter": {
+                    "baseFilter": "permanent ctrl:you"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "336",
+        "artist": "Bartek Fedyczak",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/0/30c176fd-af4d-41f3-bc55-6961bba7bc38.jpg?1783909551",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "The last ability triggers only once whenever you're dealt combat damage, no matter how many creatures deal combat damage to you at the same time."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// I Call for Slaughter
+{
+    "name": "I Call for Slaughter",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, create three 1/1 red Devil creature tokens with \"When this token dies, it deals 1 damage to any target.\" They gain haste until end of turn. If a source you control would deal damage this turn, it deals that much damage plus 1 instead.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "I Call for Slaughter:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "CreateToken",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 3
+                            },
+                            "power": 1,
+                            "toughness": 1,
+                            "colors": [
+                                "RED"
+                            ],
+                            "creatureTypes": [
+                                "Devil"
+                            ],
+                            "triggeredAbilities": [
+                                {
+                                    "id": "I Call for Slaughter:1",
+                                    "trigger": {
+                                        "type": "ZoneChangeEvent",
+                                        "from": "Battlefield",
+                                        "to": "Graveyard"
+                                    },
+                                    "effect": {
+                                        "type": "DealDamage",
+                                        "amount": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        },
+                                        "target": {
+                                            "type": "BoundVariable",
+                                            "name": "t0"
+                                        }
+                                    },
+                                    "targetRequirement": {
+                                        "type": "AnyTarget",
+                                        "id": "t0"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Collection",
+                                "collection": "createdTokens"
+                            },
+                            "body": {
+                                "type": "GrantKeyword",
+                                "keyword": "HASTE",
+                                "target": "IterationEntity"
+                            }
+                        },
+                        {
+                            "type": "AmplifyDamageThisTurn",
+                            "bonus": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "appliesTo": {
+                                "source": {
+                                    "controllerPredicate": "ControlledByYou"
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "337",
+        "artist": "Pavel Kolomeyets",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/6/16964704-2beb-4c65-a59e-17f31d273a5b.jpg?1783909549",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "If damage dealt by a source you control is being divided or assigned among multiple permanents and/or players, that damage is divided or assigned before adding 1. For example, if you attack with a 5/5 creature with trample and it's blocked by a 2/2 creature, you can assign 2 damage to the blocker and 3 damage to the defending player. Those amounts are then modified to 3 and 4, respectively."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// I Will Savor Your Agony
+{
+    "name": "I Will Savor Your Agony",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, choose three. You may choose the same mode more than once.\n• Destroy target creature.\n• Target player draws a card.\n• Target player gains 5 life.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "I Will Savor Your Agony:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Modal",
+                    "modes": [
+                        {
+                            "effect": {
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "destination": "Graveyard",
+                                "byDestruction": true
+                            },
+                            "targetRequirements": [
+                                {
+                                    "type": "TargetObject",
+                                    "filter": {
+                                        "baseFilter": "creature"
+                                    },
+                                    "id": "t0"
+                                }
+                            ],
+                            "description": "Destroy target creature"
+                        },
+                        {
+                            "effect": {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
+                            },
+                            "targetRequirements": [
+                                {
+                                    "type": "TargetPlayer",
+                                    "id": "t1"
+                                }
+                            ],
+                            "description": "Target player draws a card"
+                        },
+                        {
+                            "effect": {
+                                "type": "GainLife",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 5
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t2"
+                                }
+                            },
+                            "targetRequirements": [
+                                {
+                                    "type": "TargetPlayer",
+                                    "id": "t2"
+                                }
+                            ],
+                            "description": "Target player gains 5 life"
+                        }
+                    ],
+                    "chooseCount": 3,
+                    "allowRepeat": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "338",
+        "artist": "Michael Walsh",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/a/eac686d2-9d30-4c9f-9b29-63b9bf91c647.jpg?1783909541"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Into the Pit
 {
     "name": "Into the Pit",
@@ -2205,6 +3349,98 @@
     ]
 }
 
+// Kneel Before My Legions
+{
+    "name": "Kneel Before My Legions",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, choose one —\n• Create a 4/4 colorless Scarecrow artifact creature token with vigilance.\n• Creatures you control get +3/+3 and gain vigilance and trample until end of turn.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kneel Before My Legions:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Modal",
+                    "modes": [
+                        {
+                            "effect": {
+                                "type": "CreateToken",
+                                "power": 4,
+                                "toughness": 4,
+                                "colors": [],
+                                "creatureTypes": [
+                                    "Scarecrow"
+                                ],
+                                "keywords": [
+                                    "VIGILANCE"
+                                ],
+                                "artifactToken": true
+                            },
+                            "description": "Create a 4/4 Scarecrow artifact creature token with vigilance"
+                        },
+                        {
+                            "effect": {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature ctrl:you"
+                                    }
+                                },
+                                "body": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "ModifyStats",
+                                            "powerModifier": {
+                                                "type": "Fixed",
+                                                "amount": 3
+                                            },
+                                            "toughnessModifier": {
+                                                "type": "Fixed",
+                                                "amount": 3
+                                            },
+                                            "target": "IterationEntity"
+                                        },
+                                        {
+                                            "type": "GrantKeyword",
+                                            "keyword": "VIGILANCE",
+                                            "target": "IterationEntity"
+                                        },
+                                        {
+                                            "type": "GrantKeyword",
+                                            "keyword": "TRAMPLE",
+                                            "target": "IterationEntity"
+                                        }
+                                    ]
+                                }
+                            },
+                            "description": "Creatures you control get +3/+3 and gain vigilance and trample until end of turn"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "339",
+        "artist": "Dave Kendall",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/0/3060197a-ec7f-40fe-b361-1f49c173a22f.jpg?1783909547",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "The second mode affects only creatures you control at the time it resolves. Creatures you begin to control later in the turn won't get +3/+3, vigilance, or trample."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Metamorphosis Fanatic
 {
     "name": "Metamorphosis Fanatic",
@@ -2314,6 +3550,1133 @@
     "colorIdentityOverride": [
         "BLACK"
     ]
+}
+
+// Mine Is the Only Truth
+{
+    "name": "Mine Is the Only Truth",
+    "manaCost": "",
+    "typeLine": "Ongoing Scheme",
+    "oracleText": "(An ongoing scheme remains face up until it's abandoned.)\nWhenever a player casts a spell, you draw a card.\nAt the beginning of your upkeep, if you drew a card last turn, abandon this scheme.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Mine Is the Only Truth:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            },
+            {
+                "id": "Mine Is the Only Truth:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "VariantDeckEffect",
+                    "operation": "ABANDON"
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "TurnTracking",
+                        "player": "You",
+                        "tracker": "CARDS_DRAWN_LAST_TURN"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "340",
+        "artist": "Eli Minaya",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/0/70a37eed-0d6c-4164-8c1c-c67bc7d34b5f.jpg?1783909547",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "The first ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// My Champion Stands Supreme
+{
+    "name": "My Champion Stands Supreme",
+    "manaCost": "",
+    "typeLine": "Ongoing Scheme",
+    "oracleText": "(An ongoing scheme remains face up until it's abandoned.)\nYour commander has ward {2}.\nWhenever your commander attacks, put two +1/+1 counters on it.\nWhen your commander leaves the battlefield, abandon this scheme.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "My Champion Stands Supreme:1",
+                "trigger": {
+                    "type": "AttackEvent",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsPermanent"
+                        ],
+                        "statePredicates": [
+                            "IsCommander"
+                        ],
+                        "controllerPredicate": "OwnedByYou"
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 2,
+                    "target": "TriggeringEntity"
+                }
+            },
+            {
+                "id": "My Champion Stands Supreme:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsPermanent"
+                        ],
+                        "statePredicates": [
+                            "IsCommander"
+                        ],
+                        "controllerPredicate": "OwnedByYou"
+                    },
+                    "from": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "VariantDeckEffect",
+                    "operation": "ABANDON"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantWard",
+                "cost": {
+                    "type": "WardCost.Mana",
+                    "manaCost": "{2}"
+                },
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsPermanent"
+                        ],
+                        "statePredicates": [
+                            "IsCommander"
+                        ],
+                        "controllerPredicate": "OwnedByYou"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "341",
+        "artist": "Justyna Dura",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/3/034530f2-0a63-4b9e-a043-948507b45faa.jpg?1783909540"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// My Crushing Masterstroke
+{
+    "name": "My Crushing Masterstroke",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, gain control of all nonland permanents your opponents control until end of turn. Untap those permanents. They gain haste until end of turn. Each of them attacks its owner this turn if able.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "My Crushing Masterstroke:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "nonland permanent ctrl:opponent"
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GainControl",
+                                "target": "IterationEntity",
+                                "duration": "EndOfTurn"
+                            },
+                            {
+                                "type": "TapUntap",
+                                "target": "IterationEntity",
+                                "tap": false
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "HASTE",
+                                "target": "IterationEntity"
+                            },
+                            {
+                                "type": "MarkMustAttack",
+                                "target": "IterationEntity",
+                                "defender": {
+                                    "type": "PlayerRef",
+                                    "player": {
+                                        "type": "OwnerOf",
+                                        "targetDescription": "it",
+                                        "entity": "IterationEntity"
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "342",
+        "artist": "Jana Heidersdorf",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/6/3623d4e2-fe39-4a41-b04e-e972431df5d4.jpg?1783909546",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "Each of those permanents that is a creature at the time your declare attackers step begins must attack its owner if able. This includes permanents that became creatures after you gained control of them. Any of those permanents that aren't creatures at that time can't attack."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "Each of those permanents attacks its owner if able, not necessarily the player you gained control of it from."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "If, during your declare attackers step, one of the permanents you gained control of this way that's a creature is tapped or is affected by a spell or ability that says it can't attack, then it doesn't attack. If there's a cost associated with having that creature attack, you aren't forced to pay that cost, so it doesn't have to attack in that case either."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "If one of those creatures can't attack its owner that turn due to a spell or ability (such as Chronomantic Escape), you may have it attack another player, attack a planeswalker an opponent controls, attack a battle an opponent protects, or not attack at all. If there's a cost with having that creature attack its owner, you aren't forced to pay that cost, so you may have it attack another player, attack a planeswalker an opponent controls, attack a battle an opponent protects, or not attack at all."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// My Followers Ascend
+{
+    "name": "My Followers Ascend",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, put five +1/+1 counters on a creature you control and it gains flying and vigilance until end of turn. If you control no creatures, instead create a 4/4 colorless Scarecrow artifact creature token with vigilance.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "My Followers Ascend:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Exists",
+                            "player": "You",
+                            "zone": "Battlefield",
+                            "filter": "creature"
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "BattlefieldMatching",
+                                    "group": {
+                                        "baseFilter": "creature ctrl:you"
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered0",
+                                "selection": {
+                                    "type": "ChooseExactly",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeSelected": "selected1",
+                                "prompt": "Choose a creature to receive five +1/+1 counters"
+                            },
+                            {
+                                "type": "AddCounters",
+                                "counterType": "PLUS_ONE_PLUS_ONE",
+                                "count": 5,
+                                "target": {
+                                    "type": "PipelineTarget",
+                                    "collectionName": "selected1"
+                                }
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "FLYING",
+                                "target": {
+                                    "type": "PipelineTarget",
+                                    "collectionName": "selected1"
+                                }
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "VIGILANCE",
+                                "target": {
+                                    "type": "PipelineTarget",
+                                    "collectionName": "selected1"
+                                }
+                            }
+                        ]
+                    },
+                    "otherwise": {
+                        "type": "CreateToken",
+                        "power": 4,
+                        "toughness": 4,
+                        "colors": [],
+                        "creatureTypes": [
+                            "Scarecrow"
+                        ],
+                        "keywords": [
+                            "VIGILANCE"
+                        ],
+                        "artifactToken": true
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "343",
+        "artist": "Steven Russell Black",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/c/5cdd3912-cba1-406f-9d50-5e656456ef11.jpg?1783909547"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// My Laughter Echoes
+{
+    "name": "My Laughter Echoes",
+    "manaCost": "",
+    "typeLine": "Ongoing Scheme",
+    "oracleText": "(An ongoing scheme remains face up until it's abandoned.)\nWhenever you set a non-ongoing scheme in motion, you may abandon this scheme. If you do, set that scheme in motion again.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "My Laughter Echoes:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "NON_ONGOING_MOTION"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Command"
+                            ]
+                        }
+                    },
+                    "then": {
+                        "type": "Gated",
+                        "gate": "Gate.MayDecide",
+                        "then": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "VariantDeckEffect",
+                                    "operation": "ABANDON"
+                                },
+                                {
+                                    "type": "VariantDeckEffect",
+                                    "operation": "REPEAT"
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "344",
+        "artist": "Richard Kane Ferguson",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/b/2b51cbac-c506-461b-9e9d-ec2616677825.jpg?1783909549",
+        "rulings": [
+            {
+                "date": "2017-06-13",
+                "text": "You may resolve the new non-ongoing scheme's triggered ability before you decide whether or not to set it in motion again."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// My Tendrils Run Deep
+{
+    "name": "My Tendrils Run Deep",
+    "manaCost": "",
+    "typeLine": "Ongoing Scheme",
+    "oracleText": "(An ongoing scheme remains face up until it's abandoned.)\nYou may play an additional land on each of your turns.\nAt the beginning of your end step, if you control six or more lands, draw two cards, then abandon this scheme.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "My Tendrils Run Deep:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 2
+                            }
+                        },
+                        {
+                            "type": "VariantDeckEffect",
+                            "operation": "ABANDON"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "land"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 6
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            "GrantAdditionalLandDrop"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "345",
+        "artist": "Marcela Bolívar",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/8/1829a79c-9384-4597-9003-b90568d82e13.jpg?1783909545",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "The effect of My Tendrils Run Deep that allows you to play an additional land is cumulative with similar effects. For example, if My Tendrils Run Deep is in your command zone face up and you control Exploration (an enchantment with \"You may play an additional land on each of your turns.\"), you'll be able to play three lands during each of your turns."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// My Wealth Will Bury You
+{
+    "name": "My Wealth Will Bury You",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, create a number of Treasure tokens equal to the number of artifacts and enchantments your opponents control. If they control fewer than four artifacts and enchantments, create four Treasure tokens instead. (Treasure tokens are artifacts with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "My Wealth Will Bury You:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "CreatePredefinedToken",
+                    "tokenType": "Treasure",
+                    "dynamicCount": {
+                        "type": "Max",
+                        "left": {
+                            "type": "AggregateBattlefield",
+                            "player": "EachOpponent",
+                            "filter": "artifact|enchantment"
+                        },
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 4
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "346",
+        "artist": "Valera Lutfullina",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/7/a72d9f7d-9a07-4875-94c1-c4193ca46b75.jpg?1783909546"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// My Will Is Irresistible
+{
+    "name": "My Will Is Irresistible",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, choose up to three nonland permanents you don't control. Target opponent chooses one of those permanents. You gain control of the rest.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "My Will Is Irresistible:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsNonland",
+                                            "IsPermanent"
+                                        ],
+                                        "controllerPredicate": {
+                                            "type": "ControllerNot",
+                                            "predicate": "ControlledByYou"
+                                        }
+                                    }
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Choose up to three nonland permanents you don't control"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "selected1",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "chooser": "TargetPlayer",
+                            "storeSelected": "selected2",
+                            "prompt": "Choose which permanent keeps its controller"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "selected1",
+                            "collectionFilter": {
+                                "type": "ExcludeOtherCollection",
+                                "otherCollectionName": "selected2"
+                            },
+                            "storeMatching": "matching3"
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Collection",
+                                "collection": "matching3"
+                            },
+                            "body": {
+                                "type": "GainControl",
+                                "target": "IterationEntity"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetOpponent",
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "347",
+        "artist": "Samuel Araya",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/e/ee4f0194-3ad0-49ab-8114-61961f4dd0e2.jpg?1783909548",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "If the target opponent is an illegal target as the triggered ability tries to resolve, it won't resolve and none of its effects will happen."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// My Wings Enfold All
+{
+    "name": "My Wings Enfold All",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, choose one —\n• Draw two cards.\n• Until end of turn, whenever you cast an instant or sorcery spell, copy it. You may choose new targets for the copy.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "My Wings Enfold All:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Modal",
+                    "modes": [
+                        {
+                            "effect": {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                }
+                            },
+                            "description": "Draw two cards"
+                        },
+                        {
+                            "effect": {
+                                "type": "CreateDelayedTrigger",
+                                "effect": {
+                                    "type": "CopyTargetSpell",
+                                    "target": "TriggeringEntity"
+                                },
+                                "trigger": {
+                                    "event": {
+                                        "type": "SpellCastEvent",
+                                        "spellFilter": {
+                                            "cardPredicates": [
+                                                {
+                                                    "type": "Or",
+                                                    "predicates": [
+                                                        "IsInstant",
+                                                        "IsSorcery"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "binding": "ANY"
+                                }
+                            },
+                            "description": "Copy each instant or sorcery spell you cast this turn"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "348",
+        "artist": "A. M. Sartor",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/4/64c9bdfc-b6d7-4c97-8837-3d3e5b89a51b.jpg?1783909546",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "If the spell that's copied is modal (that is, it says \"Choose one —\" or the like), the copy will have the same mode or modes. You can't choose different ones."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "If the spell that's copied has an X whose value was determined as it was cast, the copy will have the same value of X."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "The copy created by the second mode will have the same targets as the spell it's copying unless you choose new ones. You may change any number of the targets, including all of them or none of them. The new targets must be legal."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "You can't choose to pay any additional costs for the copy. However, effects based on any additional costs that were paid for the original spell are copied as though those same costs were paid for the copy too."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// No Secret Is Hidden from Me
+{
+    "name": "No Secret Is Hidden from Me",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost. Then if you control six or more lands, repeat this process once.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "No Secret Is Hidden from Me:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherUntilMatch",
+                            "filter": "nonland",
+                            "storeMatch": "matched0",
+                            "storeRevealed": "revealed0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "revealed0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            }
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "matched0",
+                            "selection": "ChooseSpell",
+                            "storeSelected": "selected2",
+                            "selectedLabel": "Cast for free"
+                        },
+                        {
+                            "type": "CastFromCollectionWithoutPayingCost",
+                            "from": "selected2"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Compare",
+                                    "left": {
+                                        "type": "AggregateBattlefield",
+                                        "player": "You",
+                                        "filter": "land"
+                                    },
+                                    "operator": "GTE",
+                                    "right": {
+                                        "type": "Fixed",
+                                        "amount": 6
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherUntilMatch",
+                                        "filter": "nonland",
+                                        "storeMatch": "matched0",
+                                        "storeRevealed": "revealed0"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "revealed0",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Exile"
+                                        }
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "matched0",
+                                        "selection": "ChooseSpell",
+                                        "storeSelected": "selected2",
+                                        "selectedLabel": "Cast for free"
+                                    },
+                                    {
+                                        "type": "CastFromCollectionWithoutPayingCost",
+                                        "from": "selected2"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "349",
+        "artist": "Jeremy Wilson",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/a/9a1f7e63-42b5-4b3a-9403-50766900a473.jpg?1783909547",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "If a spell has {X} in its mana cost, you must choose 0 as the value of X when casting it without paying its mana cost."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "If you cast a spell for another cost \"rather than pay its mana cost,\" you can't choose to cast it for any alternative costs. You can, however, pay additional costs. If the spell has any mandatory additional costs, such as that of Abhorrent Oculus, those must be paid to cast the spell."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// Only I Know What Awaits
+{
+    "name": "Only I Know What Awaits",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, for each card type among permanents your opponents control, you may put a permanent card of that type from your hand onto the battlefield.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Only I Know What Awaits:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Conditional",
+                                    "condition": {
+                                        "type": "Exists",
+                                        "player": "EachOpponent",
+                                        "zone": "Battlefield",
+                                        "filter": "artifact"
+                                    },
+                                    "ifTrue": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    },
+                                    "ifFalse": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    }
+                                }
+                            },
+                            "filter": "artifact",
+                            "storeSelected": "selected1",
+                            "selectedLabel": "Put onto the battlefield"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "gathered0",
+                            "collectionFilter": {
+                                "type": "ExcludeOtherCollection",
+                                "otherCollectionName": "selected1"
+                            },
+                            "storeMatching": "matching2"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "matching2",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Conditional",
+                                    "condition": {
+                                        "type": "Exists",
+                                        "player": "EachOpponent",
+                                        "zone": "Battlefield",
+                                        "filter": "battle"
+                                    },
+                                    "ifTrue": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    },
+                                    "ifFalse": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    }
+                                }
+                            },
+                            "filter": "battle",
+                            "storeSelected": "selected3",
+                            "selectedLabel": "Put onto the battlefield"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "matching2",
+                            "collectionFilter": {
+                                "type": "ExcludeOtherCollection",
+                                "otherCollectionName": "selected3"
+                            },
+                            "storeMatching": "matching4"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "matching4",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Conditional",
+                                    "condition": {
+                                        "type": "Exists",
+                                        "player": "EachOpponent",
+                                        "zone": "Battlefield",
+                                        "filter": "creature"
+                                    },
+                                    "ifTrue": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    },
+                                    "ifFalse": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    }
+                                }
+                            },
+                            "filter": "creature",
+                            "storeSelected": "selected5",
+                            "selectedLabel": "Put onto the battlefield"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "matching4",
+                            "collectionFilter": {
+                                "type": "ExcludeOtherCollection",
+                                "otherCollectionName": "selected5"
+                            },
+                            "storeMatching": "matching6"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "matching6",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Conditional",
+                                    "condition": {
+                                        "type": "Exists",
+                                        "player": "EachOpponent",
+                                        "zone": "Battlefield",
+                                        "filter": "enchantment"
+                                    },
+                                    "ifTrue": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    },
+                                    "ifFalse": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    }
+                                }
+                            },
+                            "filter": "enchantment",
+                            "storeSelected": "selected7",
+                            "selectedLabel": "Put onto the battlefield"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "matching6",
+                            "collectionFilter": {
+                                "type": "ExcludeOtherCollection",
+                                "otherCollectionName": "selected7"
+                            },
+                            "storeMatching": "matching8"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "matching8",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Conditional",
+                                    "condition": {
+                                        "type": "Exists",
+                                        "player": "EachOpponent",
+                                        "zone": "Battlefield",
+                                        "filter": "land"
+                                    },
+                                    "ifTrue": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    },
+                                    "ifFalse": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    }
+                                }
+                            },
+                            "filter": "land",
+                            "storeSelected": "selected9",
+                            "selectedLabel": "Put onto the battlefield"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "matching8",
+                            "collectionFilter": {
+                                "type": "ExcludeOtherCollection",
+                                "otherCollectionName": "selected9"
+                            },
+                            "storeMatching": "matching10"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "matching10",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Conditional",
+                                    "condition": {
+                                        "type": "Exists",
+                                        "player": "EachOpponent",
+                                        "zone": "Battlefield",
+                                        "filter": "planeswalker"
+                                    },
+                                    "ifTrue": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    },
+                                    "ifFalse": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    }
+                                }
+                            },
+                            "filter": "planeswalker",
+                            "storeSelected": "selected11",
+                            "selectedLabel": "Put onto the battlefield"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "matching10",
+                            "collectionFilter": {
+                                "type": "ExcludeOtherCollection",
+                                "otherCollectionName": "selected11"
+                            },
+                            "storeMatching": "matching12"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "matching12",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Conditional",
+                                    "condition": {
+                                        "type": "Exists",
+                                        "player": "EachOpponent",
+                                        "zone": "Battlefield",
+                                        "filter": "kindred permanent"
+                                    },
+                                    "ifTrue": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    },
+                                    "ifFalse": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    }
+                                }
+                            },
+                            "filter": "kindred permanent",
+                            "storeSelected": "selected13",
+                            "selectedLabel": "Put onto the battlefield"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "matching12",
+                            "collectionFilter": {
+                                "type": "ExcludeOtherCollection",
+                                "otherCollectionName": "selected13"
+                            },
+                            "storeMatching": "matching14"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "gathered0",
+                            "collectionFilter": {
+                                "type": "ExcludeOtherCollection",
+                                "otherCollectionName": "matching14"
+                            },
+                            "storeMatching": "matching15"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "matching15",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "350",
+        "artist": "Samuel Araya",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/2/624565f0-41c1-4df5-a95e-d3e4a1a29618.jpg?1783909547",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "The card types in Magic include artifact, battle, creature, enchantment, instant, kindred, land, planeswalker, and sorcery. Legendary, basic, and snow are supertypes, not card types; Horror and Room are subtypes, not card types. Schemes are not permanents."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
 }
 
 // Persistent Constrictor
@@ -2537,6 +4900,36 @@
     ]
 }
 
+// Plots That Span Centuries
+{
+    "name": "Plots That Span Centuries",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, the next time you would set a scheme in motion, set three schemes in motion instead.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Plots That Span Centuries:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "VariantDeckEffect",
+                    "operation": "TRIPLE"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "351",
+        "artist": "Septian Fajrianto",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/0/20e45c7d-1ea4-4f4a-bb35-83dcf781256e.jpg?1783909543"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Polluted Cistern // Dim Oubliette
 {
     "name": "Polluted Cistern // Dim Oubliette",
@@ -2723,6 +5116,190 @@
             }
         }
     ]
+}
+
+// Power Without Equal
+{
+    "name": "Power Without Equal",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, draw three cards. You have no maximum hand size until your next turn. If you control six or more lands, you may cast up to three spells from your hand without paying their mana costs.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Power Without Equal:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 3
+                            }
+                        },
+                        {
+                            "type": "RemoveMaximumHandSize",
+                            "duration": "UntilYourNextTurn"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Compare",
+                                    "left": {
+                                        "type": "AggregateBattlefield",
+                                        "player": "You",
+                                        "filter": "land"
+                                    },
+                                    "operator": "GTE",
+                                    "right": {
+                                        "type": "Fixed",
+                                        "amount": 6
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand"
+                                        },
+                                        "storeAs": "gathered0"
+                                    },
+                                    {
+                                        "type": "CastAnyNumberFromCollectionWithoutPayingCost",
+                                        "from": "gathered0",
+                                        "maxCasts": 3
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "352",
+        "artist": "Eli Minaya",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/3/c3617d6c-f5a4-4f36-98a5-880985c7cca2.jpg?1783909532",
+        "rulings": [
+            {
+                "date": "2017-06-13",
+                "text": "The number of lands you control is checked as this scheme's triggered ability resolves. You can't play a land during your turn before it resolves."
+            },
+            {
+                "date": "2017-06-13",
+                "text": "If the card has {X} in its mana cost, you must choose 0 as the value of X when casting it without paying its mana cost."
+            },
+            {
+                "date": "2017-06-13",
+                "text": "If you control six or more lands, you'll draw three cards and get to cast three spells for free. No player may take any actions between the time you draw three cards and the time you finish casting free spells."
+            },
+            {
+                "date": "2017-06-13",
+                "text": "You must cast any of the three spells you wish to cast for free while this scheme's ability is resolving. You'll have to pay the mana cost of any spells cast later in the turn, even if you cast fewer than three as you resolved this ability. The spells will be added to the stack in the order that you cast them."
+            },
+            {
+                "date": "2017-06-13",
+                "text": "If you cast a card \"without paying its mana cost,\" you can't choose to cast it for any alternative costs, such as emerge costs. You can, however, pay additional costs. If the card has any mandatory additional costs, such as that of Tormenting Voice, you must pay those to cast the card."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// Reality Is Mine to Control
+{
+    "name": "Reality Is Mine to Control",
+    "manaCost": "",
+    "typeLine": "Ongoing Scheme",
+    "oracleText": "(An ongoing scheme remains face up until it's abandoned.)\nWhenever you cast a spell, you may abandon this scheme. If you do, copy that spell, and you may choose new targets for the copy. (A copy of a permanent spell becomes a token.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Reality Is Mine to Control:1",
+                "trigger": "SpellCastEvent",
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Command"
+                            ]
+                        }
+                    },
+                    "then": {
+                        "type": "Gated",
+                        "gate": "Gate.MayDecide",
+                        "then": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "VariantDeckEffect",
+                                    "operation": "ABANDON"
+                                },
+                                {
+                                    "type": "CopyTargetSpell",
+                                    "target": "TriggeringEntity"
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "354",
+        "artist": "Valera Lutfullina",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/7/f7a4e365-922c-4499-a865-a37c73f96962.jpg?1783909530",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "If the spell that's copied is modal (that is, it says \"Choose one —\" or the like), the copy will have the same mode or modes. You can't choose different ones."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "You can't choose to pay any additional costs for the copy. However, effects based on any additional costs that were paid for the original spell are copied as though those same costs were paid for the copy too."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "As a copy of a permanent spell resolves, it's put onto the battlefield as a token rather than putting a copy of the spell onto the battlefield. The rules that apply to a permanent spell becoming a permanent apply to a copy of a spell becoming a token."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "The copy will have the same targets as the spell it's copying unless you choose new ones. You may change any number of the targets, including all of them or none of them. The new targets must be legal."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "The token that a resolving copy of a permanent spell becomes isn't \"created\". Abilities that refer to a token being created won't interact with the copy resolving."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "If the spell that's copied has an X whose value was determined as it was cast, the copy will have the same value of X."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "The triggered ability and the copy it creates will resolve before the spell that caused it to trigger. They resolve even if that spell is countered."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
 }
 
 // Redress Fate
@@ -3805,6 +6382,128 @@
         "BLACK",
         "GREEN"
     ]
+}
+
+// Rot Like the Scum You Are
+{
+    "name": "Rot Like the Scum You Are",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, create a 2/2 green Ooze creature token, then put a number of +1/+1 counters on it equal to the number of lands your opponents control.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Rot Like the Scum You Are:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "CreateToken",
+                            "power": 2,
+                            "toughness": 2,
+                            "colors": [
+                                "GREEN"
+                            ],
+                            "creatureTypes": [
+                                "Ooze"
+                            ]
+                        },
+                        {
+                            "type": "AddDynamicCounters",
+                            "counterType": "PLUS_ONE_PLUS_ONE",
+                            "amount": {
+                                "type": "AggregateBattlefield",
+                                "player": "EachOpponent",
+                                "filter": "land"
+                            },
+                            "target": {
+                                "type": "PipelineTarget",
+                                "collectionName": "createdTokens"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "355",
+        "artist": "Isis",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/3/a3352d8f-8c1f-4f97-9e06-b462bc69331b.jpg?1783909532"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// Running Is Useless
+{
+    "name": "Running Is Useless",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, choose any number of creatures with different mana values. Destroy those creatures.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Running Is Useless:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": "creature"
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": "ChooseAnyNumber",
+                            "storeSelected": "selected1",
+                            "prompt": "Choose creatures with different mana values",
+                            "selectedLabel": "Destroy",
+                            "restrictions": [
+                                "OnePerManaValue"
+                            ]
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Destroy"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "356",
+        "artist": "Dominik Mayer",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/0/20b0d2ea-2777-4e7a-b883-c8a525744420.jpg?1783909533",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "You don't choose creatures until the ability is resolving."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
 }
 
 // Sadistic Shell Game
@@ -5032,6 +7731,36 @@
     ]
 }
 
+// Time Bends to My Will
+{
+    "name": "Time Bends to My Will",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, take an extra turn after this one. Skip the untap step of that turn.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Time Bends to My Will:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "TakeExtraTurn",
+                    "skipUntapStep": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "357",
+        "artist": "Eli Minaya",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/5/c57f6885-227a-4023-b1cf-7bfdf8a8f12a.jpg?1783909530"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Ursine Monstrosity
 {
     "name": "Ursine Monstrosity",
@@ -5229,6 +7958,92 @@
     ]
 }
 
+// When Will You Learn?
+{
+    "name": "When Will You Learn?",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, each opponent exiles the top card of their library. You may cast any number of spells from among cards exiled this way without paying their mana costs.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "When Will You Learn?:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent"
+                            },
+                            "body": {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeAs": "gathered1"
+                            },
+                            "collectCollections": {
+                                "gathered1": "collected2"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected2",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            }
+                        },
+                        {
+                            "type": "CastAnyNumberFromCollectionWithoutPayingCost",
+                            "from": "collected2"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "358",
+        "artist": "Jana Heidersdorf",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/0/7035e079-df40-4cbc-ad89-837a1c99320c.jpg?1783909531",
+        "rulings": [
+            {
+                "date": "2017-06-13",
+                "text": "If the card has {X} in its mana cost, you must choose 0 as the value of X when casting it without paying its mana cost."
+            },
+            {
+                "date": "2017-06-13",
+                "text": "If you cast a card \"without paying its mana cost,\" you can't choose to cast it for any alternative costs, such as emerge costs. You can, however, pay additional costs. If the card has any mandatory additional costs, such as that of Tormenting Voice, you must pay those to cast the card."
+            },
+            {
+                "date": "2017-06-13",
+                "text": "Now you have learned."
+            },
+            {
+                "date": "2017-06-13",
+                "text": "You must cast any of the exiled cards you wish to cast for free while this scheme's ability is resolving. You can't wait until later in the turn. Any cards not cast this way remain exiled for the rest of the game. The spells will be added to the stack in the order that you cast them. "
+            },
+            {
+                "date": "2017-06-13",
+                "text": "If the owner of one of the exiled cards leaves the game, that card leaves the game as well."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Winter, Cynical Opportunist
 {
     "name": "Winter, Cynical Opportunist",
@@ -5374,6 +8189,925 @@
         "BLACK",
         "GREEN"
     ]
+}
+
+// You Are Unworthy of Mercy
+{
+    "name": "You Are Unworthy of Mercy",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, each opponent sacrifices a nonland permanent of their choice. If you control six or more lands, each opponent sacrifices three nonland permanents of their choice instead.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "You Are Unworthy of Mercy:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": "land"
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 6
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "ForceSacrifice",
+                        "filter": "nonland permanent",
+                        "count": 3,
+                        "target": {
+                            "type": "PlayerRef",
+                            "player": "EachOpponent"
+                        }
+                    },
+                    "otherwise": {
+                        "type": "ForceSacrifice",
+                        "filter": "nonland permanent",
+                        "target": {
+                            "type": "PlayerRef",
+                            "player": "EachOpponent"
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "359",
+        "artist": "WolfSkullJack",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/1/d17f5640-5477-49fd-bedd-4a3d9f768e4f.jpg?1783909529",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "When this scheme's ability resolves, the next opponent in turn order chooses a nonland permanent (or three nonland permanents) they control to sacrifice. Then each other opponent in turn order does the same. Then all of the chosen permanents are sacrificed simultaneously. Opponents will know what choices opponents earlier in the turn order made."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// You Cannot Hide from Me
+{
+    "name": "You Cannot Hide from Me",
+    "manaCost": "",
+    "typeLine": "Ongoing Scheme",
+    "oracleText": "(An ongoing scheme remains face up until it's abandoned.)\nAt the beginning of combat on your turn, up to one target creature gets +2/+2 and gains vigilance until end of turn. It can't be blocked this turn.\nAt the beginning of each opponent's end step, if that player has less than half their starting life total, abandon this scheme.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "You Cannot Hide from Me:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "BEGIN_COMBAT"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ModifyStats",
+                            "powerModifier": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "toughnessModifier": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "VIGILANCE",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "CANT_BE_BLOCKED",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "optional": true,
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "You Cannot Hide from Me:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END",
+                    "player": "EachOpponent"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "VariantDeckEffect",
+                    "operation": "ABANDON"
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "Multiply",
+                        "amount": {
+                            "type": "LifeTotal",
+                            "player": "ActivePlayer"
+                        },
+                        "multiplier": 2
+                    },
+                    "operator": "LT",
+                    "right": {
+                        "type": "StartingLifeTotal",
+                        "player": "ActivePlayer"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "360",
+        "artist": "Allen Williams",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/2/2273beae-1ae9-438a-84cb-00f206ad971e.jpg?1783909531",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "In a game with shared life totals (such as a game of Commander Archenemy), effects that reference a player's life total use the team's shared life total."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// You Exist Only to Amuse
+{
+    "name": "You Exist Only to Amuse",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, choose one. If you control six or more lands, choose both instead.\n• Create three 1/1 red Devil creature tokens with \"When this token dies, it deals 1 damage to any target.\"\n• Until your next turn, creatures your opponents control have base power and toughness 1/1 and lose all abilities.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "You Exist Only to Amuse:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Modal",
+                    "modes": [
+                        {
+                            "effect": {
+                                "type": "CreateToken",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                },
+                                "power": 1,
+                                "toughness": 1,
+                                "colors": [
+                                    "RED"
+                                ],
+                                "creatureTypes": [
+                                    "Devil"
+                                ],
+                                "triggeredAbilities": [
+                                    {
+                                        "id": "You Exist Only to Amuse:1",
+                                        "trigger": {
+                                            "type": "ZoneChangeEvent",
+                                            "from": "Battlefield",
+                                            "to": "Graveyard"
+                                        },
+                                        "effect": {
+                                            "type": "DealDamage",
+                                            "amount": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            },
+                                            "target": {
+                                                "type": "BoundVariable",
+                                                "name": "t0"
+                                            }
+                                        },
+                                        "targetRequirement": {
+                                            "type": "AnyTarget",
+                                            "id": "t0"
+                                        }
+                                    }
+                                ]
+                            },
+                            "description": "Create three 1/1 red Devils with a damage ability"
+                        },
+                        {
+                            "effect": {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature ctrl:opponent"
+                                    }
+                                },
+                                "body": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "SetBaseStats",
+                                            "target": "IterationEntity",
+                                            "power": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            },
+                                            "toughness": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            },
+                                            "duration": "UntilYourNextTurn"
+                                        },
+                                        {
+                                            "type": "RemoveAllAbilities",
+                                            "target": "IterationEntity",
+                                            "duration": "UntilYourNextTurn"
+                                        }
+                                    ]
+                                }
+                            },
+                            "description": "Opposing creatures become 1/1 and lose all abilities until your next turn"
+                        }
+                    ],
+                    "chooseCount": 2,
+                    "dynamicChooseCount": {
+                        "type": "Conditional",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": "land"
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 6
+                            }
+                        },
+                        "ifTrue": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "ifFalse": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "dynamicMinChooseCount": {
+                        "type": "Conditional",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": "land"
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 6
+                            }
+                        },
+                        "ifTrue": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "ifFalse": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "361",
+        "artist": "WolfSkullJack",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/f/0fea7f06-f607-42a2-bb2f-50af43a0ff3a.jpg?1783909529"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// You Live Only Because I Will It
+{
+    "name": "You Live Only Because I Will It",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, you may redistribute any number of life totals. (Each affected player or team gets one of those life totals back.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "You Live Only Because I Will It:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": "RedistributeLifeTotals"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "362",
+        "artist": "Samuel Araya",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/f/3feca7ae-e3ab-42a7-812a-b7729af00318.jpg?1783909531",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "In a game with shared life totals (such as a game of Commander Archenemy), each team has a single life total."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "When life totals are redistributed, each player gains or loses the amount of life necessary to equal the other player's life total. For example, if one player has 10 life and the other has 17 life, the first player gains 7 life and the other one loses 7 life. Replacement effects may modify these gains and losses, and triggered abilities may trigger on them."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "You choose which player or team gets which life total when the ability resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// You Will Know True Suffering
+{
+    "name": "You Will Know True Suffering",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, it deals damage equal to your commander's mana value to each noncommander creature your opponents control.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "You Will Know True Suffering:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromMultipleZones",
+                                "zones": [
+                                    "Command",
+                                    "Battlefield",
+                                    "Graveyard",
+                                    "Exile",
+                                    "Hand",
+                                    "Library",
+                                    "Stack"
+                                ],
+                                "player": "Each",
+                                "filter": {
+                                    "statePredicates": [
+                                        "IsCommander"
+                                    ],
+                                    "controllerPredicate": "OwnedByYou"
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Choose your commander"
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Group",
+                                "filter": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "StateNot",
+                                                "predicate": "IsCommander"
+                                            }
+                                        ],
+                                        "controllerPredicate": "ControlledByOpponent"
+                                    }
+                                }
+                            },
+                            "body": {
+                                "type": "DealDamage",
+                                "amount": {
+                                    "type": "EntityProperty",
+                                    "entity": {
+                                        "type": "PipelineTarget",
+                                        "collectionName": "selected1"
+                                    },
+                                    "numericProperty": "ManaValue"
+                                },
+                                "target": "IterationEntity"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "363",
+        "artist": "Pavel Kolomeyets",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/f/6fcc93c4-5aa8-42d8-8895-23a5bc4adf7c.jpg?1783909529",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "If you have more than one commander (because of a partner ability, for example), you choose one of your commanders when the ability resolves to determine how much damage the ability deals."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// Your Mistake Is My Triumph
+{
+    "name": "Your Mistake Is My Triumph",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, each player mills three cards. Then you put a permanent card from among the milled cards onto the battlefield under your control.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Your Mistake Is My Triumph:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "TopOfLibrary",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 3
+                                            },
+                                            "isMill": true
+                                        },
+                                        "storeAs": "gathered1"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "gathered1",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Graveyard"
+                                        },
+                                        "storeMovedAs": "moved2"
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "moved2": "collected3"
+                            }
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "collected3",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "filter": "permanent",
+                            "storeSelected": "selected4",
+                            "prompt": "Choose a permanent card to put onto the battlefield"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected4",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "364",
+        "artist": "Eli Minaya",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/b/8b7b3cd0-aff1-4830-bc86-9f6f74c7fa15.jpg?1783909530",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "If an Aura is put onto the battlefield without being cast, the Aura's controller-to-be chooses what it will enchant as it comes back onto the battlefield. An Aura put onto the battlefield this way doesn't target anything (so it could be attached to an opponent's permanent with hexproof, for example), but the Aura's enchant ability restricts what it can be attached to. If the Aura can't legally be attached to anything, it remains in its current zone."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// Your Nightmares Are Delicious
+{
+    "name": "Your Nightmares Are Delicious",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, each opponent who has more than five cards in hand discards cards equal to the difference. Then if fewer than three cards were discarded this way, you draw three cards.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Your Nightmares Are Delicious:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand"
+                                        },
+                                        "storeAs": "gathered1"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered1",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "Max",
+                                                "left": {
+                                                    "type": "Fixed",
+                                                    "amount": 0
+                                                },
+                                                "right": {
+                                                    "type": "Subtract",
+                                                    "left": {
+                                                        "type": "AggregateZone",
+                                                        "player": "You",
+                                                        "zone": "Hand"
+                                                    },
+                                                    "right": {
+                                                        "type": "Fixed",
+                                                        "amount": 5
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "storeSelected": "selected2",
+                                        "prompt": "Choose cards to discard"
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "selected2": "collected3"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected3",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Discard"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Compare",
+                                    "left": {
+                                        "type": "VariableReference",
+                                        "variableName": "collected3_count"
+                                    },
+                                    "operator": "LT",
+                                    "right": {
+                                        "type": "Fixed",
+                                        "amount": 3
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "365",
+        "artist": "Lars Grant-West",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/7/d7f9b608-9f76-4af7-8b03-f6f3aa463ac5.jpg?1783909529"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// Your Own Face Mocks You
+{
+    "name": "Your Own Face Mocks You",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, choose up to two target creatures your opponents control. For each one, create a token that's a copy of it. If you created fewer than two tokens this way, create a number of 4/4 colorless Scarecrow artifact creature tokens with vigilance equal to the difference.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Your Own Face Mocks You:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "ChosenTargets",
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Collection",
+                                "collection": "gathered0"
+                            },
+                            "body": {
+                                "type": "CreateTokenCopyOfTarget",
+                                "target": "IterationEntity"
+                            },
+                            "collectCollections": {
+                                "createdTokens": "collected2"
+                            }
+                        },
+                        {
+                            "type": "CreateToken",
+                            "count": {
+                                "type": "Max",
+                                "left": {
+                                    "type": "Fixed",
+                                    "amount": 0
+                                },
+                                "right": {
+                                    "type": "Subtract",
+                                    "left": {
+                                        "type": "Fixed",
+                                        "amount": 2
+                                    },
+                                    "right": {
+                                        "type": "VariableReference",
+                                        "variableName": "collected2_count"
+                                    }
+                                }
+                            },
+                            "power": 4,
+                            "toughness": 4,
+                            "colors": [],
+                            "creatureTypes": [
+                                "Scarecrow"
+                            ],
+                            "keywords": [
+                                "VIGILANCE"
+                            ],
+                            "artifactToken": true
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "count": 2,
+                    "optional": true,
+                    "filter": {
+                        "baseFilter": "creature ctrl:opponent"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "366",
+        "artist": "Dominik Mayer",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/0/f0f3acdc-6bd5-41c4-bd61-91a564e10c55.jpg?1783909530",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "If the copied creature has {X} in its mana cost, X is 0."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "Any enters abilities of the copied creature will trigger when the token enters. Any \"as [this creature] enters\" or \"[this creature] enters with\" abilities of the copied creature will also work."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "If the copied creature is copying something else, then the token enters as whatever that creature copied."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "Each of the tokens created copies exactly what was printed on the original creature and nothing else (unless that creature is copying something else or is a token; see below). It doesn't copy whether that creature is tapped or untapped, whether it has any counters on it or Auras and Equipment attached to it, or any non-copy effects that have changed its power, toughness, types, color, and so on."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "If the copied creature is a token, the token that's created copies the original characteristics of that token as stated by the effect that created that token."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
+// Your Plans Mean Nothing
+{
+    "name": "Your Plans Mean Nothing",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, any number of target players each discard their hands. Each opponent draws cards equal to the number of cards that player discarded minus one. Then if you discarded a card this way, draw seven cards.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Your Plans Mean Nothing:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand",
+                                "player": "EachTargetedPlayer"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Discard"
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent",
+                                "readsCollections": [
+                                    "gathered0"
+                                ]
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "FilterCollection",
+                                        "from": "gathered0",
+                                        "filter": "own:you",
+                                        "storeMatching": "matching3"
+                                    },
+                                    {
+                                        "type": "DrawCards",
+                                        "count": {
+                                            "type": "Max",
+                                            "left": {
+                                                "type": "Fixed",
+                                                "amount": 0
+                                            },
+                                            "right": {
+                                                "type": "Subtract",
+                                                "left": {
+                                                    "type": "VariableReference",
+                                                    "variableName": "matching3_count"
+                                                },
+                                                "right": {
+                                                    "type": "Fixed",
+                                                    "amount": 1
+                                                }
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "type": "ConditionalOnCollection",
+                            "collection": "gathered0",
+                            "ifNotEmpty": {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 7
+                                }
+                            },
+                            "filter": "own:you"
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "unlimited": true,
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "367",
+        "artist": "Fernando Falcone",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/a/da74c6be-978f-4c0d-962f-a55d5e9d2742.jpg?1783909528",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "Players who didn't discard cards this way won't draw any cards."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
 }
 
 // Zimone's Hypothesis

@@ -2632,6 +2632,7 @@ export type ClientMessage =
   | SetQuickGameLobbyPublicMessage
   | SetQuickGameLobbyRankedMessage
   | SetQuickGameLobbyAnteMessage
+  | SetQuickGameCommanderVariantMessage
   | SetQuickGameAiDeckMessage
   | AddQuickGameAiMessage
   | RemoveQuickGameAiMessage
@@ -3663,6 +3664,7 @@ export interface QuickGameLobbyStateMessage {
   readonly rules?: GameRules
   /** True for a Momir Basic lobby: no deckbuilding, set scopes the creature pool. */
   readonly momirBasic?: boolean
+  readonly commanderVariant?: CommanderVariant
   /** Ranked toggle (host-controlled); only meaningful when [rankedEligible]. */
   readonly ranked?: boolean
   /** Whether ranked is offered for this lobby: a standard 1v1 human-vs-human lobby. */
@@ -3973,6 +3975,15 @@ export interface SetQuickGameLobbyFormatMessage {
 export interface SetQuickGameLobbyRankedMessage {
   readonly type: 'setQuickGameLobbyRanked'
   readonly ranked: boolean
+}
+
+/** The planar or scheme deck added to a casual Commander quick game. */
+export type CommanderVariant = 'NONE' | 'MARCH_OF_THE_MACHINE' | 'DOCTOR_WHO' | 'ARCHENEMY'
+
+/** Host picks the variant deck. The server rejects it outside a casual 1v1 Commander lobby. */
+export interface SetQuickGameCommanderVariantMessage {
+  readonly type: 'setQuickGameCommanderVariant'
+  readonly variant: CommanderVariant
 }
 
 /** Host toggles playing for ante (CR 407). The server ignores it while the lobby is ranked. */

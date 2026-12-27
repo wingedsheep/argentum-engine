@@ -1285,6 +1285,12 @@ object CardLinter {
                             .firstOrNull { it.name == option }?.let { slots.declared.add(it.recordSlot.name) }
                     }
                 }
+                if (type == "VariantDeckEffect" && (element["operation"] as? JsonPrimitive)?.contentOrNull == "RECORD_MODE") {
+                    (element["modeId"] as? JsonPrimitive)?.contentOrNull?.let {
+                        slots.declared.add("MODE")
+                        slots.declaredModeIds.add(it)
+                    }
+                }
                 if (type == "EntersWithChoice") {
                     val choiceType = (element["choiceType"] as? JsonPrimitive)?.contentOrNull
                     choiceTypeToSlot[choiceType]?.let { slots.declared.add(it) }
@@ -2064,7 +2070,7 @@ object CardLinter {
                     CardValidationError.UnknownModeId(
                         cardName = cardName,
                         message = "'$cardName': SourceChosenModeIs('$modeId') doesn't match any " +
-                            "EntersWithChoice mode option id " +
+                            "mode id declared by EntersWithChoice or VariantEffects.recordMode " +
                             (if (slots.declaredModeIds.isEmpty()) "(no mode options declared)."
                             else "(declared: ${slots.declaredModeIds.joinToString(", ") { "'$it'" }})."),
                     )

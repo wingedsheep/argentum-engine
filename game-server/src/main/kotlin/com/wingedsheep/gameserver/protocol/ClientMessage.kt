@@ -1,5 +1,6 @@
 package com.wingedsheep.gameserver.protocol
 
+import com.wingedsheep.gameserver.lobby.CommanderVariant
 import com.wingedsheep.engine.legalactions.OwnStackStop
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.EntityId
@@ -774,6 +775,10 @@ sealed interface ClientMessage {
     @Serializable
     @SerialName("setQuickGameLobbyAnte")
     data class SetQuickGameLobbyAnte(val playingForAnte: Boolean) : ClientMessage
+
+    @Serializable
+    @SerialName("setQuickGameCommanderVariant")
+    data class SetQuickGameCommanderVariant(val variant: CommanderVariant) : ClientMessage
 
     /**
      * Set the deck-format restriction for the lobby (host-only). Null = no restriction.

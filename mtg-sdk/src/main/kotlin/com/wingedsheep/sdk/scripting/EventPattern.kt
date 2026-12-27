@@ -107,6 +107,12 @@ enum class LifeChangeCause {
 sealed interface EventPattern : TextReplaceable<EventPattern> {
     val description: String
 
+    @Serializable
+    @SerialName("VariantEvent")
+    data class Variant(val kind: VariantEventKind) : EventPattern {
+        override val description: String get() = kind.description
+    }
+
     /** Matches when any constituent event pattern matches. */
     @SerialName("AnyOfEvents")
     @Serializable

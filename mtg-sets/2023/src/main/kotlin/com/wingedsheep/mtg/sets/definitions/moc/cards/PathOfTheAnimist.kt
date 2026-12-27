@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.moc.cards
 
+import com.wingedsheep.mtg.sets.definitions.moc.willOfThePlaneswalkers
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
@@ -20,8 +21,7 @@ val PathOfTheAnimist = card("Path of the Animist") {
         effect = Patterns.Library.searchLibrary(
             GameObjectFilter.BasicLand, count = 2, destination = SearchDestination.BATTLEFIELD, entersTapped = true
         ) then
-            // The vote happens even without a planar deck.
-            Effects.Vote(listOf("Planeswalk", "Chaos"))
+            willOfThePlaneswalkers()
     }
 
     metadata {

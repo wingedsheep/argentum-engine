@@ -1069,7 +1069,7 @@ class PlayLandHandler(
             .landGranterFor(state, action.playerId, action.cardId, legality)
         if (linkedGranter != null) {
             result = com.wingedsheep.engine.handlers.effects.linkedexile.LinkedExilePlayUtils.afterPlay(
-                result, linkedGranter.sourceId, action.playerId, linkedGranter.ability
+                result, linkedGranter.sourceId, action.playerId, linkedGranter.ability, action.cardId
             )
         }
         if (linkedGranter?.ability?.oncePerTurn == true) {

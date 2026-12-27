@@ -40,6 +40,9 @@ export function CommandZone({
   compact?: boolean
 }) {
   const cards = useZoneCards(command(player.playerId))
+  const supplements = cards.filter((card) =>
+    card.cardTypes.some((type) => type === 'PLANE' || type === 'PHENOMENON' || type === 'SCHEME'))
+  const leaders = supplements.length ? cards.filter((card) => !supplements.includes(card)) : cards
   const companion = useCard(player.companionId ?? null)
   const responsive = useResponsiveContext()
   // A dungeon lives in the command zone too (CR 309.2b), so the zone shows whenever either is there.
@@ -83,9 +86,19 @@ export function CommandZone({
         ...verticalOffset,
       }}
     >
-      {(cards.length > 0 || hasDungeon) && (
+      {supplements.length > 0 && (
+        <div style={{ ...columnStyle, maxHeight: '30vh', overflowY: 'auto' }} data-zone="variant-deck">
+          {supplements.map((card) => (
+            <div key={card.id} style={columnStyle}>
+              <GameCard card={card} inCommandZone interactive={!isOpponent} overrideWidth={cardWidth} isOpponentCard={isOpponent} />
+              <span style={labelStyle}>{card.typeLine.split(' — ')[0]}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {(leaders.length > 0 || hasDungeon) && (
         <div style={columnStyle}>
-          {cards.map((card) => (
+          {leaders.map((card) => (
             <GameCard
               key={card.id}
               card={card}

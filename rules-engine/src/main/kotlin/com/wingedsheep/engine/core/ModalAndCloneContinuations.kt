@@ -575,24 +575,28 @@ data class ExileCountersContinuation(
  *
  * When a permanent with [com.wingedsheep.sdk.scripting.EntersWithDevour] is resolving
  * from the stack, the controller is prompted to pick any number of own permanents
- * matching the devour sacrifice filter. After they choose, this resumer sacrifices
- * those permanents, places `multiplier × count` counters on the entering spell entity,
- * then completes the permanent entry to the battlefield.
+ * matching the devour sacrifice filter, once for each instance of devour. After the last
+ * choice, this resumer sacrifices those permanents, places each instance's `multiplier × count`
+ * counters on the entering spell entity, then completes the permanent entry to the battlefield.
  *
  * @property spellId The spell entity being resolved
  * @property controllerId The player who cast the spell
  * @property ownerId The card's owner
- * @property multiplier Counters placed per sacrificed permanent
- * @property counterType The kind of counter devour places
+ * @property instances The instances of devour still to choose for, the one being asked about first
+ * @property chosen What was chosen for the earlier instances
  */
 @Serializable
 data class DevourEntersContinuation(
     val spellId: EntityId,
     val controllerId: EntityId,
     val ownerId: EntityId,
-    val multiplier: Int,
-    val counterType: CounterType
+    val instances: List<com.wingedsheep.sdk.scripting.EntersWithDevour>,
+    val chosen: List<DevourChoice> = emptyList()
 ) : AnswerContinuation
+
+/** The [permanents] sacrificed to one instance of [devour]. */
+@Serializable
+data class DevourChoice(val devour: com.wingedsheep.sdk.scripting.EntersWithDevour, val permanents: List<EntityId>)
 
 /**
  * Resume after the player selects permanents to sacrifice for Devour on a token minted from a

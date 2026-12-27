@@ -449,7 +449,11 @@ object TargetResolutionUtils {
      */
     fun resolveDefendingPlayer(context: EffectContext, state: GameState): EntityId? {
         context.defendingPlayerId?.let { return it }
-        defendingPlayerOfTriggerOrSource(state, context.triggeringEntityId, context.sourceId)?.let { return it }
+        defendingPlayerOfAttacker(state, context.triggeringEntityId)?.let { return it }
+        // The attacker left combat without a trace (a token that ceased to exist): whom it attacked as the trigger fired.
+        context.triggerContext?.capturedAttackerDefenders?.get(context.triggeringEntityId)
+            ?.let { playerDefending(state, it) }?.let { return it }
+        defendingPlayerOfAttacker(state, context.sourceId)?.let { return it }
         return (context.triggeringPlayerId ?: context.triggeringEntityId)
             ?.takeIf { it in state.turnOrder }
     }
