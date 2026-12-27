@@ -8407,6 +8407,128 @@
     "hasNoManaCost": true
 }
 
+// Strixhaven
+{
+    "name": "Strixhaven",
+    "manaCost": "",
+    "typeLine": "Plane — Arcavios",
+    "oracleText": "Instant and sorcery spells players cast have demonstrate. (Whenever a player casts an instant or sorcery spell, they may copy it. If they do, they choose an opponent to also copy it. Players may choose new targets for their copies.)\nWhenever chaos ensues, return up to one target instant or sorcery card from a graveyard to its owner's hand.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Strixhaven:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    "IsInstant",
+                                    "IsSorcery"
+                                ]
+                            }
+                        ]
+                    },
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "TriggeringPlayer"
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": "Gate.MayDecide",
+                        "then": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "CopyTargetSpell",
+                                    "target": "TriggeringEntity"
+                                },
+                                {
+                                    "type": "SelectTarget",
+                                    "requirement": "TargetOpponent",
+                                    "storeAs": "target1",
+                                    "nonTargeting": true,
+                                    "prompt": "Choose an opponent to copy this spell."
+                                },
+                                {
+                                    "type": "ForEach",
+                                    "space": {
+                                        "type": "IterationSpace.Players",
+                                        "players": {
+                                            "type": "InCollection",
+                                            "collection": "target1"
+                                        }
+                                    },
+                                    "body": {
+                                        "type": "CopyTargetSpell",
+                                        "target": "TriggeringEntity"
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            {
+                "id": "Strixhaven:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Hand",
+                    "fromZone": "Graveyard"
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "optional": true,
+                    "filter": {
+                        "baseFilter": "instant|sorcery",
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "65",
+        "artist": "Alexander Forssberg",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/a/6a8a8752-6849-4abc-9acb-bafffe685e94.jpg?1783917262",
+        "rulings": [
+            {
+                "date": "2023-04-14",
+                "text": "If you cast the spell and choose not to copy it, no opponent will get to copy it either."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "If the spell requires targets, you choose the target of the original spell as you cast it. If you create a copy of the spell, you may choose new targets for the copy as you create that copy. Similarly, the opponent you chose to create a copy may choose new targets for that copy as it’s created. In other words, your opponent will know the targets of your original spell and your copy when choosing the new targets, if any, for their copy."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "You choose whether to make a copy as the demonstrate ability resolves. This happens before the original spell resolves. Your copy goes on the stack above the original spell."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "This means that if you cast a spell with demonstrate and both you and an opponent copy it, the opponent’s copy will resolve first, then your copy will resolve, and finally the original spell will resolve."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Teferi's Talent
 {
     "name": "Teferi's Talent",
