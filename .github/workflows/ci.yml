@@ -269,8 +269,13 @@ jobs:
       - name: Mark cache entries in use
         run: .github/scripts/gradle-build-cache.sh mark
 
+      # The engine's tests first, on their own. In one invocation they run beside the server's, and two
+      # instrumented test JVMs plus the Gradle and Kotlin daemons don't fit the runner's memory: it was
+      # shut down mid-run. The second invocation reuses the first one's results.
       - name: Generate coverage report
-        run: ./gradlew koverXmlReport
+        run: |
+          ./gradlew :rules-engine:koverXmlReport
+          ./gradlew koverXmlReport
 
       # Same pruning as the test groups: keep only entries this run read or wrote.
       - name: Prune unused cache entries
