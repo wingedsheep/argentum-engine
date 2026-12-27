@@ -254,6 +254,20 @@ class UnspendableGrantTest : ScenarioTestBase() {
             board(2).advanceToPriority(1, Step.POSTCOMBAT_MAIN).nightcreep() shouldNotBe TimingVerdict.NoWindow
         }
 
+        // ── Terraformer: `{1}: Choose a basic land type. Each land you control becomes that type until EOT` ──
+
+        test("a land type chosen on resolution changes an untapped land that has no basic type") {
+            fun board(tapped: Boolean) = scenario().withPlayers()
+                .withCardOnBattlefield(1, "Terraformer")
+                .withCardOnBattlefield(1, "Dismal Backwater", tapped = tapped)
+                .withCardOnBattlefield(1, "Dismal Backwater", tapped = tapped)
+                .build().advanceToPriority(1, Step.POSTCOMBAT_MAIN)
+
+            board(tapped = false).verdict(wasted, "Terraformer") shouldNotBe TimingVerdict.NoWindow
+            // Tapped lands give no mana this turn, whatever their type.
+            board(tapped = true).verdict(wasted, "Terraformer") shouldBe TimingVerdict.NoWindow
+        }
+
         // ── Dream Thrush: `{T}: Target land becomes the basic land type of your choice until EOT` ──
 
         test("our own turn, an opponent's land: nothing walks through it and no mana is denied") {

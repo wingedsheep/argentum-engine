@@ -2,6 +2,7 @@ package com.wingedsheep.ai.engine
 
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.combat.AttackPermanentCosts
+import com.wingedsheep.engine.mechanics.combat.CombatDefenders
 import com.wingedsheep.engine.mechanics.combat.CombatTaxes
 import com.wingedsheep.engine.mechanics.combat.JointAttackRequirements
 import com.wingedsheep.engine.mechanics.combat.OpponentsMustAttackYouRequirement
@@ -47,16 +48,14 @@ object AttackRequirementRepair {
         if (plan.isEmpty() && cardRegistry != null && OpponentsMustAttackYouRequirement.requiringPlayers(
                 state, cardRegistry, PredicateEvaluator(cardRegistry), playerId, anyDefender = true
             ).isNotEmpty() && requiredPlayers(state, cardRegistry, playerId).isEmpty()) {
-            val defenders = com.wingedsheep.engine.mechanics.combat.CombatDefenders.attackTargets(
-                state, state.projectedState, playerId
-            )
+            val defenders = CombatDefenders.attackTargets(state, state.projectedState, playerId)
             for (attacker in candidateOrder(state, validAttackers)) {
                 val defender = defenders.firstOrNull { canAttack(attacker, it) } ?: continue
-                return withJoiningAttackers(state, cardRegistry, mapOf(attacker to defender), validAttackers, canAttack)
+                return withJoiningAttackers(state, cardRegistry, playerId, mapOf(attacker to defender), validAttackers, canAttack)
             }
         }
         val required = requiredPlayers(state, cardRegistry, playerId)
-        if (required.isEmpty()) return withJoiningAttackers(state, cardRegistry, plan, validAttackers, canAttack)
+        if (required.isEmpty()) return withJoiningAttackers(state, cardRegistry, playerId, plan, validAttackers, canAttack)
         val projected = state.projectedState
         val repaired = plan.toMutableMap()
         for (player in required) {
@@ -72,7 +71,7 @@ object AttackRequirementRepair {
             val pick = spare.firstOrNull() ?: redirectable.firstOrNull() ?: continue
             repaired[pick] = player
         }
-        return withJoiningAttackers(state, cardRegistry, repaired, validAttackers, canAttack)
+        return withJoiningAttackers(state, cardRegistry, playerId, repaired, validAttackers, canAttack)
     }
 
     /**
@@ -87,6 +86,7 @@ object AttackRequirementRepair {
     fun withJoiningAttackers(
         state: GameState,
         cardRegistry: CardRegistry?,
+        playerId: EntityId,
         plan: Map<EntityId, EntityId>,
         validAttackers: List<EntityId>,
         canAttack: (EntityId, EntityId) -> Boolean,
@@ -96,7 +96,8 @@ object AttackRequirementRepair {
         val joint = JointAttackRequirements(state, cardRegistry, predicates)
         val waiting = validAttackers.filterTo(mutableListOf()) { it !in plan && joint.mayBind(it) }
         if (waiting.isEmpty()) return plan
-        val defenders = (plan.values + state.turnOrder).distinct()
+        // Planeswalkers and battles too, as the engine asks: a tax on attacking the player often leaves them free.
+        val defenders = (plan.values + CombatDefenders.attackTargets(state, state.projectedState, playerId)).distinct()
         fun attacksFreely(attacker: EntityId, defender: EntityId) = canAttack(attacker, defender) &&
             CombatTaxes.attackCosts(state, cardRegistry, mapOf(attacker to defender), state.projectedState, predicates).isEmpty() &&
             AttackPermanentCosts.requirementFor(state, attacker, cardRegistry, predicates) == null

@@ -543,9 +543,10 @@ internal object ExpiringGrantWindow {
                 val lands = groupMembers(state, projected, playerId, payoff.group, sourceId, intents, creaturesOnly = false)
                     ?: return false
                 return@none lands.any { id ->
-                    // A land that has only that type already is not changed.
+                    // A land that has only that type already is not changed. A type chosen on resolution can change any land.
                     val basicTypes = projected.getSubtypes(id).intersect(Subtype.ALL_BASIC_LAND_TYPES)
-                    basicTypes != setOfNotNull(payoff.landType) && canStillMatter(state, projected, playerId, id)
+                    (payoff.landType == null || basicTypes != setOf(payoff.landType)) &&
+                        canStillMatter(state, projected, playerId, id)
                 }
             }
             val affected = affectedBy(state, projected, playerId, payoff.target, sourceId, targets)
