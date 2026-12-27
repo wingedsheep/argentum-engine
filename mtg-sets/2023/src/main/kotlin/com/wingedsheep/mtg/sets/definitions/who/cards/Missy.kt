@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
+import com.wingedsheep.sdk.dsl.VariantEffects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -49,7 +50,10 @@ val Missy = card("Missy") {
         trigger = Triggers.you.beginningOf(Step.END)
         effect = Effects.ForEachPlayer(Player.EachOpponent, Effects.VillainousChoice(listOf(
             EffectChoice("Take damage from each artifact creature", Effects.ForEachInGroup(GroupFilter(GameObjectFilter.ArtifactCreature.targetPlayerControls(EffectTarget.PlayerRef(Player.ControllerOfSource))), Effects.DealDamage(1, EffectTarget.Controller, damageSource = EffectTarget.IterationEntity))),
-            EffectChoice("Missy’s controller draws a card and chaos ensues", Effects.DrawCards(1, EffectTarget.PlayerRef(Player.ControllerOfSource)))
+            EffectChoice(
+                "Missy’s controller draws a card and chaos ensues",
+                Effects.DrawCards(1, EffectTarget.PlayerRef(Player.ControllerOfSource)) then VariantEffects.chaos(),
+            )
         ), player = EffectTarget.Controller))
     }
 

@@ -1070,7 +1070,10 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
      */
     fun beginningOf(step: Step): TriggerSpec = spec(StepEvent(step, player))
 
-    /** "At the beginning of your first upkeep" (The Noble Serpent). */
+    /**
+     * "At the beginning of your first upkeep" (The Noble Serpent). For [Triggers.anyPlayer] it is "the
+     * first upkeep of the game": one upkeep, not each player's own first (Two Streams Facility).
+     */
     fun beginningOfFirstUpkeep(): TriggerSpec = spec(StepEvent(Step.UPKEEP, player, firstUpkeepOfGame = true))
 
     // ---- Spells and abilities ----------------------------------------------------------------

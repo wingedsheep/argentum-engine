@@ -245,7 +245,7 @@ class LegalityKernel(
     fun linkedExileGranters(state: GameState, playerId: EntityId, usableNow: Boolean = true): List<LinkedExileGranter> {
         val projected = state.projectedState
         val result = mutableListOf<LinkedExileGranter>()
-        for (entityId in state.getBattlefield()) {
+        for (entityId in state.abilitySources()) {
             val container = state.getEntity(entityId) ?: continue
             val controller = projected.getController(entityId) ?: container.get<ControllerComponent>()?.playerId
             val linked = container.get<LinkedExileComponent>() ?: continue

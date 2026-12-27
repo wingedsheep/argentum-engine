@@ -30,7 +30,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ExiledFromZoneComponent
 import com.wingedsheep.engine.state.components.stack.captureCardSnapshots
@@ -781,8 +780,8 @@ internal object TapPermanentsCostKind : SpellCostKind<CostAtom.TapPermanents> {
             if (projected.getController(permId) != check.playerId) {
                 return "You can only tap permanents you control"
             }
-            if (permContainer.has<TappedComponent>()) {
-                return "${permCard.name} is already tapped"
+            if (!state.canTapForCost(permId, permContainer)) {
+                return state.tapCostError(permId, "${permCard.name} is already tapped")
             }
             if (permId !in state.getBattlefield()) {
                 return "Tapped permanent is not on the battlefield: $permId"
@@ -1039,8 +1038,8 @@ internal object VariablePermanentsCostKind : SpellCostKind<CostAtom.VariablePerm
             // CR 701.26a — only untapped permanents can be tapped. Summoning sickness (CR 302.6)
             // governs the {T} symbol, not a tap paid as a cost, so a creature that entered this
             // turn may still pay (as with crew, CR 702.122b).
-            if (cost.action == PermanentCostAction.TAP && permContainer.has<TappedComponent>()) {
-                return "${permCard.name} is already tapped"
+            if (cost.action == PermanentCostAction.TAP && !state.canTapForCost(permId, permContainer)) {
+                return state.tapCostError(permId, "${permCard.name} is already tapped")
             }
             if (cost.action == PermanentCostAction.SACRIFICE && !SacrificeCostLegality.canSacrificeForCost(state, permId)) {
                 return "${permCard.name} can't be sacrificed to cast this spell"

@@ -13,7 +13,6 @@ import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AbilityActivatedThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.CrewSaddleContributorsComponent
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.sdk.scripting.CrewSaddleCost
@@ -108,8 +107,8 @@ class SaddleMountHandler(
                 return "Not a creature: $creatureId"
             }
 
-            if (creatureContainer.has<TappedComponent>()) {
-                return "Creature is already tapped: $creatureId"
+            if (!state.canTapForCost(creatureId, creatureContainer)) {
+                return state.tapCostError(creatureId, "Creature is already tapped: $creatureId")
             }
 
             totalPower += CrewSaddleContributionEvaluator.evaluate(

@@ -26,7 +26,6 @@ import com.wingedsheep.engine.mechanics.mana.ManaColorSetResolver
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
@@ -294,7 +293,7 @@ class ManaAbilityEnumerator(
                         for (subCost in compositeCost.costs) {
                             when (subCost) {
                                 is AbilityCost.Tap -> {
-                                    if (container.has<TappedComponent>()) {
+                                    if (!state.canTapForCost(entityId, container)) {
                                         affordable = false; break
                                     }
                                     if (projected.isCreature(entityId) &&

@@ -9,7 +9,6 @@ import com.wingedsheep.engine.legalactions.TapForPowerCreatureData
 import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.mechanics.combat.rules.AttackAvailability
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.core.AbilityFlag
@@ -60,7 +59,7 @@ class CrewEnumerator : ActionEnumerator {
                 if (creatureId == entityId) continue // Vehicle can't crew itself
                 if (!projected.isCreature(creatureId)) continue
                 val creatureContainer = state.getEntity(creatureId) ?: continue
-                if (creatureContainer.has<TappedComponent>()) continue
+                if (!state.canTapForCost(creatureId, creatureContainer)) continue
                 if (projected.hasKeyword(creatureId, AbilityFlag.CANT_CREW)) continue
                 // Summoning sickness does NOT prevent crewing.
                 // What it contributes, not its raw power — `CrewVehicleHandler` measures the cost

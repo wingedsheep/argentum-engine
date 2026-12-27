@@ -63,6 +63,42 @@ class PlayerReferenceTest : RulesTest({
         }
     }
 
+    section("A neighbor's permanents") {
+        fact("can be the only legal targets, and the only ones gathered", players = 3) {
+            val left = EffectTarget.PlayerRef(Player.Neighbor(SeatDirection.LEFT))
+            val theirs = Filter.Creature.targetPlayerControls(left)
+            val (mine, next, last) = seats.map { it.controls(creature(2, 2)) }
+            val tapper = targeting(TargetFilter(theirs)) { Effects.Tap(it) }
+            illegal { you.casts(tapper, last) }
+            illegal { you.casts(tapper, mine) }
+            you.resolves(tapper, next)
+            you.does(Effects.Pipeline {
+                run(Effects.ForEachInCollection(gather(theirs), Effects.Destroy(EffectTarget.IterationEntity)))
+            })
+            listOf(mine, next, last).map { it.onBattlefield } shouldBe listOf(true, false, true)
+        }
+    }
+
+    section("The player an attacker attacked") {
+        fact("is remembered by an observer's trigger after the attacking token is gone", players = 3) {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.a(Filter.Creature.youControl()).attacks()
+                    effect = Effects.ForEachPlayer(
+                        Player.EachOpponent,
+                        Effects.If(Conditions.Not(Conditions.PlayerIs(Player.You, Player.DefendingPlayer)), gainLife())
+                    )
+                }
+            })
+            you.does(Effects.CreateToken(2, 2, creatureTypes = setOf("Bear"), keywords = setOf(Keyword.HASTE)))
+            val token = you.battlefield.last()
+            attack(token, defender = opponent)
+            you.resolves(targeting(TargetFilter.Creature) { Effects.Destroy(it) }, token)
+            resolve()
+            seats.map { it.life } shouldBe listOf(20, 20, 21)
+        }
+    }
+
     section("Targeted") {
         fact("target player or opponent", players = 3) {
             you.resolves(instant { target(Targets.Player); effect = gain(Player.TargetPlayer) }, thirdPlayer)

@@ -86,7 +86,10 @@ data class TypeLine(
                     ?: CardType.fromString(word)?.let { cardTypes.add(it) }
             }
 
-            val subtypes = subtypesPart
+            // A planar subtype may contain spaces (for example, Outside Mutter's Spiral).
+            val subtypes = if (CardType.PLANE in cardTypes && !subtypesPart.isNullOrBlank()) {
+                setOf(Subtype(subtypesPart))
+            } else subtypesPart
                 ?.split(" ")
                 ?.filter { it.isNotBlank() }
                 ?.map { Subtype(it) }

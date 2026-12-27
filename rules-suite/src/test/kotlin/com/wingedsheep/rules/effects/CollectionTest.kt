@@ -150,6 +150,21 @@ class CollectionTest : RulesTest({
             you.does(Effects.Pipeline { exile(gather(CardSource.ControlledPermanents(Player.You))) })
             listOf(bear.zone, theirs.zone) shouldBe listOf(Zone.EXILE, Zone.BATTLEFIELD)
         }
+        fact("a multi-zone gather counts a creature spell on the shared stack only once") {
+            you.hasInGraveyard(creature(1, 1))
+            opponent.hasInGraveyard(creature(1, 1))
+            you.controls(enchantment { triggeredAbility {
+                trigger = Triggers.you.casts(Filter.Creature)
+                effect = Effects.Pipeline {
+                    val creatures = gather(CardSource.FromMultipleZones(
+                        listOf(Zone.STACK, Zone.GRAVEYARD), Player.Each, Filter.Creature
+                    ))
+                    run(Effects.GainLife(creatures.count))
+                }
+            } })
+            you.resolves(creature(2, 2))
+            you.life shouldBe 23
+        }
         fact("several zones at once") {
             val cards = listOf(you.holds(creature(1, 1)), you.hasInGraveyard(creature(1, 1)))
             val land = you.hasInGraveyard(land())

@@ -82,7 +82,6 @@ import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
 import com.wingedsheep.engine.state.components.battlefield.PreparedSpellCopyComponent
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CopyOfComponent
 import com.wingedsheep.engine.state.components.identity.TextChanges
@@ -1333,7 +1332,7 @@ internal class CastValidator(
                 return "Conspire creature is not controlled by you"
             }
             if (!projected.isCreature(creatureId)) return "Conspire requires creatures"
-            if (container.has<TappedComponent>()) return "Conspire creature is already tapped"
+            if (!state.canTapForCost(creatureId, container)) return state.tapCostError(creatureId, "Conspire creature is already tapped")
             val sharesColor = spellColors.any { projected.hasColor(creatureId, it) }
             if (!sharesColor) return "Conspire creature shares no color with this spell"
         }

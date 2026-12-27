@@ -35,7 +35,6 @@ import com.wingedsheep.engine.state.manaAbilitySourceAllowed
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.sdk.core.Color
@@ -1892,7 +1891,7 @@ class ManaSolver private constructor(
             val container = state.getEntity(entityId) ?: return@mapNotNull null
 
             // Must be untapped
-            if (container.has<TappedComponent>()) return@mapNotNull null
+            if (!state.canTapForCost(entityId, container)) return@mapNotNull null
             if (!gate.allows(entityId, hasTapSymbol = true)) return@mapNotNull null
 
             val card = container.get<CardComponent>() ?: return@mapNotNull null
@@ -3812,7 +3811,7 @@ class ManaSolver private constructor(
                 val matchingNonSources = battlefieldCards.filter { targetId ->
                     targetId !in regularSourceIds &&
                     targetId !in consumedIds &&
-                    state.getEntity(targetId)?.has<TappedComponent>() == false &&
+                    state.canTapForCost(targetId) &&
                     predicateEvaluator.matches(state, projected, targetId, tapCost.filter, context)
                 }
 
@@ -4083,7 +4082,7 @@ class ManaSolver private constructor(
         }
         is AbilityCost.TapAttachedCreature -> {
             val attachedTo = state.getEntity(sourceId)?.get<AttachedToComponent>()?.targetId
-            attachedTo != null && state.getEntity(attachedTo)?.has<TappedComponent>() == false
+            attachedTo != null && state.canTapForCost(attachedTo)
         }
         // CR 701.59a — forage: exile three cards from your graveyard, or sacrifice a Food. The one
         // forage resolver also drops a Food no cost may sacrifice.
@@ -4108,7 +4107,7 @@ class ManaSolver private constructor(
     /** Whether [entityId] can pay a `{T}` cost: untapped, and not a summoning-sick creature. */
     private fun canTapForCost(state: GameState, entityId: EntityId): Boolean {
         val container = state.getEntity(entityId) ?: return false
-        if (container.has<TappedComponent>()) return false
+        if (!state.canTapForCost(entityId, container)) return false
         val projected = state.projectedState
         // Summoning sickness bites any creature (CR 302.6) — including a land that is also a
         // creature (Dryad Arbor). A land that isn't also a creature never satisfies isCreature,
@@ -4164,7 +4163,7 @@ class ManaSolver private constructor(
             val container = state.getEntity(entityId) ?: continue
 
             // Already tapped → can't pay the {T} sub-cost.
-            if (container.has<TappedComponent>()) continue
+            if (!state.canTapForCost(entityId, container)) continue
             if (!gate.allows(entityId, hasTapSymbol = true)) continue
 
             val card = container.get<CardComponent>() ?: continue
@@ -4277,7 +4276,7 @@ class ManaSolver private constructor(
         val context = PredicateContext(controllerId = playerId)
         val matches = projected.getBattlefieldControlledBy(playerId).count { targetId ->
             targetId != sourceId &&
-                state.getEntity(targetId)?.has<TappedComponent>() == false &&
+                state.canTapForCost(targetId) &&
                 predicateEvaluator.matches(state, projected, targetId, subCost.filter, context)
         }
         return matches >= subCost.count
@@ -4311,7 +4310,7 @@ class ManaSolver private constructor(
         val gate = manaActivationGate(state, playerId)
         for (entityId in battlefieldCards) {
             val container = state.getEntity(entityId) ?: continue
-            if (container.has<TappedComponent>()) continue
+            if (!state.canTapForCost(entityId, container)) continue
             if (!gate.allows(entityId, hasTapSymbol = true)) continue
             val card = container.get<CardComponent>() ?: continue
             val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
@@ -4340,7 +4339,7 @@ class ManaSolver private constructor(
                 val matchingTapTargets = battlefieldCards.filter { targetId ->
                     targetId != entityId &&
                         targetId !in consumedIds &&
-                        state.getEntity(targetId)?.has<TappedComponent>() == false &&
+                        state.canTapForCost(targetId) &&
                         predicateEvaluator.matches(state, projected, targetId, tapPermanentsCost.filter, context)
                 }
                 if (matchingTapTargets.size < tapPermanentsCost.count) continue

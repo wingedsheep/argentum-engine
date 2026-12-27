@@ -736,6 +736,10 @@ data class GameState(
      */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val mainGame: GameState? = null,
+
+    /** Absent in ordinary games. Hidden supplementary decks never enter a player's library. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val variants: VariantDecks? = null,
 ) {
     /**
      * Cached projection of the game state with all continuous effects (Rule 613) applied.
@@ -778,9 +782,32 @@ data class GameState(
     val waitingTriggers: List<com.wingedsheep.engine.event.PendingTrigger>
         get() = if (triggersBeingPlaced.isEmpty()) pendingTriggers else triggersBeingPlaced + pendingTriggers
 
+    val faceUpVariants: List<EntityId>
+        get() = variants?.faceUp.orEmpty()
+
+    /** Ability sources only. Targets, costs and permanent counts still use getBattlefield(). */
+    fun abilitySources(): List<EntityId> =
+        if (variants == null) getBattlefield() else getBattlefield() + faceUpVariants
+
+
     // =========================================================================
     // Entity Operations
     // =========================================================================
+
+    /**
+     * Whether [id] is available for a tap cost (including convoke, crew and mana payments).
+     * Summoning sickness is a separate check on tap symbols only. A restriction on becoming
+     * tapped leaves the object untapped for every other purpose, including attacking.
+     */
+    fun canTapForCost(id: EntityId, container: ComponentContainer? = getEntity(id)): Boolean =
+        container != null && !container.has<TappedComponent>() &&
+            !projectedState.hasKeyword(id, AbilityFlag.CANT_TAP_EXCEPT_TO_ATTACK)
+
+    /** A payment refusal must distinguish an untapped but restricted object from a tapped one. */
+    fun tapCostError(id: EntityId, alreadyTapped: String): String =
+        if (getEntity(id)?.has<TappedComponent>() == false &&
+            projectedState.hasKeyword(id, AbilityFlag.CANT_TAP_EXCEPT_TO_ATTACK)
+        ) "This permanent can only be tapped as an attacker" else alreadyTapped
 
     /**
      * Get an entity's components, or null if entity doesn't exist.

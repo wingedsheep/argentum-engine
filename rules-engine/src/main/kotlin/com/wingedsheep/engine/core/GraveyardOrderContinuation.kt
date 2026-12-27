@@ -21,3 +21,7 @@ data class GraveyardOrderContinuation(
     /** Permanents the paused move took off the battlefield, for the instructions after it. */
     val departed: List<EntitySnapshot> = emptyList(),
 ) : AnswerContinuation
+
+/** The planar controller orders the revealed cards at the bottom of the planar deck, by prompt id. */
+@Serializable
+data class PlanarBottomOrderContinuation(val cards: Map<EntityId, String>) : AnswerContinuation

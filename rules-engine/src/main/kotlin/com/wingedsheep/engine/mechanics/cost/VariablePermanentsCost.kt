@@ -6,7 +6,6 @@ import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.TargetFinder
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.TapReason
@@ -125,7 +124,7 @@ object VariablePermanentsCost {
             if (atom.excludeSelf && entityId == sourceId) return@filter false
             val container = state.getEntity(entityId) ?: return@filter false
             container.get<CardComponent>() ?: return@filter false
-            if (atom.action == PermanentCostAction.TAP && container.has<TappedComponent>()) return@filter false
+            if (atom.action == PermanentCostAction.TAP && !state.canTapForCost(entityId, container)) return@filter false
             if (atom.action == PermanentCostAction.SACRIFICE && !SacrificeCostLegality.canSacrificeForCost(state, entityId)) {
                 return@filter false
             }
