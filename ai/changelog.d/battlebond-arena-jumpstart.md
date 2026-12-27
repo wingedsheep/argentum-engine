@@ -1,0 +1,1 @@
+- #5461 The AI accounts for assist and power limits when choosing X, discards cards with different names for Ormos, and uses Battlebond and Jumpstart ratings and spell synergies to build decks.

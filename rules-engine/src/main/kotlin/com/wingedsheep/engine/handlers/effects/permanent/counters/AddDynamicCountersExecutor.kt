@@ -11,7 +11,9 @@ import com.wingedsheep.engine.handlers.effects.ReplacementEffectUtils
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.effects.AddDynamicCountersEffect
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlin.reflect.KClass
 
 /**
@@ -31,6 +33,14 @@ class AddDynamicCountersExecutor(
     ): EffectResult {
         val targetId = context.resolveTarget(effect.target, state)
             ?: return EffectResult.error(state, "No valid target for counters")
+
+        // As in [AddCountersExecutor]: a source that was sacrificed to pay for this is a card in the
+        // graveyard, not the creature the counters go on (Krav, the Unredeemed).
+        if ((effect.target == EffectTarget.Self || effect.target == EffectTarget.DamageSource) &&
+            state.logicalZone(targetId)?.zoneType == Zone.GRAVEYARD
+        ) {
+            return EffectResult.success(state, emptyList())
+        }
 
         val evaluator = amountEvaluator
         val count = evaluator.evaluate(state, effect.amount, context)

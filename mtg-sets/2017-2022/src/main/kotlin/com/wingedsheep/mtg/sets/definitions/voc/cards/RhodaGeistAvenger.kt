@@ -3,15 +3,12 @@ package com.wingedsheep.mtg.sets.definitions.voc.cards
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Patterns
-import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.partnerWith
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.TapReason
-import com.wingedsheep.sdk.scripting.effects.SearchDestination
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val RhodaGeistAvenger = card("Rhoda, Geist Avenger") {
@@ -26,24 +23,7 @@ val RhodaGeistAvenger = card("Rhoda, Geist Avenger") {
         "Whenever a creature an opponent controls becomes tapped, if it isn't being declared as an " +
         "attacker, put a +1/+1 counter on Rhoda."
 
-    keywordAbility(KeywordAbility.partnerWith("Timin, Youthful Geist"))
-
-    triggeredAbility {
-        trigger = Triggers.self.enters()
-        val player = target(Targets.Player)
-        effect = Effects.ForEachPlayer(
-            player.asPlayer,
-            Effects.May(
-                Patterns.Library.searchLibrary(
-                    filter = GameObjectFilter.Any.named("Timin, Youthful Geist"),
-                    count = 1,
-                    destination = SearchDestination.HAND,
-                    reveal = true,
-                    shuffleAfter = true
-                )
-            )
-        )
-    }
+    partnerWith("Timin, Youthful Geist")
 
     keywords(Keyword.VIGILANCE)
 

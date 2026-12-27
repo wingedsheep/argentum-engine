@@ -8923,7 +8923,7 @@
     "typeLine": "Creature — Human Soldier",
     "oracleText": "Whenever another creature you control with power 2 or less enters, you may pay {1}. If you do, draw a card.",
     "creatureStats": {
-        "power": 3,
+        "power": 2,
         "toughness": 2
     },
     "script": {

@@ -522,6 +522,8 @@ object LimitedCardRater {
         Keyword.BUSHIDO to 0.3,
         // A card off the top of the opponent's library per hit; processors' fuel.
         Keyword.INGEST to 0.1,
+        // Shared payment can bring a spell online early, but another player must agree.
+        Keyword.ASSIST to 0.1,
         // Speed
         Keyword.HASTE to 0.3,
         Keyword.FLASH to 0.3,

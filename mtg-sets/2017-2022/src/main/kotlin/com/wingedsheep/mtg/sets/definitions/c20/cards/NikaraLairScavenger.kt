@@ -3,14 +3,11 @@ package com.wingedsheep.mtg.sets.definitions.c20.cards
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Patterns
-import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.partnerWith
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.effects.SearchDestination
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val NikaraLairScavenger = card("Nikara, Lair Scavenger") {
@@ -25,24 +22,7 @@ val NikaraLairScavenger = card("Nikara, Lair Scavenger") {
         "Whenever another creature you control leaves the battlefield, if it had one or more counters on " +
         "it, you draw a card and you lose 1 life."
 
-    keywordAbility(KeywordAbility.partnerWith("Yannik, Scavenging Sentinel"))
-
-    triggeredAbility {
-        trigger = Triggers.self.enters()
-        val player = target(Targets.Player)
-        effect = Effects.ForEachPlayer(
-            player.asPlayer,
-            Effects.May(
-                Patterns.Library.searchLibrary(
-                    filter = GameObjectFilter.Any.named("Yannik, Scavenging Sentinel"),
-                    count = 1,
-                    destination = SearchDestination.HAND,
-                    reveal = true,
-                    shuffleAfter = true,
-                )
-            ),
-        )
-    }
+    partnerWith("Yannik, Scavenging Sentinel")
 
     keywords(Keyword.MENACE)
 

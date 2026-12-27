@@ -56,6 +56,39 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Battlebond maps allied gold uncommons and enemy partner pairs" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("BBD"))
+        synergies.setName shouldBe "Battlebond"
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Winged reinforcements" to setOf(Color.WHITE, Color.BLUE),
+            "Bounce and discard" to setOf(Color.BLUE, Color.BLACK),
+            "Warriors with haste" to setOf(Color.BLACK, Color.RED),
+            "Dragon mana" to setOf(Color.RED, Color.GREEN),
+            "Support and flight" to setOf(Color.GREEN, Color.WHITE),
+            "Warrior tokens" to setOf(Color.WHITE, Color.BLACK),
+            "Chakram volleys" to setOf(Color.BLUE, Color.RED),
+            "Deathtouch counters" to setOf(Color.BLACK, Color.GREEN),
+            "Tapping blockers" to setOf(Color.RED, Color.WHITE),
+            "Weaver ramp" to setOf(Color.GREEN, Color.BLUE),
+        )
+    }
+
+    "Jumpstart maps its themes to ten colour pairs" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("JMP"))
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Flying patrol" to setOf(Color.WHITE, Color.BLUE),
+            "Milling" to setOf(Color.BLUE, Color.BLACK),
+            "Sacrifice and drain" to setOf(Color.BLACK, Color.RED),
+            "Fight for cards" to setOf(Color.RED, Color.GREEN),
+            "Growing army" to setOf(Color.GREEN, Color.WHITE),
+            "Life and counters" to setOf(Color.WHITE, Color.BLACK),
+            "Spells and tempo" to setOf(Color.BLUE, Color.RED),
+            "Graveyard value" to setOf(Color.BLACK, Color.GREEN),
+            "Wide attacks" to setOf(Color.RED, Color.WHITE),
+            "Big creatures and draw" to setOf(Color.GREEN, Color.BLUE),
+        )
+    }
+
     "Modern Horizons maps each colour pair to its gold uncommon" {
         val synergies = requireNotNull(SetArchetypes.getForSet("MH1"))
         synergies.setName shouldBe "Modern Horizons"

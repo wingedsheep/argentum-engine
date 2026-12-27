@@ -1,5 +1,8 @@
 package com.wingedsheep.engine.handlers.continuations
 
+import com.wingedsheep.engine.handlers.DecisionHandler
+import com.wingedsheep.engine.mechanics.sba.player.GameLoss
+import com.wingedsheep.engine.mechanics.sba.player.GameLossSourceChoiceCheck
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.effects.permanent.attachments.TransformAttachToPlayer
@@ -19,6 +22,7 @@ class StateBasedContinuationResumer(
         resumer(LegendRuleContinuation::class, ::resumeLegendRule),
         resumer(CommanderZoneChoiceContinuation::class, ::resumeCommanderZoneChoice),
         resumer(GameLossSourceChoiceContinuation::class, ::resumeGameLossSourceChoice),
+        resumer(GameLossReplacementContinuation::class, ::resumeGameLossReplacement),
         resumer(BattleProtectorChoiceContinuation::class, ::resumeBattleProtectorChoice),
         resumer(TransformAttachToPlayerContinuation::class, ::resumeTransformAttachToPlayer),
         resumer(TransformCopyContinuation::class, ::resumeTransformCopy),
@@ -68,6 +72,26 @@ class StateBasedContinuationResumer(
         val settled = TransformCopy.settle(copied, services.cardRegistry, services.zones.predicateEvaluator, events)
         if (settled != null && settled.outcome !is Outcome.Done) return settled
         return checkForMore(settled?.state ?: copied, settled?.events ?: events)
+    }
+
+    /** Apply the replacement a player picked among several for one game loss (CR 616.1). */
+    private fun resumeGameLossReplacement(
+        state: GameState,
+        continuation: GameLossReplacementContinuation,
+        response: DecisionResponse,
+        checkForMore: CheckForMore,
+    ): ExecutionResult {
+        val index = (response as? OptionChosenResponse)?.optionIndex
+            ?: return ExecutionResult.error(state, "Expected a game-loss replacement")
+        val selected = GameLoss.select(state, continuation.subjectId, index)
+            ?: return ExecutionResult.error(state, "Invalid game-loss replacement")
+        // The chosen source may be leaving in the same pass, which is a second choice. Ask before
+        // [checkForMore] runs the replacement.
+        if (continuation.duringStateBasedActions) {
+            val source = GameLossSourceChoiceCheck(services.zones, DecisionHandler()).check(selected)
+            if (source.outcome !is Outcome.Done) return source
+        }
+        return checkForMore(selected, emptyList())
     }
 
     /**

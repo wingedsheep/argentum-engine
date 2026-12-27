@@ -47,6 +47,13 @@ class PlayerReferenceTest : RulesTest({
             you.does(Effects.ForEachPlayer(Player.EachTeammate, Effects.DrawCards(1)))
             seats.map { it.hand.size }.zip(hands) { now, before -> now - before } shouldBe listOf(0, 1, 0, 0)
         }
+        rule("102.3", "your team controls", players = 4, format = Format.TwoHeadedGiant()) {
+            val creatures = seats.map { it.controls(creature(1, 1)) }
+            you.controls(creature(1, 1) {
+                staticAbility { ability = GrantKeyword(Keyword.FLYING, Group(Filter.Creature.yourTeamControls())) }
+            })
+            creatures.map { it has Keyword.FLYING } shouldBe listOf(true, true, false, false)
+        }
         fact("the player on either side, and the nearest opponent on that side", players = 3) {
             fun hit(player: Player) = you.does(Effects.LoseLife(1, EffectTarget.PlayerRef(player)))
             hit(Player.Neighbor(SeatDirection.LEFT))

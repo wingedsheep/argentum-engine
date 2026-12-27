@@ -627,7 +627,7 @@ internal class BlockPhaseManager(
         // Two specific attackers can require the same blocker. A single block may be the maximum.
         if (each.isEmpty() && state.sharedTurnTeam(blockingPlayer).size == 1 &&
             state.floatingEffects.none { it.effect.modification is SerializableModification.MustBlockSpecificAttacker } &&
-            mustBeBlockedIfAble.none { it.blockers != null || it.quota == BlockerQuota.EXACTLY_ONE } &&
+            mustBeBlockedIfAble.none { it.blockers != null || it.quota != BlockerQuota.AT_LEAST_ONE } &&
             !CombatTapCosts.taxesBlocks(state, cardRegistry, predicateEvaluator) &&
             // Only the search below excludes optional costs from the maximum (CR 509.1c).
             taxes.isEmpty()) return null
@@ -636,7 +636,7 @@ internal class BlockPhaseManager(
             val blocker: EntityId? = null,
             val attacker: EntityId? = null,
             val gate: BlockerGate? = null,
-            val exactlyOne: Boolean = false,
+            val quota: BlockerQuota = BlockerQuota.AT_LEAST_ONE,
         )
         val demands = mutableListOf<Demand>()
         for (blocker in each) repeat(rules.eachRequirementCount(blocker)) {
@@ -649,7 +649,7 @@ internal class BlockPhaseManager(
             if (requirement.binds(state, blocker)) demands.add(Demand(blocker, attacker))
         }
         for (hit in mustBeBlockedIfAble) {
-            demands.add(Demand(attacker = hit.attacker, gate = hit.blockers, exactlyOne = hit.quota == BlockerQuota.EXACTLY_ONE))
+            demands.add(Demand(attacker = hit.attacker, gate = hit.blockers, quota = hit.quota))
         }
         for (floating in state.floatingEffects) {
             val modification = floating.effect.modification as? SerializableModification.MustBlockSpecificAttacker ?: continue
@@ -664,8 +664,10 @@ internal class BlockPhaseManager(
         fun admits(gate: BlockerGate?, blocker: EntityId): Boolean =
             gate == null || gateVerdicts.getOrPut(gate to blocker) { gate.binds(state, blocker) }
         fun obeyed(demand: Demand, blocks: Map<EntityId, List<EntityId>>): Boolean = when {
-            demand.blocker == null && demand.exactlyOne ->
+            demand.blocker == null && demand.quota == BlockerQuota.EXACTLY_ONE ->
                 blocks.filterValues { demand.attacker in it }.keys.singleOrNull()?.let { admits(demand.gate, it) } == true
+            demand.blocker == null && demand.quota == BlockerQuota.AT_LEAST_TWO ->
+                blocks.count { (blocker, targets) -> demand.attacker in targets && admits(demand.gate, blocker) } >= 2
             demand.blocker == null -> blocks.any { (blocker, targets) ->
                 demand.attacker in targets && admits(demand.gate, blocker)
             }
@@ -719,8 +721,12 @@ internal class BlockPhaseManager(
         // Whether the blockers still to come could make this unmet attacker requirement obeyed.
         fun attainable(demand: Demand, blocks: Map<EntityId, List<EntityId>>, remaining: List<EntityId>): Boolean {
             val attacker = demand.attacker!!
-            if (demand.exactlyOne &&
+            if (demand.quota == BlockerQuota.EXACTLY_ONE &&
                 (minimumBlockers[attacker] != 1 || blocks.values.any { attacker in it })) return false
+            if (demand.quota == BlockerQuota.AT_LEAST_TWO) {
+                val assigned = blocks.count { (blocker, targets) -> attacker in targets && admits(demand.gate, blocker) }
+                return assigned + remaining.count { attacker in candidates.getValue(it) && admits(demand.gate, it) } >= 2
+            }
             return remaining.any { attacker in candidates.getValue(it) && admits(demand.gate, it) }
         }
         // Relax only declaration-wide restrictions. Each remaining blocker still has its actual
@@ -731,7 +737,7 @@ internal class BlockPhaseManager(
             // Demands on [brokenAttacker] for exactly one blocker count as given up; [room] caps how
             // many more blockers each attacker takes.
             fun bound(brokenAttacker: EntityId?, room: (EntityId) -> Int): Int {
-                fun givenUp(demand: Demand) = demand.exactlyOne && demand.attacker == brokenAttacker
+                fun givenUp(demand: Demand) = demand.quota == BlockerQuota.EXACTLY_ONE && demand.attacker == brokenAttacker
                 val attackerGain = byAttacker
                     .filter { !givenUp(it) && !obeyed(it, blocks) && attainable(it, blocks, remaining) }
                     .groupingBy { it.attacker!! }.eachCount()
@@ -755,7 +761,7 @@ internal class BlockPhaseManager(
             // blocker, or at least one of them is given up; without this, 14 creatures that must
             // block 10 such attackers would be tried in every arrangement.
             val blockersOn = blocks.values.flatten().groupingBy { it }.eachCount()
-            val open = byAttacker.filter { it.exactlyOne }.map { it.attacker!! }.distinct()
+            val open = byAttacker.filter { it.quota == BlockerQuota.EXACTLY_ONE }.map { it.attacker!! }.distinct()
                 .filter { minimumBlockers[it] == 1 && (blockersOn[it] ?: 0) <= 1 }
             if (open.isEmpty()) return relaxed
             var best = bound(null) { if (it in open) 1 - (blockersOn[it] ?: 0) else remaining.size }

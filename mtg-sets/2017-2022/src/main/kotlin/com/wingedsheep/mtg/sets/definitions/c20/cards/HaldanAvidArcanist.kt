@@ -1,16 +1,11 @@
 package com.wingedsheep.mtg.sets.definitions.c20.cards
 
 import com.wingedsheep.sdk.core.CounterType
-import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Patterns
-import com.wingedsheep.sdk.dsl.Targets
-import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.partnerWith
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.MayPlayCardsFromExile
-import com.wingedsheep.sdk.scripting.effects.SearchDestination
 
 val HaldanAvidArcanist = card("Haldan, Avid Arcanist") {
     manaCost = "{2}{U}"
@@ -23,24 +18,7 @@ val HaldanAvidArcanist = card("Haldan, Avid Arcanist") {
         "You may play lands and cast noncreature spells from among cards you exiled that have fetch " +
         "counters on them, and you may spend mana as though it were mana of any color to cast those spells."
 
-    keywordAbility(KeywordAbility.partnerWith("Pako, Arcane Retriever"))
-
-    triggeredAbility {
-        trigger = Triggers.self.enters()
-        val player = target(Targets.Player)
-        effect = Effects.ForEachPlayer(
-            player.asPlayer,
-            Effects.May(
-                Patterns.Library.searchLibrary(
-                    filter = GameObjectFilter.Any.named("Pako, Arcane Retriever"),
-                    count = 1,
-                    destination = SearchDestination.HAND,
-                    reveal = true,
-                    shuffleAfter = true,
-                )
-            ),
-        )
-    }
+    partnerWith("Pako, Arcane Retriever")
 
     staticAbility {
         ability = MayPlayCardsFromExile(

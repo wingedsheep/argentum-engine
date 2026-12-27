@@ -1114,6 +1114,8 @@ export interface LegalActionTargetInfo {
    * server enumerates targets permissively before X is bound.
    */
   readonly xConstrainsPower?: boolean
+  /** Keep only creatures with projected power at most the announced X. */
+  readonly xConstrainsPowerAtMost?: boolean
   /**
    * True when this requirement's max-count scales with the chosen X
    * (TargetObject.dynamicMaxCount == XValue server-side). The client must clamp
@@ -1176,6 +1178,8 @@ export interface LegalActionInfo {
    * [LegalActionTargetInfo.xConstrainsPower].
    */
   readonly xConstrainsTargetPower?: boolean
+  /** Keep only creatures with projected power at most the announced X. */
+  readonly xConstrainsTargetPowerAtMost?: boolean
   /**
    * True when the (single) target requirement's max-count scales with the chosen X
    * (e.g. Builder's Bane: "Destroy X target artifacts"). The client must clamp the
@@ -1502,10 +1506,8 @@ export interface AdditionalCostInfo {
   readonly tapBatchMaxActivations?: number
   readonly validDiscardTargets?: readonly EntityId[]
   readonly discardCount?: number
-  /**
-   * "Discard two cards with the same name" (Sphinx of the Chimes): validDiscardTargets split into
-   * name groups. One payment takes its cards from a single group.
-   */
+  /** Pick one from each name group instead of staying within the first chosen group. */
+  readonly discardDistinctNames?: boolean
   readonly discardSelectionGroups?: readonly (readonly EntityId[])[] | null
   /**
    * Upper bound for a variable discard ("discard X cards", Channeled Force): pick

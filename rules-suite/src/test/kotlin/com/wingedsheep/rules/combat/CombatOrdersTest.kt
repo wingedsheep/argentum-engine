@@ -220,6 +220,17 @@ class CombatOrdersTest : RulesTest({
             block(*legal.first().map { walls[it] to unicorn }.toTypedArray())
         }
         blockedBy("everything able to", BlockerQuota.EVERY, listOf(one, two))
+        blockedBy("two or more if able", BlockerQuota.AT_LEAST_TWO, listOf(one, two))
+        rule("509.1c", "one if able and two if able are independent requirements") {
+            val prey = you.controls(creature(1, 9) {
+                staticAbility { ability = MustBeBlocked() }
+                staticAbility { ability = MustBeBlocked(quota = BlockerQuota.AT_LEAST_TWO) }
+            })
+            val lone = opponent.controls(bear)
+            attack(prey)
+            illegal { block() }
+            block(lone to prey)
+        }
         blockedBy("exactly one creature", BlockerQuota.EXACTLY_ONE, listOf(one))
         rule("509.1c", "at least one creature, this turn") {
             val prey = you.controls(creature(1, 9))
