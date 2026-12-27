@@ -1,0 +1,1 @@
+- #5445 The AI recognizes Run as a combat trick, treats Kill-Suit Cultist as removal, and considers only eligible blockers when a creature can ignore landwalk.
