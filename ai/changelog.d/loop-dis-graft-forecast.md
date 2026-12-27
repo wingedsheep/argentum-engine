@@ -1,0 +1,1 @@
+- #PENDING The AI now uses abilities that can only be activated during its own upkeep (forecast, Eternal Dragon, Hell's Caretaker), where it used to pass the step without looking

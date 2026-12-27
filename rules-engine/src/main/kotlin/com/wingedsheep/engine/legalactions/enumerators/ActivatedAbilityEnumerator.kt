@@ -322,6 +322,7 @@ class ActivatedAbilityEnumerator(
 
                 // Check activation restrictions
                 if (!context.legality.activationRestrictionsMet(state, playerId, entityId, ability)) continue
+                val onlyThisStep = LegalityKernel.usableOnlyIn(ability, state.step)
 
                 // Compute convoke creature data for abilities with hasConvoke
                 val abilityConvokeCreatures = if (ability.hasConvoke) {
@@ -596,7 +597,8 @@ class ActivatedAbilityEnumerator(
                             description = displayDescription,
                             action = activation,
                             additionalCostInfo = costInfo,
-                            manaCostString = abilityManaCostString
+                            manaCostString = abilityManaCostString,
+                            onlyThisStep = onlyThisStep
                         ))
                         continue
                     }
@@ -622,7 +624,8 @@ class ActivatedAbilityEnumerator(
                             hasTapForGeneric = ability.hasWaterbend,
                             tapForGenericPermanents = abilityWaterbendPermanents,
                             tapForGenericLabel = TapForGeneric.WATERBEND.label.takeIf { ability.hasWaterbend },
-                            inertReason = abilityInertReason
+                            inertReason = abilityInertReason,
+                            onlyThisStep = onlyThisStep
                         ))
                     } else if (targetReqs.size == 1 &&
                         firstReq.requiresExactlyOneTarget &&
@@ -647,7 +650,8 @@ class ActivatedAbilityEnumerator(
                             hasTapForGeneric = ability.hasWaterbend,
                             tapForGenericPermanents = abilityWaterbendPermanents,
                             tapForGenericLabel = TapForGeneric.WATERBEND.label.takeIf { ability.hasWaterbend },
-                            inertReason = abilityInertReason
+                            inertReason = abilityInertReason,
+                            onlyThisStep = onlyThisStep
                         ))
                     } else {
                         // Only hold priority when the top of the stack is something this
@@ -703,7 +707,8 @@ class ActivatedAbilityEnumerator(
                             totalDamageByX = divisionByX,
                             minDamagePerTarget = division?.let(AnnouncedDivision::minPerTarget),
                             distributionUnit = division?.let(AnnouncedDivision::unit),
-                            inertReason = abilityInertReason
+                            inertReason = abilityInertReason,
+                            onlyThisStep = onlyThisStep
                         ))
                     }
                 } else {
@@ -724,7 +729,8 @@ class ActivatedAbilityEnumerator(
                         hasTapForGeneric = ability.hasWaterbend,
                         tapForGenericPermanents = abilityWaterbendPermanents,
                         tapForGenericLabel = TapForGeneric.WATERBEND.label.takeIf { ability.hasWaterbend },
-                        inertReason = abilityInertReason
+                        inertReason = abilityInertReason,
+                        onlyThisStep = onlyThisStep
                     ))
                 }
 
@@ -1448,6 +1454,7 @@ class ActivatedAbilityEnumerator(
 
                 // Check activation restrictions
                 if (!context.legality.activationRestrictionsMet(state, playerId, entityId, ability)) continue
+                val onlyThisStep = LegalityKernel.usableOnlyIn(ability, state.step)
 
                 // Check target requirements
                 val targetReqs = ability.targetRequirements.applyTextReplacement(textReplacement)
@@ -1469,7 +1476,8 @@ class ActivatedAbilityEnumerator(
                         targetDescription = firstReq.description,
                         targetRequirements = targetReqInfos.surfacedRequirements(),
                         manaCostString = anyPlayerManaCostString,
-                        additionalCostInfo = costInfo
+                        additionalCostInfo = costInfo,
+                        onlyThisStep = onlyThisStep
                     ))
                 } else {
                     result.add(LegalAction(
@@ -1477,7 +1485,8 @@ class ActivatedAbilityEnumerator(
                         description = ability.description,
                         action = ActivateAbility(playerId, entityId, ability.id),
                         manaCostString = anyPlayerManaCostString,
-                        additionalCostInfo = costInfo
+                        additionalCostInfo = costInfo,
+                        onlyThisStep = onlyThisStep
                     ))
                 }
             }

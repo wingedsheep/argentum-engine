@@ -151,6 +151,7 @@ class ZoneActivatedAbilityEnumerator(
 
                 // Check activation restrictions
                 if (!context.legality.activationRestrictionsMet(state, playerId, entityId, ability)) continue
+                val onlyThisStep = LegalityKernel.usableOnlyIn(ability, state.step)
 
                 // Check cost requirements and build cost info. A *defined* {X} (CR 107.3c) and
                 // the ability's generic cost reduction are both resolved here for the same reason
@@ -243,7 +244,8 @@ class ZoneActivatedAbilityEnumerator(
                                 manaCostString = zoneManaCostString,
                                 isManaAbility = ability.isManaAbility,
                                 sourceZone = zone.name,
-                                holdPriority = holdsPriority
+                                holdPriority = holdsPriority,
+                                onlyThisStep = onlyThisStep
                             )
                         )
                     } else {
@@ -270,7 +272,8 @@ class ZoneActivatedAbilityEnumerator(
                                 manaCostString = zoneManaCostString,
                                 isManaAbility = ability.isManaAbility,
                                 sourceZone = zone.name,
-                                holdPriority = holdsPriority
+                                holdPriority = holdsPriority,
+                                onlyThisStep = onlyThisStep
                             )
                         )
                     }
@@ -287,7 +290,8 @@ class ZoneActivatedAbilityEnumerator(
                             manaCostString = zoneManaCostString,
                             isManaAbility = ability.isManaAbility,
                             sourceZone = zone.name,
-                            holdPriority = holdsPriority
+                            holdPriority = holdsPriority,
+                            onlyThisStep = onlyThisStep
                         )
                     )
                 }
