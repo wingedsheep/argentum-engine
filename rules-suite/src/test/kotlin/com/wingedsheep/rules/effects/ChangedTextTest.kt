@@ -126,6 +126,18 @@ class ChangedTextTest : RulesTest({
                 spell.colors shouldBe setOf("RED")
             }
         }
+        rule("614.12", "the creature types it enters with instead of its own, once") {
+            fun type(name: String) = Subtype(name)
+            val spell = you.casts(creature(1, 1, type = "Creature — Human") {
+                replacementEffect(EntersAs(EntersWithCharacteristics(creatureSubtypes = emptySet(), addedSubtypes = setOf(type("Elf"), type("Goblin"))), selfOnly = true))
+            })
+            for ((from, to) in listOf("Elf" to "Beast", "Goblin" to "Elf")) {
+                you.does(spell) { Effects.ChangeCreatureTypeText(it) }
+                changeWord(from, to)
+            }
+            resolve()
+            spell.subtypes shouldBe setOf("Beast", "Elf")
+        }
         enters("what it devours", with(EntersWithDevour(1, sacrificeFilter = of(green)))) { it, color ->
             val fodder = you.controls(bear(color))
             resolve()

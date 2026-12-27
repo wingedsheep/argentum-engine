@@ -2917,10 +2917,11 @@
                         }
                     ],
                     "entersWith": {
-                        "creatureSubtypes": [
+                        "addedSubtypes": [
                             "Spirit",
                             "Detective"
-                        ]
+                        ],
+                        "creatureSubtypes": []
                     }
                 },
                 "interveningIf": {

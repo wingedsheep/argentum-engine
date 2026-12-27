@@ -37,7 +37,8 @@ val OtherworldlyEscort = card("Otherworldly Escort") {
         effect = Effects.Move(
             EffectTarget.Self, Zone.BATTLEFIELD, fromZone = Zone.GRAVEYARD,
             entryCounters = listOf(EntryCounter(CounterType.CHARGE, count = DynamicAmounts.fixed(4))),
-            entersWith = EntersWithCharacteristics(creatureSubtypes = setOf(Subtype.SPIRIT, Subtype.DETECTIVE)),
+            // The types are words of this card, so they are named where text changes reach them.
+            entersWith = EntersWithCharacteristics(creatureSubtypes = emptySet(), addedSubtypes = setOf(Subtype.SPIRIT, Subtype.DETECTIVE)),
         )
     }
 
