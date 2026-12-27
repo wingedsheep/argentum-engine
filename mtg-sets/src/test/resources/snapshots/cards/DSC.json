@@ -1,3 +1,107 @@
+// A Premonition of Your Demise
+{
+    "name": "A Premonition of Your Demise",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, reveal the top two cards of your library and put them into your hand. When you reveal one or more nonland cards this way, this scheme deals damage equal to their total mana value to any target.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "A Premonition of Your Demise:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                }
+                            },
+                            "storeAs": "gathered0",
+                            "revealed": true
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "gathered0",
+                            "filter": "nonland",
+                            "storeMatching": "matching1"
+                        },
+                        {
+                            "type": "StoreNumber",
+                            "name": "number2",
+                            "amount": {
+                                "type": "SumOfCollection",
+                                "collectionName": "matching1"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        },
+                        {
+                            "type": "ConditionalOnCollection",
+                            "collection": "matching1",
+                            "ifNotEmpty": {
+                                "type": "ReflexiveTrigger",
+                                "action": {
+                                    "type": "Composite",
+                                    "effects": []
+                                },
+                                "optional": false,
+                                "reflexiveEffect": {
+                                    "type": "DealDamage",
+                                    "amount": {
+                                        "type": "VariableReference",
+                                        "variableName": "number2"
+                                    },
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    }
+                                },
+                                "reflexiveTargetRequirements": [
+                                    {
+                                        "type": "AnyTarget",
+                                        "id": "t0"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "353",
+        "artist": "Jessica Fong",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/e/ced0976e-b855-4491-ae16-7280be818ab9.jpg?1783909530",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "If the mana cost of a card revealed this way includes {X}, X is 0 for the purpose of determining its mana value."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "You don't choose a target for A Premonition of Your Demise at the time its ability triggers. Rather, a second \"reflexive\" ability triggers when you reveal one or more nonland cards this way. You choose a target for that ability as it goes on the stack. Each player may respond to this triggered ability as normal."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Aminatou, Veil Piercer
 {
     "name": "Aminatou, Veil Piercer",
