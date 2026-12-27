@@ -6371,6 +6371,85 @@
     "colorIdentityOverride": []
 }
 
+// Moku, Meandering Drummer
+{
+    "name": "Moku, Meandering Drummer",
+    "manaCost": "{1}{R}",
+    "typeLine": "Legendary Creature — Human Bard Ally",
+    "oracleText": "Whenever you cast a noncreature spell, you may pay {1}. If you do, Moku gets +2/+1 and creatures you control gain haste until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Moku, Meandering Drummer:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsNoncreature"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{1}"
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ModifyStats",
+                                "powerModifier": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                },
+                                "toughnessModifier": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": "Self"
+                            },
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature ctrl:you"
+                                    }
+                                },
+                                "body": {
+                                    "type": "GrantKeyword",
+                                    "keyword": "HASTE",
+                                    "target": "IterationEntity"
+                                }
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "122",
+        "rarity": "UNCOMMON",
+        "artist": "ikeda_cpt",
+        "flavorText": "Moku marches to the beat of a different drum.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/1/4144eca9-13c0-41a7-810b-8f30813945d0.jpg?1783904818"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Monk Gyatso
 {
     "name": "Monk Gyatso",
