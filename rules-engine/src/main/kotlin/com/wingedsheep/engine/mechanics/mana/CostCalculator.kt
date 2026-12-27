@@ -2045,12 +2045,8 @@ class CostCalculator(
     /**
      * Count artifacts controlled by a player.
      */
-    private fun countArtifacts(state: GameState, playerId: EntityId): Int {
-        return state.getBattlefield(playerId).count { entityId ->
-            val card = state.getEntity(entityId)?.get<CardComponent>()
-            card?.typeLine?.isArtifact == true
-        }
-    }
+    private fun countArtifacts(state: GameState, playerId: EntityId): Int =
+        countPermanentsOfType(state, playerId, CardType.ARTIFACT)
 
     /**
      * Check if a player controls any permanent matching a GameObjectFilter.

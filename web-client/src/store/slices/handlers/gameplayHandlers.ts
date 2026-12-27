@@ -213,6 +213,28 @@ export function battlefieldIdsAlreadyPublic(
 }
 
 /**
+ * Drop the draws everyone saw coming: a card already face up on top of its library before this
+ * update (Courser of Kruphix, Lantern of Insight). Only cards turned over and drawn within the
+ * update are news for the reveal overlay. That can only be a player's first library → hand reveal,
+ * and it is matched by name because a card gets a new ID in an opponent's hand.
+ */
+export function withoutKnownDraws<
+  T extends Pick<RawCardsRevealedEvent, 'revealingPlayerId' | 'cardNames' | 'fromZone' | 'toZone'>,
+>(events: readonly T[], previous: ClientGameState | null): readonly T[] {
+  const seen = new Set<EntityId>()
+  return events.filter((e) => {
+    if (e.fromZone !== ZoneType.LIBRARY || e.toZone !== ZoneType.HAND || seen.has(e.revealingPlayerId)) return true
+    seen.add(e.revealingPlayerId)
+    const library = previous?.zones.find(
+      (z) => z.zoneId.zoneType === ZoneType.LIBRARY && z.zoneId.ownerId === e.revealingPlayerId
+    )
+    const topId = library?.positions?.[0] === 0 ? library.cardIds[0] : undefined
+    const topName = topId && previous?.cards[topId]?.name
+    return !(topName && e.cardNames.length === 1 && e.cardNames[0] === topName)
+  })
+}
+
+/**
  * Common state update fields shared by both full and delta update messages.
  */
 interface StateUpdateEnvelope {
@@ -416,9 +438,10 @@ function processStateUpdate(
     (e) => e.type === 'handRevealed' && (e as { revealingPlayerId: EntityId }).revealingPlayerId !== playerId
   ) as { type: 'handRevealed'; cardIds: readonly EntityId[] } | undefined
 
-  const cardsRevealedEvents = msg.events.filter(
-    (e) => e.type === 'cardsRevealed'
-  ) as RawCardsRevealedEvent[]
+  const cardsRevealedEvents = withoutKnownDraws(
+    msg.events.filter((e) => e.type === 'cardsRevealed') as RawCardsRevealedEvent[],
+    get().gameState
+  )
 
   // A single resolution can reveal more than once (e.g. Defossilize's creature explores
   // twice → two cardsRevealed events in one update). Merge them into one overlay payload

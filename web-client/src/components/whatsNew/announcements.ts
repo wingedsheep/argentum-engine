@@ -60,6 +60,16 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     tryIf: 'shared bonuses, risky rolls and unexpected combinations',
   },
   {
+    id: 'set-5dn',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: '5DN',
+    title: 'Fifth Dawn is complete',
+    body:
+      'Draft or play Sealed with all 165 Fifth Dawn cards. Spend five colours on Skyreach Manta for a 5/5 flier, or turn four counters on Etched Oracle into three fresh cards.',
+    tryIf: 'sunburst, scry and artifact combos',
+  },
+  {
     id: 'set-dis',
     date: '2026-12-27',
     kind: 'set',

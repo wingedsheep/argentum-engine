@@ -382,6 +382,7 @@ data class TriggerContext(
      * case, and leaves the attach case on its live read (CR 611.2b). `null` otherwise.
      */
     val unattachedFromEntityId: EntityId? = null,
+    val unattachedFromObject: com.wingedsheep.engine.state.ObjectRef? = null,
     /**
      * For an attachment's own "enters" trigger — the permanent it entered attached to, frozen at
      * trigger time. Resolves
@@ -693,7 +694,8 @@ data class TriggerContext(
                     // rides along as "that permanent" (Stitcher's Graft sacrifices it).
                     triggeringEntityId = event.attachmentId,
                     triggeringPlayerId = event.controllerId,
-                    unattachedFromEntityId = event.attachedToId
+                    unattachedFromEntityId = event.attachedToId,
+                    unattachedFromObject = event.formerHost
                 )
                 is BecomesTargetEvent -> fromBecomesTargetEvent(event)
                 is com.wingedsheep.engine.core.VariantDeckEvent -> TriggerContext(
