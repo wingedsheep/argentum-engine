@@ -585,7 +585,8 @@ internal class BlockPhaseManager(
 
     /**
      * Why [submitted] obeys too few requirements, given a [better] declaration. Names the attacker
-     * when what it misses is "blocked by exactly one creature", since adding blockers is not the fix.
+     * when what it misses is "blocked by exactly one creature", since adding blockers is not the fix,
+     * and both creatures when one has to block the other (provoke).
      */
     private fun unmetRequirementMessage(
         state: GameState,
@@ -596,8 +597,16 @@ internal class BlockPhaseManager(
         val exact = findMustBeBlockedIfAble(state).firstOrNull {
             it.quota == BlockerQuota.EXACTLY_ONE &&
                 blockerCount(submitted, it.attacker) != 1 && blockerCount(better, it.attacker) == 1
+        }
+        if (exact != null) return "${publicName(state, exact.attacker)} must be blocked by exactly one creature if able"
+        val provoked = state.floatingEffects.firstNotNullOfOrNull { floating ->
+            val attacker = (floating.effect.modification as? SerializableModification.MustBlockSpecificAttacker)?.attackerId
+                ?: return@firstNotNullOfOrNull null
+            floating.effect.affectedEntities.firstOrNull {
+                attacker in better[it].orEmpty() && attacker !in submitted[it].orEmpty()
+            }?.let { it to attacker }
         } ?: return "Creatures must obey the maximum possible blocking requirements"
-        return "${publicName(state, exact.attacker)} must be blocked by exactly one creature if able"
+        return "${publicName(state, provoked.first)} must block ${publicName(state, provoked.second)} if able"
     }
 
     /** A separate requirement per attacker, maximized together with the existing combat demands. */

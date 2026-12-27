@@ -19,6 +19,7 @@ const val HAUNTED_CREATURE = "hauntedCreature"
  * in its graveyard.
  */
 fun CardBuilder.haunt(payoff: CardEffectBuilder.() -> Unit) {
+    require(typeLine.isNotBlank()) { "Set typeLine before haunt { }: it decides which abilities the card gets" }
     if (TypeLine.parse(typeLine).isPermanent) {
         triggeredAbility {
             trigger = Triggers.self.enters()

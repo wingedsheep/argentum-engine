@@ -4445,15 +4445,15 @@ object TargetPolarityAnalyzer {
         CardPredicate.IsArtifact to "ARTIFACT",
     )
 
+    // A Magemark makes its host enchanted. Its bonus reaches that host when we control it,
+    // alongside the other creatures we control that already have an Aura.
+    private val ENCHANTED_CREATURES_YOU_CONTROL = GroupFilter(GameObjectFilter.Creature.youControl().enchanted())
+
     /**
      * Whether a group filter names the permanent its source is attached to — [Scope.AttachedTo], or
      * a battlefield group narrowed to it with `attachedToBySource()` (the form a type-gated grant
      * takes, so the layer system re-checks the gate as the host's types change).
      */
-    // A Magemark makes its host enchanted. Its bonus reaches that host when we control it,
-    // alongside the other creatures we control that already have an Aura.
-    private val ENCHANTED_CREATURES_YOU_CONTROL = GroupFilter(GameObjectFilter.Creature.youControl().enchanted())
-
     private fun reachesHost(filter: GroupFilter): Boolean =
         filter.scope == Scope.AttachedTo ||
             (filter.scope == Scope.Battlefield && StatePredicate.IsAttachedToBySource in filter.baseFilter.statePredicates)

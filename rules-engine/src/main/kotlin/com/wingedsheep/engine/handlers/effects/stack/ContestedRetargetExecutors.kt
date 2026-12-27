@@ -128,7 +128,7 @@ object ContestedRetargetLogic {
             val options = if (allOrNone) {
                 val targets = state.getEntity(stackObjectId)?.get<TargetsComponent>() ?: return EffectResult.success(state)
                 ChangeTargetExecutor.Judge(
-                    state, stackObjectId, targets.targetRequirements, originalTargets, ownerControllerId, targetFinder
+                    state, stackObjectId, targets.requirementsAsRead(state, stackObjectId), originalTargets, ownerControllerId, targetFinder
                 ).completeChanges(acc).ifEmpty { return EffectResult.success(state) }
             } else legalOptions(state, requirement, ownerControllerId, stackObjectId, current, acc, targetFinder)
 

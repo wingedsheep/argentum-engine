@@ -232,6 +232,20 @@ class ObjectTriggersTest : RulesTest({
             you.exile shouldBe listOf(original)
         }
 
+        rule("108.2", "exiling nontoken cards instead leaves the copy, which isn't a card, to haunt") {
+            val host = opponent.controls(bear)
+            you.controls(replacing(RedirectZoneChange(
+                Zone.EXILE, EventPattern.ZoneChangeEvent(Filter.Any.nontoken(), from = Zone.STACK, to = Zone.GRAVEYARD), selfOnly = false
+            )))
+            val original = you.resolves(replicated, paying = "{1}{W}", with = paying(ChoiceSlot.REPLICATED))
+            original.zone shouldBe Zone.STACK
+            pending<ChooseTargetsDecision>().legalTargets.getValue(0) shouldBe listOf(host.id)
+            chooseTargets(host)
+            resolve()
+            decision shouldBe null
+            you.exile shouldBe listOf(original)
+        }
+
         fact("redirecting both the copy and original to exile prevents either haunt trigger") {
             opponent.controls(bear)
             you.controls(replacing(RedirectZoneChange(

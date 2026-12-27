@@ -95,6 +95,36 @@ class ZoneReplacementTest : RulesTest({
                 you.life shouldBe 20
             }
         }
+        val exilesTheDying = RedirectZoneChangeWith(Zone.EXILE, additionalEffect = gainLife(2), selfOnly = false, linkToSource = true, appliesTo = dying)
+        val exiles: Map<String, Pair<Int, Game.(Obj) -> Unit>> = mapOf(
+            "a mark on it" to (0 to { host -> opponent.does(host) { Effects.MarkExileOnDeath(it) } }),
+            "a finality counter" to (0 to { host -> opponent.does(host) { Effects.AddCounters(CounterType.FINALITY, 1, it) } }),
+            "an effect that does more" to (2 to { you.controls(replacing(exilesTheDying)) }),
+        )
+        val deaths: Map<String, Game.(Obj) -> Unit> = mapOf(
+            "destroyed" to { host -> opponent.resolves(destroySpell, host) },
+            "dealt lethal damage" to { host -> opponent.resolves(damageSpell(5), host) },
+        )
+        for ((exiler, how) in exiles) for ((death, dies) in deaths) for (handFirst in listOf(true, false)) {
+            rule("616.1", "its controller chooses its hand or $exiler when it is $death (${if (handFirst) "hand" else "exile"} effect first)") {
+                val (gained, exiling) = how
+                for (destination in listOf(Zone.HAND, Zone.EXILE)) {
+                    val host = you.controls(creature(2, 2))
+                    val before = you.life
+                    val toHand = replacing(RedirectZoneChange(Zone.HAND, dying.copy(filter = Filter.Creature.youControl())))
+                    if (handFirst) you.controls(toHand)
+                    exiling(host)
+                    if (!handFirst) you.controls(toHand)
+                    dies(host)
+                    pending<YesNoDecision>().playerId shouldBe you.id
+                    if (destination == Zone.HAND) yes() else no()
+                    resolve()
+                    host.zone shouldBe destination
+                    if (destination == Zone.HAND) you.life shouldBe before
+                    else if (gained > 0) (you.life > before) shouldBe true
+                }
+            }
+        }
         rule("614.1a", "creatures that would die are exiled, and remembered") {
             val gisa = you.controls(artifact {
                 replacementEffect(RedirectZoneChange(Zone.EXILE, dying, selfOnly = false, linkToSource = true))
