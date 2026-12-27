@@ -6507,15 +6507,39 @@
                         "type": "Composite",
                         "effects": [
                             {
-                                "type": "Sacrifice",
-                                "filter": "creature",
-                                "any": true
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "ControlledPermanents",
+                                    "filter": "creature",
+                                    "forSacrifice": true
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered0",
+                                "selection": "ChooseAnyNumber",
+                                "storeSelected": "selected1",
+                                "prompt": "Choose any number of creatures to sacrifice",
+                                "useTargetingUI": true
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "selected1",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard"
+                                },
+                                "moveType": "Sacrifice"
                             },
                             {
                                 "type": "GainLife",
                                 "amount": {
                                     "type": "Multiply",
-                                    "amount": "PermanentsSacrificedThisWay",
+                                    "amount": {
+                                        "type": "VariableReference",
+                                        "variableName": "selected1_count"
+                                    },
                                     "multiplier": 3
                                 }
                             }
@@ -6705,15 +6729,6 @@
                             }
                         },
                         {
-                            "type": "MoveCollection",
-                            "from": "collected4",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Graveyard"
-                            },
-                            "moveType": "Discard"
-                        },
-                        {
                             "type": "ForEach",
                             "space": {
                                 "type": "IterationSpace.Players",
@@ -6732,11 +6747,11 @@
                                             "filter": "permanent",
                                             "forSacrifice": true
                                         },
-                                        "storeAs": "gathered8"
+                                        "storeAs": "gathered7"
                                     },
                                     {
                                         "type": "SelectFromCollection",
-                                        "from": "gathered8",
+                                        "from": "gathered7",
                                         "selection": {
                                             "type": "ChooseExactly",
                                             "count": {
@@ -6744,19 +6759,28 @@
                                                 "amount": 1
                                             }
                                         },
-                                        "storeSelected": "selected9",
+                                        "storeSelected": "selected8",
                                         "prompt": "Choose a permanent to sacrifice",
                                         "useTargetingUI": true
                                     }
                                 ]
                             },
                             "collectCollections": {
-                                "selected9": "collected10"
+                                "selected8": "collected9"
                             }
                         },
                         {
                             "type": "MoveCollection",
-                            "from": "collected10",
+                            "from": "collected4",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Discard"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected9",
                             "destination": {
                                 "type": "ToZone",
                                 "zone": "Graveyard"
