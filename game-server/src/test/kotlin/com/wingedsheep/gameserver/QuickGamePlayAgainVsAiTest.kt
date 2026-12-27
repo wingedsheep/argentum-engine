@@ -73,7 +73,7 @@ class QuickGamePlayAgainVsAiTest(
             // Check both during mulligans, before a random scheme can change either player's life.
             val first = client.gameCreated(1)
             checkSetup(first)
-            client.send(ClientMessage.KeepHand)
+            client.send(ClientMessage.KeepHand())
             client.send(ClientMessage.Concede())
             eventually(10.seconds) {
                 client.messages.filterIsInstance<ServerMessage.GameOver>().lastOrNull()?.canPlayAgain shouldBe true
