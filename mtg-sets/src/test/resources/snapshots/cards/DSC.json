@@ -7731,6 +7731,36 @@
     ]
 }
 
+// Time Bends to My Will
+{
+    "name": "Time Bends to My Will",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, take an extra turn after this one. Skip the untap step of that turn.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Time Bends to My Will:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "TakeExtraTurn",
+                    "skipUntapStep": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "357",
+        "artist": "Eli Minaya",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/5/c57f6885-227a-4023-b1cf-7bfdf8a8f12a.jpg?1783909530"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Ursine Monstrosity
 {
     "name": "Ursine Monstrosity",
