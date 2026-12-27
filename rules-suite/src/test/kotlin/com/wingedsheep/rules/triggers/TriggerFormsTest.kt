@@ -41,6 +41,9 @@ class TriggerFormsTest : RulesTest({
             you.does(Effects.DestroyAll(creatures))
         }
         fires("you mill", Triggers.you.mills(batch = true)) { you.does(Patterns.Library.mill(3)) }
+        fires("an opponent mills, for each opponent", Triggers.anOpponent.mills(batch = true), times = 2, theirs = 1, players = 3) {
+            you.does(Patterns.Library.mill(2, EffectTarget.PlayerRef(Player.EachOpponent)))
+        }
         fires("you mill, each one", Triggers.you.mills(Filter.Land), times = 3) { you.does(Patterns.Library.mill(3)) }
         fires("you sacrifice", Triggers.you.sacrifices(creatures, batch = true)) {
             repeat(2) { you.controls(bear) }

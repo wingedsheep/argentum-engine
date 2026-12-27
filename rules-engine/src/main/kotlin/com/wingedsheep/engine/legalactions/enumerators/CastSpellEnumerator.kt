@@ -311,7 +311,9 @@ class CastSpellEnumerator(
 
             // Check additional cost payability — each cost kind contributes its candidates to one
             // combined offer and says whether it can be paid.
-            val additionalCosts = cardDef.script.additionalCosts + ManaSymbolCosts.spell(state, cardDef.manaCost)
+            val additionalCosts = SpellCosts.resolveCounts(
+                cardDef.script.additionalCosts, state, playerId, context.predicateEvaluator
+            ) + ManaSymbolCosts.spell(state, cardDef.manaCost)
             val offer = SpellCostOffer()
             val costEnv = SpellCostEnumeration(context, cardId)
             if (!SpellCosts.enumerateAll(costEnv, additionalCosts, offer)) continue
@@ -4103,7 +4105,9 @@ internal fun additionalCostPresentation(
     env: SpellCostEnumeration,
     costs: List<AdditionalCost>,
 ): Pair<Boolean, AdditionalCostData?> {
-    val leaves = SpellCosts.flattenComposites(costs)
+    val leaves = SpellCosts.resolveCounts(
+        SpellCosts.flattenComposites(costs), env.state, env.playerId, env.predicateEvaluator,
+    )
     // Enumeration aggregates life and player-counter payments across the complete cost.
     var payable = SpellCosts.enumerateAll(env, leaves, SpellCostOffer())
     val selections = leaves.mapNotNull { leaf ->

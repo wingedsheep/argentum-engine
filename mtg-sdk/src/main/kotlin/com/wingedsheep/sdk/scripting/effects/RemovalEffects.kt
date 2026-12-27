@@ -478,6 +478,9 @@ data class EntersWithCharacteristics(
     val onlyIf: GameObjectFilter? = null,
     /** Complete set of card types of a face-down object if it differs from the usual creature. */
     val faceDownCardTypes: Set<CardType>? = null,
+    /** Replace card types as the object enters, retaining supertypes and printed abilities. */
+    val cardTypes: Set<CardType>? = null,
+    val name: String? = null,
 ) {
     init {
         require((power == null) == (toughness == null)) { "power and toughness are set together" }

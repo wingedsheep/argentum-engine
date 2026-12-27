@@ -4609,7 +4609,8 @@ class TriggerDetector(
         damageInstruction: Int
     ): List<PendingTrigger> {
         if (detected.isEmpty() || (event !is DamageDealtEvent && event !is CountersAddedEvent &&
-                event !is PhasedOutEvent && event !is CreatureFoughtEvent)) return detected
+                event !is PhasedOutEvent && event !is CreatureFoughtEvent &&
+                event !is ZoneChangeEvent)) return detected
         val kept = mutableListOf<PendingTrigger>()
         val instancesSeen = mutableMapOf<List<Any?>, Int>()
         for (pending in detected) {
@@ -4627,7 +4628,7 @@ class TriggerDetector(
                 kept.add(pending)
                 continue
             }
-            if (event is PhasedOutEvent || event is CreatureFoughtEvent) continue
+            if (event is PhasedOutEvent || event is CreatureFoughtEvent || event is ZoneChangeEvent) continue
             val first = triggers[slot]
             val ctx = first.triggerContext
             triggers[slot] = first.copy(triggerContext = if (event is DamageDealtEvent) ctx.copy(
@@ -4649,6 +4650,8 @@ class TriggerDetector(
     ): List<Any?>? {
         val trigger = pending.ability.trigger
         return when {
+            event is ZoneChangeEvent && trigger is EventPattern.ZoneChangeEvent && trigger.batch ->
+                listOf(pending.sourceId, pending.ability.id, pending.granterId, event.toZone, event.ownerId)
             event is CreatureFoughtEvent -> {
                 val atom = matcher.matchedAtom(
                     trigger, pending.ability.binding, event, pending.sourceId, pending.controllerId, state

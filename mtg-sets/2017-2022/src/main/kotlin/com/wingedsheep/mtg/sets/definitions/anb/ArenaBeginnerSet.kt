@@ -9,9 +9,6 @@ import com.wingedsheep.sdk.model.Printing
  * Arena Beginner Set (2020)
  *
  * MTG Arena's beginner set, which succeeded the New Player Experience cards.
- * Scaffolded here as the canonical home for cards whose earliest real printing is
- * ANB. Intentionally incomplete relative to the official set — only cards
- * relocated here as their canonical earliest printing live in this package.
  *
  * Set Code: ANB
  * Release Date: 2020-08-13
@@ -22,7 +19,6 @@ object ArenaBeginnerSet : MtgSet {
     override val displayName = "Arena Beginner Set"
     override val releaseDate = "2020-08-13"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

@@ -1,0 +1,1 @@
+- #5477 Reads a granted firebending ability as a benefit to the creature that gets it, aims each half of a counter-and-untap spell (Katara's Reversal) at the right side, and offers its own Sagas extra lore counters

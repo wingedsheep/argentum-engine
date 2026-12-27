@@ -30,6 +30,26 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-tle',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'TLE',
+    title: 'Avatar: The Last Airbender Eternal is complete',
+    body:
+      'Pair Appa, the Vigilant with Aang and Katara. Each Ally token they create gives your team another +1/+1, flying and vigilance until end of turn.',
+    tryIf: 'Ally decks, bending and Spirit tokens',
+  },
+  {
+    id: 'set-anb',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'ANB',
+    title: 'Arena Beginner Set is complete',
+    body:
+      'Build a deck with all 118 cards to choose from. Try Goblin Gang Leader with Inspiring Commander to draw a card and gain a life for each Goblin token.',
+    tryIf: 'simple creature decks and learning combat tricks',
+  },
+  {
     id: 'set-8ed',
     date: '2026-12-27',
     kind: 'set',

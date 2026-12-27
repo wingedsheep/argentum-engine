@@ -91,8 +91,10 @@ class CounterEffectExecutor(
     private fun resolveCounterTarget(effect: CounterEffect, context: EffectContext, state: GameState): EntityId? {
         return when (effect.targetSource) {
             CounterTargetSource.Chosen -> {
-                val target = context.targets.firstOrNull()
-                (target as? ChosenTarget.Spell)?.spellEntityId
+                // A named target group binds its current object without replacing the other targets.
+                val current = context.iterationEntityId
+                context.targets.filterIsInstance<ChosenTarget.Spell>()
+                    .firstOrNull { current == null || it.spellEntityId == current }?.spellEntityId
             }
             CounterTargetSource.TriggeringEntity -> {
                 val id = context.triggeringEntityId ?: return null
