@@ -34,6 +34,61 @@
     ]
 }
 
+// Confront the Assault
+{
+    "name": "Confront the Assault",
+    "manaCost": "{4}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Cast this spell only if a creature is attacking you.\nCreate three 1/1 white Spirit creature tokens with flying.",
+    "script": {
+        "spellEffect": {
+            "type": "CreateToken",
+            "count": {
+                "type": "Fixed",
+                "amount": 3
+            },
+            "power": 1,
+            "toughness": 1,
+            "colors": [
+                "WHITE"
+            ],
+            "creatureTypes": [
+                "Spirit"
+            ],
+            "keywords": [
+                "FLYING"
+            ]
+        },
+        "castRestrictions": [
+            {
+                "type": "CastOnlyIfCondition",
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "EachOpponent",
+                        "filter": "creature attacking"
+                    },
+                    "operator": "GT",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 0
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "3",
+        "rarity": "UNCOMMON",
+        "artist": "J.P. Targete",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/a/fac0659e-1473-4307-83c7-ffc2a815ce28.jpg?1783934412"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Shrine Keeper
 {
     "name": "Shrine Keeper",
