@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.mom.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -30,11 +31,7 @@ val SealFromExistence = card("Seal from Existence") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val t = target(TargetFilter.NonlandPermanentOpponentControls)
-        effect = Effects.ExileUntilLeaves(t)
-    }
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(t, Zone.EXILE)
     }
 
     metadata {

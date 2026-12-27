@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.dom.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -27,12 +28,7 @@ val SealAway = card("Seal Away") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val creature = target(TargetFilter(GameObjectFilter.Creature.tapped().opponentControls()))
-        effect = Effects.ExileUntilLeaves(creature)
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(creature, Zone.EXILE)
     }
 
     metadata {

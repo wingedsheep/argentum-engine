@@ -2,6 +2,7 @@ package com.wingedsheep.mtg.sets.definitions.tdm.cards
 
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -21,9 +22,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * exiled card attacking that opponent. At the beginning of your next end step, sacrifice those tokens.
  *
  * Modeling:
- * - The ETB exile reuses the linked-exile machinery ([Effects.ExileUntilLeaves] + a
- *   LeavesBattlefield trigger returning the linked card). "Up to one other ... you control" is an
- *   optional target over [TargetFilter.OtherCreatureYouControl].
+ * - The ETB exile is [Effects.MoveUntilSourceLeaves], which links the card to this creature. "Up to one
+ *   other ... you control" is an optional target over [TargetFilter.OtherCreatureYouControl].
  * - The attack trigger gathers the linked-exiled card and creates a tapped + attacking token copy
  *   of it. The engine is a two-player approximation, so "for each opponent" yields the single
  *   opponent: one token attacking that opponent (defender resolved via the `attacking` flag).
@@ -50,13 +50,7 @@ val MarduSiegebreaker = card("Mardu Siegebreaker") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val creature = target(TargetFilter.OtherCreatureYouControl, optional = true)
-        effect = Effects.ExileUntilLeaves(creature)
-    }
-
-    // LTB: return the exiled card to its owner's control.
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(creature, Zone.EXILE)
     }
 
     // Attacks: create a tapped, attacking token copy of the exiled card; sacrifice it at your next end step.

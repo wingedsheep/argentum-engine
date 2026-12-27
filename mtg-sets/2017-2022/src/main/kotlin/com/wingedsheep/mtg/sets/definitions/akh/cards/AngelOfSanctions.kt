@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.akh.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -18,8 +19,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * this creature leaves the battlefield.
  * Embalm {5}{W}
  *
- * The [CastOut] linked-exile pair (optional, like Suspension Field); the embalmed token carries
- * both triggers, so it exiles and returns on its own.
+ * The [CastOut] exile (optional, like Suspension Field); the embalmed token carries the same
+ * trigger, so it exiles and returns on its own.
  */
 val AngelOfSanctions = card("Angel of Sanctions") {
     manaCost = "{3}{W}{W}"
@@ -37,13 +38,8 @@ val AngelOfSanctions = card("Angel of Sanctions") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val permanent = target(TargetFilter.NonlandPermanentOpponentControls)
-        effect = Effects.ExileUntilLeaves(permanent)
+        effect = Effects.MoveUntilSourceLeaves(permanent, Zone.EXILE)
         optional = true
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
     }
 
     embalm("{5}{W}")

@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.rix.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -15,8 +16,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Enrage — Whenever this creature is dealt damage, exile target creature an opponent controls until
  * this creature leaves the battlefield.
  *
- * The "until" duration is the linked-exile pair: [Effects.ExileUntilLeaves] on enrage and a leaves
- * trigger that returns everything it exiled (each enrage adds to the same pile).
+ * The "until" duration is [Effects.MoveUntilSourceLeaves] on enrage: everything each enrage exiled
+ * returns when this creature leaves.
  */
 val TrapjawTyrant = card("Trapjaw Tyrant") {
     manaCost = "{3}{W}{W}"
@@ -30,12 +31,7 @@ val TrapjawTyrant = card("Trapjaw Tyrant") {
     triggeredAbility {
         trigger = Triggers.self.isDealtDamage()
         val t = target(TargetFilter.CreatureOpponentControls)
-        effect = Effects.ExileUntilLeaves(t)
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(t, Zone.EXILE)
     }
 
     metadata {

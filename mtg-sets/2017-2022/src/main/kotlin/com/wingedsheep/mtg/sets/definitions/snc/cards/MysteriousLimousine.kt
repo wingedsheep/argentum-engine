@@ -28,17 +28,15 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *
  * The swap is one pipeline over the Vehicle's linked-exile pile:
  *  1. snapshot the pile *before* exiling — those are the "other" cards;
- *  2. [Effects.ExileUntilLeaves] the target (a no-op when no target was chosen, the target became
- *     illegal, or the Vehicle already left the battlefield — the "until" template);
+ *  2. [Effects.MoveUntilSourceLeaves] on the target (a no-op when no target was chosen, the target
+ *     became illegal, or the Vehicle already left the battlefield);
  *  3. re-read the pile and subtract the snapshot: what's left is the creature exiled *this way*;
  *  4. only if that is non-empty, return the snapshot to the battlefield under its owners' control.
  * So choosing no target (or a fizzled one) leaves the previously exiled cards where they are.
- *
- * The leaves-the-battlefield half of "until this Vehicle leaves" is the usual linked return.
  */
 private fun limousineSwap(victim: EffectTarget): Effect = Effects.Pipeline {
     val previouslyExiled = gather(CardSource.FromLinkedExile())
-    run(Effects.ExileUntilLeaves(victim))
+    run(Effects.MoveUntilSourceLeaves(victim, Zone.EXILE))
     val nowExiled = gather(CardSource.FromLinkedExile())
     val exiledThisWay = exclude(nowExiled, previouslyExiled)
     ifNotEmpty(exiledThisWay) {
@@ -69,11 +67,6 @@ val MysteriousLimousine = card("Mysterious Limousine") {
         trigger = Triggers.self.attacks()
         val victim = target(TargetFilter.OtherCreature, optional = true)
         effect = limousineSwap(victim)
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
     }
 
     keywordAbility(KeywordAbility.crew(2))

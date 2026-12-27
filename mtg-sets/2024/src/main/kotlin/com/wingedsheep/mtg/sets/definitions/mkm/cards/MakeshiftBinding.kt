@@ -4,12 +4,12 @@
 
 package com.wingedsheep.mtg.sets.definitions.mkm.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-
 
 /**
  * Makeshift Binding
@@ -25,11 +25,7 @@ val MakeshiftBinding = card("Makeshift Binding") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val t = target(TargetFilter.Creature.opponentControls())
-        effect = Effects.ExileUntilLeaves(t) then Effects.GainLife(2)
-    }
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(t, Zone.EXILE) then Effects.GainLife(2)
     }
     metadata {
         rarity = Rarity.COMMON

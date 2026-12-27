@@ -180,6 +180,42 @@ class ObjectEffectsTest : RulesTest({
             you.does(jail) { Effects.Destroy(it) }
             bear.onBattlefield shouldBe true
         }
+        rule("610.3", "exiled until something leaves, when it leaves with its owner", players = 3) {
+            val bear = opponent.controls(creature(2, 2))
+            val jail = you.resolves(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.self.enters()
+                    val t = target(TargetFilter.CreatureOpponentControls)
+                    effect = Effects.MoveUntilSourceLeaves(t, Zone.EXILE)
+                }
+            })
+            chooseTargets(bear)
+            resolve()
+            (jail.zone to bear.zone) shouldBe (Zone.BATTLEFIELD to Zone.EXILE)
+            you.takes { Concede(it) }
+            bear.onBattlefield shouldBe true
+            bear.controller shouldBe opponent
+        }
+        rule("800.4d", "exiled for a trigger to return, but not when that trigger's controller left the game", players = 3) {
+            val bear = opponent.controls(creature(2, 2))
+            you.resolves(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.self.enters()
+                    val t = target(TargetFilter.CreatureOpponentControls)
+                    effect = Effects.ExileUntilLeaves(t)
+                }
+                triggeredAbility {
+                    trigger = Triggers.self.leaves()
+                    effect = Effects.ReturnLinkedExileUnderOwnersControl()
+                }
+            })
+            chooseTargets(bear)
+            resolve()
+            bear.zone shouldBe Zone.EXILE
+            you.takes { Concede(it) }
+            resolve()
+            bear.zone shouldBe Zone.EXILE
+        }
         fact("a library position of its owner's choice") {
             val bear = opponent.controls(creature(1, 1))
             you.does(bear) { Effects.PutOnTopOrBottomOfLibrary(it) }

@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.mkm.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -19,11 +20,10 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  * Whenever enchanted land is tapped for mana, its controller adds an additional one mana of any color.
  *
  * A Banishing Light stapled to a Fertile Ground, and both halves already have their shape here.
- * The removal is the standard [Effects.ExileUntilLeaves] / [Effects.ReturnLinkedExileUnderOwnersControl]
- * pair — the enters trigger links the exiled permanent to this Aura and the leaves trigger returns
- * it, which is what makes the three rulings fall out for free: the exile never happens if the Aura
- * is gone before the trigger resolves, the returning card is a new object (so counters and Auras on
- * it are lost), and an exiled token simply ceases to exist with nothing to return.
+ * The removal is [Effects.MoveUntilSourceLeaves], which is what makes the three rulings fall out for
+ * free: the exile never happens if the Aura is gone before the trigger resolves, the returning card is
+ * a new object (so counters and Auras on it are lost), and an exiled token simply ceases to exist with
+ * nothing to return.
  *
  * The mana half is [AdditionalManaOnTap] with `anyColor = true` — the Fertile Ground shape, where
  * the controller picks the colour on each manual tap and the auto-tapper treats the bonus as
@@ -46,14 +46,9 @@ val BuriedInTheGarden = card("Buried in the Garden") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val exiled = target(TargetFilter.NonlandPermanent.youDontControl())
-        effect = Effects.ExileUntilLeaves(exiled)
+        effect = Effects.MoveUntilSourceLeaves(exiled, Zone.EXILE)
         description = "When this Aura enters, exile target nonland permanent you don't control " +
             "until this Aura leaves the battlefield."
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
     }
 
     staticAbility {

@@ -1793,10 +1793,24 @@ object CardIntentAnalyzer {
 
     /**
      * The draws and library gathers in [root] that are not the card's own card draw or tutor:
-     * [handRefundDraws], [refundSearches] and [binnedLibraryGathers].
+     * [handRefundDraws], [refundSearches] and [binnedLibraryGathers] — and the exiles that take a
+     * card from a hand rather than a permanent ([handHostages]).
      */
     private fun refundsOf(root: Effect): List<Effect> =
-        handRefundDraws(root) + refundSearches(root) + binnedLibraryGathers(root)
+        handRefundDraws(root) + refundSearches(root) + binnedLibraryGathers(root) + handHostages(root)
+
+    /**
+     * "Exile a nonland card from their hand until this leaves the battlefield" (Brain Maggot,
+     * Kitesail Freebooter, Deep-Cavern Bat): an exile of a card a pipeline in [root] picked from a
+     * hand. It takes no permanent, so it is hand disruption ([handDisruptionTags]) and not removal.
+     */
+    internal fun handHostages(root: Effect): List<MoveUntilSourceLeavesEffect> {
+        val leaves = readingLeaves(root)
+        val exiles = leaves.filterIsInstance<MoveUntilSourceLeavesEffect>().filter { it.target is EffectTarget.PipelineTarget }
+        if (exiles.isEmpty()) return emptyList()
+        val hands = closedCollections(leaves) { it is CardSource.FromZone && it.zone == Zone.HAND }
+        return exiles.filter { (it.target as EffectTarget.PipelineTarget).collectionName in hands }
+    }
 
     /**
      * [tagsOf], except that a draw or search in [refunds] ([refundsOf]) is
@@ -1805,6 +1819,7 @@ object CardIntentAnalyzer {
     private fun refundedTagsOf(leaf: Effect, refunds: Collection<Effect>): Set<IntentTag> = when {
         leaf is DrawCardsEffect && leaf in refunds -> tagsOf(leaf) - IntentTag.DRAW
         leaf is GatherCardsEffect && leaf in refunds -> tagsOf(leaf) - IntentTag.TUTOR
+        leaf is MoveUntilSourceLeavesEffect && leaf in refunds -> emptySet()
         else -> tagsOf(leaf)
     }
 
@@ -3570,8 +3585,10 @@ object CardIntentAnalyzer {
         if (theirHand.isEmpty()) return emptySet()
         expandDerivedCollections(leaves, theirHand)
         val takesThem = leaves.any {
-            it is MoveCollectionEffect && it.from in theirHand &&
-                (it.destination as? CardDestination.ToZone)?.zone in HAND_DISRUPTION_DESTINATIONS
+            (it is MoveCollectionEffect && it.from in theirHand &&
+                (it.destination as? CardDestination.ToZone)?.zone in HAND_DISRUPTION_DESTINATIONS) ||
+                (it is MoveUntilSourceLeavesEffect && it.destination in HAND_DISRUPTION_DESTINATIONS &&
+                    (it.target as? EffectTarget.PipelineTarget)?.collectionName in theirHand)
         }
         return if (takesThem) setOf(IntentTag.DISCARD) else emptySet()
     }

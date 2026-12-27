@@ -13176,34 +13176,6 @@
     "typeLine": "Enchantment — Saga",
     "oracleText": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — For each player, exile up to one other target enchantment or creature that player controls until this Saga leaves the battlefield.\nII — You gain 2 life and scry 2.\nIII — Return two cards exiled with this Saga to the battlefield under their owners' control and put the rest on the bottom of their owners' libraries.",
     "script": {
-        "triggeredAbilities": [
-            {
-                "id": "Vault 13: Dweller's Journey:1",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "from": "Battlefield"
-                },
-                "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": "FromLinkedExile",
-                            "storeAs": "linked_return"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "linked_return",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Battlefield"
-                            },
-                            "underOwnersControl": true
-                        }
-                    ]
-                }
-            }
-        ],
         "sagaChapters": [
             {
                 "chapter": 1,
@@ -13211,11 +13183,12 @@
                     "type": "ForEach",
                     "space": "IterationSpace.Targets",
                     "body": {
-                        "type": "ExileUntilLeaves",
+                        "type": "MoveUntilSourceLeaves",
                         "target": {
                             "type": "ContextTarget",
                             "index": 0
-                        }
+                        },
+                        "destination": "Exile"
                     }
                 },
                 "targetRequirement": {

@@ -301,12 +301,12 @@ data class ForceSacrificeEffect(
 }
 
 /**
- * Exile [target] until this permanent leaves the battlefield, linking the exiled card to the source
- * so a leaves-the-battlefield trigger can return it (pair with
- * [com.wingedsheep.sdk.dsl.Effects.ReturnLinkedExileUnderOwnersControl] or a
- * [ReturnLinkedExileEffect] on the source's leaves trigger).
+ * Exile [target], linking the exiled card to the source so a separately printed ability can return
+ * it (pair with [com.wingedsheep.sdk.dsl.Effects.ReturnLinkedExileUnderOwnersControl] or a
+ * [ReturnLinkedExileEffect] on the source's leaves trigger). For "exile … **until** this leaves the
+ * battlefield" use [MoveUntilSourceLeavesEffect], whose return isn't a trigger (CR 610.3).
  *
- * The target is normally a battlefield permanent — O-Ring style (Liminal Hold, Driftgloom Coyote).
+ * The target is normally a battlefield permanent — O-Ring style (Journey to Nowhere, Fiend Hunter).
  * A **graveyard card** is also a legal target: Savior of Ollenbock exiles "up to one other target
  * creature from the battlefield or creature card from a graveyard", and the executor moves the
  * target to exile from whichever of those two zones it is in. Any other zone is not a legal
@@ -1031,7 +1031,8 @@ data class MoveUntilSourceLeavesEffect(
         require(!untilOpponentIsMonarch || anchor == EffectTarget.Self) { "untilOpponentIsMonarch has no anchor" }
     }
     override val description: String =
-        "Move ${target.description} to ${destination.name.lowercase()} until " +
+        (if (destination == Zone.EXILE) "Exile ${target.description}"
+            else "Move ${target.description} to ${destination.name.lowercase()}") + " until " +
             if (untilOpponentIsMonarch) "an opponent becomes the monarch"
             else (if (anchor == EffectTarget.Self) "this permanent" else anchor.description) + " leaves the battlefield"
 
