@@ -3154,6 +3154,30 @@
     ]
 }
 
+// Elephant-Rat
+{
+    "name": "Elephant-Rat",
+    "manaCost": "{1}{B}",
+    "typeLine": "Creature — Elephant Rat",
+    "oracleText": "Menace (This creature can't be blocked except by two or more creatures.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "keywords": [
+        "MENACE"
+    ],
+    "metadata": {
+        "collectorNumber": "228",
+        "artist": "Eduardo Francisco",
+        "flavorText": "\"The rats that scurried across the floor of my cage were nothing more than skins filled with liquid.\"\n—Hama",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/5/0568f28f-e830-4a7a-91d3-43e78bb86c8f.jpg?1783904782"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Hei Bai, Forest Guardian
 {
     "name": "Hei Bai, Forest Guardian",
