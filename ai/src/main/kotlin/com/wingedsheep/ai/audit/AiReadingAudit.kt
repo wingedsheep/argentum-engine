@@ -25,6 +25,7 @@ import com.wingedsheep.ai.engine.knowledge.statsSign
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.HAUNTED_CREATURE
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.CardScript
 import com.wingedsheep.sdk.scripting.CantBeTargetedBy
@@ -686,6 +687,12 @@ object AiReadingAudit {
                 (!movesToHand(trigger.effect) || script.additionalCosts.any(::exilesAsCost) || opponentsPile)
             ) {
                 sink += Finding(Check.INTENT, read = true, reason = "needs no intent: it only hands back what this permanent exiled, when it leaves")
+            } else if (EffectWalker.hauntHost(trigger.effect) != null && script.triggeredAbilities.any {
+                    Zone.EXILE in it.activeZones && (it.trigger as? EventPattern.ZoneChangeEvent)?.recordedAs == HAUNTED_CREATURE
+                }
+            ) {
+                // The host's polarity is checked above and the linked payoff is read separately.
+                sink += Finding(Check.INTENT, read = true, reason = "Links a creature to this card's death trigger in exile.")
             } else if ((trigger.trigger as? EventPattern.ZoneChangeEvent)?.recordedAs == null &&
                 TargetlessEntry.dependsOnReanimation(trigger, script.triggeredAbilities)
             ) {
@@ -1658,10 +1665,9 @@ object AiReadingAudit {
         // "You skip your next draw step" (Fasting, Elfhame Sanctuary) binds its own controller the
         // same way: the price of the card's payoff. Skipping part of an opponent's turn is read.
         if (leaf is SkipStepOrPhaseEffect && (leaf.target == EffectTarget.Controller || leaf.target == EffectTarget.PlayerRef(Player.You))) return true
-        // A cast ban that binds its controller too — "you can't cast spells this turn" (Conduit of
-        // Worlds), "each player can't cast noncreature spells this turn" (Calamity's Wake) — is the
-        // price of the card's payoff, not its point. A ban on an opponent reads CAST_BAN.
-        if (leaf is CantCastSpellsEffect && !CardIntentAnalyzer.bansAnOpponent(leaf.target)) return true
+        // A self-binding restriction (Calamity's Wake) is generally a price. The controller of
+        // a ban on a chosen name can pick an opposing card, so that one still reads CAST_BAN.
+        if (leaf is CantCastSpellsEffect && !CardIntentAnalyzer.isDisruptiveCastBan(leaf)) return true
         // "You can't play lands this turn" (Rock Jockey) binds its controller the same way: a price.
         if (leaf is com.wingedsheep.sdk.scripting.effects.PreventLandPlaysThisTurnEffect &&
             !CardIntentAnalyzer.bansAnOpponent(leaf.target)

@@ -514,6 +514,9 @@ data class EffectContext(
      */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val programOrigin: com.wingedsheep.engine.core.ProgramOrigin? = null,
+    /** The battlefield before an atomic move over a group, retained across iteration pauses. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val beforeDepartures: com.wingedsheep.engine.handlers.effects.token.BoardBeforeTokens? = null,
     /**
      * What runs is an event the rules or a cost caused rather than any spell or ability — lifelink on
      * combat damage, whose gain a replacement deferred — so [causeControllerId] is null.

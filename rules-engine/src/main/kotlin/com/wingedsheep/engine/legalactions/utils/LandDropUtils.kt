@@ -6,10 +6,14 @@ import com.wingedsheep.engine.state.components.identity.functioningCardDefinitio
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
-import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.handlers.effects.permanent.types.buildCardComponentForDfcFace
+import com.wingedsheep.engine.handlers.effects.permanent.types.dfcBackFaceManaValue
+import com.wingedsheep.engine.mechanics.ModalDfcCasts
+import com.wingedsheep.engine.state.components.player.bindingCastBans
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
 import com.wingedsheep.engine.state.components.player.CantPlayLandsComponent
 import com.wingedsheep.engine.state.components.player.LandDropsComponent
@@ -48,11 +52,35 @@ object LandDropUtils {
         playerId: EntityId,
         cardRegistry: CardRegistry,
         conditionEvaluator: ConditionEvaluator,
-        landCardId: EntityId? = null
+        landCardId: EntityId? = null,
+        asBackFace: Boolean = false
     ): Boolean {
         if (landCardId != null && GraveyardPlay.prohibited(state, playerId, landCardId)) return true
         if (state.getEntity(playerId)?.has<CantPlayLandsComponent>() == true) return true
         val projected = state.projectedState
+        // A resolved "can't play" restriction applies to the face being played. The ordinary
+        // cast check handles its spell half. Putting a land onto the battlefield bypasses both.
+        for (ban in state.bindingCastBans(playerId)) {
+            if (!ban.includesLandPlays) continue
+            if (ban.spellFilter == GameObjectFilter.Any) return true
+            if (landCardId == null) continue
+            val visible = if (state.getEntity(landCardId)?.has<FaceDownComponent>() == true) {
+                state.updateEntity(landCardId) { it.without<FaceDownComponent>() }
+            } else state
+            val candidate = if (asBackFace) {
+                val card = state.getEntity(landCardId)?.get<CardComponent>() ?: continue
+                val definition = cardRegistry.getCard(card.cardDefinitionId) ?: continue
+                val back = ModalDfcCasts.landFace(definition) ?: continue
+                visible.updateEntity(landCardId) {
+                    it.with(buildCardComponentForDfcFace(card, back, dfcBackFaceManaValue(definition, card.manaValue)))
+                }
+            } else visible
+            if (conditionEvaluator.predicates.matches(
+                    candidate, projected, landCardId, ban.spellFilter,
+                    PredicateContext(controllerId = ban.controllerId ?: playerId, sourceId = ban.sourceId)
+                )
+            ) return true
+        }
         for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
             val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue

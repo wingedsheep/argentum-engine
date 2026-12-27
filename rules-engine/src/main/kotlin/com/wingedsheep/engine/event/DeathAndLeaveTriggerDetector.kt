@@ -171,7 +171,10 @@ class DeathAndLeaveTriggerDetector(
                     // first, or in the same event. One a later instruction removed left after it.
                     if (otherIndex > departedIndex && !sameEvent(departedEvent, otherEvent)) continue
 
-                    if (matcher.matchesTrigger(ability.trigger, ability.binding, otherEvent, departedId, controllerId, state)) {
+                    if (matcher.matchesTrigger(
+                            ability.trigger, ability.binding, otherEvent, departedId, controllerId, state,
+                            departedSource = departedEvent.oldObject,
+                        )) {
                         triggers.add(
                             PendingTrigger(
                                 ability = ability,

@@ -5,6 +5,10 @@ import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.KeywordAbility
 
+/** Replicate buys copies. Paying it never selects an alternate effect or set of targets. */
+internal val ChoiceSlot?.usesOptionalSpellText: Boolean
+    get() = this != null && this != ChoiceSlot.REPLICATED
+
 /** Bound optional-cost menu growth at the engine's token-materialization safety limit. */
 internal const val MAX_OPTIONAL_COST_REPEATS = com.wingedsheep.engine.core.GameLimits.MAX_TOKENS_PER_EFFECT
 
@@ -148,21 +152,21 @@ internal fun optionalCostDeclarations(
         }
     }
 
-/** Two unnamed, independently repeatable mana costs, e.g. "{1}{R} and/or {1}{G} any number of times". */
-internal fun List<KeywordAbility.OptionalAdditionalCost>.hasSplitManaCost(): Boolean =
-    size == 2 && all {
-        it.declaredSlot == ChoiceSlot.ADDITIONAL_COST_PAID && it.multi &&
-            it.manaCost != null && it.additionalCost == null
-    }
+/** Repeatable costs that can be paid independently, such as a printed and a granted replicate. */
+internal fun List<KeywordAbility.OptionalAdditionalCost>.hasSplitRepeatableCost(): Boolean =
+    size > 1 && all { it.multi } && (
+        all { it.declaredSlot == ChoiceSlot.REPLICATED } ||
+            (size == 2 && all { it.declaredSlot == ChoiceSlot.ADDITIONAL_COST_PAID && it.manaCost != null && it.additionalCost == null })
+        )
 
-/** Display the actual split rather than the sum, which cannot tell the caster which payoff applies. */
-internal fun splitManaLabel(
-    costs: List<KeywordAbility.OptionalAdditionalCost>,
-    times: Int,
-    second: Int
-): String = listOf(times - second, second).mapIndexedNotNull { index, count ->
-    if (count > 0) "${costs[index].manaCost} ×$count" else null
-}.joinToString(" + ")
+private fun List<KeywordAbility.OptionalAdditionalCost>.payments(index: Int, times: Int, second: Int, counts: List<Int>): Int =
+    when {
+        !hasSplitRepeatableCost() -> times
+        counts.isNotEmpty() -> counts.getOrNull(index)?.takeIf { it in 0..MAX_OPTIONAL_COST_REPEATS } ?: 0
+        index == 0 -> times - second
+        index == 1 -> second
+        else -> 0
+    }
 
 /**
  * The mana half of [costs] each paid [times] times over, summed — "kicked with both" pays both
@@ -172,9 +176,10 @@ internal fun optionalCostsManaPaid(
     costs: List<KeywordAbility.OptionalAdditionalCost>,
     times: Int,
     second: Int = 0,
+    counts: List<Int> = emptyList(),
 ): com.wingedsheep.sdk.core.ManaCost? =
     costs.mapIndexedNotNull { index, cost ->
-        val count = if (!costs.hasSplitManaCost()) times else if (index == 0) times - second else second
+        val count = costs.payments(index, times, second, counts)
         if (count > 0) cost.manaCostPaid(count) else null
     }
         .reduceOrNull { a, b -> com.wingedsheep.sdk.core.ManaCost(a.symbols + b.symbols) }
@@ -187,8 +192,13 @@ internal fun optionalCostsManaPaid(
 internal fun optionalCostsAdditionalPaid(
     costs: List<KeywordAbility.OptionalAdditionalCost>,
     times: Int,
+    second: Int,
+    counts: List<Int>,
 ): com.wingedsheep.sdk.scripting.AdditionalCost? {
-    val halves = costs.mapNotNull { if (it.additionalCost != null) it.additionalCostPaid(times) else null }
+    val halves = costs.mapIndexedNotNull { index, cost ->
+        val count = costs.payments(index, times, second, counts)
+        if (count > 0) cost.additionalCostPaid(count) else null
+    }
     return if (halves.size <= 1) halves.firstOrNull() else com.wingedsheep.sdk.scripting.AdditionalCost.Composite(halves)
 }
 
@@ -211,7 +221,7 @@ internal fun ownTargetRequirements(
 ): List<com.wingedsheep.sdk.scripting.targets.TargetRequirement> {
     val script = cardDef.script
     val printed = when {
-        action.declaredCostSlot != null && script.kickerTargetRequirements.isNotEmpty() -> script.kickerTargetRequirements
+        action.declaredCostSlot.usesOptionalSpellText && script.kickerTargetRequirements.isNotEmpty() -> script.kickerTargetRequirements
         // Cleave (CR 702.148): removing bracketed text can change the legal target set (e.g.
         // Fierce Retribution's "target [attacking] creature" → "target creature").
         isCleaveCast(action, cardDef) && script.cleaveTargetRequirements.isNotEmpty() -> script.cleaveTargetRequirements

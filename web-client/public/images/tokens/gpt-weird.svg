@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="840" viewBox="0 0 600 840">
+  <title>Weird — blue 3/3 creature token with defender and flying</title>
+  <defs>
+    <linearGradient id="frame" x2=".85" y2="1">
+      <stop stop-color="#c5f8ff"/><stop offset=".5" stop-color="#3763a6"/><stop offset="1" stop-color="#a9ffff"/>
+    </linearGradient>
+    <radialGradient id="sky" cx=".49" cy=".35" r=".7">
+      <stop stop-color="#a8f4ff"/><stop offset=".37" stop-color="#6793dc"/><stop offset=".67" stop-color="#393567"/><stop offset="1" stop-color="#18142e"/>
+    </radialGradient>
+    <linearGradient id="storm" x2=".16" y2="1">
+      <stop stop-color="#91f6ff"/><stop offset=".34" stop-color="#3462b3"/><stop offset=".66" stop-color="#282063"/><stop offset="1" stop-color="#6c2d93"/>
+    </linearGradient>
+    <clipPath id="window"><path d="M36 119H564V664H36Z"/></clipPath>
+    <path id="bolt" d="M267 387L155 472L200 463L113 583L180 526L141 642L240 490L213 501L266 433L227 445Z"/>
+    <path id="spire" d="M0 0V-127L22-154L26-199L32-158L57-111V-80L70-91V0Z"/>
+  </defs>
+  <rect width="600" height="840" rx="33" fill="#101321"/>
+  <rect x="21" y="21" width="558" height="798" rx="19" fill="#102743" stroke="url(#frame)" stroke-width="6"/>
+  <g clip-path="url(#window)">
+    <path d="M36 119H564V664H36Z" fill="url(#sky)"/>
+    <g fill="#351f56">
+      <use href="#spire" x="48" y="645"/><use href="#spire" x="157" y="686"/>
+      <use href="#spire" x="341" y="692"/><use href="#spire" x="482" y="600"/>
+    </g>
+    <g fill="#100f2b">
+      <path d="M0 592Q274 693 600 522V700H0Z"/>
+      <use href="#spire" x="210" y="715"/><use href="#spire" x="416" y="655"/>
+    </g>
+    <path stroke="#f5918f" stroke-width="6" d="M65 538v15m15-14v16m371-21v25m-13-15v18m73-89v19M232 599v19"/>
+    <g fill="#ceffff" stroke="#6279ff" stroke-width="2">
+      <use href="#bolt"/><use href="#bolt" transform="translate(550 140) rotate(-17) scale(-.87 .8)"/>
+    </g>
+    <path fill="url(#storm)" stroke="#9fefff" stroke-width="5" d="M70 365Q28 299 106 278Q114 224 171 237Q195 162 261 194Q313 128 383 205Q447 188 462 253Q542 237 527 317Q595 372 481 409Q419 494 350 464Q289 537 223 452Q169 487 133 424Q53 429 70 365Z"/>
+    <path fill="#24194d" d="M106 337Q196 290 277 355Q372 251 489 314L447 328L472 341L422 377L403 438L333 479L249 471L171 414L157 375Z"/>
+    <path fill="#4cacdb" d="M99 313Q131 260 219 305Q160 242 245 223Q217 262 286 311Q375 218 397 242Q421 286 520 293Q438 321 382 277L294 339L168 305Z"/>
+    <g fill="#ccffff">
+      <path d="M149 327Q195 307 252 369Q202 393 149 327ZM315 362Q369 300 440 319Q373 384 315 362Z"/>
+      <path d="M182 387L229 407L233 436L251 413L275 418L285 457L300 417L324 411L342 439L348 399L415 367L385 421L315 461L264 466L207 431Z"/>
+      <path d="M63 295L106 269L148 280L128 267L199 285L155 249L180 217L119 245L108 267ZM387 207L454 219L470 256L508 250L476 270L434 261L450 249Z"/>
+    </g>
+    <g fill="none" stroke="#acffff" stroke-width="3">
+      <path d="M88 374L159 407L96 466L117 463L48 545M408 409L455 443L449 427L516 478L506 454L562 506M276 221L190 191L228 185L146 115"/>
+      <path d="M286 481L292 524L329 517L275 574L317 564L292 641L359 543L329 549L368 499L311 507L329 478"/>
+    </g>
+  </g>
+  <g fill="#dcfaff" font-family="Georgia, serif">
+    <text x="54" y="91" font-size="54" font-weight="bold">Weird</text>
+    <text x="54" y="717" font-size="32">Token Creature — Weird</text>
+    <text x="54" y="776" font-size="30" font-style="italic">Defender, flying</text>
+    <text x="534" y="792" text-anchor="end" font-size="47" font-weight="bold">3/3</text>
+  </g>
+  <path d="M36 118H564M36 665H564" stroke="url(#frame)" stroke-width="5"/>
+</svg>

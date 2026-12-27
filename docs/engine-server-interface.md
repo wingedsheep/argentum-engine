@@ -143,7 +143,11 @@ Used to play a card from Hand, Graveyard, Exile, or Command Zone.
 | `targetGroupCounts` | `List<Int>?`          | How many of `targets` each target requirement owns, in requirement order (CR 601.2c). Lets a partly filled "up to N" group be told apart from the next requirement's targets. `null` (or a list of the wrong length) lets the engine infer the split: groups fill as fully as they legally can, earlier groups first. The split is recorded on the stack (each requirement narrowed to its count), so resolution, copies and splice slices read the same boundaries. |
 | `modeIndex`       | `Int?`                  | For modal spells (e.g., "Choose one..."). `null` if not modal.                                                                  |
 | `xValue`          | `Int?`                  | The declared value for `{X}` costs (e.g., Fireball).                                                                            |
-| **`chosenCosts`** | **`Map<Int, Int>`**     | **Modular Optional Costs.** Maps the index of the optional cost definition to times paid. (e.g., Kicker, Buyback, Multikicker). |
+| `declaredCostSlot` | `ChoiceSlot?` | Optional cost chosen on this cast variant, such as `KICKED` or `REPLICATED`. |
+| `declaredCostIndices` | `Set<Int>` | Printed positions of the chosen costs on spells with multiple kicker costs. |
+| `declaredCostTimes` | `Int` | Total payments of the declared cost. Defaults to one. |
+| `declaredSecondCostTimes` | `Int` | Payments at the second rate when two repeatable costs are available. Defaults to zero. |
+| `additionalCostPayment.replicatePayments` | `List<Int>` | With three or more instances of replicate, counts in ability order, printed first. Preserve this list when adding other payment selections. |
 | `payment`         | `ManaPaymentStrategy?`  | (Optional) Explicit instructions on how to pay (e.g., "Use Treasure token").                                                    |
 | `alternativeCost` | `AlternativeCostType?`  | **Which** alternative cost is being used (warp, evoke, impending, flashback, harmonize, self-alt, granted) when more than one is legal for the same card+zone — e.g. a battlefield-granted warp on a card that also has evoke. The engine stamps this on every alternative-cost legal action; the client echoes it back unchanged. `null` falls back to a fixed priority order (legacy/AI callers). Mirrors the separate "without paying its mana cost" flag — CR 118.9a allows only one alternative cost per cast. |
 

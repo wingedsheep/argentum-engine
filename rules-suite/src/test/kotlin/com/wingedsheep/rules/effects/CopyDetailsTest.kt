@@ -11,6 +11,7 @@ import com.wingedsheep.sdk.scripting.conditions.*
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
@@ -57,6 +58,65 @@ class CopyDetailsTest : RulesTest({
                 shape.stats shouldBe model.stats
             }
             repeat(2) { you.activates(stage, opponent.controls(land())); resolve() }
+        }
+        fact("a retained activation is copied, hidden by a temporary copy and restored at cleanup") {
+            val original = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Free
+                    val model = target(TargetFilter.Artifact)
+                    effect = Effects.EachPermanentBecomesCopyOfTarget(
+                        model, affected = EffectTarget.Self, retainActivatingAbility = true
+                    )
+                }
+            })
+            val (plain, other, clone) = List(3) { you.controls(artifact()) }
+            fun hasActivation(card: Obj, expected: Boolean) {
+                for (predicate in listOf(CardPredicate.HasActivatedAbility, CardPredicate.HasNonManaActivatedAbility)) {
+                    (card in matching(predicate, source = original)) shouldBe expected
+                }
+            }
+            you.activates(original, plain)
+            resolve()
+            hasActivation(original, true)
+            you.does(original) { Effects.EachPermanentBecomesCopyOfTarget(it, affected = EffectTarget.SpecificEntity(clone.id)) }
+            hasActivation(clone, true)
+            you.activates(clone, other)
+            resolve()
+            clone.name shouldBe other.name
+
+            you.does(other) {
+                Effects.EachPermanentBecomesCopyOfTarget(
+                    it, affected = EffectTarget.SpecificEntity(original.id), duration = Duration.EndOfTurn
+                )
+            }
+            original.name shouldBe other.name
+            hasActivation(original, false)
+            illegal { you.activates(original, plain) }
+            advanceToNextTurn()
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            original.name shouldBe plain.name
+            hasActivation(original, true)
+            you.activates(original, other)
+            resolve()
+            original.name shouldBe other.name
+        }
+        fact("retaining a previously qualified activation keeps every instance addressable") {
+            val model = artifact {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.EachPermanentBecomesCopyOfTarget(
+                        target(TargetFilter.Artifact), affected = EffectTarget.Self, retainActivatingAbility = true
+                    )
+                }
+            }
+            val (source, fresh) = List(2) { you.controls(model) }
+            repeat(2) { you.activates(source, source); resolve() }
+            you.activates(source, fresh, index = 2)
+            resolve()
+            you.activates(source, source)
+            resolve()
+            you.legalActions.filterIsInstance<ActivateAbility>().filter { it.sourceId == source.id }
+                .map { it.abilityId }.distinct().size shouldBe 3
         }
         rule("707.2", "of a card in a graveyard, or as last known") {
             val card = opponent.hasInGraveyard(dragon)

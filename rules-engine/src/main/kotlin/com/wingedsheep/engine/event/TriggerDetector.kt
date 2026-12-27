@@ -62,6 +62,7 @@ import com.wingedsheep.engine.state.components.identity.RoomFaceId
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
 import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.identity.TokenComponent
+import com.wingedsheep.engine.state.components.identity.isCopyOfSpell
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.state.ComponentContainer
@@ -3871,7 +3872,7 @@ class TriggerDetector(
         // is the opposite reading, for a trigger whose printed noun is permanents rather than
         // cards ("one or more creatures you control … are put into exile").
         val entity = state.getEntity(entityId) ?: return false
-        if (!includeTokens && entity.has<TokenComponent>()) return false
+        if (!includeTokens && (entity.has<TokenComponent>() || entity.isCopyOfSpell())) return false
         if (filter == GameObjectFilter.Any) return true
         val cardComponent = entity.get<CardComponent>() ?: return false
         return filter.cardPredicates.all { predicate ->

@@ -255,6 +255,8 @@ class TriggerProcessor(
         val targetingContext = com.wingedsheep.engine.handlers.PredicateContext(
             controllerId = trigger.controllerId,
             sourceId = trigger.sourceId,
+            objectReferences = trigger.objectReferences,
+            lastKnownSourceSnapshot = trigger.lastKnownSourceSnapshot,
             triggeringEntityId = trigger.triggerContext.triggeringEntityId,
             triggeringPlayerId = trigger.triggerContext.triggeringPlayerId,
             // The trigger's event numbers, for a dynamic target cap like "mana value X or less,

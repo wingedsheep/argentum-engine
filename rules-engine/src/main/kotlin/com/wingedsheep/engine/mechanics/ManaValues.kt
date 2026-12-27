@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
@@ -36,8 +37,11 @@ object ManaValues {
      * resolving ([GameState.departedSpells]): X counts as it did there (CR 202.3e), and a face-down
      * spell's was 0 (CR 708.2). Null when [entityId] is no such departed spell.
      */
-    fun ofDepartedSpell(state: GameState, entityId: EntityId): Int? {
-        val spell = state.departedSpells[entityId]?.spell ?: return null
+    fun ofDepartedSpell(state: GameState, entityId: EntityId): Int? =
+        state.departedSpells[entityId]?.spell?.let(::ofStackSpell)
+
+    /** Read a spell directly, including a snapshot from an earlier cast of the same card. */
+    fun ofStackSpell(spell: ComponentContainer): Int? {
         if (spell.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>()) return 0
         val card = spell.get<CardComponent>() ?: return null
         return card.manaValue + xContribution(card, spell.get<SpellOnStackComponent>()?.xValue)
