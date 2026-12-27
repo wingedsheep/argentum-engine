@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.model.GameRng
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldNotContainAnyOf
@@ -59,6 +60,8 @@ class ParallelThoughtsScenarioTest : FunSpec({
         driver.castSpell(me, driver.putCardInHand(me, "Parallel Thoughts"))
         driver.drainStack()
         driver.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
+        // 1 in 5040 shuffles lands on the chosen order; this seed's doesn't.
+        driver.replaceState(driver.state.copy(rng = GameRng(1)))
         driver.submitCardSelection(me, chosen)
         driver.drainStack()
 
@@ -70,7 +73,6 @@ class ParallelThoughtsScenarioTest : FunSpec({
 
         pileNames shouldContainExactlyInAnyOrder names
         pile shouldNotContainAnyOf chosen
-        // 1 in 5040 shuffles lands on the chosen order.
         pileNames shouldNotBe names
         driver.state.getExile(me) shouldContainExactlyInAnyOrder pile
     }
