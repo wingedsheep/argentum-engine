@@ -205,6 +205,42 @@
     ]
 }
 
+// Hallowed Priest
+{
+    "name": "Hallowed Priest",
+    "manaCost": "{1}{W}",
+    "typeLine": "Creature — Human Cleric",
+    "oracleText": "Whenever you gain life, put a +1/+1 counter on this creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Hallowed Priest:1",
+                "trigger": "LifeGainEvent",
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "9",
+        "rarity": "UNCOMMON",
+        "artist": "Kim Sokol",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/6/26899e78-fa6f-49fa-bb9b-be1c432612ee.jpg?1792238888"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Shorecomber Crab
 {
     "name": "Shorecomber Crab",
