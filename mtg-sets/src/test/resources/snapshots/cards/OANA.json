@@ -1,3 +1,39 @@
+// Angelic Reward
+{
+    "name": "Angelic Reward",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature gets +3/+3 and has flying.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 3,
+                "toughnessBonus": 3
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "FLYING"
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "1",
+        "rarity": "UNCOMMON",
+        "artist": "Denman Rooke",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/a/1ac43a3e-962a-4391-8fcb-6b1575cf7893.jpg?1783934414"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Shrine Keeper
 {
     "name": "Shrine Keeper",
