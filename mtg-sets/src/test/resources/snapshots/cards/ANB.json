@@ -311,3 +311,59 @@
         "BLUE"
     ]
 }
+
+// Soulhunter Rakshasa
+{
+    "name": "Soulhunter Rakshasa",
+    "manaCost": "{3}{B}{B}",
+    "typeLine": "Creature — Demon",
+    "oracleText": "This creature can't block.\nWhen this creature enters, if you cast it from your hand, it deals 1 damage to target opponent for each Swamp you control.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Soulhunter Rakshasa:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "land Swamp"
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetOpponent",
+                    "id": "t0"
+                },
+                "interveningIf": {
+                    "type": "WasCast",
+                    "zone": "Hand",
+                    "zoneOwner": "You"
+                }
+            }
+        ],
+        "staticAbilities": [
+            "CantBlock"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "62",
+        "rarity": "RARE",
+        "artist": "Caio Monteiro",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/6/16537b4c-5dd8-4d38-a1ce-7ac803c3f48a.jpg?1792226914"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
