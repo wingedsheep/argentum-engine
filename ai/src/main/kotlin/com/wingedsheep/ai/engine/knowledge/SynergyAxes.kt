@@ -217,7 +217,11 @@ data class SynergyProfile(
     val isPunisher: Boolean get() = punishes.isNotEmpty()
 
     /** Whether this card is one of the cards [ask] wants. */
-    fun answers(ask: CardAsk): Boolean = card != null && !card.typeLine.isLand && SynergyAxes.matches(card, ask.filter)
+    fun answers(ask: CardAsk): Boolean = ask.kinds.any(::isKind)
+
+    /** Whether this card is of the kind [filter] names. A land only counts where a kind of land is named. */
+    fun isKind(filter: GameObjectFilter): Boolean =
+        card != null && SynergyAxes.matches(card, filter) && (!card.typeLine.isLand || PrintedFilter.namesLandKind(filter))
 
     fun feedsTribe(tribe: Subtype): Boolean = everyTribe || tribe in tribes
 
@@ -260,6 +264,17 @@ object SynergyAxes {
     private val cache = ConcurrentHashMap<String, SynergyProfile>()
 
     fun of(card: CardDefinition): SynergyProfile = cache.getOrPut(card.name) { compute(card) }
+
+    /**
+     * [card] as a deck list counts it beside its spells: [of], except that a land is read only for the
+     * kinds of land it is and asks for. What else a land's abilities feed is left out — a land takes no
+     * spell slot, so a land that gains 1 life would make every deck look like it feeds lifegain.
+     */
+    fun inDeck(card: CardDefinition): SynergyProfile {
+        val read = of(card)
+        if (!card.typeLine.isLand) return read
+        return SynergyProfile(emptySet(), emptySet(), asks = read.asks.filter { it.namesLandKinds }, card = card)
+    }
 
     private fun compute(card: CardDefinition): SynergyProfile {
         val scripts = listOf(card.script) + card.cardFaces.map { it.script }

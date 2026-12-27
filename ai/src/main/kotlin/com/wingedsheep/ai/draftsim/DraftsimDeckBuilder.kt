@@ -2,7 +2,6 @@ package com.wingedsheep.ai.draftsim
 
 import com.wingedsheep.ai.engine.ActivationMana
 import com.wingedsheep.ai.engine.PipDemand
-import kotlin.math.ceil
 import kotlin.math.max
 
 /** A physical pool card: [card] + a stable [instanceId] (the identity used in all dedup sets). */
@@ -100,6 +99,7 @@ class DraftsimDeckBuilder(
     private val ops = DraftsimCardOps(tables)
     private val scorer = DraftsimScorer(tables)
     private val deckScorer = DraftsimDeckScorer(tables)
+    private val synergy = DraftsimSynergy(ops)
 
     private val nonlandTarget = shape.nonlandCount
     private val landTarget = shape.landCount
@@ -146,11 +146,8 @@ class DraftsimDeckBuilder(
         const val SPLASH_CARDS_PER_23 = 4
         // [lightColorCap]: a colour this few cards strictly need gets a splash's sources, not a main
         // colour's — its hungriest card's pips plus this many per 17 lands.
-        const val LIGHT_COLOR_CARDS = 2
+        const val LIGHT_COLOR_CARDS = PipDemand.LIGHT_COLOR_CARDS
         const val LIGHT_COLOR_EXTRA_SOURCES_PER_17 = 3
-        // [buildManabase]: the fewest sources per 17 lands a colour more than [LIGHT_COLOR_CARDS]
-        // cards need gets — the usual limited floor for a deck's second colour.
-        const val MAIN_COLOR_SOURCES_PER_17 = 7
         val COLOR_TO_BASIC = mapOf("W" to "Plains", "U" to "Island", "B" to "Swamp", "R" to "Mountain", "G" to "Forest")
         // Ten three-color guild shells for the sealed good-stuff build.
         val THREE_COLOR = DraftsimDeckScorerGuilds.THREE_COLOR
@@ -424,9 +421,10 @@ class DraftsimDeckBuilder(
         val forcedMap = mapOf(archName to archColors)
         val nonlandCards = nonlandPC.map { it.card }
         val fixed = activationFixing(poolLands)
+        val playableLands = poolLands.map { it.card }.filter { ops.landFits(it, archColors) }
 
         val scored = nonlandPC.map { pc ->
-            Scored(pc, scorer.score(pc.card, nonlandCards, forcedMap, removalFlag = true, forcedArch = archName))
+            Scored(pc, scorer.score(pc.card, nonlandCards, forcedMap, removalFlag = true, forcedArch = archName, lands = playableLands))
         }.sortedWith(compareByDescending<Scored> { it.total }.thenByDescending { it.rawRating })
 
         val removalCards = scored.filter { isRemoval(it.pc.card) && castable(it.pc.card, archColors, fixed) }
@@ -618,10 +616,7 @@ class DraftsimDeckBuilder(
         // §3.3 useful pool lands (cap 17).
         // Lands that fetch a basic go after the ones that make their mana, and stop at half the lands:
         // they find only the basics the deck runs, so ten of them beside seven basics run dry.
-        val fitting = poolLands.filter { land ->
-            val fix = landFixing(land)
-            fix.isNotEmpty() && (fix.size >= 4 || fix.all { it in deckColorSet })
-        }
+        val fitting = poolLands.filter { ops.landFits(it.card, deckColorSet) }
         val (fetchers, makers) = fitting.partition { it.card.fetchesBasic }
         val coloredLands = (makers + fetchers.take(lands / 2)).take(lands)
         // §3.3b `{C}` pips: no basic pays them, only the pool's colorless lands — Wastes, a
@@ -631,8 +626,7 @@ class DraftsimDeckBuilder(
         val colorlessHeld = coloredLands.count { it.card.makesColorless }
         val colorlessLands = poolLands.filter { it.card.makesColorless && it !in coloredLands }
             .take(max(0, colorlessWanted - colorlessHeld))
-        val usefulLands = (coloredLands + colorlessLands).take(lands)
-        var basicsCount = max(0, lands - usefulLands.size)
+        val manaLands = (coloredLands + colorlessLands).take(lands)
 
         // Basics only ever fix the deck's committed colors ([deckColorSet]) — never an off-color card
         // the deck holds anyway (a hybrid, or a card the player locked). `pipCounts` always counts plain
@@ -647,10 +641,10 @@ class DraftsimDeckBuilder(
         // gets its few sources from §3.5 instead.
         //
         // A colour more than [LIGHT_COLOR_CARDS] cards need is a main colour however light each of
-        // its pips is, and gets at least [MAIN_COLOR_SOURCES_PER_17]: a one-pip card's floor is a
+        // its pips is, and gets at least [PipDemand.mainColorSources]: a one-pip card's floor is a
         // splash's six, and a red-green deck with eight one-pip green cards came out on six Forests
         // because the floor only ever looked at the hungriest card.
-        val mainColorFloor = ceil(MAIN_COLOR_SOURCES_PER_17 * lands / 17.0).toInt()
+        val mainColorFloor = PipDemand.mainColorSources(lands)
         val floors = basicDemand.keys.filter { it != splashColor }.associateWith { color ->
             val needing = deckCards.count { (DraftsimMana.castRequirement(it.card.manaCost).plainPips[color] ?: 0) > 0 }
             val hungriest = deckCards.maxOfOrNull { pc ->
@@ -659,6 +653,13 @@ class DraftsimDeckBuilder(
             } ?: 0
             if (needing > LIGHT_COLOR_CARDS) max(hungriest, mainColorFloor) else hungriest
         }
+        // §3.4b lands that want each other (the Urza lands, Loci) take the slots no colour's floor
+        // claims, and only as an assembled set. A splash has already spent that room.
+        val claimed = floors.entries.sumOf { (color, floor) -> max(0, floor - manaLands.count { color in landFixing(it) }) }
+        val landSets = if (splashColor != null) emptyList() else
+            synergy.landSets(poolLands - manaLands.toSet(), manaLands, room = lands - manaLands.size - claimed)
+        val usefulLands = manaLands + landSets
+        val basicsCount = max(0, lands - usefulLands.size)
         val basics = PipDemand.allocate(
             basicDemand.keys.associateWith { weighted[it] ?: 0.0 }, basicsCount, floors,
         ) { color -> usefulLands.count { land -> color in landFixing(land) } }
@@ -761,8 +762,9 @@ class DraftsimDeckBuilder(
     private fun refine(build: DraftsimBuild, pool: List<DraftsimPoolCard>, iterations: Int = 3, forced: Set<String> = emptySet()): DraftsimBuild {
         val chosen = build.deckInstanceIds.toHashSet()
         val deckNonland = pool.filter { it.instanceId in chosen && !ops.isLand(it.card) }.toMutableList()
-        var best = deckScorer.scoreNonlandSet(deckNonland.map { it.card })
         val poolLands = pool.filter { isPoolLand(it.card) }
+        val playableLands = poolLands.map { it.card }.filter { ops.landFits(it, build.colors) }
+        var best = deckScorer.scoreNonlandSet(deckNonland.map { it.card }, playableLands)
         val fixed = activationFixing(poolLands)
         val mainColors = build.colors.filter { it != build.splashColor }
 
@@ -780,10 +782,10 @@ class DraftsimDeckBuilder(
                 for (inn in bestFirst) {
                     if (ops.ratingOrDefault(inn.card) < ops.ratingOrDefault(out.card) - 0.5) break
                     val trial = deckNonland.filter { it != out } + inn
-                    if (deckScorer.scoreNonlandSet(trial.map { it.card }) > best + 0.01) {
+                    if (deckScorer.scoreNonlandSet(trial.map { it.card }, playableLands) > best + 0.01) {
                         chosen -= out.instanceId; chosen += inn.instanceId
                         deckNonland -= out; deckNonland += inn
-                        best = deckScorer.scoreNonlandSet(deckNonland.map { it.card })
+                        best = deckScorer.scoreNonlandSet(deckNonland.map { it.card }, playableLands)
                         improved = true
                         break@outer
                     }
@@ -836,8 +838,9 @@ class DraftsimDeckBuilder(
         // 2. score all nonland as if forced into this shell.
         val forcedMap = mapOf(name to colors)
         val nonlandCards = nonlandPC.map { it.card }
+        val playableLands = poolLands.map { it.card }.filter { ops.landFits(it, colors) }
         val scored = nonlandPC.map { pc ->
-            Scored(pc, scorer.score(pc.card, nonlandCards, forcedMap, removalFlag = true, forcedArch = name))
+            Scored(pc, scorer.score(pc.card, nonlandCards, forcedMap, removalFlag = true, forcedArch = name, lands = playableLands))
         }.sortedWith(compareByDescending<Scored> { it.total }.thenByDescending { it.rawRating })
 
         // 3. greedy fill 23.

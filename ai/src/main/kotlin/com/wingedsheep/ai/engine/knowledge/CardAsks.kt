@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.model.CardScript
 import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.CompositeStaticAbility
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
+import com.wingedsheep.sdk.scripting.conditions.AllConditions
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.conditions.EntityMatches
 import com.wingedsheep.sdk.scripting.conditions.Exists
@@ -46,6 +47,8 @@ import com.wingedsheep.sdk.scripting.effects.CanAttackDespiteDefenderThisTurnEff
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.ForEachEffect
 import com.wingedsheep.sdk.scripting.effects.GainControlEffect
+import com.wingedsheep.sdk.scripting.effects.Gate
+import com.wingedsheep.sdk.scripting.effects.GatedEffect
 import com.wingedsheep.sdk.scripting.effects.ReflexiveTriggerEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetObject
@@ -65,8 +68,23 @@ import java.util.IdentityHashMap
  * "noncreature spell" Monastery Mentor watches, the "artifact spells" Etherium Sculptor discounts,
  * the "creature with power 4 or greater" a ferocious trigger wants — and how many such cards make it
  * fully fed ([wanted]).
+ *
+ * [alongside] are further kinds wanted *together* with [filter]: "if you control an Urza's Mine and an
+ * Urza's Power-Plant" does nothing until both are there. Each kind fills an equal part of the ask.
  */
-data class CardAsk(val filter: GameObjectFilter, val wanted: Double)
+data class CardAsk(
+    val filter: GameObjectFilter,
+    val wanted: Double,
+    val alongside: List<GameObjectFilter> = emptyList(),
+) {
+    /** Every kind of card this asks for, all of them wanted. */
+    val kinds: List<GameObjectFilter> get() = listOf(filter) + alongside
+
+    /** Asks only for kinds of land ([PrintedFilter.namesLandKind]). */
+    val namesLandKinds: Boolean get() = kinds.all(PrintedFilter::namesLandKind)
+
+    val description: String get() = kinds.joinToString(" and ") { it.description }
+}
 
 /**
  * Reads the [CardAsk]s off a card's structure. Where [SynergyAxes] knows a fixed set of resources,
@@ -86,6 +104,10 @@ data class CardAsk(val filter: GameObjectFilter, val wanted: Double)
  *    artifacts you control", "+1/+1 for each Equipment you control" — and the permanents that pay
  *    for a spell: improvise (printed, or granted to your spells) and affinity ask for artifacts.
  *
+ *  - **lands a mana ability needs or counts** — "If you control an Urza's Mine and an Urza's
+ *    Power-Plant, add {C}{C}{C} instead" asks for both ([CardAsk.alongside]), and "add {C} for each
+ *    Locus on the battlefield" for ours.
+ *
  * Not read: effects and targets ("destroy target artifact" asks the *opponent* for artifacts),
  * anything scoped to an opponent's objects, a shrinking static ("all creatures get -1/-1"), a
  * filter every plain creature or spell matches ([PrintedFilter.isNarrow]: that is just "a deck"),
@@ -98,6 +120,7 @@ internal object CardAsks {
 
     fun of(card: CardDefinition): List<CardAsk> {
         val asks = LinkedHashMap<GameObjectFilter, Double>()
+        val landSets = LinkedHashSet<CardAsk>()
         var fedByAnyDeck = false
         // [broadFeedsAnyDeck] false: a broad filter is no ask, but doesn't mark the card fed by any
         // deck either — counting "creatures you control" beside Gonti's artifact trigger still
@@ -183,6 +206,7 @@ internal object CardAsks {
                     (targetRequirement(leaf.target, slot.targets) as? TargetObject)?.let { addPayers(it.filter.baseFilter) }
                 }
             }
+            script.activatedAbilities.filter { it.isManaAbility }.mapNotNullTo(landSets) { landSet(it.effect) }
             // An ability paid for by sacrificing a narrow kind of permanent — Auratog's
             // enchantment, Atog's artifact — is fuelled only by the deck's cards of that kind. A
             // broad sacrifice (a creature, a land) is a sac outlet, which [SynergyAxes] reads, and
@@ -211,7 +235,16 @@ internal object CardAsks {
         // A card that also cashes in something every deck has — Shalai's "other creatures you
         // control have hexproof" beside its planeswalkers — is never short of fuel.
         if (fedByAnyDeck) return emptyList()
-        return asks.map { (filter, wanted) -> CardAsk(filter, wanted) }
+        return asks.map { (filter, wanted) -> CardAsk(filter, wanted) } + landSets
+    }
+
+    /** The kinds of land a mana ability's bonus needs all at once (the Urza lands), or null. */
+    private fun landSet(effect: Effect): CardAsk? {
+        val gate = (effect as? GatedEffect)?.gate as? Gate.WhenCondition ?: return null
+        fun flatten(condition: Condition): List<Condition> =
+            if (condition is AllConditions) condition.conditions.flatMap(::flatten) else listOf(condition)
+        val kinds = flatten(gate.condition).map { controlCheck(it) ?: return null }
+        return CardAsk(kinds.first(), DeckSynergy.FEEDERS_WANTED, kinds.drop(1)).takeIf { it.namesLandKinds }
     }
 
     /**
@@ -322,8 +355,13 @@ internal object CardAsks {
             if (readsFromRestrictedSeat(node)) return
             when (node) {
                 is DynamicAmount.AggregateBattlefield ->
-                    if (node.player == Player.You && node.aggregation == Aggregation.COUNT && node.counterType == null) {
-                        node.filter.takeIf { it.controllerPredicate == null }?.let { found += it.youControl() }
+                    if (node.aggregation == Aggregation.COUNT && node.counterType == null) {
+                        if (node.player == Player.You) {
+                            node.filter.takeIf { it.controllerPredicate == null }?.let { found += it.youControl() }
+                        }
+                        // "For each Locus on the battlefield" (Cloudpost) counts ours too, and "for each
+                        // Gate you control" may carry its controller on the filter (Gatebreaker Ram).
+                        if (countsOurs(node) && PrintedFilter.namesLandKind(node.filter)) found += node.filter.youControl()
                     }
                 // "If a planeswalker entered the battlefield under your control this turn" (Oath of
                 // Chandra, Oath of Liliana): paid off only by the deck's own permanents of that type.
@@ -342,6 +380,12 @@ internal object CardAsks {
         }
         roots.forEach(::visit)
         return found.toList()
+    }
+
+    private fun countsOurs(count: DynamicAmount.AggregateBattlefield): Boolean = when (count.player) {
+        Player.You -> count.filter.controllerPredicate.let { it == null || it == ControllerPredicate.ControlledByYou }
+        Player.Each -> count.filter.controllerPredicate == null
+        else -> false
     }
 
     /**

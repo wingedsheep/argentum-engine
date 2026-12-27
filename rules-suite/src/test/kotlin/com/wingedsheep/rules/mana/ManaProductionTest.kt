@@ -1012,6 +1012,53 @@ class ManaProductionTest : RulesTest({
         }
     }
 
+    section("Auto-pay and lands that hurt you") {
+        fun taps(effect: Effect, text: CardBuilder.() -> Unit = {}) = land {
+            activatedAbility { cost = Costs.Tap; manaAbility = true; this.effect = effect }
+            text()
+        }
+        val black = Effects.AddMana(Color.BLACK)
+        val hurtsYou = Effects.DealDamage(1, EffectTarget.Controller)
+        val ogre = Conditions.ControlPermanentOfType(Subtype("Ogre"))
+        /** Auto-pays {B} with [painful] and a painless land that makes any color, and says whether [painful] was tapped. */
+        fun Game.tapsForBlack(painful: CardDefinition, painfulFirst: Boolean): Boolean {
+            val painless = taps(Effects.AddAnyColorMana())
+            val lands = (if (painfulFirst) listOf(painful, painless) else listOf(painless, painful)).map { you.controls(it) }
+            you.casts(spell(idle, "{B}"), paying = "") { copy(paymentStrategy = PaymentStrategy.AutoPay) }
+            resolve()
+            lands.count { it.isTapped } shouldBe 1
+            return lands[if (painfulFirst) 0 else 1].isTapped
+        }
+        val painful = mapOf(
+            "damage to its controller" to taps(black then hurtsYou),
+            "damage to you" to taps(black then Effects.DealDamage(1, EffectTarget.PlayerRef(Player.You))),
+            "life loss" to taps(black then Effects.LoseLife(1, EffectTarget.PlayerRef(Player.Each))),
+            "damage while a condition holds" to taps(black then Effects.If(Conditions.Not(ogre), hurtsYou)),
+            "damage when it becomes tapped" to taps(black) {
+                triggeredAbility { trigger = Triggers.self.becomesTapped(); effect = hurtsYou }
+            },
+        )
+        for ((how, card) in painful) for (first in listOf(true, false)) {
+            fact("$how: the painless land is tapped, ${if (first) "even with the painful one first" else "with the painful one last"}") {
+                tapsForBlack(card, first) shouldBe false
+                you.life shouldBe 20
+            }
+        }
+        fact("a land that would hurt you only without an Ogre is an ordinary land with one") {
+            you.controls(creature(1, 1, type = "Creature — Ogre"))
+            tapsForBlack(painful.getValue("damage while a condition holds"), painfulFirst = false) shouldBe true
+            you.life shouldBe 20
+        }
+        fact("damage to someone else is no reason to spare the land") {
+            tapsForBlack(taps(black then Effects.DealDamage(1, EffectTarget.PlayerRef(Player.EachOpponent))), painfulFirst = false) shouldBe true
+        }
+        fact("the painful land still pays when nothing else can") {
+            val land = you.controls(painful.getValue("damage while a condition holds"))
+            you.resolves(spell(idle, "{B}"), paying = "") { copy(paymentStrategy = PaymentStrategy.AutoPay) }
+            (land.isTapped to you.life) shouldBe (true to 19)
+        }
+    }
+
     section("Equal to an object's mana cost") {
         fun Seat.mana(): String = pool.let {
             "W".repeat(it.white) + "U".repeat(it.blue) + "B".repeat(it.black) + "R".repeat(it.red) + "G".repeat(it.green) + "C".repeat(it.colorless)

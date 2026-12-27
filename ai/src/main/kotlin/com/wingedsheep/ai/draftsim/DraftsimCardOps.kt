@@ -63,6 +63,15 @@ internal class DraftsimCardOps(val tables: DraftsimSetTables) {
             ?: if (isLand(card)) colorsOf(card).ifEmpty { card.colorIdentity } else emptyList()
 
     /**
+     * Whether a deck in [colors] plays [land] for its mana: it makes four or more colours, or some and
+     * none outside them. A land that makes no colour is played for other reasons, so it isn't one.
+     */
+    fun landFits(land: ScorerCard, colors: Collection<String>): Boolean {
+        val fix = fixingOf(land)
+        return fix.isNotEmpty() && (fix.size >= 4 || fix.all { it in colors })
+    }
+
+    /**
      * What one fixing card is worth beside a fixing land: a land 1; a free nonland fixer (mana value
      * 0 off a real cost — Lotus Petal, a Mox) as much, since it costs no mana and no land drop; any
      * other nonland fixer [NONLAND_FIXER_WEIGHT], since it costs a card and mana and has to be cast

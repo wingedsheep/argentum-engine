@@ -1277,8 +1277,10 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   <condition>" clause (Blasphemous Edict: `condition = Conditions.CompareAmounts(
   DynamicAmount.AggregateBattlefield(Player.Each, GameObjectFilter.Creature), GTE,
   DynamicAmount.Fixed(13))`). Evaluated with no target/trigger context at two mirrored sites —
-  `CastSpellEnumerator` (so the action isn't offered) and `CastSpellHandler.validate` (so an
-  authorization can't outlive the enumeration that offered it). Omit for an unconditional
+  `SelfAlternativeCasts` (so the action isn't offered) and `CastSpellHandler.validate` (so an
+  authorization can't outlive the enumeration that offered it). It is offered wherever the card may
+  be cast from — hand, command zone, or by a permission for exile, the graveyard or the library
+  (CR 118.9). Omit for an unconditional
   alternative (Zahid, Djinn of the Lamp).
   A rider on whether that cost was paid ("If the {1}{B} cost was paid, …") reads
   `Conditions.SelfAlternativeCostWasPaid`.
