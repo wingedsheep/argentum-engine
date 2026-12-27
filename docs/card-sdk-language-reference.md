@@ -20670,6 +20670,9 @@ default to "you" so card authors don't need to pass it explicitly.
   madness doesn't count). Same per-origin component, same turn-history semantics. "From your hand or
   library" sums the two with `+` — Welcome the Dead:
   `CreateToken(count = cardsPutIntoGraveyardFromHandThisTurn() + cardsPutIntoGraveyardFromLibraryThisTurn(), …)`.
+- `DynamicAmounts.cardsPutIntoGraveyardNotFromBattlefieldThisTurn(player)` counts cards by origin,
+  including discarded cards, milled cards and spells from the stack. It excludes deaths and all other
+  moves from the battlefield (**Dimir Strandcatcher**).
 - `DynamicAmounts.cardsPutIntoGraveyardThisTurn(player)` / `TurnTracker.CARDS_PUT_INTO_GRAVEYARD` — the
   number of cards put into `player`'s graveyard **from anywhere** this turn (resolved or countered spells,
   discards, deaths, sacrifices, mills, …). Reads the size of the owner-keyed

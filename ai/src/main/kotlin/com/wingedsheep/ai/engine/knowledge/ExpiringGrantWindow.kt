@@ -973,7 +973,11 @@ internal object ExpiringGrantWindow {
         // when every payoff is a combat keyword for this turn's fight — "target creature gains fear
         // until end of turn. Draw a card." (Aphotic Wisps), "… gains deathtouch …" (Bladebrand). A
         // stat pump beside a draw stays the combat trick's question ([HoldPolicy]).
-        if (payoffs.none { it.kind in SHRINK_KINDS } && !isKeywordGrantLever(payoffs)) return null
+        // A cantrip can also grant a death trigger. Save it for a removal spell, sacrifice
+        // outlet or combat in which the grant can actually pay off (Afterlife Insurance).
+        if (payoffs.none { it.kind in SHRINK_KINDS } && !isKeywordGrantLever(payoffs) &&
+            !readsSpellDeathGrant(lever)
+        ) return null
         return lever
     }
 

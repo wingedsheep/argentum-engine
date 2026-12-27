@@ -1293,6 +1293,9 @@ object DynamicAmounts {
     fun cardsPutIntoGraveyardFromHandThisTurn(player: Player = Player.You): DynamicAmount =
         DynamicAmount.TurnTracking(player, TurnTracker.CARDS_PUT_INTO_GRAVEYARD_FROM_HAND)
 
+    fun cardsPutIntoGraveyardNotFromBattlefieldThisTurn(player: Player = Player.You): DynamicAmount =
+        DynamicAmount.TurnTracking(player, TurnTracker.CARDS_PUT_INTO_GRAVEYARD_NOT_FROM_BATTLEFIELD)
+
     /**
      * "The number of cards put into [player]'s graveyard from anywhere this turn" (Fraying Sanity,
      * with `Player.EnchantedPlayer`). Every origin zone counts, tokens don't; see

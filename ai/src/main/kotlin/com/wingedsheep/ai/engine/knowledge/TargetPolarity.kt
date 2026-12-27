@@ -170,6 +170,7 @@ import com.wingedsheep.sdk.scripting.effects.UnprepareEffect
 import com.wingedsheep.sdk.scripting.effects.CantBeRegeneratedEffect
 import com.wingedsheep.sdk.scripting.effects.CantAttackEffect
 import com.wingedsheep.sdk.scripting.effects.CantBlockEffect
+import com.wingedsheep.sdk.scripting.effects.CantBlockGroupEffect
 import com.wingedsheep.sdk.scripting.effects.CanAttackDespiteDefenderThisTurnEffect
 import com.wingedsheep.sdk.scripting.effects.CopyTargetSpellEffect
 import com.wingedsheep.sdk.scripting.effects.CopyTargetSpellOrAbilityEffect
@@ -1121,8 +1122,14 @@ object TargetPolarityAnalyzer {
             // "During target opponent's next turn, creatures that player controls attack Gideon Jura
             // if able" (Gideon Jura): a group attack requirement over a target player's creatures
             // takes that player's attack choice away — the group mirror of MarkMustAttackEffect.
-            if (leaf is MustAttackGroupEffect) {
-                controllingPlayerSlot(leaf.filter.baseFilter, requirements)?.let { perSlot[it] += TargetPolarity.HARMFUL }
+            // Preventing that player's creatures from blocking also takes a combat choice away.
+            val restrictedGroup = when (leaf) {
+                is MustAttackGroupEffect -> leaf.filter
+                is CantBlockGroupEffect -> leaf.filter
+                else -> null
+            }
+            if (restrictedGroup != null) {
+                controllingPlayerSlot(restrictedGroup.baseFilter, requirements)?.let { perSlot[it] += TargetPolarity.HARMFUL }
             }
             val protectedCombatant = combatPartnerSweepSlot(leaf, requirements)
             if (protectedCombatant != null) {
@@ -5598,6 +5605,7 @@ object TargetPolarityAnalyzer {
         val player = when (leaf) {
             is ForceSacrificeEffect -> leaf.target
             is LoseLifeEffect -> leaf.target
+            is DealDamageEffect -> leaf.target
             // A poison counter on that player is the same clock as life loss (poisonous).
             is AddCountersEffect -> if (leaf.counterType == CounterType.POISON) leaf.target else return null
             else -> return null

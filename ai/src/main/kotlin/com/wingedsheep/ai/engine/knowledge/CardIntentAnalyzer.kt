@@ -4515,14 +4515,16 @@ object CardIntentAnalyzer {
     /**
      * Whether [grant] lets its controller play the cards — an impulse of ours, whatever its window.
      * A gate counts as open when our own turn opens it: "during your turn", or "during any turn you
-     * attacked with this creature" (Goblin Researcher), where attacking is our own call to make. Any
+     * attacked with this creature" (Goblin Researcher), or an attack with enough creatures
+     * (Boros Strike-Captain). The legality check still enforces the actual threshold. Any
      * other condition may never hold, so the grant stays unread.
      */
     private fun grantsToUs(grant: GrantMayPlayFromExileEffect): Boolean =
         grant.recipient == EffectTarget.Controller && !grant.ownerControls &&
             grant.condition.let { gate ->
                 gate == null || gate == IsYourTurn ||
-                    (gate is PlayerAttackedWithCreaturesThisTurn && gate.player == Player.You && gate.atLeast == 1)
+                    (gate is PlayerAttackedWithCreaturesThisTurn && gate.player == Player.You &&
+                        (gate.atLeast == 1 || gate.filter == GameObjectFilter.Creature))
             }
 
     /** The collections [leaf] stores from one of [sources] — the pipeline steps that split or narrow a collection. */
@@ -5401,6 +5403,9 @@ object CardIntentAnalyzer {
             EffectTarget.Self -> setOf(IntentTag.COMBAT_RESTRICTION)
             else -> emptySet()
         }
+        // Suspect both gives menace and prevents the creature from blocking. Either side
+        // of the exchange can clear a path for attackers.
+        is SuspectEffect -> setOf(IntentTag.EVASION_GRANT)
         is GoadEffect -> if (effect.remove) emptySet() else when (effect.target) {
             EffectTarget.Self -> setOf(IntentTag.COMBAT_RESTRICTION)
             is EffectTarget.ContextTarget, is EffectTarget.BoundVariable, EffectTarget.IterationEntity ->
