@@ -4900,6 +4900,36 @@
     ]
 }
 
+// Plots That Span Centuries
+{
+    "name": "Plots That Span Centuries",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, the next time you would set a scheme in motion, set three schemes in motion instead.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Plots That Span Centuries:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "VariantDeckEffect",
+                    "operation": "TRIPLE"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "351",
+        "artist": "Septian Fajrianto",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/0/20e45c7d-1ea4-4f4a-bb35-83dcf781256e.jpg?1783909543"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Polluted Cistern // Dim Oubliette
 {
     "name": "Polluted Cistern // Dim Oubliette",
