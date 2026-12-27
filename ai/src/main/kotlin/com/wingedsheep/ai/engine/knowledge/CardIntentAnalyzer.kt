@@ -3935,11 +3935,16 @@ object CardIntentAnalyzer {
             if (StatePredicate.CreatedBySource in filter.statePredicates) continue
             // An upkeep loop over the active player evaluates "you control" for that player
             // (Noetic Scales). It can clear the opposing board just as it can clear ours.
-            if (filter.controllerPredicate == ControllerPredicate.ControlledByYou && eachPlayer != Player.ActivePlayer) continue
+            // In an opponent loop the same gather belongs to the visited opponent.
+            // A later selection can narrow each group before the results are pooled.
+            val visitedOpponent = eachPlayer == Player.EachOpponent && ownOnly
+            if (filter.controllerPredicate == ControllerPredicate.ControlledByYou &&
+                eachPlayer != Player.ActivePlayer && !visitedOpponent
+            ) continue
             groups[leaf.storeAs] = true
             // "Exile all attacking creatures target player controls" (Settle the Wreckage) answers
             // the player you point it at — one-sided, like a target-opponent gather.
-            val opponentsOnly = opponentsOnly(filter.controllerPredicate) ||
+            val opponentsOnly = visitedOpponent || opponentsOnly(filter.controllerPredicate) ||
                 filter.controllerPredicate == ControllerPredicate.ControlledByTargetPlayer ||
                 filter.controllerPredicate is ControllerPredicate.ControlledByReferencedPlayer ||
                 (player == Player.You && eachPlayer != null && !includesYou(eachPlayer)) ||

@@ -1,8 +1,25 @@
 {
+  "Breath of Fire": [
+    "removal",
+    "creature-removal"
+  ],
   "Breya, Etherium Shaper": [
     "removal",
     "creature-removal",
     "planeswalker-removal"
+  ],
+  "Cleansing Screech": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Dragon's Presence": [
+    "removal",
+    "creature-removal"
+  ],
+  "Drown in Shapelessness": [
+    "removal",
+    "creature-removal"
   ],
   "Entrapment Maneuver": [
     "removal",
@@ -25,7 +42,15 @@
     "artifact-removal",
     "enchantment-removal"
   ],
+  "Rhythmic Water Vortex": [
+    "removal",
+    "creature-removal"
+  ],
   "Stream of Acid": [
+    "removal",
+    "creature-removal"
+  ],
+  "Vengeant Vampire": [
     "removal",
     "creature-removal"
   ],

@@ -87,6 +87,17 @@ class HistoryAmountTest : RulesTest({
             resolve()
             you.life shouldBe 20 + 332
         }
+        fact("devour X places the square of the number sacrificed for this instance") {
+            val victims = List(3) { you.controls(creature(1, 1)) }
+            val host = you.casts(creature(0, 0) {
+                keywordAbility(KeywordAbility.Devour(multiplier = null))
+                replacementEffect(EntersWithDevour(multiplier = null))
+            })
+            resolveTop()
+            choose(*victims.toTypedArray())
+            resolve()
+            host.counters() shouldBe 9
+        }
         rule("702.82c", "the creatures it devoured") {
             val snacks = List(2) { you.controls(creature(1, 1)) }
             you.casts(creature(1, 1) {

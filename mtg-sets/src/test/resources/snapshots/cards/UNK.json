@@ -1,3 +1,82 @@
+// Colossal Dreadmaw and Storm Crow
+{
+    "name": "Colossal Dreadmaw and Storm Crow",
+    "manaCost": "{5}{U}{G}",
+    "typeLine": "Legendary Creature — Dinosaur Bird",
+    "oracleText": "Flying, trample",
+    "creatureStats": {
+        "power": 7,
+        "toughness": 8
+    },
+    "keywords": [
+        "FLYING",
+        "TRAMPLE"
+    ],
+    "metadata": {
+        "collectorNumber": "20230543",
+        "rarity": "RARE",
+        "artist": "",
+        "flavorText": "CM 3/24 Why is it legendary if neither of the creatures were legendary?\nGV 3/29 This is the most legendary team-up of them all! I'll fix it in the flavor text",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/7/67dea3ca-586a-468c-96ab-761a05076e1c.jpg?1783916595"
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "BLUE"
+    ]
+}
+
+// Fear of Fear Itself
+{
+    "name": "Fear of Fear Itself",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Enchantment Creature — Nightmare",
+    "oracleText": "{2}: Target creature gains fear until end of turn. (It can't be blocked except by artifact creatures and/or black creatures.)",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Fear of Fear Itself:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}"
+                    }
+                },
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "FEAR",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "20250908",
+        "rarity": "UNCOMMON",
+        "artist": "",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/1/d180b660-21e5-4a92-9d1e-2e3f490fe557.jpg?1783905257"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Joven and Chandler
 {
     "name": "Joven and Chandler",
@@ -136,5 +215,98 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Literal Delver of Secrets
+{
+    "name": "Literal Delver of Secrets",
+    "manaCost": "{5}{U}",
+    "typeLine": "Creature — Human Insect",
+    "oracleText": "Delve (702.66a Delve is a static ability that functions while the spell with delve is on the stack. \"Delve\" means \"For each generic mana in this spell's total cost, you may exile a card from your graveyard rather than pay that mana.\")\nFlying",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "keywords": [
+        "DELVE",
+        "FLYING"
+    ],
+    "metadata": {
+        "collectorNumber": "20250801",
+        "artist": "",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/f/2f2b15f1-56f3-4410-a710-fd7f63d5e499.jpg?1797259602"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Phyrexian Ornithopter
+{
+    "name": "Phyrexian Ornithopter",
+    "manaCost": "{1}",
+    "typeLine": "Artifact Creature — Thopter",
+    "oracleText": "Flying, toxic 1",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING",
+        "TOXIC"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "TOXIC",
+            "n": 1
+        }
+    ],
+    "metadata": {
+        "collectorNumber": "20230254",
+        "artist": "",
+        "flavorText": "Regardless of the century, plane, species, interplanar threat, or if it's just a special card for MagicCon Philadelphia, developing artificers never fail to invent the ornithopter.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/f/7f35db42-8484-40ad-b8a4-8511414b1793.jpg?1783917769"
+    },
+    "colorIdentityOverride": []
+}
+
+// Stormscale Wurm
+{
+    "name": "Stormscale Wurm",
+    "manaCost": "{4}{G}{G}",
+    "typeLine": "Creature — Wurm",
+    "oracleText": "Trample\nOther Wurms you control get +1/+1.\nStorm (When you cast this spell, copy it for each spell cast before it this turn. The copies become tokens.)",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "TRAMPLE",
+        "STORM"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 1,
+                "toughnessBonus": 1,
+                "filter": {
+                    "baseFilter": "creature Wurm ctrl:you",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "20250625",
+        "rarity": "RARE",
+        "artist": "",
+        "flavorText": "GV 7/18 Why isn't anybody on Tarkir talking about wurmstorms??\nMR 7/22 We don't talk about the wurmstorms.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/7/57332bc4-cc0a-467a-afb1-1b24445c9552.jpg?1783906102"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }

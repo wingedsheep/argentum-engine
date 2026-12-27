@@ -426,6 +426,19 @@ class CounterTest : RulesTest({
             chooseNumber(2)
             bear.counters(plusOne) shouldBe 1
         }
+        fact("one limit applies across all permanents and the payoff counts only counters removed") {
+            val first = you.controls(creature(1, 1)).withCounters(plusOne, 2)
+            val second = opponent.controls(creature(1, 1)).withCounters(plusOne, 2)
+            you.does(Effects.Composite(listOf(
+                Effects.RemoveCountersFromAmong(plusOne, creatures, "removed", maxTotal = 3),
+                Effects.GainLife(DynamicAmounts.storedNumber("removed")),
+            )))
+            pending<DistributeDecision>().totalAmount shouldBe 3
+            distribute(first to 1, second to 1)
+            first.counters(plusOne) shouldBe 1
+            second.counters(plusOne) shouldBe 1
+            you.life shouldBe 22
+        }
         fact("from among your permanents, counting how many") {
             val bear = you.controls(creature(1, 1)).withCounters(plusOne, 2)
             you.does(Effects.Composite(listOf(

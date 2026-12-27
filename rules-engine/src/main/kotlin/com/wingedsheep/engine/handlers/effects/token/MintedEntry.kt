@@ -128,7 +128,7 @@ internal class MintedEntry(
         val sacrifice = PermanentEntryReplacements.sacrificeForDevour(next, zones, controllerId, picks)
         val (placed, counterEvents) = EntersWithReplacements.placeEntryCounters(
             sacrifice.state.updateEntity(tokenId) { it.with(DevouredComponent(sacrifice.devoured)) },
-            tokenId, devour.counterType, picks.size * devour.multiplier, controllerId, card.name,
+            tokenId, devour.counterType, devour.counterCount(picks.size), controllerId, card.name,
             predicateEvaluator = predicateEvaluator, replacementSourceState = beforeEntry,
         )
         return placed to sacrifice.events + counterEvents

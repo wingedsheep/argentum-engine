@@ -1876,15 +1876,16 @@ sealed interface KeywordAbility : TextReplaceable<KeywordAbility> {
     @SerialName("Devour")
     @Serializable
     data class Devour(
-        val multiplier: Int,
+        /** Null is X, the number of permanents devoured in this instance. */
+        val multiplier: Int?,
         val sacrificeFilter: GameObjectFilter = GameObjectFilter.Creature,
         val variant: String = ""
     ) : KeywordAbility {
         override val keyword: Keyword = Keyword.DEVOUR
         override val description: String = if (variant.isBlank()) {
-            "Devour $multiplier"
+            "Devour ${multiplier ?: "X"}"
         } else {
-            "Devour $variant $multiplier"
+            "Devour $variant ${multiplier ?: "X"}"
         }
 
         override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {

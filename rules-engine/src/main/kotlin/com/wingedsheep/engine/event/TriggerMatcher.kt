@@ -485,13 +485,7 @@ class TriggerMatcher(
             // SELF only: "whenever a mana ability of this creature resolves", whoever activated it.
             is EventPattern.ManaAbilityResolved ->
                 event is com.wingedsheep.engine.core.ManaAbilityResolvedEvent && event.sourceId == sourceId
-            is EventPattern.LifeGainEvent -> {
-                event is LifeChangedEvent &&
-                    event.reason == com.wingedsheep.engine.core.LifeChangeReason.LIFE_GAIN &&
-                    matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId) &&
-                    trigger.cause.admits(event.playerId, event.causeControllerId) &&
-                    (!trigger.firstTimeEachTurn || event.firstThisTurn)
-            }
+            is EventPattern.LifeGainEvent -> matchesLifeGainEvent(trigger, event, sourceId, controllerId, state)
             EventPattern.VotingFinished -> event is com.wingedsheep.engine.core.VotingFinishedEvent
             is EventPattern.RingTemptedEvent -> {
                 event is com.wingedsheep.engine.core.RingTemptedEvent &&
@@ -835,6 +829,25 @@ class TriggerMatcher(
 
     // Branches of [matchesTrigger], kept out of its body so it stays below HotSpot's 8000-byte limit for JIT
     // compilation (see MethodSizeTest).
+
+    private fun matchesLifeGainEvent(
+        trigger: EventPattern.LifeGainEvent,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState,
+    ): Boolean {
+        if (event !is LifeChangedEvent || event.reason != com.wingedsheep.engine.core.LifeChangeReason.LIFE_GAIN ||
+            !matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId) ||
+            !trigger.cause.admits(event.playerId, event.causeControllerId) ||
+            (trigger.firstTimeEachTurn && !event.firstThisTurn)
+        ) return false
+        val filter = trigger.causedBySpell ?: return true
+        val spell = event.causingSpell ?: return false
+        return predicateEvaluator.matchesSnapshot(
+            state, spell, filter, PredicateContext(controllerId = controllerId, sourceId = sourceId), zone = Zone.STACK
+        )
+    }
 
     private fun matchesDrawEvent(
         trigger: EventPattern.DrawEvent,

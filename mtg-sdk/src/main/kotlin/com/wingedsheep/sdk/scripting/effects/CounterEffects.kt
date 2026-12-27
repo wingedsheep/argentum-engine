@@ -907,9 +907,16 @@ data class RemoveCountersFromAmongEffect(
     val counterType: CounterType,
     val filter: GameObjectFilter,
     val storeAmountAs: String,
+    /** Optional limit shared by all chosen permanents. */
+    val maxTotal: Int? = null,
 ) : Effect {
+    init {
+        require(maxTotal == null || maxTotal > 0)
+    }
+
     override val description: String =
-        "Remove any number of ${counterType.printed} counters from among " +
+        "Remove " + (maxTotal?.let { "up to $it" } ?: "any number of") +
+            " ${counterType.printed} counters from among " +
             com.wingedsheep.sdk.scripting.describeObjectsForEvent(filter)
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {

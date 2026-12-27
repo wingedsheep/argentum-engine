@@ -612,16 +612,25 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
     data class LifeGainEvent(
         val player: Player = Player.You,
         val firstTimeEachTurn: Boolean = false,
-        val cause: LifeChangeCause = LifeChangeCause.Any
+        val cause: LifeChangeCause = LifeChangeCause.Any,
+        /** A trigger can require that the spell causing the gain match this filter. */
+        val causedBySpell: GameObjectFilter? = null
     ) : EventPattern {
-        override val description: String = when (cause) {
+        override val description: String = (if (causedBySpell != null)
+            "a ${causedBySpell.description} spell causes ${player.description} to gain life"
+        else when (cause) {
             LifeChangeCause.Any -> "${player.description} would gain life"
             LifeChangeCause.OwnSpellOrAbility -> when (player) {
                 Player.Each, Player.Any -> "a spell or ability would cause its controller to gain life"
                 Player.You -> "a spell or ability you control would cause you to gain life"
                 else -> "a spell or ability would cause its controller (${player.description}) to gain life"
             }
-        } + if (firstTimeEachTurn) " for the first time each turn" else ""
+        }) + if (firstTimeEachTurn) " for the first time each turn" else ""
+
+        override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
+            val filter = causedBySpell?.applyTextReplacement(replacer)
+            return if (filter === causedBySpell) this else copy(causedBySpell = filter)
+        }
     }
 
     /**

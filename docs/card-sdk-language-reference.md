@@ -3583,10 +3583,11 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   DynamicAmounts.lifeGainedThisTurn(Player.You))` with
   `DistributeCountersAmongTargets(DynamicAmounts.lifeGainedThisTurn(Player.You), upTo = true)`.
 - `DistributeCountersAmongFiltered(total, type?, filter, minPerTarget?)` — distribute N **new** counters among permanents matching `filter`, chosen at resolution (not the spell's targets); `minPerTarget = 0` models "among any number of". `total` is an `Int` or a `DynamicAmount` evaluated once at resolution — Feast of the Victorious Dead's "distribute that many +1/+1 counters" passes `DynamicAmounts.creaturesDiedThisTurn(Player.Each)`. Unlike `DistributeCountersFromSelf` nothing is removed from a source. Crashing Wave: `DistributeCountersAmongFiltered(3, CounterType.STUN, Filters.Creature.tapped().opponentControls())` — "distribute three stun counters among any number of tapped creatures your opponents control."
-- `RemoveCountersFromAmong(counterType, filter, storeAmountAs)` — "you may **remove any number of** `counterType`
+- `RemoveCountersFromAmong(counterType, filter, storeAmountAs, maxTotal?)` — "you may **remove any number of** `counterType`
   counters **from among** permanents matching `filter`": one `DistributeDecision` over the matching battlefield
   permanents that carry the kind (projected state), each share capped at that permanent's count, any total including
-  none. Emits a `CountersRemovedEvent` per permanent and stores the total actually removed under `storeAmountAs`
+  none. `maxTotal` caps the combined amount across all permanents (Sensational Spider-Man).
+  Emits a `CountersRemovedEvent` per permanent and stores the total actually removed under `storeAmountAs`
   (read with `DynamicAmounts.storedNumber(storeAmountAs)`); with nothing eligible it stores 0 without asking. Galloping
   Lizrog: `RemoveCountersFromAmong(PLUS_ONE_PLUS_ONE, Creature.youControl(), "removed") then
   AddDynamicCounters(PLUS_ONE_PLUS_ONE, storedNumber("removed") * 2, Self)`. A one-target, every-kind removal is
@@ -10349,7 +10350,7 @@ minLoyaltyRemoved, exhaust, includeManaAbilities, excludeManaAbilities, tapInCos
 put on the player by anyone: "whenever you get one or more {E}", `CountersPlacedEvent.recipient`),
 `draws(firstInDrawStep?)`,
 `drawsNth(n)`, `revealsFirstDraw(card?)`, `discards(card?, batch?, firstTimeEachTurn?, cause?)`, `mills(card?, batch?)`, `cycles(firstTimeEachTurn?)`, `playsLand(…)`,
-`permanentTurnedFaceUp(filter)`, `searchesLibrary()`, `shufflesLibrary()`, `gainsLife(firstTimeEachTurn?, cause?)`,
+`permanentTurnedFaceUp(filter)`, `searchesLibrary()`, `shufflesLibrary()`, `gainsLife(firstTimeEachTurn?, cause?, causedBySpell?)`,
 `losesLife(batch?, exactly?, firstTimeEachTurn?, cause?)`, `paysLife()`, `losesGame()`, `sacrifices(filter, batch?)`,
 `sacrificesAnother(filter)`, `taps(filter, batch?)`, `tapsLandForMana(land?)`, `tapsPermanentForMana(permanent?)`, `createsToken(token?)`,
 `makesRandomChoice()` (a target or mode chosen at random, or a random discard — Chira, All In),
@@ -12093,6 +12094,9 @@ Triggers.you.casts(GameObjectFilter.Noncreature or
 ### Life
 
 - `Triggers.you.gainsLife()` — you gain any life.
+- `Triggers.you.gainsLife(causedBySpell = GameObjectFilter.InstantOrSorcery.withColor(Color.WHITE))`
+  matches gains caused by a resolving white instant or sorcery, including lifelink damage. The
+  trigger checks the spell as it was on the stack, regardless of who controlled it (**Firesong and Sunspeaker**).
 - `Triggers.you.gainsLife(true)` — you gain life for the first time each turn (Leech Collector). Backed by `LifeGainEvent(firstTimeEachTurn = true)`, matched against `LifeChangedEvent.firstThisTurn` (computed in `DamageUtils.gainLife` before the per-turn life-gained marker is set).
 - `Triggers.anyPlayer.gainsLife()` — anyone gains life.
 - `Triggers.you.gainsLife(cause = LifeChangeCause.OwnSpellOrAbility)` — "whenever a spell or ability you control causes you to gain life", and `losesLife(cause = …)` for losing it: Sahir's "causes you to lose exactly 1 life" is `losesLife(exactly = 1, cause = LifeChangeCause.OwnSpellOrAbility)`. Per event only (`batch` rejects a cause). See `LifeChangeCause` under life-gain replacements.
@@ -18020,6 +18024,8 @@ MacCready, Lamplight Mayor (granted).
 - `Amplify(n)` — ETB reveal-creatures-for-counters.
 - `Effects.GrantReplacementEffect(EntersWithDevour(5), EffectTarget.TriggeringEntity)` grants
   devour to a creature spell on the stack. The spell's controller chooses sacrifices as the creature enters.
+- For devour X (**Thromok the Insatiable**), pass `multiplier = null` to both `KeywordAbility.Devour`
+  and `EntersWithDevour`. Each entering object uses its own sacrifice count as its multiplier.
 - `Devour(multiplier, sacrificeFilter, variant)` — "As this enters, you may sacrifice any number of [sacrificeFilter]. It enters with [multiplier] × that many +1/+1 counters." Plain Devour uses `sacrificeFilter = Creature` and `variant = ""`; the Edge of Eternities variant "Devour land N" uses `KeywordAbility.devourLand(n)` (`sacrificeFilter = Land`, `variant = "land"`). The keyword surfaces the rules text; pair with [`EntersWithDevour`](#15-replacement-effects) for the mechanical behavior.
 - `Annihilator(n)` — attacker forces sacrifices. Display-only; nothing in the engine reads
   `Keyword.ANNIHILATOR`. Lower it alongside the keyword ability as the trigger it abbreviates —

@@ -620,7 +620,7 @@ data class DevourChoice(val devour: com.wingedsheep.sdk.scripting.EntersWithDevo
 data class DevourMintedTokenContinuation(
     val cardDefinitionId: String,
     val controllerId: EntityId,
-    val multiplier: Int,
+    val multiplier: Int?,
     val counterType: CounterType,
     val entryGroup: String? = null
 ) : AnswerContinuation

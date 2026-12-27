@@ -1436,8 +1436,11 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
     }
 
     /** "gains life [for the first time each turn]"; [cause] narrows it by what makes them gain it. */
-    fun gainsLife(firstTimeEachTurn: Boolean = false, cause: LifeChangeCause = LifeChangeCause.Any): TriggerSpec =
-        spec(LifeGainEvent(player, firstTimeEachTurn = firstTimeEachTurn, cause = cause))
+    fun gainsLife(
+        firstTimeEachTurn: Boolean = false,
+        cause: LifeChangeCause = LifeChangeCause.Any,
+        causedBySpell: GameObjectFilter? = null
+    ): TriggerSpec = spec(LifeGainEvent(player, firstTimeEachTurn, cause, causedBySpell))
 
     /**
      * "loses life" — once per life-loss event; the amount is `TRIGGER_LIFE_LOST`. [batch] is "one or

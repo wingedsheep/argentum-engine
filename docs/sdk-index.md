@@ -1094,7 +1094,7 @@ Families:
 - `RemoveAllCountersOfTypeEffect(counterType: CounterType, target: EffectTarget)` — Remove every counter of one specified kind from a target permanent.
 - `RemoveAnyNumberOfCountersEffect(target: EffectTarget, maxTotal: DynamicAmount?, minTotal: DynamicAmount)` — Remove counters from a target permanent.
 - `RemoveCountersEffect(counterType: CounterType, count: DynamicAmount, target: EffectTarget)` — Remove counters effect.
-- `RemoveCountersFromAmongEffect(counterType: CounterType, filter: GameObjectFilter, storeAmountAs: String)` — "You may remove any number of counterType counters from among filter" — the controller picks, at resolution, how many of each matching permanent's counterType counters to take off (0 up to what it…
+- `RemoveCountersFromAmongEffect(counterType: CounterType, filter: GameObjectFilter, storeAmountAs: String, maxTotal: Int?)` — "You may remove any number of counterType counters from among filter" — the controller picks, at resolution, how many of each matching permanent's counterType counters to take off (0 up to what it…
 - `RemoveCountersOfIteratedKindEffect(target: EffectTarget, count: Int)` — "Remove count counter(s) of that kind from target", where the kind is the one an enclosing counter-kind loop (`IterationSpace.CounterKindsOn` / `CounterKindsAmong`) is visiting — "for each kind of…
 - `RemoveDamageShieldEffect(target: EffectTarget)` — One-shot destruction-replacement shield: the next time the target permanent would be destroyed this turn, remove all damage marked on it instead.
 - `RemoveFromCombatEffect(target: EffectTarget, unblockSoleBlockedAttackers: Boolean)` — Remove a creature from combat.
@@ -1321,7 +1321,7 @@ Families:
 - `EventPattern.LandPlayedEvent(fromZoneOtherThan: Zone?, player: Player, fromZone: Zone?, excludeSelf: Boolean)` — Whenever player plays a land (CR 305.1 — the special land-play action).
 - `EventPattern.LearnEvent(player: Player)` — When a player would learn (CR 701.48).
 - `EventPattern.LeaveBattlefieldWithoutDyingEvent(filter: GameObjectFilter, excludeSelf: Boolean, includeDeaths: Boolean)` — Whenever one or more creatures you control leave the battlefield without dying.
-- `EventPattern.LifeGainEvent(player: Player, firstTimeEachTurn: Boolean, cause: LifeChangeCause)` — When a player would gain life.
+- `EventPattern.LifeGainEvent(player: Player, firstTimeEachTurn: Boolean, cause: LifeChangeCause, causedBySpell: GameObjectFilter?)` — When a player would gain life.
 - `EventPattern.LifeLossEvent(player: Player, batch: Boolean, exactAmount: Int?, firstTimeEachTurn: Boolean, cause: LifeChangeCause)` — When a player would lose life.
 - `EventPattern.LifePaymentEvent(player: Player)` — When a player would **pay** life — life spent to satisfy a cost (CR 118.8), as opposed to life lost to damage or to a "loses N life" effect.
 - `EventPattern.ManaAbilityResolved` — When a mana ability of this permanent resolves — "Whenever a mana ability of this creature resolves" (the ability Tyvar the Bellicose grants).
@@ -1434,7 +1434,7 @@ Families:
 - `KeywordAbility.Conspire` — Conspire.
 - `KeywordAbility.Cycling(cost: ManaCost, searchFilter: GameObjectFilter?, displayPrefix: String, nonManaCost: CostAtom?)` — Cycling and its typed variants.
 - `KeywordAbility.Dash(cost: ManaCost)` — Dash with a mana cost (CR 702.109, Khans of Tarkir).
-- `KeywordAbility.Devour(multiplier: Int, sacrificeFilter: GameObjectFilter, variant: String)` — Devour (CR 702.82) and variants.
+- `KeywordAbility.Devour(multiplier: Int?, sacrificeFilter: GameObjectFilter, variant: String)` — Devour (CR 702.82) and variants.
 - `KeywordAbility.Disguise(disguiseCost: PayCost, faceUpEffect: Effect?, costReduction: CostReductionSource?)` — Disguise with a cost to turn face up (CR 702.168).
 - `KeywordAbility.Disturb(cost: ManaCost)` — Disturb cost (CR 702.146a).
 - `KeywordAbility.Dredge(amount: Int)` — Optional draw replacement from the graveyard (Comprehensive Rules 702.52).
@@ -1689,7 +1689,7 @@ Families:
 - `EntersWithAbilities(keywords: List<Keyword>, condition: Condition?, selfOnly: Boolean, appliesTo: EventPattern, activatedAbilities: List<ActivatedAbility>, triggeredAbilities: List<TriggeredAbility>)` — Permanent enters the battlefield with keywords or granted abilities (CR 614.1c) — the ability counterpart of EntersWithCounters.
 - `EntersWithChoice(choiceType: ChoiceType, chooser: Player, allowedCreatureTypes: List<String>?, modeOptions: List<ModeOption>, minValue: Int, maxValue: Int, cardNamePool: CardNamePool, cardNameSource: CardNameSource, lookAtOpponentHand: Boolean, excludedColors: Set<Color>, allowedColors: Set<Color>?, colorCount: Int, playerPair: Boolean, permanentFilter: GameObjectFilter?, mayChooseNothing: Boolean, then: Effect?, atRandom: Boolean, chosenOpponentControls: Boolean, anyNumber: Boolean, alsoAsTurnedFaceUp: Boolean, condition: Condition?, appliesTo: EventPattern)` — As this permanent enters, make a choice.
 - `EntersWithCounters(counterType: CounterType, count: Int, selfOnly: Boolean, condition: Condition?, otherOnly: Boolean, appliesTo: EventPattern, placedBy: Player)` — Permanent/creature enters with counters.
-- `EntersWithDevour(multiplier: Int, sacrificeFilter: GameObjectFilter, counterType: CounterType, variant: String, appliesTo: EventPattern)` — Devour (CR 702.82) and its variants.
+- `EntersWithDevour(multiplier: Int?, sacrificeFilter: GameObjectFilter, counterType: CounterType, variant: String, appliesTo: EventPattern)` — Devour (CR 702.82) and its variants.
 - `EntersWithDynamicCounters(counterType: CounterType, count: DynamicAmount, otherOnly: Boolean, rollSides: Int?, appliesTo: EventPattern, activeZones: Set<Zone>)` — Permanent/creature enters with a dynamic number of counters.
 - `EntersWithExileCounters(filter: GameObjectFilter, sourceZone: Zone, maxCards: DynamicAmount, counterType: CounterType, countersPerCard: Int, anyPlayersZone: Boolean, destination: Zone, allOrNone: Boolean, appliesTo: EventPattern)` — As this permanent enters, its controller may move up to maxCards matching cards out of a sourceZone — exiling them by default — and it enters with countersPerCard counterType counters for each card…
 - `EntersWithRevealCounters(filter: GameObjectFilter, revealSource: Zone, counterType: CounterType, countersPerReveal: Int, appliesTo: EventPattern)` — As this creature enters, you may reveal any number of cards from a zone that match a filter.

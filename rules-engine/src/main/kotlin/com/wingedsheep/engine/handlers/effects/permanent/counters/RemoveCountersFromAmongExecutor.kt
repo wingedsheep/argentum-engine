@@ -49,7 +49,7 @@ class RemoveCountersFromAmongExecutor(
 
         val sourceId = context.sourceId ?: context.controllerId
         val sourceName = state.getEntity(sourceId)?.get<CardComponent>()?.name ?: "Ability"
-        val total = counts.values.sum()
+        val total = counts.values.sum().coerceAtMost(effect.maxTotal ?: Int.MAX_VALUE)
 
         val decision = { decisionId: String -> DistributeDecision(
             id = decisionId,

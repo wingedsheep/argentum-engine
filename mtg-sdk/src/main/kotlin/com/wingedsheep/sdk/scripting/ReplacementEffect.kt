@@ -3852,7 +3852,8 @@ data class EntersWithExileCounters(
 @SerialName("EntersWithDevour")
 @Serializable
 data class EntersWithDevour(
-    val multiplier: Int,
+    /** Null is X, the number of permanents sacrificed for this instance. */
+    val multiplier: Int?,
     val sacrificeFilter: GameObjectFilter = GameObjectFilter.Creature,
     val counterType: CounterType =
         CounterType.PLUS_ONE_PLUS_ONE,
@@ -3862,6 +3863,8 @@ data class EntersWithDevour(
         to = Zone.BATTLEFIELD
     )
 ) : ReplacementEffect {
+    fun counterCount(sacrificed: Int): Int = sacrificed * (multiplier ?: sacrificed)
+
     override val description: String = buildString {
         append("Devour")
         if (variant.isNotBlank()) {
@@ -3869,11 +3872,12 @@ data class EntersWithDevour(
             append(variant)
         }
         append(" ")
-        append(multiplier)
+        append(multiplier ?: "X")
+        if (multiplier == null) append(", where X is the number of creatures devoured this way")
         append(" (As this creature enters, you may sacrifice any number of ")
         append(sacrificeFilter.description)
         append("s. It enters with ")
-        append(multiplier)
+        append(multiplier ?: "X")
         append(" times that many ")
         append(counterType.printed)
         append(" counters on it.)")

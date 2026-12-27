@@ -3110,8 +3110,9 @@ object Effects {
         counterType: CounterType,
         filter: com.wingedsheep.sdk.scripting.GameObjectFilter,
         storeAmountAs: String,
+        maxTotal: Int? = null,
     ): Effect =
-        com.wingedsheep.sdk.scripting.effects.RemoveCountersFromAmongEffect(counterType, filter, storeAmountAs)
+        com.wingedsheep.sdk.scripting.effects.RemoveCountersFromAmongEffect(counterType, filter, storeAmountAs, maxTotal)
 
     /**
      * Proliferate — choose any number of permanents and/or players with counters,

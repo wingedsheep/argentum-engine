@@ -5,20 +5,20 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
 
-/**
- * Archenemy
- *
- * Set Code: ARC
- */
 object ArchenemySet : MtgSet {
 
     override val code = "ARC"
     override val displayName = "Archenemy"
     override val releaseDate = "2010-06-18"
-    override val incomplete = true
+
+    override val sealedSupported = false
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)
+    }
+
+    override val basicLands: List<CardDefinition> by lazy {
+        CardDiscovery.findBasicLandsIn(CARDS_PACKAGE, code)
     }
 
     override val printings: List<Printing> by lazy {

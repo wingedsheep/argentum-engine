@@ -1758,7 +1758,7 @@ class ModalAndCloneContinuationResumer(
         // entry-counter path applies the counter-placement replacements (Hardened Scales, Corpsejack
         // Menace) and CR 122.6a makes the entering permanent's controller the placer.
         for ((counterType, counted) in choices.groupBy { it.devour.counterType }) {
-            val counterCount = counted.sumOf { it.permanents.size * it.devour.multiplier }
+            val counterCount = counted.sumOf { it.devour.counterCount(it.permanents.size) }
             if (counterCount == 0) continue
             val (placedState, placedEvents) = com.wingedsheep.engine.handlers.effects.EntersWithReplacements
                 .placeEntryCounters(
