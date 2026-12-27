@@ -2861,6 +2861,109 @@
     "hasNoManaCost": true
 }
 
+// I Am Never Alone
+{
+    "name": "I Am Never Alone",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, create a token that's a copy of your commander, except it's not legendary.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "I Am Never Alone:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromMultipleZones",
+                                "zones": [
+                                    "Command",
+                                    "Battlefield",
+                                    "Graveyard",
+                                    "Exile",
+                                    "Hand",
+                                    "Library",
+                                    "Stack"
+                                ],
+                                "player": "Each",
+                                "filter": {
+                                    "statePredicates": [
+                                        "IsCommander"
+                                    ],
+                                    "controllerPredicate": "OwnedByYou"
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Choose your commander"
+                        },
+                        {
+                            "type": "CreateTokenCopyOfTarget",
+                            "target": {
+                                "type": "PipelineTarget",
+                                "collectionName": "selected1"
+                            },
+                            "removedSupertypes": [
+                                "LEGENDARY"
+                            ]
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "335",
+        "artist": "Marcela Bolívar",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/e/beb6fa82-0b01-457f-9d74-288241d63424.jpg?1783909558",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "Except for the stated exception, the token created by I Am Never Alone's ability copies exactly what was printed on the original card and nothing else (unless the original is copying something else; see below). It doesn't copy whether that commander is tapped or untapped, whether it has any counters on it or Auras and Equipment attached to it, or any non-copy effects that have changed its power, toughness, types, color, and so on."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "Any enters abilities of the copied commander will trigger when the token enters. Any \"as [this creature] enters\" or \"[this creature] enters with\" abilities of the copied commander will also work."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "This effect can find your commander in all zones, including your library or hand and the stack."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "If the copied commander has {X} in its mana cost, X is 0 unless it's a spell on the stack. In that situation, X is the value chosen for the spell."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "If the copied commander is copying something else, then the token enters as whatever that creature copied, with the stated exception."
+            },
+            {
+                "date": "2024-09-20",
+                "text": "The token created won't be considered your commander. Similarly, spells that are copies of your commander aren't considered your commander."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Into the Pit
 {
     "name": "Into the Pit",
