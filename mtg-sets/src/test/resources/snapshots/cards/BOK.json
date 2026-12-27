@@ -68,6 +68,78 @@
     ]
 }
 
+// Floodbringer
+{
+    "name": "Floodbringer",
+    "manaCost": "{1}{U}",
+    "typeLine": "Creature — Moonfolk Wizard",
+    "oracleText": "Flying\n{2}, Return a land you control to its owner's hand: Tap target land.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Floodbringer:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomReturnToHand",
+                                "filter": "land"
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "TapUntap",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "land"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "34",
+        "artist": "Ittoku",
+        "flavorText": "\"Such a small thing, a drop of water . . . And yet enough of them together can flood a field, cleanse a mire, or choke a forest.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/0/0058be07-a8a1-448e-8c3d-61718cb384ec.jpg?1783944208",
+        "rulings": [
+            {
+                "date": "2005-02-01",
+                "text": "The land Floodbringer returns to its owner’s hand can be the targeted land."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Frost Ogre
 {
     "name": "Frost Ogre",
