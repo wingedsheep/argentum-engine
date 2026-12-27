@@ -20548,6 +20548,78 @@
     ]
 }
 
+// The Lux Foundation Library
+{
+    "name": "The Lux Foundation Library",
+    "manaCost": "",
+    "typeLine": "Plane — The Library",
+    "oracleText": "Players have no maximum hand size.\nWhenever a creature you control deals combat damage to a player, you may draw a card.\nWhenever chaos ensues, put a shadow counter on target creature. (A creature with shadow can block or be blocked by only creatures with shadow.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Lux Foundation Library:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    },
+                    "sourceFilter": "creature ctrl:you"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            },
+            {
+                "id": "The Lux Foundation Library:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "SHADOW",
+                    "count": 1,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "NoMaximumHandSize",
+                "player": "Each"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "588",
+        "artist": "Wei Guan",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/3/c3cd9db0-b417-42e8-b3be-00fdc9330014.jpg?1783914467"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // The Master, Formed Anew
 {
     "name": "The Master, Formed Anew",
