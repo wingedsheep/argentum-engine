@@ -67,7 +67,7 @@ class BattleDefenseCheck(private val zones: ZoneTransitionService) : StateBasedA
                 if (container.has<DefeatTriggerArmedComponent>()) continue
             }
 
-            val result = SbaZoneMovementHelper.putPermanentInGraveyard(zones, newState, entityId, cardComponent)
+            val result = SbaZoneMovementHelper.putPermanentInGraveyard(zones, newState, entityId, cardComponent, passStartState)
             newState = result.newState
             events.addAll(result.events)
         }

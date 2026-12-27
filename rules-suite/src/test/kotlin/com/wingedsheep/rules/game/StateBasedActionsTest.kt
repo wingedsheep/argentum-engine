@@ -85,6 +85,15 @@ class StateBasedActionsTest : RulesTest({
             you.resolves(spell(Effects.DestroyAll(Filter.Creature)))
             you.life shouldBe 24
         }
+        rule("704.3", "all at once, so what leaves with the creature that gave it an ability still has it") {
+            you.controls(creature(1, 1) {
+                staticAbility { ability = GrantTriggeredAbility(TriggeredAbility.create(Triggers.self.leaves(), gainLife()), Group(Filter.Planeswalker)) }
+            })
+            val jace = you.controls(planeswalker(1))
+            you.resolves(spell(Effects.ForEachInGroup(Group(Filter.Permanent)) { Effects.DealDamage(1, it) }))
+            (you.creatures to jace.inGraveyard) shouldBe (emptyList<Obj>() to true)
+            you.life shouldBe 21
+        }
         rule("704.4", "not in the middle of a spell: one with lethal damage takes more after a choice, then all die together") {
             fun mourner(toughness: Int) = you.controls(creature(0, toughness) { triggeredAbility { trigger = Triggers.a(Filter.Creature).dies(); effect = gainLife() } })
             val (small, big) = mourner(3) to mourner(6)

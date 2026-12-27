@@ -157,7 +157,7 @@ class UnattachedAurasCheck(
                         // CR 704.5m: an Aura whose host left is put into its owner's graveyard.
                         val result = SbaZoneMovementHelper.putPermanentInGraveyard(
                             zones,
-                            newState, entityId, cardComponent,
+                            newState, entityId, cardComponent, passStartState,
                             lastKnownAttachedTo = hostLeft.lastKnownHostId
                         )
                         // Consumed only now: the Aura's own departure freezes the host it recorded.
@@ -184,7 +184,7 @@ class UnattachedAurasCheck(
                     // Aura not attached to anything - goes to graveyard
                     val result = SbaZoneMovementHelper.putPermanentInGraveyard(
                         zones,
-                        newState, entityId, cardComponent
+                        newState, entityId, cardComponent, passStartState
                     )
                     newState = result.newState
                     events.addAll(result.events)
@@ -199,7 +199,7 @@ class UnattachedAurasCheck(
                     com.wingedsheep.engine.mechanics.targeting.PlayerProtectionRules.isProtectedFromSource(
                         state, attachedTo.targetId, entityId, projected.getController(entityId), predicateEvaluator)) {
                     val result = SbaZoneMovementHelper.putPermanentInGraveyard(
-                        zones, newState, entityId, cardComponent, lastKnownAttachedTo = attachedTo.targetId)
+                        zones, newState, entityId, cardComponent, passStartState, lastKnownAttachedTo = attachedTo.targetId)
                     newState = result.newState
                     events.addAll(result.events)
                 }
@@ -216,7 +216,7 @@ class UnattachedAurasCheck(
                         // Aura's target gone - goes to graveyard
                         val result = SbaZoneMovementHelper.putPermanentInGraveyard(
                             zones,
-                            newState, entityId, cardComponent,
+                            newState, entityId, cardComponent, passStartState,
                             lastKnownAttachedTo = attachedTo.targetId
                         )
                         newState = result.newState
@@ -263,7 +263,7 @@ class UnattachedAurasCheck(
                     // so the Aura is illegally attached and goes to its owner's graveyard.
                     val result = SbaZoneMovementHelper.putPermanentInGraveyard(
                         zones,
-                        newState, entityId, cardComponent,
+                        newState, entityId, cardComponent, passStartState,
                         lastKnownAttachedTo = attachedTo.targetId
                     )
                     newState = result.newState
@@ -278,7 +278,7 @@ class UnattachedAurasCheck(
                     if (isAura) {
                         val result = SbaZoneMovementHelper.putPermanentInGraveyard(
                             zones,
-                            newState, entityId, cardComponent,
+                            newState, entityId, cardComponent, passStartState,
                             lastKnownAttachedTo = attachedTo.targetId
                         )
                         newState = result.newState
