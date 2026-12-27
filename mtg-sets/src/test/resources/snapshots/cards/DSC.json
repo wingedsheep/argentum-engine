@@ -3888,6 +3888,68 @@
     "hasNoManaCost": true
 }
 
+// My Laughter Echoes
+{
+    "name": "My Laughter Echoes",
+    "manaCost": "",
+    "typeLine": "Ongoing Scheme",
+    "oracleText": "(An ongoing scheme remains face up until it's abandoned.)\nWhenever you set a non-ongoing scheme in motion, you may abandon this scheme. If you do, set that scheme in motion again.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "My Laughter Echoes:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "NON_ONGOING_MOTION"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Command"
+                            ]
+                        }
+                    },
+                    "then": {
+                        "type": "Gated",
+                        "gate": "Gate.MayDecide",
+                        "then": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "VariantDeckEffect",
+                                    "operation": "ABANDON"
+                                },
+                                {
+                                    "type": "VariantDeckEffect",
+                                    "operation": "REPEAT"
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "344",
+        "artist": "Richard Kane Ferguson",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/b/2b51cbac-c506-461b-9e9d-ec2616677825.jpg?1783909549",
+        "rulings": [
+            {
+                "date": "2017-06-13",
+                "text": "You may resolve the new non-ongoing scheme's triggered ability before you decide whether or not to set it in motion again."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Persistent Constrictor
 {
     "name": "Persistent Constrictor",
