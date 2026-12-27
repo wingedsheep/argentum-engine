@@ -102,6 +102,15 @@ class PlayerTriggersTest : RulesTest({
         fires("a Saga's final chapter resolves", Triggers.you.sagaChapterResolves(finalOnly = true)) {
             you.resolves(permanent("Enchantment — Saga") { sagaChapter(1) { effect = gainLife() } })
         }
+        fires("a Saga's final chapter with targets resolves", Triggers.you.sagaChapterResolves(finalOnly = true)) {
+            val bears = List(2) { you.controls(creature(2, 2)) }
+            you.casts(permanent("Enchantment — Saga") {
+                sagaChapter(1) { val t = target(TargetFilter.Creature); effect = Effects.Tap(t) }
+            })
+            resolveTop()
+            chooseTargets(bears.first())
+            resolve()
+        }
         fires("you commit a crime", Triggers.you.commitsCrime()) { you.does(opponent) { Effects.LoseLife(1, it) } }
         fires("you give a gift", Triggers.you.givesAGift()) {
             you.resolves(creature(2, 2) { gift(GiftKind.CARD) }) { copy(giftRecipient = opponent.id) }
