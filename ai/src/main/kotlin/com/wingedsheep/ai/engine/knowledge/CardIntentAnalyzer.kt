@@ -1960,12 +1960,20 @@ object CardIntentAnalyzer {
                     stages.any { it is MoveCollectionEffect && it.moveType == MoveType.Destroy && it.from == gather.storeAs }
             }) add(IntentTag.REMOVAL)
         if (trackedBlinkTargets(root).isNotEmpty()) add(IntentTag.PROTECTION)
+        // A caster can assign enemies to the group that sacrifices (Virtus's Maneuver).
+        val foes = stages.filterIsInstance<FilterCollectionEffect>().mapNotNull { split ->
+            val excluded = (split.collectionFilter as? CollectionFilter.ExcludeOtherCollection)?.otherCollectionName
+            split.storeMatching.takeIf { excluded != null && casterLabelsPlayers(stages, Player.InCollection(excluded)) }
+        }
         // Tariff collects the unpaid permanents across players, then sacrifices them together.
         if (stages.any { move ->
                 move is MoveCollectionEffect && move.moveType == MoveType.Sacrifice &&
                     stages.any { loop ->
-                        loop is ForEachEffect && (loop.space as? IterationSpace.Players)?.players in SYMMETRIC_PLAYERS &&
-                            move.from in loop.collectCollections.values
+                        if (loop !is ForEachEffect || move.from !in loop.collectCollections.values) false
+                        else {
+                            val group = (loop.space as? IterationSpace.Players)?.players
+                            group in SYMMETRIC_PLAYERS || (group is Player.InCollection && group.collection in foes)
+                        }
                     }
             }) add(IntentTag.REMOVAL)
         addAll(discardPunisherTags(root, eachPlayer = null))
@@ -2682,7 +2690,9 @@ object CardIntentAnalyzer {
                 it is CardSource.FromZone && it.player == Player.You && it.zone == Zone.GRAVEYARD
             }
             for ((each, all) in loop.collectCollections) if (each in graveyard) {
-                if (players in SYMMETRIC_PLAYERS || players == Player.You) ourGraveyard += all
+                if (players in SYMMETRIC_PLAYERS || players == Player.You || casterLabelsPlayers(leaves, players)) {
+                    ourGraveyard += all
+                }
                 if (players in OPPONENT_PLAYERS) forOurBattlefield += all
             }
         }
@@ -3641,6 +3651,23 @@ object CardIntentAnalyzer {
     private val SYMMETRIC_PLAYERS: Set<Player> = setOf(
         Player.Each, Player.ActivePlayerFirst, Player.EachStartingWithYou, Player.EachStartingWithNextOpponent,
     )
+
+    // A choice made by the spell controller for every seat, storing that seat in a group
+    // on one branch, lets us include ourselves and leave out opponents (friend or foe).
+    private fun casterLabelsPlayers(stages: List<Effect>, group: Player): Boolean {
+        if (group !is Player.InCollection) return false
+        return stages.filterIsInstance<ForEachEffect>().any { loop ->
+            (loop.space as? IterationSpace.Players)?.players in SYMMETRIC_PLAYERS &&
+                group.collection in loop.collectCollections.values &&
+                EffectWalker.leaves(loop.body).filterIsInstance<ChooseActionEffect>().any { choice ->
+                    choice.player == EffectTarget.PlayerRef(Player.ControllerOfSource) &&
+                        choice.choices.any {
+                            val store = it.effect as? StorePlayerEffect
+                            store?.player == Player.You && loop.collectCollections[store.storeAs] == group.collection
+                        }
+                }
+        }
+    }
 
     private val HAND_DISRUPTION_DESTINATIONS = setOf(Zone.GRAVEYARD, Zone.EXILE, Zone.LIBRARY)
 
@@ -5022,6 +5049,9 @@ object CardIntentAnalyzer {
         // earns no tag.
         is ModifySpellCostsEffect -> when {
             !effect.increase && effect.player == Player.You -> setOf(IntentTag.COST_REDUCER)
+            // A shared discount for a name we choose can be aimed at a spell in hand.
+            !effect.increase && effect.player == Player.Each &&
+                effect.spellFilter.cardPredicates.any { it is CardPredicate.NameEqualsChosen } -> setOf(IntentTag.COST_REDUCER)
             effect.increase && effect.player in OPPONENT_PLAYERS -> setOf(IntentTag.SPELL_TAX)
             effect.increase && effect.player == Player.You -> setOf(IntentTag.OWN_SPELL_TAX)
             else -> emptySet()
@@ -5324,6 +5354,8 @@ object CardIntentAnalyzer {
         // control instead" (Gather Specimens): so do their creatures. Only a redirect toward its
         // controller from the opponents' side reads; other granted replacement kinds are still unread.
         is GrantReplacementEffectEffect -> when (val replacement = effect.replacement) {
+            is com.wingedsheep.sdk.scripting.ReplaceGameLossWith ->
+                if (LossShields.reads(replacement)) setOf(IntentTag.PROTECTION) else emptySet()
             // Devour granted on the stack offers growth as that creature enters (Jund).
             is EntersWithDevour -> counterTags(replacement.counterType, effect.target)
             is ReplaceDamageWith -> when {
@@ -7542,7 +7574,7 @@ object CardIntentAnalyzer {
      * Anything else (a spell's deathtouch) is left unread.
      */
     private fun ownSpellKeywordTags(keyword: Keyword): Set<IntentTag> = when (keyword) {
-        Keyword.CONVOKE, Keyword.IMPROVISE, Keyword.DELVE -> setOf(IntentTag.COST_REDUCER)
+        Keyword.CONVOKE, Keyword.IMPROVISE, Keyword.DELVE, Keyword.ASSIST -> setOf(IntentTag.COST_REDUCER)
         Keyword.STORM, Keyword.REPLICATE, Keyword.CASUALTY, Keyword.CONSPIRE, Keyword.REBOUND -> setOf(IntentTag.SPELL_COPY)
         Keyword.CASCADE, Keyword.RIPPLE -> setOf(IntentTag.FREE_SPELL)
         Keyword.SUNBURST -> setOf(IntentTag.PUMP)

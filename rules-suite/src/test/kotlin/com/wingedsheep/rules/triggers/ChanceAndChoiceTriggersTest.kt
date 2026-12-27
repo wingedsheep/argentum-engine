@@ -25,6 +25,15 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 /** Triggers that watch coins, random choices, votes, teamwork and damage happening an additional time. */
 class ChanceAndChoiceTriggersTest : RulesTest({
     section("Chance") {
+        rule("705.1", "each win in a sequence by any player triggers separately", players = 4, format = Format.TwoHeadedGiant()) {
+            you.controls(enchantment { countsEach(Triggers.anyPlayer.flipsCoin(won = true)) })
+            for (flipper in seats) {
+                flipper.controls(static(WinCoinFlips()))
+                flipper.does(Effects.FlipCoinsUntilLoss(mayStop = false, maxFlips = Amount.Fixed(2)))
+                resolve()
+            }
+            you.counters(CounterType.ENERGY) shouldBe 8
+        }
         fires("whenever you flip a coin", Triggers.you.flipsCoin()) { you.does(Effects.FlipCoin()) }
         fires("once for a coin, won or lost", Triggers.or(Triggers.you.flipsCoin(won = true), Triggers.you.flipsCoin(won = false))) {
             you.does(Effects.FlipCoin())

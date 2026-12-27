@@ -211,6 +211,7 @@ sealed interface ControllerPredicate {
     data class Not(val predicate: ControllerPredicate) : ControllerPredicate {
         override val description: String = when (predicate) {
             ControlledByYou -> "you don't control"
+            ControlledByOpponent -> "your team controls"
             OwnedByYou -> "you don't own"
             else -> "not ${predicate.description}"
         }

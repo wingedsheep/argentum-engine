@@ -1286,7 +1286,7 @@
 1 Ironroot Warlord
 1 Alloy Myr
 1 Auger Spree
-1 Rainbow Terramorphic Expanse
+1 Terramorphic Expanse
 1 Lawmage's Binding
 1 Prophetic Prism
 1 Rupture Spire

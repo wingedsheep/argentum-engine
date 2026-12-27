@@ -3,14 +3,10 @@ package com.wingedsheep.mtg.sets.definitions.ltc.cards
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Patterns
-import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.partnerWith
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.effects.SearchDestination
 
 val FrodoAdventurousHobbit = card("Frodo, Adventurous Hobbit") {
     manaCost = "{W}{B}"
@@ -23,19 +19,7 @@ val FrodoAdventurousHobbit = card("Frodo, Adventurous Hobbit") {
         "Whenever Frodo attacks, if you gained 3 or more life this turn, the Ring tempts you. Then if " +
         "Frodo is your Ring-bearer and the Ring has tempted you two or more times this game, draw a card."
 
-    keywordAbility(KeywordAbility.partnerWith("Sam, Loyal Attendant"))
-
-    triggeredAbility {
-        trigger = Triggers.self.enters()
-        val t = target(Targets.Player)
-        effect = Effects.ForEachPlayer(
-            t.asPlayer, Effects.May(Patterns.Library.searchLibrary(
-                filter = GameObjectFilter.Any.named("Sam, Loyal Attendant"),
-                destination = SearchDestination.HAND,
-                reveal = true
-            ))
-        )
-    }
+    partnerWith("Sam, Loyal Attendant")
 
     keywords(Keyword.VIGILANCE)
 

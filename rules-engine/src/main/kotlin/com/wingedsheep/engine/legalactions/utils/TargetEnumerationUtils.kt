@@ -431,6 +431,7 @@ class TargetEnumerationUtils(
                 xConstrainsManaValue = requirementComparesToX(req, CardNumericProperty.MANA_VALUE, ComparisonOperator.LTE),
                 xConstrainsManaValueExactly = requirementComparesToX(req, CardNumericProperty.MANA_VALUE, ComparisonOperator.EQ),
                 xConstrainsPower = requirementComparesToX(req, CardNumericProperty.POWER, ComparisonOperator.EQ),
+                xConstrainsPowerAtMost = requirementComparesToX(req, CardNumericProperty.POWER, ComparisonOperator.LTE),
                 xConstrainsCount = requirementXConstrainsCount(req),
                 xConstrainsCountExactly = requirementXConstrainsCountExactly(req),
                 differentControllers = (req as? TargetObject)?.differentControllers == true,
@@ -465,7 +466,7 @@ class TargetEnumerationUtils(
             }
             if (required.isEmpty()) return@mapIndexed info
             val single = wholeAnnouncement && ownSlots.size == 1 && info.maxTargets == 1 && !info.xConstrainsCount &&
-                !info.xConstrainsManaValue && !info.xConstrainsManaValueExactly && !info.xConstrainsPower
+                !info.xConstrainsManaValue && !info.xConstrainsManaValueExactly && !info.xConstrainsPower && !info.xConstrainsPowerAtMost
             if (single) {
                 val best = RequiredTargets.best(state, types, required)
                 info.copy(

@@ -4,14 +4,10 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Patterns
-import com.wingedsheep.sdk.dsl.Targets
-import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.partnerWith
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.effects.SearchDestination
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val SilvarDevourerOfTheFree = card("Silvar, Devourer of the Free") {
@@ -25,24 +21,7 @@ val SilvarDevourerOfTheFree = card("Silvar, Devourer of the Free") {
         "Menace\n" +
         "Sacrifice a Human: Put a +1/+1 counter on Silvar. It gains indestructible until end of turn."
 
-    keywordAbility(KeywordAbility.partnerWith("Trynn, Champion of Freedom"))
-
-    triggeredAbility {
-        trigger = Triggers.self.enters()
-        val player = target(Targets.Player)
-        effect = Effects.ForEachPlayer(
-            player.asPlayer,
-            Effects.May(
-                Patterns.Library.searchLibrary(
-                    filter = GameObjectFilter.Any.named("Trynn, Champion of Freedom"),
-                    count = 1,
-                    destination = SearchDestination.HAND,
-                    reveal = true,
-                    shuffleAfter = true,
-                )
-            ),
-        )
-    }
+    partnerWith("Trynn, Champion of Freedom")
 
     keywords(Keyword.MENACE)
 

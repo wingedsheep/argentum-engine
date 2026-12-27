@@ -454,6 +454,22 @@ class CombatTriggersTest : RulesTest({
         fires("creatures fight", Triggers.a(mine).fights(), theirs = 1) {
             you.does(you.controls(bear()), opponent.controls(creature(1, 1))) { a, b -> Effects.Fight(a, b) }
         }
+        val batch = Triggers.or(Triggers.a(mine).fights(batch = true), Triggers.a(mine).oneOrMoreBecomeBlocked())
+        fires("two defenders declaring blocks make one set of attackers become blocked", batch, players = 3) {
+            val first = you.controls(bear())
+            val second = you.controls(bear())
+            val firstBlocker = opponent.controls(bear())
+            val secondBlocker = thirdPlayer.controls(bear())
+            attackEach(first to opponent, second to thirdPlayer)
+            block(firstBlocker to first)
+            block(secondBlocker to second)
+        }
+        fires("one or more creatures fight counts both sides together", batch) {
+            you.does(you.controls(bear()), you.controls(bear())) { a, b -> Effects.Fight(a, b) }
+        }
+        fires("each controller observes one fight even if theirs fights second", batch, theirs = 1) {
+            you.does(you.controls(bear()), opponent.controls(bear())) { a, b -> Effects.Fight(a, b) }
+        }
         itself("it fights, not others", Triggers.self.fights()) {
             you.does(you.controls(bear()), opponent.controls(creature(1, 1))) { a, b -> Effects.Fight(a, b) }
             you.does(it, opponent.controls(creature(1, 1))) { a, b -> Effects.Fight(a, b) }

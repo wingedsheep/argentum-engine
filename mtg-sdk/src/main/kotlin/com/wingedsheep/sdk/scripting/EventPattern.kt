@@ -1093,9 +1093,12 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
     @SerialName("FoughtEvent")
     @Serializable
     data class FoughtEvent(
-        val filter: GameObjectFilter = GameObjectFilter.Any
+        val filter: GameObjectFilter = GameObjectFilter.Any,
+        /** "One or more" counts simultaneous fighters once, including multiple simultaneous pairs. */
+        val batch: Boolean = false
     ) : EventPattern {
-        override val description: String = "${describeObjectForEvent(filter)} fights"
+        override val description: String = if (batch) "one or more ${filter.description} fight"
+            else "${describeObjectForEvent(filter)} fights"
 
         override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
             val newFilter = filter.applyTextReplacement(replacer)

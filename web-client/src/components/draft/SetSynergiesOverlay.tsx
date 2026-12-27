@@ -41,6 +41,72 @@ interface SetSynergies {
  * Scryfall name is known and representative; otherwise the tile uses a gradient.
  */
 const SET_SYNERGIES: Record<string, SetSynergies> = {
+  JMP: {
+    setCode: 'JMP',
+    setName: 'Jumpstart',
+    archetypes: [
+      {
+        name: 'Flying patrol',
+        colors: ['W', 'U'],
+        keyCard: 'Inniaz, the Gale Force',
+        description: 'Lead with cheap fliers to get Inniaz attacking in a group of three. Steel-Plume Marshal makes even the smallest birds hit hard.',
+      },
+      {
+        name: 'Milling',
+        colors: ['U', 'B'],
+        keyCard: 'Bruvac the Grandiloquent',
+        description: 'Block with Wall of Lost Thoughts and use Thought Collapse to answer threats. Bruvac doubles the number of cards milled by both.',
+      },
+      {
+        name: 'Sacrifice and drain',
+        colors: ['B', 'R'],
+        keyCard: 'Blood Artist',
+        description: 'Turn Goblin tokens into damage with Barrage of Expendables. Blood Artist drains life for every creature that dies, including opposing blockers.',
+      },
+      {
+        name: 'Fight for cards',
+        colors: ['R', 'G'],
+        keyCard: 'Neyith of the Dire Hunt',
+        description: 'Force blocks with Neyith or start a fight with Savage Stomp. Draw into another large attacker when the first one meets resistance.',
+      },
+      {
+        name: 'Growing army',
+        colors: ['G', 'W'],
+        keyCard: 'Ironroot Warlord',
+        description: 'Fill the board with Release the Dogs, then attack with Champion of Lambholt. Ironroot Warlord gives you another token whenever you have mana to spare.',
+      },
+      {
+        name: 'Life and counters',
+        colors: ['W', 'B'],
+        keyCard: 'Bloodbond Vampire',
+        description: 'Gain life in small bursts with Vampire Neonate and Healer’s Hawk. Each gain grows Bloodbond Vampire and helps you win a race.',
+      },
+      {
+        name: 'Spells and tempo',
+        colors: ['U', 'R'],
+        keyCard: 'Living Lightning',
+        description: 'Trade Living Lightning for an attacker to recover a spell. Use cheap damage or bounce to clear a path for Lightning Visionary.',
+      },
+      {
+        name: 'Graveyard value',
+        colors: ['B', 'G'],
+        keyCard: 'Mire Triton',
+        description: 'Mire Triton buys time and fills your graveyard. Return Ravenous Chupacabra with Eternal Taskmaster to deal with the next threat.',
+      },
+      {
+        name: 'Wide attacks',
+        colors: ['R', 'W'],
+        keyCard: 'Goblin Rally',
+        description: 'Make a crowd of attackers with Goblin Rally and Raise the Alarm. Save Inspired Charge for the turn your opponent runs out of blockers.',
+      },
+      {
+        name: 'Big creatures and draw',
+        colors: ['G', 'U'],
+        keyCard: 'Soul of the Harvest',
+        description: 'Use Elves to cast expensive threats early. Soul of the Harvest draws you another card when a nontoken creature enters, and blue fliers can finish a stalled game.',
+      },
+    ],
+  },
   J22: {
     setCode: 'J22',
     setName: 'Jumpstart 2022',
@@ -4302,6 +4368,74 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
         colors: ['G', 'U'],
         keyCard: 'Coiling Oracle',
         description: 'Find extra lands with Coiling Oracle and Explosive Vegetation. Leave mana up for Dismiss or spend it making a Nessian Asp monstrous.',
+      },
+    ],
+  },
+  BBD: {
+    setCode: 'BBD',
+    setName: 'Battlebond',
+    archetypes: [
+      {
+        name: 'Winged reinforcements',
+        colors: ['W', 'U'],
+        keyCard: 'Jelenn Sphinx',
+        description: 'Cast Take Up Arms at the end of the turn. Attack alongside Jelenn Sphinx to turn three small Warriors into a threat while your flier stays back to block.',
+      },
+      {
+        name: 'Bounce and discard',
+        colors: ['U', 'B'],
+        keyCard: 'Dinrova Horror',
+        description: 'Pick off early attackers with Last Gasp. Once their hand is empty, Dinrova Horror can send the same permanent straight from the battlefield to the graveyard.',
+      },
+      {
+        name: 'Warriors with haste',
+        colors: ['B', 'R'],
+        keyCard: 'Rushblade Commander',
+        description: 'Give your Warriors haste with Rushblade Commander. Clear a blocker with Auger Spree so Azra Oddsmaker can turn a hit into two cards.',
+        creatureTypes: ['Warrior'],
+      },
+      {
+        name: 'Dragon mana',
+        colors: ['R', 'G'],
+        keyCard: 'Savage Ventmaw',
+        description: 'Ramp into Savage Ventmaw with Fertile Ground. Spend the Dragon’s attack mana on Relentless Hunter before damage or cast another threat after combat.',
+      },
+      {
+        name: 'Support and flight',
+        colors: ['G', 'W'],
+        keyCard: 'Enduring Scalelord',
+        description: 'Use Lead by Example to give Lightwalker flying and grow Enduring Scalelord. Steppe Glider can send another creature with a counter over the blockers.',
+      },
+      {
+        name: 'Warrior tokens',
+        colors: ['W', 'B'],
+        keyCard: 'Blaring Recruiter',
+        description: 'Find Blaring Captain with Blaring Recruiter. Make Warriors on the opponent’s end step, then attack with the Captain to pump the whole squad.',
+        creatureTypes: ['Warrior'],
+      },
+      {
+        name: 'Chakram volleys',
+        colors: ['U', 'R'],
+        keyCard: 'Chakram Slinger',
+        description: 'Activate Chakram Slinger before casting a cheap spell on your turn. Chakram Retriever untaps the Slinger so you can fire again.',
+      },
+      {
+        name: 'Deathtouch counters',
+        colors: ['B', 'G'],
+        keyCard: 'Soulblade Corrupter',
+        description: 'Put counters on two smaller creatures with Soulblade Renewer. Attack alongside Soulblade Corrupter to make even a small attacker trade for a larger blocker.',
+      },
+      {
+        name: 'Tapping blockers',
+        colors: ['R', 'W'],
+        keyCard: 'Proud Mentor',
+        description: 'Tap the largest blocker with Proud Mentor before combat. Impetuous Protege gets a power boost when it attacks, and Aurora Champion can clear another blocker.',
+      },
+      {
+        name: 'Weaver ramp',
+        colors: ['G', 'U'],
+        keyCard: 'Ley Weaver',
+        description: 'Enchant a land with Fertile Ground and untap it with Ley Weaver. Use the extra mana to draw two cards with Lore Weaver.',
       },
     ],
   },

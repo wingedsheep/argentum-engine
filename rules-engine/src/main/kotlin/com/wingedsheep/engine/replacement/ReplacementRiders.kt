@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.replacement
 
+import com.wingedsheep.engine.mechanics.sba.player.GameLoss
 import com.wingedsheep.engine.handlers.CapturedObjectBinding
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.GameEvent
@@ -83,6 +84,9 @@ data class PendingReplacementRider(
     val countersRemoved: Int = 0,
     val replacesLifeReduction: Boolean = false,
     val replacesGameLoss: Boolean = false,
+    /** Competing replacements frozen when the loss happened. Empty after one is selected. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val lossOptions: List<ActiveReplacement> = emptyList(),
     val sourceDeclined: Boolean = false,
     val sourceChoiceMade: Boolean = false,
     val replacementChain: Set<ReplacementEffectIdentity>? = null,
@@ -131,10 +135,17 @@ object ReplacementRiders {
         state: GameState,
         execute: (GameState, Effect, EffectContext) -> EffectResult
     ): EffectResult {
+        // A replaced loss stays queued while its player chooses how, and anyone may concede in the
+        // meantime (CR 104.3a). The answer resumes the queue.
+        if (state.pendingDecision != null) return EffectResult.success(state)
         var current = state
         val events = mutableListOf<GameEvent>()
         while (current.pendingReplacementRiders.isNotEmpty()) {
             val rider = current.pendingReplacementRiders.first()
+            // Explicit loss effects drain directly, without a state-based action pass.
+            if (rider.lossOptions.isNotEmpty()) {
+                return EffectResult.from(GameLoss.ask(current, rider, events))
+            }
             val remaining = current.pendingReplacementRiders.drop(1)
             current = current.copy(pendingReplacementRiders = emptyList())
             if (remaining.isNotEmpty()) current = current.pushContinuation(

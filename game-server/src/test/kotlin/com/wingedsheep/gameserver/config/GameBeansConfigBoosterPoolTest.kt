@@ -407,6 +407,61 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         (mythics.toDouble() / packs) shouldBe (12.0 / 96 plusOrMinus 0.025)
     }
 
+    test("Battlebond packs contain complete partners at the draft-sheet rates") {
+        val bbd = boosterGenerator.availableSets["BBD"].shouldNotBeNull()
+        bbd.fullyImplemented shouldBe true
+        val eligible = bbd.cards.filter { it.metadata.inBooster && !it.typeLine.isBasicLand }
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 101, Rarity.UNCOMMON to 80, Rarity.RARE to 53, Rarity.MYTHIC to 15,
+        )
+        // Collectors 1–22 are eleven consecutive pairs, independently of their keyword scripts.
+        val partnerPairs = eligible.filter { checkNotNull(it.metadata.collectorNumber).toInt() in 1..22 }
+            .sortedBy { checkNotNull(it.metadata.collectorNumber).toInt() }.chunked(2)
+        partnerPairs.size shouldBe 11
+        val pairs = partnerPairs.associate { it.first().name to it.last().name }
+        val observed = mutableMapOf<Rarity, Int>()
+        val packs = 5000
+        repeat(packs) {
+            val pack = boosterGenerator.generateBooster("BBD")
+            val names = pack.map { it.name }.toSet()
+            names.size shouldBe 15
+            pack.last().typeLine.isBasicLand shouldBe true
+            val opened = pack.filter { it.name in pairs }
+            opened.size shouldBeIn listOf(0, 1)
+            for (card in opened) {
+                observed.merge(card.metadata.rarity, 1, Int::plus)
+            }
+            pairs.all { (first, second) -> (first in names) == (second in names) } shouldBe true
+            val regular = pack.filterNot { it.typeLine.isBasicLand || it.name in pairs || it.name in pairs.values }
+            regular.count { it.metadata.rarity == Rarity.COMMON } shouldBeIn listOf(9, 10)
+            val uncommons = regular.count { it.metadata.rarity == Rarity.UNCOMMON }
+            val rares = regular.count { it.metadata.rarity == Rarity.RARE || it.metadata.rarity == Rarity.MYTHIC }
+            when (opened.singleOrNull()?.metadata?.rarity) {
+                null -> {
+                    uncommons shouldBeIn listOf(3, 4)
+                    rares shouldBeIn listOf(1, 2)
+                }
+                Rarity.UNCOMMON -> {
+                    uncommons shouldBeIn listOf(1, 2)
+                    rares shouldBeIn listOf(1, 2)
+                }
+                else -> {
+                    uncommons shouldBeIn listOf(2, 3)
+                    rares shouldBeIn listOf(0, 1)
+                }
+            }
+        }
+        fun rate(rarity: Rarity) = observed.getValue(rarity).toDouble() / packs
+        rate(Rarity.UNCOMMON) shouldBe ((14080.0 / 62062) plusOrMinus 0.025)
+        rate(Rarity.RARE) shouldBe ((6420.0 / 62062) plusOrMinus 0.02)
+        rate(Rarity.MYTHIC) shouldBe ((642.0 / 62062) plusOrMinus 0.006)
+        repeat(100) {
+            val pack = boosterGenerator.generateBooster("BBD", bannedCardNames = setOf("Will Kenrith"))
+            pack.size shouldBe 15
+            pack.none { it.name == "Rowan Kenrith" } shouldBe true
+        }
+    }
+
     test("Modern Horizons always opens one snow basic alongside its fourteen ordinary cards") {
         val set = boosterSets.getValue("MH1")
         set.fullyImplemented shouldBe true
@@ -3363,7 +3418,11 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             repeat(100) {
                 val pack = boosterGenerator.generateBooster(code)
                 withClue("$code pack ${pack.map { it.name }}") {
-                    pack.dropLast(1).none { it.name in strategy.nonbasicLandNames || it.typeLine.isBasicLand } shouldBe true
+                    // Battlebond can also open a basic in the foil slot just before the land.
+                    val ordinary = if (code == "BBD" && pack[pack.lastIndex - 1].typeLine.isBasicLand) {
+                        pack.dropLast(2)
+                    } else pack.dropLast(1)
+                    ordinary.none { it.name in strategy.nonbasicLandNames || it.typeLine.isBasicLand } shouldBe true
                     val land = pack.last()
                     (land.typeLine.isBasicLand || land.name in strategy.nonbasicLandNames) shouldBe true
                 }

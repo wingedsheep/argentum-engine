@@ -54,6 +54,8 @@ data class LegalActionTargetInfo(
      * because X is unbound at legal-action enumeration time.
      */
     val xConstrainsPower: Boolean = false,
+    /** Keep only creatures with projected power at most the announced X. */
+    val xConstrainsPowerAtMost: Boolean = false,
     /**
      * True when this requirement's max-count is dynamically driven by the chosen X
      * (`TargetRequirement.dynamicMaxCount == DynamicAmount.XValue`). The client must
@@ -106,6 +108,8 @@ data class LegalActionInfo(
      * flag on [LegalActionTargetInfo.xConstrainsPower] is used instead.
      */
     val xConstrainsTargetPower: Boolean = false,
+    /** Keep only creatures with projected power at most the announced X. */
+    val xConstrainsTargetPowerAtMost: Boolean = false,
     /**
      * True when the (single) target requirement's max-count is dynamically driven by the
      * chosen X. The client must cap selectable targets at the chosen X after the cast-time
@@ -355,7 +359,8 @@ data class AdditionalCostInfo(
     val discardCount: Int = 0,
     /** Upper bound of a variable discard ("discard X cards"); null means exactly [discardCount]. */
     val discardMaxCount: Int? = null,
-    /** Same-name discard (Sphinx of the Chimes): the candidates' name groups; one payment takes from one group. */
+    /** Pick once per name group for different names, or stay within one group for a matching pair. */
+    val discardDistinctNames: Boolean = false,
     val discardSelectionGroups: List<List<EntityId>>? = null,
     val validBounceTargets: List<EntityId> = emptyList(),
     val bounceCount: Int = 0,

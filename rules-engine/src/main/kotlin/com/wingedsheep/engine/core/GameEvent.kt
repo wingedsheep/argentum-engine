@@ -806,7 +806,9 @@ data class PermanentConnivedEvent(
 data class CreatureFoughtEvent(
     val creatureId: EntityId,
     val opponentId: EntityId,
-    val controllerId: EntityId
+    val controllerId: EntityId,
+    /** Another fighter in this same simultaneous fight instruction. */
+    val continuesInstruction: Boolean = false
 ) : GameEvent
 
 /**
