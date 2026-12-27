@@ -4236,6 +4236,55 @@
     ]
 }
 
+// Giant Fly
+{
+    "name": "Giant Fly",
+    "manaCost": "{2}{B}",
+    "typeLine": "Creature — Insect",
+    "oracleText": "Flying\nWhenever you sacrifice another permanent, this creature gets +1/+0 until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Giant Fly:1",
+                "trigger": {
+                    "type": "PermanentsSacrificedEvent",
+                    "filter": "permanent",
+                    "perPermanent": true
+                },
+                "binding": "OTHER",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "107",
+        "artist": "Alfonso Santano",
+        "flavorText": "Large carcasses lead to large flies. Large flies lead to large problems.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/8/686e3587-6f0a-4648-99e0-3dae9cdda3de.jpg?1783904825"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Hei Bai, Forest Guardian
 {
     "name": "Hei Bai, Forest Guardian",
