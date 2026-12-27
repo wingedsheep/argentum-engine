@@ -454,6 +454,56 @@
     ]
 }
 
+// Allied Teamwork
+{
+    "name": "Allied Teamwork",
+    "manaCost": "{2}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "When this enchantment enters, create a 1/1 white Ally creature token.\nAllies you control get +1/+1.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Allied Teamwork:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "WHITE"
+                    ],
+                    "creatureTypes": [
+                        "Ally"
+                    ]
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 1,
+                "toughnessBonus": 1,
+                "filter": {
+                    "baseFilter": "permanent Ally ctrl:you"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "213",
+        "rarity": "RARE",
+        "artist": "Gemi",
+        "flavorText": "Jet's Freedom Fighters are a dangerous band whose strength lies in three things: their purpose, their numbers, and their bond.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/a/8a347283-eb16-4339-945e-316a5ce9e2c5.jpg?1783904787"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Avatar Kyoshi, Earthbender
 {
     "name": "Avatar Kyoshi, Earthbender",
