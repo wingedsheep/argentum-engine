@@ -9,6 +9,7 @@ import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.mechanics.ObjectNames
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.state.components.player.CantCastSpellsComponent
 import com.wingedsheep.engine.state.components.player.PlayerEffectRemoval
 import com.wingedsheep.sdk.scripting.Duration
@@ -98,7 +99,11 @@ class CantCastSpellsExecutor(
                 CardPredicate.ManaValueAtMost(amounts.evaluate(state, predicate.amount, context))
             is CardPredicate.NameEqualsChosen ->
                 context.pipeline.chosenValues[predicate.variableName]?.let(CardPredicate::NameEquals) ?: predicate
-            is CardPredicate.SharesNameWith -> lockedName(predicate.entity, state, context)
+            is CardPredicate.SharesNameWith -> if (predicate.splicedOnto) {
+                val names = TargetResolutionUtils.resolveEntity(predicate.entity, context, state)
+                    ?.let { state.spellOrLastKnown(it)?.get<SpellOnStackComponent>()?.splicedCardNames }
+                if (names.isNullOrEmpty()) MATCHES_NOTHING else CardPredicate.Or(names.map(CardPredicate::NameEquals))
+            } else lockedName(predicate.entity, state, context)
             is CardPredicate.And -> CardPredicate.And(predicate.predicates.map { lockIn(it, state, context) })
             is CardPredicate.Or -> CardPredicate.Or(predicate.predicates.map { lockIn(it, state, context) })
             is CardPredicate.Not -> CardPredicate.Not(lockIn(predicate.predicate, state, context))

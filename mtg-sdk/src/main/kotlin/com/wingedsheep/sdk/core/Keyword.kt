@@ -1147,6 +1147,12 @@ enum class Keyword(val displayName: String) {
     CIPHER("Cipher"),
 
     /**
+     * Epic (CR 702.50): after the spell's instructions, its controller can't cast spells for
+     * the rest of the game and copies the spell without epic on each of their upkeeps.
+     */
+    EPIC("Epic"),
+
+    /**
      * Teamwork N (CR 702.194, Marvel Super Heroes). A static ability that functions while the
      * spell is on the stack: "As an additional cost to cast this spell, you may tap any number of
      * creatures you control with total power N or more" (CR 702.194a). A spell whose controller
