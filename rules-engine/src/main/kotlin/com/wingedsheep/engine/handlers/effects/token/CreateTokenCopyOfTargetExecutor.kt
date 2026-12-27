@@ -545,11 +545,11 @@ class CreateTokenCopyOfTargetExecutor(
             container = if (enteredAsCopy) {
                 val copied = entryChoice!!.copiedEntity?.let { newState.getEntity(it) }
                 val withKeywords = copied?.let {
-                    CopyExceptionApplier.withNumericKeywords(container, it, entryChoice.replacement.exceptions, cardRegistry)
+                    CopyExceptionApplier.withKeywordComponents(container, it, entryChoice.replacement.exceptions, cardRegistry)
                 } ?: container
                 EffectCopyEntry.tagCopyDuration(withKeywords, entryChoice.replacement.duration)
             } else {
-                CopyExceptionApplier.withNumericKeywords(container, targetContainer, exceptions, cardRegistry)
+                CopyExceptionApplier.withKeywordComponents(container, targetContainer, exceptions, cardRegistry)
             }
 
             if (staticAbilityHandler != null) {

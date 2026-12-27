@@ -49,7 +49,7 @@ class SetLifeTotalExecutor(
             // Per Sunspine Lynx ruling: if an effect would set a player's life total
             // higher than their current life total while life gain is prevented, their
             // life total doesn't change.
-            if (newLife > currentLife && DamageUtils.isLifeGainPrevented(newState, playerId)) {
+            if (newLife > currentLife && DamageUtils.isLifeGainPrevented(newState, playerId, prohibitionsOnly = true)) {
                 continue
             }
             // CR 119.8 — likewise a player who can't lose life can't be set lower.

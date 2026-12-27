@@ -903,6 +903,29 @@ class CharacteristicsTest : RulesTest({
             advanceToNextTurn()
             rock.isCreature shouldBe false
         }
+        fact("an Aura can animate the enchanted land and give it abilities") {
+            val land = you.controls(land())
+            val aura = you.resolves(aura(enchants = TargetFilter.Land) {
+                activatedAbility {
+                    cost = Costs.Free
+                    val host = EffectTarget.EnchantedPermanent
+                    effect = Effects.BecomeCreature(host, 2, 5) then
+                        Effects.GrantActivatedAbility(grantedActivatedAbility {
+                            cost = Costs.Free
+                            effect = Effects.DealDamage(2, EffectTarget.Controller)
+                        }, host) then Effects.GrantTriggeredAbility(grantedTriggeredAbility {
+                            trigger = Triggers.self.dealsDamage()
+                            effect = gainLife(1)
+                        }, host)
+                }
+            }, land)
+            you.activates(aura)
+            resolve()
+            land.stats shouldBe (2 to 5)
+            you.activates(land)
+            resolve()
+            you.life shouldBe 19
+        }
         fact("an animated land, which stays a land") {
             val forest = you.controls(land("Basic Land — Forest"))
             you.does(forest) { Effects.AnimateLand(it, 2, 2) }

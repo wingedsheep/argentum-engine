@@ -53,6 +53,7 @@ class LayClaimScenarioTest : ScenarioTestBase() {
 
                 game.cycleCard(1, "Lay Claim").error shouldBe null
                 game.isInGraveyard(1, "Lay Claim") shouldBe true
+                game.resolveStack()
                 game.handSize(1) shouldBe 1
             }
         }

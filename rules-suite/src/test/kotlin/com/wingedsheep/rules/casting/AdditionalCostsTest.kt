@@ -12,10 +12,12 @@ import com.wingedsheep.sdk.scripting.*
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.TextWordCategory
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.sdk.scripting.targets.TargetOther
 import com.wingedsheep.sdk.scripting.targets.TargetSpellOrPermanent
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 
 /** Keywords that offer an optional additional cost, and what paying it buys. */
@@ -554,6 +556,41 @@ class AdditionalCostsTest : RulesTest({
     }
 
     keyword(Keyword.SPLICE) {
+        rule("608.2h", "a countered spell still supplies every spliced card name") {
+            fun arcane() = instant("{1}", "Instant — Arcane", { splice("{1}") }) { effect = gainLife() }
+            val rider = arcane()
+            val first = you.holds(rider)
+            val duplicate = you.holds(rider)
+            val second = you.holds(arcane())
+            val other = you.holds(arcane())
+            val original = you.casts(arcane(), paying = "{3}") {
+                copy(splicedCardIds = listOf(first.id, second.id))
+            }
+            opponent.resolves(instant {
+                val spell = target(TargetFilter.SpellOnStack)
+                val controller = Player.ControllerOf("target spell", spell)
+                effect = Effects.CounterSpell() then Effects.RevealHand(EffectTarget.PlayerRef(controller)) then Effects.Pipeline {
+                    discard(gather(Zone.HAND, controller, GameObjectFilter.Any.sharingNameWithCardSplicedOnto(spell)), controller)
+                }
+            }, original)
+            you.hand shouldBe listOf(other)
+            you.graveyard.toSet() shouldBe setOf(original, first, duplicate, second)
+            you.life shouldBe 20
+        }
+        rule("702.47a", "a lock on the names spliced onto a spell leaves the spell's own name castable") {
+            val rider = instant("{1}", "Instant — Arcane", { splice("{1}") }) { effect = gainLife() }
+            val host = instant("{1}", "Instant — Arcane") { effect = gainLife() }
+            val card = you.holds(rider)
+            val original = you.casts(host, paying = "{2}") { copy(splicedCardIds = listOf(card.id)) }
+            opponent.resolves(instant {
+                val spell = target(TargetFilter.SpellOnStack)
+                effect = Effects.CantCastSpells(
+                    EffectTarget.PlayerRef(Player.You), spellFilter = GameObjectFilter.Any.sharingNameWithCardSplicedOnto(spell)
+                )
+            }, original)
+            illegal { opponent.casts(rider) }
+            opponent.resolves(host).inGraveyard shouldBe true
+        }
         rule("702.47a", "adds the spliced card's text to an Arcane spell and keeps the card in hand") {
             val rider = you.holds(instant("{5}", "Instant — Arcane", { splice("{1}") }) { effect = gainLife(3) })
             you.resolves(
@@ -563,6 +600,57 @@ class AdditionalCostsTest : RulesTest({
             you.life shouldBe 24
             rider.zone shouldBe Zone.HAND
         }
+        rule("702.47a", "the spliced card charges its nonmana cost only when spliced") {
+            fun rider() = instant("{1}", "Instant — Arcane", {
+                splice(Costs.additional.SacrificePermanent(GameObjectFilter.Creature))
+            }) { effect = gainLife(3) }
+            you.resolves(rider())
+            val card = you.holds(rider())
+            val host = you.holds(instant("{1}", "Instant — Arcane") { effect = gainLife(1) })
+            fun offer() = driver.legalActions(you.id).single { (it.action as? CastSpell)?.splicedCardIds == listOf(card.id) }
+            offer().affordable shouldBe false
+            illegal { you.casts(host) { copy(splicedCardIds = listOf(card.id)) } }
+            val fodder = you.controls(creature(1, 1))
+            you.addMana("{1}")
+            (offer().affordable to offer().additionalCostInfo?.validSacrificeTargets) shouldBe (true to listOf(fodder.id))
+            driver.replaceState(state.updateEntity(you.id) { it.with(com.wingedsheep.engine.state.components.player.ManaPoolComponent()) })
+            you.resolves(host) {
+                copy(splicedCardIds = listOf(card.id), additionalCostPayment = costs(sacrificing = listOf(fodder)))
+            }
+            fodder.inGraveyard shouldBe true
+            card.zone shouldBe Zone.HAND
+            you.life shouldBe 27
+        }
+
+        rule("702.47a", "an opponent who gains life as the splice cost is named with the cast", players = 3) {
+            val card = you.holds(instant("{1}", "Instant — Arcane", { splice(Costs.additional.OthersGainLife(5)) }) { effect = gainLife(3) })
+            val host = you.holds(instant("{0}", "Instant — Arcane") { effect = gainLife(1) })
+            val offers = you.legalActions.filterIsInstance<CastSpell>().filter { it.splicedCardIds == listOf(card.id) }
+            offers.map { it.additionalCostPayment?.lifeGainRecipient }.toSet() shouldBe setOf(opponent.id, thirdPlayer.id)
+            you.resolves(host) {
+                copy(splicedCardIds = listOf(card.id), additionalCostPayment = AdditionalCostPayment(lifeGainRecipient = thirdPlayer.id))
+            }
+            listOf(you.life, opponent.life, thirdPlayer.life) shouldBe listOf(24, 20, 25)
+        }
+
+        rule("702.47a", "onto a spell with {X}, whichever way that spell is paid for") {
+            val card = you.holds(instant("{5}", "Instant — Arcane", { splice("{1}") }) { effect = gainLife(5) })
+            val shoal = you.holds(instant("{X}{G}", "Instant — Arcane", {
+                selfAlternativeCost = SelfAlternativeCost(ManaCost.ZERO, additionalCosts = listOf(
+                    Costs.additional.ExileCards(filter = GameObjectFilter.Creature.manaValueEqualsX(), fromZone = CostZone.HAND)
+                ))
+            }) { effect = Effects.GainLife(DynamicAmounts.xValue()) })
+            val payer = you.holds(creature(2, 2, cost = "{3}"))
+            you.addMana("{G}{G}{G}{G}")
+            val offers = driver.legalActions(you.id).filter { (it.action as? CastSpell)?.splicedCardIds == listOf(card.id) }
+            offers.map { Triple((it.action as CastSpell).xValue, it.hasXCost, it.maxAffordableX) } shouldContainExactlyInAnyOrder
+                listOf(Triple(null, true, 2), Triple(3, false, null))
+            val free = offers.single { !it.hasXCost }.action as CastSpell
+            you.takes { free.copy(additionalCostPayment = costs(exiling = listOf(payer))) }
+            resolve()
+            (you.life to payer.zone) shouldBe (28 to Zone.EXILE)
+        }
+
         rule("702.47a", "only onto a spell with the quality it names") {
             val arcane = you.holds(instant("{5}", "Instant — Arcane", { splice("{1}") }) { effect = gainLife(3) })
             val any = you.holds(instant("{5}", text = { keywordAbility(KeywordAbility.Splice(ManaCost.parse("{1}"), onto = null)) }) { effect = gainLife(5) })

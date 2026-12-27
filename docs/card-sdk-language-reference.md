@@ -2219,6 +2219,16 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   key inside one `runStoringCollection` to record everyone dealt damage by the whole instruction
   (Flamebreak). Changing or dropping that key starts a new event. A step with `damageDealtVariable`,
   `excessDamageVariable` or an excess split is always an event of its own.
+- **Adjacent moves are one move instruction.** A step that destroys, exiles, returns or otherwise takes
+  permanents off the battlefield (a single `Destroy(target)`, a loop over targets or a group whose body
+  is one, a pipeline's move of a collection) directly after another with the same destination and manner
+  in the same sequence is the rest of one printed sentence: `Destroy(creature) then Destroy(land)` is
+  Spiteful Blow's "destroy target creature and target land". All of them leave as one simultaneous event,
+  so each is remembered as it was before the first left (CR 603.10a), with the bonus of a lord and under
+  the control an Aura gave, and each sees the others leave. Any other step in between opens a new event,
+  and so does a second printed sentence or a printed "then" ("Destroy target creature of your choice, then
+  destroy target creature of an opponent's choice", Diaochan, Artful Beauty): write those with
+  `Effects.Sentences(first, second)`. A `stopOnError` sequence keeps every move apart.
 - Harsh Justice composes `CreateDelayedTrigger` with a combat-damage observer and `DealDamage` from
   `TriggeringEntity` to its controller; the returned damage is a separate, noncombat event.
 - `DealDamageExcessToController(amount, target, damageSource?)` — deal damage to a creature; any amount beyond
@@ -2241,12 +2251,14 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
 - `DynamicAmounts.damageDealtToThisTurn(recipient)` counts damage actually dealt to a
   permanent this turn (Whipkeeper). Removing marked damage does not clear that history.
   It reads `EntityNumericProperty.DamageReceivedThisTurn`, the receiving twin of `DamageDealtThisTurn`.
-- `DoubleDamageThisTurn(appliesTo: EventPattern.DamageEvent)` — the multiplying form of
+- `DoubleDamageThisTurn(appliesTo: EventPattern.DamageEvent, onlyFromSource = null)` — the multiplying form of
   `AmplifyDamageThisTurn` (`AmplifyDamageThisTurnEffect` with `multiplier = 2`, `bonus = 0`): every damage
   instance matching `appliesTo` deals *double* that damage for the rest of the turn. Same matchers and
   "you"-relative scope; the effect outlives the spell that created it; each install doubles once (two ⇒ ×4),
   and the affected player orders it against other damage replacements (CR 616.1). Insult // Injury (Insult):
   `DamageCantBePreventedThisTurn() then DoubleDamageThisTurn(DamageEvent(source = Any.youControl()))`.
+  Set `onlyFromSource` to a target to double every hit from that object this turn (**Overblaze**).
+  A permanent that leaves and returns is a new object.
 - `Effects.MultiplyDamageThisTurn(multiplier, appliesTo)` multiplies matching damage by a specified
   factor for the rest of the turn. **Isengard Unleashed** uses 3 with `Recipient.OpponentOrPermanentTheyControl`.
 - `DoubleDamageToPlayer(target, duration = UntilYourNextTurn)` — install a duration-bounded replacement
@@ -2713,9 +2725,9 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   Voyage**: `EntryCounter(PLUS_ONE_PLUS_ONE, count = voyage.amount)` after
   `storeNumber(countersOnSelf(VOYAGE))`; the exiled card's counters are gone once it leaves exile). A
   count of zero or less places none.
-- `EntersWithCharacteristics(addedCardTypes, addedSubtypes, addedColors, power?, toughness?, creatureSubtypes?, onlyIf?)` — characteristics
+- `EntersWithCharacteristics(addedCardTypes, addedSubtypes, addedColors, power?, toughness?, creatureSubtypes?, overrideColors?, onlyIf?)` — characteristics
   a card an effect puts onto the battlefield has **as it enters**, carried as `entersWith` on `MoveToZoneEffect`
-  (also `Effects.PutOntoBattlefieldFromGraveyard(…, entersWith = …)`) and `MoveCollectionEffect` (pipeline
+  (also `Effects.Move(…, entersWith = …)` and `Effects.PutOntoBattlefieldFromGraveyard(…, entersWith = …)`) and `MoveCollectionEffect` (pipeline
   `move` / `moveTracked`). Everything *adds* — "in addition to their other types" — and `power`/`toughness`
   (set together) set base P/T in layer 7b; types/subtypes go in layer 4, colors in layer 5. Unlike moving and then
   `BecomeCreature`, the permanent is already a creature when it arrives, as the rulings demand ("they don't enter as
@@ -2737,8 +2749,14 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   `EntersWithCharacteristics.creature(power, toughness, vararg subtypes)` builds the common shape. **Dance of the
   Manse** (`If(X ≥ 6, move(targets, entersWith = creature(4, 4)), otherwise = move(targets))`), **Relive the Past**
   (`move(gather(ChosenTargets), BATTLEFIELD, entersWith = creature(5, 5, "Elemental"))`).
-  `creatureSubtypes` is the one axis that *replaces*: the card's creature types become exactly that set (non-creature
-  subtypes stay; a changeling loses the rest too), applied before `addedSubtypes`.
+  **Which cards take it (CR 611.2e):** an effect that puts a card onto the battlefield and says it "**is**" or "it**'s**"
+  something ("That creature is a black Zombie in addition to its other colors and types", Rise from the Grave) applies as
+  the permanent enters, so it is this rider. "It **becomes** …" and "it **gains** …" apply afterwards: a following effect.
+  Two axes *replace*. `creatureSubtypes`: the card's creature types become exactly that set (non-creature
+  subtypes stay; a changeling loses the rest too), applied before `addedSubtypes`. `overrideColors`: its colors become
+  exactly that set (empty = colorless), applied before `addedColors` — "That creature is black and is a Nightmare in
+  addition to its other creature types" is `EntersWithCharacteristics(overrideColors = setOf(BLACK), addedSubtypes =
+  setOf(NIGHTMARE))` (**Chainer, Dementia Master**).
   `onlyIf` gates the whole rider on the card as it enters — "if it's a creature, it's a Zombie in addition to its other
   creature types": `adding(Subtype.ZOMBIE, onlyIf = GameObjectFilter.Creature)` (**Lim-Dûl the Necromancer**; an animated
   land that died returns as a plain land). Asked once, of the card as it would exist on the battlefield (CR 614.12) without
@@ -5034,7 +5052,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   Dazzling Beauty). Its whole band becomes blocked with it (CR 702.22i). "Becomes blocked" triggers fire once;
   "becomes blocked by a creature" and "blocks" triggers don't. A creature that isn't attacking or is already
   blocked is unchanged.
-- `OpenLifeBid(onWin, participant = Player.AnOpponent, openingBid = 1, anyWinner = false)` — open life-bidding auction between you and every player `participant` names (`Player.Each` for the whole table — Illicit Auction). You open at `openingBid`; in turn order each bidder may top the high bid (yes/no, then a number), a player who passed may bid again after someone else raises, and it ends when the bid comes back round to the high bidder. A bid is life *loss*, not a payment, so any number is legal, even above the bidder's life total. The high bidder loses that much life. `onWin` runs with the winner as "you" and the original targets in context: only if you win by default, or for whoever wins with `anyWinner = true`. A bidder who leaves the game is skipped. If `participant` resolves to nobody but you, you win at the opening bid. For Mages' Contest, bid against the targeted spell's controller and counter it: `Effects.OpenLifeBid(Effects.CounterSpell(), Player.ControllerOf("target spell"))` — pair with a `TargetSpell` requirement.
+- `OpenLifeBid(onWin, participant = Player.AnOpponent, openingBid = 1, anyWinner = false)` — open life-bidding auction between you and every player `participant` names (`Player.Each` for the whole table — Illicit Auction). With `openingBid = null`, the caster chooses the opening amount, including zero (Pain’s Reward). Otherwise you open at `openingBid`; in turn order each bidder may top the high bid (yes/no, then a number), a player who passed may bid again after someone else raises, and it ends when the bid comes back round to the high bidder. A bid is life *loss*, not a payment, so any number is legal, even above the bidder's life total. The high bidder loses that much life. `onWin` runs with the winner as "you" and the original targets in context: only if you win by default, or for whoever wins with `anyWinner = true`. A bidder who leaves the game is skipped. If `participant` resolves to nobody but you, you win at the opening bid. For Mages' Contest, bid against the targeted spell's controller and counter it: `Effects.OpenLifeBid(Effects.CounterSpell(), Player.ControllerOf("target spell"))` — pair with a `TargetSpell` requirement.
 - **"If a permanent's ability is countered this way, …"** — no dedicated effect: aim the ordinary effect at `EffectTarget.SourceOfAbility()` (the permanent the targeted ability came from, see EffectTarget below) and compose it **before** the counter, while the ability is still on the stack. Teferi's Response: `Effects.Destroy(EffectTarget.SourceOfAbility()) then Effects.CounterSpellOrAbility()`. Trickbind: `Effects.GrantStaticAbility(PreventActivatedAbilities(GameObjectFilter.Permanent.sourceItself()), EffectTarget.SourceOfAbility(), Duration.EndOfTurn, gainsAbility = false) then Effects.CounterAbility()`. Tishana's Tidebinder gates on the source's type: `Effects.If(Conditions.EntityMatches(SourceOfAbility(), artifact-or-creature-or-planeswalker), Effects.RemoveAllAbilities(SourceOfAbility(), Duration.WhileSourceOnBattlefield(...))) then Effects.CounterAbility()` — the floating effect is keyed to Tishana, so it ends when she leaves. A spell target or a source no longer on the battlefield names nothing, so the rider does nothing and the counter still happens.
 - `Effects.ReselectTargetsRandomly(spell, excluding = Player.You)` independently reselects each target of `spell` at random; that player and permanents they control are excluded, and a target with no eligible replacement stays. In a pipeline, `val copy = copySpell(spell)` copies a spell with its targets kept (`CopyTargetSpellEffect.storeCopiesAs`) and hands the copy on as `copy.asTarget` (Chef's Kiss reselects both). Combine with `TargetFilter.SpellOnStack.targetsOnly(GameObjectFilter.Permanent, includePlayers = true)` to allow repeated instances naming one object or player (CR 115.9c).
 - `CopyTargetSpellEffect(target, keywordsForCopy, removeLegendary, addedTokenKeywords, sacrificeTokenAtStep, sacrificeTokenOnlyOnControllersTurn, copies = DynamicAmount.Fixed(1), exceptions = CopyExceptions.None, tokenStartingLoyalty = null, mayChooseNewTargets = true, copier = Player.You)` (facade `Effects.CopyTargetSpell(...)`) — copy a spell on the stack. `copier` is the player who copies: they control every copy, make its "may choose new targets" decision and are the "you" of copy triggers and copy-count replacements (CR 707.10) — **Meletis Charlatan**'s "the controller of target instant or sorcery spell copies it. That player may choose new targets for the copy." is `Effects.CopyTargetSpell(spell, copier = Player.ControllerOf("target spell"))`, so copying an opponent's Bolt hands *them* a second Bolt. `keywordsForCopy` grants keywords to the copy **while it remains a spell** (wither/lifelink). When the copied spell is a **permanent spell** it becomes a token as it resolves (CR 707.10f); the *token-side* riders bake onto that token for its life on the battlefield: `addedTokenKeywords` (e.g. `HASTE`) are unioned into the token's base keywords, and `sacrificeTokenAtStep: Step?` registers a delayed "sacrifice this token" trigger at the next matching step (`sacrificeTokenOnlyOnControllersTurn` gates it to "your next" step), and `tokenStartingLoyalty: DynamicAmount?` replaces a planeswalker token's printed starting loyalty, read against the copied spell's X (casualty X's "has starting loyalty X"). The spell-copy mirror of `CreateTokenCopyOfTargetEffect.addedKeywords` / `sacrificeAtStep`. Used by **Choreographed Sparks** ("Copy target creature spell you control. The copy gains haste and 'At the beginning of the end step, sacrifice this token.'"). Pair with `TargetObject(filter = TargetFilter.CreatureSpellOnStack.youControl())`. `copies` (a `DynamicAmount`, default 1) makes *N independent copies*, each retargeted separately (CR 707.10c) — **Thousand-Year Storm** ("copy it for each other instant and sorcery spell you've cast before it this turn") pairs `Effects.CopyTargetSpell(TriggeringEntity, copies = DynamicAmounts.spellsCastThisTurn(filter = InstantOrSorcery, beforeTriggeringSpell = true))` with `Triggers.you.casts(InstantOrSorcery)`. A count of zero or less makes no copies at all; a spell with no targets, or one with no legal replacement target, gets its copies without a prompt (inheriting the original's targets). Bestowed copies apply the same exceptions to the saved creature identity, so P/T and type exceptions survive entry, target loss, and later detachment. "Copy that spell" (`target = EffectTarget.TriggeringEntity`) still makes its copy when the spell left the stack without resolving before the effect resolved — countered, bounced, exiled: the copy is read from the spell as it last existed on the stack (CR 608.2h; the engine keeps it in `GameState.departedSpells` until the turn ends) — **Jin-Gitaxias, Progress Tyrant**. `mayChooseNewTargets = false` is the bare "copy that spell" with no "you may choose new targets" clause: every copy keeps the original's targets and chosen modes (CR 707.10) and no retarget decision is offered — **Reflections of Littjara** (`Triggers.you.casts(GameObjectFilter.Any.withChosenSubtype())` + `Effects.CopyTargetSpell(TriggeringEntity, mayChooseNewTargets = false)`), which matters for a Kindred instant or sorcery of the chosen type or an Aura spell. Other bare "copy that spell" cards pass it too (Double Down, Taigam, Volo, Brass Knuckles, Double Major, Mentor's Guidance, Plumb the Forbidden, Sage of the Skies, Social Snub, Tawnos, Jackal, The Clone Saga).
@@ -5334,13 +5352,13 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   source, combat status and unpreventability; an absent/invalid recipient leaves the shield unused.
   Jade Monolith and Beacon of Destiny. Three optional axes widen it: `scope = RedirectScope.CONTINUOUS`
   redirects *all* the chosen source's damage to the protected object until the duration ends instead of only
-  its next instance (Kor Dirge; not combinable with `amount`); `amount` makes it a capacity shield
+  its next instance (Kor Dirge; not combinable with `amount`); `amount: DynamicAmount?` makes it a capacity shield
   ("the next N damage that a source of your choice would deal …") — spent across the chosen source's
   instances for the duration, removed at 0, and when that source deals damage to several covered
   recipients at once the protected player splits the capacity among them; `protectedFilter` adds every
   permanent matching it to `protectedTarget`, judged at damage time with the shield's controller as
   "you". Harm's Way = `val victim = target(Targets.Any); RedirectDamageFromChosenSource(EffectTarget.Controller,
-  victim, amount = 2, protectedFilter = GameObjectFilter.Permanent.youControl())`.
+  victim, amount = DynamicAmounts.fixed(2), protectedFilter = GameObjectFilter.Permanent.youControl())`.
 - `RedirectNextDamageEffect(protectedTargets, redirectTo, amount, scope, protectedFilter, optional, fromSource, duration, sourceFilter, damageType)` —
   redirection shield (CR 614.9): while active, damage that would be dealt to any of `protectedTargets` (or to
   any permanent matching `protectedFilter`, see below) is dealt to `redirectTo` instead. Installed as a
@@ -9002,6 +9020,8 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   by `.manaValueAtMostX()`), and activation-time validation plus the CR 608.2b resolution-time re-check reject
   any card whose mana value isn't exactly X.
 - `.manaValueAtMostEntity(ref)` — mana value ≤ a referenced entity's mana value (e.g. Kodama of the East Tree).
+- `.withEnchantAbility(host)` (`CardPredicate.HasEnchantAbility`) matches the exact enchant ability.
+  **Tallowisp** uses `GameObjectFilter.Creature` to match "enchant creature", excluding "enchant creature you control".
 - `.couldAttachTo(ref)` (`CardPredicate.CouldAttachTo`) — an Aura, Equipment or Fortification card that
   could be attached to the referenced permanent — "search your library for an Aura card that could
   enchant it" (Auratouched Mage: `Enchantment.withSubtype("Aura").couldAttachTo(EffectTarget.Self)`),
@@ -9357,7 +9377,9 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   The snapshot holds the source's controller, whether it was a creature, an instant or a sorcery, its
   subtypes and its name, so `sourceFilter` may use `youControl()` / `opponentControls()` ("you" = the
   effect source's controller), `Creature`, `InstantOrSorcery` ("a spell" that dealt damage),
-  `withSubtype(...)`, `named(...)` and `or` unions of them; any other predicate fails closed. Creatures
+  `withSubtype(...)`, `named(...)` and `or` unions of them. The identity test `attachedToBySource()`
+  compares the current enchanted permanent with the recorded damage source, including hits before
+  the Aura attached (**Kumano’s Blessing**). Other unsupported predicates fail closed. Creatures
   and planeswalkers both keep the record. In a damage trigger's recipient filter it is read as of that
   damage, the hit included, even when the damage destroyed the permanent — Aegar, the Freezing Flame's
   "whenever a creature or planeswalker an opponent controls is dealt excess damage, if a Giant, Wizard,
@@ -13185,6 +13207,10 @@ staticAbility {
   granter's timestamp (renewed when an Aura or Equipment becomes attached), or the time the granter gained the
   static if that is later; `HasAllActivatedAbilitiesOfCards` and `GainActivatedAbilitiesOfPermanents` follow the
   same rule. Engine readers ask `ProjectedState.abilityGrantFromLost(recipientId, granterId, isManaAbility)`.
+  **Granted by several permanents**, the ability is offered once, unless it names its granter in its cost, targets
+  or effect (`EffectTarget.GrantingSource`, `Costs.TapGrantingPermanent`, …: `ActivatedAbility.namesGranter`). Then
+  each instance works on its own (CR 113.2c): two Rakdos Riteknives on one creature give it two abilities, labelled
+  by Riteknife and its counters.
   **A granted mana ability reaches the auto-payer** through `ManaStaticsIndex`, which collects
   battlefield-group, enchanted-permanent (`Scope.AttachedTo`) and self grants, and unwraps a
   `ConditionalStaticAbility` around the grant, keeping it only while the condition holds (evaluated
@@ -13596,7 +13622,8 @@ staticAbility {
   Transformation clause "the same is true for creature spells you control and creature cards you own that aren't on the
   battlefield"): `includeControlledSpells` reaches creature spells the controller controls on the stack, and
   `includeOwnedCardsOutsideBattlefield` reaches creature cards the controller owns in hand/library/graveyard/exile/
-  command. Because Layer 4 projection only touches the battlefield, those flags are honored by a separate overlay —
+  command. For Ashes of the Fallen, combine that flag with `GroupFilter(GameObjectFilter.Creature.currentlyIn(Zone.GRAVEYARD))`
+  to reach only creature cards in your graveyard. Because Layer 4 projection only touches the battlefield, those flags are honored by a separate overlay —
   `ProjectedState.withCrossZoneSubtypes`, consulted by every non-battlefield subtype read-site in `PredicateEvaluator`
   and `SelectFromCollectionExecutor` — so a granted type drives type-matters checks everywhere ("target Zombie spell",
   "return target Zombie card from your graveyard", search filters). Leave both flags `false` for battlefield-only effects
@@ -15439,9 +15466,10 @@ staticAbility {
   *replaces* other colours with one colour, this simply keeps that one colour and lets every other colour empty.
   Merged into the `retain` set at `CleanupPhaseManager.emptyManaPools` (control-aware). The static twin of
   the turn-scoped one-shot `RetainUnspentMana(vararg colors)` effect (The Last Agni Kai).
-- `LegendRuleDoesNotApplyTo(filter)` — "The 'legend rule' doesn't apply to [filter] you control"
+- `LegendRuleDoesNotApplyTo(filter, controllerOnly = true)` — "The 'legend rule' doesn't apply to [filter] you control"
   (Spider-Verse — Spiders). Scan-based: `LegendRuleCheck` excludes permanents you control matching
   `filter` from the same-name duplicate grouping, so you may keep multiple copies (CR 704.5j).
+  Pass `controllerOnly = false` for a global exemption affecting all players (**Mirror Gallery**).
   Also grantable for a duration: `Effects.GrantStaticAbility(LegendRuleDoesNotApplyTo(filter),
   EffectTarget.Controller, Duration.EndOfTurn)` anchors it to the **player**, and `LegendRuleCheck`
   unions grants held by the player (or by a permanent they control) with printed exemptions — the
@@ -16529,6 +16557,8 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   - **RIPPLE** adds one ripple trigger for each matching grant, with that grant's `keywordParameter` as its N
     (`GrantedKeywordResolver.grantParameters`), next to any the spell prints — **Thrumming Stone** =
     `GrantKeywordToOwnSpells(RIPPLE, GameObjectFilter.Any, keywordParameter = 4)`.
+  - **DEMONSTRATE** adds one demonstrate trigger for each matching grant, controlled by the player who cast the
+    spell — **Strixhaven** = `GrantKeywordToOwnSpells(DEMONSTRATE, InstantOrSorcery, player = Player.Each)`.
   - **REBOUND** is read as the spell resolves (`NonPermanentSpellResolver.spellHasRebound`) — **Cast Through Time** =
     `GrantKeywordToOwnSpells(REBOUND, InstantOrSorcery)`; see the Rebound entry.
   - **Damage keywords on the spell object** (LIFELINK, DEATHTOUCH) — the noncombat-damage path
@@ -16608,13 +16638,15 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   gate into the type only where no such shared owner exists.
 - Unlocked Room doors grant alternative costs just like other permanents. Access Maze combines
   `Costs.additional.PayLifeEqualToManaValueOfSpell` with a {0} mana payment once during each of your turns.
-- `GrantAlternativeCastingCost(cost, additionalCosts = emptyList(), spellFilter = Any, asThoughFlash = false, controllerOnly = true, oncePerTurn = false, duringYourTurnOnly = false, asEvokeFromHand = false)` —
+- `GrantAlternativeCastingCost(cost, additionalCosts = emptyList(), spellFilter = Any, asThoughFlash = false, controllerOnly = true, oncePerTurn = false, duringYourTurnOnly = false, asEvokeFromHand = false, payManaValue = false)` —
   (`controllerOnly = false` is "**Any player** may cast …", **Aluren**) a battlefield permission to
   substitute a different cost for a spell's mana cost (CR 118.9a): "You may pay {W}{U}{B}{R}{G}
   rather than pay the mana cost for spells you cast" (**Jodah, Archmage Eternal**; Leyline of
   Mutation). Scanned on demand by `CostCalculator.findAlternativeCastingCosts` over the caster's
   battlefield — it is *not* a continuous effect — and surfaced as a `CastWithAlternativeCost`
   `LegalAction` routed through `CastSpell(useAlternativeCost = true, alternativeCostType = GRANTED)`.
+  With `cost = "{X}"`, `payManaValue = true` fixes the generic cost at each spell’s mana value
+  before cost adjustments (**Kentaro, the Smiling Cat**).
   `oncePerTurn` consumes one allowance on the granting permanent when a spell is cast that way.
   `duringYourTurnOnly` limits that alternative to the controller’s own turns. Demon of Fate’s Design
   uses both with `Costs.additional.PayLifeEqualToManaValueOfSpell` for enchantments.
@@ -18761,6 +18793,8 @@ MacCready, Lamplight Mayor (granted).
   `Any.withSubtype("Spirit").manaValueAtMost(n).ownedByYou()` in the graveyard → `Effects.ReturnToHand`. The dying
   permanent is already in the graveyard when the target is chosen, so a Spirit whose own mana value is N or less can
   return itself. Each call is a separate trigger, so multiple instances trigger separately (CR 702.46b).
+  For **Kodama of the Center Tree**, `soulshift(amount: DynamicAmount)` uses the numeric keyword’s
+  value immediately before departure for both target selection and revalidation, counting the dying Spirit.
 - `Forecast` — "Forecast — [cost], Reveal this card from your hand: [effect] (Activate only during your upkeep and only
   once each turn.)" (CR 702.57, Dissension; Pride of the Clouds). Display-only keyword; wire it with
   `card { forecast("{2}{W}{U}") { effect = … } }`, or `forecast(cost: AbilityCost) { … }` for a cost that isn't all
@@ -18796,6 +18830,11 @@ MacCready, Lamplight Mayor (granted).
   `castSpellsForFreeTracked(fromLibrary = true)` → the rest to the bottom in an order you choose. Each call is a separate
   trigger (CR 702.60b). The name is the one the spell was cast with, so countering the spell first changes nothing, and
   either half of a matching split card may be cast. To give it to other spells, see `GrantKeywordToOwnSpells`.
+- `Demonstrate` — "Demonstrate (When you cast this spell, you may copy it. If you do, choose an opponent to also copy
+  it. Players may choose new targets for their copies.)" (CR 702.144; Excavation Technique). Display-only keyword; wire
+  it with `card { demonstrate() }`, which adds a `Triggers.self.isCast()` trigger running
+  `Patterns.Mechanic.demonstrate()`: `May` → `CopyTargetSpell(TriggeringEntity)` → choose an opponent → that player
+  copies it too, and their copy resolves first. To give it to other spells, see `GrantKeywordToOwnSpells`.
 - `Job select` — "Job select (When this Equipment enters, create a 1/1 colorless Hero creature token, then attach
   this to it.)" (Final Fantasy). Equipment keyword; display-only. Wire it with the `card { jobSelect() }` builder
   helper, which adds the keyword plus an `EntersBattlefield` triggered ability composing two existing primitives
@@ -18820,7 +18859,10 @@ MacCready, Lamplight Mayor (granted).
   loyalty-entry replacements still apply on top. A compleated planeswalker put onto the battlefield without being cast
   (or a copy of the spell) enters with its full loyalty.
 - `Toxic(n)` — adds poison counters on combat damage.
-- `Cycling(cost)` — pay cost, discard, draw a card. The cost may contain `{X}`
+- `Cycling(cost)` — pay cost, discard, draw a card. Cycling and typecycling are activated abilities that use the
+  stack (`CyclingActivation`): the discard is part of the cost, the draw or search happens when the ability resolves,
+  so it can be responded to, countered and copied, `Triggers.self.isCycled()` resolves before the draw, and
+  `Triggers.<player>.activatesAbility()` sees it (narrow to it with `keywords = setOf(Keyword.CYCLING)`). The cost may contain `{X}`
   (`KeywordAbility.cycling("{X}{G}{G}")`, Webstrike Elite): cycling is an activated ability (CR 702.29a), so X is
   announced as it's activated (CR 107.3a). The legal action carries `hasXCost` / `maxAffordableX` so the client's
   xSelection phase asks for X and submits it on `CycleCard.xValue`; a bare submission instead pauses on an engine
@@ -19079,6 +19121,9 @@ MacCready, Lamplight Mayor (granted).
   `DoubleFacedComponent` on the back face, and re-registering the back face's statics, replacements and self-redirects —
   before it becomes a spell, so resolution, targeting and the client view need no special case. Rule 712.8a still turns
   the card back over as it leaves the battlefield or stack for any other zone.
+- `splice(Costs.additional.SacrificePermanent(GameObjectFilter.Land.withSubtype(Subtype.MOUNTAIN), count = 2))`
+  lets the caster pay a nonmana splice cost. The host spell collects this payment alongside its own costs.
+  Casting the splice card directly does not charge it. The splice keyword stores it in `additionalCost`.
 - `Splice(cost, onto = Subtype.ARCANE)` — `card { splice("{2}{R}{R}") }` builder helper (CR 702.47, Champions of
   Kamigawa). A static ability functioning while the card is **in hand**: *"You may reveal this card from your hand as you
   cast a [quality] spell. If you do, that spell gains the text of this card's rules text and you pay [cost] as an
@@ -23257,14 +23302,15 @@ The priority groups are (CR 616.1a–f):
   damage to any target" must not fire for a counter paid as a cost or removed by an opponent. The
   payoff amount is `ContextPropertyKey.TRIGGER_COUNTERS_REMOVED_AMOUNT` (the removal mirror of
   `TRIGGER_COUNTERS_PLACED_AMOUNT`), i.e. the counters **removed** — not the damage that was prevented.
-  `onRemoved: Effect?` is the rest of the replacement when the printed text goes on *inside* the same
+  `andThen: Effect?` is the rest of the replacement when the printed text goes on *inside* the same
   sentence — **Bloatfly Swarm**'s "…, remove that many +1/+1 counters from it, then give each player a
   rad counter for each +1/+1 counter removed this way" (`Effects.ForEachPlayer(Player.Each,
   Effects.AddDynamicCounters(RAD, DynamicAmounts.triggerCountersRemoved(), EffectTarget.Controller))`).
   Unlike the Pummeler's reflexive trigger it is a replacement rider on `pendingReplacementRiders`
   (like `PreventDamage.onPrevented`): no stack, run before SBAs and trigger detection, once per
-  application that removed at least one counter, with `triggerCountersRemoved()` reading the number
-  removed. It runs even for unpreventable damage, because the counters still go (the Bloatfly ruling).
+  application even if no counter was left to remove, with `triggerCountersRemoved()` reading the number
+  removed and `DynamicAmounts.wouldBeDamage()` all the incoming damage (**Sekki, Seasons' Guide**). It runs
+  even for unpreventable damage, because the counters still go (the Bloatfly ruling).
 - `PreventDamagePerCounter(counterType, appliesTo = DamageEvent(recipient = Self))` — for each
   point of matching damage to a permanent, remove one counter of the named type from that permanent
   and prevent that point (Rock Hydra). Prevents at most the number of counters actually removed;
@@ -24510,7 +24556,7 @@ not update an existing copy.
   Applied by `LifePaymentService`, the engine choke point every life payment funnels through — cost
   atoms, additional casting costs, ward and Phyrexian-style payments, pain-cost mana abilities and the
   `PayLife` / `PayDynamicLife` resolution effects alike.
-- `PreventLifeGain(appliesTo, replacesOnly = false)` — life gain matching the event is fully prevented (Erebos, Gríma Wormtongue: "can't gain life"). Set `replacesOnly = true` for the "gains no life instead" replacement wording (Sulfuric Vortex): it stops every gain the same way, but a player under it may still be named to gain life to pay a cost (`Costs.additional.OthersGainLife`).
+- `PreventLifeGain(appliesTo, replacesOnly = false)` — life gain matching the event is fully prevented (Erebos, Gríma Wormtongue: "can't gain life"). Set `replacesOnly = true` for the "gains no life instead" replacement wording (Sulfuric Vortex): nothing is gained, but it is one of the replacements the player puts in order (CR 616.1), so with a `ReplaceLifeGainWith` they choose which applies, and a player under it may still be named to gain life to pay a cost (`Costs.additional.OthersGainLife`).
   The `LifeGainEvent.player` scope can be `You` / `EachOpponent` / `Each` (resolved relative to the
   source's controller) or `EnchantedPlayer` for an "enchant player" Aura whose locked player is its
   attachment target (Grievous Wound). For a *source-independent, rest-of-game* lock on a specific player
@@ -24582,6 +24628,7 @@ are their printed spellings (`CounterType.printed`). Text converts back only thr
 - `eyeball` (`CounterType.EYEBALL`): DKA — Jar of Eyeballs. Passive tally with no inherent rule: `Triggers.a(Creature.youControl()).dies()` adds two, and the cost `Costs.RemoveAllCountersFromSelf(EYEBALL)` feeds `DynamicAmounts.countersRemovedAsCost()` as the X of a look-at-the-top-X `Patterns.Library.lookAtTopAndKeep`.
 - `awakening` (`CounterType.AWAKENING`): SOM — Liege of the Tangle. Pure marker with no inherent rule: each targeted land gets `AddCounters(AWAKENING, 1, t)` then `BecomeCreature(t, 8, 8, creatureTypes = {Elemental}, colors = {GREEN}, duration = Duration.WhileAffectedHasCounter(AWAKENING))`, so the animation outlives the Liege, ends when the counter is removed, and does not follow a moved counter.
 - `bribery` (`CounterType.BRIBERY`): CON — Gwafa Hazid, Profiteer. Pure marker with no inherent rule: the activated ability does `AddCounters(BRIBERY, 1, t)` then `DrawCards(1, EffectTarget.TargetController)`, and Gwafa's statics `CantAttack(GroupFilter(Creature.withCounter(BRIBERY)))` / `CantBlock(...)` keep marked creatures out of combat only while Gwafa is on the battlefield.
+- `ki` (`CounterType.KI`): BOK — the five Baku, the five flip creatures (Callow Jushi, Cunning Bandit, …) and Baku Altar. Passive spendable store with no inherent rule: casting a Spirit or Arcane spell may add one; the Baku remove X for an X effect, and the flip creatures flip with two or more. The passive-counter badge displays its count.
 - `charge`, `time`, `level`, `quest`, `fade`, `vanishing`, `experience`, `age`,
   `blood`, `cage`, `doom`, `storage`, `divinity` (`CounterType.DIVINITY`, a passive counter used by the Myojin
   cycle), `charm`, `music`, `crumble`, `corpse`, `germ`, `ink`, `growth`,
@@ -25429,7 +25476,7 @@ Card authors rarely reference these directly; they are created/updated by the ma
   `Conditions.YouChoseOtherCreatureAsRingBearer` ("if you chose a creature other than this as your
   Ring-bearer" — pairs with `Triggers.you.isTemptedByTheRing()` for the Aragorn/Faramir/Gandalf/Galadriel cycle).
   CR 701.54a: the designation ends permanently when another player gains control of the bearer —
-  every control-change executor strips `RingBearerComponent` via `clearRingBearerOnControlChange`, so a
+  every control-change executor strips `RingBearerComponent` (and removes the permanent from combat, CR 506.4) via `afterControlChange`, so a
   temporary steal (Threaten) does not silently restore the designation when control reverts.
 - **Amass [subtype] N (CR 701.47)** — `Effects.Amass(count, subtype)` (fixed) or
   `Effects.Amass(amount, subtype)` (a `DynamicAmount`, for "amass Orcs X"). `subtype` is required (no default) —
@@ -26447,6 +26494,36 @@ changes the card itself so it keeps the keyword across zone changes.
 - `DynamicAmounts.counterKindsOn(entity)` — how many different kinds of counters one object has, read as it last existed if it has left (Blitzball Stadium).
 - `TurnTracker.CREATURES_DEALT_COMBAT_DAMAGE_TO_PLAYER` — how many creatures a player controlled as they dealt combat damage to a player this turn, including ones that have since left (Indulge // Excess).
 - `becomesTarget(activatedOnly = true)` — only an activated ability's targeting counts (Bill Potts).
+
+### Epic
+
+Use `keywords(Keyword.EPIC)` alongside the spell's ordinary `spell { ... }` instructions.
+On resolution the controller loses permission to cast spells for the rest of the game and
+gets a delayed trigger on each of their upkeeps. The trigger copies the original spell with
+its original choices, permits new targets, and removes epic from the copy. Ordinary copies
+of the original retain epic. The casting restriction does not prevent putting copies onto
+the stack. See Endless Swarm for an untargeted spell and Eternal Dominion for a targeted one.
+
+### Flip cards and mana from matching lands
+
+- Use `Effects.ReturnSelfFromGraveyardFlipped` in a dies trigger for a card that enters with its flipped characteristics, under the control of the player whose trigger it is (CR 110.2a). Homura's Essence is already an enchantment as it enters.
+- `Costs.RevealHand` pays an activated ability's cost by revealing the whole hand, including an empty hand. The revealed cards stay visible until the ability leaves the stack. Put any condition about the hand on the effect if it should be checked on resolution.
+- In `AdditionalManaOnSourceTap.amount`, `EffectTarget.TriggeringEntity` refers to the tapped permanent. Sasaya's Essence uses `.sharingNameWith(EffectTarget.TriggeringEntity).otherThan(EffectTarget.TriggeringEntity)` to count matching lands. When the land produces several types, each extra mana can be any of those types.
+
+### Matching cards in hand to a spell
+
+Use `GameObjectFilter.Any.sharingNameWithCardSplicedOnto(spell)` for every card that
+shares a name with any of the cards spliced onto that spell. A countered spell still
+supplies the names from the stack. To compare against a triggering spell's mana
+value including its announced X, use
+`GameObjectFilter.Any.manaValueEqualsDynamic(DynamicAmounts.triggeringSpellManaValue())`.
+
+### Mana value and X in alternative costs
+
+Use `Costs.additional.ExileCards(filter = GameObjectFilter.Any.withColor(Color.GREEN).manaValueEqualsX(), fromZone = CostZone.HAND)`
+in a zero-mana `selfAlternativeCost` to offer a separate X for each eligible mana value in hand.
+The alternative still checks the announced X when collecting payment. The printed cost keeps its ordinary mana-paid X.
+`Effects.RedirectDamageFromChosenSource(amount = DynamicAmounts.xValue(), …)` freezes the cap when the effect resolves.
 
 ### Coin flips with a winner
 

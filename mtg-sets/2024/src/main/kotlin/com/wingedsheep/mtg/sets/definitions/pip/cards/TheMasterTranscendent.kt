@@ -8,14 +8,15 @@ import com.wingedsheep.sdk.dsl.*
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 /**
  * The Master, Transcendent — reanimation in Tato Farmer's shape (any graveyard, milled this turn,
- * under your control), followed by three `Duration.Permanent` floating effects keyed to the
- * returned object: colour set to green (layer 5), creature types set to Mutant (layer 4) and base
+ * under your control), with the creature entering as what the ability says it is
+ * ([EntersWithCharacteristics], CR 611.2e): colour set to green (layer 5), creature types set to Mutant (layer 4) and base
  * P/T set to 3/3 (layer 7b, which overrides a P/T-defining CDA per the rulings). Card types are
- * untouched, so an artifact creature stays an artifact. The effects end when the object leaves
+ * untouched, so an artifact creature stays an artifact. They end when the object leaves
  * the battlefield (CR 400.7).
  */
 val TheMasterTranscendent = card("The Master, Transcendent") {
@@ -36,10 +37,18 @@ val TheMasterTranscendent = card("The Master, Transcendent") {
     activatedAbility {
         cost = Costs.Tap
         val creature = target(TargetFilter(GameObjectFilter.Creature.milledThisTurn(), zone = Zone.GRAVEYARD))
-        effect = Effects.PutOntoBattlefieldFromGraveyard(creature, underYourControl = true) then
-            Effects.ChangeColor(creature, setOf(Color.GREEN), Duration.Permanent) then
-            Effects.SetCreatureSubtypes(setOf(Subtype.MUTANT.value), creature, Duration.Permanent) then
-            Effects.SetBasePowerAndToughness(3, 3, creature, Duration.Permanent)
+        effect = Effects.PutOntoBattlefieldFromGraveyard(
+            creature,
+            underYourControl = true,
+            entersWith = EntersWithCharacteristics(
+                overrideColors = setOf(Color.GREEN),
+                // Loses its creature types, then is a Mutant.
+                creatureSubtypes = emptySet(),
+                addedSubtypes = setOf(Subtype.MUTANT),
+                power = 3,
+                toughness = 3
+            )
+        )
         description = "Put target creature card in a graveyard that was milled this turn onto the battlefield " +
             "under your control. It's a green Mutant with base power and toughness 3/3."
     }

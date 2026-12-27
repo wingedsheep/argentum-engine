@@ -1,0 +1,1 @@
+- #5455 The AI's proliferate now adds to an opponent's rad counters and leaves its own alone, and it aims "target player loses all rad counters" (Survivor's Med Kit) at itself.

@@ -1,17 +1,17 @@
 package com.wingedsheep.mtg.sets.definitions.tdc.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.OwnerDistribution
 
 /**
@@ -26,8 +26,7 @@ import com.wingedsheep.sdk.scripting.targets.OwnerDistribution
  * distributed over graveyard owners ([OwnerDistribution.UP_TO_ONE], Mysterious Stranger's shape),
  * so zero targets is legal and no graveyard yields two. The surviving targets are gathered and moved
  * together — they enter the battlefield simultaneously under your control (ownership is unchanged,
- * The Rise of Sozin's reanimation) — and only the cards that actually arrived gain the Zombie type,
- * permanently.
+ * The Rise of Sozin's reanimation), each already a Zombie as it does.
  */
 val AfterlifeFromTheLoam = card("Afterlife from the Loam") {
     manaCost = "{5}{B}{B}{B}"
@@ -46,12 +45,10 @@ val AfterlifeFromTheLoam = card("Afterlife from the Loam") {
         )
         effect = Effects.Pipeline {
             val chosen = gather(CardSource.ChosenTargets)
-            val returned = moveTracked(chosen, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))
-            run(
-                Effects.ForEachInCollection(
-                    returned,
-                    Effects.AddCreatureType("Zombie", EffectTarget.IterationEntity, Duration.Permanent),
-                )
+            move(
+                chosen,
+                CardDestination.ToZone(Zone.BATTLEFIELD, Player.You),
+                entersWith = EntersWithCharacteristics.adding(Subtype.ZOMBIE),
             )
         }
     }

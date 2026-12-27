@@ -1,14 +1,12 @@
 package com.wingedsheep.mtg.sets.definitions.avr.cards
 
 import com.wingedsheep.sdk.core.Color
-import com.wingedsheep.sdk.core.Zone
-import com.wingedsheep.sdk.dsl.Conditions
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.Duration
-import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -34,14 +32,10 @@ val DreadSlaver = card("Dread Slaver") {
         trigger = Triggers.self.damagedCreatureDies()
         // Only a card still in the graveyard returns, and only a returned creature becomes a Zombie
         // (ruling 2012-05-01: if undying already brought it back, nothing happens).
-        effect = Effects.If(
-            condition = Conditions.EntityMatches(
-                EffectTarget.TriggeringEntity,
-                GameObjectFilter.Any.currentlyIn(Zone.GRAVEYARD)
-            ),
-            then = Effects.PutOntoBattlefieldUnderYourControl(EffectTarget.TriggeringEntity) then
-                Effects.AddColor(Color.BLACK, EffectTarget.TriggeringEntity, Duration.Permanent) then
-                Effects.AddCreatureType("Zombie", EffectTarget.TriggeringEntity, Duration.Permanent)
+        effect = Effects.PutOntoBattlefieldFromGraveyard(
+            EffectTarget.TriggeringEntity,
+            underYourControl = true,
+            entersWith = EntersWithCharacteristics.adding(Subtype.ZOMBIE, Color.BLACK)
         )
     }
 

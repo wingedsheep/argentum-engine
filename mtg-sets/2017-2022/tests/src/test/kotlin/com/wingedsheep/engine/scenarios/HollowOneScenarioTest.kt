@@ -45,6 +45,7 @@ class HollowOneScenarioTest : FunSpec({
         val fodder = d.putCardInHand(you, "Hollow One")
         d.giveColorlessMana(you, 2)
         d.submit(CycleCard(you, fodder)).error shouldBe null
+        d.bothPass()
 
         val card = d.putCardInHand(you, "Hollow One")
         d.giveColorlessMana(you, 2)

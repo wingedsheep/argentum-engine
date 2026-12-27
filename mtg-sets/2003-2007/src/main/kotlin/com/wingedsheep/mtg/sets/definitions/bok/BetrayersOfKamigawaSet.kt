@@ -20,7 +20,6 @@ object BetrayersOfKamigawaSet : MtgSet {
     override val releaseDate = "2005-02-04"
     override val block = "Kamigawa"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

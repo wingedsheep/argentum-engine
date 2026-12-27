@@ -468,6 +468,19 @@ class CreatureKeywordsTest : RulesTest({
     }
 
     keyword(Keyword.SOULSHIFT) {
+        fact("soulshift X counts the dying Spirit independently of its power") {
+            val spirit = you.hasInGraveyard(creature(1, 1, cost = "{2}", type = "Creature — Spirit"))
+            you.controls(creature(1, 1, type = "Creature — Spirit"))
+            you.controls(creature(1, 1, cost = "{5}", type = "Creature — Spirit") {
+                soulshift(DynamicAmounts.battlefield(Player.You, GameObjectFilter.Permanent.withSubtype("Spirit")).count())
+            })
+            you.resolves(spell(Effects.DestroyAll(GameObjectFilter.Creature)))
+            chooseTargets(spirit)
+            resolve()
+            if (decision is YesNoDecision) yes()
+            resolve()
+            spirit.zone shouldBe Zone.HAND
+        }
         rule("702.46a", "returns a Spirit card of mana value N or less to hand when it dies") {
             val cheap = you.hasInGraveyard(creature(1, 1, cost = "{3}", type = "Creature — Spirit"))
             you.hasInGraveyard(creature(1, 1, cost = "{4}", type = "Creature — Spirit"))

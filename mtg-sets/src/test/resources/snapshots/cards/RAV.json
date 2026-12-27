@@ -9895,19 +9895,10 @@
             "type": "Composite",
             "effects": [
                 {
-                    "type": "MoveToZone",
-                    "target": {
-                        "type": "BoundVariable",
-                        "name": "t0"
-                    },
-                    "destination": "Graveyard",
-                    "byDestruction": true
-                },
-                {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Group",
-                        "filter": {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "BattlefieldMatching",
+                        "group": {
                             "baseFilter": {
                                 "cardPredicates": [
                                     "IsEnchantment",
@@ -9919,16 +9910,29 @@
                                         }
                                     }
                                 ]
-                            },
-                            "excludeTarget": true
-                        }
+                            }
+                        },
+                        "excludeChosenTargets": true
                     },
-                    "body": {
-                        "type": "MoveToZone",
-                        "target": "IterationEntity",
-                        "destination": "Graveyard",
-                        "byDestruction": true
-                    }
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard"
+                    },
+                    "moveType": "Destroy"
                 }
             ]
         },

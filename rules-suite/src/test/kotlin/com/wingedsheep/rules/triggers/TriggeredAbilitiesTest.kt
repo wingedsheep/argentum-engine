@@ -240,6 +240,34 @@ class TriggeredAbilitiesTest : RulesTest({
             resolve()
             (you.life to opponent.life) shouldBe (20 to 21)
         }
+        for (declared in listOf("together", "one by one")) for (last in listOf("Aura", "creature")) rule("603.10a", "a creature's is yours though the Aura that gave you control of it is destroyed with it, declared $declared, the $last last") {
+            val stolen = opponent.controls(creature(2, 2) { triggeredAbility { trigger = Triggers.self.dies(); effect = gainLife() } })
+            val charm = you.resolves(aura { staticAbility { ability = ControlEnchantedPermanent } }, stolen)
+            stolen.controller shouldBe you
+            val pair = listOf(charm, stolen).let { if (last == "Aura") it.reversed() else it }
+            you.resolves(instant {
+                effect = if (declared == "together") {
+                    targets(TargetFilter.Permanent, count = 2)
+                    Effects.Pipeline { destroy(gather(CardSource.ChosenTargets)) }
+                } else Effects.Destroy(target(TargetFilter.Permanent)) then Effects.Destroy(target(TargetFilter.Permanent))
+            }, *pair.toTypedArray())
+            pair.all { it.inGraveyard } shouldBe true
+            (you.life to opponent.life) shouldBe (21 to 20)
+        }
+        rule("603.10a", "a creature's is yours if you controlled it last, though its owner orders it into a library") {
+            val stolen = opponent.controls(creature(2, 2) { triggeredAbility { trigger = Triggers.self.leaves(); effect = gainLife() } })
+            val other = opponent.controls(creature(1, 1))
+            you.resolves(aura { staticAbility { ability = ControlEnchantedPermanent } }, stolen)
+            stolen.controller shouldBe you
+            you.does(Effects.ForEachPlayer(Player.Each, Effects.Pipeline {
+                toLibraryBottom(gather(CardSource.BattlefieldMatching(Filter.Creature.ownedByYou())), order = CardOrder.OwnerChooses)
+            }))
+            decision?.playerId shouldBe opponent.id
+            choose(stolen, other)
+            resolve()
+            opponent.library.takeLast(2) shouldBe listOf(stolen, other)
+            (you.life to opponent.life) shouldBe (21 to 20)
+        }
         rule("603.3b", "a player puts their own simultaneous triggers on the stack in the order they like") {
             driver.replaceState(state.withManualTriggerOrdering(you.id, true))
             wheneverAnArtifactEnters { effect = Effects.SetLifeTotal(10) }

@@ -2,13 +2,13 @@ package com.wingedsheep.mtg.sets.definitions.akh.cards
 
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Subtype
-import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 /**
@@ -20,9 +20,9 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  *     black Zombie in addition to its other colors and types.
  * −7: Destroy all non-Zombie creatures.
  *
- * The −3's rider has no duration, so (like Valkyrie's Call) it is an additive Layer 5 colour and
- * Layer 4 subtype grant with [Duration.Permanent] on the returned object — it lasts until that
- * creature leaves the battlefield. The −7 reads projected subtypes, so a creature made a Zombie by
+ * The −3's creature enters as a black Zombie ([EntersWithCharacteristics], CR 611.2e): an additive
+ * Layer 5 colour and Layer 4 subtype with no duration, so they last until that creature leaves the
+ * battlefield. The −7 reads projected subtypes, so a creature made a Zombie by
  * the −3 survives it, and a Zombie with other types (a Zombie Jackal) is not "non-Zombie" (ruling).
  */
 val LilianaDeathsMajesty = card("Liliana, Death's Majesty") {
@@ -51,9 +51,10 @@ val LilianaDeathsMajesty = card("Liliana, Death's Majesty") {
     //     black Zombie in addition to its other colors and types.
     loyaltyAbility(-3) {
         val creatureCard = target(TargetFilter.CreatureInYourGraveyard)
-        effect = Effects.Move(creatureCard, Zone.BATTLEFIELD) then
-            Effects.AddColor(Color.BLACK, creatureCard, Duration.Permanent) then
-            Effects.AddCreatureType("Zombie", creatureCard, Duration.Permanent)
+        effect = Effects.PutOntoBattlefieldFromGraveyard(
+            creatureCard,
+            entersWith = EntersWithCharacteristics.adding(Subtype.ZOMBIE, Color.BLACK)
+        )
         description = "Return target creature card from your graveyard to the battlefield. That " +
             "creature is a black Zombie in addition to its other colors and types."
     }

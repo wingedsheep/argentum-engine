@@ -4831,17 +4831,18 @@
                             "type": "MoveToZone",
                             "target": "Self",
                             "destination": "Battlefield",
-                            "fromZone": "Graveyard"
+                            "fromZone": "Graveyard",
+                            "entersWith": {
+                                "addedSubtypes": [
+                                    "Demon"
+                                ]
+                            }
                         },
                         {
                             "type": "AddCounters",
                             "counterType": "PLUS_ONE_PLUS_ONE",
                             "count": 2,
                             "target": "Self"
-                        },
-                        {
-                            "type": "AddCreatureType",
-                            "subtype": "Demon"
                         }
                     ]
                 },
@@ -8892,17 +8893,17 @@
                         {
                             "type": "MoveToZone",
                             "target": "TriggeringEntity",
-                            "destination": "Battlefield"
+                            "destination": "Battlefield",
+                            "entersWith": {
+                                "addedSubtypes": [
+                                    "Angel"
+                                ]
+                            }
                         },
                         {
                             "type": "AddCounters",
                             "counterType": "PLUS_ONE_PLUS_ONE",
                             "count": 1,
-                            "target": "TriggeringEntity"
-                        },
-                        {
-                            "type": "AddCreatureType",
-                            "subtype": "Angel",
                             "target": "TriggeringEntity"
                         },
                         {

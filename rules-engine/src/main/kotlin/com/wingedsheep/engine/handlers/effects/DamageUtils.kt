@@ -987,7 +987,8 @@ object DamageUtils {
         applyLifeGainModification: Boolean = true,
         predicateEvaluator: PredicateEvaluator
     ): Pair<GameState, LifeChangedEvent?> {
-        if (isLifeGainPrevented(state, playerId)) return state to null
+        // "Gains no life instead" is one of the replacements the player orders (CR 616.1), not a prohibition.
+        if (isLifeGainPrevented(state, playerId, prohibitionsOnly = true)) return state to null
         if (com.wingedsheep.engine.handlers.effects.life.LifeGainReplacements.applies(state, playerId, amount, causeControllerId, predicateEvaluator)) {
             return com.wingedsheep.engine.handlers.effects.life.LifeGainReplacements.queue(state, playerId, amount, causeControllerId) to null
         }

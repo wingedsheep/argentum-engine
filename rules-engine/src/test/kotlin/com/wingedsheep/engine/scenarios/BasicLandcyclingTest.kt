@@ -55,6 +55,7 @@ class BasicLandcyclingTest : FunSpec({
         driver.findCardInHand(activePlayer, "Stratosoarer") shouldBe null
 
         // Search library decision presenting the Island (basic land) as an option.
+        driver.bothPass()
         val decision = driver.pendingDecision
         decision.shouldBeInstanceOf<SelectCardsDecision>()
         decision.options shouldContain island

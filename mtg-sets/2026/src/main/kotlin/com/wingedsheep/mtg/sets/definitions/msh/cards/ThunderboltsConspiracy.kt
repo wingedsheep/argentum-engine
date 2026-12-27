@@ -8,9 +8,9 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TriggerBinding
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -28,9 +28,8 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * *with* the [CounterType.FINALITY] counter — `addCounterType`, not a following AddCounters, because
  * "with a counter on it" is an as-enters replacement (CR 614.1c): the counter rides the zone change,
  * so counter doublers and "enters with an additional counter" effects see it enter carrying the
- * counter, and it is never briefly on the battlefield without one. The [Duration.Permanent] Hero
- * type-add then applies to the new object created by that return (CR 611.2b — the effect has no
- * duration, so it modifies the object for as long as it stays on the battlefield).
+ * counter, and it is never briefly on the battlefield without one. It is
+ * already a Hero as it enters too ([EntersWithCharacteristics], CR 611.2e).
  *
  * The finality counter's "if it would die, exile it instead" replacement is engine-intrinsic to
  * [CounterType.FINALITY], so the loop self-terminates on the creature's second death. A token Villain
@@ -56,9 +55,9 @@ val ThunderboltsConspiracy = card("Thunderbolts Conspiracy") {
             EffectTarget.TriggeringEntity,
             Zone.BATTLEFIELD,
             addCounterType = CounterType.FINALITY,
-        ) then
             // That creature is a Hero in addition to its other types.
-            Effects.AddCreatureType("Hero", EffectTarget.TriggeringEntity, Duration.Permanent)
+            entersWith = EntersWithCharacteristics.adding(Subtype.HERO),
+        )
     }
 
     metadata {

@@ -99,6 +99,9 @@ class FreeCyclingCostsScenarioTest : ScenarioTestBase() {
             decision.shouldNotBeNull()
             decision.prompt shouldContain "X = 0 cycles it for {0}"
             game.chooseNumber(0).error shouldBe null
+            withClue("Webstrike Elite's own trigger goes above the draw; nothing has mana value 0") {
+                game.selectTargets(emptyList()).error shouldBe null
+            }
             game.resolveStack()
             withClue("X = 0: free — no Forest tapped") {
                 game.isInGraveyard(1, "Webstrike Elite") shouldBe true

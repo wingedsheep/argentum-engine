@@ -869,10 +869,43 @@ class MoveCollectionExecutor(
             destinationPlayerId = destPlayerId,
             placement = placement,
             revealed = revealed,
-            storeMovedAs = storeMovedAs
+            storeMovedAs = storeMovedAs,
+            effectContext = context
         )
 
         return EffectResult.from(state.suspendForDecision(decision, continuation))
+    }
+
+    /**
+     * The move [pauseForOrderDecision] paused, with [orderedCards] now in the order they go in (first
+     * on top). It is the same zone move as one nobody had to order: a commander's owner may put it into
+     * the command zone instead (CR 903.9b), and a permanent leaves as it was before the event.
+     */
+    internal fun moveInChosenOrder(
+        state: GameState,
+        continuation: MoveCollectionOrderContinuation,
+        orderedCards: List<EntityId>
+    ): EffectResult {
+        val paused = continuation.effectContext
+            ?: EffectContext(sourceId = continuation.sourceId, controllerId = continuation.playerId)
+        // Whoever orders the cards is the one who knows where they went.
+        val context = paused.copy(
+            controllerId = continuation.playerId,
+            effectControllerId = paused.effectControllerId ?: paused.controllerId,
+            objectReferences = continuation.objectReferences
+        )
+        val bottom = continuation.placement == ZonePlacement.Bottom
+        val result = moveCardsToZone(
+            state, context,
+            // Each card is put on top of the one before it.
+            if (bottom) orderedCards else orderedCards.asReversed(),
+            CardDestination.ToZone(continuation.destinationZone, placement = continuation.placement),
+            continuation.destinationPlayerId,
+            revealed = continuation.revealed,
+            storeMovedAs = continuation.storeMovedAs
+        )
+        val inChosenOrder = result.updatedCollections.mapValues { (_, moved) -> orderedCards.filter { it in moved } }
+        return withDepartedPermanents(state, result.copy(updatedCollections = inChosenOrder), orderedCards)
     }
 
     /**
@@ -1160,9 +1193,9 @@ class MoveCollectionExecutor(
 
         // Leaves-the-battlefield abilities look back to before this one simultaneous event
         // (CR 603.10a): freeze each card's look-back grants before the first card moves.
-        val lookBack = com.wingedsheep.engine.event.LookBackGrants.frozen(
+        val lookBack = context.remembering(state, com.wingedsheep.engine.event.LookBackGrants.frozen(
             state, cards, cardRegistry, predicateEvaluator.conditions
-        )
+        )).lookBackGrants
 
         val preBatchProjection by lazy { state.projectedState }
 
@@ -1438,7 +1471,8 @@ class MoveCollectionExecutor(
         // (Balance) — is one sacrifice event per controller, read off the pre-move projection.
         if (moveType == MoveType.Sacrifice && cards.isNotEmpty()) {
             val byController = cards.groupBy { cardId ->
-                state.projectedState.getController(cardId) ?: context.controllerId
+                context.remembered(state, cardId)?.controllerId
+                    ?: state.projectedState.getController(cardId) ?: context.controllerId
             }
             var tracked = state
             val sacrificeEvents = mutableListOf<GameEvent>()
@@ -1447,7 +1481,7 @@ class MoveCollectionExecutor(
                     state.getEntity(cardId)?.get<CardComponent>()?.name ?: "Unknown"
                 }
                 tracked = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
-                    .trackPermanentSacrifice(tracked, sacrificed, sacrificerId)
+                    .trackPermanentSacrifice(tracked, sacrificed, sacrificerId) { context.remembered(state, it) }
                 // trackPermanentSacrifice records each sacrificed permanent on the controller's
                 // PermanentsSacrificedThisTurnComponent. That record lives on the controller entity
                 // (which the move above leaves untouched), so carry it over — otherwise "if you
@@ -1509,9 +1543,10 @@ class MoveCollectionExecutor(
         // following pipeline/composite sibling can read the sacrificed permanent's P/T as it last
         // existed — e.g. The Gitrog, Ravenous Ride: "draw X cards … where X is the sacrificed
         // creature's power." Snapshots are taken from the pre-move projected state since the
-        // permanents have already left the battlefield by now. Mirrors the cost-sacrifice path.
+        // permanents have already left the battlefield by now. Mirrors the cost-sacrifice path. What
+        // an earlier part of the same event took is still remembered for the rest of it.
         val sacrificedSnapshots = if (moveType == MoveType.Sacrifice && cards.isNotEmpty()) {
-            predicateEvaluator.lastKnownInformation(state, cards)
+            predicateEvaluator.lastKnownInformation(state, cards).map { context.remembered(state, it.entityId) ?: it }
         } else {
             emptyList()
         }

@@ -1,10 +1,11 @@
 package com.wingedsheep.mtg.sets.definitions.m10.cards
 
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 /**
@@ -15,7 +16,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Put target creature card from a graveyard onto the battlefield under your control. That creature
  * is a black Zombie in addition to its other colors and types.
  *
- * The Dread Slaver shape: colour and creature type are *added* permanently (no duration), so a
+ * The Dread Slaver shape: the creature enters with the colour and creature type *added*, so a
  * later colour- or type-setting effect overwrites them per the 2018-07-13 rulings.
  */
 val RiseFromTheGrave = card("Rise from the Grave") {
@@ -27,9 +28,11 @@ val RiseFromTheGrave = card("Rise from the Grave") {
 
     spell {
         val creatureCard = target(TargetFilter.CreatureInGraveyard)
-        effect = Effects.PutOntoBattlefieldUnderYourControl(creatureCard) then
-            Effects.AddColor(Color.BLACK, creatureCard, Duration.Permanent) then
-            Effects.AddCreatureType("Zombie", creatureCard, Duration.Permanent)
+        effect = Effects.PutOntoBattlefieldFromGraveyard(
+            creatureCard,
+            underYourControl = true,
+            entersWith = EntersWithCharacteristics.adding(Subtype.ZOMBIE, Color.BLACK)
+        )
     }
 
     metadata {

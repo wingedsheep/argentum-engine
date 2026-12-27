@@ -46,7 +46,7 @@ class SourceChoiceSnapshotLabelsTest : ScenarioTestBase() {
                 mountain, "Mountain", game.player1Id, Effects.GainLife(1), sacrificedPermanents = snapshots
             )
             departed = departed.withEntity(abilityId, ComponentContainer.of(ability)).pushToStack(abilityId)
-            val paused = RedirectDamageFromChosenSourceExecutor().execute(
+            val paused = RedirectDamageFromChosenSourceExecutor(services.predicateEvaluator.amounts).execute(
                 departed, RedirectDamageFromChosenSourceEffect(EffectTarget.Controller, EffectTarget.Controller),
                 EffectContext(sourceId = null, controllerId = game.player1Id)
             )

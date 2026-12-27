@@ -67,21 +67,10 @@
                                     {
                                         "counterType": "FINALITY"
                                     }
-                                ]
-                            },
-                            {
-                                "type": "SetBaseStats",
-                                "target": {
-                                    "type": "BoundVariable",
-                                    "name": "t0"
-                                },
-                                "power": {
-                                    "type": "Fixed",
-                                    "amount": 4
-                                },
-                                "toughness": {
-                                    "type": "Fixed",
-                                    "amount": 4
+                                ],
+                                "entersWith": {
+                                    "power": 4,
+                                    "toughness": 4
                                 }
                             },
                             {

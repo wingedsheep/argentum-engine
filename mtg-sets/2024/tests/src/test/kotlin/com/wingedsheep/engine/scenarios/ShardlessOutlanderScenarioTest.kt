@@ -34,6 +34,7 @@ class ShardlessOutlanderScenarioTest : FunSpec({
         d.submit(TypecycleCard(playerId = you, cardId = outlander)).error shouldBe null
         d.getGraveyardCardNames(you) shouldContain "Shardless Outlander"
 
+        d.bothPass()
         val decision = d.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
         decision.options shouldContain forest
         decision.options shouldNotContain bears

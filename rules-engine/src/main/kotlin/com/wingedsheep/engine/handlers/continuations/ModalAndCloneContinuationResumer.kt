@@ -12,6 +12,7 @@ import com.wingedsheep.engine.handlers.PipelineState
 import com.wingedsheep.engine.handlers.effects.EntersWithReplacements
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.effects.copy.CopyExceptionApplier
+import com.wingedsheep.engine.handlers.effects.permanent.types.withIntrinsicComponentsOf
 import com.wingedsheep.engine.handlers.effects.copy.EffectCopyEntry
 import com.wingedsheep.engine.handlers.effects.life.LifePaymentService
 import com.wingedsheep.engine.mechanics.modal.ChosenModeMemory
@@ -659,6 +660,7 @@ class ModalAndCloneContinuationResumer(
         )
         return state.updateEntity(entityId) { c ->
             c.with(copiedCardComponent)
+                .withIntrinsicComponentsOf(copiedCardComponent, services.cardRegistry)
                 .with(com.wingedsheep.engine.state.components.identity.CopyOfComponent(
                     originalCardDefinitionId = originalCardComponent.cardDefinitionId,
                     copiedCardDefinitionId = targetCardComponent.cardDefinitionId,

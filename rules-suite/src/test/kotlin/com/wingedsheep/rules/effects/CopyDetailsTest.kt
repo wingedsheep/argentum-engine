@@ -238,6 +238,103 @@ class CopyDetailsTest : RulesTest({
         }
     }
 
+    section("Protection and hexproof from a quality") {
+        /** Protection from black, hexproof from red, toxic 2: abilities that carry a quality or a number. */
+        fun CardBuilder.qualities() {
+            keywordAbility(KeywordAbility.protectionFrom(Color.BLACK))
+            keywordAbility(KeywordAbility.hexproofFrom(Color.RED))
+            keywordAbility(KeywordAbility.toxic(2))
+        }
+        val knight = creature(2, 2) { qualities() }
+        val clone = creature(0, 1) { replacementEffect(EntersAsCopy()) }
+        fun Game.shouldBeCopied(vararg copies: Obj) = copies.forEach {
+            illegal { opponent.casts(damageSpell(1, "{B}"), it) }
+            illegal { opponent.casts(damageSpell(1, "{R}"), it) }
+            state.projectedState.hasKeyword(it.id, "TOXIC_2") shouldBe true
+        }
+        rule("707.2", "a token copy has them, whatever the token copies") {
+            you.does(opponent.controls(knight)) { Effects.CreateTokenCopyOfTarget(it, controller = EffectTarget.Controller) }
+            you.activates(you.controls(creature(1, 1) { qualities(); activatedAbility { cost = Costs.Free; effect = Effects.CreateTokenCopyOfSelf() } }))
+            resolve()
+            val helm = you.controls(equipment { activatedAbility { cost = Costs.Free; effect = Effects.CreateTokenCopyOfEquippedCreature() } })
+            you.activates(helm, you.controls(knight))
+            resolve()
+            you.activates(helm, index = 1)
+            resolve()
+            you.tokens.size shouldBe 3
+            shouldBeCopied(*you.tokens.toTypedArray())
+        }
+        rule("707.2", "a permanent that enters as a copy has them, cast or put onto the battlefield") {
+            val model = opponent.controls(knight)
+            val cast = you.resolves(clone)
+            choose(model)
+            resolve()
+            val put = you.hasInGraveyard(clone)
+            you.does(put) { Effects.PutOntoBattlefield(it) }
+            choose(model)
+            resolve()
+            shouldBeCopied(cast, put)
+        }
+        rule("707.2", "and has none of its own, until it leaves") {
+            val copier = creature(0, 1) { qualities(); replacementEffect(EntersAsCopy()) }
+            val model = opponent.controls(bear)
+            val cast = you.resolves(copier)
+            choose(model)
+            resolve()
+            val put = you.hasInGraveyard(copier)
+            you.does(put) { Effects.PutOntoBattlefield(it) }
+            choose(model)
+            resolve()
+            for (it in listOf(cast, put)) {
+                opponent.resolves(damageSpell(1, "{B}"), it)
+                opponent.resolves(damageSpell(1, "{R}"), it)
+                it.inGraveyard shouldBe true
+                you.does(it) { Effects.PutOntoBattlefield(it) }
+                choose()
+                resolve()
+                it.stats shouldBe (0 to 1)
+                shouldBeCopied(it)
+            }
+        }
+        rule("708.2", "a spell put back on the stack as a copy of a face-down one has none of the hidden card's, until it leaves") {
+            val hidden = you.casts(creature(5, 5, cost = "{6}") { qualities(); keywordAbility(KeywordAbility.morph("{1}")) }, paying = "{3}") { copy(castFaceDown = true) }
+            you.does(hidden) { Effects.ExileTargetSpell(delayCounters = Amount.Fixed(1)) }
+            advanceTo(Step.UPKEEP, whose = opponent)
+            advanceTo(Step.UPKEEP, whose = you)
+            resolve()
+            (hidden.zone to hidden.stats) shouldBe (Zone.BATTLEFIELD to (2 to 2))
+            state.projectedState.hasKeyword(hidden.id, "TOXIC_2") shouldBe false
+            opponent.resolves(damageSpell(1, "{B}"), hidden)
+            hidden.damage shouldBe 1
+            opponent.resolves(damageSpell(1, "{R}"), hidden)
+            hidden.inGraveyard shouldBe true
+            you.does(hidden) { Effects.PutOntoBattlefield(it) }
+            hidden.stats shouldBe (5 to 5)
+            shouldBeCopied(hidden)
+        }
+        rule("707.2", "and a copy keeps out of the graveyard as the card it copies does") {
+            val phoenix = opponent.controls(creature(2, 2) {
+                replacementEffect(RedirectZoneChange(Zone.EXILE, EventPattern.ZoneChangeEvent(to = Zone.GRAVEYARD), selfOnly = true))
+            })
+            you.controls(artifact { triggeredAbility { trigger = Triggers.a(creatures).dies(); effect = gainLife() } })
+            you.does(phoenix) { Effects.CreateTokenCopyOfTarget(it) }
+            val cast = you.resolves(clone)
+            choose(phoenix)
+            resolve()
+            listOf(you.tokens.single(), cast).forEach { copy -> you.does(copy) { Effects.Destroy(it) } }
+            (you.life to cast.zone) shouldBe (20 to Zone.EXILE)
+        }
+        rule("707.10f", "a copy of a creature spell, or of a creature card, has them as a token") {
+            val spell = you.casts(knight)
+            you.does(spell) { Effects.CopyTargetSpell(it) }
+            you.does(you.hasInGraveyard(knight)) { Effects.Pipeline { run(Effects.CastFromCollectionWithoutPayingCost(copyCard(it))) } }
+            if (decision != null) choose(*pending<SelectCardsDecision>().options.map(::obj).toTypedArray())
+            resolve()
+            you.tokens.size shouldBe 2
+            shouldBeCopied(*you.tokens.toTypedArray())
+        }
+    }
+
     section("Copies of spells") {
         rule("707.10f", "that aren't legendary, sacrificed at the end of your turn") {
             val spell = you.casts(dragon)

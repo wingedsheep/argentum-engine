@@ -52,6 +52,7 @@ class DaggermawMegalodonScenarioTest : FunSpec({
         (result.outcome is Outcome.Done || result.outcome is Outcome.Paused).shouldBeTrue()
         d.getGraveyardCardNames(you) shouldContain "Daggermaw Megalodon"
 
+        d.bothPass()
         val decision = d.pendingDecision
         decision.shouldBeInstanceOf<SelectCardsDecision>()
         decision.options shouldContain island

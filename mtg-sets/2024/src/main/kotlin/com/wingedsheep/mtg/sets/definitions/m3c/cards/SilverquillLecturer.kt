@@ -1,12 +1,10 @@
 package com.wingedsheep.mtg.sets.definitions.m3c.cards
 
-import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Triggers
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.GrantKeywordToOwnSpells
 
 val SilverquillLecturer = card("Silverquill Lecturer") {
     manaCost = "{4}{W}"
@@ -17,14 +15,8 @@ val SilverquillLecturer = card("Silverquill Lecturer") {
     oracleText = "Creature spells you cast have demonstrate. (Whenever you cast a creature spell, you may copy it. " +
         "If you do, choose an opponent to also copy it. Each copy becomes a token.)"
 
-    triggeredAbility {
-        trigger = Triggers.you.casts(GameObjectFilter.Creature)
-        effect = Effects.May(
-            Effects.CopyTargetSpell(EffectTarget.TriggeringEntity) then
-                Effects.ChooseOpponent("Choose an opponent to copy the creature spell") then
-                Effects.CopyTargetSpell(EffectTarget.TriggeringEntity, copier = Player.ChosenOpponent),
-            prompt = "Copy the creature spell and let an opponent copy it too?",
-        )
+    staticAbility {
+        ability = GrantKeywordToOwnSpells(Keyword.DEMONSTRATE, GameObjectFilter.Creature)
     }
 
     metadata {

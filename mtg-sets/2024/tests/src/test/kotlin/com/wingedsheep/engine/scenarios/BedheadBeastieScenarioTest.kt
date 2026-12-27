@@ -52,6 +52,7 @@ class BedheadBeastieScenarioTest : FunSpec({
         (result.outcome is Outcome.Done || result.outcome is Outcome.Paused).shouldBeTrue()
         d.getGraveyardCardNames(you) shouldContain "Bedhead Beastie"
 
+        d.bothPass()
         val decision = d.pendingDecision
         decision.shouldBeInstanceOf<SelectCardsDecision>()
         decision.options shouldContain mountain

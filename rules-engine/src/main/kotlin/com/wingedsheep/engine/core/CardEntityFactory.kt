@@ -193,43 +193,7 @@ object CardEntityFactory {
             result = result.with(SelfZoneRedirectComponent(selfRedirects))
         }
 
-        // "Hexproof from [quality]" (CR 702.11d). Only the scopes the rules engine enforces are
-        // carried: colors (`HEXPROOF_FROM_<COLOR>`), non-colors (`HEXPROOF_FROM_NON_<COLOR>`),
-        // mono-/multicolored (`HEXPROOF_FROM_MONOCOLORED` / `_MULTICOLORED`), card types
-        // (`HEXPROOF_FROM_CARDTYPE_<TYPE>`) and source kinds (`HEXPROOF_FROM_SOURCEKIND_<KIND>`, see
-        // [SourceKindProtection]).
-        // The keyword rejects every other [ProtectionScope] at construction.
-        val hexproofScopes = cardDef.keywordAbilities
-            .filterIsInstance<KeywordAbility.Hexproof>()
-            .map { it.scope }
-        val hexproofColors = hexproofScopes.flatMap { s ->
-            when (s) {
-                is ProtectionScope.Color -> listOf(s.color)
-                is ProtectionScope.Colors -> s.colors
-                else -> emptyList()
-            }
-        }.toSet()
-        val hexproofCardTypes = hexproofScopes.filterIsInstance<ProtectionScope.CardType>()
-            .map { it.cardType.uppercase() }
-            .toSet()
-        val hexproofNonColors = hexproofScopes.filterIsInstance<ProtectionScope.NonColor>()
-            .map { it.color }
-            .toSet()
-        val hexproofSourceKinds = hexproofScopes.mapNotNull { SourceKind.of(it) }.toSet()
-        val hexproofMonocolored = ProtectionScope.Monocolored in hexproofScopes
-        val hexproofMulticolored = ProtectionScope.Multicolored in hexproofScopes
-        if (hexproofColors.isNotEmpty() || hexproofCardTypes.isNotEmpty() ||
-            hexproofNonColors.isNotEmpty() || hexproofSourceKinds.isNotEmpty() ||
-            hexproofMonocolored || hexproofMulticolored
-        ) {
-            result = result.with(
-                HexproofFromComponent(
-                    hexproofColors, hexproofCardTypes, hexproofNonColors, hexproofSourceKinds,
-                    monocolored = hexproofMonocolored,
-                    multicolored = hexproofMulticolored,
-                )
-            )
-        }
+        hexproofFromComponentFor(cardDef)?.let { result = result.with(it) }
 
         return applyNumericKeywords(result, cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Numeric>() +
             result.get<CardComponent>()?.copyNumericKeywords.orEmpty())
@@ -276,8 +240,8 @@ object CardEntityFactory {
     /**
      * The printed protection keywords of [cardDef] as a [ProtectionComponent], or null when it
      * prints none. Built at entity creation and re-derived on every face change (flip, transform)
-     * by `withFaceIntrinsicComponents`, since a new face can gain or lose protection (Tok-Tok,
-     * Volcano Born).
+     * and on every copy by `withFaceIntrinsicComponents`, since a new face can gain or lose
+     * protection (Tok-Tok, Volcano Born) and a copy has the copied object's (CR 707.2).
      */
     fun protectionComponentFor(cardDef: CardDefinition): ProtectionComponent? {
         val protections = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Protection>()
@@ -318,6 +282,49 @@ object CardEntityFactory {
         return ProtectionComponent(
             protectionColors, protectionSubtypes, protectionSupertypes, protectionCardTypes, protectionSourceKinds,
             protectionMulticolored, protectionManaValues, protectionEverything, protectionMonocolored, withCounters
+        )
+    }
+
+    /**
+     * The printed "hexproof from [quality]" keywords of [cardDef] (CR 702.11d) as a
+     * [HexproofFromComponent], or null when it prints none. Stamped and re-derived beside
+     * [protectionComponentFor].
+     *
+     * Only the scopes the rules engine enforces are
+     * carried: colors (`HEXPROOF_FROM_<COLOR>`), non-colors (`HEXPROOF_FROM_NON_<COLOR>`),
+     * mono-/multicolored (`HEXPROOF_FROM_MONOCOLORED` / `_MULTICOLORED`), card types
+     * (`HEXPROOF_FROM_CARDTYPE_<TYPE>`) and source kinds (`HEXPROOF_FROM_SOURCEKIND_<KIND>`, see
+     * [SourceKindProtection]).
+     * The keyword rejects every other [ProtectionScope] at construction.
+     */
+    fun hexproofFromComponentFor(cardDef: CardDefinition): HexproofFromComponent? {
+        val hexproofScopes = cardDef.keywordAbilities
+            .filterIsInstance<KeywordAbility.Hexproof>()
+            .map { it.scope }
+        val hexproofColors = hexproofScopes.flatMap { s ->
+            when (s) {
+                is ProtectionScope.Color -> listOf(s.color)
+                is ProtectionScope.Colors -> s.colors
+                else -> emptyList()
+            }
+        }.toSet()
+        val hexproofCardTypes = hexproofScopes.filterIsInstance<ProtectionScope.CardType>()
+            .map { it.cardType.uppercase() }
+            .toSet()
+        val hexproofNonColors = hexproofScopes.filterIsInstance<ProtectionScope.NonColor>()
+            .map { it.color }
+            .toSet()
+        val hexproofSourceKinds = hexproofScopes.mapNotNull { SourceKind.of(it) }.toSet()
+        val hexproofMonocolored = ProtectionScope.Monocolored in hexproofScopes
+        val hexproofMulticolored = ProtectionScope.Multicolored in hexproofScopes
+        if (hexproofColors.isEmpty() && hexproofCardTypes.isEmpty() &&
+            hexproofNonColors.isEmpty() && hexproofSourceKinds.isEmpty() &&
+            !hexproofMonocolored && !hexproofMulticolored
+        ) return null
+        return HexproofFromComponent(
+            hexproofColors, hexproofCardTypes, hexproofNonColors, hexproofSourceKinds,
+            monocolored = hexproofMonocolored,
+            multicolored = hexproofMulticolored,
         )
     }
 }

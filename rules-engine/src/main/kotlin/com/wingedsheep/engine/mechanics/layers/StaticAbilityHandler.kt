@@ -3,6 +3,7 @@ package com.wingedsheep.engine.mechanics.layers
 import com.wingedsheep.engine.state.components.battlefield.GrantsDamageAsThoughSourceHadComponent
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.DamageAsThoughSourceHad
 import com.wingedsheep.sdk.scripting.RevealChosenOpponentDraws
 import com.wingedsheep.sdk.scripting.SpendManaAsColor
@@ -1186,7 +1187,9 @@ class StaticAbilityHandler(
                     modification = Modification.AddChosenSubtype(
                         includeControlledSpells = ability.includeControlledSpells,
                         includeOwnedCardsOutsideBattlefield = ability.includeOwnedCardsOutsideBattlefield,
-                        replacesCreatureTypes = ability.replacesCreatureTypes
+                        replacesCreatureTypes = ability.replacesCreatureTypes,
+                        cardZone = ability.filter.baseFilter.statePredicates.filterIsInstance<StatePredicate.InZone>()
+                            .singleOrNull()?.zone
                     ),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )

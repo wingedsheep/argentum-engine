@@ -46,6 +46,27 @@ class SpellCastTriggersTest : RulesTest({
     val ordinary: Game.(Obj) -> Unit = { you.casts(plain) }
 
     section("How it was cast") {
+        rule("202.3e", "a cast trigger matches cards in hand using the announced X in the spell's mana value") {
+            you.controls(creature(3, 3) {
+                triggeredAbility {
+                    trigger = Triggers.you.casts(Filter.Any.withAnySubtype("Spirit", "Arcane"))
+                    val player = target(Targets.Player)
+                    effect = Effects.RevealHand(player) then Effects.Pipeline {
+                        val matches = gather(
+                            Zone.HAND, player.asPlayer, Filter.Any.manaValueEqualsDynamic(DynamicAmounts.triggeringSpellManaValue())
+                        )
+                        discard(matches, player.asPlayer)
+                    }
+                }
+            })
+            val other = opponent.holds(creature(1, 1, cost = "{1}"))
+            val matches = List(2) { opponent.holds(creature(2, 2, cost = "{3}")) }
+            you.casts(instant("{X}{1}", "Instant — Arcane") { effect = gainLife() }, x = 2, paying = "{3}")
+            chooseTargets(opponent)
+            resolve()
+            opponent.hand shouldBe listOf(other)
+            opponent.graveyard.toSet() shouldBe matches.toSet()
+        }
         val fromGraveyard: Game.(Obj) -> Unit = {
             val card = you.hasInGraveyard(instant("{5}", text = { keywordAbility(KeywordAbility.flashback("{0}")) }) { effect = gainLife() })
             you.casts(card, paying = "", with = via(AlternativeCostType.FLASHBACK))

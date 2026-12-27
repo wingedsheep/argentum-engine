@@ -392,7 +392,7 @@ data class EntitySnapshot(
     /**
      * True if this permanent was face down (CR 708) when it left the battlefield.
      *
-     * Frozen because a card put into a graveyard is always turned face up (CR 708.4), so by the
+     * Frozen because a card put into a graveyard is always turned face up (CR 708.9), so by the
      * time a dies trigger is gated the `FaceDownComponent` is gone along with the battlefield
      * entity — "whenever a face-down creature you control dies" (Yarus, Roar of the Old Gods) can
      * only be answered from last-known information (CR 608.2h). Backs the last-known leg of

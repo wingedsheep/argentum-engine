@@ -996,6 +996,14 @@ enum class Keyword(val displayName: String) {
     RIPPLE("Ripple"),
 
     /**
+     * Demonstrate (CR 702.144). Display-only when printed; the `demonstrate()` DSL helper composes the
+     * "when you cast this spell" trigger. Granted to spells by
+     * [com.wingedsheep.sdk.scripting.GrantKeywordToOwnSpells] (Strixhaven, Silverquill Lecturer), it
+     * triggers once for each grant, controlled by the player who cast the spell.
+     */
+    DEMONSTRATE("Demonstrate"),
+
+    /**
      * Suspend (CR 702.62). A card with suspend can be exiled with a number of time
      * counters on it. At the beginning of its owner's upkeep a time counter is removed,
      * and when the last is removed its owner plays it without paying its mana cost (with
@@ -1166,6 +1174,12 @@ enum class Keyword(val displayName: String) {
      * [com.wingedsheep.sdk.scripting.Cipher.encodeStep] to a resolving cipher card's effect.
      */
     CIPHER("Cipher"),
+
+    /**
+     * Epic (CR 702.50): after the spell's instructions, its controller can't cast spells for
+     * the rest of the game and copies the spell without epic on each of their upkeeps.
+     */
+    EPIC("Epic"),
 
     /**
      * Teamwork N (CR 702.194, Marvel Super Heroes). A static ability that functions while the
