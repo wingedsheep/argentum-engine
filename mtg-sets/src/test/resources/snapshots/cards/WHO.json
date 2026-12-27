@@ -7210,6 +7210,36 @@
     ]
 }
 
+// Fixed Point in Time
+{
+    "name": "Fixed Point in Time",
+    "manaCost": "",
+    "typeLine": "Phenomenon",
+    "oracleText": "When you encounter Fixed Point in Time, until your next turn, if a player would planeswalk as a result of rolling the planar die, chaos ensues instead. (Then planeswalk away from this phenomenon.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Fixed Point in Time:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "ENCOUNTER"
+                },
+                "effect": {
+                    "type": "VariantDeckEffect",
+                    "operation": "WALK_CHAOS"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "582",
+        "artist": "Syd Mills",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/0/a05478f9-3a9a-4887-a8e7-63550eaa6030.jpg?1783914469"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Flaming Tyrannosaurus
 {
     "name": "Flaming Tyrannosaurus",
