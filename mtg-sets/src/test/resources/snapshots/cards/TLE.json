@@ -8386,6 +8386,96 @@
     ]
 }
 
+// Storm of Memories
+{
+    "name": "Storm of Memories",
+    "manaCost": "{2}{R}{R}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Storm (When you cast this spell, copy it for each spell cast before it this turn.)\nExile an instant or sorcery card with mana value 3 or less from your graveyard at random. You may cast it without paying its mana cost. If that spell would be put into a graveyard, exile it instead.",
+    "keywords": [
+        "STORM"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Graveyard",
+                        "filter": "instant|sorcery mv<=3"
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "gathered0",
+                    "selection": {
+                        "type": "Random",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "storeSelected": "selected1"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "selected1",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Exile"
+                    },
+                    "storeMovedAs": "moved2"
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "moved2",
+                    "selection": "ChooseSpell",
+                    "storeSelected": "selected3"
+                },
+                {
+                    "type": "CastFromCollectionWithoutPayingCost",
+                    "from": "selected3",
+                    "insteadOfGraveyard": "EXILE"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "126",
+        "rarity": "RARE",
+        "artist": "NIJIMAARC",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/5/253266de-0eeb-46c7-9912-145586661fc4.jpg?1783904817",
+        "rulings": [
+            {
+                "date": "2025-10-02",
+                "text": "The copies are put directly onto the stack. They aren't cast and won't be counted by other spells with storm cast later in the turn."
+            },
+            {
+                "date": "2025-10-02",
+                "text": "The instants or sorceries cast using copies of Storm of Memories go on the stack as each copy of Storm of Memories resolves, and those spells will each resolve before more copies of Storm of Memories resolve."
+            },
+            {
+                "date": "2025-10-02",
+                "text": "The triggered ability that creates the copies can itself be countered by anything that can counter a triggered ability. If it is countered, no copies will be put onto the stack."
+            },
+            {
+                "date": "2025-10-02",
+                "text": "A copy of a spell can be countered like any other spell, but it must be countered individually. Countering a spell with storm won't affect the copies."
+            },
+            {
+                "date": "2025-10-02",
+                "text": "Spells cast from zones other than a player's hand and spells that were countered or otherwise failed to resolve are counted by the storm ability."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // The Cabbage Merchant
 {
     "name": "The Cabbage Merchant",
