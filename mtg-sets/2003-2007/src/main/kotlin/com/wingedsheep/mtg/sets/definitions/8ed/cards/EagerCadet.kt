@@ -20,4 +20,6 @@ val EagerCadetReprint = Printing(
     imageUri = "https://cards.scryfall.io/normal/front/8/1/81a5ec5a-b490-456a-98e8-36cf4b836d2a.jpg",
     releaseDate = "2003-07-28",
     rarity = Rarity.COMMON,
+    // Core Game box only; never in a booster.
+    inBooster = false,
 )

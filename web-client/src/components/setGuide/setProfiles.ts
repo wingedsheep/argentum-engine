@@ -1328,6 +1328,24 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Devotion', inPlay: 'Gods and devotion payoffs reward heavy commitment to one or two colours, making splashes costlier.' },
     ],
   },
+  '8ED': {
+    tagline: 'A plain core set of reprints: small fliers, sturdy ground blockers and good common removal. Boards stall easily, so evasion, burn and a big green creature win most games.',
+    setting: 'Reprints from Magic\'s first ten years, and the first core set in the modern card frame.',
+    gameplay: 'Most commons are simple creatures, and two or three blockers can stop a ground attack. White and blue go over the top, black uses fear and red burns blockers away. Green has the biggest bodies in Spined Wurm and Craw Wurm. With so little going on in combat, one removal spell or an active Master Decoy often decides the race.',
+    tips: [
+      'Take Dark Banishing, Volcanic Hammer, Shock and Pacifism early. They are all commons.',
+      'Creatures with a tap ability, such as Anaba Shaman, Master Decoy and Samite Healer, take over a stalled board.',
+      'Leave the Circles of Protection, Boil and Flashfires in your sideboard until you know what your opponent plays.',
+    ],
+    tryIf: 'simple creature combat and a first draft with little to memorise',
+    power: 2, speed: 2, complexity: 1,
+    themes: ['flyers', 'bigThings'],
+    mechanics: [
+      { name: 'Fear', inPlay: 'Severed Legion and Gluttonous Zombie can only be blocked by black or artifact creatures, so against most decks they connect every turn.' },
+      { name: 'Landwalk', inPlay: 'Bog Wraith, Canyon Wildcat and Rushwood Dryad can\'t be blocked if your opponent has the matching land. They get better once you know their colours.' },
+      { name: 'Tap abilities', inPlay: 'Healing, pinging and tapping creatures each turn adds up. Kill these creatures first, even though they are small.' },
+    ],
+  },
   '10E': {
     tagline: 'The last classic core set: a clean, creature-driven format of reprints where Pacifism, Terror and Incinerate keep boards honest and fliers, wurms and Weavers decide races.',
     setting: 'A core set of reprints gathered from across Magic\'s first fourteen years.',

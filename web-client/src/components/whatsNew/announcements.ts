@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-8ed',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: '8ED',
+    title: 'Eighth Edition is complete',
+    body:
+      'Hold the ground with Horned Turtle while Wind Drake does the damage, or ramp into Craw Wurm. The cards are simple, so games come down to good attacks and well-timed removal.',
+    tryIf: 'classic core sets and drafts that are easy to pick up',
+  },
+  {
     id: 'set-bok',
     date: '2026-12-27',
     kind: 'set',

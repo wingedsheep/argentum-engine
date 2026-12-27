@@ -20,4 +20,6 @@ val SeaEagleReprint = Printing(
     imageUri = "https://cards.scryfall.io/normal/front/7/e/7e8cacd1-51e7-48af-a7ae-48832dc34a92.jpg",
     releaseDate = "2003-07-28",
     rarity = Rarity.COMMON,
+    // Core Game box only; never in a booster.
+    inBooster = false,
 )

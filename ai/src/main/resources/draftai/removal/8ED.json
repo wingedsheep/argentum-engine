@@ -1,0 +1,272 @@
+{
+  "Aladdin's Ring": [
+    "removal",
+    "creature-removal"
+  ],
+  "Anaba Shaman": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Aven Cloudchaser": [
+    "removal"
+  ],
+  "Blaze": [
+    "removal",
+    "creature-removal"
+  ],
+  "Bloodshot Cyclops": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Boomerang": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Chastise": [
+    "removal",
+    "creature-removal"
+  ],
+  "Confiscate": [
+    "removal",
+    "creature-removal"
+  ],
+  "Cowardice": [
+    "removal",
+    "creature-removal"
+  ],
+  "Creeping Mold": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Crossbow Infantry": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dark Banishing": [
+    "removal",
+    "creature-removal"
+  ],
+  "Death Pits of Rath": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dehydration": [
+    "removal",
+    "creature-removal"
+  ],
+  "Demolish": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Demystify": [
+    "removal",
+    "enchantment-removal"
+  ],
+  "Dwarven Demolition Team": [
+    "removal",
+    "creature-removal"
+  ],
+  "Eastern Paladin": [
+    "removal",
+    "creature-removal"
+  ],
+  "Elite Archers": [
+    "removal",
+    "creature-removal"
+  ],
+  "Elite Javelineer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Evacuation": [
+    "removal",
+    "creature-removal"
+  ],
+  "Execute": [
+    "removal",
+    "creature-removal"
+  ],
+  "Flashfires": [
+    "removal"
+  ],
+  "Fodder Cannon": [
+    "removal",
+    "creature-removal"
+  ],
+  "Grave Pact": [
+    "removal",
+    "creature-removal"
+  ],
+  "Guerrilla Tactics": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Hammer of Bogardan": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Hibernation": [
+    "removal",
+    "creature-removal"
+  ],
+  "Inferno": [
+    "removal",
+    "creature-removal"
+  ],
+  "Intrepid Hero": [
+    "removal",
+    "creature-removal"
+  ],
+  "Lightning Blast": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Lure": [
+    "removal",
+    "creature-removal"
+  ],
+  "Master Decoy": [
+    "removal",
+    "creature-removal"
+  ],
+  "Murderous Betrayal": [
+    "removal",
+    "creature-removal"
+  ],
+  "Naturalize": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Nausea": [
+    "removal",
+    "creature-removal"
+  ],
+  "Nekrataal": [
+    "removal",
+    "creature-removal"
+  ],
+  "Orcish Artillery": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Pacifism": [
+    "removal",
+    "creature-removal"
+  ],
+  "Phyrexian Plaguelord": [
+    "removal",
+    "creature-removal"
+  ],
+  "Plague Wind": [
+    "removal",
+    "creature-removal"
+  ],
+  "Puppeteer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Pyroclasm": [
+    "removal",
+    "creature-removal"
+  ],
+  "Pyrotechnics": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Rain of Blades": [
+    "removal",
+    "creature-removal"
+  ],
+  "Rod of Ruin": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Royal Assassin": [
+    "removal",
+    "creature-removal"
+  ],
+  "Searing Wind": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Seismic Assault": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Sever Soul": [
+    "removal",
+    "creature-removal"
+  ],
+  "Shatter": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Shock": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Shock Troops": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Slay": [
+    "removal",
+    "creature-removal"
+  ],
+  "Spitting Spider": [
+    "removal",
+    "creature-removal"
+  ],
+  "Stone Rain": [
+    "removal"
+  ],
+  "Temporal Adept": [
+    "removal",
+    "creature-removal"
+  ],
+  "Tremor": [
+    "removal",
+    "creature-removal"
+  ],
+  "Unsummon": [
+    "removal",
+    "creature-removal"
+  ],
+  "Vicious Hunger": [
+    "removal",
+    "creature-removal"
+  ],
+  "Volcanic Hammer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Western Paladin": [
+    "removal",
+    "creature-removal"
+  ],
+  "Wing Snare": [
+    "removal",
+    "creature-removal"
+  ],
+  "Wrath of God": [
+    "removal",
+    "creature-removal"
+  ]
+}
