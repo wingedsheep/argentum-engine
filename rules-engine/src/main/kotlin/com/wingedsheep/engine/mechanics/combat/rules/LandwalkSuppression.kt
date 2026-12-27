@@ -28,13 +28,18 @@ object LandwalkSuppression {
         state: GameState,
         attackerId: EntityId,
         cardRegistry: CardRegistry,
-        predicateEvaluator: PredicateEvaluator
+        predicateEvaluator: PredicateEvaluator,
+        blockerId: EntityId? = null
     ): Set<Keyword> {
         val entries = CombatStaticScan.collect(state, cardRegistry, predicateEvaluator) { it as? SuppressLandwalkForGroup }
         if (entries.isEmpty()) return emptySet()
         val suppressed = mutableSetOf<Keyword>()
         for (entry in entries) {
             if (suppressed.containsAll(entry.ability.landwalks)) continue
+            val blockers = entry.ability.blockers
+            if (blockers != null && (blockerId == null || !CombatStaticScan.covers(
+                    state, predicateEvaluator, entry.holder, entry.controller, blockers, blockerId
+                ))) continue
             if (CombatStaticScan.covers(state, predicateEvaluator, entry.holder, entry.controller, entry.ability.filter, attackerId)) {
                 suppressed += entry.ability.landwalks
             }

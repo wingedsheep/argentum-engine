@@ -29,6 +29,19 @@ class CombatOrdersTest : RulesTest({
     fun Game.theirTurn() = advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
 
     section("Whom a creature must attack") {
+        fact("an Aura can order the creature it enchants to attack this turn") {
+            val attacker = you.controls(bear)
+            val source = you.resolves(aura {
+                activatedAbility {
+                    cost = Costs.Tap
+                    effect = Effects.MarkMustAttackThisTurn(EffectTarget.EnchantedCreature)
+                }
+            }, attacker)
+            you.activates(source)
+            resolve()
+            illegal { attack() }
+            attack(attacker)
+        }
         rule("508.1d", "a player, not a planeswalker") {
             val walker = opponent.controls(planeswalker(3))
             val brute = you.controls(creature(2, 2) { staticAbility { ability = MustAttack(defender = MustAttackDefender.APlayer) } })
@@ -84,6 +97,15 @@ class CombatOrdersTest : RulesTest({
     }
 
     section("When it must attack") {
+        rule("508.1d", "join only attackers controlled by the same opponent", players = 4, format = Format.TwoHeadedGiant()) {
+            val defender = seats[2]
+            defender.controls(static(MustAttack(Group.AllCreaturesOpponentsControl, joins = JoinAttackOf.SameController)))
+            val (one, other) = List(2) { you.controls(bear) }
+            seats[1].controls(bear)
+            legal { attack(defender = defender) }
+            illegal { attack(one, defender = defender) }
+            attack(one, other, defender = defender)
+        }
         rule("508.1d", "only if the source of the requirement does") {
             val leader = you.controls(creature(2, 2) {
                 staticAbility { ability = MustAttack(Group.AllCreaturesYouControl, joins = JoinAttackOf.Source) }

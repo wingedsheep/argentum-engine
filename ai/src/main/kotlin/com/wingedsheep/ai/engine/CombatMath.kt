@@ -146,7 +146,7 @@ object CombatMath {
             // engine, consulted only once a landwalk would otherwise apply.
             val suppressed by lazy(LazyThreadSafetyMode.NONE) {
                 if (cardRegistry == null) emptySet()
-                else LandwalkSuppression.suppressedLandwalks(state, attacker, cardRegistry, PredicateEvaluator(cardRegistry))
+                else LandwalkSuppression.suppressedLandwalks(state, attacker, cardRegistry, PredicateEvaluator(cardRegistry), blocker)
             }
             fun walks(keyword: Keyword, land: String) =
                 keyword.name in aKeywords && defenderLands.any { projected.hasSubtype(it, land) } && keyword !in suppressed

@@ -44,6 +44,9 @@ class JointAttackRequirements(
                 state, predicates, group.holder, group.controller, group.ability.filter, id
             )
             member(candidate) && when (group.ability.joins) {
+                JoinAttackOf.SameController -> others.any {
+                    projected.getController(it) == projected.getController(candidate) && member(it)
+                }
                 JoinAttackOf.AnyMember -> others.any(::member)
                 JoinAttackOf.Source -> group.holder in others
                 null -> false

@@ -620,7 +620,9 @@ data class CanBlockAsThoughUntapped(
 @Serializable
 data class SuppressLandwalkForGroup(
     val landwalks: Set<Keyword>,
-    val filter: GroupFilter = GroupFilter.AllCreatures
+    val filter: GroupFilter = GroupFilter.AllCreatures,
+    /** Restrict the permission to these blockers, leaving the attacker unchanged for everyone else. */
+    val blockers: GroupFilter? = null
 ) : StaticAbility {
     constructor(landwalk: Keyword, filter: GroupFilter = GroupFilter.AllCreatures) : this(setOf(landwalk), filter)
 
@@ -632,6 +634,7 @@ data class SuppressLandwalkForGroup(
 
     override val description: String = run {
         val walks = if (landwalks == Keyword.LANDWALK) "landwalk" else landwalks.joinToString(" or ") { it.displayName.lowercase() }
+        if (blockers != null) return@run "${blockers.description} can block as though attackers didn't have $walks"
         when (filter.scope) {
             is Scope.Self -> "can be blocked as though it didn't have $walks"
             is Scope.AttachedTo -> "Enchanted creature can be blocked as though it didn't have $walks"
@@ -650,7 +653,8 @@ data class SuppressLandwalkForGroup(
                 ?: return@mapTo walk
             Keyword.entries.firstOrNull { it.name == "${replacer.replaceCreatureType(landType).uppercase()}WALK" } ?: walk
         }
-        return if (newFilter === filter && newLandwalks == landwalks) this
-        else copy(landwalks = newLandwalks, filter = newFilter)
+        val newBlockers = blockers?.applyTextReplacement(replacer)
+        return if (newFilter === filter && newLandwalks == landwalks && newBlockers === blockers) this
+        else copy(landwalks = newLandwalks, filter = newFilter, blockers = newBlockers)
     }
 }

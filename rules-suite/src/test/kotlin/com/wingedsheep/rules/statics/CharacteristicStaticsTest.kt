@@ -342,6 +342,15 @@ class CharacteristicStaticsTest : RulesTest({
             you.does(trail) { Effects.RemoveAllAbilities(it) }
             illegal { block(blocker to walker) }
         }
+        rule("702.14c", "a specific blocker ignores all landwalk") {
+            val walker = you.controls(creature(2, 2, Keyword.FORESTWALK))
+            opponent.controls(land("Basic Land — Forest"))
+            val ordinary = opponent.controls(creature(2, 2))
+            val scout = opponent.controls(having(SuppressLandwalkForGroup(Keyword.LANDWALK, blockers = Group.source())))
+            attack(walker)
+            illegal { block(ordinary to walker) }
+            legal { block(scout to walker) }
+        }
         fact("Auras can't enchant it") {
             val bear = you.controls(having(PreventEnchantment()))
             illegal { you.casts(aura(), bear) }

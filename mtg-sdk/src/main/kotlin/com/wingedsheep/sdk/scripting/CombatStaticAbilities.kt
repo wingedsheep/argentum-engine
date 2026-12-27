@@ -113,6 +113,7 @@ data class MustAttack(
 
     override val description: String = when (joins) {
         JoinAttackOf.Source -> "If this creature attacks, ${filter.description} attack if able"
+        JoinAttackOf.SameController -> "If one of ${filter.description} attacks, all of them with that controller attack if able"
         JoinAttackOf.AnyMember -> "If any of ${filter.description} attack, all of them attack if able"
         null -> defender.describe(filter.description)
     }
@@ -128,6 +129,9 @@ data class MustAttack(
 enum class JoinAttackOf {
     /** "If a creature with a magnet counter on it attacks, all creatures with magnet counters on them attack if able." */
     AnyMember,
+
+    /** "If a creature an opponent controls attacks, all creatures that opponent controls attack if able." */
+    SameController,
 
     /** "If this creature attacks, all creatures you control attack if able." */
     Source

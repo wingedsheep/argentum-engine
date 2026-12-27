@@ -197,7 +197,7 @@ class LandwalkRule(
     override fun check(ctx: BlockCheckContext): String? {
         // The suppression scan runs only once a landwalk would actually apply.
         val suppressed by lazy(LazyThreadSafetyMode.NONE) {
-            LandwalkSuppression.suppressedLandwalks(ctx.state, ctx.attackerId, ctx.cardRegistry, predicateEvaluator)
+            LandwalkSuppression.suppressedLandwalks(ctx.state, ctx.attackerId, ctx.cardRegistry, predicateEvaluator, ctx.blockerId)
         }
         val attackerName = { ctx.publicName(ctx.attackerId) }
         for ((landwalkKeyword, landSubtype) in landwalkToSubtype) {
@@ -503,7 +503,7 @@ class CantBeBlockedIfDefenderControlsRule(
         for ((sourceId, ability) in abilities) {
             val predicateContext = PredicateContext(controllerId = ctx.defendingPlayer, sourceId = sourceId)
             if (ability.landwalk && LandwalkSuppression.suppressedLandwalks(
-                    ctx.state, ctx.attackerId, ctx.cardRegistry, predicateEvaluator
+                    ctx.state, ctx.attackerId, ctx.cardRegistry, predicateEvaluator, ctx.blockerId
                 ).containsAll(Keyword.LANDWALK)
             ) continue
             val matches = ctx.projected.getBattlefieldControlledBy(ctx.defendingPlayer).count { entityId ->
