@@ -2199,7 +2199,7 @@ class PredicateEvaluator(
         is EffectTarget.PlayerRef -> when (val player = target.player) {
             Player.ChosenOpponent -> context.sourceId?.let { state.getEntity(it)?.chosenOpponent() }
             Player.DefendingPlayer -> TargetResolutionUtils
-                .defendingPlayerOfTriggerOrSource(state, context.triggeringEntityId, context.sourceId)
+                .defendingPlayerOfTriggerOrSource(state, context.triggeringEntityId, context.sourceId, projected)
             // "…deals combat damage to a player, [that player] …" (Balefire Dragon). A self-bound
             // damage trigger carries the damaged player on `triggeringEntityId` and sets no
             // distinct `triggeringPlayerId` (see DamageTriggerDetector), which is exactly the
@@ -2212,7 +2212,7 @@ class PredicateEvaluator(
             Player.ChosenPlayer -> context.sourceId?.let { state.getEntity(it)?.chosenPlayer() }
             // "the player to your left" (Barroom Brawl, Bowie Base One): seats come from the state.
             Player.TargetedByLinkedAbility, is Player.Neighbor ->
-                TargetResolutionUtils.resolvePlayerRef(player, context.toEffectContext(), state)
+                TargetResolutionUtils.resolvePlayerRef(player, context.toEffectContext(), state, projected)
             // "you", read off the source rather than off the context's controller — which a
             // per-player loop rebinds to the iterated player. "Each player chooses a creature you
             // don't control" (Sadistic Shell Game) is `Not(ControlledByReferencedPlayer(this))`
@@ -2224,7 +2224,7 @@ class PredicateEvaluator(
             is Player.OwnerOf -> if (player.entity == EffectTarget.Self) context.sourceId?.let { state.getEntity(it) }?.let {
                 it.get<com.wingedsheep.engine.state.components.identity.OwnerComponent>()?.playerId
                     ?: it.get<CardComponent>()?.ownerId
-            } else TargetResolutionUtils.resolvePlayerRef(player, context.toEffectContext(), state)
+            } else TargetResolutionUtils.resolvePlayerRef(player, context.toEffectContext(), state, projected)
             // "creatures enchanted player controls" (Radiant Restraints) — the controller scope a
             // Curse needs, and the only one that reads the *source's* attachment rather than the
             // ability's controller. The `in state.turnOrder` guard keeps a permanent host out, so

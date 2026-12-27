@@ -493,7 +493,7 @@ class DynamicAmountEvaluator(
 
             is DynamicAmount.TallyInCollection -> {
                 val entries = context.pipeline.storedCollections[amount.collectionName] ?: return 0
-                val playerId = TargetResolutionUtils.resolvePlayerRef(amount.player, context, state) ?: return 0
+                val playerId = TargetResolutionUtils.resolvePlayerRef(amount.player, context, state, projectedState) ?: return 0
                 entries.count { it == playerId }
             }
 
@@ -1806,12 +1806,12 @@ class DynamicAmountEvaluator(
             // "its controller" inside a ForEach over entities — a single player, or
             // none outside such a loop.
             is Player.ControllerOfIterationEntity ->
-                listOfNotNull(TargetResolutionUtils.resolvePlayerRef(player, context, state))
+                listOfNotNull(TargetResolutionUtils.resolvePlayerRef(player, context, state, projectedState))
             is Player.EachOpponent -> state.getOpponents(context.controllerId)
             is Player.EachOtherPlayer -> state.getOtherPlayers(context.controllerId)
             is Player.EachTeammate -> state.getTeammates(context.controllerId)
             is Player.TargetOpponent, is Player.TargetPlayer -> listOfNotNull(
-                TargetResolutionUtils.resolvePlayerRef(player, context, state)
+                TargetResolutionUtils.resolvePlayerRef(player, context, state, projectedState)
             )
             // "those players" — every player among the chosen targets, so counting primitives sum
             // across all of them ("the total number of creatures those players control"). Targets
@@ -1846,7 +1846,7 @@ class DynamicAmountEvaluator(
             is Player.ControllerOfSource, is Player.ControllerOfCause,
             is Player.ControllerOfTriggeringEntity,
             is Player.ControllerOfGrantingSource -> listOfNotNull(
-                TargetResolutionUtils.resolvePlayerRef(player, context, state)
+                TargetResolutionUtils.resolvePlayerRef(player, context, state, projectedState)
             )
             is Player.TriggeringPlayer -> {
                 // The player associated with the trigger event (e.g. the caster for a
@@ -1865,7 +1865,7 @@ class DynamicAmountEvaluator(
             is Player.ChosenPlayer -> listOfNotNull(context.chosenPlayer(state))
             is Player.Neighbor, is Player.AnOpponent, is Player.DefendingPlayer,
             is Player.EnchantedPlayer, is Player.ActivePlayer -> listOfNotNull(
-                TargetResolutionUtils.resolvePlayerRef(player, context, state)
+                TargetResolutionUtils.resolvePlayerRef(player, context, state, projectedState)
             )
             is Player.OwnersOfLinkedExile -> TargetResolutionUtils.linkedExileOwners(state, context)
         }

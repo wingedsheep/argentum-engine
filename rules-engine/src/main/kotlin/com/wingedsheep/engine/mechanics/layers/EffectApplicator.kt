@@ -723,14 +723,14 @@ internal class EffectApplicator(
                         ?: state.getEntity(effect.sourceId)?.get<ControllerComponent>()?.playerId
                     // See ModifyPowerToughness above: P/T mods apply only to creatures.
                     if (controllerId != null && "CREATURE" in values.types) {
+                        val intermediateProjected = buildIntermediateProjectedState(state, projectedValues)
                         val context = EffectContext(
                             sourceId = effect.sourceId,
                             controllerId = controllerId,
                             affectedEntityId = entityId,
                             defendingPlayerId = com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
-                                .defendingPlayerOfAttacker(state, entityId)
+                                .defendingPlayerOfAttacker(state, entityId, intermediateProjected)
                         )
-                        val intermediateProjected = buildIntermediateProjectedState(state, projectedValues)
                         val powerMod = dynamicAmountEvaluator.evaluate(state, mod.powerBonus, context, intermediateProjected)
                         val toughnessMod = dynamicAmountEvaluator.evaluate(state, mod.toughnessBonus, context, intermediateProjected)
                         values.power = (values.power ?: 0) + powerMod
