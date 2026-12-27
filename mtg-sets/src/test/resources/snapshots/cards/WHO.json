@@ -23807,71 +23807,6 @@
         "triggeredAbilities": [
             {
                 "id": "The Twelfth Doctor:1",
-                "trigger": {
-                    "type": "SpellCastEvent",
-                    "requires": [
-                        {
-                            "type": "SpellCastFromZoneOtherThan",
-                            "zone": "Hand"
-                        }
-                    ]
-                },
-                "binding": "ANY",
-                "effect": {
-                    "type": "Gated",
-                    "gate": "Gate.MayDecide",
-                    "then": {
-                        "type": "Composite",
-                        "effects": [
-                            {
-                                "type": "CopyTargetSpell",
-                                "target": "TriggeringEntity"
-                            },
-                            {
-                                "type": "SelectTarget",
-                                "requirement": "TargetOpponent",
-                                "storeAs": "demonstrate_opponent",
-                                "nonTargeting": true,
-                                "prompt": "Choose an opponent to copy this spell."
-                            },
-                            {
-                                "type": "ForEach",
-                                "space": {
-                                    "type": "IterationSpace.Players",
-                                    "players": {
-                                        "type": "InCollection",
-                                        "collection": "demonstrate_opponent"
-                                    }
-                                },
-                                "body": {
-                                    "type": "CopyTargetSpell",
-                                    "target": "TriggeringEntity"
-                                }
-                            }
-                        ],
-                        "descriptionOverride": "Copy this spell. Choose an opponent to also copy it."
-                    },
-                    "descriptionOverride": "You may copy this spell. If you do, choose an opponent to also copy it."
-                },
-                "triggerRestriction": {
-                    "type": "Compare",
-                    "left": {
-                        "type": "Subtract",
-                        "left": "SpellsCastThisTurn",
-                        "right": {
-                            "type": "SpellsCastThisTurn",
-                            "fromZone": "Hand"
-                        }
-                    },
-                    "operator": "EQ",
-                    "right": {
-                        "type": "Fixed",
-                        "amount": 1
-                    }
-                }
-            },
-            {
-                "id": "The Twelfth Doctor:2",
                 "trigger": "SpellCopiedEvent",
                 "binding": "ANY",
                 "effect": {
@@ -23880,6 +23815,15 @@
                     "count": 1,
                     "target": "Self"
                 }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeywordToOwnSpells",
+                "keyword": "DEMONSTRATE",
+                "spellFilter": {},
+                "firstEachTurn": true,
+                "fromZoneOtherThan": "Hand"
             }
         ]
     },

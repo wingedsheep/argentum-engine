@@ -57,6 +57,16 @@ class CommanderTest : RulesTest({
             }
             avatar.onBattlefield shouldBe true
         }
+        rule("702.51a", "convoke given to spells cast from anywhere other than your hand reaches it", format = Format.Commander(),
+            commander = creature(2, 2, cost = "{1}", type = "Legendary Creature — Bear") { castManaSources = Filter.None }) {
+            val helper = you.controls(creature(1, 1))
+            you.canCast(commander()) shouldBe false
+            you.controls(static(GrantKeywordToOwnSpells(Keyword.CONVOKE, fromZoneOtherThan = Zone.HAND)))
+            you.casts(commander(), paying = "") {
+                copy(alternativePayment = AlternativePaymentChoice(convokedCreatures = mapOf(helper.id to ConvokePayment())))
+            }
+            helper.isTapped shouldBe true
+        }
         commander("202.3", "its mana value counts wherever it is") {
             you.does(Effects.GainLife(DynamicAmounts.commanderMaxManaValue()))
             you.life shouldBe 42
