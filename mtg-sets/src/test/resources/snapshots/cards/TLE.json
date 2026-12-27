@@ -1916,6 +1916,112 @@
     ]
 }
 
+// Chong and Lily, Nomads
+{
+    "name": "Chong and Lily, Nomads",
+    "manaCost": "{3}{R}",
+    "typeLine": "Legendary Creature — Human Bard Ally",
+    "oracleText": "Whenever one or more Bards you control attack, choose one —\n• Put a lore counter on each of any number of target Sagas you control.\n• Creatures you control get +1/+0 until end of turn for each lore counter among Sagas you control.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Chong and Lily, Nomads:1",
+                "trigger": {
+                    "type": "YouAttackEvent",
+                    "attackerFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "HasSubtype",
+                                "subtype": "Bard"
+                            }
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Modal",
+                    "modes": [
+                        {
+                            "effect": {
+                                "type": "ForEach",
+                                "space": "IterationSpace.Targets",
+                                "body": {
+                                    "type": "AddCounters",
+                                    "counterType": "LORE",
+                                    "count": 1,
+                                    "target": {
+                                        "type": "ContextTarget",
+                                        "index": 0
+                                    }
+                                }
+                            },
+                            "targetRequirements": [
+                                {
+                                    "type": "TargetObject",
+                                    "unlimited": true,
+                                    "optional": true,
+                                    "filter": {
+                                        "baseFilter": "enchantment Saga ctrl:you"
+                                    },
+                                    "id": "t0"
+                                }
+                            ],
+                            "description": "Put a lore counter on each of any number of target Sagas you control"
+                        },
+                        {
+                            "effect": {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Group",
+                                    "filter": {
+                                        "baseFilter": "creature ctrl:you"
+                                    }
+                                },
+                                "body": {
+                                    "type": "ModifyStats",
+                                    "powerModifier": {
+                                        "type": "AggregateBattlefield",
+                                        "player": "You",
+                                        "filter": "enchantment Saga",
+                                        "aggregation": "SUM",
+                                        "counterType": "LORE"
+                                    },
+                                    "toughnessModifier": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    },
+                                    "target": "IterationEntity"
+                                }
+                            },
+                            "description": "Give creatures you control +1/+0 for each lore counter among Sagas you control"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "113",
+        "rarity": "RARE",
+        "artist": "Phima",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/c/6cf1c3d5-3fae-4a43-81c8-c823d2755b99.jpg?1783904822",
+        "rulings": [
+            {
+                "date": "2025-10-02",
+                "text": "Putting a lore counter on a Saga outside of the normal timing for lore counters will cause the appropriate chapter ability of that Saga to trigger immediately."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Earthbending Student
 {
     "name": "Earthbending Student",
