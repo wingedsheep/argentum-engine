@@ -800,6 +800,24 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Hybrid mana', inPlay: 'Hybrid cards can be cast with either colour, so they fit more decks and are easy to pick up early.' },
     ],
   },
+  DIS: {
+    tagline: 'Empty your hand for Rakdos, keep a forecast card for Azorius or spread +1/+1 counters across a Simic board.',
+    setting: 'The final three guilds of Ravnica step forward as the Guildpact unravels.',
+    gameplay: 'Rakdos puts pressure on slow starts with cheap creatures and burn. Azorius can win in the air or draw extra cards with forecast. Simic takes time to set up, then uses graft to turn small creatures into threats that share the benefits of their counters.',
+    tips: [
+      'With a Rakdos deck, play your last land before combat if it will turn on hellbent.',
+      'A creature with just one graft counter usually dies when it passes that counter on. Check which abilities you still need.',
+      'Use creatures that were going to stay out of combat to pay for Sky Hussar’s forecast ability.',
+    ],
+    tryIf: 'guild rivalries, split cards and creature counters',
+    power: 4, speed: 3, complexity: 4,
+    themes: ['multicolor', 'counters', 'flyers'],
+    mechanics: [
+      { name: 'Forecast', inPlay: 'During your upkeep you can reveal a card from your hand to use its forecast ability once that turn. The card stays in your hand.' },
+      { name: 'Hellbent', inPlay: 'An empty hand unlocks bonuses. Plan the order of your spells so you get the bonus when it matters.' },
+      { name: 'Graft', inPlay: 'When another creature enters, you can move a +1/+1 counter from a creature with graft onto it.' },
+    ],
+  },
   LRW: {
     tagline: 'One of the most intricate drafts: eight tribes, changelings and instant-speed Faeries mean many decisions every turn. Staying in a tribe matters more than raw card quality.',
     setting: 'Lorwyn, a sunlit fairy-tale plane of Kithkin, Merfolk, Faeries, Elves, Giants, Elementals, Goblins and Treefolk.',

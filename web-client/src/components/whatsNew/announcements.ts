@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-dis',
+    date: '2026-12-26',
+    kind: 'set',
+    setCode: 'DIS',
+    title: 'Dissension is complete',
+    body:
+      'Draft or play Sealed with all 180 cards. Empty your hand to give Demon’s Jester +2/+1, move counters with graft or reveal Sky Hussar during your upkeep to keep drawing cards.',
+    tryIf: 'Rakdos aggression, Simic graft and Azorius fliers',
+  },
+  {
     id: 'set-dst',
     date: '2026-12-26',
     kind: 'set',

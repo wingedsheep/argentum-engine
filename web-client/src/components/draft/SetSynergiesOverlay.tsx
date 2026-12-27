@@ -3986,6 +3986,30 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  DIS: {
+    setCode: 'DIS',
+    setName: 'Dissension',
+    archetypes: [
+      {
+        name: 'Azorius skies',
+        colors: ['W', 'U'],
+        keyCard: 'Sky Hussar',
+        description: 'Attack with Azorius First-Wing and keep the ground covered. When attacks stall, tap two white or blue creatures in your upkeep to draw a card with Sky Hussar’s forecast ability.',
+      },
+      {
+        name: 'Rakdos hellbent',
+        colors: ['B', 'R'],
+        keyCard: 'Jagged Poppet',
+        description: 'Play cheap threats and spend your removal early. Once your hand is empty, send Jagged Poppet past blockers to make your opponent discard.',
+      },
+      {
+        name: 'Simic graft',
+        colors: ['G', 'U'],
+        keyCard: 'Plaxcaster Frogling',
+        description: 'Move a counter from Plaxcaster Frogling onto a new creature. Keep two mana open so the Frogling can give either creature shroud in response to removal.',
+      },
+    ],
+  },
   MH3: {
     setCode: 'MH3',
     setName: 'Modern Horizons 3',
