@@ -64,6 +64,23 @@ enum class TapSymbolInCost { WITH, WITHOUT }
 enum class AbilityTriggerCause { ATTACK, PERMANENT_ENTERING, FINAL_SAGA_CHAPTER, TURNED_FACE_UP }
 
 /**
+ * What makes a player gain life, the cause axis of [EventPattern.LifeGainEvent].
+ */
+@Serializable
+enum class LifeGainCause {
+    /** Anything at all. */
+    Any,
+
+    /**
+     * A spell or ability the gaining player controls: "if a spell or ability would cause its controller to gain life"
+     * (Rain of Gore). It covers what the spell or ability instructs, a life total it sets higher, and lifelink on
+     * damage it deals. It excludes life another player's spell or ability gives them, lifelink on combat damage (a
+     * turn-based action, not a spell or ability), and life gained to pay a cost.
+     */
+    OwnSpellOrAbility,
+}
+
+/**
  * Represents a game event type used by both replacement effects and triggered abilities.
  *
  * This is compositional - events are specified by combining an event type
@@ -575,16 +592,24 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
      * When a player would gain life.
      *
      * [firstTimeEachTurn] restricts the match to the first life-gaining event for that player this
-     * turn — "whenever you gain life for the first time each turn" (Leech Collector).
+     * turn — "whenever you gain life for the first time each turn" (Leech Collector). [cause] restricts
+     * it by what makes the player gain the life ([LifeGainCause]).
      */
     @SerialName("LifeGainEvent")
     @Serializable
     data class LifeGainEvent(
         val player: Player = Player.You,
-        val firstTimeEachTurn: Boolean = false
+        val firstTimeEachTurn: Boolean = false,
+        val cause: LifeGainCause = LifeGainCause.Any
     ) : EventPattern {
-        override val description: String = "${player.description} would gain life" +
-            if (firstTimeEachTurn) " for the first time each turn" else ""
+        override val description: String = when (cause) {
+            LifeGainCause.Any -> "${player.description} would gain life"
+            LifeGainCause.OwnSpellOrAbility -> when (player) {
+                Player.Each, Player.Any -> "a spell or ability would cause its controller to gain life"
+                Player.You -> "a spell or ability you control would cause you to gain life"
+                else -> "a spell or ability would cause its controller (${player.description}) to gain life"
+            }
+        } + if (firstTimeEachTurn) " for the first time each turn" else ""
     }
 
     /**

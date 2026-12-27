@@ -59,16 +59,22 @@ object DamageReplacementChain {
                        val numberMax: Int? = null, val numberPrefix: String? = null, val numberMin: Int = 0,
                        val events: List<GameEvent> = emptyList()) : Result
         data class Done(val state: GameState, val instances: List<Instance>, val events: List<GameEvent>,
-                        val lifeGains: Map<EntityId, Int>) : Result
+                        val lifeGains: Map<PreventionGain, Int>) : Result
     }
+    /** Who gains life for the damage a prevention effect prevented, and who controls that effect. */
+    data class PreventionGain(val playerId: EntityId, val causeControllerId: EntityId)
     fun record(state: GameState, choiceKey: String, option: String): GameState {
         val index = choiceKey.toInt()
         require(index == state.damageReplacementChoices.size)
         return state.copy(damageReplacementChoices = state.damageReplacementChoices + option)
     }
-    /** Resolve and apply one effect's complete simultaneous damage instruction. */
+    /**
+     * Resolve and apply one effect's complete simultaneous damage instruction. [causeControllerId] is
+     * the controller of the spell or ability dealing it, which also causes lifelink's gain (CR 120.3f
+     * makes that a result of the damage); null when none does.
+     */
     fun deal(
-        zones: ZoneTransitionService, state: GameState, instances: List<Instance>,
+        zones: ZoneTransitionService, state: GameState, instances: List<Instance>, causeControllerId: EntityId?,
         effect: com.wingedsheep.sdk.scripting.effects.Effect? = null,
         context: EffectContext? = null, excessToController: Boolean = false
     ): EffectResult {
@@ -89,7 +95,7 @@ object DamageReplacementChain {
         return when (val result = resolve(zones, state, announced, inBatch = announced.size > 1)) {
             is Result.Ask -> {
                 val paused = EffectResult.from(result.state.suspendForDecision(result.question,
-                    DamageReplacementContinuation(result.choiceKey, result.optionKeys, instances, effect, context, excessToController, result.numberMax, result.numberPrefix, result.numberMin)))
+                    DamageReplacementContinuation(result.choiceKey, result.optionKeys, instances, effect, context, excessToController, result.numberMax, result.numberPrefix, result.numberMin, causeControllerId)))
                 paused.copy(events = result.events + paused.events)
             }
             is Result.Done -> {
@@ -114,8 +120,10 @@ object DamageReplacementChain {
                 working = SimultaneousDamage.undoReplacedLifeReductions(working, lifeBefore, ridersBefore, events, dealtFrom)
                 SimultaneousDamage.markOneInstruction(events, dealtFrom)
                 SimultaneousDamage.coalesceCounterRemovals(events)
-                for ((controller, amount) in lifelinkGains + result.lifeGains.toList()) {
-                    val (gained, event) = DamageUtils.gainLife(working, controller, amount, predicateEvaluator = zones.predicateEvaluator)
+                val gains = lifelinkGains.map { (controller, amount) -> Triple(controller, amount, causeControllerId) } +
+                    result.lifeGains.map { (gain, amount) -> Triple(gain.playerId, amount, gain.causeControllerId) }
+                for ((controller, amount, cause) in gains) {
+                    val (gained, event) = DamageUtils.gainLife(working, controller, amount, cause, predicateEvaluator = zones.predicateEvaluator)
                     working = gained; event?.let(events::add)
                 }
                 EffectResult.success(working, events)
@@ -125,7 +133,7 @@ object DamageReplacementChain {
 
     private data class Pending(val damage: Instance, val applied: Set<String> = emptySet())
     private data class Step(val state: GameState, val damage: List<Instance>, val events: List<GameEvent> = emptyList(),
-                            val gains: Map<EntityId, Int> = emptyMap())
+                            val gains: Map<PreventionGain, Int> = emptyMap())
     /** With [once], the resource gets one opportunity per event (CR 614.5) and never sees damage redirected later. */
     private data class Allocation(val key: String, val capacity: Int, val verb: String, val once: Boolean = false,
                                   val apply: (GameState, Int) -> Step)
@@ -155,7 +163,7 @@ object DamageReplacementChain {
         val final = mutableListOf<Pending>()
         val candidateCache = java.util.IdentityHashMap<Pending, List<Candidate>>()
         val events = mutableListOf<GameEvent>()
-        val gains = linkedMapOf<EntityId, Int>()
+        val gains = linkedMapOf<PreventionGain, Int>()
         var matchingState = state
         val batchShieldTargets = mutableSetOf<EntityId>()
         val batchRedirects = mutableSetOf<EntityId>()
@@ -240,7 +248,7 @@ object DamageReplacementChain {
                 }
                 val applied = selected.batch.apply(eligible.map { whole[it].damage })
                 working = applied.step.state; events += applied.step.events
-                applied.step.gains.forEach { (id, amount) -> gains.merge(id, amount, Int::plus) }
+                applied.step.gains.forEach { (gain, amount) -> gains.merge(gain, amount, Int::plus) }
                 val transformed = eligible.zip(applied.outputs).toMap()
                 pending.clear()
                 for ((index, item) in whole.withIndex()) {
@@ -291,7 +299,7 @@ object DamageReplacementChain {
                     val candidate = eligible.getValue(index)
                     val result = candidate.allocation!!.apply(working, allocated)
                     working = result.state; events += result.events
-                    result.gains.forEach { (id, amount) -> gains.merge(id, amount, Int::plus) }
+                    result.gains.forEach { (gain, amount) -> gains.merge(gain, amount, Int::plus) }
                     result.damage.forEach { pending.addLast(Pending(it, item.applied + candidate.key)) }
                 }
             } else if (selected.optionalController != null) {
@@ -316,12 +324,12 @@ object DamageReplacementChain {
                 choiceIndex++
                 val result = if (answer == yes.key) yes.apply() else no.apply()
                 working = result.state; events += result.events
-                result.gains.forEach { (id, amount) -> gains.merge(id, amount, Int::plus) }
+                result.gains.forEach { (gain, amount) -> gains.merge(gain, amount, Int::plus) }
                 result.damage.asReversed().forEach { pending.addFirst(Pending(it, current.applied + identity(selected.key))) }
             } else {
                 val result = selected.apply()
                 working = result.state; events += result.events
-                result.gains.forEach { (id, amount) -> gains.merge(id, amount, Int::plus) }
+                result.gains.forEach { (gain, amount) -> gains.merge(gain, amount, Int::plus) }
                 result.damage.asReversed().forEach { pending.addFirst(Pending(it, current.applied + identity(selected.key))) }
             }
             val revealed = events.subList(eventStart, events.size).filterIsInstance<TurnFaceUpEvent>()
@@ -780,7 +788,7 @@ object DamageReplacementChain {
                         PendingReplacementRider(onPrevented, floating.sourceId ?: floating.controllerId, floating.controllerId, d.targetId, amount = d.amount,
                             damageSourceId = d.sourceId, damageSourceControllerId = sourceController(state, d), damageSourceSnapshot = d.sourceSnapshot,
                             targets = riderTargets, namedTargets = riderNamedTargets, boundObjects = riderBound))
-                    Step(next, emptyList(), preventionEvents(state, d, d.amount), gains = if (gainTo == null) emptyMap() else mapOf(gainTo to d.amount))
+                    Step(next, emptyList(), preventionEvents(state, d, d.amount), gains = if (gainTo == null) emptyMap() else mapOf(PreventionGain(gainTo, floating.controllerId) to d.amount))
                 }
             }
             when (mod) {
@@ -818,7 +826,7 @@ object DamageReplacementChain {
                             })
                             val next = if (mod.onPrevented == null || prevented <= 0) shrunk else queuePreventedReaction(shrunk, floating, mod, d.targetId, prevented, d.amount)
                             Step(next, listOf(d.copy(amount = d.amount - prevented)), preventionEvents(state, d, prevented),
-                                gains = if (mod.controllerGainsLife && prevented > 0) mapOf(floating.controllerId to prevented) else emptyMap())
+                                gains = if (mod.controllerGainsLife && prevented > 0) mapOf(PreventionGain(floating.controllerId, floating.controllerId) to prevented) else emptyMap())
                         }) { error("Finite prevention is allocated over the whole damage batch") }
 
                 }
@@ -862,7 +870,7 @@ object DamageReplacementChain {
                                 val colors = projected.damageColors(damage.sourceSnapshot?.colors ?: projected.colorsOf(mod.damageSourceId))
                                 if (colors.any { it in mod.gainLifeFromColors }) damage.amount else 0
                             }
-                            val gains = if (total == 0) emptyMap() else mapOf(floating.controllerId to total)
+                            val gains = if (total == 0) emptyMap() else mapOf(PreventionGain(floating.controllerId, floating.controllerId) to total)
                             return Step(replace(floating, null), emptyList(),
                                 incoming.flatMap { preventionEvents(state, it, it.amount) }, gains = gains)
                         }

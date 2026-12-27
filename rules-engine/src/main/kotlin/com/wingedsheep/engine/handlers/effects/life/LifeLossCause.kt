@@ -10,6 +10,6 @@ import com.wingedsheep.engine.handlers.EffectContext
  */
 internal fun List<GameEvent>.lifeLossCausedBy(context: EffectContext): List<GameEvent> = map {
     if (it is LifeChangedEvent && it.newLife < it.oldLife && it.causeControllerId == null) {
-        it.copy(causeControllerId = context.effectControllerId ?: context.controllerId)
+        it.copy(causeControllerId = context.causeControllerId)
     } else it
 }

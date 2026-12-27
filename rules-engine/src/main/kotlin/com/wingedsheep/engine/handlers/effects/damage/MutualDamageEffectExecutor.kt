@@ -40,6 +40,6 @@ class MutualDamageEffectExecutor(private val zones: ZoneTransitionService) : Eff
         return DamageReplacementChain.deal(zones, state, listOf(
             DamageReplacementChain.Instance(target1Id, target2Id, amountOf(target1Id)),
             DamageReplacementChain.Instance(target2Id, target1Id, amountOf(target2Id))
-        ), effect, context)
+        ), context.causeControllerId, effect, context)
     }
 }

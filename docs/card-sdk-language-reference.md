@@ -24162,6 +24162,17 @@ not update an existing copy.
   existing affected-player replacement choice, and each replacement applies once within its event.
   Decisions inside the replacement finish before the resolving effect's next instruction or SBAs.
   Example: Lich uses `ReplaceLifeGainWith(Effects.DrawCards(DynamicAmounts.replacementLifeGainAmount()))`.
+  "If a spell or ability would cause its controller to gain life, that player loses that much life instead"
+  (Rain of Gore) scopes the event by its cause: `appliesTo = EventPattern.LifeGainEvent(Player.Each,
+  cause = LifeGainCause.OwnSpellOrAbility)`, with `Effects.LoseLife(DynamicAmounts.replacementLifeGainAmount(),
+  EffectTarget.PlayerRef(Player.TriggeringPlayer))`.
+- `LifeGainCause` (`LifeGainEvent.cause`, default `Any`) — `OwnSpellOrAbility` matches only a gain caused by a spell
+  or ability the *gaining* player controls. That is the effect's controller even inside a "for each player" loop,
+  and static abilities count (a replacement's "and you gain 2 life"). It covers drains, life totals set or exchanged
+  higher (CR 119.5, 701.12c), "gain life equal to the damage prevented", and lifelink on damage the spell or ability
+  deals (CR 120.3f). It excludes lifelink on combat damage, life gained to pay a cost, and life a spell or ability
+  gives anyone but its controller. `ReplaceLifeGainWith`, `ModifyLifeGain` and `LifeGainEvent` as a trigger read it;
+  `PreventLifeGain` rejects it (use `ModifyLifeGain(multiplier = 0)`).
 - `ModifyLifeGain(multiplier, modifier, appliesTo, restrictions)` — modify life gain by a multiplicative *and/or*
   additive factor: `gained = (original * multiplier) + modifier`, clamped to ≥ 0. `appliesTo` is a `LifeGainEvent`
   whose `player` filter (default `Player.You`) gates which players the replacement applies to. `restrictions`

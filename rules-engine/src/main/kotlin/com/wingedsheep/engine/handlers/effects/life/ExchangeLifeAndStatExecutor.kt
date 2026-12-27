@@ -90,7 +90,7 @@ class ExchangeLifeAndStatExecutor(
             (currentStat < currentLife && newState.isLifeLossLocked(playerId)) // CR 119.8
         if (currentStat > currentLife && !lifeSideBlocked) {
             val (gained, event) = DamageUtils.gainLife(newState, playerId, currentStat - currentLife,
-                predicateEvaluator = predicateEvaluator)
+                context.causeControllerId, predicateEvaluator = predicateEvaluator)
             return EffectResult.success(gained, listOfNotNull(event))
         }
         if (currentStat != currentLife && !lifeSideBlocked) {

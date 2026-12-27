@@ -485,6 +485,7 @@ class TriggerMatcher(
                 event is LifeChangedEvent &&
                     event.reason == com.wingedsheep.engine.core.LifeChangeReason.LIFE_GAIN &&
                     matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId) &&
+                    (trigger.cause == com.wingedsheep.sdk.scripting.LifeGainCause.Any || event.causeControllerId == event.playerId) &&
                     (!trigger.firstTimeEachTurn || event.firstThisTurn)
             }
             EventPattern.VotingFinished -> event is com.wingedsheep.engine.core.VotingFinishedEvent

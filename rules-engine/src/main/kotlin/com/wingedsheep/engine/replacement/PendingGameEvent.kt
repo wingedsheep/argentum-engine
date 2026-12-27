@@ -118,11 +118,15 @@ sealed interface PendingGameEvent {
      */
     fun performContinuation(state: GameState): AutomaticContinuation? = null
 
-    /** A life gain is one event, regardless of the number of life points. */
+    /**
+     * A life gain is one event, regardless of the number of life points. [causeControllerId] is the
+     * controller of the spell or ability causing it, null when none does (lifelink on combat damage, a cost).
+     */
     @Serializable
     data class LifeGainPending(
         val playerId: EntityId,
-        val amount: Int
+        val amount: Int,
+        val causeControllerId: EntityId? = null
     ) : PendingGameEvent {
         override val affectedPlayerId: EntityId get() = playerId
 
@@ -130,6 +134,7 @@ sealed interface PendingGameEvent {
             state: GameState, context: EffectContext?): Boolean {
             val gain = pattern as? EventPattern.LifeGainEvent ?: return false
             if (amount <= 0) return false
+            if (gain.cause == com.wingedsheep.sdk.scripting.LifeGainCause.OwnSpellOrAbility && causeControllerId != playerId) return false
             if (gain.firstTimeEachTurn && state.getEntity(playerId)?.has<
                 com.wingedsheep.engine.state.components.player.LifeGainedThisTurnComponent>() == true) return false
             return when (gain.player) {
@@ -157,7 +162,7 @@ sealed interface PendingGameEvent {
             }
 
         override fun performContinuation(state: GameState): AutomaticContinuation =
-            PerformLifeGainContinuation(playerId, amount)
+            PerformLifeGainContinuation(playerId, amount, causeControllerId)
     }
 
     /**

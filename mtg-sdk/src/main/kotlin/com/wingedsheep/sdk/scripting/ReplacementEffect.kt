@@ -2390,6 +2390,9 @@ data class ReplaceLifeGainWith(
  * can't gain life can't be named to gain it to pay a cost (CR 119.7), while one whose gain is merely
  * replaced still can (Invigorate ruling, 2020-08-07).
  *
+ * It covers every gain of its players whatever the cause: a "gains no life instead" scoped by
+ * [LifeGainCause] is `ModifyLifeGain(multiplier = 0, appliesTo = …)`.
+ *
  * @property replacesOnly True for the "gains no life instead" replacement wording (Sulfuric Vortex);
  *           false (the default) for a "can't gain life" prohibition
  */
@@ -2399,6 +2402,12 @@ data class PreventLifeGain(
     override val appliesTo: EventPattern = EventPattern.LifeGainEvent(),
     val replacesOnly: Boolean = false
 ) : ReplacementEffect {
+    init {
+        require((appliesTo as? EventPattern.LifeGainEvent)?.cause in setOf(null, LifeGainCause.Any)) {
+            "PreventLifeGain ignores the cause of a gain; use ModifyLifeGain(multiplier = 0) for a cause-scoped one"
+        }
+    }
+
     override val description: String =
         "If ${appliesTo.description}, that player gains no life instead"
 
