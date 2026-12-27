@@ -18250,6 +18250,110 @@
     "hasNoManaCost": true
 }
 
+// The Doctor's Childhood Barn
+{
+    "name": "The Doctor's Childhood Barn",
+    "manaCost": "",
+    "typeLine": "Plane — Gallifrey",
+    "oracleText": "Creatures enter tapped.\nWhenever chaos ensues, for each opponent, choose up to one target nonland permanent that opponent controls. Untap those permanents. They phase out. They can't phase in for as long as The Doctor's Childhood Barn remains face up. When a player planeswalks, those permanents phase in.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Doctor's Childhood Barn:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": "IterationSpace.Targets",
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "TapUntap",
+                                "target": {
+                                    "type": "ContextTarget",
+                                    "index": 0
+                                },
+                                "tap": false
+                            },
+                            {
+                                "type": "PhaseOutUntilLeaves",
+                                "returnsByAbility": true
+                            }
+                        ]
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "nonland permanent ctrl:opponent"
+                    },
+                    "id": "t0",
+                    "ownerDistribution": "UP_TO_ONE",
+                    "distributeByController": true
+                }
+            },
+            {
+                "id": "The Doctor's Childhood Barn:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "DEPART"
+                },
+                "effect": "PhaseInLinkedToSource"
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "PermanentsEnterTapped",
+                "appliesTo": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature",
+                    "to": "Battlefield"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "579",
+        "artist": "John Di Giovanni",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/4/f4c583ab-ad15-436b-9151-8b4d212cbeda.jpg?1783914469",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "While a permanent is phased out, it's treated as though it doesn't exist. It can't be the target of spells or abilities, its static abilities have no effect on the game, its triggered abilities can't trigger, it can't attack or block, and so on."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "A permanent phased out by The Doctor's Childhood Barn phases in during its controller's untap step as normal only if The Doctor's Childhood Barn is no longer face up. (This situation may occur in rare instances if the delayed triggered ability that would normally cause those permanents to phase in immediately is countered.)"
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Any continuous effects with a \"for as long as\" duration ignore phased-out objects. Any such effects will expire if their conditions are no longer met after ignoring the phased-out objects."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Phasing out doesn't cause any \"leaves the battlefield\" abilities to trigger. Similarly, phasing in won't cause any \"enters the battlefield\" abilities to trigger."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Choices made for permanents as they entered the battlefield are remembered when they phase in."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Each Aura and Equipment attached to a permanent that's phasing out also phases out. They will phase in with that permanent and still be attached to it. Similarly, permanents that phase out with counters phase in with those counters."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "Any one-shot effects that are waiting \"until [this] leaves the battlefield,\" won't happen when a permanent phases out."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // The Eighth Doctor
 {
     "name": "The Eighth Doctor",
