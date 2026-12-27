@@ -399,6 +399,61 @@
     ]
 }
 
+// Air Nomad Student
+{
+    "name": "Air Nomad Student",
+    "manaCost": "{3}{W}",
+    "typeLine": "Creature — Human Monk",
+    "oracleText": "Flying\nAt the beginning of your end step, if this creature didn't attack this turn, put a +1/+1 counter on it.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Air Nomad Student:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": "Self"
+                },
+                "interveningIf": {
+                    "type": "Not",
+                    "condition": {
+                        "type": "EntityMatches",
+                        "entity": "Self",
+                        "filter": {
+                            "statePredicates": [
+                                "AttackedThisTurn"
+                            ]
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "75",
+        "rarity": "UNCOMMON",
+        "artist": "Tky",
+        "flavorText": "\"Hey everybody! I'm doing it!\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/8/18e539c8-f0c5-4715-97a5-b060d996eef2.jpg?1783904836"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Avatar Kyoshi, Earthbender
 {
     "name": "Avatar Kyoshi, Earthbender",
