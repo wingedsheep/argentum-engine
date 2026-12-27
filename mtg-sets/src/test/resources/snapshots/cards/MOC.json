@@ -7202,6 +7202,114 @@
     "hasNoManaCost": true
 }
 
+// Riptide Island
+{
+    "name": "Riptide Island",
+    "manaCost": "",
+    "typeLine": "Plane — Dominaria",
+    "oracleText": "When you planeswalk to Riptide Island and at the beginning of your upkeep, create two 1/1 colorless Sliver creature tokens.\nWhenever chaos ensues, Slivers you control gain haste and get +X/+X until end of turn, where X is the number of Slivers you control.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Riptide Island:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "ARRIVE"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [],
+                    "creatureTypes": [
+                        "Sliver"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/5/8/586c179a-feda-475d-9e32-01b58e22c846.jpg?1783916655"
+                }
+            },
+            {
+                "id": "Riptide Island:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [],
+                    "creatureTypes": [
+                        "Sliver"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/5/8/586c179a-feda-475d-9e32-01b58e22c846.jpg?1783916655"
+                }
+            },
+            {
+                "id": "Riptide Island:3",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature Sliver ctrl:you"
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ModifyStats",
+                                "powerModifier": {
+                                    "type": "AggregateBattlefield",
+                                    "player": "You",
+                                    "filter": "creature Sliver ctrl:you"
+                                },
+                                "toughnessModifier": {
+                                    "type": "AggregateBattlefield",
+                                    "player": "You",
+                                    "filter": "creature Sliver ctrl:you"
+                                },
+                                "target": "IterationEntity"
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "HASTE",
+                                "target": "IterationEntity"
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "64",
+        "artist": "Jesper Ejsing",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/1/618dbae8-7e3f-47ba-8f02-292047e86a05.jpg?1783917264",
+        "rulings": [
+            {
+                "date": "2023-04-14",
+                "text": "Count the number of Slivers you control as the chaos ability resolves to determine the value of X."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Rowan's Talent
 {
     "name": "Rowan's Talent",
