@@ -114,6 +114,52 @@ class CombatOrdersTest : RulesTest({
             illegal { attack() }
             attack(mine)
         }
+        /** "{0}: Enchanted creature attacks this turn if able.", put on [host]. */
+        fun Game.prodding(host: Obj) = you.resolves(aura { activatedAbility { cost = Costs.Free; effect = Effects.MarkMustAttackThisTurn(EffectTarget.EnchantedCreature) } }, host)
+        rule("508.1d", "this turn, if it is the enchanted creature as the ability resolves") {
+            val (host, other) = List(2) { you.controls(bear) }
+            val aura = prodding(host)
+            legal { attack() }
+            you.activates(aura)
+            resolve()
+            illegal { attack() }
+            illegal { attack(other) }
+            attack(host)
+            theirTurn()
+            advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+            attack() // only that turn
+        }
+        rule("608.2h", "this turn, though the Aura left before its ability resolved") {
+            val host = you.controls(bear)
+            val aura = prodding(host)
+            you.activates(aura)
+            opponent.casts(destroySpell, aura)
+            resolveTop()
+            aura.inGraveyard shouldBe true
+            resolve()
+            illegal { attack() }
+            attack(host)
+        }
+        rule("400.7", "but not once the enchanted creature has left and come back") {
+            val host = you.controls(creature(2, 2, Keyword.HASTE))
+            you.activates(prodding(host))
+            opponent.does(host) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }
+            resolve()
+            host.onBattlefield shouldBe true
+            attack()
+        }
+        rule("508.1d", "this turn, if it is the equipped creature as the ability resolves") {
+            val (first, second) = List(2) { you.controls(bear) }
+            val prod = you.controls(equipment { activatedAbility { cost = Costs.Free; effect = Effects.MarkMustAttackThisTurn(EffectTarget.EquippedCreature) } })
+            you.activates(prod, first)
+            resolve()
+            you.activates(prod, index = 1)
+            resolve()
+            you.activates(prod, second)
+            resolve()
+            illegal { attack(second) }
+            attack(first)
+        }
         rule("508.1d", "one player, this turn and until the end of your next", players = 3) {
             val mine = you.controls(bear)
             you.does(mine, thirdPlayer) { creature, player -> Effects.MarkMustAttackThroughYourNextTurn(creature, player) }
@@ -156,6 +202,65 @@ class CombatOrdersTest : RulesTest({
             block()
             combatDamage()
             opponent.life shouldBe 17
+        }
+    }
+
+    section("Given to the creature an Aura enchants, by its activated ability") {
+        fun Game.order(host: Obj, effect: ActivatedAbilityBuilder.() -> Effect, vararg targets: Obj) {
+            val aura = you.resolves(aura { activatedAbility { cost = Costs.Free; this.effect = effect() } }, host)
+            you.activates(aura, *targets)
+            resolve()
+        }
+        val enchanted = EffectTarget.EnchantedCreature
+        rule("508.1c", "it can't attack") {
+            val host = you.controls(bear)
+            order(host, { Effects.CantAttack(enchanted) })
+            illegal { attack(host) }
+        }
+        rule("701.15b", "it is goaded") {
+            val host = you.controls(bear)
+            order(host, { Effects.Goad(enchanted) })
+            illegal { attack() }
+            attack(host)
+        }
+        rule("702.3b", "it can attack as though it didn't have defender") {
+            val host = you.controls(creature(2, 2, Keyword.DEFENDER))
+            illegal { attack(host) }
+            order(host, { Effects.CanAttackDespiteDefenderThisTurn(enchanted) })
+            attack(host)
+        }
+        rule("508.1h", "it can't attack without paying for each creature of a type") {
+            val host = you.controls(bear)
+            order(host, { Effects.GrantAttackBlockTaxPerCreatureType(enchanted, "Bear", "{1}") })
+            attack(host)
+            declineToPay()
+            combatDamage()
+            opponent.life shouldBe 20
+        }
+        rule("509.1b", "it can't be blocked except by some creatures") {
+            val host = you.controls(bear)
+            val (wall, golem) = opponent.controls(bear) to opponent.controls(creature(1, 1, type = "Artifact Creature — Golem"))
+            order(host, { Effects.GrantCantBeBlockedExceptBy(enchanted, Filter.Artifact) })
+            attack(host)
+            illegal { block(wall to host) }
+            block(golem to host)
+        }
+        rule("509.1c", "it blocks a certain attacker") {
+            val (one, two) = List(2) { you.controls(bear) }
+            val host = opponent.controls(bear)
+            order(host, { Effects.ForceBlock(enchanted, target(TargetFilter.Creature)) }, two)
+            attack(one, two)
+            illegal { block() }
+            illegal { block(host to one) }
+            block(host to two)
+        }
+        rule("509.1c", "at least one creature blocks it") {
+            val host = you.controls(bear)
+            order(host, { Effects.MustBeBlocked(enchanted, allCreatures = false) })
+            val wall = opponent.controls(bear)
+            attack(host)
+            illegal { block() }
+            block(wall to host)
         }
     }
 

@@ -4458,6 +4458,11 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   enforced by `AttackPhaseManager` and removed during cleanup. It composes with the token pipeline for “that
   token attacks this combat if able”: create the token, then target
   `PipelineTarget(CREATED_TOKENS, 0)` with this facade.
+  `EffectTarget.EnchantedCreature` / `EquippedCreature` marks the host the Aura or Equipment has as the ability
+  resolves, or the one it last had once it has left the battlefield (CR 608.2h): "{1}{R}: Enchanted creature
+  attacks this turn if able" (Nettling Curse) is `MarkMustAttackThisTurn(EffectTarget.EnchantedCreature)`. The
+  same holds for the other single-creature combat orders: `MustBeBlocked`, `ForceBlock`, `Goad`, `CantAttack`,
+  `CantBlock` and `MarkMustBlock`.
 - `Effects.MarkMustAttackThisTurn(target, defender)` (`MarkMustAttackEffect.defender`) —
   "it attacks **that player** this turn if able" (encore's token copies, CR 702.141a). `defender` is resolved
   when the effect resolves — to a player, or to a permanent on the battlefield (a planeswalker, e.g.

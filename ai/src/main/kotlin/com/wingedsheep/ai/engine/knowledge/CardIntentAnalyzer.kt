@@ -5180,7 +5180,10 @@ object CardIntentAnalyzer {
         // chosen target reads; a mark on our own new token (Legion Warboss, encore) is a price. The
         // group form ("creatures your opponents control attack this turn") reads at the ForEach.
         is MarkMustAttackEffect -> when (effect.target) {
-            is EffectTarget.ContextTarget, is EffectTarget.BoundVariable -> setOf(IntentTag.FORCED_ATTACK)
+            // An Aura's "{1}{R}: Enchanted creature attacks this turn if able" (Nettling Curse) is the
+            // activated twin of the enchanted-creature [MustAttack] static.
+            is EffectTarget.ContextTarget, is EffectTarget.BoundVariable, EffectTarget.EnchantedCreature ->
+                setOf(IntentTag.FORCED_ATTACK)
             EffectTarget.Self -> setOf(IntentTag.COMBAT_RESTRICTION)
             else -> emptySet()
         }
