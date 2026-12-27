@@ -3130,6 +3130,100 @@
     "hasNoManaCost": true
 }
 
+// I Will Savor Your Agony
+{
+    "name": "I Will Savor Your Agony",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, choose three. You may choose the same mode more than once.\n• Destroy target creature.\n• Target player draws a card.\n• Target player gains 5 life.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "I Will Savor Your Agony:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Modal",
+                    "modes": [
+                        {
+                            "effect": {
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "destination": "Graveyard",
+                                "byDestruction": true
+                            },
+                            "targetRequirements": [
+                                {
+                                    "type": "TargetObject",
+                                    "filter": {
+                                        "baseFilter": "creature"
+                                    },
+                                    "id": "t0"
+                                }
+                            ],
+                            "description": "Destroy target creature"
+                        },
+                        {
+                            "effect": {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
+                            },
+                            "targetRequirements": [
+                                {
+                                    "type": "TargetPlayer",
+                                    "id": "t1"
+                                }
+                            ],
+                            "description": "Target player draws a card"
+                        },
+                        {
+                            "effect": {
+                                "type": "GainLife",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 5
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t2"
+                                }
+                            },
+                            "targetRequirements": [
+                                {
+                                    "type": "TargetPlayer",
+                                    "id": "t2"
+                                }
+                            ],
+                            "description": "Target player gains 5 life"
+                        }
+                    ],
+                    "chooseCount": 3,
+                    "allowRepeat": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "338",
+        "artist": "Michael Walsh",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/a/eac686d2-9d30-4c9f-9b29-63b9bf91c647.jpg?1783909541"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Into the Pit
 {
     "name": "Into the Pit",
