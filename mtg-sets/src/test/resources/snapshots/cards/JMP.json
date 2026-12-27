@@ -1,3 +1,96 @@
+// Allosaurus Shepherd
+{
+    "name": "Allosaurus Shepherd",
+    "manaCost": "{G}",
+    "typeLine": "Creature — Elf Shaman",
+    "oracleText": "This spell can't be countered.\nGreen spells you control can't be countered.\n{4}{G}{G}: Until end of turn, each Elf creature you control has base power and toughness 5/5 and becomes a Dinosaur in addition to its other creature types.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Allosaurus Shepherd:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{4}{G}{G}"
+                    }
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature Elf ctrl:you"
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "SetBaseStats",
+                                "target": "IterationEntity",
+                                "power": {
+                                    "type": "Fixed",
+                                    "amount": 5
+                                },
+                                "toughness": {
+                                    "type": "Fixed",
+                                    "amount": 5
+                                },
+                                "duration": "EndOfTurn"
+                            },
+                            {
+                                "type": "AddCreatureType",
+                                "subtype": "Dinosaur",
+                                "target": "IterationEntity",
+                                "duration": "EndOfTurn"
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantCantBeCountered",
+                "filter": "green ctrl:you"
+            }
+        ],
+        "cantBeCountered": true
+    },
+    "metadata": {
+        "collectorNumber": "28",
+        "rarity": "MYTHIC",
+        "artist": "Randy Vargas",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/e/0ee4a931-5d61-49ba-affc-f022263938ca.jpg?1783930500",
+        "rulings": [
+            {
+                "date": "2020-06-23",
+                "text": "Effects that modify an affected creature's power or toughness without setting it will apply no matter when they started to take effect. The same is true for counters that change the creature's power or toughness."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "A spell or ability that counters spells can still target spells that can't be countered. When that spell or ability resolves, the uncounterable spell won't be countered, but any additional effects of the countering spell or ability will still happen."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "Allosaurus Shepherd's last ability overwrites all previous effects that set the affected creatures' power and/or toughness to specific values. Other effects that set these characteristics to specific values that start to apply after the ability resolves will overwrite that part of the effect."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "The affected creatures don't lose any abilities when they become Dinosaurs."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Archaeomender
 {
     "name": "Archaeomender",
@@ -511,6 +604,451 @@
     ]
 }
 
+// Immolating Gyre
+{
+    "name": "Immolating Gyre",
+    "manaCost": "{4}{R}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Immolating Gyre deals X damage to each creature and planeswalker you don't control, where X is the number of instant and sorcery cards in your graveyard.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Group",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    "IsCreature",
+                                    "IsPlaneswalker"
+                                ]
+                            }
+                        ],
+                        "controllerPredicate": {
+                            "type": "ControllerNot",
+                            "predicate": "ControlledByYou"
+                        }
+                    }
+                }
+            },
+            "body": {
+                "type": "DealDamage",
+                "amount": {
+                    "type": "AggregateZone",
+                    "player": "You",
+                    "zone": "Graveyard",
+                    "filter": "instant|sorcery"
+                },
+                "target": "IterationEntity"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "20",
+        "rarity": "MYTHIC",
+        "artist": "Campbell White",
+        "flavorText": "\"Nice army you had there.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/d/bd0b8aee-fbfb-470f-9ac2-64fce0b4b2fb.jpg?1783930503",
+        "rulings": [
+            {
+                "date": "2020-06-23",
+                "text": "Because Immolating Gyre is still on the stack while it’s resolving, it doesn’t count towards the value of X."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "In a Two-Headed Giant game, Immolating Gyre deals damage to your teammate’s creatures and planeswalkers."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Inniaz, the Gale Force
+{
+    "name": "Inniaz, the Gale Force",
+    "manaCost": "{3}{U}{U}",
+    "typeLine": "Legendary Creature — Djinn",
+    "oracleText": "Flying\n{2}{W/U}: Attacking creatures with flying get +1/+1 until end of turn. ({W/U} can be paid with either {W} or {U}.)\nWhenever three or more creatures you control with flying attack, each player gains control of a nonland permanent of your choice controlled by the player to their right.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Inniaz, the Gale Force:2",
+                "trigger": {
+                    "type": "YouAttackEvent",
+                    "minAttackers": 3,
+                    "attackerFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "HasKeyword",
+                                "keyword": "FLYING"
+                            }
+                        ],
+                        "controllerPredicate": "ControlledByYou"
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachStartingWithYou"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "BattlefieldMatching",
+                                            "group": {
+                                                "baseFilter": "nonland permanent"
+                                            },
+                                            "player": "You"
+                                        },
+                                        "storeAs": "gathered1"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered1",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "chooser": "SourceController",
+                                        "storeSelected": "selected2",
+                                        "prompt": "Choose a nonland permanent to pass to its controller's left",
+                                        "useTargetingUI": true
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "selected2": "collected3"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Collection",
+                                "collection": "collected3"
+                            },
+                            "body": {
+                                "type": "GiveControlToTargetPlayer",
+                                "permanent": "IterationEntity",
+                                "newController": {
+                                    "type": "PlayerRef",
+                                    "player": {
+                                        "type": "Neighbor",
+                                        "direction": "LEFT",
+                                        "from": "ControllerOfIterationEntity"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Inniaz, the Gale Force:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}{W/U}"
+                    }
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature kw:flying attacking"
+                        }
+                    },
+                    "body": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "toughnessModifier": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "12",
+        "rarity": "RARE",
+        "artist": "Livia Prima",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/2/b238485f-ef67-4295-892b-a10235368f74.jpg?1783930506",
+        "rulings": [
+            {
+                "date": "2020-06-23",
+                "text": "In a two-player game, you exchange control of two permanents of your choice with your opponent."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "Inniaz’s ability triggers just once, no matter how many creatures with flying attack beyond the third."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "The control-change effect of Inniaz’s last ability lasts indefinitely. It doesn’t wear off during the cleanup step, and it doesn’t expire if Inniaz leaves the battlefield. In a multiplayer game, a player who leaves the game takes back their permanent and gives back the one they took."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "Inniaz’s ability resolves before blockers are chosen."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "In a Two-Headed Giant game, Inniaz’s ability ignores who’s on which team. The leftmost player on each team gains control of a teammate’s permanent, and the rightmost player gains one from the opposing team’s leftmost player. If your teammate gains control of an attacking creature this way, it’s still removed from combat."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "Inniaz’s ability resolves even if some or all of the attacking creatures lose flying or leave combat before it resolves."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "You choose the permanents to be blown over to other players while Inniaz’s ability is resolving. No player may take actions between the time you make the choices and the time control changes."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "If any player controls no nonland permanents, the player to their left doesn’t gain control of anything."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "If you give away a creature you control with flying that attacked, it’s removed from combat. It will still be tapped if it was tapped, so it won’t be able to block."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "WHITE"
+    ]
+}
+
+// Kels, Fight Fixer
+{
+    "name": "Kels, Fight Fixer",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Legendary Creature — Azra Warlock",
+    "oracleText": "Menace\nWhenever you sacrifice a creature, you may pay {U/B}. If you do, draw a card. ({U/B} can be paid with either {U} or {B}.)\n{1}, Sacrifice a creature: Kels gains indestructible until end of turn.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 3
+    },
+    "keywords": [
+        "MENACE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kels, Fight Fixer:1",
+                "trigger": {
+                    "type": "PermanentsSacrificedEvent",
+                    "filter": "creature",
+                    "perPermanent": true
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{U/B}"
+                        }
+                    },
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Kels, Fight Fixer:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomSacrifice",
+                                "filter": "creature"
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "INDESTRUCTIBLE",
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "15",
+        "rarity": "RARE",
+        "artist": "Magali Villeneuve",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/7/b70d445b-d3d6-4f7c-b9ea-bed6a26d4a2a.jpg?1783930505",
+        "rulings": [
+            {
+                "date": "2020-06-23",
+                "text": "A legendary permanent that is put into a graveyard because of the \"legend rule\" isn't sacrificed."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "You can activate Kels's last ability even if nothing's about to destroy it and even if it already has indestructible."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "If you sacrifice Kels, its middle ability triggers. It also triggers for any other creatures you sacrifice at the same time. You can sacrifice Kels to pay the cost of its own ability."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "Kels's middle ability is a triggered ability, not an activated ability. It doesn't allow you to sacrifice a permanent whenever you want; rather, you need some other way of sacrificing permanents, such as Kels's last ability."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "While resolving Kels's middle ability, you can't pay {U/B} more than once to draw more than one card."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "If you sacrifice a permanent as part of a spell or activated ability's cost, Kels's middle ability will resolve before that spell or ability."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "BLUE"
+    ]
+}
+
+// Lightning Phoenix
+{
+    "name": "Lightning Phoenix",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Phoenix",
+    "oracleText": "Flying, haste\nThis creature can't block.\nAt the beginning of your end step, if an opponent was dealt 3 or more damage this turn, you may pay {R}. If you do, return this card from your graveyard to the battlefield.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING",
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Lightning Phoenix:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{R}"
+                        }
+                    },
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Battlefield"
+                    }
+                },
+                "activeZones": [
+                    "Graveyard"
+                ],
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "GreatestAmongPlayers",
+                        "players": "EachOpponent",
+                        "inner": {
+                            "type": "TurnTracking",
+                            "player": "You",
+                            "tracker": "DAMAGE_RECEIVED"
+                        }
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            "CantBlock"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "21",
+        "rarity": "RARE",
+        "artist": "Lie Setiawan",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/5/b52a3f11-6d55-4492-9a2c-c128c09b3d77.jpg?1783930502",
+        "rulings": [
+            {
+                "date": "2020-06-23",
+                "text": "Lightning Phoenix's last ability looks at how much damage was dealt to opponents in the turn, even if it wasn't in your graveyard when the damage was dealt. It doesn't care if opponents gained life, even if they gained more than they were dealt damage."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "Lightning Phoenix's last ability triggers only if it's in your graveyard as your end step begins and only if an opponent was dealt 3 or more damage before your end step begins."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "If an opponent is dealt 3 or more damage and loses the game, Lightning Phoenix's ability triggers as your end step begins."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Lightning Visionary
 {
     "name": "Lightning Visionary",
@@ -787,6 +1325,310 @@
     ]
 }
 
+// Neyith of the Dire Hunt
+{
+    "name": "Neyith of the Dire Hunt",
+    "manaCost": "{2}{G}{G}",
+    "typeLine": "Legendary Creature — Human Warrior",
+    "oracleText": "Whenever one or more creatures you control fight or become blocked, draw a card.\nAt the beginning of combat on your turn, you may pay {2}{R/G}. If you do, double target creature's power until end of turn. That creature must be blocked this combat if able. ({R/G} can be paid with either {R} or {G}.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Neyith of the Dire Hunt:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        {
+                            "type": "FoughtEvent",
+                            "filter": "creature ctrl:you",
+                            "batch": true
+                        },
+                        {
+                            "type": "BecomesBlockedEvent",
+                            "filter": "creature ctrl:you",
+                            "oncePerCombat": true
+                        }
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            },
+            {
+                "id": "Neyith of the Dire Hunt:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "BEGIN_COMBAT"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{2}{R/G}"
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ModifyStats",
+                                "powerModifier": {
+                                    "type": "EntityProperty",
+                                    "entity": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    },
+                                    "numericProperty": "Power"
+                                },
+                                "toughnessModifier": {
+                                    "type": "Fixed",
+                                    "amount": 0
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            {
+                                "type": "MustBeBlocked",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "allCreatures": false,
+                                "duration": "EndOfCombat"
+                            }
+                        ]
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "30",
+        "rarity": "RARE",
+        "artist": "Magali Villeneuve",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/c/0c1eed0f-9692-44c0-b1ad-afa691165d52.jpg?1783930499",
+        "rulings": [
+            {
+                "date": "2020-06-23",
+                "text": "If each creature the defending player controls can’t block for any reason (such as being tapped), then the target creature isn’t blocked. If there’s a cost associated with blocking the target creature, the defending player isn’t forced to pay that cost, so it doesn’t have to be blocked in that case either."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "A creature “fights” when an effect instructs it to fight. Dealing combat damage isn’t fighting."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "The defending player, not you, chooses which creature blocks the target creature."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "You draw just one card as Neyith’s first ability resolves, no matter how many creatures you control fought or became blocked."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "If an effect instructs you to “double” a creature’s power, that creature gets +X/+0, where X is its power as that effect begins to apply. If its power is negative, instead it gets -X/-0 where X is how far below 0 its power is. The value of X won’t change if another effect alters the creature’s power later in the turn."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "While resolving Neyith’s last ability, you can’t pay multiple times to double a creature’s power more than once or to double more than one creature’s power."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "If the target creature has menace, two creatures must block it if able."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "Only one creature is required to block the target creature. Other creatures may also block it and are free to block other creatures or not block at all."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "RED"
+    ]
+}
+
+// Nocturnal Feeder
+{
+    "name": "Nocturnal Feeder",
+    "manaCost": "{2}{B}",
+    "typeLine": "Creature — Vampire Rogue",
+    "oracleText": "Flying\nWhen this creature dies, each opponent loses 2 life and you gain 2 life.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Nocturnal Feeder:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "LoseLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "target": {
+                                "type": "PlayerRef",
+                                "player": "EachOpponent"
+                            }
+                        },
+                        {
+                            "type": "GainLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 2
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "16",
+        "artist": "Cristi Balanescu",
+        "flavorText": "A living pulse is an irresistible temptation.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/8/487aced8-e018-4c93-8e13-bb68b43096a4.jpg?1783930505",
+        "rulings": [
+            {
+                "date": "2020-06-23",
+                "text": "In a Two-Headed Giant game, Nocturnal Feeder’s ability causes the opposing team to lose 4 life and you to gain 2 life."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "If your life total is brought to 0 or less at the same time that Nocturnal Feeder is dealt lethal damage, you lose the game before its ability goes on the stack."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Ormos, Archive Keeper
+{
+    "name": "Ormos, Archive Keeper",
+    "manaCost": "{4}{U}{U}",
+    "typeLine": "Legendary Creature — Sphinx",
+    "oracleText": "Flying\nIf you would draw a card while your library has no cards in it, instead put five +1/+1 counters on Ormos.\n{1}{U}{U}, Discard three cards with different names: Draw five cards.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Ormos, Archive Keeper:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{U}{U}"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomDiscard",
+                                "count": 3,
+                                "distinctNames": true
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 5
+                    }
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "ReplaceDrawWith",
+                "replacementEffect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 5,
+                    "target": "Self"
+                },
+                "restrictions": [
+                    {
+                        "type": "Exists",
+                        "player": "You",
+                        "zone": "Library",
+                        "negate": true
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "13",
+        "rarity": "RARE",
+        "artist": "G-host Lee",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/1/711412f1-9ab3-48b6-91a4-77232b416a32.jpg?1783930506",
+        "rulings": [
+            {
+                "date": "2020-06-23",
+                "text": "If you're instructed to draw more than one card and you have fewer cards in your library, you draw each card in your library, then you begin replacing draws with counters for the remaining draws."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "If a spell or ability causes you to put a card into your hand without specifically using the word \"draw,\" it's not a card drawn."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "If two or more replacement effects would apply to a card-drawing event, the player drawing the card chooses the order in which to apply them."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Release the Dogs
 {
     "name": "Release the Dogs",
@@ -819,6 +1661,90 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Scholar of the Lost Trove
+{
+    "name": "Scholar of the Lost Trove",
+    "manaCost": "{5}{U}{U}",
+    "typeLine": "Creature — Sphinx",
+    "oracleText": "Flying\nWhen this creature enters, you may cast target instant, sorcery, or artifact card from your graveyard without paying its mana cost. If an instant or sorcery spell cast this way would be put into your graveyard, exile it instead.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Scholar of the Lost Trove:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "ChosenTargets",
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": "Gate.MayDecide",
+                            "then": {
+                                "type": "CastFromCollectionWithoutPayingCost",
+                                "from": "gathered0",
+                                "insteadOfGraveyard": "EXILE",
+                                "redirectSpellTypes": [
+                                    "INSTANT",
+                                    "SORCERY"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "instant|sorcery|artifact own:you",
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "14",
+        "rarity": "RARE",
+        "artist": "Volkan Baǵa",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/a/aa254a86-3c30-408d-9c14-befd472f9740.jpg?1783930505",
+        "rulings": [
+            {
+                "date": "2020-06-23",
+                "text": "If a spell has {X} in its mana cost, you must choose 0 as the value of X when casting it without paying its mana cost."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "If you wish to cast the target card, you must cast it while the triggered ability is resolving. You can’t cast it later in the turn."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "If you cast an artifact spell this way, it won’t be exiled if it would be put into your graveyard this turn."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "If you cast a spell “without paying its mana cost,” you can’t choose to cast it for any alternative costs. You can, however, pay additional costs. If the card has any mandatory additional costs, those must be paid to cast the spell."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -1411,6 +2337,127 @@
         "artist": "Titus Lunter",
         "flavorText": "Beauty appears in strange places for those with eyes to see it.",
         "imageUri": "https://cards.scryfall.io/normal/front/1/8/18756fe5-70f0-48d9-a4f1-ea78f77d2084.jpg?1783930496"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Tinybones, Trinket Thief
+{
+    "name": "Tinybones, Trinket Thief",
+    "manaCost": "{1}{B}",
+    "typeLine": "Legendary Creature — Skeleton Rogue",
+    "oracleText": "At the beginning of each end step, if an opponent discarded a card this turn, you draw a card and you lose 1 life.\n{4}{B}{B}: Each opponent with no cards in hand loses 10 life.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Tinybones, Trinket Thief:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        {
+                            "type": "LoseLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "target": "Controller"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "TurnTracking",
+                        "player": "EachOpponent",
+                        "tracker": "CARDS_DISCARDED"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Tinybones, Trinket Thief:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{4}{B}{B}"
+                    }
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "EachOpponent"
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.WhenCondition",
+                            "condition": {
+                                "type": "Exists",
+                                "player": "You",
+                                "zone": "Hand",
+                                "negate": true
+                            }
+                        },
+                        "then": {
+                            "type": "LoseLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 10
+                            },
+                            "target": "Controller"
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "17",
+        "rarity": "MYTHIC",
+        "artist": "Jason Rainville",
+        "flavorText": "Big distractions mean tiny nuisances can slip by unnoticed.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/0/4063be5b-bfd9-43c5-bc39-09a40bc793bf.jpg?1783930505",
+        "rulings": [
+            {
+                "date": "2020-06-23",
+                "text": "Tinybones checks which opponents have no cards in hand only as its last ability resolves."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "Tinybones’s first ability has you draw just one card and lose just 1 life, no matter how many opponents discarded cards and no matter how many cards were discarded beyond the first."
+            },
+            {
+                "date": "2020-06-23",
+                "text": "Tinybones’s first ability triggers only if an opponent has discarded a card before the end step begins. If an opponent has more cards in hand than their maximum hand size, they’ll discard during their cleanup step, which is after the end step."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "BLACK"

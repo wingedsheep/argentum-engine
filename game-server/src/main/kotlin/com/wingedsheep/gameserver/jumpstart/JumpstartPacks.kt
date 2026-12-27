@@ -6,7 +6,15 @@ import kotlin.random.Random
 
 /** Published paper packs. A missing or banned card disables the entire variant, never substitutes. */
 data class JumpstartPack(val id: String, val cards: List<CardDefinition>) {
-    val theme: String get() = id.substringBefore(" (")
+    // Original list headings are saved as pack IDs in existing lobbies. Keep those IDs
+    // stable but group alternate spellings as one theme when rolling the six offers.
+    val theme: String get() = when (id) {
+        "Discarding 1", "Discarding 2" -> "Discarding"
+        "Plus one (2)" -> "Plus One"
+        "Rogue (2)" -> "Rogues"
+        "Spellingcasting (1)" -> "Spellcasting"
+        else -> id.substringBefore(" (")
+    }
 }
 
 class JumpstartPacks(generator: BoosterGenerator, setCode: String = "JMP") {
