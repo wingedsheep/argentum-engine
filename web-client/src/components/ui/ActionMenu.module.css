@@ -8,7 +8,8 @@
  * ========================================================================= */
 .container {
   position: fixed;
-  bottom: 140px;
+  --anchor: max(140px, env(safe-area-inset-bottom));
+  bottom: var(--anchor);
   left: 50%;
   transform: translateX(-50%);
   /* Over the combat arrows, which would otherwise cross the card and its buttons mid-combat. */
@@ -18,7 +19,7 @@
 
 @media (max-width: 639px) {
   .container {
-    bottom: 100px;
+    --anchor: max(100px, env(safe-area-inset-bottom));
   }
 }
 
@@ -31,6 +32,8 @@
   padding: var(--space-4);
   min-width: 220px;
   max-width: 320px;
+  --art-width: 200px;
+  --art-height: 279px;
   box-shadow: var(--shadow-panel);
   backdrop-filter: blur(8px);
   display: flex;
@@ -38,7 +41,7 @@
   align-items: center;
   /* Never taller than the room above the container's bottom anchor: the action list scrolls inside
      instead of the panel running off the top of the screen. */
-  max-height: calc(100dvh - 140px - var(--space-4));
+  max-height: calc(100dvh - var(--anchor) - max(var(--space-4), env(safe-area-inset-top)));
   min-height: 0;
 }
 
@@ -47,7 +50,6 @@
     padding: var(--space-3);
     min-width: 180px;
     max-width: 280px;
-    max-height: calc(100dvh - 100px - var(--space-3));
   }
 }
 
@@ -60,79 +62,64 @@
   flex: 1 1 auto;
 }
 
-/* Long menus on wide screens: the card sits beside the list rather than above it, so the list gets
-   the panel's full height and a wider column — fewer wrapped lines per ability, more rows in view. */
-@media (min-width: 640px) {
-  .panelMany {
-    flex-direction: row;
-    align-items: stretch;
-    gap: var(--space-4);
-    max-width: min(660px, calc(100vw - 2 * var(--space-4)));
-  }
+.panel[data-layout="beside"] {
+  flex-direction: row;
+  align-items: stretch;
+  gap: var(--space-4);
+  max-width: min(660px, calc(100vw - 2 * var(--space-4)));
+}
 
-  .panelMany .cardImageColumn,
-  .panelMany > .cardImageContainer {
-    align-self: flex-start;
-    flex-shrink: 0;
-    margin-bottom: 0;
-  }
+.panel[data-layout="beside"] .cardImageColumn {
+  margin-bottom: 0;
+}
 
-  .panelMany .actionsColumn {
-    width: 380px;
-    flex: 1 1 380px;
+.panel[data-layout="beside"] .actionsColumn {
+  width: 380px;
+  min-width: 0;
+  flex: 1 1 380px;
+}
+
+.panel[data-layout="compact"] {
+  width: calc(100vw - 2 * var(--space-4));
+  max-width: 420px;
+  --art-width: 96px;
+  --art-height: 134px;
+}
+
+@media (max-height: 700px) {
+  .panel {
+    --art-width: 140px;
+    --art-height: 195px;
   }
 }
 
-/* Long menus on phones: the whole screen width for the list, and a smaller card above it — the
-   "View card" row is where a touch player reads the card anyway. */
 @media (max-width: 639px) {
-  .panelMany {
-    width: calc(100vw - 2 * var(--space-4));
-    max-width: 420px;
-  }
-
-  .panelMany .cardImageContainer {
-    width: 96px;
-    height: 134px;
+  .panel {
+    --art-width: 120px;
+    --art-height: 168px;
   }
 }
 
-/* =========================================================================
- * Card Image Container
- * ========================================================================= */
+@media (max-height: 560px) {
+  .container {
+    --anchor: max(72px, env(safe-area-inset-bottom));
+  }
+
+  .panel {
+    --art-width: min(100px, 29dvh);
+    --art-height: calc(var(--art-width) * 1.395);
+    padding: var(--space-3);
+  }
+}
+
 .cardImageContainer {
-  width: 200px;
-  height: 279px; /* Standard MTG card aspect ratio (63mm x 88mm ≈ 1:1.395) */
-  margin-bottom: var(--space-3);
+  width: var(--art-width);
+  height: var(--art-height);
   border-radius: var(--radius-lg);
   overflow: hidden;
   background-color: var(--bg-surface-3);
   position: relative;
   flex-shrink: 0;
-}
-
-/* Short windows: a smaller card above the list leaves the list room for a few rows. */
-@media (min-width: 640px) and (max-height: 700px) {
-  .panel:not(.panelMany) .cardImageContainer {
-    width: 140px;
-    height: 195px;
-  }
-}
-
-/* Very short windows (a phone held sideways): the card shrinks to a thumbnail everywhere. */
-@media (max-height: 520px) {
-  .cardImageContainer {
-    width: 100px;
-    height: 140px;
-  }
-}
-
-@media (max-width: 639px) {
-  .cardImageContainer {
-    width: 120px;
-    height: 168px;
-    margin-bottom: var(--space-2);
-  }
 }
 
 /* Image plus the front/back switch under it, for double-faced cards offering both faces. */
@@ -445,6 +432,14 @@
   cursor: pointer;
   font-size: var(--font-sm);
   transition: all var(--transition-fast);
+}
+
+@media (pointer: coarse) {
+  .cancelButton {
+    min-height: 44px;
+    color: var(--text-secondary);
+    font-size: 13px;
+  }
 }
 
 .cancelButton:hover {
