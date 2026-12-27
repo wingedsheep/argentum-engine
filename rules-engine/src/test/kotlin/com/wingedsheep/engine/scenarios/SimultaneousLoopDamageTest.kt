@@ -216,7 +216,7 @@ class SimultaneousLoopDamageTest : FunSpec({
             emptySet(), Duration.EndOfTurn, EffectContext(source, d.player1))
         val result = DamageReplacementChain.deal(d.zones, state, listOf(
             DamageReplacementChain.Instance(source, d.player1, 1, cantBePrevented = true),
-            DamageReplacementChain.Instance(source, d.player2, 1)))
+            DamageReplacementChain.Instance(source, d.player2, 1)), causeControllerId = null)
         result.events.filterIsInstance<DamageDealtEvent>().map { it.targetId } shouldBe listOf(d.player1)
         result.events.filterIsInstance<DamagePreventedEvent>().sumOf { it.amount } shouldBe 1
     }

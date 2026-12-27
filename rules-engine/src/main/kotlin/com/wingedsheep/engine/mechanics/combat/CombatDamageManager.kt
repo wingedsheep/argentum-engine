@@ -460,8 +460,8 @@ internal class CombatDamageManager(
         newState = SimultaneousDamage.undoReplacedLifeReductions(newState, lifeBeforeStep, ridersBeforeStep, events, eventsBeforeStep)
         SimultaneousDamage.markOneInstruction(events, eventsBeforeStep)
         SimultaneousDamage.coalesceCounterRemovals(events)
-        for ((controllerId, gained) in preventionLifeGains) {
-            val (gainedState, gainEvent) = DamageUtils.gainLife(newState, controllerId, gained, predicateEvaluator = predicateEvaluator)
+        for ((gain, gained) in preventionLifeGains) {
+            val (gainedState, gainEvent) = DamageUtils.gainLife(newState, gain.playerId, gained, gain.causeControllerId, predicateEvaluator = predicateEvaluator)
             newState = gainedState
             gainEvent?.let { events.add(it) }
         }
@@ -1490,7 +1490,8 @@ internal class CombatDamageManager(
             // Route through the shared primitive so prevention (Sulfuric Vortex) and the
             // ModifyLifeGain pipeline (Alhammarret's Archive, Leyline of Hope) apply to combat
             // lifelink the same way they do to noncombat lifelink and direct GainLife effects.
-            val (gainedState, gainEvent) = DamageUtils.gainLife(newState, controllerId, totalDamage, predicateEvaluator = predicateEvaluator)
+            // No spell or ability deals combat damage, so none causes the gain (Rain of Gore's ruling).
+            val (gainedState, gainEvent) = DamageUtils.gainLife(newState, controllerId, totalDamage, causeControllerId = null, predicateEvaluator = predicateEvaluator)
             newState = gainedState
             if (gainEvent != null) lifelinkEvents.add(gainEvent)
         }

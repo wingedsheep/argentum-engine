@@ -2,6 +2,8 @@ package com.wingedsheep.mtg.sets.definitions.dis
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.limited.BoosterStrategy
+import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
@@ -10,8 +12,8 @@ import com.wingedsheep.sdk.model.TokenPrinting
 /**
  * Dissension (2006)
  *
- * mtgish-tooling auto-generated seed: only the cards relocated here as their canonical
- * earliest printing. Intentionally incomplete relative to the official set.
+ * The third set of the Ravnica block, about its last three guilds: Azorius (forecast), Rakdos
+ * (hellbent) and Simic (graft), with split cards across guild lines.
  *
  * Set Code: DIS
  * Release Date: 2006-05-05
@@ -22,15 +24,19 @@ object DissensionSet : MtgSet {
     override val displayName = "Dissension"
     override val releaseDate = "2006-05-05"
     override val block = "Ravnica"
-    override val sealedSupported = false
-    override val incomplete = true
+
+    /** Dissension printed no basic lands; its drafts and sealed pools used Ravnica's. */
+    override val basicLandsFallbackCode = "RAV"
+
+    /**
+     * Booster pack: 11 commons, 3 uncommons and a rare from 60 / 60 / 60 cards. No mythics in 2006 and no
+     * basic land slot. The foil that replaced a card of its rarity is cosmetic and not modelled. Figures
+     * from mtg.wtf/pack/dis.
+     */
+    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 11, mythicChance = 0.0)
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)
-    }
-
-    override val basicLands: List<CardDefinition> by lazy {
-        CardDiscovery.findBasicLandsIn(CARDS_PACKAGE, code)
     }
 
     override val printings: List<Printing> by lazy {

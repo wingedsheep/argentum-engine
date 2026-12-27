@@ -2501,6 +2501,22 @@ object Effects {
     ): Effect = GrantReplacementEffectEffect(replacement, target, duration, yours)
 
     /**
+     * "The next time damage would be dealt to [target] this turn, [instead] instead" (Kill-Suit
+     * Cultist) — a one-shot [com.wingedsheep.sdk.scripting.ReplaceDamageWith] on that permanent. All the
+     * damage it would be dealt at once, from however many sources, is replaced together and uses the
+     * effect up; it isn't prevention, so damage that can't be prevented is replaced too.
+     *
+     * [instead] may name the permanent as [EffectTarget.TriggeringEntity] ("that creature"), the
+     * total as [com.wingedsheep.sdk.dsl.DynamicAmounts.wouldBeDamage] ("that much"), and you as "you".
+     */
+    fun ReplaceNextDamage(target: EffectTarget, instead: Effect): Effect = GrantReplacementEffect(
+        com.wingedsheep.sdk.scripting.ReplaceDamageWith(instead),
+        target,
+        Duration.NextUse("damage would be dealt to ${target.description}"),
+        yours = true
+    )
+
+    /**
      * Mark a permanent so that if it would leave the battlefield, it is exiled instead.
      * Used by Kheru Lich Lord, Whip of Erebos, Sneak Attack, etc.
      */
@@ -3608,6 +3624,14 @@ object Effects {
             restriction = restriction,
             colorSource = ManaColorSource.CraftedMaterials
         )
+
+    /**
+     * "Add mana equal to [of]'s mana cost" (Elemental Resonance): its colored, colorless and generic mana,
+     * generic as colorless. The controller picks one half of each hybrid symbol as this resolves. An object
+     * without a mana cost adds nothing, and one that has left is read as it last existed.
+     */
+    fun AddManaEqualToManaCost(of: EffectTarget.SingleEntity): Effect =
+        com.wingedsheep.sdk.scripting.effects.AddManaEqualToManaCostEffect(of)
 
     /** Mill as a cost, then produce one mana per colored symbol, choosing a color for each hybrid. */
     fun AddManaForMilledSymbols(): Effect = AddOneManaOfEachColorAmongEffect(
@@ -6137,11 +6161,13 @@ object Effects {
      *
      * Infeasible options (per [FeasibilityCheck]) are filtered out at execution time.
      * If only one option remains, it is auto-selected. If zero remain, nothing happens.
+     * [prompt] words the question when "Choose one for <this card>" says too little.
      */
     fun ChooseAction(
         choices: List<EffectChoice>,
-        player: EffectTarget = EffectTarget.Controller
-    ): Effect = ChooseActionEffect(choices, player)
+        player: EffectTarget = EffectTarget.Controller,
+        prompt: String? = null,
+    ): Effect = ChooseActionEffect(choices, player, prompt = prompt)
 
     /** Face a villainous choice (CR 701.55). Unlike an ordinary choice, it can be repeated by The Valeyard. */
     fun VillainousChoice(
@@ -7869,6 +7895,8 @@ object Effects {
      *   recipient-side shield ([alsoToYou] / [toGroup]) it runs once per damage instance the shield
      *   prevents, with that instance's amount — "for each 1 damage prevented this way, create a 2/1
      *   Inkling" (Inkshield); damage that can't be prevented (CR 615.12) prevents nothing, so it runs with 0.
+     *   On a shield over one [target] it runs once for all the damage prevented at once, with the total —
+     *   "for each 1 damage prevented this way, put a +1/+1 counter on that creature" (Brace for Impact).
      * @param stillDealt The damage is dealt anyway and only [onPrevented] reacts (Eye for an Eye).
      * @param gainLifeFromColors Gain life whenever damage from a source of these colors is prevented
      *   this way (Samite Ministration).

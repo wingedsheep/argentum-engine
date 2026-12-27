@@ -1415,6 +1415,17 @@ class SetArchetypesTest : StringSpec({
         )
     }
 
+    "Dissension's archetypes are its three guilds, matching its gold signpost uncommons" {
+        val synergies = SetArchetypes.getForSet("DIS")!!
+
+        synergies.setName shouldBe "Dissension"
+        synergies.archetypes.associate { it.name to it.colors.toSet() } shouldBe mapOf(
+            "Azorius Forecast" to setOf(Color.WHITE, Color.BLUE),
+            "Rakdos Hellbent" to setOf(Color.BLACK, Color.RED),
+            "Simic Graft" to setOf(Color.GREEN, Color.BLUE),
+        )
+    }
+
     "Future Sight has no gold signposts, so it models six colour pairs from its mechanics" {
         val synergies = SetArchetypes.getForSet("FUT")!!
 

@@ -147,6 +147,7 @@ object CardLinter {
         "AddNotedMana",
         "AddDynamicMana",
         "AddOneManaOfEachColorAmong",
+        "AddManaEqualToManaCost",
     )
 
     /**
