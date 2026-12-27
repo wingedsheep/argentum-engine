@@ -1,0 +1,1 @@
+- #5493 Redraws a bad opening hand while a casual Commander lobby's mulligans are free (up to six times) instead of always keeping after two
