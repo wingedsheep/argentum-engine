@@ -10395,6 +10395,31 @@
     ]
 }
 
+// Zhao, the Seething Flame
+{
+    "name": "Zhao, the Seething Flame",
+    "manaCost": "{4}{R}",
+    "typeLine": "Legendary Creature — Human Soldier",
+    "oracleText": "Menace (This creature can't be blocked except by two or more creatures.)",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "MENACE"
+    ],
+    "metadata": {
+        "collectorNumber": "245",
+        "rarity": "UNCOMMON",
+        "artist": "Rafater",
+        "flavorText": "\"Stand and fight, Avatar!\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/3/f3fa493e-b58a-4b77-88e8-b8890eefb2b7.jpg?1783904775"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Zuko, Firebending Master
 {
     "name": "Zuko, Firebending Master",
