@@ -9783,6 +9783,116 @@
     "hasNoManaCost": true
 }
 
+// Towashi
+{
+    "name": "Towashi",
+    "manaCost": "",
+    "typeLine": "Plane — Kamigawa",
+    "oracleText": "Modified creatures you control have trample and \"Whenever this creature deals combat damage to a player or planeswalker, draw a card.\" (Equipment, Auras you control, and counters are modifications.)\nWhenever chaos ensues, distribute three +1/+1 counters among one, two, or three target creatures you control.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Towashi:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "DistributeCountersAmongTargets",
+                    "totalCounters": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "count": 3,
+                    "minCount": 1,
+                    "filter": {
+                        "baseFilter": "creature ctrl:you"
+                    },
+                    "id": "t0"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "TRAMPLE",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            "IsModified"
+                        ],
+                        "controllerPredicate": "ControlledByYou"
+                    }
+                }
+            },
+            {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Towashi:1",
+                    "trigger": {
+                        "type": "DealsDamageEvent",
+                        "damageType": "DamageCombat",
+                        "recipient": {
+                            "type": "RecipientAnyOf",
+                            "options": [
+                                {
+                                    "type": "RecipientPlayer",
+                                    "player": "Any"
+                                },
+                                {
+                                    "type": "RecipientObject",
+                                    "filter": "planeswalker"
+                                }
+                            ]
+                        }
+                    },
+                    "effect": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                },
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            "IsModified"
+                        ],
+                        "controllerPredicate": "ControlledByYou"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "67",
+        "artist": "Kamila Szutenberg",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/d/6d37cf73-e128-4367-b030-313d987fda7a.jpg?1783917264",
+        "rulings": [
+            {
+                "date": "2023-04-14",
+                "text": "You choose how many targets the chaos ability has and how the counters are distributed as you put the ability onto the stack. Each target must receive at least one counter."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "If some of the creatures are illegal targets as the chaos ability tries to resolve, the original distribution of counters still applies and the counters that would have been put on the illegal targets are lost. They won’t be put instead on a legal target."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Uncivil Unrest
 {
     "name": "Uncivil Unrest",
