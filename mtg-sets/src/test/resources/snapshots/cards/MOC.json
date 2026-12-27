@@ -2979,6 +2979,136 @@
     "hasNoManaCost": true
 }
 
+// Ghirapur
+{
+    "name": "Ghirapur",
+    "manaCost": "",
+    "typeLine": "Plane — Avishkar",
+    "oracleText": "At the beginning of combat on your turn, until end of turn, each noncreature, non-Vehicle artifact you control becomes a 5/3 Vehicle in addition to its other types and gains trample, haste, and crew 2.\nWhenever chaos ensues, return target noncreature artifact card from your graveyard to your hand.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ghirapur:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "BEGIN_COMBAT"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsArtifact",
+                                    {
+                                        "type": "Not",
+                                        "predicate": "IsCreature"
+                                    },
+                                    {
+                                        "type": "NotSubtype",
+                                        "subtype": "Vehicle"
+                                    }
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "AddSubtype",
+                                "subtype": "Vehicle",
+                                "target": "IterationEntity"
+                            },
+                            {
+                                "type": "SetBaseStats",
+                                "target": "IterationEntity",
+                                "power": {
+                                    "type": "Fixed",
+                                    "amount": 5
+                                },
+                                "toughness": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                },
+                                "duration": "EndOfTurn"
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "TRAMPLE",
+                                "target": "IterationEntity"
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "HASTE",
+                                "target": "IterationEntity"
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "CREW_2",
+                                "target": "IterationEntity"
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "id": "Ghirapur:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Hand",
+                    "fromZone": "Graveyard"
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsArtifact",
+                                {
+                                    "type": "Not",
+                                    "predicate": "IsCreature"
+                                }
+                            ],
+                            "controllerPredicate": "OwnedByYou"
+                        },
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "51",
+        "artist": "David Álvarez",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/c/0c8456bd-d290-43af-b2b9-06823bab65a2.jpg?1783917280",
+        "rulings": [
+            {
+                "date": "2023-04-14",
+                "text": "The set of artifacts affected by Ghirapur’s first ability is determined as the ability resolves. Artifacts you begin to control later in the turn and nonartifact permanents that become artifacts later in the turn won’t become Vehicles."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "The affected artifacts retain any other card types, subtypes, and abilities they had."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Gimbal, Gremlin Prodigy
 {
     "name": "Gimbal, Gremlin Prodigy",
