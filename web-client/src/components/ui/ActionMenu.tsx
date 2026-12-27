@@ -10,6 +10,8 @@ import { useViewingPlayer } from '@/store/selectors.ts'
 import { isManaPoolEmpty } from '@/types'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
 import { buildActionOptions, type ActionOption } from '@/utils/actionOptions.ts'
+import { useViewportSize } from '@/hooks/useResponsive.ts'
+import { actionMenuLayout } from './actionMenuLayout'
 import styles from './ActionMenu.module.css'
 
 /**
@@ -22,6 +24,7 @@ export function ActionMenu() {
   const cardActions = useCardActions(selectedCardId)
   const hoverCard = useGameStore((state) => state.hoverCard)
   const hasHover = useHasHover()
+  const { width, height } = useViewportSize()
   const { executeAction, cancelAction } = useInteraction()
 
   // Get card info for modal display
@@ -111,17 +114,12 @@ export function ActionMenu() {
       ? (cardInfo.backFaceIsLandscape ? 90 : 0)
       : (cardInfo.cardFaces?.length === 2 ? 90 : 0)
 
-    // A long menu — Nicol Bolas, Dragon-God borrowing every other planeswalker's loyalty abilities,
-    // a land with a handful of activations — no longer fits in a column under a 279px card image.
-    // From four rows up the panel lays the card beside the list instead of above it (wide screens
-    // only; see .panelMany), and the list itself scrolls inside a viewport-capped panel so Cancel
-    // and the top rows always stay on screen.
     const rowCount = actionOptions.length + (showViewCard ? 1 : 0)
-    const isLongMenu = rowCount >= LONG_MENU_ROWS
+    const layout = actionMenuLayout(width, height, rowCount)
 
     return (
       <div className={styles.container}>
-        <div className={`${styles.panel} ${isLongMenu ? styles.panelMany : ''}`}>
+        <div className={styles.panel} data-layout={layout}>
           {/* Large card image — rotated landscape for split-layout cards (CR 709):
               Rooms and classic split spells like Pain // Suffering are printed portrait
               with the two halves stacked. */}
@@ -213,9 +211,6 @@ export function ActionMenu() {
     </div>
   )
 }
-
-/** Rows (actions plus "View card") from which the card image moves beside the list. */
-const LONG_MENU_ROWS = 4
 
 /**
  * The action list, scrolling inside the panel once it outgrows the viewport. Edges that hide more
@@ -561,18 +556,18 @@ function CardImage({
 
   // For sideways-printed layouts (Rooms), swap the container to landscape and absolutely
   // position the image at its original portrait dimensions, rotated to fit. Same approach
-  // as HoverCardPreview's `imageRotateDeg`. Inline styles override the CSS-module dims.
+  // as HoverCardPreview's `imageRotateDeg`. Both dimensions follow the responsive thumbnail.
   const isLandscape = rotateDeg === 90 || rotateDeg === 270
   const containerStyle: React.CSSProperties = isLandscape
-    ? { width: 279, height: 200 }
+    ? { width: 'var(--art-height)', height: 'var(--art-width)' }
     : {}
   const imageStyle: React.CSSProperties = rotateDeg
     ? {
         position: 'absolute',
         top: '50%',
         left: '50%',
-        width: 200,
-        height: 279,
+        width: 'var(--art-width)',
+        height: 'var(--art-height)',
         transform: `translate(-50%, -50%) rotate(${rotateDeg}deg)`,
         objectFit: 'cover',
       }
