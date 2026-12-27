@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.legalactions
 
+import com.wingedsheep.engine.handlers.actions.spell.CastAdditionalCosts
+import com.wingedsheep.engine.handlers.actions.spell.CastZoneResolver
 import com.wingedsheep.engine.mechanics.GraveyardPlay
 import com.wingedsheep.engine.legalactions.enumerators.asFace
 import com.wingedsheep.sdk.core.Color
@@ -91,6 +93,10 @@ class EnumerationContext(
     val castPermissionUtils by lazy { CastPermissionUtils(cardRegistry, predicateEvaluator, conditionEvaluator) }
     // The one legality kernel the handlers' `validate` also asks, so what is offered is what is accepted.
     val legality by lazy { LegalityKernel(cardRegistry, conditionEvaluator) }
+    /** The additional costs a cast owes, as its handler will charge them. */
+    val additionalCosts by lazy {
+        CastAdditionalCosts(cardRegistry, costCalculator, CastZoneResolver(cardRegistry, conditionEvaluator, legality), predicateEvaluator)
+    }
     // Special-action (CR 116.2) cost modification — plot, unlock, foretell ("plotting cards costs
     // {N} less"). Kept in lockstep with each action handler's own reducer.
     val specialActionCostReducer by lazy { com.wingedsheep.engine.mechanics.mana.SpecialActionCostReducer(cardRegistry) }

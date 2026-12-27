@@ -1470,8 +1470,12 @@ picker is offered, and a payment that names the cards is rejected (CR 701.9b). T
   The caster declares X at cast time (capped at their current life total) and X is fed to the spell's
   effects through the resolution **X value** — i.e. read it with `DynamicAmount.XValue` and filter with
   `manaValueAtMostX()` (Vicious Rivalry: "pay X life; destroy all
-  artifacts and creatures with mana value X or less"). A card using this cost must **not** also have an
-  `{X}` in its mana cost — both write the same X slot. The client asks for X before targeting and division.
+  artifacts and creatures with mana value X or less"). The client asks for X before targeting and division.
+  Beside an `{X}` in the mana cost (Bond of Agony, `{X}{B}`: "pay X life. Each other player loses X life.") both are
+  the one X announced with the cast (`CastSpell.xValue`, CR 107.3a/107.3i): nothing extra to author. The offer then
+  has no life picker; it carries `hasXCost` and `xAlsoPaidInLife`, with `maxAffordableX` capped by the mana and by the
+  life left for it (not life the cast's other costs or its mana sources take). Paid for without the `{X}`, X is 0 and
+  costs no life (CR 107.3b). A cost reduction or tax changes only the mana.
   Fire Covenant uses `DynamicAmounts.xValue()` for both the creature requirement's `dynamicMaxCount`
   and the `dynamicTotal` of `Effects.DividedDamage`. The same life payment determines both limits.
 - `Costs.additional.PayLifePerTarget(amountPerTarget)` — "this spell costs N life more to cast for

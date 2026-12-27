@@ -99,6 +99,40 @@ class XCostSpellAiTest : ScenarioTestBase() {
             }
         }
 
+        context("X is paid in life as well as mana (Bond of Agony)") {
+
+            fun gameWithBond(life: Int, opponentLife: Int) = scenario()
+                .withPlayers()
+                .withCardInHand(1, "Bond of Agony")
+                .withLandsOnBattlefield(1, "Swamp", 7)
+                .withLifeTotal(1, life)
+                .withLifeTotal(2, opponentLife)
+                .withActivePlayer(1)
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
+
+            fun xValues(life: Int): List<Int?> {
+                val game = gameWithBond(life, opponentLife = 20)
+                val offer = LegalActionEnumerator.create(cardRegistry).enumerate(game.state, game.player1Id).single { it.hasXCost }
+                offer.maxAffordableX shouldBe minOf(life, 6)
+                return XCostSelection.expandToX(game.state, offer).map { (it.action as CastSpell).xValue }
+            }
+
+            test("never all of the AI's life, though that is legal") {
+                xValues(life = 3) shouldBe listOf(2, 1)
+                xValues(life = 1) shouldBe emptyList()
+                xValues(life = 20) shouldBe listOf(6, 4, 3, 2, 1)
+            }
+
+            test("the AI wins with it when it has more life than the opponent") {
+                val game = gameWithBond(life = 6, opponentLife = 5)
+
+                val cast = aiFor(game.player1Id).chooseAction(game.state).shouldBeInstanceOf<CastSpell>()
+
+                cast.xValue shouldBe 5
+            }
+        }
+
         context("X gates which targets are legal") {
 
             fun repealAgainst(target: String): Pair<GameState, LegalAction> {

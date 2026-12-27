@@ -68,7 +68,10 @@ object XCostSelection {
      * action rather than submit it at the enumerator's implicit X=0.
      */
     fun candidateXValues(state: GameState, action: LegalAction): List<Int> {
-        val maxX = action.maxAffordableX ?: return emptyList()
+        val affordable = action.maxAffordableX ?: return emptyList()
+        // Paying all their life is legal (Bond of Agony) and loses the game before the spell resolves.
+        val caster = (action.action as? CastSpell)?.playerId?.takeIf { action.xAlsoPaidInLife }
+        val maxX = if (caster == null) affordable else minOf(affordable, state.lifeTotal(caster) - 1)
         val minX = action.minX.coerceAtLeast(0)
         if (maxX < minX) return emptyList()
 
@@ -87,8 +90,8 @@ object XCostSelection {
      * [action] as one fully-narrowed [LegalAction] per X worth simulating, best-first, at most
      * [MAX_X_CANDIDATES] of them.
      *
-     * Where X is paid in cards or permanents instead of mana ([xIsNotMana]), the small values matter
-     * as much as the big ones: a seven-card hand must not discard three to Sickening Dreams because
+     * Where X is paid in cards, permanents or life and not just mana ([xIsNotOnlyMana]), the small
+     * values matter as much as the big ones: a seven-card hand must not discard three to Sickening Dreams because
      * the cap cut off the X = 1 that kills the same creatures. Then the cap keeps the largest X and
      * the smallest few.
      *
@@ -97,7 +100,7 @@ object XCostSelection {
      * beats offering the bare one: submitted at the enumerator's implicit X=0 it would fizzle.
      */
     fun expandToX(state: GameState, action: LegalAction): List<LegalAction> =
-        if (xIsNotMana(state, action)) {
+        if (xIsNotOnlyMana(state, action)) {
             narrowedCandidates(state, action).toList().let { all ->
                 if (all.size <= MAX_X_CANDIDATES) all else all.take(1) + all.takeLast(MAX_X_CANDIDATES - 1)
             }
@@ -105,12 +108,12 @@ object XCostSelection {
 
     /**
      * Whether [action] casts a spell whose X is announced for a cost other than its mana ("discard X
-     * cards"). The offer's own mana cost says so, not the card's: the {X} may be in a kicker, a
-     * madness cost or another face (Scavenger Regent's Exude Toxin).
+     * cards"), or beside it ("pay X life" on an {X} spell). The offer's own mana cost says so, not
+     * the card's: the {X} may be in a kicker, a madness cost or another face (Scavenger Regent's Exude Toxin).
      */
-    private fun xIsNotMana(state: GameState, action: LegalAction): Boolean {
+    private fun xIsNotOnlyMana(state: GameState, action: LegalAction): Boolean {
         val cast = action.action as? CastSpell ?: return false
-        if (action.additionalCostInfo?.countIsX == true) return true
+        if (action.additionalCostInfo?.countIsX == true || action.xAlsoPaidInLife) return true
         val manaCost = action.manaCostString?.let(ManaCost::parse)
             ?: state.getEntity(cast.cardId)?.get<CardComponent>()?.manaCost
         return manaCost?.hasX == false

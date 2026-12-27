@@ -3692,6 +3692,32 @@ class ManaSolver private constructor(
     }
 
     /**
+     * The largest X [playerId] can pay as both the `{X}` of [cost] and that much life (Bond of
+     * Agony), given [maxX], the most the mana alone reaches, and [lifeOwed] for the cast's other
+     * costs. Life pays for one thing only (CR 119.4): what goes to X can no longer make mana (a
+     * Mana Confluence, Channel) nor pay a Phyrexian pip, so X comes down until the rest is enough.
+     */
+    fun maxXAlsoPaidInLife(
+        state: GameState, playerId: EntityId, maxX: Int, cost: ManaCost, lifeOwed: Int, spellContext: SpellPaymentContext? = null,
+    ): Int {
+        if (state.isLifePaymentBlocked(playerId, LifePaymentPurpose.CAST_SPELL)) return 0
+        val life = state.lifeTotal(playerId) - lifeOwed - reservedLife
+        val most = minOf(maxX, life)
+        if (most <= 0) return 0
+        val manaWithAllLife = getAvailableManaCount(state, playerId, spellContext = spellContext) - leastManaOwed(state, playerId, cost)
+        fun manaLostTo(x: Int): Int {
+            var left = life - x
+            val sources = findAvailableManaSources(state.withLifeTotal(playerId, left), playerId, spellContext)
+                .sortedBy { it.painAmount }
+                .filter { source -> (source.painAmount <= left).also { if (it) left -= source.painAmount } }
+            val after = state.withLifeTotal(playerId, left)
+            return manaWithAllLife - (getAvailableManaCount(after, playerId, sources, spellContext) - leastManaOwed(after, playerId, cost))
+        }
+        val perX = cost.xCount.coerceAtLeast(1)
+        return (most downTo 1).firstOrNull { x -> manaLostTo(x) <= perX * (maxX - x) } ?: 0
+    }
+
+    /**
      * Bonus mana available from TapPermanents mana abilities.
      */
     /** Life-funded special actions share one life budget; multiple permissions do not duplicate it.
