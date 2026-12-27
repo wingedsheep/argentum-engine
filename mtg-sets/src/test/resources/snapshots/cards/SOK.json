@@ -267,6 +267,72 @@
     ]
 }
 
+// Briarknit Kami
+{
+    "name": "Briarknit Kami",
+    "manaCost": "{3}{G}{G}",
+    "typeLine": "Creature — Spirit",
+    "oracleText": "Whenever you cast a Spirit or Arcane spell, put a +1/+1 counter on target creature.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Briarknit Kami:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    {
+                                        "type": "HasSubtype",
+                                        "subtype": "Spirit"
+                                    },
+                                    {
+                                        "type": "HasSubtype",
+                                        "subtype": "Arcane"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "124",
+        "rarity": "UNCOMMON",
+        "artist": "Brian Despain",
+        "flavorText": "One thorn to warn, ten thorns to defend, a hundred thorns to destroy.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/c/8c042f8b-df20-48c1-a291-4d7e1bc5b384.jpg?1783944140"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Captive Flame
 {
     "name": "Captive Flame",
