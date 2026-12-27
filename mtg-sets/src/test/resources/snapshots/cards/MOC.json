@@ -9076,6 +9076,128 @@
     "hasNoManaCost": true
 }
 
+// The Golden City of Orazca
+{
+    "name": "The Golden City of Orazca",
+    "manaCost": "",
+    "typeLine": "Plane — Ixalan",
+    "oracleText": "Ascend (If you control ten or more permanents, you get the city's blessing for the rest of the game.)\nWhenever one or more creatures you control deal combat damage to a player, create a Treasure token. Then draw a card if you have the city's blessing.\nWhenever chaos ensues, you may put a permanent card from your hand onto the battlefield tapped.",
+    "keywords": [
+        "ASCEND"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Golden City of Orazca:1",
+                "trigger": {
+                    "type": "OneOrMoreDealCombatDamageToPlayerEvent",
+                    "sourceFilter": "creature ctrl:you"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "CreatePredefinedToken",
+                            "tokenType": "Treasure",
+                            "imageUri": "https://cards.scryfall.io/normal/front/1/7/1728ad2d-c8a6-49e4-85bb-29934fa26208.jpg?1783916665"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": "PlayerHasCitysBlessing"
+                            },
+                            "then": {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "The Golden City of Orazca:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Hand",
+                                    "filter": "permanent"
+                                },
+                                "storeAs": "put_candidates"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "put_candidates",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeSelected": "putting"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "putting",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Battlefield",
+                                    "placement": "Tapped"
+                                }
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "52",
+        "artist": "Alayna Danner",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/3/03a2c40d-6adb-4ad7-ba8e-3954d33f0e09.jpg?1783917282",
+        "rulings": [
+            {
+                "date": "2023-04-14",
+                "text": "Ascend on a plane or permanent isn’t a triggered ability and doesn’t use the stack. Players can respond to a spell that will give you your tenth permanent, but they can’t respond to getting the city’s blessing once you control that tenth permanent. This means that if your tenth permanent is a land you play, players can’t respond before you get the city’s blessing."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "A permanent is any object on the battlefield, including tokens and lands. Spells, planes, and emblems aren’t permanents."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "If your tenth permanent enters the battlefield and then a permanent leaves the battlefield immediately afterwards (most likely due to the “legend rule” or due to being a creature with 0 toughness), you get the city’s blessing before it leaves the battlefield."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "If you control ten permanents but have not yet found The Golden City of Orazca (and you don’t control a permanent or resolving spell with ascend), you don’t get the city’s blessing. For example, if you control ten permanents, lose control of one, then planeswalk to The Golden City of Orazca, you won’t have the city’s blessing."
+            },
+            {
+                "date": "2023-04-14",
+                "text": "Once you have the city’s blessing, you have it for the rest of the game, even if you lose control of some or all of your permanents. The city’s blessing isn’t a permanent itself and can’t be removed by any effect."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Uncivil Unrest
 {
     "name": "Uncivil Unrest",
