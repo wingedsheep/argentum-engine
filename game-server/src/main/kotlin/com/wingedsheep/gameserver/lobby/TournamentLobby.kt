@@ -215,6 +215,9 @@ data class LobbyPlayerState(
     var currentPack: List<CardDefinition>? = null,
     /** Draft only: queued packs waiting to be picked from (async pack passing). */
     val packQueue: MutableList<List<CardDefinition>> = mutableListOf(),
+    var draftNotes: com.wingedsheep.sdk.model.DraftNotes = com.wingedsheep.sdk.model.DraftNotes(),
+    var draftSelections: DraftSelections = DraftSelections(),
+    var matchDraftSelections: DraftSelections? = null,
     /**
      * Draft only: [cardPool] size when the current pack round started. Pick numbers are derived
      * from pool growth ((pool - this) / picksPerRound + 1), which stays correct for any booster
@@ -261,6 +264,7 @@ data class LobbyPlayerState(
      */
     var aiDeckSpec: AiDeckSpec = AiDeckSpec.Auto,
 ) {
+    val currentDraftSelections: DraftSelections get() = matchDraftSelections ?: draftSelections
     val hasSubmittedDeck: Boolean get() = submittedDeck != null
     /** Total number of packs held by this player (current + queued). */
     val totalPackCount: Int get() = (if (currentPack != null) 1 else 0) + packQueue.size
@@ -545,7 +549,7 @@ class TournamentLobby(
         return true
     }
 
-    private fun packsFor(count: Int): List<List<CardDefinition>> {
+    private fun packsFor(count: Int, round: Int = currentPackNumber): List<List<CardDefinition>> {
         cubeDealer?.let { return it.deal(count) }
         if (isCubeBoosters) {
             val generator = requireNotNull(cubeBoosterGenerator) { "Booster-style cube has no generator" }
@@ -563,7 +567,7 @@ class TournamentLobby(
         return List(count) { index ->
             val sequenceIndex =
                 if (format == TournamentFormat.DRAFT || format == TournamentFormat.COMMANDER_DRAFT) {
-                    currentPackNumber - 1
+                    round - 1
                 } else {
                     index
                 }
@@ -828,6 +832,22 @@ class TournamentLobby(
 
     /** Player order for pack passing (circular) */
     private var playerOrder: List<EntityId> = emptyList()
+    internal var draftTable: ConspiracyDraft? = null
+    // Whispergear Sneak fixes the contents of the unopened booster it inspects.
+    internal val unopened = mutableMapOf<String, List<CardDefinition>>()
+    internal fun unopenedPack(id: EntityId, round: Int) =
+        unopened.getOrPut("$round/${id.value}") { packsFor(1, round).single() }
+    internal fun canAddBooster(): Boolean {
+        val dealer = cubeDealer ?: return true
+        val future = players.size * (boosterCount - currentPackNumber) - unopened.size
+        return dealer.remainingCards().size >= (future + 1) * requireNotNull(cube).packSize
+    }
+    internal fun extraBooster() = packsFor(1).single()
+
+    // A random Spire Phantasm pick must never reveal its booster via the list of guesses.
+    internal fun draftCardNames() = (cube?.cards ?: setCodes.flatMap {
+        boosterGenerator.getSetConfig(it)?.cards.orEmpty()
+    }).map { it.name }.distinct().sorted()
 
     /** Lock for synchronizing draft pick operations (async pack passing). */
     val draftLock = Any()
@@ -1227,7 +1247,10 @@ class TournamentLobby(
         currentPackNumber = 1
         currentPickNumber = 1
 
-        // Generate and distribute first packs
+        // A draft with draft-matters cards keeps the decisions attached to seats and packs.
+        if ((setCodes + boosterDistribution.keys).any { it == "CNS" || it == "CN2" } ||
+            cube?.cards?.any { it.script.draftAbility != null } == true
+        ) draftTable = ConspiracyDraft()
         distributeNewPacks()
 
         state = LobbyState.DRAFTING
@@ -1240,7 +1263,20 @@ class TournamentLobby(
      * E.g., with {ONS: 1, LGN: 1, SCG: 1}, pack 1 = ONS, pack 2 = LGN, pack 3 = SCG.
      */
     private fun distributeNewPacks() {
-        if (isCube) {
+        dealPacks()
+        draftTable?.startRound(this)
+    }
+
+    internal fun closeDraftRound() {
+        if (currentPackNumber < boosterCount) {
+            currentPackNumber++
+            currentPickNumber = 1
+            distributeNewPacks()
+        } else finishDraft()
+    }
+
+    private fun dealPacks() {
+        if (isCube && draftTable == null) {
             players.values.zip(packsFor(players.size)).forEach { (playerState, newPack) ->
                 playerState.currentPack = newPack
                 playerState.packQueue.clear()
@@ -1250,7 +1286,8 @@ class TournamentLobby(
         }
 
         players.forEach { (_, playerState) ->
-            val newPack = packsFor(1).single()
+            val newPack = unopened.remove("$currentPackNumber/${playerState.identity.playerId.value}")
+                ?: packsFor(1).single()
             playerState.currentPack = newPack
             playerState.packQueue.clear()
             playerState.poolSizeAtRoundStart = playerState.cardPool.size
@@ -1262,7 +1299,9 @@ class TournamentLobby(
      * In async mode, the remaining cards are immediately passed to the next player
      * (or queued if they already have a pack). The picker dequeues their next pack.
      */
-    fun makePick(playerId: EntityId, cardNames: List<String>): PickResult {
+    fun makePick(
+        playerId: EntityId, cardNames: List<String>, action: Int? = null, revision: Int? = null,
+    ): PickResult {
         if (state != LobbyState.DRAFTING) {
             return PickResult.Error("Not in drafting phase")
         }
@@ -1270,6 +1309,7 @@ class TournamentLobby(
         val playerState = players[playerId]
             ?: return PickResult.Error("Player not in lobby")
 
+        draftTable?.let { return it.submit(this, playerId, cardNames, action, revision) }
         val currentPack = playerState.currentPack
             ?: return PickResult.Error("No pack available")
 
@@ -1329,17 +1369,9 @@ class TournamentLobby(
         val allPacksExhausted = players.values.all { it.currentPack == null && it.packQueue.isEmpty() }
 
         if (allPacksExhausted) {
-            if (currentPackNumber < boosterCount) {
-                // Start next pack round
-                currentPackNumber++
-                currentPickNumber = 1
-                distributeNewPacks()
-                newPackRound = true
-            } else {
-                // Draft complete
-                finishDraft()
-                draftComplete = true
-            }
+            newPackRound = currentPackNumber < boosterCount
+            draftComplete = !newPackRound
+            closeDraftRound()
         }
 
         return PickResult.Success(
@@ -1375,6 +1407,7 @@ class TournamentLobby(
         val playerState = players[playerId]
             ?: return PickResult.Error("Player not found")
 
+        draftTable?.let { return it.submit(this, playerId, emptyList(), null, null, timeout = true) }
         val pack = playerState.currentPack
             ?: return PickResult.Error("No pack available")
 
@@ -1874,6 +1907,7 @@ class TournamentLobby(
         secondCommander: String? = null,
         companion: String? = null,
         printings: Map<String, com.wingedsheep.sdk.model.PrintingRef> = emptyMap(),
+        draftSelections: DraftSelections = DraftSelections(),
     ): DeckSubmissionResult {
         val isPremade = format == TournamentFormat.PREMADE_DECKS
         // PREMADE_DECKS: players pick their deck while WAITING_FOR_PLAYERS, before the host starts.
@@ -1894,6 +1928,9 @@ class TournamentLobby(
             return DeckSubmissionResult.Error("Deck already submitted")
         }
 
+        if ((isPremade || isJumpstart) && draftSelections != DraftSelections()) {
+            return DeckSubmissionResult.Error("Draft choices require a limited card pool")
+        }
         if (isJumpstart && (playerState.jumpstartSelections.size != 2 ||
             deckList != playerState.cardPool.groupingBy { it.name }.eachCount())) {
             return DeckSubmissionResult.Error("Jumpstart decks must contain exactly the two chosen packs")
@@ -1910,7 +1947,7 @@ class TournamentLobby(
                 return DeckSubmissionResult.Error(premadeError)
             }
         } else {
-            val validationResult = validateDeck(playerState.cardPool, deckList)
+            val validationResult = validateDeck(playerState.cardPool, deckList, draftSelections)
             if (validationResult != null) {
                 return DeckSubmissionResult.Error(validationResult)
             }
@@ -1934,6 +1971,8 @@ class TournamentLobby(
         players[playerId] = playerState.copy(
             submittedDeck = deckList,
             submittedSideboard = effectiveSideboard,
+            draftSelections = draftSelections,
+            matchDraftSelections = null,
             // Commander is meaningful only under Commander rules; keep whatever the caller passed
             // (LobbyHandler is responsible for clearing it for non-commander submissions).
             commander = commander,
@@ -1981,6 +2020,8 @@ class TournamentLobby(
         players[playerId] = playerState.copy(
             submittedDeck = null,
             submittedSideboard = emptyMap(),
+            draftSelections = DraftSelections(),
+            matchDraftSelections = null,
             commander = null,
             secondCommander = null,
             companion = null,
@@ -2255,10 +2296,13 @@ class TournamentLobby(
      * player has the same one, so "how many copies did you open" is not a constraint — only
      * membership in the cube and the 4-of cap survive (see [limitedCopyCap]).
      */
-    private fun validateDeck(pool: List<CardDefinition>, deckList: Map<String, Int>): String? {
+    private fun validateDeck(pool: List<CardDefinition>, deckList: Map<String, Int>, choices: DraftSelections): String? {
+        if (deckList.values.any { it < 0 }) return "Card counts cannot be negative"
+        choices.validate(pool, deckList)?.let { return it }
+        val minimum = choices.deckMinimum(pool)
         val totalCards = deckList.values.sum()
-        if (totalCards < 40) {
-            return "Deck must have at least 40 cards (has $totalCards)"
+        if (totalCards < minimum) {
+            return "Deck must have at least $minimum cards (has $totalCards)"
         }
 
         val poolCounts = pool
@@ -2317,12 +2361,15 @@ class TournamentLobby(
      * free. A premade deck may only trade cards with the sideboard it was registered with: the deck
      * and sideboard together are a fixed set of cards (CR 100.4a), so nothing enters from outside.
      */
-    fun matchDeckError(playerId: EntityId, deckList: Map<String, Int>): String? {
+    fun matchDeckError(
+        playerId: EntityId, deckList: Map<String, Int>, draftSelections: DraftSelections? = null,
+    ): String? {
         if (!allowsSideboarding) return "Decks can't be changed between games in this format"
         val playerState = players[playerId] ?: return "Player not in lobby"
         val registered = playerState.submittedDeck ?: return "No registered deck"
         val deck = deckList.filterValues { it > 0 }
         if (format == TournamentFormat.PREMADE_DECKS) {
+            if (draftSelections != null && draftSelections != DraftSelections()) return "No draft choices for a premade deck"
             val available = (registered.keys + playerState.submittedSideboard.keys).associateWith { name ->
                 (registered[name] ?: 0) + (playerState.submittedSideboard[name] ?: 0)
             }
@@ -2335,7 +2382,7 @@ class TournamentLobby(
             }
             return validatePremadeDeck(deck)
         }
-        return validateDeck(playerState.cardPool, deck)
+        return validateDeck(playerState.cardPool, deck, draftSelections ?: playerState.currentDraftSelections)
     }
 
     /**
@@ -2344,6 +2391,25 @@ class TournamentLobby(
      * deck, registered deck + sideboard − this deck.
      */
     fun sideboardFor(playerId: EntityId, deckList: Map<String, Int>): Map<String, Int> {
+        val player = players[playerId] ?: return emptyMap()
+        val choices = player.currentDraftSelections
+        val sideboard = choices.withoutConspiracies(unusedPool(playerId, deckList))
+        // Pool Play derives a small wishboard. Explicit pregame choices must be there too.
+        if (!isCubePoolPlay || choices.exiled.isEmpty()) return sideboard
+        val needed = choices.exiled.values.flatten().groupingBy { it }.eachCount()
+        return sideboard + needed.mapValues { (name, count) -> maxOf(count, sideboard[name] ?: 0) }
+    }
+
+    fun draftSetupFor(playerId: EntityId, deck: Map<String, Int>): com.wingedsheep.sdk.model.DraftSetup {
+        val player = players[playerId] ?: return com.wingedsheep.sdk.model.DraftSetup()
+        val choices = player.currentDraftSelections
+        if (choices == DraftSelections() && player.draftNotes == com.wingedsheep.sdk.model.DraftNotes()) {
+            return com.wingedsheep.sdk.model.DraftSetup()
+        }
+        return choices.forGame(player, deck, sideboardFor(playerId, deck))
+    }
+
+    private fun unusedPool(playerId: EntityId, deckList: Map<String, Int>): Map<String, Int> {
         val playerState = players[playerId] ?: return emptyMap()
         val registered = playerState.submittedDeck ?: return playerState.submittedSideboard
         if (deckList == registered) return playerState.submittedSideboard
@@ -2366,7 +2432,7 @@ class TournamentLobby(
      * sideboard cards too would show them twice and cap a free resource at ten.
      */
     fun sideboardingWallFor(playerId: EntityId, deckList: Map<String, Int>): Map<String, Int> {
-        val sideboard = sideboardFor(playerId, deckList)
+        val sideboard = unusedPool(playerId, deckList)
         if (format == TournamentFormat.PREMADE_DECKS) return sideboard
         return sideboard.filterKeys { !SideboardDerivation.isSuppliedBasic(it) }
     }

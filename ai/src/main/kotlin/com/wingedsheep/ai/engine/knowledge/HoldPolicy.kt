@@ -292,6 +292,12 @@ class HoldPolicy(
             // An end-of-turn shrink with no fight left to shrink — the spell twin of the
             // activation reading in [activationVerdictFor].
             val resolves = definition?.let { castEffects(it, cast) }
+            // Vote control must resolve before the first ballot. A cantrip can still
+            // be cashed in on the last end step if no vote came along.
+            if (resolves != null && resolves.any { effect ->
+                    EffectWalker.payoffLeaves(effect).any(ExpiringGrantWindow::controlsVotes)
+                } && !isOpponentEndStep(state, playerId) && !votePending(state)
+            ) return TimingVerdict.NoWindow
             // So does a keyword granted until end of turn (Jump's flying) with no fight left to
             // spend it in. A combat trick keeps its own reading in [windowVerdictFor].
             if (resolves != null && ExpiringGrantWindow.castBuysNothing(
@@ -1110,6 +1116,16 @@ class HoldPolicy(
         val sorceryTiming = state.activePlayerId == playerId && state.stack.isEmpty() &&
             (state.step == Step.PRECOMBAT_MAIN || state.step == Step.POSTCOMBAT_MAIN)
         return if (sorceryTiming) intent else intent.copy(speed = Speed.INSTANT)
+    }
+
+    private fun votePending(state: GameState): Boolean = state.stack.any { id ->
+        val obj = state.getEntity(id) ?: return@any false
+        val effect = obj.get<com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent>()?.effect
+            ?: obj.get<com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent>()?.effect
+            ?: obj.get<com.wingedsheep.engine.state.components.stack.AbilityOnStackComponent>()?.effect
+            ?: obj.get<CardComponent>()?.name?.let(intents::definition)?.script?.spellEffect
+            ?: return@any false
+        EffectWalker.payoffLeaves(effect).any { it is com.wingedsheep.sdk.scripting.effects.VoteEffect }
     }
 
     /** The last window before our own turn — the deadline every "hold it" argument runs out at. */

@@ -152,7 +152,7 @@ class FreeForAllLobbyTest : FunSpec() {
                 } shouldBe true
             }
             for (client in listOf(alice, bob, charlie)) {
-                client.send(ClientMessage.KeepHand)
+                client.send(ClientMessage.KeepHand())
             }
             eventually(10.seconds) {
                 listOf(alice, bob, charlie).all { c ->
@@ -534,7 +534,7 @@ class FreeForAllLobbyTest : FunSpec() {
                 host.messages.filterIsInstance<ServerMessage.GameStarted>().any { it.players.size == 3 } shouldBe true
                 host.messages.any { it is ServerMessage.MulliganDecision } shouldBe true
             }
-            host.send(ClientMessage.KeepHand)
+            host.send(ClientMessage.KeepHand())
 
             // Both AI seats answered their own mulligans, so the game left the mulligan phase and
             // is running. A pod with an unwired AI never gets here.
@@ -626,7 +626,7 @@ class FreeForAllLobbyTest : FunSpec() {
                         c.messages.any { it is ServerMessage.MulliganDecision }
                 } shouldBe true
             }
-            for (client in pod) client.send(ClientMessage.KeepHand)
+            for (client in pod) client.send(ClientMessage.KeepHand())
 
             // Routine updates are deltas; resync for a full state to assert the pod's shape on.
             host.send(ClientMessage.RequestResync)
@@ -715,7 +715,7 @@ class FreeForAllLobbyTest : FunSpec() {
                         c.messages.any { it is ServerMessage.MulliganDecision }
                 } shouldBe true
             }
-            for (client in pod) client.send(ClientMessage.KeepHand)
+            for (client in pod) client.send(ClientMessage.KeepHand())
 
             host.send(ClientMessage.RequestResync)
             eventually(15.seconds) {

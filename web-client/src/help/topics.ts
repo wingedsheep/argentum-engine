@@ -940,6 +940,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         'The Card Pool sidebar counts creatures and spells, shows your colours and your top creature types. On a phone the pack and the pool are two tabs.',
         'Between packs you see “Waiting for next pack…” while slower drafters finish.',
       ] },
+      { kind: 'p', text: 'In a Conspiracy booster draft, actions above the pack let you use face-up cards before picking. Follow any prompts after picking, including choices for your neighbours. Expand Draft table to review reveals, face-up cards and your private peeks.' },
+      { kind: 'p', text: 'In Deck Builder, select Conspiracies to choose which copies start in your command zone and enter any secret names. That menu also lets you exile sideboard cards for cards in your deck. If you have only exile choices, look for Pregame exile. You can change these choices between games when sideboarding.' },
       { kind: 'p', text: 'Hover any card for the full-size preview. The host can stop the draft; anyone else can Leave.' },
     ],
     related: ['cards-draft', 'draft-formats', 'draft-assist', 'draft-archetypes'],

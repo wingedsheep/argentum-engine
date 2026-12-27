@@ -131,7 +131,7 @@ class QuickGameLobbyCommanderAiTest : GameServerTestBase() {
             eventually(30.seconds) {
                 client.messages.any { it is ServerMessage.MulliganDecision } shouldBe true
             }
-            client.send(ClientMessage.KeepHand)
+            client.send(ClientMessage.KeepHand())
             eventually(30.seconds) {
                 client.messages.any { it is ServerMessage.StateUpdate } shouldBe true
             }

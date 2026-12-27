@@ -739,6 +739,7 @@ export interface ClientZone {
  * Matches backend ClientPlayer.kt
  */
 export interface ClientPlayer {
+  readonly draftNotes?: readonly string[]
   readonly playerId: EntityId
   readonly name: string
   readonly life: number

@@ -51,7 +51,7 @@ class BoosterDraftHandler(
         }
 
         synchronized(lobby.draftLock) {
-            val result = lobby.makePick(identity.playerId, message.cardNames)
+            val result = lobby.makePick(identity.playerId, message.cardNames, message.draftAction, message.revision)
             when (result) {
                 is PickResult.Success -> {
                     processPickResult(lobby, identity.playerId, identity, result)
@@ -81,7 +81,7 @@ class BoosterDraftHandler(
 
         // Send pick confirmation to the picker
         val pickerWs = pickerIdentity.webSocketSession
-        if (pickerWs != null && pickerWs.isOpen) {
+        if (lobby.draftTable == null && pickerWs != null && pickerWs.isOpen) {
             ctx.sender.send(pickerWs, ServerMessage.DraftPickConfirmed(
                 cardNames = pickedNames,
                 totalPicked = result.totalPicked
@@ -112,6 +112,21 @@ class BoosterDraftHandler(
             ctx.broadcastLobbyUpdate(lobby)
             ctx.lobbyRepository.saveLobby(lobby)
             onDraftComplete?.invoke(lobby)
+            return
+        }
+
+        if (lobby.draftTable != null) {
+            // A color choice or offer can belong to an idle seat. Always refresh human views,
+            // including the pool after an exchange, but issue a single AI request per pack.
+            cancelPlayerTimer(lobby, pickerId)
+            val choosing = lobby.draftTable!!.chooser
+            for ((id, p) in lobby.players) {
+                val active = if (choosing == null) p.currentPack != null else id == choosing
+                if (!active) cancelPlayerTimer(lobby, id)
+                else if (id !in lobby.playerTimerJobs.keys) startPlayerTimer(lobby, id)
+                sendTable(lobby, id)
+            }
+            ctx.lobbyRepository.saveLobby(lobby)
             return
         }
 
@@ -169,7 +184,43 @@ class BoosterDraftHandler(
         ))
     }
 
+    private fun sendTable(lobby: TournamentLobby, id: EntityId, reconnect: WebSocketSession? = null) {
+        val table = lobby.draftTable ?: return
+        val player = lobby.players.getValue(id)
+        val ws = reconnect ?: player.identity.webSocketSession ?: return
+        if (!ws.isOpen) return
+        val seat = table.seat(id)
+        val canPick = table.chooser == null && player.currentPack != null
+        if (player.identity.isAi) {
+            if (!canPick) {
+                seat.sentToBot = null
+                return
+            }
+            if (seat.sentToBot == seat.revision && reconnect == null) return
+            seat.sentToBot = seat.revision
+        }
+        // Never expose an Archdemon pack to the client, even on reconnect.
+        val visible = if (canPick && !table.blind(id)) player.currentPack.orEmpty() else emptyList()
+        ctx.sender.send(ws, ServerMessage.DraftPackReceived(
+            packNumber = lobby.currentPackNumber,
+            pickNumber = seat.count + 1,
+            cards = visible.map { cardToSealedCardInfo(it) },
+            timeRemainingSeconds = if (lobby.hasPickTimer && (canPick || table.chooser == id))
+                lobby.playerTimeRemaining[id] ?: lobby.pickTimeSeconds else null,
+            passDirection = lobby.getPassDirection().name,
+            picksPerRound = table.pickCount(lobby, id).coerceAtLeast(1),
+            pickedCards = player.cardPool.map { cardToSealedCardInfo(it) },
+            queuedPacks = player.packQueue.size,
+            podSize = lobby.players.size,
+            draftTable = table.view(lobby, id)
+        ))
+    }
+
     fun broadcastDraftPacks(lobby: TournamentLobby) {
+        if (lobby.draftTable != null) {
+            lobby.players.keys.forEach { sendTable(lobby, it) }
+            return
+        }
         lobby.players.forEach { (playerId, playerState) ->
             val ws = playerState.identity.webSocketSession
             val pack = playerState.currentPack
@@ -210,7 +261,7 @@ class BoosterDraftHandler(
     fun startAllPlayerTimers(lobby: TournamentLobby) {
         lobby.cancelAllPlayerTimers()
         for ((playerId, playerState) in lobby.players) {
-            if (playerState.currentPack != null) {
+            if (lobby.draftTable?.chooser?.let { it == playerId } ?: (playerState.currentPack != null)) {
                 startPlayerTimer(lobby, playerId)
             }
         }
@@ -251,7 +302,7 @@ class BoosterDraftHandler(
     private fun autoPickForPlayer(lobby: TournamentLobby, playerId: EntityId) {
         synchronized(lobby.draftLock) {
             val playerState = lobby.players[playerId] ?: return
-            if (playerState.currentPack == null) return
+            if (playerState.currentPack == null && lobby.draftTable?.chooser != playerId) return
             val identity = playerState.identity
             val result = lobby.autoPickFirstCards(playerId)
             if (result is PickResult.Success) {
@@ -267,6 +318,14 @@ class BoosterDraftHandler(
     fun sendDraftReconnectionState(session: WebSocketSession, lobby: TournamentLobby, identity: PlayerIdentity) {
         val playerState = lobby.players[identity.playerId] ?: return
         val pack = playerState.currentPack
+
+        if (lobby.draftTable != null) {
+            sendTable(lobby, identity.playerId, session)
+            ctx.sender.send(session, ServerMessage.DraftPickMade(
+                identity.playerId.value, identity.playerName, lobby.getPlayerPackCounts()
+            ))
+            return
+        }
 
         // Always send DraftPackReceived so the client creates draftState.
         // If the player has no current pack (waiting), send an empty pack.

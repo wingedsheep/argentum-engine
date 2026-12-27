@@ -1,3 +1,6 @@
+import { useRef } from 'react'
+import { CARD_BACK_IMAGE_URL } from '@/utils/cardImages.ts'
+import { useGameStore } from '@/store/gameStore.ts'
 import { useCard, useZoneCards } from '@/store/selectors.ts'
 import { command } from '@/types'
 import type { ClientPlayer } from '@/types'
@@ -39,13 +42,17 @@ export function CommandZone({
    */
   compact?: boolean
 }) {
+  const notes = useRef<HTMLDialogElement>(null)
+  const actions = useGameStore((s) => s.legalActions)
+  const submitAction = useGameStore((s) => s.submitAction)
+  const epoch = useGameStore((s) => s.interactionEpoch)
   const cards = useZoneCards(command(player.playerId))
   const companion = useCard(player.companionId ?? null)
   const responsive = useResponsiveContext()
   // A dungeon lives in the command zone too (CR 309.2b), so the zone shows whenever either is there.
   const hasDungeon = !!player.dungeon || (player.completedDungeons?.length ?? 0) > 0
 
-  if (cards.length === 0 && !hasDungeon && !companion) return null
+  if (cards.length === 0 && !hasDungeon && !companion && !player.draftNotes?.length) return null
 
   // Render at battlefield-card size — bigger than the deck/graveyard pile column on the right
   // so the commander reads as a real, interactive card rather than a shrunken pile thumbnail.
@@ -83,18 +90,53 @@ export function CommandZone({
         ...verticalOffset,
       }}
     >
+      {!!player.draftNotes?.length && (
+        <div style={columnStyle}>
+          <button type="button" onClick={() => notes.current?.showModal()} style={{ ...labelStyle, maxWidth: cardWidth }}>
+            Draft notes
+          </button>
+          <dialog ref={notes} style={{
+            background: '#161d28', color: '#eef2f8', border: '1px solid #485468', borderRadius: 12,
+            maxWidth: 'min(400px, 85vw)', padding: 20, margin: 'auto',
+          }}>
+            <strong>{player.name} · Draft notes</strong>
+            {player.draftNotes.map((note, i) => <p key={i} style={{ marginBlock: 12 }}>{note}</p>)}
+            <form method="dialog"><button type="submit">Close</button></form>
+          </dialog>
+        </div>
+      )}
       {(cards.length > 0 || hasDungeon) && (
         <div style={columnStyle}>
-          {cards.map((card) => (
-            <GameCard
-              key={card.id}
-              card={card}
-              interactive={!isOpponent}
-              overrideWidth={cardWidth}
-              isOpponentCard={isOpponent}
-              enableDragToCast={!isOpponent}
-            />
-          ))}
+          <div style={{ ...columnStyle, maxHeight: cardWidth * 3.9, overflowY: 'auto' }}>
+            {cards.map((card) => {
+              const reveal = !isOpponent && card.isFaceDown && actions.find(
+                ({ action }) => action.type === 'TurnFaceUp' && action.sourceId === card.id
+              )
+              const choice = card.chosenCardName ?? (card.chosenNumber != null ? `Mana value ${card.chosenNumber}` : null)
+              return (
+                <div key={card.id} style={{ width: cardWidth, textAlign: 'center' }}>
+                  {card.isFaceDown && !card.imageUri ? (
+                    <img src={CARD_BACK_IMAGE_URL} alt="Face-down conspiracy" width={cardWidth} />
+                  ) : (
+                    <GameCard
+                      card={card}
+                      interactive={!isOpponent}
+                      overrideWidth={cardWidth}
+                      isOpponentCard={isOpponent}
+                      enableDragToCast={!isOpponent && card.typeLine !== 'Conspiracy'}
+                    />
+                  )}
+                  {card.isFaceDown && <div style={labelStyle}>Face down</div>}
+                  {choice && <div style={{ ...labelStyle, textTransform: 'none' }}>{choice}</div>}
+                  {reveal && (
+                    <button style={{ fontSize: narrow ? 10 : 12 }} onClick={() => submitAction(reveal.action, epoch)}>
+                      Reveal {card.name}
+                    </button>
+                  )}
+                </div>
+              )
+            })}
+          </div>
           <DungeonPanel player={player} compact={compact || responsive.isMobile} />
           <span style={labelStyle}>Command</span>
         </div>

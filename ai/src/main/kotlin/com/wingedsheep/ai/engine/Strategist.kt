@@ -437,6 +437,13 @@ class Strategist(
             return only.copy(action = chooseCommittedTargets(state, only, playerId))
         }
 
+        // A hidden agenda is a free special action. Reveal before pricing or casting any
+        // named spell, including spells the discount itself makes affordable.
+        legalActions.firstOrNull { offer ->
+            val up = offer.action as? com.wingedsheep.engine.core.TurnFaceUp ?: return@firstOrNull false
+            state.getEntity(up.sourceId)?.has<com.wingedsheep.engine.core.ConspiracyComponent>() == true
+        }?.let { return it }
+
         val pass = legalActions.find { it.actionType == "PassPriority" }
         val offered = if (forcedPlay) {
             legalActions.filter { it.affordable && !it.hasUnfillableTargetRequirement }

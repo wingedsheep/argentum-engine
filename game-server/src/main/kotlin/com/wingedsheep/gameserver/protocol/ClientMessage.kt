@@ -1,5 +1,6 @@
 package com.wingedsheep.gameserver.protocol
 
+import com.wingedsheep.gameserver.lobby.DraftSelections
 import com.wingedsheep.engine.legalactions.OwnStackStop
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.EntityId
@@ -107,7 +108,7 @@ sealed interface ClientMessage {
      */
     @Serializable
     @SerialName("keepHand")
-    data object KeepHand : ClientMessage
+    data class KeepHand(val handIndex: Int = 0) : ClientMessage
 
     /**
      * Mulligan: shuffle hand back and draw a new hand.
@@ -118,7 +119,7 @@ sealed interface ClientMessage {
 
     @Serializable
     @SerialName("exileAndRedraw")
-    data object ExileAndRedraw : ClientMessage
+    data class ExileAndRedraw(val handIndex: Int = 0) : ClientMessage
 
     /**
      * Choose which cards to put on the bottom of the library after keeping a mulliganed hand.
@@ -182,6 +183,7 @@ sealed interface ClientMessage {
          * it isn't listed there. The deck validator checks its condition.
          */
         val companion: String? = null,
+        val draftSelections: DraftSelections? = null,
     ) : ClientMessage
 
     // =========================================================================
@@ -249,7 +251,11 @@ sealed interface ClientMessage {
      */
     @Serializable
     @SerialName("makePick")
-    data class MakePick(val cardNames: List<String>) : ClientMessage
+    data class MakePick(
+        val cardNames: List<String>,
+        val draftAction: Int? = null,
+        val revision: Int? = null,
+    ) : ClientMessage
 
     /**
      * Take the current pile during Winston Draft.
@@ -440,6 +446,7 @@ sealed interface ClientMessage {
     data class SubmitMatchDeck(
         val deck: Map<String, Int>,
         val playFirst: Boolean? = null,
+        val draftSelections: DraftSelections? = null,
     ) : ClientMessage
 
     /** Between games: take back a ready, to keep sideboarding. */

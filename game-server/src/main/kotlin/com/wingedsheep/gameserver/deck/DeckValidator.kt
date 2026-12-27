@@ -239,6 +239,12 @@ class DeckValidator @Autowired constructor(
                     cardName = cardName
                 )
             }
+            if (card.script.conspiracy != null) {
+                errors += DeckValidationIssue(
+                    code = "CONSPIRACY_IN_DECK", message = "$cardName cannot be in a deck", cardName = cardName,
+                )
+                continue
+            }
             // Ante cards (CR 407.3) belong only in a game played for ante. In one, their format
             // legality is moot: every format bans them solely for being ante cards.
             if (card.requiresAnte) {

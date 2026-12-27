@@ -602,7 +602,7 @@ class SealedTournamentReconnectionTest : FunSpec() {
                 }
 
                 // Have both players keep their hands
-                matchPlayers.forEach { p -> p.client.send(ClientMessage.KeepHand) }
+                matchPlayers.forEach { p -> p.client.send(ClientMessage.KeepHand()) }
 
                 eventually(5.seconds) {
                     matchPlayers.all { p ->
@@ -706,7 +706,7 @@ class SealedTournamentReconnectionTest : FunSpec() {
                 }
 
                 // Keep hands for round 2
-                round2MatchPlayers.forEach { p -> p.client.send(ClientMessage.KeepHand) }
+                round2MatchPlayers.forEach { p -> p.client.send(ClientMessage.KeepHand()) }
 
                 // Track state update counts before waiting
                 val round2StateUpdateCounts = round2MatchPlayers.associate { p ->
@@ -846,7 +846,7 @@ class SealedTournamentReconnectionTest : FunSpec() {
                 }
 
                 // Keep hands for round 3
-                round3MatchPlayers.forEach { p -> p.client.send(ClientMessage.KeepHand) }
+                round3MatchPlayers.forEach { p -> p.client.send(ClientMessage.KeepHand()) }
 
                 // Track state update counts before waiting
                 val round3StateUpdateCounts = round3MatchPlayers.associate { p ->

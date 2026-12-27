@@ -1,6 +1,7 @@
 /**
  * Shared types for store slices.
  */
+import type { DraftSelections } from '@/types'
 import type { StateCreator } from 'zustand'
 import type { ServerRestartState } from './serverRestart'
 import type {
@@ -30,6 +31,7 @@ import type {
   LobbyGameMode,
   SpectatorPlayerState,
   SealedCardInfo,
+  DraftTableView,
   Step,
   AvailableSet,
   QuickGameLobbyStateMessage,
@@ -77,6 +79,9 @@ export interface MulliganState {
   hand: readonly EntityId[]
   mulliganCount: number
   canExileAndRedraw?: boolean
+  startingHandSize?: number
+  extraHands?: number
+  pregameReveals?: readonly string[]
   cardsToPutOnBottom: number
   /** Bottoming comes first; keep or mulligan is asked afterwards. */
   beforeKeeping?: boolean
@@ -646,6 +651,7 @@ export interface DeckBuildingState {
  * Draft state during the drafting phase.
  */
 export interface DraftState {
+  draftTable?: DraftTableView | undefined
   currentPack: readonly SealedCardInfo[]
   packNumber: number
   pickNumber: number
@@ -1161,8 +1167,8 @@ export type GameStore = {
   ) => void
   submitCancelDecision: (decisionId: string) => void
   submitSplitPilesDecision: (decisionId: string, piles: readonly (readonly EntityId[])[]) => void
-  keepHand: () => void
-  mulligan: (exileAndRedraw?: boolean) => void
+  keepHand: (handIndex?: number) => void
+  mulligan: (exileAndRedraw?: boolean, handIndex?: number) => void
   chooseBottomCards: (cardIds: readonly EntityId[]) => void
   toggleMulliganCard: (cardId: EntityId) => void
   /**
@@ -1203,7 +1209,7 @@ export type GameStore = {
   disconnectedPlayers: Record<string, { playerName: string; secondsRemaining: number; disconnectedAt: number }>
   readyForNextRound: () => void
   /** Between games of a best-of-three: play `deck` for the rest of the match and ready up. */
-  submitMatchDeck: (deck: Readonly<Record<string, number>>, playFirst?: boolean) => void
+  submitMatchDeck: (deck: Readonly<Record<string, number>>, playFirst?: boolean, draftSelections?: DraftSelections) => void
   /** Between games: take back a ready to keep sideboarding. */
   editMatchDeck: () => void
   addExtraRound: () => void
@@ -1283,9 +1289,9 @@ export type GameStore = {
    * pair (CR 702.124). Further names are ignored.
    */
   setCommanders: (cardNames: readonly string[]) => void
-  submitSealedDeck: () => void
+  submitSealedDeck: (draftSelections?: DraftSelections) => void
   unsubmitDeck: () => void
-  makePick: (cardNames: string[]) => void
+  makePick: (cardNames: string[], draftAction?: number, revision?: number) => void
   winstonTakePile: () => void
   winstonSkipPile: () => void
   gridDraftPick: (selection: string) => void

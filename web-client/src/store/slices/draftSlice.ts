@@ -1,6 +1,7 @@
 /**
  * Draft slice - handles sealed deck building and drafting logic.
  */
+import type { DraftSelections } from '@/types'
 import type { SliceCreator, DeckBuildingState, PickScore, AutoBuildResult } from './types'
 import {
   createCreateSealedGameMessage,
@@ -89,9 +90,9 @@ export interface DraftSliceActions {
    * pair (CR 702.124). Further names are ignored.
    */
   setCommanders: (cardNames: readonly string[]) => void
-  submitSealedDeck: () => void
+  submitSealedDeck: (draftSelections?: DraftSelections) => void
   unsubmitDeck: () => void
-  makePick: (cardNames: string[]) => void
+  makePick: (cardNames: string[], draftAction?: number, revision?: number) => void
   winstonTakePile: () => void
   winstonSkipPile: () => void
   gridDraftPick: (selection: string) => void
@@ -287,7 +288,7 @@ export const createDraftSlice: SliceCreator<DraftSlice> = (set, get) => ({
     })
   },
 
-  submitSealedDeck: () => {
+  submitSealedDeck: (draftSelections) => {
     const { deckBuildingState } = get()
     if (!deckBuildingState) return
 
@@ -331,7 +332,7 @@ export const createDraftSlice: SliceCreator<DraftSlice> = (set, get) => ({
       nonland_count: deckBuildingState.deck.length,
     })
     getWebSocket()?.send(
-      createSubmitSealedDeckMessage(deckList, commander, undefined, undefined, undefined, secondCommander),
+      createSubmitSealedDeckMessage(deckList, commander, undefined, undefined, undefined, secondCommander, undefined, undefined, draftSelections),
     )
   },
 
@@ -339,9 +340,9 @@ export const createDraftSlice: SliceCreator<DraftSlice> = (set, get) => ({
     getWebSocket()?.send(createUnsubmitDeckMessage())
   },
 
-  makePick: (cardNames) => {
-    trackEvent('draft_pick_made', { card_names: cardNames })
-    getWebSocket()?.send(createMakePickMessage(cardNames))
+  makePick: (cardNames, draftAction, revision) => {
+    if (cardNames.length) trackEvent('draft_pick_made', { card_names: cardNames })
+    getWebSocket()?.send(createMakePickMessage(cardNames, draftAction, revision))
   },
 
   winstonTakePile: () => {
@@ -428,7 +429,7 @@ export const createDraftSlice: SliceCreator<DraftSlice> = (set, get) => ({
       const result = await apiAutoBuildDeck({
         lobbyId: lobbyState?.lobbyId ?? null,
         advisorId: advisorId ?? null,
-        pool: deckBuildingState.cardPool.map((c) => c.name),
+        pool: deckBuildingState.cardPool.filter((c) => !c.conspiracy).map((c) => c.name),
         basics: deckBuildingState.basicLands.map((c) => c.name),
         lockedDeck,
         targetSize,

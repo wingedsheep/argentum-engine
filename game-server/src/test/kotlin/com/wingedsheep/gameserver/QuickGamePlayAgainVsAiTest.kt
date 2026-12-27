@@ -53,7 +53,7 @@ class QuickGamePlayAgainVsAiTest(
 
             val firstId = client.gameCreated(1)
             val firstDecks = eventually(10.seconds) { decksOf(firstId).also { it.first.size shouldNotBe 0 } }
-            client.send(ClientMessage.KeepHand)
+            client.send(ClientMessage.KeepHand())
             client.send(ClientMessage.Concede())
 
             val over = eventually(10.seconds) {

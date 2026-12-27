@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from 'react'
+import { useState, useRef, useMemo, useCallback, useEffect } from 'react'
 import { useGameStore, type DraftState } from '@/store/gameStore.ts'
 import type { SealedCardInfo, LobbySettings } from '@/types'
 import { useResponsive } from '@/hooks/useResponsive.ts'
@@ -12,6 +12,7 @@ import { MobileCardPreview, MobileDraftTabBar, MobilePoolView, type MobileDraftT
 import { getCardColors, getCmc, type PoolGrouping } from './draftPool'
 import { fetchAdvisors, type AdvisorInfo } from '@/api/aiAssist'
 import ls from './limitedScreen.module.css'
+import { DraftTableControls } from './DraftTableControls'
 import { ChatButton } from '@/components/messages/ChatButton'
 
 /**
@@ -72,7 +73,11 @@ function DraftPicker({ draftState, settings }: { draftState: DraftState; setting
 
   const [hoveredCard, setHoveredCard] = useState<SealedCardInfo | null>(null)
   const [hoverPos, setHoverPos] = useState<{ x: number; y: number } | null>(null)
-  const [selectedCards, setSelectedCards] = useState<string[]>([])
+  const [selected, setSelected] = useState<number[]>([])
+  const table = draftState.draftTable
+  const revision = table?.revision
+  // A returned Librarian can share its name with another card in the pack.
+  const selectedCards = selected.flatMap(index => draftState.currentPack[index]?.name ?? [])
   // Phone layout only: the pack and the pool share the screen behind a bottom tab bar (desktop
   // always shows the pool sidebar). The pack selection survives switching tabs.
   const [mobileTab, setMobileTab] = useState<MobileDraftTab>('pack')
@@ -97,46 +102,41 @@ function DraftPicker({ draftState, settings }: { draftState: DraftState; setting
     }
   }, [resetDfcFlip])
 
-  const handleCardClick = useCallback((cardName: string) => {
-    setSelectedCards((prev) => {
-      if (prev.includes(cardName)) {
-        // Deselect
-        return prev.filter((c) => c !== cardName)
-      } else if (prev.length < picksRequired) {
-        // Select if we haven't reached the limit
-        return [...prev, cardName]
-      }
-      // Already at limit, don't add more
-      return prev
-    })
+  useEffect(() => {
+    setSelected([])
+    setHoveredCard(null)
+  }, [revision, draftState.packNumber, draftState.pickNumber])
+
+  const choosing = !!table?.actions.length && draftState.currentPack.length === 0
+  useEffect(() => {
+    if (choosing) setMobileTab('pack')
+  }, [choosing, revision])
+
+  const handleCardClick = useCallback((index: number) => {
+    setSelected(prev => prev.includes(index)
+      ? prev.filter(i => i !== index)
+      : prev.length < picksRequired ? [...prev, index] : prev)
   }, [picksRequired])
 
-  const handleConfirmPick = useCallback(() => {
-    if (selectedCards.length === picksRequired) {
-      makePick(selectedCards)
-      setSelectedCards([])
-    }
-  }, [selectedCards, picksRequired, makePick])
+  const handleConfirmPick = () => {
+    if (selectedCards.length !== picksRequired) return
+    makePick(selectedCards, undefined, revision)
+    setSelected([])
+  }
 
-  // Auto-submit selected cards when timer expires (before server auto-picks first N)
+  const submittedOnTimeout = useRef(false)
+  // Auto-submit the selection before the server's fallback, preserving pick order.
   useEffect(() => {
-    // `timeRemaining === null` is the no-time-limit draft — never auto-submit there.
-    if (draftState.timeRemaining === 0 && draftState.currentPack.length > 0) {
-      // Fill remaining slots with unselected cards from the pack
-      const picks = [...selectedCards]
-      if (picks.length < picksRequired) {
-        for (const card of draftState.currentPack) {
-          if (!picks.includes(card.name) && picks.length < picksRequired) {
-            picks.push(card.name)
-          }
-        }
-      }
-      if (picks.length > 0) {
-        makePick(picks)
-        setSelectedCards([])
-      }
+    const pack = draftState.currentPack
+    if (draftState.timeRemaining !== 0 || pack.length === 0) {
+      submittedOnTimeout.current = false
+      return
     }
-  }, [draftState.timeRemaining, draftState.currentPack, selectedCards, picksRequired, makePick])
+    if (submittedOnTimeout.current) return
+    submittedOnTimeout.current = true
+    const indices = [...selected.filter(i => i < pack.length), ...pack.map((_, i) => i).filter(i => !selected.includes(i))]
+    makePick(indices.slice(0, picksRequired).map(i => pack[i]!.name), undefined, revision)
+  }, [draftState.timeRemaining, draftState.currentPack, selected, picksRequired, makePick, revision])
 
   // Timer warning threshold. An untimed draft never warns.
   const timerWarning = draftState.timeRemaining !== null && draftState.timeRemaining <= 10
@@ -262,8 +262,8 @@ function DraftPicker({ draftState, settings }: { draftState: DraftState; setting
               <PassDirectionIndicator playerOrder={playerOrder} passDirection={draftState.passDirection} />
             )}
 
-            {/* Timer - only show when player has a pack to pick from */}
-            {draftState.currentPack.length > 0 ? (
+            {/* The player may be choosing a color or trade with no booster in hand. */}
+            {draftState.currentPack.length > 0 || draftState.draftTable?.actions.length ? (
               <Timer seconds={draftState.timeRemaining} warning={timerWarning} />
             ) : (
               <span className={ls.pill} data-tone="warn">Waiting...</span>
@@ -314,6 +314,13 @@ function DraftPicker({ draftState, settings }: { draftState: DraftState; setting
               overflow: 'hidden',
             }}
           >
+            {table && (
+              <DraftTableControls
+                table={table}
+                hasPack={draftState.currentPack.length > 0}
+                onChoose={index => makePick([], index, table.revision)}
+              />
+            )}
             {/* Queued packs indicator — on phones the Pack tab's badge carries this instead */}
             {!responsive.isMobile && draftState.queuedPacks > 0 && draftState.currentPack.length > 0 && (
               <div className={ls.banner}>
@@ -348,11 +355,11 @@ function DraftPicker({ draftState, settings }: { draftState: DraftState; setting
                     if (!cards || cards.length === 0) return []
                     return cards.map((card) => (
                       <PackCard
-                        key={card.name}
+                        key={draftState.currentPack.indexOf(card)}
                         card={card}
                         rarity={rarity}
-                        isSelected={selectedCards.includes(card.name)}
-                        onClick={() => handleCardClick(card.name)}
+                        isSelected={selected.includes(draftState.currentPack.indexOf(card))}
+                        onClick={() => handleCardClick(draftState.currentPack.indexOf(card))}
                         onHover={handleHover}
                         responsive={responsive}
                         score={pickScores?.[card.name]?.score ?? null}
@@ -363,11 +370,11 @@ function DraftPicker({ draftState, settings }: { draftState: DraftState; setting
                     ))
                   })}
                 </div>
-              ) : (
+              ) : table?.actions.length ? null : (
                 <div className={`${ls.panel} ${ls.waiting}`}>
                   <div className={ls.spinner} aria-hidden />
-                  <p className={ls.waitingTitle}>Waiting for next pack...</p>
-                  <p className={ls.waitingText}>Other players are still making their picks</p>
+                  <p className={ls.waitingTitle}>{table?.waitingFor ? `Waiting for ${table.waitingFor}` : 'Waiting for next pack...'}</p>
+                  <p className={ls.waitingText}>{table?.waitingFor ? 'Resolving a draft ability' : 'Other players are still making their picks'}</p>
                 </div>
               )}
             </div>
@@ -491,7 +498,7 @@ function MobileDraftHeader({
           picksPerPack={draftState.picksPerPack}
           compact
         />
-        {draftState.currentPack.length > 0 ? (
+        {draftState.currentPack.length > 0 || draftState.draftTable?.actions.length ? (
           <Timer seconds={draftState.timeRemaining} warning={timerWarning} />
         ) : (
           <span className={ls.pill} data-tone="warn">Waiting...</span>

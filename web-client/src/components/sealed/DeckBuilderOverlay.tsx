@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback, useEffect } from 'react'
 import { useGameStore, type DeckBuildingState } from '@/store/gameStore.ts'
 import type { SealedCardInfo } from '@/types'
+import { useDraftSelections } from './DraftSelections'
 import { useResponsive } from '@/hooks/useResponsive.ts'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
 import { playableWithinColors } from '@/utils/manaCost.ts'
@@ -233,8 +234,14 @@ function DeckBuilder({ state }: { state: DeckBuildingState }) {
     ? commanders.filter((name) => !state.deck.includes(name)).length
     : 0
   const totalCount = state.deck.length + basicLandCount + commanderInTotal
-  const requiredSize = isCommanderShape ? commanderMinDeckSize : 40
-  const isValidDeck = totalCount >= requiredSize && (!isCommanderShape || state.commander != null)
+  const draftDeck = useMemo(() => {
+    const counts: Record<string, number> = { ...state.landCounts }
+    for (const name of state.deck) counts[name] = (counts[name] ?? 0) + 1
+    return counts
+  }, [state.deck, state.landCounts])
+  const draft = useDraftSelections(state.cardPool, draftDeck)
+  const requiredSize = isCommanderShape ? commanderMinDeckSize : Math.max(0, 40 - draft.reduction)
+  const isValidDeck = !draft.error && totalCount >= requiredSize && (!isCommanderShape || state.commander != null)
 
   // Commander-pairing view of each pool card, by name — the same crown helpers the constructed
   // deckbuilder uses (`commanderPairing.ts`), fed the server's `canBeCommander` / `partnerAbilities`.
@@ -437,6 +444,7 @@ function DeckBuilder({ state }: { state: DeckBuildingState }) {
 
     const poolCardCounts: Record<string, { card: SealedCardInfo; totalCount: number }> = {}
     for (const card of state.cardPool) {
+      if (card.conspiracy) continue
       const existing = poolCardCounts[card.name]
       if (existing) {
         existing.totalCount++
@@ -611,6 +619,7 @@ function DeckBuilder({ state }: { state: DeckBuildingState }) {
         </div>
 
         <div className={ls.headerGroup}>
+          {!isSubmitted && draft.control}
           {state.opponentReady && (
             <span className={ls.pill} data-tone="good">Opponent ready</span>
           )}
@@ -661,14 +670,14 @@ function DeckBuilder({ state }: { state: DeckBuildingState }) {
             </button>
           ) : (
             <button
-              onClick={submitSealedDeck}
+              onClick={() => submitSealedDeck(draft.selections)}
               disabled={!isValidDeck}
               title={
                 isValidDeck
                   ? undefined
                   : isCommanderShape && state.commander == null
                   ? 'Designate a commander first — click the crown ♛ on a legendary creature, Vehicle or Spacecraft in your deck'
-                  : `Deck needs at least ${requiredSize} cards`
+                  : draft.error ?? `Deck needs at least ${requiredSize} cards`
               }
               className={ls.primary}
             >
