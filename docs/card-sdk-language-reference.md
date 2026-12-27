@@ -686,7 +686,7 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
 - `Costs.TapAttachedCreature` taps an Aura's untapped host as a written tap cost (Veteran's Voice,
   Krovikan Plague). Summoning sickness allows it. For an Aura that grants the creature an ability
   with the tap symbol, use `Costs.Tap` on the granted ability.
-- `Costs.TapPermanents(count, filter = Creature, excludeSelf = false, sharedCreatureType = false)` — **fixed-count** "tap N untapped permanents you control matching `filter`" activated-ability cost (a cost, not `{T}`, so summoning sickness doesn't apply). `excludeSelf = true` reads "N other untapped …"; `Costs.TapAnotherPermanent(filter)` is the one-permanent "another" shorthand. With `sharedCreatureType = true` the chosen permanents must all have **a creature type in common** ("tap two untapped creatures you control that share a creature type" — Weight of Conscience): the cost is only payable when some creature type (projected, so changelings count) is held by ≥ `count` candidates, only those candidates are offered, and a selection with no common type is rejected.
+- `Costs.TapPermanents(count, filter = Creature, excludeSelf = false, sharedCreatureType = false)` — **fixed-count** "tap N untapped permanents you control matching `filter`" activated-ability cost (a cost, not `{T}`, so summoning sickness doesn't apply), for an ability activated from any zone (Sky Hussar's forecast taps two creatures from hand). `excludeSelf = true` reads "N other untapped …"; `Costs.TapAnotherPermanent(filter)` is the one-permanent "another" shorthand. With `sharedCreatureType = true` the chosen permanents must all have **a creature type in common** ("tap two untapped creatures you control that share a creature type" — Weight of Conscience): the cost is only payable when some creature type (projected, so changelings count) is held by ≥ `count` candidates, only those candidates are offered, and a selection with no common type is rejected.
 - `Costs.UntapPermanents(1, GameObjectFilter.Land.opponentControls())` spends a tapped
   land an opponent controls. The controller filter applies to both the offer and the actual payment.
   This is a cost choice, so the land is never targeted.
@@ -16611,6 +16611,8 @@ enumerated as legal actions today, each by its own `ActionEnumerator`:
   Zone.HAND` with a `Costs.Composite(Costs.Mana(…), Costs.DiscardSelf)` (or a `ReturnToHand` cost)
   — `Costs.DiscardSelf` is always payable because the source card is the object being discarded.
   `Costs.RevealSelf` is the stay-in-hand variant (Tetzimoc, Primal Death).
+  In every zone but the battlefield, a cost naming the source *permanent* (`Tap`, `SacrificeSelf`, `Loyalty`,
+  `Craft`, …) is never payable, so such an ability isn't offered; every other cost is checked as it is there.
   **Hand mana abilities** — Simian Spirit Guide's "Exile this card from your hand: Add {R}." is
   `activatedAbility { cost = Costs.ExileSelf; effect = Effects.AddMana(Color.RED); manaAbility = true;
   activateFromZone = Zone.HAND }` (CR 605.1a: still a mana ability). It resolves immediately like any
