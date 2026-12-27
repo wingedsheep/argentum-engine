@@ -1,3 +1,44 @@
+// Akki Blizzard-Herder
+{
+    "name": "Akki Blizzard-Herder",
+    "manaCost": "{1}{R}",
+    "typeLine": "Creature — Goblin Shaman",
+    "oracleText": "When this creature dies, each player sacrifices a land of their choice.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Akki Blizzard-Herder:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "ForceSacrifice",
+                    "filter": "land",
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "Each"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "91",
+        "artist": "Pete Venters",
+        "flavorText": "\"It remains unclear whether the akki shamans could in fact create storms or simply predicted them.\"\n—*The History of Kamigawa*",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/c/7ce1ee90-67d1-4e83-ae1e-3bd71069aae4.jpg?1783944193"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Bile Urchin
 {
     "name": "Bile Urchin",
