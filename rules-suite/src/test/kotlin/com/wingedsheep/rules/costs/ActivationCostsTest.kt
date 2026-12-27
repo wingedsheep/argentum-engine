@@ -274,6 +274,23 @@ class ActivationCostsTest : RulesTest({
             you.activates(source) { copy(costPayment = costs(puttingOnLibrary = you.graveyard.take(3))) }
             you.graveyard.size shouldBe 4
         }
+        rule("608.2b", "exiling the very card the ability targets is legal, and then the ability does nothing") {
+            val surgeon = you.controls(artifact { activatedAbility {
+                cost = Costs.ExileFromGraveyard(2)
+                val card = target(TargetFilter.CreatureInYourGraveyard)
+                effect = Effects.ReturnToHand(card) then gainLife()
+            } })
+            val (kept, other, corpse) = List(3) { you.hasInGraveyard(creature(1, 1)) }
+            you.activates(surgeon, corpse) { copy(costPayment = costs(exiling = listOf(corpse, other))) }
+            stackSize shouldBe 1
+            resolve()
+            (you.life to corpse.zone) shouldBe (20 to Zone.EXILE)
+            you.hand shouldBe emptyList()
+            repeat(2) { you.hasInGraveyard(land()) }
+            you.activates(surgeon, kept) { copy(costPayment = costs(exiling = you.graveyard.filter { it != kept })) }
+            gained()
+            kept.zone shouldBe Zone.HAND
+        }
         fact("a filtered library cost needs enough matching cards and still asks for order when all must move") {
             val source = you.controls(engine(Costs.PutFromGraveyardOnBottomOfLibrary(2, creatures)))
             val other = you.hasInGraveyard(land())

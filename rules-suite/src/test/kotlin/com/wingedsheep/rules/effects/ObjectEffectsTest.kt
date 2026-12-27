@@ -248,6 +248,20 @@ class ObjectEffectsTest : RulesTest({
             resolve()
             bear.onBattlefield shouldBe true
         }
+        rule("400.3", "destroyed, and the cards that went to your graveyard returned: those you own, whoever controlled them") {
+            val (mine, lent) = List(2) { you.controls(enchantment()) }
+            val (theirs, borrowed) = List(2) { opponent.controls(enchantment()) }
+            opponent.does(lent) { Effects.GainControl(it) }
+            you.does(borrowed) { Effects.GainControl(it) }
+            (lent.controller to borrowed.controller) shouldBe (opponent to you)
+            you.does(Effects.Pipeline {
+                val destroyed = moveTracked(gather(Filter.Enchantment, player = Player.Each), CardDestination.ToZone(Zone.GRAVEYARD), moveType = MoveType.Destroy)
+                move(filter(destroyed, Filter.Permanent.nontoken().ownedByYou().currentlyIn(Zone.GRAVEYARD)), CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))
+            })
+            you.battlefield.toSet() shouldBe setOf(mine, lent)
+            opponent.battlefield shouldBe emptyList()
+            opponent.graveyard.toSet().containsAll(listOf(theirs, borrowed)) shouldBe true
+        }
         rule("111.8", "destroyed together and returned, except the token") {
             val bear = opponent.controls(creature(2, 2))
             opponent.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf")))

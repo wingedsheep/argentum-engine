@@ -473,6 +473,29 @@ class ChoiceEffectsTest : RulesTest({
             if (decision != null) choose(sage)
             sage.inGraveyard shouldBe true
         }
+        for (shield in listOf(Keyword.HEXPROOF, Keyword.SHROUD)) rule("115.10a", "a creature its own controller picks to take the damage instead, ${shield.name.lowercase()} or not") {
+            val sage = opponent.controls(creature(1, 9, shield))
+            you.controls(creature(1, 9))
+            fun gambit() = you.casts(instant {
+                val victim = target(Targets.PlayerOrPlaneswalker)
+                effect = Effects.Pipeline {
+                    val chosen = chooseUpTo(1, from = gather(Filter.Creature, player = Player.ControllerOf("the target", victim)),
+                        chooser = Chooser.ControllerOfSelection, useTargetingUI = true)
+                    ifNotEmpty(chosen) { run(Effects.DealDamage(3, chosen.asTarget)) } orElse { run(Effects.DealDamage(3, victim)) }
+                }
+            }, opponent)
+            gambit()
+            resolve()
+            decision!!.playerId shouldBe opponent.id
+            choose(sage)
+            resolve()
+            (sage.damage to opponent.life) shouldBe (3 to 20)
+            gambit()
+            resolve()
+            choose()
+            resolve()
+            (sage.damage to opponent.life) shouldBe (3 to 17)
+        }
         fact("a spell cast earlier in the turn, and how much damage it did") {
             opponent.life = 20
             you.resolves(sorcery { val t = target(Targets.Any); effect = Effects.DealDamage(4, t) }, opponent)
@@ -652,6 +675,36 @@ class ChoiceEffectsTest : RulesTest({
             yes()
             opponent.life shouldBe 17
             beast.inGraveyard shouldBe true
+        }
+        rule("101.4", "any player may exile a card, each asked in turn order, and one who does stops its combat damage for good", players = 3) {
+            val rat = opponent.controls(creature(2, 9) {
+                triggeredAbility {
+                    trigger = Triggers.self.blocks()
+                    effect = Effects.ForEachPlayer(Player.ActivePlayerFirst, Effects.May(Effects.IfYouDo(
+                        action = Effects.Pipeline { exile(chooseExactly(1, from = gather(Zone.GRAVEYARD), name = "toExile")) },
+                        then = Effects.GrantKeyword(AbilityFlag.ASSIGNS_NO_COMBAT_DAMAGE, EffectTarget.Self),
+                        successCriterion = SuccessCriterion.CollectionNonEmpty("toExile", min = 1),
+                    )))
+                }
+            })
+            val cards = seats.map { seat -> List(2) { seat.hasInGraveyard(land()) } }
+            val attacker = you.controls(creature(1, 9))
+            attack(attacker)
+            block(rat to attacker)
+            resolve()
+            decision!!.playerId shouldBe you.id
+            no()
+            decision!!.playerId shouldBe opponent.id
+            no()
+            decision!!.playerId shouldBe thirdPlayer.id
+            yes()
+            choose(cards[2][0])
+            resolve()
+            decision shouldBe null
+            seats.map { it.exile } shouldBe listOf(emptyList(), emptyList(), listOf(cards[2][0]))
+            you.does(rat) { Effects.RemoveAllAbilities(it) }
+            combatDamage()
+            (attacker.damage to rat.damage) shouldBe (0 to 1)
         }
         fact("a mana cost as often as you like") {
             you.addMana("{R}{R}")

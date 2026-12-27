@@ -48,6 +48,20 @@ class DamageTest : RulesTest({
             driver.events.filterIsInstance<DamageDealtEvent>().map { it.continuesInstruction } shouldBe
                 listOf(false, true, true)
         }
+        for ((words, cards) in listOf("" to 0, ", when an \"instead\" with threshold says so" to 7))
+            rule("608.2f", "to a creature and to its controller is one event$words") {
+                val victim = opponent.controls(creature(0, 9))
+                you.controls(enchantment { triggeredAbility { trigger = Triggers.you.gainsLife(); effect = Effects.GetEnergy(1) } })
+                repeat(cards) { you.hasInGraveyard(land()) }
+                you.resolves(instant(text = { keywords(Keyword.LIFELINK) }) {
+                    val it = target(TargetFilter.Creature)
+                    val both = Effects.DealDamage(4, it) then Effects.DealDamage(4, EffectTarget.TargetController)
+                    effect = if (cards == 0) both else Effects.If(Conditions.CardsInGraveyardAtLeast(7), both, Effects.DealDamage(4, it))
+                }, victim)
+                (victim.damage to opponent.life) shouldBe (4 to 16)
+                (you.life to you.counters(CounterType.ENERGY)) shouldBe (28 to 1)
+                driver.events.filterIsInstance<DamageDealtEvent>().map { it.continuesInstruction } shouldBe listOf(false, true)
+            }
         fact("separate recipient collections keep adjacent damage instructions apart") {
             val victim = wall()
             you.does(Effects.Pipeline {

@@ -468,6 +468,26 @@ class ObjectTriggersTest : RulesTest({
             you.does(beast) { Effects.Destroy(it) }
             energy() shouldBe (1 to 0)
         }
+        for ((words, times) in listOf("its controller's" to 1, "its owner's" to 0)) {
+            rule("603.10a", "dies under a player who doesn't own it, with seven cards in $words graveyard") {
+                val hero = you.controls(creature(2, 2) {
+                    staticAbility {
+                        ability = ConditionalStaticAbility(
+                            GrantTriggeredAbility(grantedTriggeredAbility {
+                                trigger = Triggers.self.dies()
+                                effect = Effects.GetEnergy(1) then Effects.PutOntoBattlefieldFromGraveyard(EffectTarget.Self, underYourControl = true)
+                            }, Group.source()),
+                            Conditions.CardsInGraveyardAtLeast(7),
+                        )
+                    }
+                })
+                opponent.does(hero) { Effects.GainControl(it) }
+                (if (times == 1) opponent else you).fillsGraveyard(7)
+                you.does(hero) { Effects.Destroy(it) }
+                energy() shouldBe (0 to times)
+                (hero.zone to hero.controller) shouldBe (if (times == 1) Zone.BATTLEFIELD to opponent else Zone.GRAVEYARD to null)
+            }
+        }
         rule("113.7a", "the trigger resolves though the ability is gone by then") {
             you.fillsGraveyard(7)
             you.casts(entering)
