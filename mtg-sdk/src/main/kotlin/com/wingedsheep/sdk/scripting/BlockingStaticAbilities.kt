@@ -1,10 +1,10 @@
 package com.wingedsheep.sdk.scripting
 
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.replaceWords
 import com.wingedsheep.sdk.scripting.util.pluralNounPhrase
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.values.EntityNumericProperty
@@ -274,7 +274,7 @@ data class CanBlockAsThough(
         val newFilter = filter.applyTextReplacement(replacer)
         val newAssumption = when (assumption) {
             is BlockingAssumption.BlockerHas -> assumption
-            is BlockingAssumption.AttackerLacks -> assumption.copy(keywords = rewriteLandwalks(assumption.keywords, replacer))
+            is BlockingAssumption.AttackerLacks -> assumption.copy(keywords = assumption.keywords.replaceWords(replacer))
         }
         return if (newAttackers !== attackers || newFilter !== filter || newAssumption != assumption) {
             copy(attackers = newAttackers, assumption = newAssumption, filter = newFilter)
@@ -285,20 +285,6 @@ data class CanBlockAsThough(
 /** "landwalk abilities" for the whole family, otherwise the keywords by name. */
 private fun describeIgnoredKeywords(keywords: Set<Keyword>): String =
     if (keywords == Keyword.LANDWALK) "landwalk abilities" else keywords.joinToString(" or ") { it.displayName.lowercase() }
-
-/**
- * [keywords] after a text change (Magical Hack): a basic landwalk names a land type, so it is rewritten
- * the way the keyword itself is. The whole family is printed as "landwalk abilities", which names no
- * land type, so it stays whole (CR 612.2).
- */
-private fun rewriteLandwalks(keywords: Set<Keyword>, replacer: TextReplacer): Set<Keyword> {
-    if (keywords.containsAll(Keyword.LANDWALK)) return keywords
-    return keywords.mapTo(LinkedHashSet()) { walk ->
-        val landType = Subtype.ALL_BASIC_LAND_TYPES.firstOrNull { "${it.uppercase()}WALK" == walk.name }
-            ?: return@mapTo walk
-        Keyword.entries.firstOrNull { it.name == "${replacer.replaceCreatureType(landType).uppercase()}WALK" } ?: walk
-    }
-}
 
 /**
  * This creature can't block creatures with power greater than this creature's power.
@@ -426,7 +412,9 @@ data class CantBeBlockedWhilePropertyAtMost(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter === filter) this else copy(filter = newFilter)
+        val newProperties = properties.mapTo(linkedSetOf()) { it.applyTextReplacement(replacer) }
+        return if (newFilter === filter && newProperties == properties) this
+        else copy(filter = newFilter, properties = newProperties)
     }
 }
 
@@ -681,7 +669,7 @@ data class SuppressLandwalkForGroup(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        val newLandwalks = rewriteLandwalks(landwalks, replacer)
+        val newLandwalks = landwalks.replaceWords(replacer)
         return if (newFilter === filter && newLandwalks == landwalks) this
         else copy(landwalks = newLandwalks, filter = newFilter)
     }

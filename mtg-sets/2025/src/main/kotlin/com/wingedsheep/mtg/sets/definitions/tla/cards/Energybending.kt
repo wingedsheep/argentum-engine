@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.tla.cards
 
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
@@ -29,11 +30,9 @@ val Energybending = card("Energybending") {
     spell {
         effect = Effects.ForEachInGroup(
             filter = GroupFilter.AllLands.youControl(),
-            effect = Effects.AddSubtype("Plains", EffectTarget.IterationEntity, Duration.EndOfTurn) then
-                Effects.AddSubtype("Island", EffectTarget.IterationEntity, Duration.EndOfTurn) then
-                Effects.AddSubtype("Swamp", EffectTarget.IterationEntity, Duration.EndOfTurn) then
-                Effects.AddSubtype("Mountain", EffectTarget.IterationEntity, Duration.EndOfTurn) then
-                Effects.AddSubtype("Forest", EffectTarget.IterationEntity, Duration.EndOfTurn)
+            effect = Effects.Composite(Subtype.ALL_BASIC_LAND_TYPES.map {
+                Effects.AddSubtype(it, EffectTarget.IterationEntity, Duration.EndOfTurn, fixedWord = true)
+            })
         ) then
             Effects.DrawCards(1)
     }

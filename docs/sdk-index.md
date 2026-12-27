@@ -207,19 +207,19 @@ Families:
 - `CardPredicate.HasActivatedAbility` — Matches a permanent or graveyard card that has at least one intrinsic activated ability of any kind — mana, loyalty, or otherwise — activatable from the battlefield.
 - `CardPredicate.HasAdventure` — The card has an Adventure (com.wingedsheep.sdk.model.CardLayout.ADVENTURE) — i.e. it is an adventurer card, regardless of which face it currently shows.
 - `CardPredicate.HasAnyOfSubtypes(subtypes: List<Subtype>)` — Matches cards with any one of the given subtypes (OR logic).
-- `CardPredicate.HasBasicLandType(landType: String)` — Matches basic land types: Plains, Island, Swamp, Mountain, Forest
+- `CardPredicate.HasBasicLandType(landType: String)` — One of the five answers to "a basic land type" (Boseiju's "a land card with a basic land type", Global Ruin's "a land of each basic land type").
 - `CardPredicate.HasChosenColor` — Matches cards whose colors include the color chosen during this effect's resolution (e.g. via ChooseColorThenEffectcom.wingedsheep.sdk.scripting.effects.ChooseColorThenEffect).
 - `CardPredicate.HasChosenSubtype` — Matches objects that have the subtype chosen on the source permanent as it entered — its chosen creature type (com.wingedsheep.sdk.scripting.ChoiceSlot.CREATURE_TYPE) or, failing that, its chosen p…
-- `CardPredicate.HasColor(color: Color)`
+- `CardPredicate.HasColor(color: Color, fixedColor: Boolean)`
 - `CardPredicate.HasCycling` — Matches a card with a cycling ability — plain cycling or any typecycling variant (typecycling is a variant of cycling, CR 702.29e).
 - `CardPredicate.HasExactlyColors(count: Int)` — Exactly count colors (CR 105.2).
-- `CardPredicate.HasKeyword(keyword: Keyword)`
+- `CardPredicate.HasKeyword(keyword: Keyword, fixedWord: Boolean)`
 - `CardPredicate.HasKicker` — Matches a card with a kicker ability — kicker, multikicker (a kicker variant, CR 702.33c) or "kicker A and/or B".
 - `CardPredicate.HasManaSymbolInCost(kind: ManaSymbolKind)` — Matches a card whose printed mana cost contains a symbol of kind — "a card with {X} in its mana cost" (Paradox Surveyor, ManaSymbolKind.X) or "a spell with {H} in its mana cost" (Rage Extractor, Ma…
 - `CardPredicate.HasNoAbilities` — Matches an object with no abilities.
 - `CardPredicate.HasNonManaActivatedAbility` — Matches a permanent that has at least one intrinsic activated ability that isn't a mana ability (and isn't a loyalty ability).
 - `CardPredicate.HasRepeatedManaSymbol` — Matches a card whose printed mana cost holds the same mana symbol more than once — `{1}{G}{G}`, `{X}{X}{R}`, `{R/G}{R/G}`.
-- `CardPredicate.HasSubtype(subtype: Subtype)`
+- `CardPredicate.HasSubtype(subtype: Subtype, fixedWord: Boolean)`
 - `CardPredicate.HasSubtypeFromVariable(variableName: String)` — Matches cards that have a subtype matching a value stored in chosenValuesvariableName
 - `CardPredicate.HasSubtypeInEachStoredGroup(groupName: String, anyGroup: Boolean)` — Matches cards that share at least one subtype with **each** subtype group stored under the named key in the pipeline's `storedSubtypeGroups` map.
 - `CardPredicate.HasSubtypeInStoredList(listName: String)` — Matches cards that have a subtype matching any string in storedStringListslistName
@@ -269,7 +269,7 @@ Families:
 - `CardPredicate.NameEqualsChosenComponent(slot: ChoiceSlot)` — Matches cards whose name equals a name **durably chosen by the source permanent** as it entered — read from that permanent's com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent…
 - `CardPredicate.NameNotSharedWithControlledRoom` — Matches a card whose name is **not** shared with any Room the evaluating player controls (CR 709).
 - `CardPredicate.Not(predicate: CardPredicate)`
-- `CardPredicate.NotColor(color: Color)`
+- `CardPredicate.NotColor(color: Color, fixedColor: Boolean)`
 - `CardPredicate.NotKeyword(keyword: Keyword)`
 - `CardPredicate.NotOfSourceChosenType` — Matches creatures that are NOT of the type chosen on the source permanent
 - `CardPredicate.NotSubtype(subtype: Subtype)`
@@ -382,7 +382,7 @@ Families:
 - `CastChoiceMade(slot: ChoiceSlot, spell: EffectTarget.SingleEntity?)` — Condition: a value was locked in for slot when the source was cast / as it entered.
 - `CollectionContainsMatch(collection: String, filter: GameObjectFilter)` — Condition: "if a card in the named collection matches filter" Checks whether any entity in a stored pipeline collection matches the given filter.
 - `CollectionSharesCardType(collection: String, all: Boolean)` — Condition: "if two cards in the named collection share a card type" (or, with all, every card).
-- `ColorIsMostCommon(color: Color?, player: Player, filter: GameObjectFilter, includeTies: Boolean)` — Condition: "As long as color is the most common color among all permanents, or is tied for most common".
+- `ColorIsMostCommon(color: Color?, player: Player, filter: GameObjectFilter, includeTies: Boolean, fixedColor: Boolean)` — Condition: "As long as color is the most common color among all permanents, or is tied for most common".
 - `Compare(left: DynamicAmount, operator: ComparisonOperator, right: DynamicAmount)` — Generic numeric comparison condition.
 - `ControlledCreatureDiedThisTurnCondition` — Intervening-if condition (Rule 603.4): "if a creature died under your control this turn".
 - `ControllerTurnsTakenAtMost(threshold: Int)` — Condition: "it's threshold or less of the controller's turn of the game".
@@ -706,7 +706,7 @@ Families:
 - `DynamicAmount.LastKnownSourceCounters(counterType: CounterType?)` — The number of counters matching counterType the *source* of the current ability had as it last existed on the battlefield (CR 113.7a / 608.2h last-known information).
 - `DynamicAmount.LeastAmongPlayers(players: Player, inner: DynamicAmount)` — The smallest value inner takes when measured **once per player** in players — Oracle's "the number of lands controlled by the player who controls the fewest" (Balance).
 - `DynamicAmount.LifeTotal(player: Player)` — Life total of a specific player.
-- `DynamicAmount.ManaOfColorSpent(color: Color, payment: ManaPayment)` — The amount of mana of color spent to cast the current spell — across the *whole* cost, generic and `{X}` included (the mana solver folds those into the same per-color buckets).
+- `DynamicAmount.ManaOfColorSpent(color: Color, payment: ManaPayment, fixedColor: Boolean)` — The amount of mana of color spent to cast the current spell — across the *whole* cost, generic and `{X}` included (the mana solver folds those into the same per-color buckets).
 - `DynamicAmount.ManaSpentFromSubtype(subtype: Subtype, payment: ManaPayment)` — The number of mana units produced by a source with subtype that were spent to cast the current spell — e.g. Bat Colony's "create a 1/1 black Bat with flying for each mana from a Cave spent to cast…
 - `DynamicAmount.ManaSpentOnX(color: Color)` — The amount of mana of a specific color that was spent on the `{X}` portion of the current spell or activated ability.
 - `DynamicAmount.Max(left: DynamicAmount, right: DynamicAmount)` — Maximum of two amounts.
@@ -765,7 +765,7 @@ Families:
 - `AddManaOfChoiceEffect(colorSet: ManaColorSet, amount: DynamicAmount, restriction: ManaRestriction?, riders: Set<ManaSpellRider>, recipient: EffectTarget, colorChosenByRecipient: Boolean, output: ManaSymbol?, expiry: ManaExpiry)` — Add mana of a color the player chooses from a ManaColorSet resolved at resolution time.
 - `AddNotedManaEffect(onlyToCastLinkedCard: Boolean, justOne: Boolean)` — Add the mana NoteManaSpentEffect last noted on this permanent.
 - `AddOneManaOfEachColorAmongEffect(filter: GameObjectFilter, restriction: ManaRestriction?, colorSource: ManaColorSource)` — Add one mana of each color found among a set of game objects.
-- `AddSubtypeEffect(subtype: String, target: EffectTarget, duration: Duration, fromChosenValueKey: String?)` — Add a subtype to a target permanent (any type — creature, land, etc.).
+- `AddSubtypeEffect(subtype: String, target: EffectTarget, duration: Duration, fromChosenValueKey: String?, fixedWord: Boolean)` — Add a subtype to a target permanent (any type — creature, land, etc.).
 - `AllowLoyaltyActivationsThisTurnEffect(target: EffectTarget, times: Int)` — "You may activate loyalty abilities of target times times this turn rather than only once" — a one-shot, per-planeswalker relaxation of the once-per-turn loyalty rule (CR 606.3) for the rest of the…
 - `AmassEffect(amount: DynamicAmount, subtype: String)` — "Amass subtype N" (CR 701.47).
 - `AmplifyDamageThisTurnEffect(bonus: DynamicAmount, appliesTo: EventPattern.DamageEvent, multiplier: Int, nextInstanceOf: EffectTarget?)` — Install a turn-duration (until end of turn) replacement effect that adds bonus to every damage instance matching appliesTo for the rest of the turn (CR 616 — a damage-amount replacement: "it deals…
@@ -967,7 +967,7 @@ Families:
 - `GrantFreeCastTargetFromExileEffect(target: EffectTarget, insteadOfGraveyard: AfterResolveDestination?)` — Grant a single target entity in exile permission to be cast without paying its mana cost.
 - `GrantHarmonizeEffect(target: EffectTarget, cost: ManaCost?, duration: Duration)` — Grant Harmonize (CR 702.180) to a target instant or sorcery card in a graveyard.
 - `GrantHexproofFromChosenColorEffect(target: EffectTarget, duration: Duration)` — Grant "hexproof from the chosen color" to a target.
-- `GrantKeywordEffect(keyword: String, target: EffectTarget, duration: Duration, condition: Condition?, perpetual: Boolean)` — Grant a keyword or ability flag to a target until end of turn.
+- `GrantKeywordEffect(keyword: String, target: EffectTarget, duration: Duration, condition: Condition?, perpetual: Boolean, fixedWord: Boolean)` — Grant a keyword or ability flag to a target until end of turn.
 - `GrantKeywordToAttackersBlockedByEffect(target: EffectTarget, keyword: String, duration: Duration)` — Grant a keyword to all attacking creatures that were blocked by the target creature.
 - `GrantKeywordToSpellEffect(keyword: String, target: EffectTarget, duration: Duration)` — Grant a keyword to a spell or ability on the stack.
 - `GrantKeywordVariantsSharedByGroupEffect(keyword: Keyword, group: GroupFilter, target: EffectTarget, duration: Duration)` — target gains, for duration, **every variant of keyword** that some permanent in group has.
@@ -1092,7 +1092,7 @@ Families:
 - `RemoveCountersOfIteratedKindEffect(target: EffectTarget, count: Int)` — "Remove count counter(s) of that kind from target", where the kind is the one an enclosing counter-kind loop (`IterationSpace.CounterKindsOn` / `CounterKindsAmong`) is visiting — "for each kind of…
 - `RemoveDamageShieldEffect(target: EffectTarget)` — One-shot destruction-replacement shield: the next time the target permanent would be destroyed this turn, remove all damage marked on it instead.
 - `RemoveFromCombatEffect(target: EffectTarget, unblockSoleBlockedAttackers: Boolean)` — Remove a creature from combat.
-- `RemoveKeywordEffect(keyword: String, target: EffectTarget, duration: Duration)` — Remove a keyword or ability flag from a target until end of turn.
+- `RemoveKeywordEffect(keyword: String, target: EffectTarget, duration: Duration, fixedWord: Boolean)` — Remove a keyword or ability flag from a target until end of turn.
 - `RemoveMaximumHandSizeEffect(target: EffectTarget, duration: Duration)` — Removes the target player's maximum hand size for the rest of the game ("you have no maximum hand size for the rest of the game"), or for a shorter duration ("you have no maximum hand size until yo…
 - `RemoveSuspectedEffect(target: EffectTarget)` — "It's no longer suspected" (CR 701.60c) — the inverse of the whole suspect bundle.
 - `ReorderGraveyardEffect(target: EffectTarget)` — A player reorders their graveyard as they choose — "then reorder your graveyard as you choose" (Fossil Find).
@@ -1677,7 +1677,7 @@ Families:
 - `EntersTapped(unlessCondition: Condition?, payLifeCost: Int?, appliesTo: EventPattern)`
 - `EntersUntapped(appliesTo: EventPattern, condition: Condition?)` — "Permanents matching appliesTo enter the battlefield untapped" — the inverse of EntersTapped.
 - `EntersWithAbilities(keywords: List<Keyword>, condition: Condition?, selfOnly: Boolean, appliesTo: EventPattern, activatedAbilities: List<ActivatedAbility>, triggeredAbilities: List<TriggeredAbility>)` — Permanent enters the battlefield with keywords or granted abilities (CR 614.1c) — the ability counterpart of EntersWithCounters.
-- `EntersWithChoice(choiceType: ChoiceType, chooser: Player, allowedCreatureTypes: List<String>?, modeOptions: List<ModeOption>, minValue: Int, maxValue: Int, cardNamePool: CardNamePool, cardNameSource: CardNameSource, lookAtOpponentHand: Boolean, excludedColors: Set<Color>, colorCount: Int, playerPair: Boolean, permanentFilter: GameObjectFilter?, mayChooseNothing: Boolean, then: Effect?, atRandom: Boolean, chosenOpponentControls: Boolean, anyNumber: Boolean, alsoAsTurnedFaceUp: Boolean, appliesTo: EventPattern)` — As this permanent enters, make a choice.
+- `EntersWithChoice(choiceType: ChoiceType, chooser: Player, allowedCreatureTypes: List<String>?, modeOptions: List<ModeOption>, minValue: Int, maxValue: Int, cardNamePool: CardNamePool, cardNameSource: CardNameSource, lookAtOpponentHand: Boolean, excludedColors: Set<Color>, allowedColors: Set<Color>?, colorCount: Int, playerPair: Boolean, permanentFilter: GameObjectFilter?, mayChooseNothing: Boolean, then: Effect?, atRandom: Boolean, chosenOpponentControls: Boolean, anyNumber: Boolean, alsoAsTurnedFaceUp: Boolean, appliesTo: EventPattern)` — As this permanent enters, make a choice.
 - `EntersWithCounters(counterType: CounterType, count: Int, selfOnly: Boolean, condition: Condition?, otherOnly: Boolean, appliesTo: EventPattern, placedBy: Player)` — Permanent/creature enters with counters.
 - `EntersWithDevour(multiplier: Int, sacrificeFilter: GameObjectFilter, counterType: CounterType, variant: String, appliesTo: EventPattern)` — Devour (CR 702.82) and its variants.
 - `EntersWithDynamicCounters(counterType: CounterType, count: DynamicAmount, otherOnly: Boolean, rollSides: Int?, appliesTo: EventPattern, activeZones: Set<Zone>)` — Permanent/creature enters with a dynamic number of counters.
@@ -2048,19 +2048,19 @@ Families:
 - `GrantHexproofFromOwnColorsToGroup(filter: GroupFilter)` — Grants each affected creature "hexproof from each of its colors" — i.e., for every color the creature currently has (after Layer 5), it also has hexproof from that color.
 - `GrantHexproofFromToGroup(scope: ProtectionScope, filter: GroupFilter)` — Grants each affected permanent "hexproof from scope" (CR 702.11d) — it can't be the target of spells or abilities with that quality that its controller's opponents control.
 - `GrantHexproofToController` — You have hexproof.
-- `GrantKeyword(keyword: String, filter: GroupFilter, reach: KeywordGrantReach)` — Grants a keyword (or ability flag) to a filtered set of permanents.
+- `GrantKeyword(keyword: String, filter: GroupFilter, reach: KeywordGrantReach, fixedWord: Boolean)` — Grants a keyword (or ability flag) to a filtered set of permanents.
 - `GrantKeywordToOwnSpells(keyword: Keyword, spellFilter: GameObjectFilter, keywordParameter: Int?, fromZone: Zone?, firstEachTurn: Boolean, keywordCost: ManaCost?)` — Grants a keyword (typically a cost-modifying one like CONVOKE or DELVE) to spells cast by this permanent's controller that match spellFilter.
 - `GrantLandwalkOfChosenType(filter: GroupFilter)` — Grants the landwalk keyword matching the basic land type chosen as the source entered (resolved at projection time from the source's `CastChoicesComponent`): Plains→Plainswalk, Island→Islandwalk, S…
 - `GrantMadnessToOwnedCards(filter: GameObjectFilter)` — Grants madness (CR 702.35) to cards the granter's controller **owns** that match filter and aren't on the battlefield, with the madness cost equal to each card's own mana cost.
 - `GrantMayCastFromLinkedExile(filter: GameObjectFilter, duringYourTurnOnly: Boolean, additionalCost: AdditionalCost?, ownedByYou: Boolean, withoutPayingManaCost: Boolean, oncePerTurn: Boolean, maxManaValue: DynamicAmount?, exiledThisTurnOnly: Boolean, entersWithCounter: CounterType?, withAnyManaType: Boolean, eachActivePlayer: Boolean, withAnyManaColor: Boolean, onPlayRider: Effect?)` — You may cast cards exiled with this permanent (linked via LinkedExileComponent).
 - `GrantMiracleToCardsInHand(filter: GameObjectFilter, cost: ManaCost?, genericReduction: Int)` — Grants miracle (CR 702.94) to cards in the granter's controller's hand that match filter.
 - `GrantOffspringToOwnSpells(cost: ManaCost, spellFilter: GameObjectFilter)` — Grants **offspring cost** (CR 702.175) to spells the controller casts that match spellFilter — Zinnia, Valley's Voice: "Creature spells you cast gain offspring {2} as you cast them." Both halves of…
-- `GrantProtection(color: Color, filter: GroupFilter, spares: ProtectionSpares)` — Grants protection from a color to the target creature.
+- `GrantProtection(color: Color, filter: GroupFilter, spares: ProtectionSpares, fixedColor: Boolean)` — Grants protection from a color to the target creature.
 - `GrantProtectionFromCardType(cardType: CardType, filter: GroupFilter, spares: ProtectionSpares)` — Grants protection from a card type (e.g. "from instants", "from sorceries") to a filtered set of creatures.
 - `GrantProtectionFromChosenColorToGroup(filter: GroupFilter, spares: ProtectionSpares)` — Grants protection from the chosen color to a group of creatures.
 - `GrantProtectionFromControlledColors(qualities: ProtectionQualities, filter: GroupFilter, spares: ProtectionSpares)` — Grants each affected creature protection from the colors of permanents the source's controller currently controls.
 - `GrantProtectionFromLinkedExiledCardTypes(filter: GroupFilter)` — Grants protection from **each card type of the cards exiled with this permanent** — the Imprint payoff (CR 702.15) behind Mirror Golem ("Mirror Golem has protection from each of the exiled card's c…
-- `GrantProtectionFromToGroup(scope: ProtectionScope, filter: GroupFilter)` — Grants each affected permanent "protection from scope" (CR 702.16) — the protection twin of GrantHexproofFromToGroup, for lords whose quality isn't a single color or card type.
+- `GrantProtectionFromToGroup(scope: ProtectionScope, filter: GroupFilter, spares: ProtectionSpares)` — Grants each affected permanent "protection from scope" (CR 702.16) — the protection twin of GrantHexproofFromToGroup, for lords whose quality isn't a single color or card type.
 - `GrantProtectionToController(scope: ProtectionScope)` — You have protection from scope (CR 702.16).
 - `GrantReplacementEffect(replacement: ReplacementEffect, filter: GroupFilter)` — Grants a replacement effect to a filtered set of permanents — "All Slivers have 'If this permanent would be put into a graveyard, you may put it on top of its owner's library instead'" (Pulmonic Sl…
 - `GrantShroudToController` — You have shroud.
@@ -2154,10 +2154,10 @@ Families:
 - `SacrificePerManaSymbol(color: Color, filter: GameObjectFilter)` — An extra sacrifice for each matching symbol in a spell's mana cost or an activation cost.
 - `SetBasePowerToughnessDynamicStatic(power: DynamicAmount, toughness: DynamicAmount, filter: GroupFilter)` — Sets the base power and toughness of a group of creatures to dynamic amounts — a characteristic-defining ability (CDA) that recomputes continuously rather than snapshotting the value once at creati…
 - `SetBasePowerToughnessStatic(power: Int?, toughness: Int?, filter: GroupFilter)` — Sets the base power and/or toughness of a group of creatures to fixed values.
-- `SetColors(colors: Set<Color>, filter: GroupFilter, offBattlefield: Player?)` — "filter are colors" — a Layer 5 color-*setting* effect (CR 613.1e): the affected objects' colors become exactly colors, replacing whatever they were; an empty set is "are colorless".
+- `SetColors(colors: Set<Color>, filter: GroupFilter, offBattlefield: Player?, fixedColor: Boolean)` — "filter are colors" — a Layer 5 color-*setting* effect (CR 613.1e): the affected objects' colors become exactly colors, replacing whatever they were; an empty set is "are colorless".
 - `SetEnchantedLandType(landType: String)` — Enchanted land becomes a specific basic land type.
 - `SetEnchantedLandTypeFromChosen` — Enchanted land becomes the basic land type chosen as the source entered (resolved from the source's `CastChoicesComponent`).
-- `SetLandTypesForGroup(filter: GroupFilter, landTypes: Set<String>)` — Sets the basic land type(s) of a *group* of lands, replacing all of their existing land subtypes and stripping the abilities those subtypes / their rules text granted (CR 305.7) — not abilities oth…
+- `SetLandTypesForGroup(filter: GroupFilter, landTypes: Set<String>, fixedWord: Boolean)` — Sets the basic land type(s) of a *group* of lands, replacing all of their existing land subtypes and stripping the abilities those subtypes / their rules text granted (CR 305.7) — not abilities oth…
 - `SetMaximumHandSize(player: Player, amount: DynamicAmount)` — Set the maximum hand size of a scoped set of players to a dynamic value.
 - `SetName(name: String?, filter: GroupFilter)` — Sets the affected permanent's name to a fixed string, overriding its printed name.
 - `SkipStepOrPhase(part: TurnPart, player: Player)` — player skips every part for as long as this static applies — "Skip your draw step." (Colfenor's Plans, Necrodominance; player = Player.You) and "Players skip their untap steps." (Stasis; Player.Each).

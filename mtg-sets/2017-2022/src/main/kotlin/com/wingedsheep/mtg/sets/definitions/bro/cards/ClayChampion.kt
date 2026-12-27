@@ -31,7 +31,7 @@ val ClayChampion = card("Clay Champion") {
     oracleText = "This creature enters with three +1/+1 counters on it for each {G}{G} spent to cast it.\n" +
         "When this creature enters, choose up to two other target creatures you control. For each {W}{W} spent to cast this creature, put a +1/+1 counter on each of them."
 
-    replacementEffect(EntersWithDynamicCounters(count = DynamicAmounts.manaOfColorSpent(Color.GREEN) / 2 * 3))
+    replacementEffect(EntersWithDynamicCounters(count = DynamicAmounts.manaOfColorSpent(Color.GREEN, fixedColor = true) / 2 * 3))
 
     triggeredAbility {
         trigger = Triggers.self.enters()
@@ -39,7 +39,7 @@ val ClayChampion = card("Clay Champion") {
         effect = Effects.ForEachTarget(
             Effects.AddDynamicCounters(
                 CounterType.PLUS_ONE_PLUS_ONE,
-                DynamicAmounts.manaOfColorSpent(Color.WHITE) / 2,
+                DynamicAmounts.manaOfColorSpent(Color.WHITE, fixedColor = true) / 2,
                 EffectTarget.ContextTarget(0)
             )
         )

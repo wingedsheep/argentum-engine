@@ -15,7 +15,7 @@ import io.kotest.matchers.shouldBe
 
 /**
  * An Aura that makes the land it enchants every basic land type in addition to its other types
- * (Nylea's Presence — five [com.wingedsheep.sdk.scripting.GrantSubtype]s on its host) gives that
+ * (Nylea's Presence — one [com.wingedsheep.sdk.scripting.GrantAdditionalTypesToGroup] on its host) gives that
  * land's controller every basic land type's mana ability: a gift, so the enchant slot names our
  * own land. Unread, it fell back to the removal ranking and could enchant the opponent's land.
  */

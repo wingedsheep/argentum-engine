@@ -4,7 +4,6 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
 import com.wingedsheep.engine.replacement.ActiveReplacements
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.SkipExtraTurns
@@ -22,9 +21,7 @@ object ExtraTurnSkips {
         for (active in ActiveReplacements.all(state) { it is SkipExtraTurns }) {
             if (!active.granted && (state.projectedState.hasLostAllAbilities(active.sourceId) ||
                     state.projectedState.isFaceDown(active.sourceId))) continue
-            val printed = active.effect as SkipExtraTurns
-            val text = if (active.granted) null else TextChanges.of(state, active.sourceId)
-            val replacement = text?.let { printed.applyTextReplacement(it) as SkipExtraTurns } ?: printed
+            val replacement = active.effect as SkipExtraTurns
             val event = replacement.appliesTo as? EventPattern.ExtraTurnEvent ?: continue
             val context = EffectContext(sourceId = active.sourceId, controllerId = active.controllerId,
                 objectReferences = ObjectReferenceEnvironment(

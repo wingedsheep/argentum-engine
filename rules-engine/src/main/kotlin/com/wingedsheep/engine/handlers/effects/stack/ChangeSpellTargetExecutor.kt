@@ -77,7 +77,7 @@ class ChangeSpellTargetExecutor(
 
         // 5. Find all other creatures on the battlefield as legal new targets
         val currentTargetId = singleTarget.entityId
-        val requirement = targetsComponent?.targetRequirements?.singleOrNull()
+        val requirement = targetsComponent?.requirementsAsRead(state, targetSpell.spellEntityId)?.singleOrNull()
         val spellController = spellEntity.get<ControllerComponent>()
             ?.playerId ?: context.controllerId
         val candidates = requirement?.let {

@@ -1,5 +1,8 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.ai.engine.knowledge.EffectWalker
+import com.wingedsheep.sdk.scripting.effects.ChangeWordInTextEffect
+import com.wingedsheep.engine.handlers.effects.permanent.types.ChangeWordInTextExecutor
 import com.wingedsheep.sdk.scripting.effects.DividedDamageEffect
 import com.wingedsheep.sdk.scripting.effects.PreventDamageEffect
 import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
@@ -157,6 +160,13 @@ object TargetSelection {
             hostSplitPolarity(state, action, intents)?.let { polarityOf ->
                 return { entityId -> sidedRank(state, entityId, playerId, intents, polarityOf(entityId)) }
             }
+            // Changing a word does nothing to a target without one: those go last on either side.
+            changeableWords(state, action, ability?.effect, intents)?.let { words ->
+                return { entityId ->
+                    val inert = ChangeWordInTextExecutor.relevantWords(state, entityId).none(words::contains)
+                    rank(state, entityId, playerId, intents) - if (inert) NO_CHANGEABLE_WORD else 0.0
+                }
+            }
             // One polarity per action: a multi-slot action whose slots disagree ("target creature
             // you control fights target creature you don't") reads UNKNOWN here and keeps the
             // removal ranking; [slotRanker] then gives a slot read as beneficial its own order.
@@ -198,6 +208,30 @@ object TargetSelection {
             if (beneficial && state.projectedState.isCreature(entityId)) -value else value
         }
     }
+
+    /**
+     * The words [action] can replace in its target's text ([ChangeWordInTextEffect]: Alter Reality,
+     * Glamerdye, Crystal Spray), or null when it changes none. "Target spell or permanent" is nearly
+     * the whole table, and the usual ranking put our creatures and every spell behind the lands, so
+     * the few targets the simulation tries left out the Terror to turn off and the protection to turn.
+     */
+    private fun changeableWords(
+        state: GameState,
+        action: LegalAction,
+        activated: Effect?,
+        intents: IntentCatalog,
+    ): List<String>? {
+        val effect = activated ?: (action.action as? CastSpell)
+            ?.takeIf { !it.castFaceDown && it.faceIndex == null && !it.castFused }
+            ?.let { state.getEntity(it.cardId)?.get<CardComponent>()?.name }
+            ?.let(intents::definition)?.script?.spellEffect
+            ?: return null
+        val change = EffectWalker.leaves(effect).filterIsInstance<ChangeWordInTextEffect>().firstOrNull() ?: return null
+        return ChangeWordInTextExecutor.wordsFor(change.categories)
+    }
+
+    /** Puts a target with no word to change behind every target with one, on its own side of the table. */
+    private const val NO_CHANGEABLE_WORD = 1000.0
 
     /**
      * The polarity of each candidate for [action]'s enchant slot, when it casts an Aura whose effect

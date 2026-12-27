@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -55,7 +56,7 @@ object WebSlinging {
             val context = PredicateContext(controllerId = controllerId)
             for (granterId in state.controlledBattlefield(controllerId)) {
                 val def = state.functioningCardDefinition(granterId, cardRegistry) ?: continue
-                for (ability in def.script.staticAbilities) {
+                for (ability in def.script.staticAbilities.withTextChangesOf(state, granterId)) {
                     if (ability !is GrantWebSlingingToSpells) continue
                     if (predicateEvaluator.matches(state, state.projectedState, spellCardId, ability.spellFilter, context)) {
                         return KeywordAbility.WebSlinging(ability.cost)

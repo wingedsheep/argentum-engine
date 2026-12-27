@@ -28,7 +28,7 @@ object CopyAuraEntry {
         registry: CardRegistry, finder: TargetFinder, evaluator: PredicateEvaluator,
     ): List<EntityId> {
         if (!card.isAura || card.typeLine.isCreature) return emptyList()
-        val requirement = registry.getCard(card.cardDefinitionId)?.script?.auraTarget ?: return emptyList()
+        val requirement = EnchantRestriction.requirementOf(state, id, card, registry) ?: return emptyList()
         val preview = state.updateEntity(id) { it.with(card).with(ControllerComponent(controller)) }
         val projected = preview.projectedState
         return finder.findLegalTargets(preview, requirement, controller, id, ignoreTargetingRestrictions = true)

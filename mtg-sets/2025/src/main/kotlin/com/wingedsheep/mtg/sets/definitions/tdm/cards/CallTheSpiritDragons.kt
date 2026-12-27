@@ -62,7 +62,7 @@ val CallTheSpiritDragons = card("Call the Spirit Dragons") {
             val chosenDragons = listOf(Color.WHITE, Color.BLUE, Color.BLACK, Color.RED, Color.GREEN).map { color ->
                 val dragon = selectTarget(
                     TargetObject(filter = TargetFilter(
-                            GameObjectFilter.Creature.youControl().withSubtype(Subtype.DRAGON).withColor(color)
+                            GameObjectFilter.Creature.youControl().withSubtype(Subtype.DRAGON).withColor(color, fixedColor = true)
                         )),
                     nonTargeting = true,
                     prompt = "Choose a ${color.name.lowercase()} Dragon you control to get a +1/+1 counter"

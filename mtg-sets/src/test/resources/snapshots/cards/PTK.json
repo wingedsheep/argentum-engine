@@ -4071,36 +4071,7 @@
                     "source": {
                         "type": "FromZone",
                         "zone": "Library",
-                        "filter": {
-                            "cardPredicates": [
-                                "IsLand",
-                                {
-                                    "type": "Or",
-                                    "predicates": [
-                                        {
-                                            "type": "HasBasicLandType",
-                                            "landType": "Plains"
-                                        },
-                                        {
-                                            "type": "HasBasicLandType",
-                                            "landType": "Island"
-                                        },
-                                        {
-                                            "type": "HasBasicLandType",
-                                            "landType": "Swamp"
-                                        },
-                                        {
-                                            "type": "HasBasicLandType",
-                                            "landType": "Mountain"
-                                        },
-                                        {
-                                            "type": "HasBasicLandType",
-                                            "landType": "Forest"
-                                        }
-                                    ]
-                                }
-                            ]
-                        }
+                        "filter": "land Plains|Island|Swamp|Mountain|Forest"
                     },
                     "storeAs": "searchable",
                     "search": true

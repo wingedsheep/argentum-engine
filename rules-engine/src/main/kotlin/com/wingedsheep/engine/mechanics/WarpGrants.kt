@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -85,7 +86,7 @@ object WarpGrants {
         for (entityId in state.projectedState.staticAbilityHolders(state, cardRegistry)) {
             if (state.projectedState.getController(entityId) != playerId) continue
             val def = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
-            for (ability in def.script.staticAbilities) {
+            for (ability in def.script.staticAbilities.withTextChangesOf(state, entityId)) {
                 if (ability !is GrantWarpToCardsInHand) continue
                 if (predicateEvaluator.matches(state, state.projectedState, cardId, ability.filter, context)) {
                     return KeywordAbility.Warp(ability.cost)

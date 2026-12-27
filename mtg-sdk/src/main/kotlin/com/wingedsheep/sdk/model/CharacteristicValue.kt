@@ -1,5 +1,7 @@
 package com.wingedsheep.sdk.model
 
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
+import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.serialization.CharacteristicValueSerializer
 import kotlinx.serialization.SerialName
@@ -24,7 +26,7 @@ import kotlinx.serialization.Serializable
  * ```
  */
 @Serializable(with = CharacteristicValueSerializer::class)
-sealed interface CharacteristicValue {
+sealed interface CharacteristicValue : TextReplaceable<CharacteristicValue> {
     val description: String
 
     /**
@@ -45,6 +47,11 @@ sealed interface CharacteristicValue {
     @Serializable
     data class Dynamic(val source: DynamicAmount) : CharacteristicValue {
         override val description: String = "*"
+
+        override fun applyTextReplacement(replacer: TextReplacer): CharacteristicValue {
+            val newSource = source.applyTextReplacement(replacer)
+            return if (newSource !== source) copy(source = newSource) else this
+        }
     }
 
     /**
@@ -61,6 +68,11 @@ sealed interface CharacteristicValue {
             offset > 0 -> "*+$offset"
             offset < 0 -> "*$offset"
             else -> "*"
+        }
+
+        override fun applyTextReplacement(replacer: TextReplacer): CharacteristicValue {
+            val newSource = source.applyTextReplacement(replacer)
+            return if (newSource !== source) copy(source = newSource) else this
         }
     }
 

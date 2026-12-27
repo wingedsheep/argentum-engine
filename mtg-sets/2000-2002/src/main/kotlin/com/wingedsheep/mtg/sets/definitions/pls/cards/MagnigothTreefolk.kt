@@ -27,8 +27,8 @@ val MagnigothTreefolk = card("Magnigoth Treefolk") {
     ).forEach { (landType, walk) ->
         staticAbility {
             ability = ConditionalStaticAbility(
-                ability = GrantKeyword(walk, GroupFilter.source()),
-                condition = Conditions.YouControl(GameObjectFilter.Land.withSubtype(landType))
+                ability = GrantKeyword(walk, GroupFilter.source(), fixedWord = true),
+                condition = Conditions.YouControl(GameObjectFilter.Land.withSubtype(landType, fixedWord = true))
             )
         }
     }

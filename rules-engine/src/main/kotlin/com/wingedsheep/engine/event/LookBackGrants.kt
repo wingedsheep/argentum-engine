@@ -12,6 +12,7 @@ import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityId
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
@@ -133,7 +134,8 @@ data class LookBackGrants(
  * [Scope.AttachedTo] [GrantTriggeredAbility], or one wrapped in a [ConditionalStaticAbility] whose
  * condition holds with the attachment as its source ("as long as enchanted permanent is X, it has
  * '…'", Essence Leak). A face-down attachment grants nothing (CR 708.2). One entry per granting
- * attachment, so two copies of the same Aura give the ability twice. A host that lost all abilities
+ * attachment, so two copies of the same Aura give the ability twice. It reads as the attachment
+ * reads now, whatever changed the host's text (CR 612.3). A host that lost all abilities
  * keeps only the grants of attachments that became attached since (CR 613.7).
  */
 internal object AttachmentGrantedTriggers {
@@ -155,7 +157,7 @@ internal object AttachmentGrantedTriggers {
             val card = container.get<CardComponent>() ?: continue
             val sourceDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
             val classLevel = container.get<ClassLevelComponent>()?.currentLevel
-            for (ability in sourceDef.script.effectiveStaticAbilities(classLevel)) {
+            for (ability in sourceDef.script.effectiveStaticAbilities(classLevel).withTextChangesOf(state, attachmentId)) {
                 when (ability) {
                     is GrantTriggeredAbility ->
                         if (ability.filter.scope is Scope.AttachedTo) result.add(ability.ability)

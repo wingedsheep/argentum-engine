@@ -198,6 +198,51 @@ class LayersTest : RulesTest({
             you.controls(static(black(GrantKeyword(Keyword.HASTE, plain), group = plain)))
             listOf(Keyword.HASTE, Keyword.TRAMPLE).map { bear has it } shouldBe listOf(true, false)
         }
+        rule("613.6", "each part of an effect applies to its own objects") {
+            val yours = Group.AllCreaturesYouControl
+            val elk = you.controls(creature(2, 2, type = "Creature — Elk"))
+            val theirs = opponent.controls(creature(2, 2))
+            val lieutenant = you.controls(holder { CompositeStaticAbility(listOf(ModifyStats(2, 2, Group.source()), GrantKeyword(Keyword.VIGILANCE, yours))) })
+            listOf(lieutenant, elk, theirs).map { it.stats to (it has Keyword.VIGILANCE) } shouldBe
+                listOf((4 to 4) to true, (2 to 2) to true, (2 to 2) to false)
+            you.does(lieutenant) { Effects.Exile(it) }
+
+            val source = you.controls(holder {
+                CompositeStaticAbility(listOf(
+                    GrantSubtype("Goblin", Group.source()), GrantSubtype("Wall", Group(Filter.Creature.withSubtype("Elk"))),
+                    SetColors(setOf(Color.BLACK), yours), ModifyStats(1, 1, others)
+                ))
+            })
+            fun check() {
+                listOf(source, elk, theirs).map { one -> listOf("Goblin", "Wall").filter { state.projectedState.hasSubtype(one.id, it) } } shouldBe
+                    listOf(listOf("Goblin"), listOf("Wall"), emptyList())
+                listOf(source, elk, theirs).map { ("BLACK" in it.colors) to it.stats } shouldBe
+                    listOf(true to (2 to 2), true to (3 to 3), false to (3 to 3))
+            }
+            check()
+            you.does(source) { Effects.RemoveAllAbilities(it) }
+            check()
+        }
+        rule("613.8a", "and a part that asks for an ability in layer 6 waits for the effects that give it") {
+            val flyers = Group(Filter.Creature.withKeyword(Keyword.FLYING))
+            val bear = you.controls(creature(2, 2))
+            you.controls(holder { CompositeStaticAbility(listOf(SetColors(setOf(Color.BLACK), Group.source()), GrantKeyword(Keyword.HASTE, flyers))) })
+            bear has Keyword.HASTE shouldBe false
+            you.controls(static(GrantKeyword(Keyword.FLYING, Group(Filter.Creature))))
+            bear has Keyword.HASTE shouldBe true
+        }
+        rule("305.7", "no part applies once its land has lost the ability to a new land type") {
+            val bear = you.controls(creature(2, 2))
+            you.controls(land {
+                staticAbility {
+                    ability = CompositeStaticAbility(listOf(GrantSubtype("Wall", Group(Filter.Creature)), ModifyStats(1, 1, Group.AllCreaturesYouControl)))
+                }
+            })
+            fun seen() = state.projectedState.hasSubtype(bear.id, "Wall") to bear.stats
+            seen() shouldBe (true to (3 to 3))
+            you.controls(static(SetLandTypesForGroup(Group(Filter.Land), setOf("Mountain"))))
+            seen() shouldBe (false to (2 to 2))
+        }
         rule("613.7a", "the order holds on a board where layer 4 moved who has a granted ability") {
             val bear = you.controls(holder { black(GrantKeyword(Keyword.FLYING, Group.source())) })
             you.controls(static(GrantStaticAbility(ModifyStats(1, 1, Group.source()), Group(Filter.Creature.withSubtype("Sliver")))))

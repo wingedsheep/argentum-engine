@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.token
 
+import com.wingedsheep.engine.state.components.identity.entryReplacements
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.handlers.EffectContext
@@ -54,7 +55,7 @@ internal class MintedEntry(
     ): EffectResult? {
         val choosable = TokenEntryGroups.choosable(state, context)
         val definitions = cards.map { cardRegistry.getCard(it.cardDefinitionId) }
-        if (definitions.any { EntryPayment.costOf(it) != null || EntryPayment.untappedLifeCostOf(it) != null }) {
+        if (definitions.any { EntryPayment.costOf(it, state, entrantId = null) != null || EntryPayment.untappedLifeCostOf(it) != null }) {
             // Priced as the tokens would exist on the battlefield; the stand-ins never leave here.
             val keys = cards.indices.map(EffectCopyEntry::mintedKey)
             val prospective = keys.foldIndexed(choosable) { index, acc, key ->
@@ -69,7 +70,7 @@ internal class MintedEntry(
         var answered = context
         while (answered.entryDevourPicks.size < cards.size) {
             val card = cards[answered.entryDevourPicks.size]
-            val devour = devourOf(card)
+            val devour = devourOf(card, state, tokenId = null)
             if (devour != null &&
                 DevourTokenChooser.candidates(state, answered, controllerId, devour, predicateEvaluator).isNotEmpty()
             ) {
@@ -90,7 +91,7 @@ internal class MintedEntry(
         state: GameState, tokenId: EntityId, controllerId: EntityId, card: CardComponent, index: Int,
         context: EffectContext, beforeEntry: GameState,
     ): Boolean {
-        val cost = priceOf(card) ?: return false
+        val cost = priceOf(card, state, tokenId) ?: return false
         // "Sacrifice each …" is never a question: [arrive] simply does it.
         return cost !is CostAtom.SacrificeAll && !paid(context, index) && !losesAbilities(EntersWithReplacements.prospectiveEntryView(state, tokenId, beforeEntry), tokenId, controllerId)
     }
@@ -106,14 +107,14 @@ internal class MintedEntry(
     ): Pair<GameState, List<GameEvent>> {
         val view = EntersWithReplacements.prospectiveEntryView(state, tokenId, beforeEntry)
         val card = state.getEntity(tokenId)?.get<CardComponent>() ?: return state to emptyList()
-        val tapped = cardRegistry.getCard(card.cardDefinitionId)?.script?.replacementEffects
-            ?.filterIsInstance<EntersTapped>()?.firstOrNull()
-        val devour = devourOf(card)
-        val sacrificesAll = priceOf(card) is CostAtom.SacrificeAll
+        val tapped = cardRegistry.getCard(card.cardDefinitionId).entryReplacements(state, tokenId)
+            .filterIsInstance<EntersTapped>().firstOrNull()
+        val devour = devourOf(card, state, tokenId)
+        val sacrificesAll = priceOf(card, state, tokenId) is CostAtom.SacrificeAll
         if (tapped == null && devour == null && !sacrificesAll || losesAbilities(view, tokenId, controllerId)) return state to emptyList()
         var next = state
         if (sacrificesAll) {
-            val cost = EntryPayment.costOf(cardRegistry.getCard(card.cardDefinitionId))!!
+            val cost = EntryPayment.costOf(cardRegistry.getCard(card.cardDefinitionId), state, tokenId)!!
             return EntryPayment.sacrificeAll(state, controllerId, tokenId, cost, zones)
                 ?.let { it.state to it.events } ?: (state to emptyList())
         }
@@ -142,11 +143,11 @@ internal class MintedEntry(
         } ?: true
     }
 
-    private fun devourOf(card: CardComponent): EntersWithDevour? =
-        cardRegistry.getCard(card.cardDefinitionId)?.script?.replacementEffects?.filterIsInstance<EntersWithDevour>()?.firstOrNull()
+    private fun devourOf(card: CardComponent, state: GameState, tokenId: EntityId?): EntersWithDevour? =
+        cardRegistry.getCard(card.cardDefinitionId).entryReplacements(state, tokenId).filterIsInstance<EntersWithDevour>().firstOrNull()
 
-    private fun priceOf(card: CardComponent): CostAtom? =
-        (EntryPayment.costOf(cardRegistry.getCard(card.cardDefinitionId)) as? PayCost.Atom)?.atom
+    private fun priceOf(card: CardComponent, state: GameState, tokenId: EntityId): CostAtom? =
+        (EntryPayment.costOf(cardRegistry.getCard(card.cardDefinitionId), state, tokenId) as? PayCost.Atom)?.atom
 
     private fun paid(context: EffectContext, index: Int): Boolean = EffectEntryPayments.paid(context, EffectCopyEntry.mintedKey(index))
 

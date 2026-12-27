@@ -15,9 +15,9 @@ import com.wingedsheep.engine.state.components.battlefield.DamageComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
+import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
-import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.model.EntityId
@@ -180,7 +180,9 @@ object CombatMath {
                     if (blockerController != null && requiresAllDefendersToBlock(state, projected, attacker, cardRegistry) &&
                         projected.getBattlefieldControlledBy(blockerController).count { projected.isCreature(it) } > 1
                     ) return false
-                    for (ability in attackerDef.staticAbilities.filterIsInstance<CantBeBlockedBy>()) {
+                    // As the attacker's text reads now (CR 612.1): the engine judges the block by the
+                    // changed words, so the printed ones would plan blocks it rejects.
+                    for (ability in state.functioningPrintedStatics(attacker, cardRegistry).filterIsInstance<CantBeBlockedBy>()) {
                         if (ability.filter.scope is com.wingedsheep.sdk.scripting.filters.unified.Scope.Self && attackerController != null) {
                             val ctx = PredicateContext(controllerId = attackerController, sourceId = attacker)
                             if (predicateEvaluator.matches(state, projected, blocker, ability.blockerFilter, ctx)) {

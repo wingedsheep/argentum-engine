@@ -1,12 +1,16 @@
 package com.wingedsheep.engine.state.components.identity
 
 import com.wingedsheep.engine.state.Component
+import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CostReductionSource
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.costs.PayCost
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.effects.FaceDownMode
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
+import com.wingedsheep.sdk.scripting.text.TextReplacer
 import kotlinx.serialization.Serializable
 
 /**
@@ -58,7 +62,15 @@ data class TurnUpProcedure(
      * enumeration and payment moves the price.
      */
     val costReduction: CostReductionSource? = null
-) {
+) : TextReplaceable<TurnUpProcedure> {
+    override fun applyTextReplacement(replacer: TextReplacer): TurnUpProcedure {
+        val newCost = cost.applyTextReplacement(replacer)
+        val newFaceUpEffect = faceUpEffect?.applyTextReplacement(replacer)
+        val newCostReduction = costReduction?.applyTextReplacement(replacer)
+        return if (newCost === cost && newFaceUpEffect === faceUpEffect && newCostReduction === costReduction) this
+        else copy(cost = newCost, faceUpEffect = newFaceUpEffect, costReduction = newCostReduction)
+    }
+
     /**
      * Whether this route is the card's own morph or disguise ability rather than a rule of the
      * manifest/cloak that put it face down. The special action needs the permanent to "have a
@@ -88,7 +100,10 @@ data class TurnUpProcedure(
  */
 @Serializable
 data class MorphDataComponent(
-    /** Non-empty; the first entry is the permanent's primary/default procedure. */
+    /**
+     * As the card prints them; read the permanent's with [proceduresOf]. Non-empty; the first entry is
+     * the permanent's primary/default procedure.
+     */
     val procedures: List<TurnUpProcedure>,
     val originalCardDefinitionId: String
 ) : Component {
@@ -106,10 +121,17 @@ data class MorphDataComponent(
         originalCardDefinitionId
     )
 
-    /** Cost of the primary procedure. */
+    /**
+     * The [procedures] of the face-down permanent [entityId], worded as it would read face up: a changed
+     * color word changes what a morph cost asks for (CR 612.2, 702.37e).
+     */
+    fun proceduresOf(state: GameState, entityId: EntityId): List<TurnUpProcedure> =
+        procedures.withTextChangesOf(state, entityId)
+
+    /** Printed cost of the primary procedure. */
     val morphCost: PayCost get() = procedures.first().cost
 
-    /** Face-up effect of the primary procedure. */
+    /** Printed face-up effect of the primary procedure. */
     val faceUpEffect: Effect? get() = procedures.first().faceUpEffect
 
     /** True when any procedure comes from a printed morph ability (CR 702.37). */

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.mana
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -32,7 +33,7 @@ object AdditionalManaForCounters {
         for (permanentId in projected.getBattlefieldControlledBy(casterId)) {
             if (projected.hasLostAllAbilities(permanentId)) continue
             val def = state.functioningCardDefinition(permanentId, cardRegistry) ?: continue
-            for (ability in def.script.staticAbilities) {
+            for (ability in def.script.staticAbilities.withTextChangesOf(state, permanentId)) {
                 if (ability !is AdditionalManaForEntryCounters) continue
                 val matches = predicateEvaluator.matches(
                     state, projected, cardId, ability.spellFilter,

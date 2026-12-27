@@ -13784,13 +13784,28 @@
                                     "cardPredicates": [
                                         "IsLand",
                                         {
-                                            "type": "HasAnyOfSubtypes",
-                                            "subtypes": [
-                                                "Plains",
-                                                "Island",
-                                                "Swamp",
-                                                "Mountain",
-                                                "Forest"
+                                            "type": "Or",
+                                            "predicates": [
+                                                {
+                                                    "type": "HasBasicLandType",
+                                                    "landType": "Plains"
+                                                },
+                                                {
+                                                    "type": "HasBasicLandType",
+                                                    "landType": "Island"
+                                                },
+                                                {
+                                                    "type": "HasBasicLandType",
+                                                    "landType": "Swamp"
+                                                },
+                                                {
+                                                    "type": "HasBasicLandType",
+                                                    "landType": "Mountain"
+                                                },
+                                                {
+                                                    "type": "HasBasicLandType",
+                                                    "landType": "Forest"
+                                                }
                                             ]
                                         }
                                     ]
@@ -13810,7 +13825,7 @@
                                 }
                             },
                             "storeSelected": "found",
-                            "prompt": "Search your library for a Plains, Island, Swamp, Mountain, or Forest land card to put into your hand",
+                            "prompt": "Search your library for a land Plains or Island or Swamp or Mountain or Forest card to put into your hand",
                             "selectedLabel": "Put into your hand"
                         },
                         {

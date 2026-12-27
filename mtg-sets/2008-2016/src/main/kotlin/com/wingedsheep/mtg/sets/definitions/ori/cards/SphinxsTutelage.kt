@@ -54,7 +54,7 @@ val SphinxsTutelage = card("Sphinx's Tutelage") {
                 Color.entries.forEachIndexed { i, color ->
                     filter(
                         Patterns.Library.milled,
-                        GameObjectFilter.Nonland.withColor(color),
+                        GameObjectFilter.Nonland.withColor(color, fixedColor = true),
                         name = nonlandOfColor[i]
                     )
                 }

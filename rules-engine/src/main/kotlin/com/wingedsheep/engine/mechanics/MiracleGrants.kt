@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -62,7 +63,7 @@ object MiracleGrants {
         val context = PredicateContext(controllerId = playerId)
         for (entityId in state.controlledBattlefield(playerId)) {
             val def = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
-            for (ability in def.script.staticAbilities) {
+            for (ability in def.script.staticAbilities.withTextChangesOf(state, entityId)) {
                 if (ability !is GrantMiracleToCardsInHand) continue
                 if (predicateEvaluator.matches(state, state.projectedState, cardId, ability.filter, context)) {
                     val cost = ability.cost ?: cardDef?.takeUnless { it.hasNoManaCost }?.manaCost

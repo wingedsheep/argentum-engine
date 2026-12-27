@@ -522,10 +522,10 @@ object Conditions {
         )
 
     /**
-     * If you control a creature with a specific keyword.
+     * If you control a creature with a specific keyword. [fixedWord]: the card doesn't print the word in it.
      */
-    fun ControlCreatureWithKeyword(keyword: Keyword): ConditionInterface =
-        Exists(Player.You, Zone.BATTLEFIELD, GameObjectFilter.Creature.withKeyword(keyword))
+    fun ControlCreatureWithKeyword(keyword: Keyword, fixedWord: Boolean = false): ConditionInterface =
+        Exists(Player.You, Zone.BATTLEFIELD, GameObjectFilter.Creature.withKeyword(keyword, fixedWord))
 
     /**
      * If you control a creature of a specific type.
@@ -735,10 +735,10 @@ object Conditions {
     /**
      * If [color] is the most common color among all permanents on the battlefield, or is tied
      * for most common. Board-derived, so it works as a `ConditionalStaticAbility` gate. Used by
-     * the Invasion djinn cycle (Goham/Halam/Ruham/Sulam/Zanam).
+     * the Invasion djinn cycle (Goham/Halam/Ruham/Sulam/Zanam). [fixedColor]: the card doesn't print [color].
      */
-    fun ColorIsMostCommon(color: Color): ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.ColorIsMostCommon(color)
+    fun ColorIsMostCommon(color: Color, fixedColor: Boolean = false): ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.ColorIsMostCommon(color, fixedColor = fixedColor)
 
     /**
      * If the permanent enchanted by the source Aura matches [filter] (color, type, etc.).
@@ -1816,8 +1816,8 @@ object Conditions {
         EntityMatches(EffectTarget.SacrificedAsCost(index), filter)
 
     /** [SacrificedPermanentMatches] for a subtype: "if the sacrificed creature was a Human", "if a Saproling was sacrificed this way". */
-    fun SacrificedHadSubtype(subtype: String): ConditionInterface =
-        SacrificedPermanentMatches(com.wingedsheep.sdk.scripting.GameObjectFilter.Any.withSubtype(subtype))
+    fun SacrificedHadSubtype(subtype: String, fixedWord: Boolean = false): ConditionInterface =
+        SacrificedPermanentMatches(com.wingedsheep.sdk.scripting.GameObjectFilter.Any.withSubtype(subtype, fixedWord))
 
     /**
      * A permanent exiled to pay this spell or ability's cost had [subtype] — the exile counterpart

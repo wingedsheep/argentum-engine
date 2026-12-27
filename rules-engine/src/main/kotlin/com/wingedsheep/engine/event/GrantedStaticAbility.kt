@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.event
 
+import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.StaticAbility
@@ -58,4 +60,15 @@ data class GrantedStaticAbility(
     val whileControlledBy: EntityId? = null,
     /** A player grant that ends the first time this card leaves the top of their library. */
     val whileLibraryTop: EntityId? = null
-)
+) {
+    /**
+     * This grant as [state] has it: a permanent's own ability kept here (one with no [layerTimestamp], a
+     * token's) with the permanent's text changes, any other as it was given (CR 612.3, 612.4).
+     */
+    fun asItReads(state: GameState): GrantedStaticAbility {
+        if (layerTimestamp != null) return this
+        val text = TextChanges.of(state, entityId) ?: return this
+        val changed = ability.applyTextReplacement(text)
+        return if (changed === ability) this else copy(ability = changed)
+    }
+}

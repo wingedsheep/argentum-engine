@@ -1,5 +1,8 @@
 package com.wingedsheep.engine.event
 
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
+import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.stack.isFaceDownObject
 import com.wingedsheep.engine.mechanics.monarch.MonarchService
 import com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardThisTurnComponent
@@ -1269,7 +1272,7 @@ class TriggerDetector(
             if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(permanentId)) continue
             val cardDef = container.get<CardComponent>()
                 ?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: continue
-            for (ability in cardDef.script.staticAbilities) {
+            for (ability in cardDef.script.staticAbilities.withTextChangesOf(state, permanentId)) {
                 if (ability is SuppressZoneChangeTriggers) {
                     val controller = projected.getController(permanentId)
                         ?: container.get<ControllerComponent>()?.playerId ?: continue
@@ -1283,7 +1286,7 @@ class TriggerDetector(
                 if (!event.isBattlefieldDeparture || lastKnown.wasFaceDown || lastKnown.lostAllAbilities) continue
                 val cardDef = (lastKnown.cardDefinitionId ?: state.getEntity(event.entityId)
                     ?.get<CardComponent>()?.cardDefinitionId)?.let { cardRegistry.getCard(it) } ?: continue
-                for (ability in cardDef.script.staticAbilities) {
+                for (ability in cardDef.script.staticAbilities.applyTextReplacement(lastKnown.textChanges)) {
                     if (ability is SuppressZoneChangeTriggers && ZoneChangeTriggerCause.DYING in ability.causes) {
                         suppressors.add(Suppressor(ability, lastKnown.controllerId ?: event.ownerId, departed = true))
                     }
@@ -5429,7 +5432,7 @@ class TriggerDetector(
             val levelAbility = cardDef.classLevels.find { it.level == event.newLevel } ?: continue
 
             // Check for ETB triggers in the newly gained level
-            for (ability in levelAbility.triggeredAbilities) {
+            for (ability in levelAbility.triggeredAbilities.withTextChangesOf(state, event.entityId)) {
                 val trigger = ability.trigger
                 // "When this Class becomes level N" is modeled as an ETB trigger
                 if (trigger is EventPattern.ZoneChangeEvent &&
@@ -5508,7 +5511,7 @@ class TriggerDetector(
                         effect = chapter.effect,
                         targetRequirement = chapter.targetRequirement,
                         additionalTargetRequirements = chapter.additionalTargetRequirements
-                    )
+                    ).let { ability -> TextChanges.of(state, entityId)?.let(ability::applyTextReplacement) ?: ability }
 
                     triggers.add(
                         PendingTrigger(
@@ -5580,7 +5583,7 @@ class TriggerDetector(
 
             // Route through RoomFaceStatics so a doubler printed on an *unlocked* Room face
             // (CR 709.5) is honoured, not just one in the card's top-level script.
-            for (ability in RoomFaceStatics.activeStaticAbilities(container, cardDef)) {
+            for (ability in RoomFaceStatics.activeStaticAbilities(state, permanentId, container, cardDef)) {
                 if (ability is AdditionalETBOrLTBTriggers) {
                     doublers.add(
                         Doubler(
@@ -5751,7 +5754,7 @@ class TriggerDetector(
             val controllerId = projected.getController(permanentId) ?: continue
             val cardDef = registry.getCard(card.cardDefinitionId) ?: continue
             val classLevel = container.get<ClassLevelComponent>()?.currentLevel
-            for (ability in cardDef.script.effectiveStaticAbilities(classLevel)) {
+            for (ability in cardDef.script.effectiveStaticAbilities(classLevel).withTextChangesOf(state, permanentId)) {
                 // Unwrap mode/condition-gated abilities (e.g. Windcrag Siege's Mardu mode) and
                 // honor the gate against this source permanent.
                 val unwrapped: AdditionalAttackTriggers? = when (ability) {
@@ -5848,7 +5851,7 @@ class TriggerDetector(
             val controllerId = projected.getController(permanentId) ?: continue
             val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
             val classLevel = container.get<ClassLevelComponent>()?.currentLevel
-            for (ability in cardDef.script.effectiveStaticAbilities(classLevel)) {
+            for (ability in cardDef.script.effectiveStaticAbilities(classLevel).withTextChangesOf(state, permanentId)) {
                 val unwrapped: AdditionalCastOrCopyTriggers? = when (ability) {
                     is AdditionalCastOrCopyTriggers -> ability
                     is ConditionalStaticAbility ->
@@ -5910,7 +5913,7 @@ class TriggerDetector(
             if (permanent.has<FaceDownComponent>() || projected.hasLostAllAbilities(id)) continue
             val card = permanent.get<CardComponent>() ?: continue
             val definition = cardRegistry.getCard(card.cardDefinitionId) ?: continue
-            for (ability in definition.script.effectiveStaticAbilities(permanent.get<ClassLevelComponent>()?.currentLevel)) {
+            for (ability in definition.script.effectiveStaticAbilities(permanent.get<ClassLevelComponent>()?.currentLevel).withTextChangesOf(state, id)) {
                 val doubler = when (ability) {
                     is AdditionalDamageTriggers -> ability
                     is ConditionalStaticAbility -> (ability.ability as? AdditionalDamageTriggers)?.takeIf {
@@ -5995,7 +5998,7 @@ class TriggerDetector(
             if (controllerId !in gainers) continue
             val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
             val classLevel = container.get<ClassLevelComponent>()?.currentLevel
-            for (ability in cardDef.script.effectiveStaticAbilities(classLevel)) {
+            for (ability in cardDef.script.effectiveStaticAbilities(classLevel).withTextChangesOf(state, permanentId)) {
                 val applies = when (ability) {
                     is AdditionalLifeGainTriggers -> true
                     is ConditionalStaticAbility -> ability.ability is AdditionalLifeGainTriggers &&
@@ -6051,7 +6054,7 @@ class TriggerDetector(
             val controllerId = projected.getController(permanentId) ?: continue
             val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
             val classLevel = container.get<ClassLevelComponent>()?.currentLevel
-            for (ability in cardDef.script.effectiveStaticAbilities(classLevel)) {
+            for (ability in cardDef.script.effectiveStaticAbilities(classLevel).withTextChangesOf(state, permanentId)) {
                 val applies = when (ability) {
                     is AdditionalDungeonRoomTriggers -> true
                     is ConditionalStaticAbility -> ability.ability is AdditionalDungeonRoomTriggers &&
@@ -6137,9 +6140,12 @@ class TriggerDetector(
             val attachedTo: EntityId?,
         )
         val doublers = mutableListOf<DeathDoubler>()
-        fun collect(sourceId: EntityId, controllerId: EntityId, cardDefinitionId: String, classLevel: Int?, attachedTo: EntityId?) {
+        fun collect(
+            sourceId: EntityId, controllerId: EntityId, cardDefinitionId: String, classLevel: Int?, attachedTo: EntityId?,
+            text: TextReplacer?,
+        ) {
             val cardDef = registry.getCard(cardDefinitionId) ?: return
-            for (ability in cardDef.script.effectiveStaticAbilities(classLevel)) {
+            for (ability in cardDef.script.effectiveStaticAbilities(classLevel).applyTextReplacement(text)) {
                 val unwrapped: AdditionalDeathTriggers? = when (ability) {
                     is AdditionalDeathTriggers -> ability
                     is ConditionalStaticAbility ->
@@ -6162,7 +6168,7 @@ class TriggerDetector(
             collect(
                 permanentId, controllerId, card.cardDefinitionId,
                 container.get<ClassLevelComponent>()?.currentLevel,
-                container.get<AttachedToComponent>()?.targetId
+                container.get<AttachedToComponent>()?.targetId, TextChanges.of(state, permanentId)
             )
         }
         // A doubler that left the battlefield alongside the dying creature still applies (Drivnod
@@ -6171,7 +6177,7 @@ class TriggerDetector(
             val snapshot = event.lastKnown ?: continue
             if (snapshot.lostAllAbilities || snapshot.wasFaceDown) continue
             val cardDefId = snapshot.cardDefinitionId ?: continue
-            collect(event.entityId, snapshot.controllerId ?: event.ownerId, cardDefId, null, snapshot.attachedTo)
+            collect(event.entityId, snapshot.controllerId ?: event.ownerId, cardDefId, null, snapshot.attachedTo, snapshot.textChanges)
         }
         if (doublers.isEmpty()) return
 
@@ -6322,7 +6328,7 @@ class TriggerDetector(
             // the event right after applying the unlock, so this should always be true).
             if (event.faceId !in roomComp.unlocked) continue
 
-            for (ability in face.script.effectiveTriggeredAbilities(null)) {
+            for (ability in face.script.effectiveTriggeredAbilities(null).withTextChangesOf(state, event.roomId)) {
                 if (ability.trigger !is EventPattern.DoorUnlockedEvent) continue
                 if (ability.binding != TriggerBinding.SELF) continue
                 triggers.add(

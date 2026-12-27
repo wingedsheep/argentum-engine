@@ -24,7 +24,7 @@ val NoxiousVapors = card("Noxious Vapors") {
                 // A multicolored card can be chosen again for another color.
                 val remaining = Color.entries.fold(hand) { rest, color ->
                     val kept = chooseExactly(
-                        1, from = hand, filter = GameObjectFilter.Any.withColor(color),
+                        1, from = hand, filter = GameObjectFilter.Any.withColor(color, fixedColor = true),
                         prompt = "Keep a ${color.name.lowercase()} card"
                     )
                     exclude(rest, kept)

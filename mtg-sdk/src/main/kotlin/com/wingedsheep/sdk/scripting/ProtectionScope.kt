@@ -1,6 +1,9 @@
 package com.wingedsheep.sdk.scripting
 
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
+import com.wingedsheep.sdk.scripting.text.TextReplacer
+import com.wingedsheep.sdk.scripting.text.replaceColorWords
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -11,16 +14,26 @@ import kotlinx.serialization.Serializable
  * [KeywordAbility.Hexproof] share a single sealed cost shape (Rule 702.16, 702.11b).
  */
 @Serializable
-sealed interface ProtectionScope {
+sealed interface ProtectionScope : TextReplaceable<ProtectionScope> {
     /** Protection / hexproof from a single color. */
     @SerialName("ProtectionScope.Color")
     @Serializable
-    data class Color(val color: com.wingedsheep.sdk.core.Color) : ProtectionScope
+    data class Color(val color: com.wingedsheep.sdk.core.Color) : ProtectionScope {
+        override fun applyTextReplacement(replacer: TextReplacer): ProtectionScope {
+            val newColor = replacer.replaceColor(color)
+            return if (newColor != color) copy(color = newColor) else this
+        }
+    }
 
     /** Protection from multiple colors — "from white and from blue". */
     @SerialName("ProtectionScope.Colors")
     @Serializable
-    data class Colors(val colors: Set<com.wingedsheep.sdk.core.Color>) : ProtectionScope
+    data class Colors(val colors: Set<com.wingedsheep.sdk.core.Color>) : ProtectionScope {
+        override fun applyTextReplacement(replacer: TextReplacer): ProtectionScope {
+            val newColors = colors.replaceColorWords(replacer)
+            return if (newColors != colors) copy(colors = newColors) else this
+        }
+    }
 
     /**
      * The complement of a single color — "from nongreen". Matches every source that is **not**
@@ -33,7 +46,12 @@ sealed interface ProtectionScope {
      */
     @SerialName("ProtectionScope.NonColor")
     @Serializable
-    data class NonColor(val color: com.wingedsheep.sdk.core.Color) : ProtectionScope
+    data class NonColor(val color: com.wingedsheep.sdk.core.Color) : ProtectionScope {
+        override fun applyTextReplacement(replacer: TextReplacer): ProtectionScope {
+            val newColor = replacer.replaceColor(color)
+            return if (newColor != color) copy(color = newColor) else this
+        }
+    }
 
     /**
      * From multicolored — matches a source with two or more colors (CR 105.2b: a multicolored
@@ -198,6 +216,11 @@ sealed interface ProtectionScope {
         /** The quality as rules text — "Goblins", "God creatures", "non-Human creatures". */
         fun describe(): String =
             (if (negated) "non-" else "") + subtype + (cardType?.let { " ${it.lowercase()}s" } ?: "s")
+
+        override fun applyTextReplacement(replacer: TextReplacer): ProtectionScope {
+            val newSubtype = replacer.replaceCreatureType(subtype)
+            return if (newSubtype != subtype) copy(subtype = newSubtype) else this
+        }
 
         companion object {
             const val KEYWORD_PREFIX = "PROTECTION_FROM_SUBTYPE_"
