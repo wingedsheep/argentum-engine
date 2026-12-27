@@ -5326,10 +5326,9 @@
                             {
                                 "type": "GatherCards",
                                 "source": {
-                                    "type": "BattlefieldMatching",
-                                    "group": {
-                                        "baseFilter": "artifact|enchantment ctrl:you"
-                                    }
+                                    "type": "ControlledPermanents",
+                                    "filter": "artifact|enchantment",
+                                    "forSacrifice": true
                                 },
                                 "storeAs": "gathered15"
                             },
@@ -5926,8 +5925,40 @@
                     }
                 },
                 {
-                    "type": "TapUntapCollection",
-                    "collectionName": "collected12"
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": {
+                            "type": "InCollection",
+                            "collection": "matching6"
+                        },
+                        "readsCollections": [
+                            "stored1",
+                            "collected2",
+                            "players4",
+                            "collected5",
+                            "matching6",
+                            "gathered10",
+                            "selected11",
+                            "remainder11",
+                            "collected12"
+                        ]
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "FilterCollection",
+                                "from": "collected12",
+                                "filter": "creature ctrl:you",
+                                "storeMatching": "matching14"
+                            },
+                            {
+                                "type": "TapUntapCollection",
+                                "collectionName": "matching14"
+                            }
+                        ]
+                    }
                 }
             ]
         }
@@ -8882,10 +8913,9 @@
                             {
                                 "type": "GatherCards",
                                 "source": {
-                                    "type": "BattlefieldMatching",
-                                    "group": {
-                                        "baseFilter": "creature ctrl:you"
-                                    }
+                                    "type": "ControlledPermanents",
+                                    "filter": "creature",
+                                    "forSacrifice": true
                                 },
                                 "storeAs": "gathered13"
                             },
