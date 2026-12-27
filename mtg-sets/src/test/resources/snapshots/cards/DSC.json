@@ -6384,6 +6384,61 @@
     ]
 }
 
+// Rot Like the Scum You Are
+{
+    "name": "Rot Like the Scum You Are",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, create a 2/2 green Ooze creature token, then put a number of +1/+1 counters on it equal to the number of lands your opponents control.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Rot Like the Scum You Are:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "CreateToken",
+                            "power": 2,
+                            "toughness": 2,
+                            "colors": [
+                                "GREEN"
+                            ],
+                            "creatureTypes": [
+                                "Ooze"
+                            ]
+                        },
+                        {
+                            "type": "AddDynamicCounters",
+                            "counterType": "PLUS_ONE_PLUS_ONE",
+                            "amount": {
+                                "type": "AggregateBattlefield",
+                                "player": "EachOpponent",
+                                "filter": "land"
+                            },
+                            "target": {
+                                "type": "PipelineTarget",
+                                "collectionName": "createdTokens"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "355",
+        "artist": "Isis",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/3/a3352d8f-8c1f-4f97-9e06-b462bc69331b.jpg?1783909532"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Sadistic Shell Game
 {
     "name": "Sadistic Shell Game",
