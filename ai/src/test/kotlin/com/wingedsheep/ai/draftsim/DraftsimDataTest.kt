@@ -142,7 +142,7 @@ class DraftsimDataTest : FunSpec({
     // sets and the rest the bundle never covered (see `DraftsimData`'s class doc), where the join is
     // against names we authored ourselves and so should be near-total.
     listOf("LTR", "MSH", "HOB", "FRA", "ATQ", "SCG", "LGN", "POR", "DOM", "MRD", "DST", "5DN", "ONS", "JUD", "TOR", "INV", "PLS", "APC", "ODY",
-        "BBD", "MH1", "MH2", "KHM", "ZNR", "M21", "ELD", "LRW", "GPT", "RAV", "CHK", "JMP", "J22", "LEA", "LEB", "LEG", "ARN", "DRK", "FEM",
+        "CNS", "CN2", "BBD", "MH1", "MH2", "KHM", "ZNR", "M21", "ELD", "LRW", "GPT", "RAV", "CHK", "JMP", "J22", "LEA", "LEB", "LEG", "ARN", "DRK", "FEM",
         "PTK", "P02", "S99", "PIP", "BLC", "STX", "NCC", "C15", "CMD", "C17", "PZ2", "DDQ", "NEC", "MAT", "TRK", "RIX", "HOU", "XLN", "AKH", "KLD", "AER", "EMN", "SOI", "OGW", "BFZ", "ORI", "FRF", "DTK", "M15", "JOU", "THS", "DGM", "M14", "GTC", "M13", "RTR", "DKA", "ISD", "M12", "NPH", "MBS", "SOM", "M11", "ROE", "ZEN", "M10", "ARB", "CON", "ALA", "EVE", "SHM", "MOR", "10E", "PLC", "FUT", "TSP", "CSP", "DIS", "MMQ", "PCY", "UDS", "NEM", "ULG", "USG", "EXO", "STH", "TMP", "WTH", "VIS", "MIR", "ALL", "HML", "ICE",
     ).forEach { code ->
         test("most $code cards in our registry resolve a Draftsim rating (name join works)") {

@@ -56,6 +56,40 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Conspiracy maps each colour pair to its gold uncommon" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("CNS"))
+        synergies.setName shouldBe "Conspiracy"
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Fliers" to setOf(Color.WHITE, Color.BLUE),
+            "Reanimation" to setOf(Color.BLUE, Color.BLACK),
+            "Sacrifice" to setOf(Color.BLACK, Color.RED),
+            "Hasty finishers" to setOf(Color.RED, Color.GREEN),
+            "Parley tokens" to setOf(Color.GREEN, Color.WHITE),
+            "Council votes" to setOf(Color.WHITE, Color.BLACK),
+            "Dethrone" to setOf(Color.BLUE, Color.RED),
+            "Morbid" to setOf(Color.BLACK, Color.GREEN),
+            "Defenders" to setOf(Color.RED, Color.WHITE),
+            "Matching names" to setOf(Color.GREEN, Color.BLUE),
+        )
+    }
+
+    "Conspiracy: Take the Crown maps each colour pair to its gold uncommon" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("CN2"))
+        synergies.setName shouldBe "Conspiracy: Take the Crown"
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Evasive monarch" to setOf(Color.WHITE, Color.BLUE),
+            "Forced attacks" to setOf(Color.BLUE, Color.BLACK),
+            "Punishing blocks" to setOf(Color.BLACK, Color.RED),
+            "Melee" to setOf(Color.RED, Color.GREEN),
+            "Token counters" to setOf(Color.GREEN, Color.WHITE),
+            "Defend the throne" to setOf(Color.WHITE, Color.BLACK),
+            "Spells and scry" to setOf(Color.BLUE, Color.RED),
+            "Creature recursion" to setOf(Color.BLACK, Color.GREEN),
+            "Wide attacks" to setOf(Color.RED, Color.WHITE),
+            "Monstrosity" to setOf(Color.GREEN, Color.BLUE),
+        )
+    }
+
     "Battlebond maps allied gold uncommons and enemy partner pairs" {
         val synergies = requireNotNull(SetArchetypes.getForSet("BBD"))
         synergies.setName shouldBe "Battlebond"

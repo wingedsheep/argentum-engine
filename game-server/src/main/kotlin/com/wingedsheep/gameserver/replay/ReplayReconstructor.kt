@@ -218,6 +218,7 @@ private class ReplayEngine(
                     startingLife = it.startingLife,
                     playerId = EntityId(it.playerId),
                     commanderCardNames = it.commanderCardNames,
+                    draftSetup = it.draftSetup,
                 )
             },
             startingHandSize = setup.startingHandSize,

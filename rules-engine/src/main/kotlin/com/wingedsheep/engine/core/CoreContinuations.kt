@@ -66,6 +66,10 @@ data class TriggeredAbilityContinuation(
     /** The stack object the ability becomes once its targets are chosen, doing [effect]. */
     fun onStack(effect: Effect = this.effect) = com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent(
         resolvingTriggeredAbility = resolvingTriggeredAbility,
+        // While this object is on the stack its condition must not queue it again (CR 603.8).
+        stateTriggerAbilityId = resolvingTriggeredAbility?.takeIf {
+            it.trigger == com.wingedsheep.sdk.scripting.EventPattern.StateConditionMetEvent
+        }?.id,
         sourceId = sourceId,
         sourceName = sourceName,
         sourceBattlefieldTimestamp = sourceBattlefieldTimestamp,

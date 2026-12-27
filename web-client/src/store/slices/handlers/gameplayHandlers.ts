@@ -1062,6 +1062,9 @@ export function createGameplayHandlers(set: SetState, get: GetState): Pick<Messa
       set({
         mulliganState: {
           phase: 'deciding',
+          startingHandSize: msg.startingHandSize ?? 7,
+          extraHands: msg.extraHands ?? 0,
+          pregameReveals: msg.pregameReveals ?? [],
           hand: msg.hand,
           mulliganCount: msg.mulliganCount,
           canExileAndRedraw: msg.canExileAndRedraw ?? false,

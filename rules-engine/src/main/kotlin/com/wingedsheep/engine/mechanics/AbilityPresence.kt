@@ -10,8 +10,6 @@ import com.wingedsheep.engine.mechanics.mana.IntrinsicManaAbilities
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
-import com.wingedsheep.engine.state.components.identity.EmblemActivatedAbilityComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Zone
@@ -103,7 +101,7 @@ internal object AbilityPresence {
                 values.hasExileOnDeathAbility || values.hasUnprojectedAbility
         }
         return ownAbilities || hasResolvedGrant(state, projected, entityId) ||
-            if (values != null) hasEmblemGrant(state, projected, entityId, predicates)
+            if (values != null) hasCommandZoneGrant(state, projected, entityId, predicates)
             else registry != null && hasStaticGrantOffBattlefield(state, projected, entityId, card, predicates, registry)
     }
 
@@ -198,19 +196,20 @@ internal object AbilityPresence {
         else -> false
     }
 
-    /** "Creatures you control have '{T}: …'" on an emblem. */
-    private fun hasEmblemGrant(
+    /** "Creatures you control have '{T}: …'" on an emblem or a face-up conspiracy. */
+    private fun hasCommandZoneGrant(
         state: GameState,
         projected: ProjectedState,
         entityId: EntityId,
         predicates: PredicateEvaluator,
-    ): Boolean = state.emblems.any { emblemId ->
-        val emblem = state.getEntity(emblemId) ?: return@any false
-        val grant = emblem.get<EmblemActivatedAbilityComponent>() ?: return@any false
-        val controllerId = emblem.get<ControllerComponent>()?.playerId ?: return@any false
-        predicates.matches(
-            state, projected, entityId, grant.filter.baseFilter,
-            PredicateContext(controllerId = controllerId, sourceId = emblemId),
-        ) && grant.abilities.any { !projected.abilityGrantFromLost(entityId, emblemId, it.isManaAbility) }
+    ): Boolean {
+        if (state.commandZoneActivatedGrants().any { it.abilitiesOn(state, projected, entityId, predicates).isNotEmpty() }) return true
+        state.forEachConspiracyTriggeredGrant { source, controller, grant ->
+            val context = PredicateContext(controllerId = controller, sourceId = source)
+            if (predicates.matches(state, projected, entityId, grant.filter.baseFilter, context) &&
+                !projected.abilityGrantFromLost(entityId, source, isManaAbility = false)
+            ) return true
+        }
+        return false
     }
 }

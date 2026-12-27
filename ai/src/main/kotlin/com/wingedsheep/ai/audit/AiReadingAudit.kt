@@ -727,7 +727,11 @@ object AiReadingAudit {
         // ── State triggers ──────────────────────────────────────────────────
         script.stateTriggeredAbilities.forEachIndexed { i, trigger ->
             val sink = Sink()
-            intent(trigger.effect, sink, emptyList(), ownPile, pileCast = pileCast)
+            val reqs = trigger.targetRequirements
+            abilityPolarity(trigger.effect, reqs, lookup, sink, card) {
+                TargetPolarityAnalyzer.forRequirements(trigger.effect, reqs, lookup, source = card)
+            }
+            intent(trigger.effect, sink, reqs, ownPile, pileCast = pileCast)
             modal(trigger.effect, sink)
             out += AbilityReading(AbilityRef(AbilityKind.STATE_TRIGGER, i + 1, faceName, describe { trigger.description }), sink.findings)
         }
@@ -1194,7 +1198,7 @@ object AiReadingAudit {
             // animates and leaves with it at cleanup, so it is timed as the animation is.
             val ridesOnAnimation = expiring is GrantActivatedAbilityEffect &&
                 leaves.any { it is BecomeCreatureEffect && it.duration == Duration.EndOfTurn && it.target == expiring.target && isRead(it) }
-            if (isRead(leaf) || ridesOnRemoval || ridesOnCopy || spentWithCast || flashSpentWithCast || forageCastSpentWithCast || colourOnly || ridesOnGrant || ridesOnSelfGrant || ridesOnBaseSet || ridesOnAnimation || ridesOnCounter || ridesOnDamage || ridesOnDividedDamage || ridesOnCastLock || ridesOnGraveyardAccess) {
+            if (isRead(leaf) || ExpiringGrantWindow.controlsVotes(expiring) || ridesOnRemoval || ridesOnCopy || spentWithCast || flashSpentWithCast || forageCastSpentWithCast || colourOnly || ridesOnGrant || ridesOnSelfGrant || ridesOnBaseSet || ridesOnAnimation || ridesOnCounter || ridesOnDamage || ridesOnDividedDamage || ridesOnCastLock || ridesOnGraveyardAccess) {
                 sink += Finding(
                     Check.TIMING, read = true, reason = "knows when to spend this until-end-of-turn effect",
                     effectType = label, step = step(leaves, leaf)?.index?.plus(1), stepText = stepText(leaf),
@@ -1310,7 +1314,7 @@ object AiReadingAudit {
         IntentTag.HIDDEN_INFO -> "lets its controller look at hidden cards"
         IntentTag.OFF_TURN_PLAY -> "lets its controller cast spells or have mana on an opponent's turn"
         IntentTag.MANA_DENIAL -> "turns an opponent's land into another land type or stops their land plays"
-        IntentTag.NO_HAND_SIZE_LIMIT -> "gives its controller no maximum hand size"
+        IntentTag.NO_HAND_SIZE_LIMIT -> "raises or removes the maximum hand size"
         IntentTag.BORROWED_ABILITIES -> "has the activated abilities of cards off the battlefield"
         IntentTag.RECOLOR -> "rewrites the colors or card types of cards and permanents across the board"
         IntentTag.SYMMETRIC_RULE -> "changes a rule for every player alike (doubled damage, tapped entries, kept mana)"

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.event
 
+import com.wingedsheep.engine.mechanics.forEachConspiracyTriggeredGrant
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
@@ -138,6 +139,11 @@ class BattlefieldStaticsIndex private constructor(
                         else -> Unit
                     }
                 }
+            }
+
+            state.forEachConspiracyTriggeredGrant { source, controller, grant ->
+                (triggerGrants ?: mutableListOf<TriggerIndex.GrantProviderEntry>().also { triggerGrants = it })
+                    .add(TriggerIndex.GrantProviderEntry(grant, controller, source))
             }
 
             // "Knights you control have ward {1}" on an emblem (Teferi Akosa of Zhalfir). The

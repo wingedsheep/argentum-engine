@@ -23,7 +23,8 @@ val ElvishAberration = card("Elvish Aberration") {
     typeLine = "Creature — Elf Mutant"
     power = 4
     toughness = 5
-    oracleText = "{T}: Add {G}{G}{G}.\nForestcycling {2}"
+    oracleText = "{T}: Add {G}{G}{G}.\n" +
+        "Forestcycling {2} ({2}, Discard this card: Search your library for a Forest card, reveal it, put it into your hand, then shuffle.)"
 
     activatedAbility {
         cost = AbilityCost.Tap
@@ -36,7 +37,7 @@ val ElvishAberration = card("Elvish Aberration") {
     metadata {
         rarity = Rarity.UNCOMMON
         collectorNumber = "118"
-        artist = "Anthony S. Waters"
+        artist = "Matt Cavotta"
         flavorText = "\"It once tended the forest. Now it feeds on it.\"\n—Wirewood tracker"
         imageUri = "https://cards.scryfall.io/normal/front/1/3/137d326f-83e1-449a-b934-71c7986c64e7.jpg?1562525888"
     }

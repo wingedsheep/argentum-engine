@@ -16,6 +16,7 @@ val RaiseDead = card("Raise Dead") {
     manaCost = "{B}"
     colorIdentity = "B"
     typeLine = "Sorcery"
+    oracleText = "Return target creature card from your graveyard to your hand."
 
     spell {
         val target = target(TargetFilter.CreatureInYourGraveyard)

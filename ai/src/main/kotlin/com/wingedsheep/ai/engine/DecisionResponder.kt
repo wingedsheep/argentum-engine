@@ -2036,6 +2036,18 @@ class DecisionResponder(
         playerId: EntityId
     ): DecisionResponse {
         if (decision.options.size == 1) return OptionChosenResponse(decision.id, 0)
+        // The exiled card is announced before paying X, so simulating just this decision
+        // would price the mana spent and never see the token made on resolution.
+        val announcement = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+            ?.answer as? ActivateAbilityChooseManaXContinuation
+        if (announcement?.choosingCard == true) {
+            val best = announcement.entityChoices.indices.maxBy { index ->
+                val card = state.getEntity(announcement.entityChoices[index])?.get<CardComponent>() ?: return@maxBy 0.0
+                val body = card.baseStats
+                (body?.basePower ?: 0) + 0.4 * (body?.baseToughness ?: 0) + 0.2 * card.manaValue
+            }
+            return OptionChosenResponse(decision.id, best)
+        }
         (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }?.answer
             ?.let { DamageSourceChoice.chooseOption(state, it, playerId) }
             ?.let { return OptionChosenResponse(decision.id, it) }

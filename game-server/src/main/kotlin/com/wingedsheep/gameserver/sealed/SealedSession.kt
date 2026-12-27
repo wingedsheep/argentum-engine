@@ -215,6 +215,10 @@ class SealedSession(
             return "Deck must have at least 40 cards (has $totalCards)"
         }
 
+        if (pool.any { it.script.conspiracy != null && (deckList[it.name] ?: 0) > 0 }) {
+            return "Conspiracies cannot be in your deck"
+        }
+
         // Count available copies from pool (excluding basic lands, which are free — but not basic
         // snow lands or Wastes: Limited players only get those by opening them)
         val poolCounts = pool

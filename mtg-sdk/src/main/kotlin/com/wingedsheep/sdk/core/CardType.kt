@@ -12,6 +12,7 @@ enum class CardType(val displayName: String) {
     LAND("Land"),
     PLANESWALKER("Planeswalker"),
     KINDRED("Kindred"),  // Replaces "Tribal" - allows non-creature spells to have creature types
+    CONSPIRACY("Conspiracy"),
     PLANE("Plane"),
     PHENOMENON("Phenomenon"),
     SCHEME("Scheme"),

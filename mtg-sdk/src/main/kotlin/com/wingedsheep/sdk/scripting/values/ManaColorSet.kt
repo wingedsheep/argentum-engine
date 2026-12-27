@@ -46,6 +46,14 @@ sealed interface ManaColorSet : TextReplaceable<ManaColorSet> {
             "any ${if (includeColorless) "type" else "color"} the untapped land could produce"
     }
 
+    /** The controller's recorded colors across all copies, unlike SourceChosenColor (one
+     * permanent) and Specific (colors fixed on the printed card). */
+    @SerialName("ManaColorSet.Drafted")
+    @Serializable
+    data class Drafted(val ability: com.wingedsheep.sdk.model.DraftAbility) : ManaColorSet {
+        override val description: String = "any color chosen as you drafted this card"
+    }
+
     /** All five colors. The player picks any one. */
     @SerialName("ManaColorSet.AnyColor")
     @Serializable

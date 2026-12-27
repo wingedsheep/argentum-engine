@@ -350,6 +350,58 @@ ways is exactly how battles ended up rendering sideways. The flag is per *face*:
 true, the portrait back face it becomes when defeated reports false, and `backFaceIsLandscape`
 carries the other side for the hover preview's flip toggle.
 
+### Conspiracies (CR 905.4)
+
+Use `typeLine = "Conspiracy"` and set `conspiracy = Conspiracy(...)`. Each selected copy starts in
+the command zone. Set `hiddenNames = 1` for hidden agenda or `2` for double agenda. Its owner
+may turn it face up with `TurnFaceUp` while holding priority. Test the chosen name with
+`namedFromChosenComponent()`, or pass `ChoiceSlot.SECOND_CARD_NAME` for the second name.
+
+The other `Conspiracy` fields cover setup:
+
+- `deckReduction`: how many cards smaller the minimum deck size is (Advantageous Proclamation).
+- `excludesBasics`: the starting deck can't have basic lands. `startingHand`: the starting hand size
+  (both Sovereign's Realm).
+- `additionalHands`: extra opening hands to choose from (Backup Plan).
+- `startsGame`: its owner is the starting player (Power Play).
+- `numberChoices`: numbers to choose from before the game (Emissary's Ploy). Read the chosen one with
+  `DynamicAmounts.castChoice(ChoiceSlot.CHOSEN_NUMBER)`.
+- `needsEntirePool`: the abilities it grants exist only if the whole card pool started the game in the
+  library or command zone (Worldknit). It doesn't gate abilities of any other kind.
+
+What a face-up conspiracy does during the game is written as ordinary abilities, and the builder rejects
+one that wouldn't function in the command zone:
+
+- Triggered abilities need `triggerZones = setOf(Zone.COMMAND)`.
+- `GrantActivatedAbility` and `GrantTriggeredAbility` are written without `activeZones`, as are entry
+  replacements.
+- Other statics need `activeZones = setOf(Zone.COMMAND)`: anything projected through the layers
+  (keywords, stats), `ModifySpellCost`, `PlayersCantCastSpells` and `SpendAnyManaTypeForSpells`.
+  The engine refuses any other static from there.
+
+### Draft abilities and notes (CR 905.2)
+
+Set `draftAbility = DraftAbility.…` in the card block for instructions applied during a draft or before
+shuffling. Each entry has the `cardName` its notes belong to ("cards named …"). One that exiles cards
+before shuffling also has a `pregameExile = PregameExile(filter, minimum, onePerRevealedCopy)`. Write any in-game abilities normally. For example, **Garbage Fire** deals damage using
+`DynamicAmounts.draftCount(DraftAbility.GARBAGE_FIRE)`. Each player has an independent record shared
+across copies. The controller's record applies even when the controller did not draft the source.
+
+- `DynamicAmounts.draftCount(ability)` returns the highest recorded pick count, the number of removed
+  cards for **Cogwork Grinder**, or 1 for a correct **Spire Phantasm** guess. Missing values read as 0.
+  Pass `removedKeyword = Keyword.FLYING` to check whether any creature removed for **Animus of Predation**
+  has flying. Keywords and types are noted per ability, like names and colors. Use `Conditions.CompareAmounts` with a threshold of 1 to gate a grant.
+- `inDraftRecord(ability, field)` adds `CardPredicate.InDraftRecord` to an object or target filter.
+  Use `DraftField.NAME` for a noted name, `COLOR` for any overlap with the chosen colors, `SUBTYPE` for
+  creature types and `EXILED` for the actual objects set aside in exile for that ability.
+- `ManaColorSet.Drafted(ability)` supplies the recorded mana colors for **Paliano, the High City**.
+- `MustAttack(defender = MustAttackDefender.NotedPlayer)` directs an attacker at any recorded opponent.
+  **Cogwork Tracker** also has `MustAttack()` so it must still attack if none of them is a legal defender.
+
+The lobby accepts command-zone and pregame exile choices separately from a Limited deck. It validates
+copy counts against the pool, reserves the chosen conspiracies and passes `DraftSetup` to the game.
+Exiled cards remain part of the sideboard until game initialization moves those objects into exile.
+
 ---
 
 ## 2. Card faces, layouts, printings, set metadata
@@ -12934,6 +12986,10 @@ creature"), and similar "static cleanup" wording in early sets. Differs from an
 intervening-if triggered ability — there is no event to gate on; the engine watches the
 condition itself.
 
+A `stateTriggeredAbility` can declare `target(...)` or `targets(...)` just like an event trigger.
+The engine asks for the targets as the ability goes on the stack, including an optional range such
+as `targets(TargetFilter.Creature, count = 2, optional = true)`.
+
 `stateTriggeredAbility { }` is also available **inside a `face { }` block** of a split/Room
 card. The poller folds in the state triggers of every currently-**unlocked** Room face
 (`RoomFaceStatics.activeStateTriggeredAbilities`), so a locked door's state trigger stays inert
@@ -13570,6 +13626,9 @@ staticAbility {
   Spirit enchantment creature into a plain enchantment that keeps Aura/Saga-style enchantment types but is no longer a
   Spirit; Imprisoned in the Moon keeps a Plains's land type but strips a creature's. Creature types survive while the
   object is still kindred; subtypes on no official list are left alone.
+- `SetName(addNonlegendaryCreatureNames = true)` adds the names of nonlegendary creature cards
+  to the affected creature for name comparisons. Its own name remains. A later name replacement
+  overrides both its original name and the additional ones.
 - `SetName(name, filter)` — a standalone static that overrides the matching permanents' **name** with a fixed string
   (Layer 3 / TEXT; CR 612 / 613.1c — setting a name is a text-changing effect). Lowers to the same `Modification.SetName`
   as `TransformPermanent.setName`, exposed by `ProjectedState.getName` and surfaced to the client by
@@ -17069,8 +17128,13 @@ ability can't be activated without enough matching cards. Defaults to 0.
 in its cost whose X is **defined by the ability's own text** (CR 107.3c) rather than announced by its
 controller (CR 107.3a) — **Soul Foundry** ("{X}, {T}: Create a token that's a copy of the exiled
 card. X is the mana value of that card." → `DynamicAmount.EntityProperty(EffectTarget.SingleEntity
-.LinkedExiledCard(), EntityNumericProperty.ManaValue)`), and the same template on Elite Arcanist,
-Prototype Portal and Caller of the Untamed.
+.LinkedExiledCard(), EntityNumericProperty.ManaValue)`), and the same template on Elite Arcanist
+and Prototype Portal.
+
+For **Caller of the Untamed**, use `val chosen = xFromExiledCard(filter)` in the activated ability.
+This sets `xDefinedAs` to the chosen card's mana value and returns an object reference for
+`Effects.CreateTokenCopyOfTarget(target = chosen)`. The player chooses among affordable matching
+cards in exile during announcement. The choice is untargeted and the resolving ability remembers it.
 
 `xDefinedAs` is also available on `loyaltyAbility { }`, and an ability with no `{X}` in its cost may
 still set it: the number is then only bound as the activation's X, for an effect-text X locked "as you
@@ -25925,6 +25989,12 @@ announced as it is cast (the ballot's game-log line, plus an engine `VoteCastEve
 voter knows the earlier votes. `voteCounts` maps numeric pipeline keys to the choice each one
 tallies; every key is written once everyone has voted, 0 for a choice nobody picked. In a pipeline,
 `val (wild, free) = vote("wild", "free")` returns one fresh `NumberSlot` per choice in input order.
+
+Use `recordVotes("time", "money")` to get a collection per choice containing the voter for each
+ballot cast, including repeated voters. `AbilityFlag.ADDITIONAL_VOTE` grants one mandatory
+vote per permanent, before any optional votes. Grant `GrantKeyword(AbilityFlag.CONTROL_VOTES.name,
+GroupFilter.source())` to a player with `Effects.GrantStaticAbility` to let them make everyone's
+choices for the turn. The flag is read only from players and does nothing on a permanent. Each vote still belongs to its original voter.
 
 For a vote about public objects, use `val winners = vote(candidates)` with a gathered
 `CollectionSlot`. Voters pick the card itself, on the battlefield or from the graveyard, with

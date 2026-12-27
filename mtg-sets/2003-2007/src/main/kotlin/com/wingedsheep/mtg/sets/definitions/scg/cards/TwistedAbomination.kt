@@ -23,7 +23,8 @@ val TwistedAbomination = card("Twisted Abomination") {
     typeLine = "Creature — Zombie Mutant"
     power = 5
     toughness = 3
-    oracleText = "{B}: Regenerate Twisted Abomination.\nSwampcycling {2}"
+    oracleText = "{B}: Regenerate this creature. (The next time this creature would be destroyed this turn, instead tap it, remove it from combat, and heal all damage on it.)\n" +
+        "Swampcycling {2} ({2}, Discard this card: Search your library for a Swamp card, reveal it, put it into your hand, then shuffle.)"
 
     activatedAbility {
         cost = Costs.Mana("{B}")

@@ -502,7 +502,7 @@ object CardIntentAnalyzer {
         val turnAheadRoots = scripts.flatMap { script -> slots.getValue(script).filter { it.turnAhead }.map { it.effect } }
         val leaves = scripts.flatMap { script ->
             slots.getValue(script).flatMap { readingLeaves(it.effect, it.targets) } +
-                script.stateTriggeredAbilities.flatMap { readingLeaves(it.effect) } +
+                script.stateTriggeredAbilities.flatMap { readingLeaves(it.effect, it.targetRequirements) } +
                 script.replacementEffects.mapNotNull(::repeatingRiderOf).flatMap { readingLeaves(it) }
         }
 
@@ -781,7 +781,7 @@ object CardIntentAnalyzer {
         val immediate = mutableListOf<Pair<Effect, List<TargetRequirement>>>()
         for (script in scripts) {
             script.spellEffect?.let { immediate += it to script.targetRequirements }
-            immediate += script.stateTriggeredAbilities.map { it.effect to emptyList() }
+            immediate += script.stateTriggeredAbilities.map { it.effect to it.targetRequirements }
             immediate += script.replacementEffects.filterIsInstance<OnEnterRun>().map { it.effect to emptyList() }
             for (trigger in script.triggeredAbilities) {
                 val slot = trigger.effect to trigger.allTargetRequirements
@@ -1954,6 +1954,12 @@ object CardIntentAnalyzer {
         if (stages.any { it is MoveCollectionEffect && it.moveType == MoveType.Sacrifice } &&
             stages.any { it is SetBaseStatsEffect && it.target == EffectTarget.Self && it.duration == Duration.Permanent }
         ) add(IntentTag.SACRIFICE_OUTLET)
+        // A destroy operation on all the chosen targets can be behind an "if you do" gate.
+        if (stages.any { gather ->
+                gather is GatherCardsEffect && gather.source == CardSource.ChosenTargets &&
+                    stages.any { it is MoveCollectionEffect && it.moveType == MoveType.Destroy && it.from == gather.storeAs }
+            }) add(IntentTag.REMOVAL)
+        if (trackedBlinkTargets(root).isNotEmpty()) add(IntentTag.PROTECTION)
         // A caster can assign enemies to the group that sacrifices (Virtus's Maneuver).
         val foes = stages.filterIsInstance<FilterCollectionEffect>().mapNotNull { split ->
             val excluded = (split.collectionFilter as? CollectionFilter.ExcludeOtherCollection)?.otherCollectionName
@@ -2863,7 +2869,11 @@ object CardIntentAnalyzer {
             val to = move.destination as? CardDestination.ToZone ?: return@any false
             move.from in wished && (to.zone == Zone.HAND || to.zone == Zone.LIBRARY) && to.player == Player.You
         }
-        return if (toUs) setOf(IntentTag.TUTOR) else emptySet()
+        if (toUs) return setOf(IntentTag.TUTOR)
+        // A temporary right to play from the sideboard is spent in the same window
+        // as impulse draw, and has the full sideboard filter as its choice pool.
+        return if (leaves.any { it is GrantMayPlayFromExileEffect && it.from in wished && grantsToUs(it) })
+            setOf(IntentTag.IMPULSE) else emptySet()
     }
 
     /**
@@ -4507,6 +4517,28 @@ object CardIntentAnalyzer {
      * a leaf the rater prices by its own fields (a -N/-N) asks here whether it is an answer.
      */
     internal fun leafTags(effect: Effect): Set<IntentTag> = tagsOf(effect)
+
+    /** An exile that carries the cards it actually moved into a later step's return. */
+    internal fun trackedBlinkTargets(root: Effect): Set<EffectTarget> {
+        val stages = EffectWalker.payoffLeaves(root)
+        val returns = stages.filterIsInstance<CreateDelayedTriggerEffect>()
+            .filter { it.step != null && it.carryCollections.isNotEmpty() }
+            .flatMap { delay ->
+                EffectWalker.payoffLeaves(delay.effect).filterIsInstance<MoveCollectionEffect>()
+                    .filter { (it.destination as? CardDestination.ToZone)?.zone == Zone.BATTLEFIELD &&
+                        it.from in delay.carryCollections }
+                    .map { it.from }
+            }
+        if (returns.isEmpty()) return emptySet()
+        val exiles = stages.filterIsInstance<MoveCollectionEffect>().filter {
+            it.storeMovedAs in returns && (it.destination as? CardDestination.ToZone)?.zone == Zone.EXILE
+        }
+        return stages.filterIsInstance<GatherCardsEffect>().mapNotNullTo(mutableSetOf()) { gather ->
+            val entity = (gather.source as? CardSource.Entity)?.entity ?: return@mapNotNullTo null
+            val cards = expandDerivedCollections(stages, hashSetOf(gather.storeAs))
+            entity.takeIf { exiles.any { it.from in cards } }
+        }
+    }
 
     private fun tagsOf(effect: Effect): Set<IntentTag> = when {
         effect === DELAYED_BLINK -> setOf(IntentTag.PROTECTION)
@@ -7055,7 +7087,10 @@ object CardIntentAnalyzer {
                 if (static.filter.baseFilter.controllerPredicate == ControllerPredicate.OwnedByYou &&
                     !static.ability.isManaAbility
                 ) analyzeEffect(static.ability.effect, static.ability.targetRequirements).tags else emptySet()
-            static.filter.scope == Scope.Self && static.ability.isManaAbility -> setOf(IntentTag.RAMP)
+            static.ability.isManaAbility && (static.filter.scope == Scope.Self ||
+                (static.filter.scope == Scope.Battlefield &&
+                    static.filter.baseFilter.controllerPredicate == ControllerPredicate.ControlledByYou)) ->
+                setOf(IntentTag.RAMP)
             // "Creatures you control have '{T}: Target player mills X cards, where X is this
             // creature's toughness'" (Phenax, God of Deception): the lasting form of a group grant to
             // our own side — every creature we control carries the ability, read as its effect.
@@ -7330,6 +7365,9 @@ object CardIntentAnalyzer {
         }
         // "You have no maximum hand size" (Spellbook, Reliquary Tower), "Players have…" (Folio of
         // Fancies): its controller keeps every card past seven. An opponents-only grant is no gain.
+        is com.wingedsheep.sdk.scripting.ModifyMaximumHandSize ->
+            if (includesYou(static.player) && ((static.amount as? DynamicAmount.Fixed)?.amount ?: 0) > 0)
+                setOf(IntentTag.NO_HAND_SIZE_LIMIT) else emptySet()
         is com.wingedsheep.sdk.scripting.NoMaximumHandSize ->
             if (includesYou(static.player)) setOf(IntentTag.NO_HAND_SIZE_LIMIT) else emptySet()
         // "You may look at face-down creatures you don't control any time" (Keeper of the Lens),
@@ -7415,7 +7453,10 @@ object CardIntentAnalyzer {
         is PlayersCantCastSpells -> when {
             static.affected in OPPONENT_PLAYERS ||
                 (static.affected == Player.Each &&
-                    (static.spellFilter.cardPredicates.any { it is CardPredicate.NameEqualsChosenComponent } ||
+                    (static.spellFilter.cardPredicates.any {
+                        it is CardPredicate.NameEqualsChosenComponent ||
+                            (it is CardPredicate.ManaValueEqualsDynamic && it.amount is DynamicAmount.CastChoice)
+                    } ||
                         (static.conditionFromCaster && static.condition != null))) ->
                 setOf(IntentTag.CAST_BAN)
             static.affected == Player.You -> setOf(IntentTag.OWN_SPELL_TAX)
