@@ -945,7 +945,7 @@ object AiReadingAudit {
             return
         }
         val blight = ownBlightStages(leaves)
-        val quiet = quietLoopStages(leaves) + ownPhasingStages(leaves)
+        val quiet = quietLoopStages(leaves) + ownPhasingStages(leaves) + ownGiveawayStages(leaves)
         // "Attach all Auras enchanting target permanent to …" (Glamer Spinners): the gather of what
         // hangs off the target is only the collection the re-host below moves, which needs no intent.
         val rehosted = leaves.mapNotNullTo(HashSet()) { (it as? AttachToChosenHostEffect)?.from }
@@ -1902,6 +1902,31 @@ object AiReadingAudit {
         val usedPicks = picks.filter { pick -> counters.any { it.collectionName == pick.storeSelected } }
         val usedGathers = ours.filter { gather -> usedPicks.any { it.from == gather.storeAs } }
         return usedGathers + usedPicks + counters
+    }
+
+    /**
+     * The stages of handing over a permanent of our own choosing — "choose a creature you control …
+     * that opponent gains control of that creature" (Risky Move): a gather of our permanents, our pick,
+     * and the hand-off of what was picked. The untargeted spelling of the targeted hand-off
+     * [needsNoIntent] exempts: a price with nothing to time, whose pick `DecisionResponder` makes
+     * ([EffectWalker.givesPickAway]) by giving up what is worth least. A hand-off of a pick made by
+     * another player, or from permanents that aren't ours, stays flagged.
+     */
+    private fun ownGiveawayStages(leaves: List<Effect>): List<Effect> {
+        val ours = leaves.filterIsInstance<GatherCardsEffect>().filter { gather ->
+            (gather.source as? CardSource.ControlledPermanents)?.player == Player.You
+        }
+        val picks = leaves.filterIsInstance<SelectFromCollectionEffect>().filter { select ->
+            select.chooser == Chooser.Controller && ours.any { it.storeAs == select.from }
+        }
+        val gifts = leaves.filterIsInstance<GiveControlToTargetPlayerEffect>().filter { gift ->
+            val given = (gift.permanent as? EffectTarget.PipelineTarget)?.collectionName
+            picks.any { it.storeSelected == given }
+        }
+        val usedPicks = picks.filter { pick ->
+            gifts.any { (it.permanent as? EffectTarget.PipelineTarget)?.collectionName == pick.storeSelected }
+        }
+        return ours.filter { gather -> usedPicks.any { it.from == gather.storeAs } } + usedPicks + gifts
     }
 
     private fun ownPhasingStages(leaves: List<Effect>): List<Effect> {
