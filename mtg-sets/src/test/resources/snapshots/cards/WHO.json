@@ -13162,6 +13162,123 @@
     "hasNoManaCost": true
 }
 
+// Prime Minister's Cabinet Room
+{
+    "name": "Prime Minister's Cabinet Room",
+    "manaCost": "",
+    "typeLine": "Plane — Earth",
+    "oracleText": "At the beginning of combat on your turn, up to one target creature you control becomes a copy of target creature an opponent controls.\nWill of the council — Whenever chaos ensues, starting with you, each player votes for a creature you don't control. Exile each creature with the most votes or tied for most votes.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Prime Minister's Cabinet Room:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "BEGIN_COMBAT"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "EachPermanentBecomesCopyOfTarget",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    },
+                    "affected": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "optional": true,
+                    "filter": {
+                        "baseFilter": "creature ctrl:you"
+                    },
+                    "id": "t0"
+                },
+                "additionalTargetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:opponent"
+                        },
+                        "id": "t1"
+                    }
+                ]
+            },
+            {
+                "id": "Prime Minister's Cabinet Room:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsCreature"
+                                        ],
+                                        "controllerPredicate": {
+                                            "type": "ControllerNot",
+                                            "predicate": "ControlledByYou"
+                                        }
+                                    }
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "Vote",
+                            "choices": [],
+                            "from": "gathered0",
+                            "storeWinnersAs": "stored1"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "stored1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "596",
+        "artist": "Anthony Devine",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/9/291478b8-a8f6-4449-8cd8-9d70484d3398.jpg?1783914452",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "If it becomes a copy of a token creature, it copies the original characteristics of that token as defined by the effect that created the token. It won't become a token creature."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If the creature an opponent controls is an illegal target as the ability resolves, nothing happens and the creature you control remains as it was."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "The target creature you control copies the printed values of the other creature plus any copy effects that have been applied to it. It won't copy any other effects that have changed that creature's power, toughness, color, and so on. It also won't copy any counters on the creature, but it will retain any counters it already had on it."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "When a creature becomes a copy of another creature, it's neither entering nor leaving the battlefield. Any enters-the-battlefield or leaves-the-battlefield abilities won't trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Psychic Paper
 {
     "name": "Psychic Paper",
