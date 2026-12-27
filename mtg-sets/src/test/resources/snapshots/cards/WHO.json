@@ -25712,6 +25712,176 @@
     ]
 }
 
+// Two Streams Facility
+{
+    "name": "Two Streams Facility",
+    "manaCost": "",
+    "typeLine": "Plane — Apalapucia",
+    "oracleText": "Whenever you planeswalk to Two Streams Facility and at the beginning of the first upkeep of the game, each player chooses green anchor or red waterfall.\nEach player who last chose green anchor may play an additional land during each of their turns.\nCreatures controlled by players who last chose red waterfall get +2/+0 and have haste.\nWhenever chaos ensues, each player who last chose green anchor chooses red waterfall, and vice versa.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Two Streams Facility:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        {
+                            "type": "VariantEvent",
+                            "kind": "ARRIVE"
+                        },
+                        {
+                            "type": "StepEvent",
+                            "step": "UPKEEP",
+                            "player": "Each",
+                            "firstUpkeepOfGame": true
+                        }
+                    ],
+                    "bindings": [
+                        "SELF",
+                        "ANY"
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
+                    },
+                    "body": {
+                        "type": "ChooseAction",
+                        "choices": [
+                            {
+                                "label": "Green anchor — play one additional land",
+                                "effect": {
+                                    "type": "VariantDeckEffect",
+                                    "operation": "RECORD_MODE",
+                                    "modeId": "Green anchor"
+                                }
+                            },
+                            {
+                                "label": "Red waterfall — creatures get +2/+0 and have haste",
+                                "effect": {
+                                    "type": "VariantDeckEffect",
+                                    "operation": "RECORD_MODE",
+                                    "modeId": "Red waterfall"
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "id": "Two Streams Facility:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "Each"
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.WhenCondition",
+                            "condition": {
+                                "type": "SourceChosenModeIs",
+                                "modeId": "Green anchor",
+                                "player": "You"
+                            }
+                        },
+                        "then": {
+                            "type": "VariantDeckEffect",
+                            "operation": "RECORD_MODE",
+                            "modeId": "Red waterfall"
+                        },
+                        "otherwise": {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "SourceChosenModeIs",
+                                    "modeId": "Red waterfall",
+                                    "player": "You"
+                                }
+                            },
+                            "then": {
+                                "type": "VariantDeckEffect",
+                                "operation": "RECORD_MODE",
+                                "modeId": "Green anchor"
+                            }
+                        }
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": "GrantAdditionalLandDrop",
+                "condition": {
+                    "type": "SourceChosenModeIs",
+                    "modeId": "Green anchor",
+                    "player": "You"
+                }
+            },
+            {
+                "type": "ModifyStats",
+                "powerBonus": 2,
+                "toughnessBonus": 0,
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            {
+                                "type": "ControllerMeets",
+                                "condition": {
+                                    "type": "SourceChosenModeIs",
+                                    "modeId": "Red waterfall",
+                                    "player": "You"
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "HASTE",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            {
+                                "type": "ControllerMeets",
+                                "condition": {
+                                    "type": "SourceChosenModeIs",
+                                    "modeId": "Red waterfall",
+                                    "player": "You"
+                                }
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "603",
+        "artist": "Stephen Stark",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/0/40732207-291c-4cea-be87-dd4dbb8b6259.jpg?1783914449"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Vashta Nerada
 {
     "name": "Vashta Nerada",
