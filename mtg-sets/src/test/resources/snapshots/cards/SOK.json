@@ -421,6 +421,45 @@
     ]
 }
 
+// Hand of Cruelty
+{
+    "name": "Hand of Cruelty",
+    "manaCost": "{B}{B}",
+    "typeLine": "Creature — Human Samurai",
+    "oracleText": "Protection from white\nBushido 1 (Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "BUSHIDO"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Protection",
+            "scope": {
+                "type": "ProtectionScope.Color",
+                "color": "WHITE"
+            }
+        },
+        {
+            "type": "Numeric",
+            "keyword": "BUSHIDO",
+            "n": 1
+        }
+    ],
+    "metadata": {
+        "collectorNumber": "71",
+        "rarity": "UNCOMMON",
+        "artist": "Kev Walker",
+        "flavorText": "\"The sword is just a tool. It is the samurai's hand that delivers death.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/e/ee194055-579a-4977-900e-e976259552ab.jpg?1783944155"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Hand of Honor
 {
     "name": "Hand of Honor",
