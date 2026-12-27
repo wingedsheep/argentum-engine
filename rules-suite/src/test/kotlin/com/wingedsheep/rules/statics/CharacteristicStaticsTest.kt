@@ -198,6 +198,19 @@ class CharacteristicStaticsTest : RulesTest({
             you.holds(land())
             bear.stats shouldBe (2 to 2)
         }
+        rule("704.5f", "-4/-4 for each card in its controller's hand, whoever that is, until that is too many") {
+            val penalty = DynamicAmounts.cardsInYourHand() * -4
+            val slag = you.controls(creature(9, 9) { staticAbility { ability = GrantDynamicStats(self, penalty, penalty) } })
+            slag.stats shouldBe (9 to 9)
+            repeat(2) { you.holds(land()) }
+            slag.stats shouldBe (1 to 1)
+            opponent.does(slag) { Effects.GainControl(it) }
+            slag.stats shouldBe (9 to 9)
+            repeat(2) { opponent.holds(land()) }
+            slag.stats shouldBe (1 to 1)
+            you.does(opponent) { Effects.DrawCards(1, it) }
+            slag.inGraveyard shouldBe true
+        }
         rule("611.3a", "an activated ability, for only as long as it is enchanted") {
             val archer = you.controls(creature(2, 2) {
                 staticAbility {

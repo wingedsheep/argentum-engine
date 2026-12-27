@@ -186,6 +186,52 @@ class ObjectEffectsTest : RulesTest({
             you.does(Effects.Sacrifice(Filter.Artifact, DynamicAmounts.battlefield(Player.You, Filter.Artifact.tapped()).count(), EffectTarget.PlayerRef(Player.ActivePlayerFirst), countPerPlayer = true))
             listOf(you, opponent).map { seat -> seat.battlefield.count { !it.isCreature } } shouldBe listOf(2, 2)
         }
+        rule("609.3", "sacrificed: so many attacking creatures, or as many as there are") {
+            val ends = instant {
+                val player = target(Targets.Player)
+                effect = Effects.Sacrifice(Filter.Creature.attacking(), 2, player)
+            }
+            val creatures = List(4) { you.controls(creature(1, 1)) }
+            val (one, two, three, home) = creatures
+            opponent.resolves(ends, you)
+            you.creatures.toSet() shouldBe creatures.toSet()
+            attack(one, two, three)
+            opponent.resolves(ends, you)
+            pending<SelectCardsDecision>().let { seat(it.playerId) to it.options.toSet() } shouldBe (you to setOf(one.id, two.id, three.id))
+            choose(one, three)
+            you.creatures.toSet() shouldBe setOf(two, home)
+            opponent.resolves(ends, you)
+            you.creatures shouldBe listOf(home)
+        }
+        rule("107.1a", "sacrificed: half of what each player controls, rounded up, of all but one type") {
+            val nonDemon = Filter.Permanent.notSubtype(Subtype.DEMON)
+            for (seat in seats) seat.controls(creature(7, 6, type = "Creature — Demon"))
+            val lands = List(3) { you.controls(land()) }
+            val relic = opponent.controls(artifact())
+            you.does(Effects.Sacrifice(
+                nonDemon, DynamicAmounts.battlefield(Player.You, nonDemon).count() divRoundedUp 2, EffectTarget.PlayerRef(Player.Each), countPerPlayer = true
+            ))
+            pending<SelectCardsDecision>().options.toSet() shouldBe lands.map { it.id }.toSet()
+            choose(lands[0], lands[2])
+            (lands + relic).map { it.onBattlefield } shouldBe listOf(false, true, false, false)
+            seats.map { it.creatures.size } shouldBe listOf(1, 1)
+        }
+        rule("701.19a", "a regeneration shield outlasts the ability that made it") {
+            val troll = you.controls(creature(2, 2) {
+                staticAbility {
+                    condition = Conditions.EmptyHand
+                    ability = GrantActivatedAbility(grantedActivatedAbility { cost = Costs.Free; effect = Effects.Regenerate(EffectTarget.Self) }, Group.source())
+                }
+            })
+            you.activates(troll)
+            resolve()
+            you.holds(land())
+            illegal { you.activates(troll) }
+            opponent.resolves(destroySpell, troll)
+            (troll.onBattlefield to troll.isTapped) shouldBe (true to true)
+            opponent.resolves(destroySpell, troll)
+            troll.inGraveyard shouldBe true
+        }
         rule("701.19c", "destroyed without regeneration") {
             fun troll() = you.controls(creature(2, 2)).also { troll -> you.does(troll) { Effects.Regenerate(it) } }
             val first = troll()

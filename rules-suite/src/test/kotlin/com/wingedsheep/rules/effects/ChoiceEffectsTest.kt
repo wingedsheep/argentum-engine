@@ -77,6 +77,21 @@ class ChoiceEffectsTest : RulesTest({
             you.does(Effects.FlipTwoCoins(bothHeadsEffect = gainLife(1), bothTailsEffect = gainLife(5)))
             you.life shouldBe 21
         }
+        rule("705.2", "heads counters the target spell, tails copies it") {
+            val odds = targeting(TargetFilter.InstantOrSorcerySpellOnStack) {
+                Effects.FlipCoinHeadsOrTails(headsEffect = Effects.CounterSpell(), tailsEffect = Effects.CopyTargetSpell(it))
+            }
+            val seen = mutableSetOf<Boolean>()
+            while (seen.size < 2) {
+                for (seat in seats) seat.life = 20
+                you.resolves(odds, opponent.casts(damageSpell(1), you))
+                val heads = driver.events.filterIsInstance<CoinFlipEvent>().last().heads
+                if (!heads) chooseTargets(opponent)
+                resolve()
+                (you.life to opponent.life) shouldBe if (heads) (20 to 20) else (19 to 19)
+                seen += heads
+            }
+        }
         fact("until you lose, like it or not") {
             you.does(Effects.FlipCoinsUntilLoss(storeWinsAs = "wins", mayStop = false) then Effects.GainLife(DynamicAmounts.storedNumber("wins")))
             decision shouldBe null

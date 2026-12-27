@@ -79,6 +79,63 @@ class ObjectReferenceTest : RulesTest({
             you.life shouldBe 26
             victims.map { it.inGraveyard } shouldBe listOf(true, true)
         }
+        rule("608.2h", "a permanent another player chose to sacrifice: its mana value, a copy's too, and 0 for a token or for nothing") {
+            val hit = instant {
+                val player = target(Targets.Player)
+                effect = Effects.Sacrifice(Filter.CreatureOrArtifact, 1, player) then Effects.DealDamage(DynamicAmounts.sacrificedManaValue(), player)
+            }
+            fun hits(chosen: Obj? = null): Int {
+                val before = opponent.life
+                you.resolves(hit, opponent)
+                if (chosen != null) {
+                    seat(decision!!.playerId) shouldBe opponent
+                    choose(chosen)
+                }
+                (decision to chosen?.onBattlefield) shouldBe (null to chosen?.let { false })
+                return before - opponent.life
+            }
+            hits() shouldBe 0
+            driver.events.filterIsInstance<DamageDealtEvent>() shouldBe emptyList()
+            val (three, five) = opponent.controls(creature(1, 1, cost = "{3}")) to opponent.controls(artifact("{5}"))
+            hits(five) shouldBe 5
+            opponent.does(three) { Effects.CreateTokenCopyOfTarget(it) }
+            hits(opponent.tokens.single()) shouldBe 3
+            hits() shouldBe 3
+            opponent.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Goblin")))
+            hits() shouldBe 0
+            opponent.battlefield shouldBe emptyList()
+        }
+        rule("608.2h", "nothing sacrificed by the effect isn't the casualty, for the spell or its copy") {
+            val casualty = you.controls(creature(1, 1, cost = "{4}"))
+            you.casts(instant(text = { keywordAbility(KeywordAbility.casualty(1)) }) {
+                val player = target(Targets.Player)
+                effect = Effects.Pipeline {
+                    val paid = storeNumber(DynamicAmounts.permanentsSacrificedThisWay())
+                    run(Effects.Sacrifice(Filter.CreatureOrArtifact, 1, player))
+                    run(Effects.DealDamage(DynamicAmounts.conditional(
+                        Conditions.CompareAmounts(paid.amount, ComparisonOperator.GTE, 1),
+                        ifTrue = DynamicAmounts.sacrificedManaValue(1), ifFalse = DynamicAmounts.sacrificedManaValue(0),
+                    ), player))
+                }
+            }, opponent) { copy(casualtyCreature = casualty.id) }
+            resolve()
+            if (decision != null) chooseTargets(opponent)
+            resolve()
+            (casualty.inGraveyard to opponent.life) shouldBe (true to 20)
+        }
+        rule("608.2h", "a card another player chose to discard: its mana value, or 0 if there was none") {
+            val rats = instant {
+                val player = target(Targets.Player)
+                effect = Effects.Discard(1, player) then Effects.DealDamage(DynamicAmounts.manaValueOf(Patterns.Hand.discarded), player)
+            }
+            you.resolves(rats, opponent)
+            driver.events.filterIsInstance<DamageDealtEvent>() shouldBe emptyList()
+            val (two, five) = opponent.holds(artifact("{2}")) to opponent.holds(artifact("{5}"))
+            you.resolves(rats, opponent)
+            seat(decision!!.playerId) shouldBe opponent
+            choose(five)
+            listOf(two.zone, five.zone, opponent.life) shouldBe listOf(Zone.HAND, Zone.GRAVEYARD, 15)
+        }
         paid("the discarded card", Costs.Discard(), EffectTarget.DiscardedAsCost(), Zone.HAND) { costs(discarding = listOf(it)) }
         paid("the exiled card", Costs.ExileFromGraveyard(1), EffectTarget.ExiledAsCost(), Zone.GRAVEYARD) { costs(exiling = listOf(it)) }
         paid("the card put from exile into a graveyard", Costs.PutFromExileIntoGraveyard(filter = Filter.Any.ownedByYou()), EffectTarget.PutIntoGraveyardAsCost(), Zone.EXILE) { costs(exiling = listOf(it)) }
@@ -284,6 +341,13 @@ class ObjectReferenceTest : RulesTest({
             })
             you.does(opponent.controls(creature(1, 1))) { Effects.Destroy(it) }
             opponent.life shouldBe 17
+        }
+        rule("608.2h", "whoever controls the target by the time this resolves, after damage that didn't kill it", players = 3) {
+            val bear = opponent.controls(creature(2, 2))
+            you.casts(targeting(TargetFilter.Creature) { Effects.DealDamage(1, it) then Effects.LoseLife(1, EffectTarget.TargetController) }, bear)
+            thirdPlayer.casts(targeting(TargetFilter.Creature) { Effects.GainControl(it) }, bear)
+            resolve()
+            (bear.damage to seats.map { it.life }) shouldBe (1 to listOf(20, 20, 19))
         }
         rule("608.2h", "the last controller of a target that is gone, not its owner") {
             val stolen = you.controls(creature(2, 2))

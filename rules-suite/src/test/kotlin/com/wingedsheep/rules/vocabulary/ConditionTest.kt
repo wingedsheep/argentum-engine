@@ -564,6 +564,26 @@ class ConditionTest : RulesTest({
             )
             for ((color, condition) in each) (gains(condition, "{W}$color") to gains(condition, "{W}{W}")) shouldBe (1 to 0)
         }
+        rule("400.7d", "with which mana, asked by the creature the spell became, and with none if it enters any other way") {
+            val ogre = creature(1, 1, cost = "{1}{G}") {
+                triggeredAbility {
+                    trigger = Triggers.self.enters()
+                    effect = Effects.If(Conditions.Not(Conditions.ManaSpentToCastIncludes(requiredRed = 1)), Effects.SacrificeTarget(EffectTarget.Self))
+                }
+            }
+            fun Game.stays(paying: String): Obj? {
+                val cast = you.casts(ogre, paying = paying)
+                resolveTop()
+                stackSize shouldBe 1
+                resolve()
+                return cast.takeIf { it.onBattlefield }
+            }
+            stays("{W}{G}") shouldBe null
+            val kept = stays("{R}{G}")!!
+            you.does(kept) { Effects.Destroy(it) }
+            you.does(kept) { Effects.Move(it, Zone.BATTLEFIELD) }
+            kept.inGraveyard shouldBe true
+        }
         fact("without paying mana") {
             fun beast(cost: String) = creature(1, 1, cost = cost) {
                 triggeredAbility { trigger = Triggers.self.enters(); effect = asking(NoManaSpentToCast) }

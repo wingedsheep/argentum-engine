@@ -485,6 +485,25 @@ class CollectionTest : RulesTest({
             choose(theirs)
             listOf(mine, theirs, extra).map { it.zone } shouldBe listOf(Zone.BATTLEFIELD, Zone.BATTLEFIELD, Zone.HAND)
         }
+        rule("101.4", "one from each graveyard, chosen in turn order, all entering together", players = 3) {
+            fun watcher() = creature(2, 2, cost = "{3}") { countsEach(Triggers.another(Filter.Creature).enters()) }
+            val (mine, theirs) = listOf(you, opponent).map { seat -> List(2) { seat.hasInGraveyard(watcher()) } }
+            thirdPlayer.hasInGraveyard(creature(1, 1, cost = "{4}"))
+            you.does(Effects.Pipeline {
+                val chosen = collectFrom(Player.ActivePlayerFirst) {
+                    chooseExactly(1, gather(Zone.GRAVEYARD, filter = Filter.Creature.manaValueAtMost(3)))
+                }
+                move(chosen, CardDestination.ToZone(Zone.BATTLEFIELD), underOwnersControl = true)
+            })
+            for ((player, cards) in listOf(you to mine, opponent to theirs)) {
+                seat(decision!!.playerId) shouldBe player
+                battlefield shouldBe emptyList()
+                choose(cards[1])
+            }
+            resolve()
+            seats.map { it.battlefield } shouldBe listOf(listOf(mine[1]), listOf(theirs[1]), emptyList())
+            seats.map { it.counters(CounterType.ENERGY) } shouldBe listOf(1, 1, 0)
+        }
     }
 
     section("Choosing") {
@@ -527,6 +546,45 @@ class CollectionTest : RulesTest({
             repeat(3) { you.hasInGraveyard(land()) }
             you.does(Effects.Pipeline { exile(chooseRandom(2, gather(Zone.GRAVEYARD, filter = Filter.Land))) })
             you.exile.size shouldBe 2
+        }
+        fact("at random from another player's hand, all of them revealed but only some discarded") {
+            val fall = instant {
+                val player = target(Targets.Player)
+                effect = Effects.Pipeline {
+                    val revealed = chooseRandom(2, from = gather(Zone.HAND, player.asPlayer))
+                    reveal(revealed)
+                    discard(filter(revealed, Filter.Nonland), player.asPlayer)
+                }
+            }
+            val (swamp, bear) = opponent.holds(land()) to opponent.holds(creature(1, 1))
+            fun revealed(): List<Obj> {
+                you.resolves(fall, opponent)
+                return driver.events.filterIsInstance<CardsRevealedEvent>().last().cardIds.map(::obj)
+            }
+            revealed().toSet() shouldBe setOf(swamp, bear)
+            (swamp.zone to bear.zone) shouldBe (Zone.HAND to Zone.GRAVEYARD)
+            repeat(3) { opponent.holds(creature(1, 1)) }
+            val pair = revealed()
+            pair.size shouldBe 2
+            opponent.graveyard.toSet() shouldBe (pair + bear - swamp).toSet()
+        }
+        rule("701.24d", "up to so many from outside the game, shuffled into a library that is shuffled even for none") {
+            val research = spell(Effects.Pipeline {
+                move(chooseUpTo(2, from = gather(Zone.SIDEBOARD)), CardDestination.ToZone(Zone.LIBRARY, Player.You, ZonePlacement.Shuffled))
+            })
+            val card = creature(1, 1).also(::register)
+            val outside = List(3) { obj(driver.putCardInSideboard(you.id, card.name)) }
+            driver.putCardInSideboard(opponent.id, card.name)
+            fun shuffles() = driver.events.count { it is LibraryShuffledEvent && it.playerId == you.id }
+            val before = shuffles()
+            you.resolves(research)
+            pending<SelectCardsDecision>().let { it.options.toSet() to it.maxSelections } shouldBe (outside.map { it.id }.toSet() to 2)
+            choose(outside[0], outside[2])
+            shuffles() - before shouldBe 1
+            you.resolves(research)
+            choose()
+            shuffles() - before shouldBe 2
+            outside.map { it.zone } shouldBe listOf(Zone.LIBRARY, Zone.SIDEBOARD, Zone.LIBRARY)
         }
         fact("one player can choose the same land for two basic land types before destruction") {
             val island = you.controls(land("Basic Land — Island", name = "Island"))

@@ -386,6 +386,45 @@ class CharacteristicsTest : RulesTest({
             you.life shouldBe 7
             giant.power shouldBe 20
         }
+        rule("608.2h", "+1/+0 for each other attacking creature, a teammate's too, counted once as it resolves", players = 4, format = Format.TwoHeadedGiant()) {
+            val attackers = Filter.Creature.attacking()
+            val run = spell(Effects.ForEachInGroup(
+                Group(attackers.youControl()),
+                Effects.ModifyStats(DynamicAmounts.battlefield(Player.Each, attackers).count() - 1, Amount.Fixed(0), EffectTarget.IterationEntity)
+            ))
+            val (one, two, home) = List(3) { you.controls(creature(1, 1)) }
+            val ally = seats[1].controls(creature(1, 1))
+            attack(one, two, ally, defender = seats[2])
+            you.resolves(run)
+            listOf(one, two, home, ally).map { it.power } shouldBe listOf(3, 3, 1, 1)
+            for (gone in listOf(two, ally)) you.does(gone) { Effects.Destroy(it) }
+            one.power shouldBe 3
+            you.resolves(run)
+            one.power shouldBe 3
+        }
+        rule("107.3f", "+X/+0 for an {X} paid as the ability resolves, to the creature targeted before that") {
+            fun devil() = creature(2, 1) {
+                triggeredAbility {
+                    trigger = Triggers.self.enters()
+                    val creature = target(TargetFilter.Creature)
+                    effect = Effects.MayPayX(then = Effects.ModifyStats(DynamicAmounts.xValue(), Amount.Fixed(0), creature))
+                }
+            }
+            val bear = you.controls(creature(2, 2))
+            you.addMana("{3}")
+            you.casts(devil())
+            resolveTop()
+            chooseTargets(bear)
+            resolve()
+            yes()
+            chooseNumber(2)
+            (bear.stats to you.floatingMana) shouldBe ((4 to 2) to 1)
+            you.casts(devil())
+            resolveTop()
+            chooseTargets(bear)
+            opponent.does(bear) { Effects.Destroy(it) }
+            (decision to you.floatingMana) shouldBe (null to 1)
+        }
         fact("as big as something keeps being, this turn") {
             val marvel = you.controls(creature(1, 1))
             val rocks = DynamicAmounts.count(Player.You, Zone.BATTLEFIELD, Filter.Artifact)
