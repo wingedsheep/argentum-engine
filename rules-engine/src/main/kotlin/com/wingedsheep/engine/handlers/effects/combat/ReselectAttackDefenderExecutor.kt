@@ -41,11 +41,7 @@ class ReselectAttackDefenderExecutor : EffectExecutor<ReselectAttackDefenderEffe
                 chooserId = context.controllerId, attackedOnly = join, playersOnly = playersOnly,
             )
         val id = defender.singleOrNull() ?: return EffectResult.success(state)
-        val updated = (attack ?: AttackingComponent(id)).copy(
-            defenderId = id,
-            defendingPlayerId = CombatDefenders.defendingPlayerOf(state, id),
-            attackTargetRemoved = false,
-        )
+        val updated = CombatDefenders.attackAt(state, id, attack?.bandId, attack?.hadToAttack == true)
         if (updated == attack) return EffectResult.success(state)
         val redirected = state.updateEntity(attacker) { it.with(updated) }
         return EffectResult.success(

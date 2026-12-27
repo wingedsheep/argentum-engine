@@ -149,6 +149,20 @@ object DecisionValidators {
         for (drain in decision.edges) {
             if (!drain.isTrampleDrain || drain.editableBy != decision.playerId) continue
             if (amountOf(drain) <= 0) continue
+            // CR 702.19c counts damage assigned simultaneously by other attackers too.
+            if (drain.direction == DamageEdgeDirection.ATTACKER_TO_PLAYER) {
+                val walker = decision.attackers.find { it.id == drain.sourceId }?.attackedDefenderId
+                    ?.takeIf { id -> decision.defenders.any {
+                        it.id == id && it.kind == com.wingedsheep.engine.core.ResolutionTargetKind.PLANESWALKER
+                    } }
+                if (walker != null) {
+                    val loyalty = decision.defenders.find { it.id == walker }?.lifeOrLoyaltyOrDefense ?: 0
+                    val assigned = decision.edges.filter {
+                        it.targetId == walker && it.sourceId !in decision.undecidedSourceIds
+                    }.sumOf { amountOf(it) }
+                    if (assigned < loyalty) return "Assign at least $loyalty damage to the planeswalker first"
+                }
+            }
             for (blockerEdge in decision.edges) {
                 if (blockerEdge.sourceId != drain.sourceId) continue
                 if (blockerEdge.direction != DamageEdgeDirection.ATTACKER_TO_BLOCKER) continue

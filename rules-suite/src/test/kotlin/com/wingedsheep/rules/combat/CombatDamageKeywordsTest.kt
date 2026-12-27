@@ -33,6 +33,61 @@ class CombatDamageKeywordsTest : RulesTest({
         }
     }
 
+    keyword(Keyword.TRAMPLE_OVER_PLANESWALKERS) {
+        val trampler = creature(7, 7, Keyword.TRAMPLE, Keyword.TRAMPLE_OVER_PLANESWALKERS)
+        rule("702.19c", "assigns lethal to blockers and loyalty to the walker before its controller") {
+            val attacker = you.controls(trampler)
+            val walker = opponent.controls(planeswalker(3))
+            val blocker = opponent.controls(creature(2, 2))
+            attack(attacker, defender = walker)
+            block(blocker to attacker)
+            illegal { assign((attacker to blocker) to 2, (attacker to walker) to 2, (attacker to opponent) to 3) }
+            assign((attacker to blocker) to 2, (attacker to walker) to 3, (attacker to opponent) to 2)
+            combatDamage()
+            opponent.life shouldBe 18
+        }
+        rule("702.19c", "counts what other attackers assign and lets the controller leave excess on the walker") {
+            val attacker = you.controls(trampler)
+            val helper = you.controls(creature(2, 2))
+            val walker = opponent.controls(planeswalker(4))
+            attack(attacker, helper, defender = walker)
+            block()
+            assign((attacker to walker) to 3, (attacker to opponent) to 4)
+            combatDamage()
+            opponent.life shouldBe 16
+        }
+        rule("702.19c", "a planeswalker blocking for itself receives one assignment toward both thresholds") {
+            val attacker = you.controls(trampler)
+            val walker = opponent.controls(planeswalker(4))
+            opponent.does(walker) { Effects.BecomeCreature(it, 2, 2) }
+            attack(attacker, defender = walker)
+            block(walker to attacker)
+            illegal { assign((attacker to walker) to 2, (attacker to opponent) to 5) }
+            assign((attacker to walker) to 4, (attacker to opponent) to 3)
+            combatDamage()
+            opponent.life shouldBe 17
+        }
+        rule("702.19c", "damage assigned to a blocking planeswalker by a different attacker counts toward loyalty") {
+            val attacker = you.controls(trampler)
+            val other = you.controls(creature(2, 2))
+            val walker = opponent.controls(planeswalker(4))
+            opponent.does(walker) { Effects.BecomeCreature(it, 2, 2) }
+            attackEach(attacker to walker, other to opponent)
+            block(walker to other)
+            assign((attacker to walker) to 2, (attacker to opponent) to 5)
+            combatDamage()
+            opponent.life shouldBe 15
+        }
+        rule("702.19e", "can trample over a planeswalker that left combat") {
+            val attacker = you.controls(trampler)
+            val walker = opponent.controls(planeswalker(4))
+            attack(attacker, defender = walker)
+            you.does(walker) { Effects.Destroy(it) }
+            combatDamage()
+            opponent.life shouldBe 13
+        }
+    }
+
     keyword(Keyword.TRAMPLE) {
         rule("702.19b", "damage beyond lethal is dealt to the defending player") {
             val rhino = you.controls(creature(5, 5, Keyword.TRAMPLE))

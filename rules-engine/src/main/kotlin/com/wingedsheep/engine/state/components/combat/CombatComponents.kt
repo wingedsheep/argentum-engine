@@ -25,6 +25,10 @@ data class AttackingComponent(
     val defendingPlayerId: EntityId? = null,
     /** Set only on declaration. Creatures put onto the battlefield attacking were never required to attack. */
     val hadToAttack: Boolean = false,
+    /** CR 702.19e must distinguish an absent planeswalker from an absent battle. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val attackedPlaneswalker: Boolean = false,
 ) : Component
 
 /**
