@@ -66,8 +66,7 @@ data class TriggeredAbilityContinuation(
      *  [com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent]. */
     val sagaChapterInfo: com.wingedsheep.engine.event.SagaChapterInfo? = null,
     val granterId: EntityId? = null,
-    val sourceFaceChanges: Int? = null,
-    val descriptionOverride: String? = null
+    val sourceFaceChanges: Int? = null
 ) : AnswerContinuation {
     /** The stack object the ability becomes once its targets are chosen, doing [effect]. */
     fun onStack(effect: Effect = this.effect) = com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent(
@@ -95,8 +94,7 @@ data class TriggeredAbilityContinuation(
         isBackup = isBackup,
         sagaChapterInfo = sagaChapterInfo,
         granterId = granterId,
-        sourceFaceChanges = sourceFaceChanges,
-        descriptionOverride = descriptionOverride
+        sourceFaceChanges = sourceFaceChanges
     )
 }
 
@@ -150,8 +148,7 @@ data class TriggerDamageDistributionContinuation(
      *  [com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent]. */
     val sagaChapterInfo: com.wingedsheep.engine.event.SagaChapterInfo? = null,
     val granterId: EntityId? = null,
-    val sourceFaceChanges: Int? = null,
-    val descriptionOverride: String? = null
+    val sourceFaceChanges: Int? = null
 ) : AnswerContinuation
 
 /**
