@@ -389,6 +389,49 @@
     ]
 }
 
+// Dense Canopy
+{
+    "name": "Dense Canopy",
+    "manaCost": "{1}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "Creatures with flying can block only creatures with flying.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CanOnlyBlockCreaturesWith",
+                "blockerFilter": {
+                    "cardPredicates": [
+                        "IsCreature",
+                        {
+                            "type": "HasKeyword",
+                            "keyword": "FLYING"
+                        }
+                    ]
+                },
+                "filter": {
+                    "baseFilter": "creature kw:flying"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "125",
+        "rarity": "UNCOMMON",
+        "artist": "Luca Zontini",
+        "flavorText": "The orochi learned how to move swiftly and surely along the forest floor, like fish darting through gull-watched waters.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/d/9d1480d4-51f8-4233-874c-94502726fe0d.jpg?1783944141",
+        "rulings": [
+            {
+                "date": "2008-05-01",
+                "text": "A creature with reach can still block creatures with flying as well as creatures without flying."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Eiganjo Free-Riders
 {
     "name": "Eiganjo Free-Riders",
