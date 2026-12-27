@@ -762,6 +762,7 @@ Families:
 - `AddDynamicManaEffect(amountSource: DynamicAmount, allowedColors: Set<Color>, restriction: ManaRestriction?, expiry: ManaExpiry, differentColors: Boolean)` — Add dynamic mana effect where the amount is determined at resolution time.
 - `AddMainPhaseEffect(after: ExtraPhaseAnchor)` — Insert a single additional (postcombat) main phase into the current turn.
 - `AddManaEffect(color: Color, amount: DynamicAmount, restriction: ManaRestriction?, expiry: ManaExpiry, riders: Set<ManaSpellRider>)` — Add mana effect.
+- `AddManaEqualToManaCostEffect(of: EffectTarget.SingleEntity)` — "Add mana equal to of's mana cost" (Elemental Resonance): one unit of mana for everything in that object's mana cost, colors included.
 - `AddManaOfChoiceEffect(colorSet: ManaColorSet, amount: DynamicAmount, restriction: ManaRestriction?, riders: Set<ManaSpellRider>, recipient: EffectTarget, colorChosenByRecipient: Boolean, output: ManaSymbol?, expiry: ManaExpiry)` — Add mana of a color the player chooses from a ManaColorSet resolved at resolution time.
 - `AddNotedManaEffect(onlyToCastLinkedCard: Boolean, justOne: Boolean)` — Add the mana NoteManaSpentEffect last noted on this permanent.
 - `AddOneManaOfEachColorAmongEffect(filter: GameObjectFilter, restriction: ManaRestriction?, colorSource: ManaColorSource)` — Add one mana of each color found among a set of game objects.
@@ -820,7 +821,7 @@ Families:
 - `ChangeTargetEffect(newTargetMustBePlayer: Boolean, onlyIfCurrentTargetIsController: Boolean, newTarget: EffectTarget?, spell: EffectTarget, changes: ChangedTargets, newTargetFilter: GameObjectFilter?)` — Change the target of target spell or ability with a single target.
 - `ChangeTriggeringObjectTargetsEffect(chooser: RetargetChooser, spell: EffectTarget)` — The player named by chooser may change the target or targets of spell.
 - `ChangeWordInTextEffect(categories: Set<TextWordCategory>, target: EffectTarget, duration: Duration)` — Replace all instances of a chosen word with a different word in the same category.
-- `ChooseActionEffect(choices: List<EffectChoice>, player: EffectTarget, villainous: Boolean, repeated: Boolean)` — Present a player with labeled options and execute the chosen effect.
+- `ChooseActionEffect(choices: List<EffectChoice>, player: EffectTarget, villainous: Boolean, repeated: Boolean, prompt: String?)` — Present a player with labeled options and execute the chosen effect.
 - `ChooseCardTypeForSourceEffect(allowedCardTypes: List<String>?, lookAtOpponentHand: Boolean, slot: ChoiceSlot, prompt: String, sharedByCraftMaterials: Boolean)` — The controller chooses a card type (CR 205.2a); the choice is written durably onto the source entity's cast-choices bag under com.wingedsheep.sdk.scripting.ChoiceSlot.CARD_TYPE, where a static abil…
 - `ChooseColorForTargetEffect(target: EffectTarget, prompt: String)` — Choose a color and store that choice on a target permanent.
 - `ChooseColorThenEffect(then: Effect, prompt: String, maxColors: Int, chooser: Chooser)` — Choose a color, then run then with the chosen color exposed on the com.wingedsheep.sdk.scripting.targets.EffectTarget context.
@@ -1314,8 +1315,8 @@ Families:
 - `EventPattern.LandPlayedEvent(fromZoneOtherThan: Zone?, player: Player, fromZone: Zone?, excludeSelf: Boolean)` — Whenever player plays a land (CR 305.1 — the special land-play action).
 - `EventPattern.LearnEvent(player: Player)` — When a player would learn (CR 701.48).
 - `EventPattern.LeaveBattlefieldWithoutDyingEvent(filter: GameObjectFilter, excludeSelf: Boolean, includeDeaths: Boolean)` — Whenever one or more creatures you control leave the battlefield without dying.
-- `EventPattern.LifeGainEvent(player: Player, firstTimeEachTurn: Boolean)` — When a player would gain life.
-- `EventPattern.LifeLossEvent(player: Player, batch: Boolean, exactAmount: Int?, firstTimeEachTurn: Boolean, causedByYourEffectOnly: Boolean)` — When a player would lose life.
+- `EventPattern.LifeGainEvent(player: Player, firstTimeEachTurn: Boolean, cause: LifeChangeCause)` — When a player would gain life.
+- `EventPattern.LifeLossEvent(player: Player, batch: Boolean, exactAmount: Int?, firstTimeEachTurn: Boolean, cause: LifeChangeCause)` — When a player would lose life.
 - `EventPattern.LifePaymentEvent(player: Player)` — When a player would **pay** life — life spent to satisfy a cost (CR 118.8), as opposed to life lost to damage or to a "loses N life" effect.
 - `EventPattern.ManaAbilityResolved` — When a mana ability of this permanent resolves — "Whenever a mana ability of this creature resolves" (the ability Tyvar the Bellicose grants).
 - `EventPattern.ManifestedDreadEvent(player: Player)` — Whenever a player manifests dread (CR 701.60).

@@ -45,7 +45,11 @@ data object ReplacementResolveContinuation : AutomaticContinuation
 
 /** Apply a modified gain after its replacement-order choice completes. */
 @Serializable
-data class PerformLifeGainContinuation(val playerId: com.wingedsheep.sdk.model.EntityId, val amount: Int) : AutomaticContinuation
+data class PerformLifeGainContinuation(
+    val playerId: com.wingedsheep.sdk.model.EntityId,
+    val amount: Int,
+    val causeControllerId: com.wingedsheep.sdk.model.EntityId? = null,
+) : AutomaticContinuation
 
 /** Keep a parent replacement chain in force across a nested effect's decisions. */
 @Serializable
@@ -70,4 +74,6 @@ data class DamageReplacementContinuation(
     val numberMax: Int? = null,
     val numberPrefix: String? = null,
     val numberMin: Int = 0,
+    /** The controller of the spell or ability dealing the damage; null when none does. */
+    val causeControllerId: com.wingedsheep.sdk.model.EntityId? = null,
 ) : AnswerContinuation

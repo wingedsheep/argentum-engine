@@ -127,7 +127,7 @@ object OpenLifeBidLogic {
     ): ExecutionResult {
         // The high bidder left the game: nobody loses life or gets the award.
         if (auction.highBidder !in state.activePlayers) return ExecutionResult.success(state)
-        val winner = context.copy(controllerId = auction.highBidder, targets = auction.targets)
+        val winner = context.forIteratedPlayer(auction.highBidder).copy(targets = auction.targets)
         val loss = LoseLifeEffect(DynamicAmount.Fixed(auction.highBid), EffectTarget.PlayerRef(Player.You))
         val award = auction.anyWinner || auction.highBidder == auction.casterId
         val effect = when {

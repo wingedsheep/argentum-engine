@@ -59,7 +59,7 @@ class SetLifeTotalExecutor(
 
             if (newLife > currentLife) {
                 val (gained, event) = DamageUtils.gainLife(newState, playerId, newLife - currentLife,
-                    predicateEvaluator = amountEvaluator.predicates)
+                    context.causeControllerId, predicateEvaluator = amountEvaluator.predicates)
                 newState = gained
                 if (event != null) events.add(event)
                 continue

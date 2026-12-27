@@ -126,7 +126,7 @@ class ChooseActionEffectExecutor(
         val decision = { decisionId: String -> ChooseOptionDecision(
             id = decisionId,
             playerId = choosingPlayerId,
-            prompt = if (effect.villainous) "Face a villainous choice for ${sourceName ?: "this ability"}"
+            prompt = effect.prompt ?: if (effect.villainous) "Face a villainous choice for ${sourceName ?: "this ability"}"
                 else "Choose one for ${sourceName ?: "ability"}",
             context = DecisionContext(
                 sourceId = context.sourceId,

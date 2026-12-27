@@ -57,7 +57,7 @@ class FightEffectExecutor(private val zones: ZoneTransitionService) : EffectExec
             if (first == second) damage += damage.last() else announce(second, first)
         }
         val dealt = if (damage.isEmpty()) EffectResult.success(state)
-            else DamageReplacementChain.deal(zones, marked, damage, effect, context)
+            else DamageReplacementChain.deal(zones, marked, damage, context.causeControllerId, effect, context)
         val result = dealt.copy(events = fought + dealt.events)
         if (result.outcome is com.wingedsheep.engine.core.Outcome.Paused) return result
         val variable = effect.excessDamageVariable ?: return result

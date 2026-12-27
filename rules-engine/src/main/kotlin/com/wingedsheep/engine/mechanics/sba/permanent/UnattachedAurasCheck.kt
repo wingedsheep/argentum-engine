@@ -17,6 +17,8 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.PlayerLeftGameComponent
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.targets.TargetOpponent
+import com.wingedsheep.sdk.scripting.targets.TargetPlayer
 
 /**
  * 704.5m - An Aura attached to an illegal object/player or not attached goes to graveyard.
@@ -192,13 +194,17 @@ class UnattachedAurasCheck(
                 }
                 // Equipment not attached to anything is fine - stays on battlefield
             } else if (isAura && attachedTo.targetId in state.turnOrder) {
-                // A player who has left the game can't be enchanted (CR 303.4c). One who left during
-                // this pass was still a legal host as it began, so the Aura goes in the next one.
-                // Player protection also forbids enchantment, including protection acquired
-                // after the Aura entered (CR 702.16c).
-                if (passStartState.getEntity(attachedTo.targetId)?.has<PlayerLeftGameComponent>() == true ||
-                    com.wingedsheep.engine.mechanics.targeting.PlayerProtectionRules.isProtectedFromSource(
-                        state, attachedTo.targetId, entityId, projected.getController(entityId), predicateEvaluator)) {
+                // Illegal once the player has left the game, stops being what the enchant ability
+                // names ("Enchant opponent" whose controller became that player, or their teammate),
+                // or has protection from the Aura (CR 303.4c, 702.16c). One who has lost but not left
+                // yet, or who left during this pass, was still a legal host as it began: the Aura goes
+                // in a later one, after its "loses the game" trigger has seen it.
+                val playerId = attachedTo.targetId
+                if (playerId !in state.activePlayers &&
+                    passStartState.getEntity(playerId)?.has<PlayerLeftGameComponent>() != true) continue
+                val controllerId = projected.getController(entityId) ?: continue
+                if (!com.wingedsheep.engine.handlers.predicates.EnchantRestriction.couldEnchantPlayer(
+                        state, predicateEvaluator, cardRegistry, entityId, cardComponent, playerId, controllerId)) {
                     val result = SbaZoneMovementHelper.putPermanentInGraveyard(
                         zones, newState, entityId, cardComponent, lastKnownAttachedTo = attachedTo.targetId)
                     newState = result.newState
@@ -304,9 +310,10 @@ class UnattachedAurasCheck(
      * don't dislodge it. Host-side enchantment prohibitions do apply;
      * [hostProtectedFromAttachment] handles protection separately.
      *
-     * Deliberately fails *open* — an Aura we can't judge (printing not in the registry, an
-     * "enchant player" requirement, a filter scoped to a zone other than the battlefield) is left
-     * attached rather than destroyed, because a wrong verdict here silently removes a card from
+     * An Aura attached to a *player* is judged by `EnchantRestriction.couldEnchantPlayer` instead.
+     *
+     * Deliberately fails *open* — an Aura we can't judge (printing not in the registry, a
+     * requirement with no filter to read) is left attached rather than destroyed, because a wrong verdict here silently removes a card from
      * the game.
      */
     private fun hostFailsEnchantRestriction(
@@ -328,6 +335,9 @@ class UnattachedAurasCheck(
         )?.let { return !it }
         val requirement = com.wingedsheep.engine.handlers.predicates.EnchantRestriction
             .requirementOf(state, auraId, auraCard, cardRegistry) ?: return false
+        // CR 702.5d: an Aura that enchants a player can't be attached to a permanent (one that became
+        // a copy of a Curse while enchanting a creature).
+        if (requirement is TargetPlayer || requirement is TargetOpponent) return true
         // An enchant ability that names only cards in another zone ("Enchant creature card in a
         // graveyard") can't be enchanting a permanent — Animate Dead whose card another effect
         // returned to the battlefield first is illegally attached.

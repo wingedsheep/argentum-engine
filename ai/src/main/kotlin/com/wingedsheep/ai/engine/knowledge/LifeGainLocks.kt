@@ -16,7 +16,8 @@ import com.wingedsheep.sdk.scripting.references.Player
  * `appliesTo` player, and so does a symmetric one — Sulfuric Vortex's "if a player would gain life,
  * that player gains no life instead", Leyline of Punishment's and Sunspine Lynx's "players can't
  * gain life": it binds us too, as a symmetric draw or search lock does, but it is the aggro deck's
- * hoser, printed on cards that gain their controller nothing. One over its controller alone
+ * hoser, printed on cards that gain their controller nothing. Rain of Gore's lock on what a
+ * player's own spells and abilities gain counts too, though combat lifelink still slips past it. One over its controller alone
  * (Lich's "if you would gain life, draw that many cards instead") is the card's price, not a lock.
  */
 internal object LifeGainLocks {

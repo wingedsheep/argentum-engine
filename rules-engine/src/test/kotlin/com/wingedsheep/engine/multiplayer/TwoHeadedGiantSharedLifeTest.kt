@@ -86,7 +86,7 @@ class TwoHeadedGiantSharedLifeTest : FunSpec({
 
     test("life gain by one teammate raises the shared total") {
         val (state, p) = boot()
-        val (after, _) = DamageUtils.gainLife(state, p[1], 4, predicateEvaluator = PredicateEvaluator(cardRegistry = null))
+        val (after, _) = DamageUtils.gainLife(state, p[1], 4, causeControllerId = null, predicateEvaluator = PredicateEvaluator(cardRegistry = null))
         after.lifeTotal(p[0]) shouldBe 34
         after.lifeTotal(p[1]) shouldBe 34
     }
@@ -96,11 +96,11 @@ class TwoHeadedGiantSharedLifeTest : FunSpec({
         val locked = state.updateEntity(p[0]) {
             it.with(com.wingedsheep.engine.state.components.player.CantGainLifeComponent())
         }
-        val (afterTeammateGain, event) = DamageUtils.gainLife(locked, p[1], 4, predicateEvaluator = PredicateEvaluator(cardRegistry = null))
+        val (afterTeammateGain, event) = DamageUtils.gainLife(locked, p[1], 4, causeControllerId = null, predicateEvaluator = PredicateEvaluator(cardRegistry = null))
         event shouldBe null
         afterTeammateGain.lifeTotal(p[1]) shouldBe 30
         // The opposing team is untouched by team 0's lock.
-        DamageUtils.gainLife(locked, p[2], 4, predicateEvaluator = PredicateEvaluator(cardRegistry = null)).first.lifeTotal(p[2]) shouldBe 34
+        DamageUtils.gainLife(locked, p[2], 4, causeControllerId = null, predicateEvaluator = PredicateEvaluator(cardRegistry = null)).first.lifeTotal(p[2]) shouldBe 34
     }
 
     test("damage to a teammate reduces the shared team total") {

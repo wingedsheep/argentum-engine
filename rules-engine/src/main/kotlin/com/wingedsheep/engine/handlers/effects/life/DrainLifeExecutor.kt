@@ -77,7 +77,7 @@ class DrainLifeExecutor(
 
         val gainerId = context.resolvePlayerTarget(effect.to, newState)
         if (gainerId != null && totalLost > 0) {
-            val (updatedState, gainEvent) = DamageUtils.gainLife(newState, gainerId, totalLost, predicateEvaluator = amountEvaluator.predicates)
+            val (updatedState, gainEvent) = DamageUtils.gainLife(newState, gainerId, totalLost, context.causeControllerId, predicateEvaluator = amountEvaluator.predicates)
             newState = updatedState
             if (gainEvent != null) events.add(gainEvent)
         }
