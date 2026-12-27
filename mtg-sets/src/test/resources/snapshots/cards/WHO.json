@@ -1587,6 +1587,118 @@
     "hasNoManaCost": true
 }
 
+// Aplan Mortarium
+{
+    "name": "Aplan Mortarium",
+    "manaCost": "",
+    "typeLine": "Plane — Alfava Metraxis",
+    "oracleText": "Byzantium Radiation — At the beginning of your upkeep, put an exposure counter on Aplan Mortarium. Then you lose life equal to the number of exposure counters on it.\nWhenever chaos ensues, create two 2/2 black Alien Angel artifact creature tokens with first strike, vigilance, and \"Whenever an opponent casts a creature spell, this token isn't a creature until end of turn.\"",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Aplan Mortarium:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "EXPOSURE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "LoseLife",
+                            "amount": {
+                                "type": "EntityProperty",
+                                "entity": "Self",
+                                "numericProperty": {
+                                    "type": "CounterCount",
+                                    "counterType": "EXPOSURE"
+                                }
+                            },
+                            "target": "Controller"
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "Aplan Mortarium:3",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "power": 2,
+                    "toughness": 2,
+                    "colors": [
+                        "BLACK"
+                    ],
+                    "creatureTypes": [
+                        "Alien",
+                        "Angel"
+                    ],
+                    "keywords": [
+                        "FIRST_STRIKE",
+                        "VIGILANCE"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/d/9/d928b9e7-2b21-4fd3-bb33-d69c0e91b415.jpg?1783914704",
+                    "artifactToken": true,
+                    "triggeredAbilities": [
+                        {
+                            "id": "Aplan Mortarium:2",
+                            "trigger": {
+                                "type": "SpellCastEvent",
+                                "spellFilter": {
+                                    "cardPredicates": [
+                                        "IsCreature"
+                                    ]
+                                },
+                                "player": "EachOpponent"
+                            },
+                            "binding": "ANY",
+                            "effect": {
+                                "type": "BecomeArtifact",
+                                "target": "Self",
+                                "subtypes": null,
+                                "colors": null,
+                                "loseAllAbilities": false,
+                                "duration": "EndOfTurn"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "568",
+        "artist": "Helge C. Balzer",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/5/855978a6-c81c-4e5e-a34f-41a54fef0c10.jpg?1783914485",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "As the triggered ability of the Alien Angel token resolves, it continues to be an artifact but will stop being both an Alien and an Angel until it becomes a creature again."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "If an opponent casts a creature spell with flash while the token is attacking or blocking, the token is removed from combat because it stops being a creature. However, any creatures that it was blocking are still considered blocked."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Ashad, the Lone Cyberman
 {
     "name": "Ashad, the Lone Cyberman",
