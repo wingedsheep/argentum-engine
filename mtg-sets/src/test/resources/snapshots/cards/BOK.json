@@ -1828,6 +1828,48 @@
     ]
 }
 
+// Lifegift
+{
+    "name": "Lifegift",
+    "manaCost": "{2}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a land enters, you may gain 1 life.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Lifegift:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "land",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "GainLife",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "132",
+        "rarity": "RARE",
+        "artist": "John Matson",
+        "flavorText": "\"Walk the world and you'll find your soul; search your soul and you'll discover the world.\"\n—Diary of Azusa",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/7/27eaba1c-3137-4419-bf90-eb287a7c736e.jpg?1783944183"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Mending Hands
 {
     "name": "Mending Hands",
