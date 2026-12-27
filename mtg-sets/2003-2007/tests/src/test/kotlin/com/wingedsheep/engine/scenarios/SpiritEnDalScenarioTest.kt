@@ -22,8 +22,8 @@ import io.kotest.matchers.shouldBe
  * "Shadow / Forecast — {1}{W}, Reveal this creature from your hand: Target creature gains shadow until
  *  end of turn. (Activate only during your upkeep and only once each turn.)"
  *
- * Forecast is composed, not a keyword: a hand-zone reveal ability limited to your own upkeep and to
- * once each turn. These tests pin each of those limits.
+ * Forecast is a hand-zone reveal ability limited to your own upkeep and to once each turn. These
+ * tests pin each of those limits.
  */
 class SpiritEnDalScenarioTest : FunSpec({
 

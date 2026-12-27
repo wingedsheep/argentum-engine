@@ -710,6 +710,8 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   from your hand: …"), with `activateFromZone = Zone.HAND`. Payable only while the card is in its
   owner's hand; no selection; emits a `CardsRevealedEvent`. The card stays in hand, so the ability can
   be activated again. (`Costs.additional.RevealFromHand` is the spell-cost choose-N-from-hand reveal.)
+  `Costs.RevealSelf(until = duration)` also keeps the card revealed in hand for that long, as a
+  `RevealCardInHand` effect does (`Duration.UntilStepOtherThan(Step.UPKEEP)` for forecast).
 - `Costs.PutFromHandOnTopOfLibrary(count = 1, filter = Any)` (Leashling) and
   `Costs.PutFromGraveyardOnBottomOfLibrary(count = 1, filter = Any)` (Battlefield Scrounger)
   use `CostAtom.PutOnLibrary(count, filter, zone, placement)`. The payer needs at least `count`
@@ -4676,11 +4678,14 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   down, or played as a land). The lock belongs to that hand object: if the card leaves the hand it is a new object
   (CR 400.7) and the lock is gone, even when it comes straight back; a different copy of the card is unaffected.
   Card targets take `Duration.UntilAffectedOwnersNextTurn` ("until that player's next turn"), `UntilYourNextTurn`,
-  `EndOfTurn` or `Permanent`.
+  `EndOfTurn`, `UntilStepOtherThan(step)` or `Permanent`.
 - `RevealCardInHandEffect(target, duration = UntilAffectedOwnersNextTurn)` — "that player plays with that card revealed
   in their hand" for the duration: one card in a hand is face up to every player (a `CardsRevealedEvent` for the
-  opponents), and — unlike a one-shot reveal — the knowledge doesn't lapse when its owner plays a same-named card.
-  Same object scope and durations as a card-targeted `CantPlayCardsFromHand`. Facade:
+  opponents) for exactly that long. A one-shot reveal is remembered until its owner plays a same-named card; this one
+  neither lapses early that way nor outlives its duration, so afterwards the table knows the card only if it learned
+  it some other way (it returned from a public zone).
+  Same object scope and durations as a card-targeted `CantPlayCardsFromHand`, plus
+  `Duration.UntilStepOtherThan(step)` — "until a step or phase that isn't an upkeep step begins". Facade:
   `Effects.RevealCardInHand(target, duration)`. Firestorm Phoenix pairs the two as a `WITH_REPLACEMENT` rider of
   `RedirectZoneChangeWith(newDestination = Zone.HAND, …)`:
   `Effects.RevealCardInHand(EffectTarget.Self, Duration.UntilAffectedOwnersNextTurn) then
@@ -18428,6 +18433,15 @@ MacCready, Lamplight Mayor (granted).
   `Any.withSubtype("Spirit").manaValueAtMost(n).ownedByYou()` in the graveyard → `Effects.ReturnToHand`. The dying
   permanent is already in the graveyard when the target is chosen, so a Spirit whose own mana value is N or less can
   return itself. Each call is a separate trigger, so multiple instances trigger separately (CR 702.46b).
+- `Forecast` — "Forecast — [cost], Reveal this card from your hand: [effect] (Activate only during your upkeep and only
+  once each turn.)" (CR 702.57, Dissension; Pride of the Clouds). Display-only keyword; wire it with
+  `card { forecast("{2}{W}{U}") { effect = … } }`, or `forecast(cost: AbilityCost) { … }` for a cost that isn't all
+  mana. The block sets targets and `effect` as in `activatedAbility { }`; `cost` and `activateFromZone` are
+  forecast's own. It adds `Keyword.FORECAST` and an ability with cost `[cost]` +
+  `Costs.RevealSelf(until = Duration.UntilStepOtherThan(Step.UPKEEP))`, `activateFromZone = Zone.HAND`, and
+  `OnlyDuringYourTurn` / `DuringStep(Step.UPKEEP)` / `OncePerTurn`. The card stays in hand and is revealed to everyone
+  until the upkeep is over (an extra upkeep directly after it keeps it revealed). Leaving the hand ends the reveal,
+  and a card that comes back is a new object: hidden, and free to be forecast again.
 - `Graft` — "Graft N (This creature enters with N +1/+1 counters on it. Whenever another creature enters, you may
   move a +1/+1 counter from this creature onto it.)" (CR 702.58, Dissension; Simic Initiate). Display-only numeric
   keyword; wire it with `card { graft(n) }`, which adds `KeywordAbility.Numeric(GRAFT, n)`, an

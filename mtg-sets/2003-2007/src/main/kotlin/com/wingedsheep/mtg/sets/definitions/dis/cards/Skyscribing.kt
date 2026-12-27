@@ -1,13 +1,10 @@
 package com.wingedsheep.mtg.sets.definitions.dis.cards
 
-import com.wingedsheep.sdk.core.Step
-import com.wingedsheep.sdk.core.Zone
-import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.forecast
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.ActivationRestriction
 import com.wingedsheep.sdk.scripting.references.Player
 
 val Skyscribing = card("Skyscribing") {
@@ -22,17 +19,8 @@ val Skyscribing = card("Skyscribing") {
         effect = Effects.ForEachPlayer(Player.Each, Effects.DrawCards(DynamicAmounts.xValue()))
     }
 
-    activatedAbility {
-        cost = Costs.Composite(Costs.Mana("{2}{U}"), Costs.RevealSelf)
+    forecast("{2}{U}") {
         effect = Effects.ForEachPlayer(Player.Each, Effects.DrawCards(1))
-        activateFromZone = Zone.HAND
-        restrictions = listOf(
-            ActivationRestriction.All(
-                ActivationRestriction.OnlyDuringYourTurn,
-                ActivationRestriction.DuringStep(Step.UPKEEP),
-                ActivationRestriction.OncePerTurn
-            )
-        )
     }
 
     metadata {

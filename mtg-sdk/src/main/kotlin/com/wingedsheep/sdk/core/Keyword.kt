@@ -960,6 +960,13 @@ enum class Keyword(val displayName: String) {
     SOULSHIFT("Soulshift"),
 
     /**
+     * Forecast — [cost] (CR 702.57). Display-only; the `forecast(cost) { … }` DSL helper composes the
+     * hand-activated ability (reveal this card, only during your upkeep and only once each turn) and
+     * keeps the card revealed until the upkeep is over.
+     */
+    FORECAST("Forecast"),
+
+    /**
      * Graft N (CR 702.58). Display-only; the `graft(n)` DSL helper composes the N +1/+1 counters the
      * permanent enters with and the trigger that may move one onto each other creature that enters.
      */

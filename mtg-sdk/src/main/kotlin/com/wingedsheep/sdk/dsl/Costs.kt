@@ -14,6 +14,7 @@ import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.AdditionalCost
 import com.wingedsheep.sdk.scripting.CardCostAction
 import com.wingedsheep.sdk.scripting.CostZone
+import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.costs.CardMeasure
 import com.wingedsheep.sdk.scripting.costs.CostAtom
@@ -242,7 +243,13 @@ object Costs {
      * Reveal this card from your hand (Tetzimoc, Primal Death) — pair with
      * `activateFromZone = Zone.HAND`. The card stays in hand; no player selection.
      */
-    val RevealSelf: AbilityCost = AbilityCost.RevealSelf
+    val RevealSelf: AbilityCost = AbilityCost.RevealSelf()
+
+    /**
+     * Reveal this card from your hand and play with it revealed [until] that duration ends or it
+     * leaves your hand — forecast's reveal (CR 702.57b). [RevealSelf] is the momentary reveal.
+     */
+    fun RevealSelf(until: Duration): AbilityCost = AbilityCost.RevealSelf(until)
 
     /**
      * Discard the specific card you drew most recently this turn (Jandor's Ring).

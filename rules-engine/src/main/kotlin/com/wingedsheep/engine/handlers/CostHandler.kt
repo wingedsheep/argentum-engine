@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers
 
+import com.wingedsheep.engine.mechanics.HandObjectRestrictions
 import com.wingedsheep.engine.mechanics.cost.PutOnLibraryCost
 import com.wingedsheep.engine.state.components.battlefield.NotedOpponentComponent
 
@@ -37,6 +38,7 @@ import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.*
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
+import com.wingedsheep.engine.state.components.identity.HandObjectRestrictionKind
 import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.sdk.core.AbilityFlag
@@ -470,6 +472,13 @@ class CostHandler(
                     ?: return CostPaymentResult.failure("Source card has no owner")
                 if (!state.getZone(ZoneKey(ownerId, Zone.HAND)).contains(sourceId)) {
                     return CostPaymentResult.failure("Source card is not in its owner's hand")
+                }
+                // "… and plays with it revealed until …" (forecast): the reveal is pinned to the card.
+                cost.until?.let { until ->
+                    val (revealed, events) = HandObjectRestrictions.apply(
+                        state, sourceId, HandObjectRestrictionKind.REVEALED, until, controllerId
+                    ) ?: return CostPaymentResult.failure("A card can't be revealed ${until.description}")
+                    return CostPaymentResult.success(revealed, manaPool, events)
                 }
                 val card = sourceContainer.get<CardComponent>()
                 val name = card?.name ?: "Unknown"

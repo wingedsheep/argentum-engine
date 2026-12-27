@@ -2,6 +2,7 @@ package com.wingedsheep.engine.state.components.identity
 
 import com.wingedsheep.engine.state.Component
 import com.wingedsheep.engine.state.components.player.PlayerEffectRemoval
+import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.EntityId
 import kotlinx.serialization.Serializable
 
@@ -25,7 +26,7 @@ enum class HandObjectRestrictionKind {
     /** The card can't be played — neither cast nor played as a land. */
     CANT_BE_PLAYED,
 
-    /** The card is face up to every player, and stays known even when a same-named card is played. */
+    /** The card is face up to everyone for exactly as long as the restriction lasts. */
     REVEALED,
 }
 
@@ -37,11 +38,14 @@ enum class HandObjectRestrictionKind {
  * @param expiresForPlayerId For [PlayerEffectRemoval.UntilYourNextTurn]: whose next turn ends it —
  *   the card's owner for "until that player's next turn", the effect's controller for "until your
  *   next turn".
+ * @param endsUnlessStep The restriction ends as soon as any other step begins (a card revealed for
+ *   the upkeep, CR 702.57b). [removeOn] still bounds it.
  */
 @Serializable
 data class HandObjectRestriction(
     val kind: HandObjectRestrictionKind,
     val objectGeneration: Long,
     val removeOn: PlayerEffectRemoval,
-    val expiresForPlayerId: EntityId? = null
+    val expiresForPlayerId: EntityId? = null,
+    val endsUnlessStep: Step? = null
 )
