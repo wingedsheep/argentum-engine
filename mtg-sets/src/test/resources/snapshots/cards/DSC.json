@@ -1271,6 +1271,78 @@
     ]
 }
 
+// Dark Wings Bring Your Downfall
+{
+    "name": "Dark Wings Bring Your Downfall",
+    "manaCost": "",
+    "typeLine": "Ongoing Scheme",
+    "oracleText": "(An ongoing scheme remains face up until it's abandoned.)\nWhenever you attack, create a 5/5 black Demon creature token with flying that's tapped and attacking.\nAt the beginning of each end step, if two or more creatures died under your control this turn, abandon this scheme.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Dark Wings Bring Your Downfall:1",
+                "trigger": "YouAttackEvent",
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 5,
+                    "toughness": 5,
+                    "colors": [
+                        "BLACK"
+                    ],
+                    "creatureTypes": [
+                        "Demon"
+                    ],
+                    "keywords": [
+                        "FLYING"
+                    ],
+                    "tapped": true,
+                    "attacking": true
+                }
+            },
+            {
+                "id": "Dark Wings Bring Your Downfall:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "VariantDeckEffect",
+                    "operation": "ABANDON"
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "TurnTracking",
+                        "player": "You",
+                        "tracker": "CREATURES_DIED"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "332",
+        "artist": "Miklós Ligeti",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/0/60d9e943-5475-41de-95fa-65555257268b.jpg?1783909561",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "If one or fewer creatures have died under your control during the turn by the time that turn's end step begins, Dark Wings Bring Your Downfall's last ability won't trigger at all. Causing creatures to die during the end step won't cause the ability to trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Deluge of Doom
 {
     "name": "Deluge of Doom",
