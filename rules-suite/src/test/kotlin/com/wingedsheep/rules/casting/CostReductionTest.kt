@@ -99,6 +99,13 @@ class CostReductionTest : RulesTest({
             val prism = you.resolves(artifact("{2}") { keywords(Keyword.SUNBURST) }, paying = "{B}{R}")
             prism.counters(CounterType.CHARGE) shouldBe 2
         }
+        rule("702.44a", "charge counters even if an effect makes it a creature as it enters") {
+            val artifacts = GroupFilter(GameObjectFilter.Artifact)
+            you.controls(static(CompositeStaticAbility(listOf(GrantCardType("CREATURE", artifacts), SetBasePowerToughnessStatic(3, 3, artifacts)))))
+            val prism = you.resolves(artifact("{2}") { keywords(Keyword.SUNBURST) }, paying = "{B}{R}")
+            (prism.counters(CounterType.CHARGE) to prism.counters(CounterType.PLUS_ONE_PLUS_ONE)) shouldBe (2 to 0)
+            prism.stats shouldBe (3 to 3)
+        }
         rule("614.12", "but not if it enters without its abilities") {
             you.controls(static(LoseAllAbilities(GroupFilter.AllCreatures)))
             you.resolves(creature(1, 1, Keyword.SUNBURST, cost = "{3}"), paying = "{W}{U}{1}").stats shouldBe (1 to 1)

@@ -84,6 +84,7 @@ import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
 import com.wingedsheep.engine.state.components.battlefield.PreparedSpellCopyComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.CopyOfComponent
 import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
@@ -256,7 +257,7 @@ internal class CastValidator(
         if (action.graveyardCastRider != null && state.turnOrder.none { action.cardId in state.getGraveyard(it) }) {
             return "This card is no longer in a graveyard"
         }
-        val source = castSource(state, action, cardComponent)
+        val source = castSource(state, action, cardComponent, duringResolution)
             ?: return "Card is not in your hand"
         val cardDef = com.wingedsheep.engine.mechanics.CastCharacteristics.definitionForCast(printed, action)
 
@@ -352,12 +353,20 @@ internal class CastValidator(
      * the caster's hand needs a permission, and the routes are tried in a fixed order so a card two
      * of them could authorize is attributed to the first.
      */
-    private fun castSource(state: GameState, action: CastSpell, cardComponent: CardComponent): CastSource? {
+    private fun castSource(
+        state: GameState, action: CastSpell, cardComponent: CardComponent, duringResolution: Boolean
+    ): CastSource? {
         val playerId = action.playerId
         val cardId = action.cardId
         val route = when {
             cardId in state.getZone(ZoneKey(playerId, Zone.HAND)) ||
                 com.wingedsheep.engine.legalactions.utils.HandPlayGrants.isInOpenHand(state, playerId, cardId) ->
+                CastSourceRoute.HAND
+            // Casting a copy during resolution grants access to the copy alone, even when it
+            // was made in another player's hand. The original stays in that hand.
+            duringResolution && state.getEntity(cardId)?.has<CopyOfComponent>() == true &&
+                state.turnOrder.any { cardId in state.getHand(it) } &&
+                state.activeMayPlayFor(cardId, playerId, conditionEvaluator, cardRegistry).isNotEmpty() ->
                 CastSourceRoute.HAND
             zoneResolver.isOnTopOfLibraryWithPermission(state, playerId, cardId) -> CastSourceRoute.TOP_OF_LIBRARY
             state.turnOrder.any { cardId in state.getGraveyard(it) } ->

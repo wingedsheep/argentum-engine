@@ -64,7 +64,7 @@ class CopyCollectionIntoCollectionExecutor : EffectExecutor<CopyCollectionIntoCo
             val (copyId, stateWithId) = newState.newEntity()
             newState = stateWithId
                 .withEntity(copyId, container)
-                .addToZone(ZoneKey(controllerId, sourceZone.zoneType), copyId)
+                .addToZone(sourceZone.copyZoneFor(controllerId), copyId)
             copyIds += copyId
         }
 

@@ -254,6 +254,31 @@ class PlayPermissionTest : RulesTest({
             resolve()
             (you.life to spell.zone) shouldBe (22 to Zone.GRAVEYARD)
         }
+        rule("707.12", "cast a copy from another player's hand without taking the original") {
+            val original = opponent.holds(instant("{4}") { effect = gainLife() })
+            you.does(Effects.Pipeline {
+                val hand = gather(Zone.HAND, Player.EachOpponent)
+                castOneForFree(copyCards(hand))
+            })
+            val copy = opponent.hand.single { it.id != original.id }
+            choose(copy)
+            resolve()
+            you.life shouldBe 21
+            opponent.hand.single().id shouldBe original.id
+            copy.zone shouldBe null
+        }
+        rule("707.10a", "declining the copy leaves only the original in its hand") {
+            val original = opponent.holds(instant("{4}") { effect = gainLife() })
+            you.does(Effects.Pipeline {
+                val hand = gather(Zone.HAND, Player.EachOpponent)
+                castOneForFree(copyCards(hand))
+            })
+            choose()
+            resolve()
+            you.life shouldBe 20
+            opponent.hand.single().id shouldBe original.id
+            you.hand.size shouldBe 0
+        }
         fact("a card another player is made to play, with mana from only some sources") {
             val spell = opponent.holds(instant("{G}") { effect = gainLife() })
             val forest = opponent.controls(land("Basic Land — Forest", name = "Forest"))

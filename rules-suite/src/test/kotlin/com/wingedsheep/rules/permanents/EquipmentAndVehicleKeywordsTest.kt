@@ -33,6 +33,20 @@ class EquipmentAndVehicleKeywordsTest : RulesTest({
     keyword(Keyword.FOR_MIRRODIN) { bringsItsOwnBearer("702.163a", 2 to 2, "Rebel") { forMirrodin() } }
     keyword(Keyword.JOB_SELECT) { bringsItsOwnBearer("702.182a", 1 to 1, "Hero") { jobSelect() } }
 
+    rule("301.5c", "an Equipment creature without reconfigure never attaches, even briefly") {
+        val bear = you.controls(creature(2, 2))
+        val blade = you.controls(creature(1, 3, type = "Artifact Creature — Equipment") {
+            equipAbility("{0}")
+            triggeredAbility {
+                trigger = Triggers.self.becomesAttached()
+                effect = Effects.GainLife(1)
+            }
+        })
+        you.activates(blade, bear)
+        resolve()
+        you.life shouldBe 20
+    }
+
     keyword(Keyword.RECONFIGURE) {
         rule("702.151b", "stops being a creature while attached") {
             val bear = you.controls(creature(2, 2))
