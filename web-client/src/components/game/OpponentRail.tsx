@@ -1,7 +1,7 @@
-import { ManaSymbol } from '../ui/ManaSymbols'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type React from 'react'
 import { useGameStore } from '@/store/gameStore'
+import { ManaSymbol } from '../ui/ManaSymbols'
 import { isFollowingAction } from '@/store/slices/ui/boardViewSlice'
 import {
   selectGameState,
@@ -650,12 +650,12 @@ function BottomSeatRailChip({ seat, isViewerSeat }: { seat: ClientPlayer; isView
           <span title="Radiation: at this player's precombat main phase, they mill this many cards. Each nonland costs 1 life and removes a rad counter."
             style={{ fontSize: 11, fontWeight: 800, color: '#a3e635' }}>☢{seat.radCounters}</span>
         )}
-        {/* Energy (CR 107.14) */}
         {!tomb && (seat.ticketCounters ?? 0) > 0 && (
           <span title={`${seat.ticketCounters} ticket counters`} style={{ fontSize: compact ? 10 : 11, fontWeight: 800, color: '#f6abda' }}>
             <ManaSymbol symbol="TK" size={compact ? 12 : 14} />{seat.ticketCounters}
           </span>
         )}
+        {/* Energy (CR 107.14) */}
         {!tomb && (seat.energyCounters ?? 0) > 0 && (
           <span
             title={`${seat.energyCounters} energy counters`}
@@ -1240,12 +1240,12 @@ function RailChip({
           <span title="Radiation: at this player's precombat main phase, they mill this many cards. Each nonland costs 1 life and removes a rad counter."
             style={{ fontSize: 11, fontWeight: 800, color: '#a3e635' }}>☢{opponent.radCounters}</span>
         )}
-        {/* Energy (CR 107.14) */}
         {!tomb && (opponent.ticketCounters ?? 0) > 0 && (
           <span title={`${opponent.ticketCounters} ticket counters`} style={{ fontSize: compact ? 10 : 11, fontWeight: 800, color: '#f6abda' }}>
             <ManaSymbol symbol="TK" size={compact ? 12 : 14} />{opponent.ticketCounters}
           </span>
         )}
+        {/* Energy (CR 107.14) */}
         {!tomb && (opponent.energyCounters ?? 0) > 0 && (
           <span
             title={`${opponent.energyCounters} energy counters`}

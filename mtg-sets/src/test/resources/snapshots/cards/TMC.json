@@ -1227,7 +1227,7 @@
             {
                 "type": "TargetObject",
                 "filter": {
-                    "baseFilter": "creature ctrl:you"
+                    "baseFilter": "creature"
                 },
                 "id": "t0"
             }

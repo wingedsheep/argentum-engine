@@ -32,7 +32,7 @@ val LaviniaFoilToConspiracy = card("Lavinia, Foil to Conspiracy") {
         effect = Effects.AddColorlessMana(2)
         manaAbility = true
         timing = TimingRule.ManaAbility
-        restrictions = listOf(ActivationRestriction.OnlyIfCondition(Conditions.IsNotYourTurn))
+        restrictions = listOf(ActivationRestriction.OnlyIfCondition(Conditions.IsOpponentsTurn))
     }
 
     metadata {

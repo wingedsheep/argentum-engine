@@ -7,7 +7,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.SelfAlternativeCost
 import com.wingedsheep.sdk.scripting.references.Player
 
-/** Freerunning checks the source and its controller at the time it dealt combat damage. */
+/** Freerunning (CR 702.173) checks the source and its controller at the time it dealt combat damage. */
 fun CardBuilder.freerunning(mana: String) {
     selfAlternativeCost = SelfAlternativeCost(ManaCost.parse(mana), condition = freerunningEnabled)
 }

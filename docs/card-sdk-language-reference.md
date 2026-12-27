@@ -1306,6 +1306,11 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   `CastValidator.validateTiming` waives sorcery timing only for an explicit
   `alternativeCostType = SELF_ALTERNATIVE` cast. The condition still gates it, so with no attacker the
   card has no instant-speed cast at all.
+- `freerunning("{U}{B}")` / `freerunning(Costs.additional.…)` — freerunning (CR 702.173), a recipe over
+  `selfAlternativeCost`: available if a player was dealt combat damage this turn by a creature that was an
+  Assassin or a commander under your control when it dealt the damage. The damage record answers it, so the
+  creature may have left or changed controller since. The second form is a nonmana cost paid instead of mana
+  (Escape Detection: `ReturnToHand(Creature.withColor(BLUE))`).
 - `evoke` — pay evoke cost; creature is sacrificed at ETB. `KeywordAbility.Evoke(cost,
   additionalCost = null)` carries an optional non-mana part, paid alongside the mana only when evoke
   is the alternative cost chosen (`CastAdditionalCosts.owedAdditionalCosts`), like the bundled costs
@@ -3283,6 +3288,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   projection resolves only references meaningful in its context, and context-free historical/untap
   evaluators cannot resolve this relation.
 - `Effects.ReselectAttackDefender(target)` — the effect controller chooses what the attacker is now attacking among legal players, planeswalkers and battles. Declaration history remains unchanged.
+  Pass `defender = player` when the player is already chosen, usually as a target (Portal Manipulator). It does nothing
+  unless that player is an opponent of the attacker's controller (CR 508.7c).
 - `RemoveFromCombat(target, unblockSoleBlockedAttackers = true)` — the explicit older-card exception to
   retaining blocked status consults every blocker **object identity** that blocked an attacker this combat,
   including departed blockers. Combat-end cleanup clears the history; repeated blocks by the same object
@@ -3405,6 +3412,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
     `DynamicAmounts.playerCounterCount(CounterType.EXPERIENCE)`. Projected to the client as
     `ClientPlayer.experienceCounters` (an "XP n" badge beside the life total, like energy's ⚡). Aang, Airbending
     Master; Toph, Earthbending Master.
+  - **Ticket counters** (`CounterType.TICKET`, {TK}) work the same way: "you get {TK}{TK}" =
+    `AddCounters(CounterType.TICKET, 2, EffectTarget.Controller)`. Projected as `ClientPlayer.ticketCounters`.
   - `GetEnergy(amount, target = Controller)` — sugar for `AddCounters(CounterType.ENERGY, amount, target)`. "You get
     {E}{E}{E}" (three energy counters, CR 107.14) = `GetEnergy(3)`.
   - `PayCounters(counterType, player = Player.You, storeAmountAs)` — a player pays any amount of `counterType`
@@ -6498,6 +6507,10 @@ one-off pipeline belongs inline in the card file via `Effects.Pipeline { }` (§5
   for a separate handle per mill. `Patterns.Library.milled` refers to the latest standalone mill.
   Standalone library patterns use stable names for their results and leave the caller’s generated
   slot sequence unchanged.
+- `seek(filter, count = 1, top = null)` — Alchemy's seek: put `count` random cards matching `filter` from your
+  library into your hand. Nothing is searched, looked at, revealed or shuffled, and the other cards keep their
+  order. `top = n` is "from among the top n cards", applied before the filter, so it can find fewer
+  (Wandering Treefolk).
 - `anteTop(target = Controller)` — ante the top card of a player's library: put it into `Zone.ANTE`
   (CR 407.4). Same Gather → Move pipeline as `exileTop`, destination the ante. Contract from Below
   (`discardHand() then anteTop() then DrawCards(7)`), Demonic Attorney (`ForEachPlayer(ActivePlayerFirst,
@@ -8608,6 +8621,9 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
 - `.controlledByActivePlayer()` — controlled by the player whose turn it is (`ControllerPredicate.ControlledByActivePlayer`).
   Pairs with `Triggers.anyPlayer.beginningOf(Step.UPKEEP)` for "at the beginning of each player's upkeep, do X to permanents that player
   controls" (the upkeep player is the active player — Temporal Distortion).
+- `.opponentOfTargetPlayerControls(target)` — controlled by an opponent of a referenced player, resolved like
+  `.targetPlayerControls(target)`. It is team-aware: a teammate's permanent never matches
+  ("target attacking creatures their opponents control", Portal Manipulator).
 - `.targetPlayerControls(target)` — controlled by a referenced player. Resolves `EffectTarget`
   bindings/context targets, plus `EffectTarget.ControllerOfTriggeringEntity` (controller of the
   entity that fired the trigger — e.g. Tectonic Instability "tap all lands its controller controls"),
@@ -11965,6 +11981,11 @@ Triggers.you.casts(GameObjectFilter.Noncreature or
   target. The mana-adding family (Mana Flare, Heartbeat of Spring, Groundchuck & Dirtbag) is a
   triggered mana ability (CR 605.1b) and uses `AdditionalManaOnSourceTap` or the other mana statics
   in §9 instead.
+- `Triggers.attached.mentors()` — "whenever equipped creature mentors a creature" (`EventPattern.Mentored`,
+  ATTACHED only, no subject filter — Aegis of the Legion). It fires when a mentor ability of the attached creature
+  resolves (CR 702.134c), even if the counter couldn't be placed, and never when that ability's target became
+  illegal. `EffectTarget.TriggeringEntity` is the mentored creature. The ability is recognised by
+  `TriggeredAbility.keyword = Keyword.MENTOR`, which `mentor()` sets, so author mentor through that helper.
 - `Triggers.self.manaAbilityResolves()` — "whenever a mana ability of this creature resolves"
   (`EventPattern.ManaAbilityResolved`, SELF only, no subject filter) — the ability Tyvar the Bellicose
   grants each creature you control. Unlike `tappedForMana()` it fires for **every** mana ability of the

@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
+import com.wingedsheep.sdk.scripting.references.Player
 
 val DimirStrandcatcher = card("Dimir Strandcatcher") {
     manaCost = "{2}{U/B}{U/B}"
@@ -24,7 +25,9 @@ val DimirStrandcatcher = card("Dimir Strandcatcher") {
 
     triggeredAbility {
         trigger = Triggers.you.attacks()
-        effect = Effects.Surveil(DynamicAmounts.opponentsAttackedThisCombat())
+        effect = Effects.Surveil(DynamicAmounts.countPlayersWith(
+            Player.EachOpponent, Conditions.TriggeringAttackersAttackedPlayer(Player.You)
+        ))
     }
 
     triggeredAbility {

@@ -14,7 +14,7 @@ val StudyTheClassics = card("Study the Classics") {
     oracleText = "Put a +1/+1 counter on target creature, then double the number of +1/+1 counters on it. You gain life equal to the number of +1/+1 counters on that creature."
 
     spell {
-        val t = target(TargetFilter.CreatureYouControl)
+        val t = target(TargetFilter.Creature)
         effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, t) then
             Effects.DoubleCounters(CounterType.PLUS_ONE_PLUS_ONE, t) then
             Effects.GainLife(DynamicAmounts.countersOn(t, CounterType.PLUS_ONE_PLUS_ONE))

@@ -550,6 +550,8 @@ class CastFromZoneEnumerator(
             xConstrainsTargetCountExactly = first?.xConstrainsCountExactly ?: false,
             targetDescription = requirements.firstOrNull()?.description,
             targetRequirements = targets.surfacedRequirements(),
+            hasXCost = offer.maxAffordableX != null,
+            maxAffordableX = offer.maxAffordableX,
             manaCostString = freeCostString(offer.cost),
             manaCostByTargetCount = offer.manaCostByTargetCount,
             autoTapPreview = offer.autoTapPreview,

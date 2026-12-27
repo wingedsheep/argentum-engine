@@ -692,7 +692,7 @@ class CombatOrdersTest : RulesTest({
             opponent.life shouldBe 18
         }
         for (legalTarget in listOf(true, false)) {
-            rule("702.134", "equipment notices an innate mentor ability only if it resolves (legal target $legalTarget)") {
+            rule("702.134c", "equipment notices an innate mentor ability only if it resolves (legal target $legalTarget)") {
                 val gear = you.controls(equipment {
                     triggeredAbility {
                         trigger = Triggers.attached.mentors()

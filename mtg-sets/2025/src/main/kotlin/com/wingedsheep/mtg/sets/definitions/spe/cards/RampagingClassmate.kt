@@ -4,8 +4,9 @@ import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
-import com.wingedsheep.sdk.dsl.minus
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val RampagingClassmate = card("Rampaging Classmate") {
@@ -18,7 +19,10 @@ val RampagingClassmate = card("Rampaging Classmate") {
 
     triggeredAbility {
         trigger = Triggers.self.attacks()
-        effect = Effects.ModifyStats(DynamicAmounts.attackingCreaturesYouControl() - 1, DynamicAmounts.fixed(0), EffectTarget.Self)
+        effect = Effects.ModifyStats(
+            DynamicAmounts.battlefield(Player.Each, GameObjectFilter.Creature.attacking(), excludeSelf = true).count(),
+            DynamicAmounts.fixed(0), EffectTarget.Self
+        )
     }
 
     metadata {

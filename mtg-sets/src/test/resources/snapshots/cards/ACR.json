@@ -2606,23 +2606,9 @@
             {
                 "id": "Layla Hassan:1",
                 "trigger": {
-                    "type": "AnyOfEvents",
-                    "events": [
-                        {
-                            "type": "ZoneChangeEvent",
-                            "to": "Battlefield"
-                        },
-                        {
-                            "type": "OneOrMoreDealCombatDamageToPlayerEvent",
-                            "sourceFilter": "creature Assassin ctrl:you"
-                        }
-                    ],
-                    "bindings": [
-                        "SELF",
-                        "ANY"
-                    ]
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
                 },
-                "binding": "ANY",
                 "effect": {
                     "type": "MoveToZone",
                     "target": {
@@ -2654,6 +2640,46 @@
                         "zone": "Graveyard"
                     },
                     "id": "t0"
+                }
+            },
+            {
+                "id": "Layla Hassan:2",
+                "trigger": {
+                    "type": "OneOrMoreDealCombatDamageToPlayerEvent",
+                    "sourceFilter": "creature Assassin ctrl:you"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    },
+                    "destination": "Hand",
+                    "fromZone": "Graveyard"
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                {
+                                    "type": "Or",
+                                    "predicates": [
+                                        "IsArtifact",
+                                        "IsLegendary",
+                                        {
+                                            "type": "HasSubtype",
+                                            "subtype": "Saga"
+                                        }
+                                    ]
+                                }
+                            ],
+                            "controllerPredicate": "OwnedByYou"
+                        },
+                        "zone": "Graveyard"
+                    },
+                    "id": "t1"
                 }
             }
         ]

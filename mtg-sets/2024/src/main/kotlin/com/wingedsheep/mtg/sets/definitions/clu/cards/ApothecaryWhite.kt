@@ -27,7 +27,7 @@ val ApothecaryWhite = card("Apothecary White") {
     triggeredAbility {
         trigger = Triggers.you.attacks()
         effect = Effects.CreateFood(
-            DynamicAmounts.countPlayersWith(Player.Each, Conditions.TriggeringAttackersAttackedPlayer(Player.Candidate))
+            DynamicAmounts.countPlayersWith(Player.Each, Conditions.TriggeringAttackersAttackedPlayer(Player.You))
         )
     }
 

@@ -113,7 +113,8 @@
                         "cardPredicates": [
                             "IsCreature",
                             "IsLegendary"
-                        ]
+                        ],
+                        "controllerPredicate": "ControlledByYou"
                     }
                 },
                 "binding": "ANY",
@@ -171,24 +172,41 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "BecomeCreature",
-                    "target": {
-                        "type": "BoundVariable",
-                        "name": "t0"
-                    },
-                    "power": {
-                        "type": "Fixed",
-                        "amount": 8
-                    },
-                    "toughness": {
-                        "type": "Fixed",
-                        "amount": 8
-                    },
-                    "creatureTypes": [
-                        "Robot",
-                        "Villain"
-                    ],
-                    "duration": "Permanent"
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "BecomeCreature",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "power": {
+                                "type": "Fixed",
+                                "amount": 8
+                            },
+                            "toughness": {
+                                "type": "Fixed",
+                                "amount": 8
+                            },
+                            "duration": "Permanent"
+                        },
+                        {
+                            "type": "AddCreatureType",
+                            "subtype": "Robot",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "AddCreatureType",
+                            "subtype": "Villain",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -344,7 +362,7 @@
                     "type": "DealDamage",
                     "amount": {
                         "type": "AggregateBattlefield",
-                        "player": "You",
+                        "player": "Each",
                         "filter": "creature attacking"
                     },
                     "target": {
@@ -835,16 +853,10 @@
                 "effect": {
                     "type": "ModifyStats",
                     "powerModifier": {
-                        "type": "Subtract",
-                        "left": {
-                            "type": "AggregateBattlefield",
-                            "player": "You",
-                            "filter": "creature attacking"
-                        },
-                        "right": {
-                            "type": "Fixed",
-                            "amount": 1
-                        }
+                        "type": "AggregateBattlefield",
+                        "player": "Each",
+                        "filter": "creature attacking",
+                        "excludeSelf": true
                     },
                     "toughnessModifier": {
                         "type": "Fixed",

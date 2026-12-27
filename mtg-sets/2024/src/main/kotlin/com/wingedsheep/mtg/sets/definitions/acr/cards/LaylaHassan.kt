@@ -20,13 +20,13 @@ val LaylaHassan = card("Layla Hassan") {
 
     keywords(Keyword.FIRST_STRIKE)
 
-    triggeredAbility {
-        trigger = Triggers.or(
-            Triggers.self.enters(),
-            Triggers.oneOrMore(GameObjectFilter.Creature.youControl().withSubtype("Assassin")).dealCombatDamageToAPlayer()
-        )
-        val t = target(TargetFilter(GameObjectFilter.Historic.ownedByYou(), zone = Zone.GRAVEYARD))
-        effect = Effects.ReturnToHandFromGraveyard(t)
+    val assassins = GameObjectFilter.Creature.youControl().withSubtype("Assassin")
+    for (event in listOf(Triggers.self.enters(), Triggers.oneOrMore(assassins).dealCombatDamageToAPlayer())) {
+        triggeredAbility {
+            trigger = event
+            val t = target(TargetFilter(GameObjectFilter.Historic.ownedByYou(), zone = Zone.GRAVEYARD))
+            effect = Effects.ReturnToHandFromGraveyard(t)
+        }
     }
 
     metadata {

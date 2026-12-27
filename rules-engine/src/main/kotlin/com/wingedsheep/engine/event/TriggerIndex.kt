@@ -430,8 +430,8 @@ class TriggerIndex(
                 // stack. A mana-adding one is a triggered mana ability (CR 605.1b), authored as
                 // AdditionalManaOnSourceTap so it resolves immediately instead.
                 is SdkGameEvent.PermanentTappedForMana -> PERMANENT_TAPPED_FOR_MANA_LIST
-                // "Whenever a mana ability of this creature resolves" (Tyvar the Bellicose's grant).
                 SdkGameEvent.Mentored -> SPELL_OR_ABILITY_LIST
+                // "Whenever a mana ability of this creature resolves" (Tyvar the Bellicose's grant).
                 is SdkGameEvent.ManaAbilityResolved -> MANA_ABILITY_RESOLVED_LIST
             }
         }

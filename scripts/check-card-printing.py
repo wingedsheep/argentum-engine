@@ -112,6 +112,14 @@ def scryfall_get(url: str, *, max_retries: int = 5) -> dict:
     raise RuntimeError("unreachable")
 
 
+def is_real_printing(card: dict, card_name: str) -> bool:
+    """`include_extras` (needed for playtest cards) also returns art-series cards, tokens, and cards
+    whose names differ only in punctuation ("Monster Mash-Up" for "Monster Mashup")."""
+    if card.get("layout") in {"art_series", "token", "double_faced_token", "emblem"}:
+        return False
+    return card.get("name", "").split(" // ")[0].casefold() == card_name.split(" // ")[0].casefold()
+
+
 def fetch_printings(card_name: str, *, refresh: bool) -> list[Printing]:
     """Return all printings of a card from Scryfall, sorted oldest -> newest."""
     CACHE_ROOT.mkdir(parents=True, exist_ok=True)
@@ -134,6 +142,8 @@ def fetch_printings(card_name: str, *, refresh: bool) -> list[Printing]:
     while url:
         data = scryfall_get(url)
         for card in data.get("data", []):
+            if not is_real_printing(card, card_name):
+                continue
             printings.append(
                 Printing(
                     set_code=card.get("set", ""),

@@ -20,9 +20,9 @@ val DocOckEvilInventor = card("Doc Ock, Evil Inventor") {
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.BEGIN_COMBAT)
         val t = target(TargetFilter(GameObjectFilter.Artifact.youControl().notCreature()))
-        effect = Effects.BecomeCreature(
-            t, 8, 8, creatureTypes = setOf("Robot", "Villain"), duration = Duration.Permanent
-        )
+        effect = Effects.BecomeCreature(t, 8, 8, duration = Duration.Permanent) then
+            Effects.AddCreatureType("Robot", t, Duration.Permanent) then
+            Effects.AddCreatureType("Villain", t, Duration.Permanent)
     }
 
     metadata {

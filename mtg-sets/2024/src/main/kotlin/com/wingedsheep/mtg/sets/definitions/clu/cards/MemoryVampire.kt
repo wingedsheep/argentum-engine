@@ -39,7 +39,7 @@ val MemoryVampire = card("Memory Vampire") {
             ))
             effect = Effects.Pipeline {
                 val chosen = gather(CardSource.Entity(card))
-                run(Effects.CastFromCollectionWithoutPayingCost(chosen))
+                run(Effects.May(Effects.CastFromCollectionWithoutPayingCost(chosen)))
             }
         }
     }

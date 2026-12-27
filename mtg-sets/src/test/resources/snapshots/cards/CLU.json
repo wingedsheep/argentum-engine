@@ -316,10 +316,7 @@
                     "dynamicCount": {
                         "type": "CountPlayersWith",
                         "scope": "Each",
-                        "condition": {
-                            "type": "TriggeringAttackersAttackedPlayer",
-                            "player": "Candidate"
-                        }
+                        "condition": "TriggeringAttackersAttackedPlayer"
                     }
                 }
             }
@@ -1188,7 +1185,7 @@
                     "type": "ForEach",
                     "space": {
                         "type": "IterationSpace.Players",
-                        "players": "Each"
+                        "players": "ActivePlayerFirst"
                     },
                     "body": {
                         "type": "Composite",
@@ -1295,9 +1292,9 @@
                             "source": {
                                 "type": "TopOfLibrary",
                                 "count": {
-                                    "type": "TurnTracking",
-                                    "player": "You",
-                                    "tracker": "OPPONENTS_ATTACKED_THIS_COMBAT"
+                                    "type": "CountPlayersWith",
+                                    "scope": "EachOpponent",
+                                    "condition": "TriggeringAttackersAttackedPlayer"
                                 },
                                 "isSurveil": true
                             },
@@ -1338,9 +1335,9 @@
                                 "condition": {
                                     "type": "Compare",
                                     "left": {
-                                        "type": "TurnTracking",
-                                        "player": "You",
-                                        "tracker": "OPPONENTS_ATTACKED_THIS_COMBAT"
+                                        "type": "CountPlayersWith",
+                                        "scope": "EachOpponent",
+                                        "condition": "TriggeringAttackersAttackedPlayer"
                                     },
                                     "operator": "GT",
                                     "right": {
@@ -1799,7 +1796,7 @@
                             "type": "Compare",
                             "left": {
                                 "type": "TurnTracking",
-                                "player": "Candidate",
+                                "player": "You",
                                 "tracker": "DAMAGE_RECEIVED"
                             },
                             "operator": "GT",
@@ -2307,7 +2304,7 @@
                 "restrictions": [
                     {
                         "type": "ActivationOnlyIfCondition",
-                        "condition": "IsNotYourTurn"
+                        "condition": "IsOpponentsTurn"
                     }
                 ],
                 "isManaAbility": true
@@ -2884,8 +2881,12 @@
                                         "storeAs": "gathered0"
                                     },
                                     {
-                                        "type": "CastFromCollectionWithoutPayingCost",
-                                        "from": "gathered0"
+                                        "type": "Gated",
+                                        "gate": "Gate.MayDecide",
+                                        "then": {
+                                            "type": "CastFromCollectionWithoutPayingCost",
+                                            "from": "gathered0"
+                                        }
                                     }
                                 ]
                             },
@@ -3396,15 +3397,14 @@
                             }
                         },
                         {
-                            "type": "AddColor",
-                            "colors": [
-                                "BLUE"
-                            ],
+                            "type": "ChangeColor",
                             "target": {
                                 "type": "BoundVariable",
                                 "name": "t0"
                             },
-                            "duration": "EndOfTurn"
+                            "colors": [
+                                "BLUE"
+                            ]
                         },
                         {
                             "type": "AddCreatureType",

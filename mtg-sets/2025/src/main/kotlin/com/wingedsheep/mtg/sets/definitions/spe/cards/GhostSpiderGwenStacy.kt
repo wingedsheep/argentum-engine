@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -22,7 +23,10 @@ val GhostSpiderGwenStacy = card("Ghost-Spider, Gwen Stacy") {
 
     triggeredAbility {
         trigger = Triggers.self.attacks()
-        effect = Effects.DealDamage(DynamicAmounts.attackingCreaturesYouControl(), EffectTarget.PlayerRef(Player.DefendingPlayer))
+        effect = Effects.DealDamage(
+            DynamicAmounts.battlefield(Player.Each, GameObjectFilter.Creature.attacking()).count(),
+            EffectTarget.PlayerRef(Player.DefendingPlayer)
+        )
     }
 
     metadata {

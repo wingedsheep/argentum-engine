@@ -28,7 +28,7 @@ val FuriousSpinesplitter = card("Furious Spinesplitter") {
         trigger = Triggers.you.beginningOf(Step.END)
         val opponents = DynamicAmounts.countPlayersWith(
             Player.EachOpponent,
-            Conditions.CompareAmounts(DynamicAmounts.damageReceivedThisTurn(Player.Candidate), ComparisonOperator.GT, 0)
+            Conditions.CompareAmounts(DynamicAmounts.damageReceivedThisTurn(Player.You), ComparisonOperator.GT, 0)
         )
         effect = Effects.AddDynamicCounters(CounterType.PLUS_ONE_PLUS_ONE, opponents, EffectTarget.Self)
     }

@@ -15,7 +15,7 @@ val CovetousElegy = card("Covetous Elegy") {
 
     spell {
         effect = Effects.Pipeline {
-            val sacrifices = collectFrom(Player.Each) {
+            val sacrifices = collectFrom(Player.ActivePlayerFirst) {
                 val creatures = gather(GameObjectFilter.Creature.youControl())
                 val (_, rest) = chooseUpToSplit(2, creatures, prompt = "Choose up to two creatures to keep")
                 rest

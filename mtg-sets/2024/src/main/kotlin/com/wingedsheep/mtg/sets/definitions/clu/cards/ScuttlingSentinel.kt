@@ -26,7 +26,7 @@ val ScuttlingSentinel = card("Scuttling Sentinel") {
         trigger = Triggers.self.enters()
         val t = target(TargetFilter.OtherCreatureYouControl)
         effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, t) then
-            Effects.AddColor(Color.BLUE, t, Duration.EndOfTurn) then
+            Effects.ChangeColor(t, setOf(Color.BLUE), Duration.EndOfTurn) then
             Effects.AddCreatureType("Crab", t, Duration.EndOfTurn) then
             Effects.GrantKeyword(Keyword.HEXPROOF, t)
     }

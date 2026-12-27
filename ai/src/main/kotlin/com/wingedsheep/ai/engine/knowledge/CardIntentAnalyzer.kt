@@ -6731,6 +6731,13 @@ object CardIntentAnalyzer {
             (power == AmountSign.LOSS || toughness == AmountSign.LOSS)
     }
 
+    /** Our whole library gathered unseen, for a random pick (seek): no search, no look, no choice. */
+    private fun GatherCardsEffect.isBlindLibraryPool(): Boolean {
+        val zone = source as? CardSource.FromZone ?: return false
+        return zone.zone == Zone.LIBRARY && zone.player == Player.You &&
+            !revealed && !search && lookAudience == com.wingedsheep.sdk.scripting.effects.LookAudience.None
+    }
+
     /**
      * Whether [gather] is a player searching their own zones for themselves: the searcher owns
      * the zones searched, and is us or a player the card names — "target player searches their
@@ -6742,12 +6749,6 @@ object CardIntentAnalyzer {
      * zones — disruption, whoever's spell it was. A search handed back as the price of what the
      * card took from that player (Settle the Wreckage) is read in [refundSearches].
      */
-    private fun GatherCardsEffect.isBlindLibraryPool(): Boolean {
-        val zone = source as? CardSource.FromZone ?: return false
-        return zone.zone == Zone.LIBRARY && zone.player == Player.You &&
-            !revealed && !search && lookAudience == com.wingedsheep.sdk.scripting.effects.LookAudience.None
-    }
-
     private fun searchesOwnZones(gather: GatherCardsEffect, owner: Player): Boolean =
         gather.searcher == owner && owner in SELF_SEARCHERS
 

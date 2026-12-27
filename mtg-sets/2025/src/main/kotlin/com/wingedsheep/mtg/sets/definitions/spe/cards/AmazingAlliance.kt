@@ -22,7 +22,7 @@ val AmazingAlliance = card("Amazing Alliance") {
     }
 
     triggeredAbility {
-        trigger = Triggers.you.attacks(with = GameObjectFilter.Creature.legendary())
+        trigger = Triggers.you.attacks(with = GameObjectFilter.Creature.legendary().youControl())
         effect = Effects.GainLife(DynamicAmounts.distinctEntitiesIn(CollectionSlot.TriggerCaptured))
     }
 

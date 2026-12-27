@@ -26,7 +26,8 @@ val VivienNaturesAvenger = card("Vivien, Nature's Avenger") {
     loyaltyAbility(-1) {
         effect = Effects.Pipeline {
             val (hit, seen) = gatherUntilMatch(GameObjectFilter.Creature)
-            toHand(hit, revealed = true)
+            reveal(seen)
+            toHand(hit)
             toLibraryBottom(exclude(seen, hit), order = CardOrder.Random)
         }
     }

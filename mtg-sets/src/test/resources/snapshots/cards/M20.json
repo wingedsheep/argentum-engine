@@ -12820,13 +12820,16 @@
                             "storeRevealed": "revealed0"
                         },
                         {
+                            "type": "RevealCollection",
+                            "from": "revealed0"
+                        },
+                        {
                             "type": "MoveCollection",
                             "from": "matched0",
                             "destination": {
                                 "type": "ToZone",
                                 "zone": "Hand"
-                            },
-                            "revealed": true
+                            }
                         },
                         {
                             "type": "FilterCollection",
@@ -12835,11 +12838,11 @@
                                 "type": "ExcludeOtherCollection",
                                 "otherCollectionName": "matched0"
                             },
-                            "storeMatching": "matching2"
+                            "storeMatching": "matching3"
                         },
                         {
                             "type": "MoveCollection",
-                            "from": "matching2",
+                            "from": "matching3",
                             "destination": {
                                 "type": "ToZone",
                                 "zone": "Library",

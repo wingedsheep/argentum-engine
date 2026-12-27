@@ -1427,7 +1427,8 @@ object ClientEventTransformer {
                 // within a library) is identified only to an owner who held the card in hand at
                 // one end. Anything else learns that a card moved, not which one: a reveal that
                 // makes it public arrives as its own event.
-                val hiddenOrigin = event.fromZone in HIDDEN_ZONES || event.fromFaceDownExile
+                // A conjured card comes from no zone at all, so one made in a hidden zone is just as unseen.
+                val hiddenOrigin = event.fromZone == null || event.fromZone in HIDDEN_ZONES || event.fromFaceDownExile
                 val hiddenMove = hiddenOrigin && event.toZone in HIDDEN_ZONES
                 val identified = !hiddenMove ||
                     (isYours && (event.fromZone == Zone.HAND || event.toZone == Zone.HAND))

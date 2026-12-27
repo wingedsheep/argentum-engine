@@ -1,6 +1,7 @@
 package com.wingedsheep.rules.effects
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.view.ClientEventTransformer
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
@@ -18,6 +19,8 @@ import com.wingedsheep.sdk.scripting.values.*
 import com.wingedsheep.sdk.dsl.Targets
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
 import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
@@ -33,6 +36,14 @@ class ConjureTest : RulesTest({
             (bear.onBattlefield to bear.isToken) shouldBe (true to false)
             opponent.resolves(destroySpell, bear)
             bear.inGraveyard shouldBe true
+        }
+        fact("into a hand is named only to the player who holds it") {
+            register(creature(2, 2, name = "Conjured Secret"))
+            you.does(Effects.Conjure("Conjured Secret"))
+            val conjured = driver.events.filterIsInstance<ZoneChangeEvent>().filter { it.fromZone == null && it.toZone == Zone.HAND }
+            fun log(viewer: Seat) = ClientEventTransformer.transform(conjured, viewer.id, state).single().description
+            log(you) shouldContain "Conjured Secret"
+            log(opponent) shouldNotContain "Conjured Secret"
         }
         fact("may put it onto the battlefield, where it enters like any other") {
             register(creature(2, 2, name = "Conjured Pilgrim") { triggeredAbility { trigger = Triggers.self.enters(); effect = gainLife() } })
