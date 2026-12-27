@@ -3872,6 +3872,68 @@
     ]
 }
 
+// Hedron Fields of Agadeem
+{
+    "name": "Hedron Fields of Agadeem",
+    "manaCost": "",
+    "typeLine": "Plane — Zendikar",
+    "oracleText": "Creatures with power 7 or greater can't attack or block.\nWhenever chaos ensues, create a 7/7 colorless Eldrazi creature token with annihilator 1. (Whenever it attacks, defending player sacrifices a permanent of their choice.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Hedron Fields of Agadeem:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 7,
+                    "toughness": 7,
+                    "colors": [],
+                    "creatureTypes": [
+                        "Eldrazi"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/c/9/c9d54def-823f-4997-b0eb-6c5e44de77bd.jpg?1783916656",
+                    "numericKeywords": [
+                        {
+                            "keyword": "ANNIHILATOR",
+                            "n": 1
+                        }
+                    ]
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "CantAttack",
+                "filter": {
+                    "baseFilter": "creature pow>=7"
+                }
+            },
+            {
+                "type": "CantBlock",
+                "filter": {
+                    "baseFilter": "creature pow>=7"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "146",
+        "artist": "Vincent Proce",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/5/2588d0a3-0e63-4976-8fcc-cd6bc52b61aa.jpg?1783917225",
+        "rulings": [
+            {
+                "date": "2012-06-01",
+                "text": "A creature's power is checked when attackers or blockers are declared. Increasing the power of an attacking or blocking creature to 7 or greater won't remove that creature from combat."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Herald of Hoofbeats
 {
     "name": "Herald of Hoofbeats",
