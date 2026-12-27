@@ -9006,6 +9006,120 @@
     "hasNoManaCost": true
 }
 
+// Your Plans Mean Nothing
+{
+    "name": "Your Plans Mean Nothing",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, any number of target players each discard their hands. Each opponent draws cards equal to the number of cards that player discarded minus one. Then if you discarded a card this way, draw seven cards.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Your Plans Mean Nothing:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand",
+                                "player": "EachTargetedPlayer"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Discard"
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent",
+                                "readsCollections": [
+                                    "gathered0"
+                                ]
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "FilterCollection",
+                                        "from": "gathered0",
+                                        "filter": "own:you",
+                                        "storeMatching": "matching3"
+                                    },
+                                    {
+                                        "type": "DrawCards",
+                                        "count": {
+                                            "type": "Max",
+                                            "left": {
+                                                "type": "Fixed",
+                                                "amount": 0
+                                            },
+                                            "right": {
+                                                "type": "Subtract",
+                                                "left": {
+                                                    "type": "VariableReference",
+                                                    "variableName": "matching3_count"
+                                                },
+                                                "right": {
+                                                    "type": "Fixed",
+                                                    "amount": 1
+                                                }
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "type": "ConditionalOnCollection",
+                            "collection": "gathered0",
+                            "ifNotEmpty": {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 7
+                                }
+                            },
+                            "filter": "own:you"
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "unlimited": true,
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "367",
+        "artist": "Fernando Falcone",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/a/da74c6be-978f-4c0d-962f-a55d5e9d2742.jpg?1783909528",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "Players who didn't discard cards this way won't draw any cards."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Zimone's Hypothesis
 {
     "name": "Zimone's Hypothesis",
