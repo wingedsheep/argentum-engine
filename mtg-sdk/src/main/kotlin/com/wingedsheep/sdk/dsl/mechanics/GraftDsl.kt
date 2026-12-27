@@ -27,12 +27,14 @@ fun CardBuilder.graft(n: Int) {
     triggeredAbility {
         trigger = Triggers.another(GameObjectFilter.Creature).enters()
         interveningIf = Conditions.SourceHasCounter(CounterType.PLUS_ONE_PLUS_ONE)
-        optional = true
-        effect = Effects.MoveCounters(
-            counterType = CounterType.PLUS_ONE_PLUS_ONE,
-            amount = DynamicAmounts.fixed(1),
-            source = EffectTarget.Self,
-            destination = EffectTarget.TriggeringEntity,
+        effect = Effects.May(
+            Effects.MoveCounters(
+                counterType = CounterType.PLUS_ONE_PLUS_ONE,
+                amount = DynamicAmounts.fixed(1),
+                source = EffectTarget.Self,
+                destination = EffectTarget.TriggeringEntity,
+            ),
+            prompt = "Move a +1/+1 counter from this permanent onto that creature?",
         )
         description = "Graft $n (Whenever another creature enters, if this permanent has a +1/+1 counter " +
             "on it, you may move a +1/+1 counter from this permanent onto that creature.)"

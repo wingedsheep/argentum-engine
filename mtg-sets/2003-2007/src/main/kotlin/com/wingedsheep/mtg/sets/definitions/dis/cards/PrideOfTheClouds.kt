@@ -44,7 +44,8 @@ val PrideOfTheClouds = card("Pride of the Clouds") {
             toughness = 1,
             colors = setOf(Color.WHITE, Color.BLUE),
             creatureTypes = setOf("Bird"),
-            keywords = setOf(Keyword.FLYING)
+            keywords = setOf(Keyword.FLYING),
+            imageUri = "https://cards.scryfall.io/normal/front/a/8/a813c741-d0d4-48cd-9bbf-8a04a544ce8e.jpg?1783933515"
         )
     }
 
