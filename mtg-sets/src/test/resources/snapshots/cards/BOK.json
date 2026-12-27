@@ -224,6 +224,33 @@
     ]
 }
 
+// Crack the Earth
+{
+    "name": "Crack the Earth",
+    "manaCost": "{R}",
+    "typeLine": "Sorcery — Arcane",
+    "oracleText": "Each player sacrifices a permanent of their choice.",
+    "script": {
+        "spellEffect": {
+            "type": "ForceSacrifice",
+            "filter": "permanent",
+            "target": {
+                "type": "PlayerRef",
+                "player": "Each"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "98",
+        "artist": "Wayne Reynolds",
+        "flavorText": "\"As the war progressed, the destruction the kami caused became more widespread and less predictable.\"\n—*Observations of the Kami War*",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/a/8ab16152-4617-4deb-b995-195e21f8f485.jpg?1783944191"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Crawling Filth
 {
     "name": "Crawling Filth",
