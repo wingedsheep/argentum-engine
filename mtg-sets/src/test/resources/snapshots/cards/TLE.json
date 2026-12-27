@@ -6518,6 +6518,60 @@
     ]
 }
 
+// Momo, Rambunctious Rascal
+{
+    "name": "Momo, Rambunctious Rascal",
+    "manaCost": "{2}{W}",
+    "typeLine": "Legendary Creature — Lemur Bat Ally",
+    "oracleText": "Flying (This creature can't be blocked except by creatures with flying or reach.)\nWhen Momo enters, he deals 4 damage to target tapped creature an opponent controls.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Momo, Rambunctious Rascal:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 4
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature tapped ctrl:opponent"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "217",
+        "rarity": "UNCOMMON",
+        "artist": "Tomoyo Asatani",
+        "flavorText": "\"Where's Momo?\"\n—A common query among Team Avatar",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/c/1ce491a2-bb43-48fc-acc7-273bc7f418d5.jpg?1783904787"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Monk Gyatso
 {
     "name": "Monk Gyatso",
