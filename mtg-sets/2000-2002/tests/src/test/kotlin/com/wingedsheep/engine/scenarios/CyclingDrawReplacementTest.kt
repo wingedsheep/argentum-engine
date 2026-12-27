@@ -10,27 +10,12 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 
 /**
- * A draw whose call site was built without an effect executor must not silently swallow the
- * draw. `CycleCardHandler` constructs `DrawCardsExecutor(cardRegistry = cardRegistry)` with no
- * `effectExecutor`, so `DrawReplacementDispatcher.executeReplacement` short-circuits on
- * `effectExecutor ?: return DispatchResult.Replaced(...)` — reporting the draw as replaced
- * without running the replacement or consuming the shield.
- *
- * On `main` a null executor made the dispatcher skip the shield check entirely
- * (`shieldConsumer = effectExecutor?.let { ... }`), so the card was drawn normally.
+ * The draw a cycling ability makes as it resolves goes through the draw replacements like any other:
+ * a Words of Worship shield replaces it and is used up.
  */
 class CyclingDrawReplacementTest : ScenarioTestBase() {
 
     init {
-
-        // =====================================================================
-        // A draw whose call site has no effect executor must not swallow the draw.
-        //
-        // CycleCardHandler builds `DrawCardsExecutor(cardRegistry = cardRegistry)` with no
-        // effectExecutor, so DrawReplacementDispatcher.executeReplacement short-circuits on
-        // `effectExecutor ?: return DispatchResult.Replaced(...)` — reporting the draw as
-        // replaced without running the replacement or consuming the shield.
-        // =====================================================================
 
         test("cycling a card with a Words of Worship shield active gains 5 life instead of drawing") {
             val game = scenario()

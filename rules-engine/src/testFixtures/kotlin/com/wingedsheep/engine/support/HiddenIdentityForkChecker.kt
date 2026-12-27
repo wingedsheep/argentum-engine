@@ -103,7 +103,9 @@ import kotlin.reflect.full.memberProperties
  * names. An id on its own displays nothing, because the client resolves ids through its
  * already-masked state. When a decision names a card by id *and* its free text contains the
  * card's name, the check can't tell whether the text is about that card and stops with
- * [End.Undetermined], naming the decision type, rather than guess.
+ * [End.Undetermined], naming the decision type, rather than guess. The exception is a name the
+ * decision's own source bears, when that is another card the decider can see: the text is about the
+ * source. Text about the forked card would still be caught, because it changes with the swap.
  *
  * **What the server sends, and what this compares.** [SeatView] holds the client state, the
  * events, the decision a seat answers, and the opponent-decision status otherwise — both read
@@ -598,7 +600,13 @@ class HiddenIdentityForkChecker(private val registry: CardRegistry) {
         val context = masked.context
         val named = card in listedIds(masked) || card in context.targetIds ||
             card == context.sourceId || card == context.triggeringEntityId || card == context.subjectEntityId
-        if (named && textOf(masked).any { name in it }) {
+        // "Choose targets for Offender at Large" names its source. When that is another object the player
+        // can see, a face-down card of the same name among the targets isn't what the text is about.
+        val namesOtherSource = context.sourceId?.let { source ->
+            source != card && state.getEntity(source)?.get<CardComponent>()?.name == name &&
+                !visibility.isCardIdentityHiddenFrom(state, source, player)
+        } == true
+        if (named && !namesOtherSource && textOf(masked).any { name in it }) {
             throw UndeterminedDisclosure(
                 "can't tell whether a ${masked::class.simpleName} shows $card ($name) to $player: it names " +
                     "the card by id and its text contains the name",

@@ -59,6 +59,7 @@ class RhetTombMysticScenarioTest : ScenarioTestBase() {
 
                 game.execute(offered.single().action).error shouldBe null
                 game.isInGraveyard(1, "Grizzly Bears") shouldBe true
+                game.resolveStack()
                 game.isInHand(1, "Forest") shouldBe true
                 withClue("both Islands paid the {1}{U}") {
                     game.state.getBattlefield().count { game.state.getEntity(it)?.has<TappedComponent>() == true } shouldBe 2

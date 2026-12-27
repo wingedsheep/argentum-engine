@@ -81,6 +81,7 @@ class DeceptiveLandscapeScenarioTest : ScenarioTestBase() {
             game.cycleCard(1, cardName).error shouldBe null
 
             game.isInGraveyard(1, cardName) shouldBe true
+            game.resolveStack()
             game.isInHand(1, ineligibleBasic) shouldBe true
             cyclingSources.forEach { isTapped(game, game.findPermanent(it)!!) shouldBe true }
         }
