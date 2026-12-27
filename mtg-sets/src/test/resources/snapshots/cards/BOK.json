@@ -2736,6 +2736,67 @@
     ]
 }
 
+// Scaled Hulk
+{
+    "name": "Scaled Hulk",
+    "manaCost": "{5}{G}",
+    "typeLine": "Creature — Spirit",
+    "oracleText": "Whenever you cast a Spirit or Arcane spell, this creature gets +2/+2 until end of turn.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Scaled Hulk:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    {
+                                        "type": "HasSubtype",
+                                        "subtype": "Spirit"
+                                    },
+                                    {
+                                        "type": "HasSubtype",
+                                        "subtype": "Arcane"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "143",
+        "artist": "Arnie Swekel",
+        "flavorText": "\"Say, what rhymes with 'run for your lives'?\"\n—Ku-Ku, akki poet",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/b/3b27457e-2c40-4983-9680-b7292db4c668.jpg?1783944180"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Shirei, Shizo's Caretaker
 {
     "name": "Shirei, Shizo's Caretaker",
