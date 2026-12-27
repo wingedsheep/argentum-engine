@@ -96,7 +96,9 @@ object SbaZoneMovementHelper {
                 // look back to the pass start, not to the partly-moved state (CR 603.10a).
                 lookBackGrants = com.wingedsheep.engine.event.LookBackGrants.of(
                     passStartState, entityId, zones.cardRegistry, zones.predicateEvaluator.conditions
-                )
+                ).copy(permanent = if (passStartState === state) null else com.wingedsheep.engine.handlers.effects.captureDeparture(
+                    passStartState, entityId, zones.cardRegistry, zones.predicateEvaluator
+                ))
             )
         )
         // The redirect was checked here, not by the move: record an optional replacement's

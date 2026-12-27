@@ -547,6 +547,32 @@ class TriggerFormsTest : RulesTest({
         }
         amounts("the die showed", Triggers.you.rollsDie(), DynamicAmounts.triggerDieResult(), 1) { you.does(Effects.RollDice(sides = 1)) }
         amounts("its power was", Triggers.a().dies(), DynamicAmounts.triggeringPower(), 2) { you.does(you.controls(bear)) { Effects.Destroy(it) } }
+        for ((words, event) in listOf<Pair<String, Game.() -> Unit>>(
+            "destroyed" to { you.does(Effects.DestroyAll(creatures)) },
+            "exiled" to { you.does(Effects.Pipeline { exile(gather(CardSource.BattlefieldMatching(creatures))) }) },
+            "each destroyed" to { you.does(Effects.ForEachInGroup(Group(creatures)) { Effects.Destroy(it) }) },
+            "each exiled" to { you.does(Effects.ForEachInGroup(Group(creatures)) { Effects.Exile(it) }) },
+            "dealt lethal damage" to { you.does(Effects.ForEachInGroup(Group(creatures)) { Effects.DealDamage(9, it) }) },
+            "sacrificed" to { you.does(Effects.SacrificeAll(creatures)) },
+            "returned to hand" to { you.does(Effects.ForEachInGroup(Group(creatures)) { Effects.ReturnToHand(it) }) },
+            "targeted and exiled" to {
+                you.casts(instant { targets(TargetFilter.Creature, count = 3); effect = Effects.Pipeline { exile(gather(CardSource.ChosenTargets)) } }, *you.creatures.toTypedArray())
+            },
+            "targeted and each destroyed" to {
+                you.casts(instant { targets(TargetFilter.Creature, count = 3); effect = Effects.ForEachTarget(Effects.Destroy(EffectTarget.ContextTarget(0))) }, *you.creatures.toTypedArray())
+            },
+        )) rule("603.10a", "its power was, bonus included, when it and the creature that gave the bonus are $words together") {
+            val scarred = creature(2, 2) {
+                triggeredAbility { trigger = Triggers.self.leaves(); effect = Effects.AddDynamicCounters(CounterType.ENERGY, DynamicAmounts.triggeringPower(), EffectTarget.Controller) }
+            }
+            you.controls(scarred)
+            you.controls(creature(1, 1) { staticAbility { ability = ModifyStats(3, 3, Group(creatures).other()) } })
+            you.controls(scarred)
+            event()
+            resolve()
+            you.creatures shouldBe emptyList()
+            you.counters(CounterType.ENERGY) shouldBe 10
+        }
         amounts("its mana value was", Triggers.a().dies(), DynamicAmounts.triggeringManaValue(), 4) {
             you.does(you.controls(creature(1, 1, cost = "{4}"))) { Effects.Destroy(it) }
         }
