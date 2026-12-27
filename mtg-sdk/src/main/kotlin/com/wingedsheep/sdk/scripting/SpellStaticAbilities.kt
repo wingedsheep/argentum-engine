@@ -382,6 +382,9 @@ data class GrantMayCastFromLinkedExile(
  * @property fromZone When set, only spells cast **from** this zone gain the keyword — "Spells you
  *   cast from exile have convoke" (Hoarding Broodlord) → `fromZone = Zone.EXILE`. The zone is the
  *   one the spell left when it was cast (CR 601.2a), not where it is now; null means any zone.
+ * @property fromZoneOtherThan When set, only spells cast from any other zone gain the keyword — "The
+ *   first spell you cast from anywhere other than your hand each turn has demonstrate" (The Twelfth
+ *   Doctor) → `fromZoneOtherThan = Zone.HAND`.
  */
 @SerialName("GrantKeywordToOwnSpells")
 @Serializable
@@ -390,14 +393,16 @@ data class GrantKeywordToOwnSpells(
     val spellFilter: GameObjectFilter = GameObjectFilter.Creature,
     val keywordParameter: Int? = null,
     val fromZone: Zone? = null,
-    /** Only the first spell each turn that this grant covers ([spellFilter] and [fromZone]) gets the keyword. */
+    /** Only the first spell each turn that this grant covers (filter and zone alike) gets the keyword. */
     val firstEachTurn: Boolean = false,
     /** An explicit cost including colored mana, e.g. replicate {2}{U}. */
     val keywordCost: ManaCost? = null,
     /** Which players' spells receive the keyword, relative to the source controller. */
     val player: Player = Player.You,
+    val fromZoneOtherThan: Zone? = null,
 ) : StaticAbility {
     init {
+        require(fromZone == null || fromZoneOtherThan == null) { "Name one zone the spells are or aren't cast from" }
         require(player == Player.You || player == Player.Each || player == Player.EachOpponent)
         require(keyword != Keyword.RIPPLE || keywordParameter != null) { "Granted ripple needs a keywordParameter" }
     }
@@ -408,6 +413,7 @@ data class GrantKeywordToOwnSpells(
         if (player == Player.You) append(" you cast")
         if (player == Player.EachOpponent) append(" your opponents cast")
         fromZone?.let { append(" from ${it.displayName.lowercase()}") }
+        fromZoneOtherThan?.let { append(" from anywhere other than ${it.displayName.lowercase()}") }
         append(if (firstEachTurn) " each turn has " else " have ")
         append(keyword.displayName.lowercase())
         keywordParameter?.let { append(" $it") }

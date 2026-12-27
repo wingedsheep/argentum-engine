@@ -20,4 +20,6 @@ val EnormousBalothReprint = Printing(
     imageUri = "https://cards.scryfall.io/normal/front/a/9/a9256cc2-d4b5-4103-bda8-2d9c98c4fd7d.jpg",
     releaseDate = "2003-07-28",
     rarity = Rarity.UNCOMMON,
+    // Core Game box only; never in a booster.
+    inBooster = false,
 )

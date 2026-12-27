@@ -1279,8 +1279,10 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   <condition>" clause (Blasphemous Edict: `condition = Conditions.CompareAmounts(
   DynamicAmount.AggregateBattlefield(Player.Each, GameObjectFilter.Creature), GTE,
   DynamicAmount.Fixed(13))`). Evaluated with no target/trigger context at two mirrored sites —
-  `CastSpellEnumerator` (so the action isn't offered) and `CastSpellHandler.validate` (so an
-  authorization can't outlive the enumeration that offered it). Omit for an unconditional
+  `SelfAlternativeCasts` (so the action isn't offered) and `CastSpellHandler.validate` (so an
+  authorization can't outlive the enumeration that offered it). It is offered wherever the card may
+  be cast from — hand, command zone, or by a permission for exile, the graveyard or the library
+  (CR 118.9). Omit for an unconditional
   alternative (Zahid, Djinn of the Lamp).
   A rider on whether that cost was paid ("If the {1}{B} cost was paid, …") reads
   `Conditions.SelfAlternativeCostWasPaid`.
@@ -1986,7 +1988,7 @@ supplementary sources, and `state.getBattlefield()` for permanents.
   instances, printed or granted, gets one cast for each different cost (CR 702.152b).
   Restrict reductions to blitz with `ModifySpellCost(castUsing = Keyword.BLITZ, …)`.
 - `firstEachTurn = true` on a spell keyword grant covers only the first spell each turn that matches the
-  grant's own `spellFilter` and `fromZone` (Anhelo, the Painter; Ashad, the Lone Cyberman). Declining an optional cost still uses that first spell.
+  grant's own `spellFilter` and `fromZone` / `fromZoneOtherThan` (Anhelo, the Painter; Ashad, the Lone Cyberman). Declining an optional cost still uses that first spell.
 - A replicate grant with `keywordParameter = 3` costs {3} per copy and applies to permanent spells too.
 - `GrantKeywordToOwnSpells(Keyword.REPLICATE, GameObjectFilter.InstantOrSorcery)` grants replicate at each
   spell's own mana cost, including the announced X. A printed {0} can be paid while an absent mana
@@ -16528,10 +16530,13 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   battlefield by an effect.
 - `GrantKeywordToOwnSpells(firstEachTurn = true, fromZone = Zone.EXILE, …)` checks
   this turn's cast history, including spells cast before the granting permanent entered.
-- `GrantKeywordToOwnSpells(keyword, spellFilter = Creature, keywordParameter = null, fromZone = null)` — while this
+- `GrantKeywordToOwnSpells(keyword, spellFilter = Creature, keywordParameter = null, fromZone = null, fromZoneOtherThan = null)` — while this
   permanent is on the battlefield, spells its controller casts matching `spellFilter` effectively have `keyword`
   ("you cast" semantics). `fromZone` narrows it to spells cast **from** that zone — "Spells you cast from exile have
   convoke" (**Hoarding Broodlord**: `GrantKeywordToOwnSpells(CONVOKE, GameObjectFilter.Any, fromZone = Zone.EXILE)`).
+  `fromZoneOtherThan` is its opposite — "the first spell you cast from anywhere other than your hand each turn has
+  demonstrate" (**The Twelfth Doctor**: `GrantKeywordToOwnSpells(DEMONSTRATE, GameObjectFilter.Any,
+  firstEachTurn = true, fromZoneOtherThan = Zone.HAND)`). Set at most one of the two.
   The zone is where the spell was cast from (CR 601.2a): the zone the card still sits in while the cast is proposed
   and paid for, and `SpellOnStackComponent.castFromZone` once it is on the stack. A zone-scoped grant needs the spell's
   id, so every `GrantedKeywordResolver` read takes an optional `spellId` and a caller without one sees the grant fail

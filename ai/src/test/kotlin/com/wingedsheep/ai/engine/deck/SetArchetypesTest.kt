@@ -1593,6 +1593,25 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Eighth Edition models all ten colour pairs as core-set archetypes" {
+        val synergies = SetArchetypes.getForSet("8ED")!!
+
+        synergies.setName shouldBe "Eighth Edition"
+        synergies.archetypes.associate { it.name to it.colors.toSet() } shouldBe mapOf(
+            "Fliers" to setOf(Color.WHITE, Color.BLUE),
+            "Control" to setOf(Color.BLUE, Color.BLACK),
+            "Aggro" to setOf(Color.BLACK, Color.RED),
+            "Big Creatures" to setOf(Color.RED, Color.GREEN),
+            "Auras" to setOf(Color.GREEN, Color.WHITE),
+            "Evasion" to setOf(Color.WHITE, Color.BLACK),
+            "Burn Tempo" to setOf(Color.BLUE, Color.RED),
+            "Graveyard Value" to setOf(Color.BLACK, Color.GREEN),
+            "Weenie" to setOf(Color.RED, Color.WHITE),
+            "Ramp" to setOf(Color.GREEN, Color.BLUE),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Tenth Edition models its colour pairs as core-set archetypes" {
         val synergies = SetArchetypes.getForSet("10E")!!
 

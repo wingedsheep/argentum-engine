@@ -17,3 +17,15 @@ val BriberyReprint = Printing(
     releaseDate = "2003-07-28",
     rarity = Rarity.RARE,
 )
+
+val BriberyReprintB = Printing(
+    oracleId = "6d194882-ca37-49bb-ac9f-a751c53850a8",
+    name = "Bribery",
+    setCode = "8ED",
+    collectorNumber = "64",
+    scryfallId = "e0b099ef-4b43-4b63-a7fc-cec19cf29f4e",
+    artist = "Andrew Robinson",
+    imageUri = "https://cards.scryfall.io/normal/front/e/0/e0b099ef-4b43-4b63-a7fc-cec19cf29f4e.jpg?1783944813",
+    releaseDate = "2003-07-28",
+    rarity = Rarity.RARE,
+)

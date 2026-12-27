@@ -155,6 +155,26 @@ class SpellKeywordsTest : RulesTest({
             resolve()
             (you.life to opponent.life) shouldBe (21 to 22)
         }
+        rule("702.144a", "given to only the first spell each turn you cast from anywhere other than your hand") {
+            you.controls(static(GrantKeywordToOwnSpells(
+                Keyword.DEMONSTRATE, GameObjectFilter.Any, firstEachTurn = true, fromZoneOtherThan = Zone.HAND)))
+            val again = instant("{5}", text = { keywordAbility(KeywordAbility.flashback("{1}")) }) { effect = gainLife() }
+            fun flashback() = you.casts(you.hasInGraveyard(again), paying = "{1}", with = via(AlternativeCostType.FLASHBACK))
+            // A spell from hand doesn't get it, and doesn't use it up.
+            you.casts(instant { effect = gainLife() })
+            stackSize shouldBe 1
+            val spell = flashback()
+            stackSize shouldBe 3
+            state.getEntity(state.stack.last())!!.get<com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent>()!!.sourceId shouldBe spell.id
+            flashback()
+            stackSize shouldBe 4
+        }
+        rule("702.144a", "a commander cast from the command zone is cast from elsewhere than your hand", format = Format.Commander(),
+            commander = creature(2, 2, type = "Legendary Creature — Bear")) {
+            you.controls(static(GrantKeywordToOwnSpells(Keyword.DEMONSTRATE, fromZoneOtherThan = Zone.HAND)))
+            you.casts(obj(state.getZone(you.id, Zone.COMMAND).single()))
+            stackSize shouldBe 2
+        }
         fact("each permanent that gives it adds another trigger") {
             repeat(2) { you.controls(static(GrantKeywordToOwnSpells(Keyword.DEMONSTRATE, GameObjectFilter.InstantOrSorcery))) }
             you.casts(instant { effect = gainLife() })

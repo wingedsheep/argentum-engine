@@ -468,17 +468,8 @@ class CastSpellEnumerator(
             val canAffordAlternative = grantedAltCosts.isNotEmpty()
 
             // Check self-alternative cost (e.g., Zahid's {3}{U} + tap an artifact)
-            val selfAltCost = availableSelfAlternative(context, cardDef, cardId)
-            // "Spend only mana produced by <sources> to cast it this way" (Security Rhox): judge the
-            // mana half — and its auto-tap preview below — inside the same restricted view the
-            // handler validates and pays in (CastCostPayer.manaSourceRestriction).
-            val selfAltPayState = selfAltCost?.manaSources?.let { sources ->
-                com.wingedsheep.engine.mechanics.mana.ManaSourceRestrictedPayment.open(
-                    state, playerId, sources,
-                    com.wingedsheep.engine.handlers.EffectContext(sourceId = cardId, controllerId = playerId),
-                    context.predicateEvaluator,
-                ).state
-            } ?: state
+            val selfAltCost = SelfAlternativeCasts.available(context, cardDef, cardId)
+            val selfAltPayState = selfAltCost?.let { SelfAlternativeCasts.payingIn(context, it, cardId) } ?: state
             val selfAltCosts = selfAltCost?.additionalCosts?.takeIf { it.isNotEmpty() }
                 ?.let { additionalCostPresentation(costEnv, it) }
             val canAffordSelfAlternative = if (selfAltCost != null) {
@@ -740,7 +731,9 @@ class CastSpellEnumerator(
 
             // Compute self-alternative cost info (e.g., Zahid)
             val selfAltCostResult = if (canAffordSelfAlternative && selfAltCost != null) {
-                priceSelfAlternative(context, state, selfAltPayState, cardDef, cardId, selfAltCost, selfAltCosts?.second)
+                SelfAlternativeCasts.price(context, selfAltPayState, cardDef, cardId, selfAltCost, selfAltCosts?.second).let {
+                    SelfAltCostResult(it.cost.toString(), it.autoTapPreview, it.additionalCostInfo, it.manaCostByTargetCount, it.label)
+                }
             } else null
 
             // Compute evoke cost info
@@ -1943,43 +1936,6 @@ class CastSpellEnumerator(
         )
     }
 
-    private fun priceSelfAlternative(
-        context: EnumerationContext,
-        state: GameState,
-        selfAltPayState: GameState,
-        cardDef: CardDefinition,
-        cardId: EntityId,
-        selfAltCost: com.wingedsheep.sdk.scripting.SelfAlternativeCost,
-        addlCostInfo: AdditionalCostData?,
-    ): SelfAltCostResult {
-        val playerId = context.playerId
-        val cachedSources = context.availableManaSources
-        val selfAltMana = selfAltCost.manaCost
-        val selfAltEffectivePricing = context.costCalculator.priceByTargets(
-            state, cardDef, playerId, cardId, baseCost = selfAltMana, withTable = !context.skipAutoTapPreview,
-        )
-        val selfAltEffective = selfAltEffectivePricing.min
-        val selfAltPreview = if (context.skipAutoTapPreview) null else {
-            context.manaSolver.solve(selfAltPayState, playerId, selfAltEffective, spellContext = context.paymentFor(cardId), precomputedSources = cachedSources)
-                ?.sources?.map { it.entityId }
-        }
-        return SelfAltCostResult(
-            manaCostString = selfAltEffective.toString(),
-            manaCostByTargetCount = selfAltEffectivePricing.byCountStrings(),
-            autoTapPreview = selfAltPreview,
-            additionalCostInfo = addlCostInfo,
-            // A free alternative whose non-mana half has no picker to show it ("pay 4 life",
-            // "have an opponent gain 3 life") names that half instead of reading "{0}".
-            label = selfAltCost.manaSources?.let { "$selfAltEffective, ${it.description} mana only" }
-                ?: selfAltCost.additionalCosts
-                    .takeIf { it.isNotEmpty() && addlCostInfo == null && selfAltEffective.cmc == 0 && !selfAltEffective.hasX }
-                    ?.joinToString(", ") { it.description.replaceFirstChar { c -> c.lowercaseChar() } }
-                // "…without paying its mana cost" (Qasali Ambusher, Once Upon a Time):
-                // `ManaCost.ZERO` prints as nothing, so name it like any other free cast.
-                ?: selfAltEffective.toString().ifEmpty { "Free" },
-        )
-    }
-
     private fun priceEvoke(
         context: EnumerationContext,
         state: GameState,
@@ -2036,60 +1992,6 @@ class CastSpellEnumerator(
             autoTapPreview = impendingPreview,
             additionalCostInfo = null
         )
-    }
-
-    /**
-     * Post-process: a card's own alternative cost "have **an opponent** gain N life" (Invigorate), or
-     * the same as the splice cost of a card spliced onto it (Roar of Jukai),
-     * makes the caster name the opponent as the cost is paid (CR 601.2h). With one opponent who can gain
-     * life the cast stands as it is and the handler pays that opponent; with several, each
-     * such cast is *replaced* by one twin per such opponent, pre-filling
-     * [AdditionalCostPayment.lifeGainRecipient] — the gift pattern, so the pick needs no new client
-     * prompt. Replaced rather than kept so no cast reaches the handler without a recipient.
-     */
-    private fun expandLifeGainRecipient(
-        context: EnumerationContext,
-        actions: List<LegalAction>
-    ): List<LegalAction> {
-        val state = context.state
-        val out = mutableListOf<LegalAction>()
-        for (la in actions) {
-            val cs = la.action as? CastSpell
-            if (cs == null || cs.additionalCostPayment?.lifeGainRecipient != null) {
-                out.add(la)
-                continue
-            }
-            val ownCosts = cs.takeIf { it.useAlternativeCost && it.alternativeCostType == AlternativeCostType.SELF_ALTERNATIVE }
-                ?.let { state.getEntity(it.cardId)?.get<CardComponent>()?.name }
-                ?.let { context.cardRegistry.getCard(it) }
-                ?.script?.selfAlternativeCost?.additionalCosts.orEmpty()
-            val spliceCosts = cs.splicedCardIds
-                .mapNotNull { SpliceCasts.spliceOf(state, it, context.cardRegistry)?.additionalCost }
-            val cost = (ownCosts + spliceCosts)
-                .firstNotNullOfOrNull { (it as? AdditionalCost.OthersGainLife)?.takeIf { c -> !c.eachOtherPlayer } }
-            val opponents = cost?.let {
-                com.wingedsheep.engine.mechanics.cost.spell.OthersGainLifeCostKind.eligibleOpponents(state, cs.playerId)
-            }
-            if (opponents == null || opponents.size < 2) {
-                out.add(la)
-                continue
-            }
-            for (opponentId in opponents) {
-                val opponentName = state.getEntity(opponentId)
-                    ?.get<com.wingedsheep.engine.state.components.identity.PlayerComponent>()?.name ?: "opponent"
-                val payment = (cs.additionalCostPayment ?: AdditionalCostPayment.NONE).copy(lifeGainRecipient = opponentId)
-                // The label names the cost only for a free alternative; a taxed one reads "({1})",
-                // so the opponent is appended there rather than substituted.
-                val generic = cost.description.replaceFirstChar { it.lowercaseChar() }
-                val named = "have $opponentName gain ${cost.amount} life"
-                out.add(la.copy(
-                    description = if (generic in la.description) la.description.replace(generic, named)
-                        else "${la.description} ($named)",
-                    action = cs.copy(additionalCostPayment = payment)
-                ))
-            }
-        }
-        return out
     }
 
     /**
@@ -2213,29 +2115,12 @@ class CastSpellEnumerator(
         val out = mutableListOf<LegalAction>()
         for (la in actions) {
             val cs = la.action as? CastSpell
-            // For an alternative paid by exiling a card of mana value X, only offer X values
-            // that can be paid, with the corresponding subset of the otherwise unbound pool.
-            val info = la.additionalCostInfo
-            if (cs?.alternativeCostType == AlternativeCostType.SELF_ALTERNATIVE &&
-                cs.xValue == null && info?.costType == "ExileFromHand"
-            ) {
-                val definition = state.getEntity(cs.cardId)?.get<CardComponent>()?.name?.let(context.cardRegistry::getCard)
-                val definedByExile = definition?.script?.selfAlternativeCost?.additionalCosts?.any {
-                    val atom = (it as? AdditionalCost.Atom)?.atom as? CostAtom.ExileFrom
-                    atom != null && TargetEnumerationUtils.filterUsesManaValueEqualsX(atom.filter)
-                }
-                if (definedByExile == true) {
-                    for ((x, payers) in info.validExileTargets.groupBy { state.getEntity(it)?.get<CardComponent>()?.manaValue }) {
-                        if (x == null || payers.size < info.exileMinCount) continue
-                        out.add(la.copy(
-                            description = "${la.description} (X=$x)",
-                            action = cs.copy(xValue = x),
-                            additionalCostInfo = info.copy(validExileTargets = payers),
-                        ))
-                    }
-                    continue
-                }
+            val byExiled = expandExileDefinedX(context, la)
+            if (byExiled != null) {
+                out.addAll(byExiled)
+                continue
             }
+            val info = la.additionalCostInfo
             val sacInfo = info?.takeIf { it.costType == "SacrificePermanent" }
             val cardDef = if (cs != null && sacInfo != null && cs.xValue == null) {
                 state.getEntity(cs.cardId)?.get<CardComponent>()?.name?.let { context.cardRegistry.getCard(it)?.withCastingCostsOf(state, cs.cardId) }
@@ -2709,7 +2594,7 @@ class CastSpellEnumerator(
             val spellContext = context.paymentFor(cardId, cardComponent)
 
             // A splice cost is additional, so it is owed on top of whichever cost pays for the spell.
-            val ways = listOf(null) + listOfNotNull(availableSelfAlternative(context, cardDef, cardId)?.takeIf { it.manaSources == null })
+            val ways = listOf(null) + listOfNotNull(SelfAlternativeCasts.available(context, cardDef, cardId)?.takeIf { it.manaSources == null })
             val costEnv = SpellCostEnumeration(context, cardId)
 
             for (candidate in candidates) for (alternative in ways) {
@@ -2808,23 +2693,6 @@ class CastSpellEnumerator(
                 ))
             }
         }
-    }
-
-    /**
-     * The spell's own alternative cost, unless it is offered only **if** a condition holds and it
-     * doesn't (Blasphemous Edict). Mirrored in CastSpellHandler's authorization, so the permission
-     * can't outlive the enumeration that offered it.
-     */
-    private fun availableSelfAlternative(
-        context: EnumerationContext,
-        cardDef: CardDefinition,
-        cardId: EntityId
-    ): com.wingedsheep.sdk.scripting.SelfAlternativeCost? = cardDef.script.selfAlternativeCost?.takeIf { alt ->
-        val condition = alt.condition ?: return@takeIf true
-        context.conditionEvaluator.evaluate(
-            context.state, condition,
-            com.wingedsheep.engine.handlers.EffectContext(sourceId = cardId, controllerId = context.playerId)
-        )
     }
 
     /**
