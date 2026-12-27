@@ -23827,14 +23827,31 @@
                                 "type": "CopyTargetSpell",
                                 "target": "TriggeringEntity"
                             },
-                            "ChooseOpponentForSource",
                             {
-                                "type": "CopyTargetSpell",
-                                "target": "TriggeringEntity",
-                                "copier": "ChosenOpponent"
+                                "type": "SelectTarget",
+                                "requirement": "TargetOpponent",
+                                "storeAs": "demonstrate_opponent",
+                                "nonTargeting": true,
+                                "prompt": "Choose an opponent to copy this spell."
+                            },
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Players",
+                                    "players": {
+                                        "type": "InCollection",
+                                        "collection": "demonstrate_opponent"
+                                    }
+                                },
+                                "body": {
+                                    "type": "CopyTargetSpell",
+                                    "target": "TriggeringEntity"
+                                }
                             }
-                        ]
-                    }
+                        ],
+                        "descriptionOverride": "Copy this spell. Choose an opponent to also copy it."
+                    },
+                    "descriptionOverride": "You may copy this spell. If you do, choose an opponent to also copy it."
                 },
                 "triggerRestriction": {
                     "type": "Compare",

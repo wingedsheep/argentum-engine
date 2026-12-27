@@ -7567,7 +7567,7 @@ object CardIntentAnalyzer {
      * A keyword our own spells are granted ("creature spells you cast have convoke", "instant and
      * sorcery spells you control have split second") read for what it does to the spell:
      * - convoke, improvise and delve pay for the spell with something other than mana — a discount;
-     * - storm, replicate, casualty and conspire copy the spell, and rebound casts it again — a second helping of it;
+     * - storm, replicate, casualty, conspire and demonstrate copy the spell, and rebound casts it again — a second helping of it;
      * - split second stops the opponent answering it — protection for the spell on the stack;
      * - cascade and ripple cast more spells for free;
      * - lifelink gains life off the spell's damage.
@@ -7575,7 +7575,8 @@ object CardIntentAnalyzer {
      */
     private fun ownSpellKeywordTags(keyword: Keyword): Set<IntentTag> = when (keyword) {
         Keyword.CONVOKE, Keyword.IMPROVISE, Keyword.DELVE, Keyword.ASSIST -> setOf(IntentTag.COST_REDUCER)
-        Keyword.STORM, Keyword.REPLICATE, Keyword.CASUALTY, Keyword.CONSPIRE, Keyword.REBOUND -> setOf(IntentTag.SPELL_COPY)
+        Keyword.STORM, Keyword.REPLICATE, Keyword.CASUALTY, Keyword.CONSPIRE, Keyword.REBOUND,
+        Keyword.DEMONSTRATE -> setOf(IntentTag.SPELL_COPY)
         Keyword.CASCADE, Keyword.RIPPLE -> setOf(IntentTag.FREE_SPELL)
         Keyword.SUNBURST -> setOf(IntentTag.PUMP)
         Keyword.SPLIT_SECOND -> setOf(IntentTag.PROTECTION)

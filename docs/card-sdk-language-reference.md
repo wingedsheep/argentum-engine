@@ -16526,6 +16526,8 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   - **RIPPLE** adds one ripple trigger for each matching grant, with that grant's `keywordParameter` as its N
     (`GrantedKeywordResolver.grantParameters`), next to any the spell prints — **Thrumming Stone** =
     `GrantKeywordToOwnSpells(RIPPLE, GameObjectFilter.Any, keywordParameter = 4)`.
+  - **DEMONSTRATE** adds one demonstrate trigger for each matching grant, controlled by the player who cast the
+    spell — **Strixhaven** = `GrantKeywordToOwnSpells(DEMONSTRATE, InstantOrSorcery, player = Player.Each)`.
   - **REBOUND** is read as the spell resolves (`NonPermanentSpellResolver.spellHasRebound`) — **Cast Through Time** =
     `GrantKeywordToOwnSpells(REBOUND, InstantOrSorcery)`; see the Rebound entry.
   - **Damage keywords on the spell object** (LIFELINK, DEATHTOUCH) — the noncombat-damage path
@@ -18793,6 +18795,11 @@ MacCready, Lamplight Mayor (granted).
   `castSpellsForFreeTracked(fromLibrary = true)` → the rest to the bottom in an order you choose. Each call is a separate
   trigger (CR 702.60b). The name is the one the spell was cast with, so countering the spell first changes nothing, and
   either half of a matching split card may be cast. To give it to other spells, see `GrantKeywordToOwnSpells`.
+- `Demonstrate` — "Demonstrate (When you cast this spell, you may copy it. If you do, choose an opponent to also copy
+  it. Players may choose new targets for their copies.)" (CR 702.144; Excavation Technique). Display-only keyword; wire
+  it with `card { demonstrate() }`, which adds a `Triggers.self.isCast()` trigger running
+  `Patterns.Mechanic.demonstrate()`: `May` → `CopyTargetSpell(TriggeringEntity)` → choose an opponent → that player
+  copies it too, and their copy resolves first. To give it to other spells, see `GrantKeywordToOwnSpells`.
 - `Job select` — "Job select (When this Equipment enters, create a 1/1 colorless Hero creature token, then attach
   this to it.)" (Final Fantasy). Equipment keyword; display-only. Wire it with the `card { jobSelect() }` builder
   helper, which adds the keyword plus an `EntersBattlefield` triggered ability composing two existing primitives

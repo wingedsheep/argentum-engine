@@ -61,7 +61,7 @@ internal class CastSpellOnStack(
  * The abilities that trigger on, and the one-shot riders consumed by, the casting of a spell — the
  * things the cast itself sets off rather than an event the settle boundary detects:
  *
- * - cascade (CR 702.85) and ripple (CR 702.60) granted to the spell;
+ * - cascade (CR 702.85), ripple (CR 702.60) and demonstrate (CR 702.144) granted to the spell;
  * - copy triggers: storm (CR 702.40), conspire (CR 702.78), casualty (CR 702.153),
  *   replicate (CR 702.56);
  * - riders carried by the mana that paid (Cavern of Souls, Path of Ancestry, Pyromancer's Goggles, Scaled Nurturer,
@@ -179,7 +179,7 @@ internal class CastTriggers(
         val action = spell.action
         val cardDef = spell.cardDef ?: return emptyList()
         val spellEffect = cardDef.script.spellEffect
-        // A printed cascade or ripple is a self-cast trigger in the card definition. Add one separate
+        // A printed cascade, ripple or demonstrate is a self-cast trigger in the card definition. Add one separate
         // trigger for each grant (CR 702.60b, 702.85c), including on a face-down spell cast from a covered zone.
         val grantedCascade = List(grantedKeywordResolver.countGrants(
             state, action.playerId, cardDef, Keyword.CASCADE, action.cardId,
@@ -189,7 +189,12 @@ internal class CastTriggers(
         val grantedRipple = grantedKeywordResolver.grantParameters(
             state, action.playerId, cardDef, Keyword.RIPPLE, action.cardId,
         ).filterNotNull().map { n -> selfTrigger(state, spell, "ripple", Patterns.Mechanic.ripple(n), "Ripple $n") }
-        val granted = grantedCascade + grantedRipple
+        val grantedDemonstrate = List(grantedKeywordResolver.countGrants(
+            state, action.playerId, cardDef, Keyword.DEMONSTRATE, action.cardId,
+        )) {
+            selfTrigger(state, spell, "demonstrate", Patterns.Mechanic.demonstrate(), "Demonstrate")
+        }
+        val granted = grantedCascade + grantedRipple + grantedDemonstrate
         if (action.castFaceDown) return granted
         val name = spell.cardComponent.name
 

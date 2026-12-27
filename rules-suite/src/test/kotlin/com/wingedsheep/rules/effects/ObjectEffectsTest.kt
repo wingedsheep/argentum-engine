@@ -531,6 +531,30 @@ class ObjectEffectsTest : RulesTest({
                 Effects.CreateToken(1, 1, creatureTypes = setOf("Soldier")), Effects.CreateToken(2, 2, creatureTypes = setOf("Knight"))))
             you.tokens.map { it.stats }.toSet() shouldBe setOf(1 to 1, 2 to 2)
         }
+        rule("101.4", "of different kinds that players choose: all choose first, then the tokens enter together") {
+            you.resolves(instant {
+                val greeting = grantedTriggeredAbility { trigger = Triggers.another(Filter.Creature).enters(); effect = gainLife() }
+                fun token(type: String, count: Amount) =
+                    Effects.CreateToken(count, 1, 1, creatureTypes = setOf(type), triggeredAbilities = listOf(greeting))
+                effect = Effects.Pipeline {
+                    val elves = collectFrom(Player.ActivePlayerFirst) {
+                        runStoringCollection { Effects.ChooseAction(listOf(
+                            EffectChoice("Elf", Effects.StorePlayerIn(it)), EffectChoice("Goblin", Effects.Nothing))) }
+                    }
+                    forEachPlayer(Player.ActivePlayerFirst) {
+                        val elf = DynamicAmounts.tallyIn(elves)
+                        run(Effects.CreateTokensTogether(token("Elf", elf), token("Goblin", 1 - elf)))
+                    }
+                }
+            })
+            chooseOption(1)
+            seats.flatMap { it.tokens }.shouldBeEmpty()
+            chooseOption(0)
+            resolve()
+            seats.map { it.tokens.single().name } shouldBe listOf("Goblin Token", "Elf Token")
+            // Each token saw the other enter.
+            seats.map { it.life } shouldBe listOf(21, 21)
+        }
         fact("a creature with as many counters as something counts") {
             repeat(2) { you.controls(creature(1, 1)) }
             val ooze = Effects.CreateToken(0, 0, creatureTypes = setOf("Ooze")) as CreateTokenEffect
