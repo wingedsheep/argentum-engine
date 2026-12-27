@@ -9618,6 +9618,53 @@
     ]
 }
 
+// Tui and La, Moon and Ocean
+{
+    "name": "Tui and La, Moon and Ocean",
+    "manaCost": "{3}{U}",
+    "typeLine": "Legendary Creature — Fish Spirit",
+    "oracleText": "Whenever Tui and La become tapped, draw a card.\nWhenever Tui and La become untapped, put a +1/+1 counter on them.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Tui and La, Moon and Ocean:1",
+                "trigger": "TapEvent",
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            },
+            {
+                "id": "Tui and La, Moon and Ocean:2",
+                "trigger": "UntapEvent",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "96",
+        "rarity": "RARE",
+        "artist": "Douzen",
+        "flavorText": "\"Our strength comes from the spirit of the moon; our life comes from the spirit of the ocean. They work together to keep balance.\"\n—Princess Yue",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/d/edf0d06a-4eef-40cb-951c-74d7e0ffae13.jpg?1783904828"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Warship Scout
 {
     "name": "Warship Scout",
