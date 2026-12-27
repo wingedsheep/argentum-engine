@@ -15,6 +15,7 @@ import com.wingedsheep.sdk.scripting.conditions.AllConditions
 import com.wingedsheep.sdk.scripting.conditions.Exists
 import com.wingedsheep.sdk.scripting.conditions.PlayerIs
 import com.wingedsheep.sdk.scripting.effects.AddManaEffect
+import com.wingedsheep.sdk.scripting.effects.EmitBendEventEffect
 import com.wingedsheep.sdk.scripting.effects.CopyForOtherPossibleTargetsEffect
 import com.wingedsheep.sdk.scripting.effects.GrantPlayerProtectionEffect
 import com.wingedsheep.sdk.scripting.effects.StorePlayerEffect
@@ -771,6 +772,15 @@ object TargetPolarityAnalyzer {
             // reading and the rest are left to their other steps.
             if (leaf is ForEachEffect && leaf.space == IterationSpace.Targets) {
                 if (requirements.size == 1) {
+                    // A one-way offer to advance any of our Sagas benefits the ones we pick.
+                    // Lore in general is not a buff: removing it can repeat a chapter too.
+                    val counters = leaf.body as? AddCountersEffect
+                    if (counters?.counterType == CounterType.LORE &&
+                        counters.target == EffectTarget.ContextTarget(0) && isOwnSide(requirements.single())
+                    ) {
+                        perSlot[0] += TargetPolarity.BENEFICIAL
+                        continue
+                    }
                     // A return blow from each creature we just damaged is part of the fight.
                     // It doesn't make those creatures desirable sources on our own side.
                     if (targetLeaves(effect).any { it is DividedDamageEffect } &&
@@ -874,6 +884,10 @@ object TargetPolarityAnalyzer {
             }
             if (space is IterationSpace.TargetsOf) {
                 val iterated = requirements.indexOfFirst { it.id == space.group }
+                // A counter in a named loop acts on this group, not the spell's other targets.
+                if (iterated >= 0 && leaf.body is CounterEffect) {
+                    implicitTargetPolarity(leaf.body)?.let { perSlot[iterated] += it }
+                }
                 // "Target player shuffles up to three target cards from their graveyard into their
                 // library" (Memory's Journey, Loaming Shaman, Quandrix Command): whose graveyard is
                 // the player slot's call — our own to recycle what we want to draw again, or theirs
@@ -5117,6 +5131,11 @@ object TargetPolarityAnalyzer {
     ): TargetPolarity {
         val readings = mutableListOf<TargetPolarity>()
         val payoff = EffectWalker.payoffLeaves(effect)
+        // A granted firebending trigger gives mana to the attacking creature's controller.
+        // The bend notification is part of the same ability and does not change its recipient.
+        if (payoff.any { it is AddManaEffect } && payoff.all { it is AddManaEffect || it is EmitBendEventEffect }) {
+            return TargetPolarity.BENEFICIAL
+        }
         val milled = HashSet<String>()
         // "All Slivers have 'When this permanent enters, you may fateseal 1'" (Mesmeric Sliver):
         // the holder's controller picks which of an opponent's top cards to bury — scry pointed at
