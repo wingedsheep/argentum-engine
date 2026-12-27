@@ -836,6 +836,85 @@
     ]
 }
 
+// Avatar Roku, Firebender
+{
+    "name": "Avatar Roku, Firebender",
+    "manaCost": "{3}{R}{R}{R}",
+    "typeLine": "Legendary Creature — Human Avatar",
+    "oracleText": "Whenever a player attacks, add six {R}. Until end of combat, you don't lose this mana as steps end.\n{R}{R}{R}: Target creature gets +3/+0 until end of turn.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Avatar Roku, Firebender:1",
+                "trigger": {
+                    "type": "YouAttackEvent",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "RED",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 6
+                    },
+                    "expiry": "END_OF_COMBAT"
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Avatar Roku, Firebender:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{R}{R}{R}"
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "112",
+        "rarity": "MYTHIC",
+        "artist": "Toni Infante",
+        "flavorText": "\"Make sense of our past, Aang, and you will bring peace, and restore balance to the world.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/1/b1fced2b-eba2-4e70-8f1c-6d3c973b6a8d.jpg?1783904824"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Bumi, Eclectic Earthbender
 {
     "name": "Bumi, Eclectic Earthbender",
