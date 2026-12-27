@@ -270,6 +270,29 @@
     ]
 }
 
+// Nimble Pilferer
+{
+    "name": "Nimble Pilferer",
+    "manaCost": "{1}{B}",
+    "typeLine": "Creature — Human Rogue",
+    "oracleText": "Flash",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLASH"
+    ],
+    "metadata": {
+        "collectorNumber": "55",
+        "artist": "Lie Setiawan",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/0/706a38f3-8e7a-4ce5-9af9-e9f4c8afc9ec.jpg?1783929819"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Shorecomber Crab
 {
     "name": "Shorecomber Crab",
