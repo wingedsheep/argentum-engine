@@ -20,6 +20,65 @@ import io.kotest.matchers.collections.*
 /** Keywords that work while the card is a spell. */
 class SpellKeywordsTest : RulesTest({
 
+    keyword(Keyword.EPIC) {
+        rule("702.50a", "copies once each upkeep without adding another epic trigger") {
+            you.resolves(sorcery("{0}", text = { keywords(Keyword.EPIC) }) { effect = gainLife() })
+            you.life shouldBe 21
+            for (expected in 22..23) {
+                advanceTo(Step.UPKEEP, opponent)
+                stackSize shouldBe 0
+                advanceTo(Step.UPKEEP, you)
+                stackSize shouldBe 1
+                resolveTop()
+                stackSize shouldBe 1
+                resolve()
+                you.life shouldBe expected
+            }
+        }
+        rule("702.50a", "the copy may get a new target after the original target has gone") {
+            val first = opponent.controls(creature(1, 1))
+            val second = opponent.controls(creature(1, 1))
+            you.resolves(sorcery("{0}", text = { keywords(Keyword.EPIC) }) {
+                val creature = target(TargetFilter.Creature)
+                effect = Effects.Destroy(creature)
+            }, first)
+            first.inGraveyard shouldBe true
+            advanceTo(Step.UPKEEP, you)
+            resolve()
+            chooseTargets(second)
+            resolve()
+            second.inGraveyard shouldBe true
+        }
+        rule("702.50a", "an ordinary copy creates epic for its own controller only", players = 3) {
+            val original = you.casts(sorcery("{0}", text = { keywords(Keyword.EPIC) }) { effect = gainLife() })
+            opponent.does(original) { Effects.CopyTargetSpell(it) }
+            listOf(you.life, opponent.life) shouldBe listOf(21, 21)
+            advanceTo(Step.UPKEEP, opponent)
+            resolve()
+            listOf(you.life, opponent.life) shouldBe listOf(21, 22)
+            advanceTo(Step.UPKEEP, thirdPlayer)
+            stackSize shouldBe 0
+            thirdPlayer.resolves(spell(gainLife()))
+            advanceTo(Step.UPKEEP, you)
+            resolve()
+            listOf(you.life, opponent.life, thirdPlayer.life) shouldBe listOf(22, 22, 21)
+        }
+        rule("702.50b", "only resolution prevents future spellcasting by that player") {
+            val epic = sorcery("{0}", text = { keywords(Keyword.EPIC) }) { effect = gainLife() }
+            val countered = you.casts(epic)
+            opponent.resolves(counterSpell, countered)
+            you.resolves(epic)
+            val other = you.holds(spell(gainLife()))
+            you.canCast(other) shouldBe false
+            illegal { you.casts(other) }
+            opponent.resolves(spell(gainLife()))
+            advanceTo(Step.UPKEEP, you)
+            resolve()
+            you.life shouldBe 22
+            you.canCast(other) shouldBe false
+        }
+    }
+
     keyword(Keyword.STORM) {
         fact("an instance granted by a stolen permanent counts for its new controller") {
             val granter = opponent.controls(static(GrantKeywordToOwnSpells(Keyword.STORM, GameObjectFilter.InstantOrSorcery)))

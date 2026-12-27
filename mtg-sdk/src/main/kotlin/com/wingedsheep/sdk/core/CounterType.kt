@@ -1032,6 +1032,9 @@ value class CounterType(val name: String) {
          */
         val KNOWLEDGE = CounterType("KNOWLEDGE")
 
+        /** Accumulated by the Baku and the Kamigawa flip creatures. */
+        val KI = CounterType("KI")
+
         /**
          * Phylactery counter (M19 — Phylactery Lich). A pure marker with no inherent rule: the Lich
          * puts one on an artifact you control as it enters, and its state trigger sacrifices it when
@@ -1373,6 +1376,7 @@ value class CounterType(val name: String) {
             TASK,
             HOUR,
             KNOWLEDGE,
+            KI,
             PHYLACTERY,
             PEACE,
             PROMOTION,

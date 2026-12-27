@@ -13,6 +13,8 @@ import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.engine.state.components.identity.NumericKeywordValuesComponent
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 import com.wingedsheep.sdk.model.EntityId
@@ -22,6 +24,9 @@ import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.ReplacementEffect
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
+import com.wingedsheep.sdk.scripting.values.EntityNumericProperty
 import kotlinx.serialization.Serializable
 
 /**
@@ -84,6 +89,10 @@ data class LookBackGrants(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val permanent: EntitySnapshot? = null,
+    /** Numeric keywords whose values depended on the battlefield at departure (soulshift X). */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val dynamicKeywordValues: Map<Keyword, Int> = emptyMap(),
 ) {
     companion object {
         /** The look-back grants of [entityId] as it stands in [state]. */
@@ -96,7 +105,16 @@ data class LookBackGrants(
             statics: BattlefieldStaticsIndex = BattlefieldStaticsIndex.build(state, cardRegistry, conditionEvaluator.predicates),
         ): LookBackGrants {
             val provided = BattlefieldStaticsIndex.providedTriggerGrants(state, entityId, cardRegistry, conditionEvaluator)
+            val dynamic = state.getEntity(entityId)?.get<NumericKeywordValuesComponent>()?.dynamic
             return LookBackGrants(
+                // CR 603.10a. Freeze X before any other member of the simultaneous event leaves.
+                dynamicKeywordValues = dynamic?.keys?.associateWith { keyword ->
+                    val controller = state.projectedState.getController(entityId) ?: return@associateWith 0
+                    conditionEvaluator.amounts.evaluate(
+                        state, DynamicAmount.EntityProperty(EffectTarget.Self, EntityNumericProperty.KeywordValue(keyword)),
+                        EffectContext(sourceId = entityId, controllerId = controller), state.projectedState
+                    )
+                }.orEmpty(),
                 conditionalSelfGrantIds = ConditionalSelfGrants.activeIds(state, entityId, cardRegistry, conditionEvaluator),
                 attachmentGrantedTriggers = AttachmentGrantedTriggers.of(
                     state,

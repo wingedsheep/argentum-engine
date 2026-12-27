@@ -20,7 +20,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *
  * Magma Pummeler's prevention shape plus a rider: the rad counters are part of the replacement
  * itself ("…, then give each player a rad counter for each +1/+1 counter removed this way"), so they
- * ride `onRemoved` rather than a trigger — no stack, no priority window between the prevention and
+ * ride `andThen` rather than a trigger — no stack, no priority window between the prevention and
  * the rad counters. The count is the counters actually removed, bounded by those present.
  */
 val BloatflySwarm = card("Bloatfly Swarm") {
@@ -44,7 +44,7 @@ val BloatflySwarm = card("Bloatfly Swarm") {
         PreventDamageByRemovingCounter(
             removalAmount = CounterRemovalAmount.EqualToDamage,
             requiresCounter = true,
-            onRemoved = Effects.ForEachPlayer(
+            andThen = Effects.ForEachPlayer(
                 Player.Each,
                 Effects.AddDynamicCounters(
                     CounterType.RAD,

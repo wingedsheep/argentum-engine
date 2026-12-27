@@ -806,6 +806,16 @@ internal class CardActiveEffectsProjector(
                     icon = "double-damage"
                 ).lasting(durationPhrase(state, floating))
             }
+            if (change is SerializableModification.AmplifyDamage && change.onlyFromSource != null &&
+                change.onlyFromSource == state.objectRef(entityId) && change.multiplier == 2
+            ) {
+                return@mapNotNull ClientCardEffect(
+                    effectId = "double_each_${floating.id}",
+                    name = "Double damage",
+                    description = "Each time this would deal damage this turn, it deals double that damage",
+                    icon = "double-damage"
+                ).lasting(durationPhrase(state, floating))
+            }
             val mod = change as? SerializableModification.PreventNextDamageFromSourceShield
                 ?: return@mapNotNull null
             if (mod.chosenSourceRef != null && mod.chosenSourceRef != state.objectRef(entityId)) return@mapNotNull null

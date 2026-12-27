@@ -1668,10 +1668,19 @@ sealed interface KeywordAbility : TextReplaceable<KeywordAbility> {
         val cost: ManaCost,
         /** A null subtype selects the printed "instant or sorcery" quality. */
         val onto: Subtype? = Subtype.ARCANE,
+        /** Nonmana payment owed only by the spell this card is spliced onto. */
+        val additionalCost: AdditionalCost? = null,
     ) : KeywordAbility {
         override val keyword: Keyword = Keyword.SPLICE
         val quality: String get() = onto?.value ?: "instant or sorcery"
-        override val description: String = "Splice onto $quality $cost"
+        override val description: String
+            get() = if (additionalCost == null) "Splice onto $quality $cost"
+                else "Splice onto $quality—" + (if (cost.isEmpty()) "" else "$cost, ") + additionalCost.description
+
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val newAdditionalCost = additionalCost?.applyTextReplacement(replacer)
+            return if (newAdditionalCost === additionalCost) this else copy(additionalCost = newAdditionalCost)
+        }
     }
 
     // =========================================================================

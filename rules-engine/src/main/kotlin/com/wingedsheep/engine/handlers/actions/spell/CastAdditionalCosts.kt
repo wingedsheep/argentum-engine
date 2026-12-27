@@ -4,6 +4,7 @@ import com.wingedsheep.engine.mechanics.cost.ManaSymbolCosts
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.engine.mechanics.BeamMeUp
+import com.wingedsheep.engine.mechanics.SpliceCasts
 import com.wingedsheep.engine.core.AlternativeCostType
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -96,6 +97,9 @@ class CastAdditionalCosts(
                 add(Costs.additional.PayLife(madnessLife))
             }
             addAll(additionalCostsForModes(costDefinition, action))
+            for (id in action.splicedCardIds) {
+                SpliceCasts.spliceOf(state, id, cardRegistry)?.additionalCost?.let { add(it) }
+            }
             if (!action.castFaceDown) addAll(ManaSymbolCosts.spell(state, costDefinition.manaCost))
         }
         val slotDefinition = if (action.alternativeCostType == AlternativeCostType.ESCAPE) costDefinition else cardDef

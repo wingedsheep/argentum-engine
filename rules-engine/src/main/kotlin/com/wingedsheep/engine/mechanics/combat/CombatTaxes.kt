@@ -297,25 +297,27 @@ object CombatTaxes {
             // attachments (rather than scanning the battlefield) is what keeps this whole tax
             // monotone in the declared set: the charge still depends only on the creature being
             // declared, so dropping a creature drops exactly its own charge.
-            val ownStatics = state.functioningCardDefinition(creatureId, cardRegistry)?.staticAbilities.orEmpty()
-                .withTextChangesOf(state, creatureId)
-            val attachedStatics = container.get<AttachmentsComponent>()?.attachedIds.orEmpty()
-                .flatMap { state.functioningCardDefinition(it, cardRegistry)?.staticAbilities.orEmpty().withTextChangesOf(state, it) }
-
-            for (ability in ownStatics + attachedStatics) {
-                if (ability !is CantAttackOrBlockUnlessPay || ability.tapUndeclared != null) continue
-                // "Can't attack unless …" (Brainwash) charges nothing to block.
-                if (taxingBlockers && !ability.appliesToBlocking) continue
-                if (!taxingBlockers && !ability.appliesToAttacking) continue
-                val filter = ability.blockedAttackers
-                if (taxingBlockers && filter != null) {
-                    val ctx = PredicateContext(controllerId = controllerId, sourceId = creatureId)
-                    if (blockers[creatureId].orEmpty().none {
-                            predicateEvaluator.matches(state, projected, it, filter, ctx)
-                        }) continue
+            val sources = listOf(creatureId) + container.get<AttachmentsComponent>()?.attachedIds.orEmpty()
+            for (sourceId in sources) {
+                val abilities = state.functioningCardDefinition(sourceId, cardRegistry)?.staticAbilities.orEmpty()
+                    .withTextChangesOf(state, sourceId)
+                for (ability in abilities) {
+                    if (ability !is CantAttackOrBlockUnlessPay || ability.tapUndeclared != null) continue
+                    // "Can't attack unless …" (Brainwash) charges nothing to block.
+                    if (taxingBlockers && !ability.appliesToBlocking) continue
+                    if (!taxingBlockers && !ability.appliesToAttacking) continue
+                    val filter = ability.blockedAttackers
+                    if (taxingBlockers && filter != null) {
+                        val ctx = PredicateContext(controllerId = controllerId, sourceId = creatureId)
+                        if (blockers[creatureId].orEmpty().none {
+                                predicateEvaluator.matches(state, projected, it, filter, ctx)
+                            }) continue
+                    }
+                    // "Your hand" belongs to the tax source's controller, even on an opponent's creature.
+                    val sourceController = projected.getController(sourceId) ?: continue
+                    val sourceContext = EffectContext(sourceId = sourceId, controllerId = sourceController)
+                    totalTax += maxOf(0, predicateEvaluator.amounts.evaluate(state, ability.amount, sourceContext, projected))
                 }
-                val ctx = EffectContext(sourceId = creatureId, controllerId = controllerId)
-                totalTax += maxOf(0, predicateEvaluator.amounts.evaluate(state, ability.amount, ctx, projected))
             }
         }
         return totalTax

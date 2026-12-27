@@ -726,8 +726,15 @@ class StateProjector {
                 else -> return@mapNotNull null
             }
             val controllerId = projectedValues[effect.sourceId]?.controllerId ?: return@mapNotNull null
+            val chosen = effect.modification as? Modification.AddChosenSubtype
             CrossZoneSubtypeGrant(
-                replacesCreatureTypes = (effect.modification as? Modification.AddChosenSubtype)?.replacesCreatureTypes == true,
+                replacesCreatureTypes = chosen?.replacesCreatureTypes == true,
+                eligible = chosen?.cardZone?.let { zone ->
+                    { snapshot, id ->
+                        snapshot.logicalZone(id)?.zoneType == zone &&
+                            snapshot.getEntity(id)?.get<CardComponent>()?.typeLine?.isCreature == true
+                    }
+                },
                 controllerId = controllerId,
                 subtypes = subtypes,
                 includeControlledSpells = spells,

@@ -9,6 +9,7 @@ import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.EntersWithReplacements
 import com.wingedsheep.engine.handlers.effects.ZoneEntryOptions
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionResult
+import com.wingedsheep.engine.handlers.effects.zones.EntryLocks
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.mechanics.layers.LayerTimestamps
 import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
@@ -580,10 +581,30 @@ internal fun returnDfcFace(
         ?: return ZoneTransitionResult(state, emptyList())
     val ownerId = container.get<OwnerComponent>()?.playerId ?: currentCard.ownerId
         ?: return ZoneTransitionResult(state, emptyList())
-    val enteringControllerId = controllerId ?: ownerId
     val prepared = prepareDfcFaceSwap(state, cardRegistry, entityId, destinationFace)
         ?: return ZoneTransitionResult(state, emptyList())
+    return returnPreparedFace(zones, state, prepared, cardRegistry, entityId, controllerId ?: ownerId, tapped)
+}
+
+/**
+ * A transformed card and a flipped card both enter with the destination characteristics, so [prepared]
+ * already shows them. Whether the card may enter at all is asked of [original], where it is still the
+ * card in its zone: Grafdigger's Cage stops a creature card that would return as an enchantment, and a
+ * card that stays put keeps its ordinary characteristics.
+ */
+internal fun returnPreparedFace(
+    zones: ZoneTransitionService,
+    original: GameState,
+    prepared: GameState,
+    cardRegistry: CardRegistry,
+    entityId: EntityId,
+    enteringControllerId: EntityId,
+    tapped: Boolean
+): ZoneTransitionResult {
     val origin = prepared.logicalZone(entityId)
+    if (origin != null && EntryLocks.cantEnter(original, entityId, origin.zoneType, cardRegistry, zones.predicateEvaluator)) {
+        return ZoneTransitionResult(original, emptyList())
+    }
     val moved = zones.moveToZone(
         prepared,
         entityId,

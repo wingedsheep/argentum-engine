@@ -49,6 +49,8 @@ import com.wingedsheep.sdk.scripting.CostGating
 import com.wingedsheep.sdk.scripting.CostModification
 import com.wingedsheep.sdk.scripting.CostReductionSource
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.sdk.scripting.GrantAlternativeCastingCost
 import com.wingedsheep.sdk.scripting.MayCastWithoutPayingManaCost
 import com.wingedsheep.sdk.scripting.KeywordAbility
@@ -2478,6 +2480,8 @@ class CostCalculator(
         is CardPredicate.ManaValueEqualsDynamic ->
             sourceDynamicValue(state, sourceEntityId, predicate.amount)
                 ?.let { manaValue == it } ?: false
+            is CardPredicate.HasEnchantAbility ->
+                (cardDef.script.auraTarget as? TargetObject)?.filter == TargetFilter(predicate.host)
             is CardPredicate.CouldAttachTo -> false
             // A printed card's power never exceeds its own base power statically (they're equal).
             CardPredicate.PowerGreaterThanBase -> false
@@ -2760,8 +2764,14 @@ class CostCalculator(
         val spellFilter: GameObjectFilter = GameObjectFilter.Any,
         val asThoughFlash: Boolean = false,
         val oncePerTurn: Boolean = false,
-        val asEvokeFromHand: Boolean = false
-    )
+        val asEvokeFromHand: Boolean = false,
+        val payManaValue: Boolean = false,
+    ) {
+        /** A prescribed X (Kentaro) is fixed before reductions and is never a player choice. */
+        fun forSpell(spell: CardDefinition): AlternativeCastingCostGrant =
+            if (payManaValue) copy(manaCost = ManaCost.parse("{${spell.manaCost.cmc}}"), payManaValue = false)
+            else this
+    }
 
     /**
      * Whether [grant] covers a spell with definition [spellCardDef] (Primal Prayers: "creature
@@ -2799,7 +2809,7 @@ class CostCalculator(
         findAlternativeCastingCosts(state, casterId).filter {
             (!it.asEvokeFromHand || spellId in state.getHand(casterId)) &&
                 alternativeCastingCostCovers(state, it, spellCardDef)
-        }
+        }.map { it.forSpell(spellCardDef) }
 
     /**
      * Find alternative casting costs available to the caster from battlefield permanents.
@@ -2833,7 +2843,8 @@ class CostCalculator(
                             spellFilter = ability.spellFilter,
                             asThoughFlash = ability.asThoughFlash,
                             oncePerTurn = ability.oncePerTurn,
-                            asEvokeFromHand = ability.asEvokeFromHand
+                            asEvokeFromHand = ability.asEvokeFromHand,
+                            payManaValue = ability.payManaValue
                         )
                     )
                 }

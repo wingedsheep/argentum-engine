@@ -2398,7 +2398,10 @@
                 "type": "BoundVariable",
                 "name": "t0"
             },
-            "amount": 2,
+            "amount": {
+                "type": "Fixed",
+                "amount": 2
+            },
             "protectedFilter": {
                 "cardPredicates": [
                     "IsPermanent"

@@ -935,6 +935,17 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
         override fun applyTextReplacement(replacer: TextReplacer): CardPredicate = this
     }
 
+    /** The exact printed "enchant …" restriction, independent of the available hosts. */
+    @SerialName("HasEnchantAbility")
+    @Serializable
+    data class HasEnchantAbility(val host: GameObjectFilter) : CardPredicate {
+        override val description: String = "with enchant ${host.description}"
+        override fun applyTextReplacement(replacer: TextReplacer): CardPredicate {
+            val newHost = host.applyTextReplacement(replacer)
+            return if (newHost === host) this else copy(host = newHost)
+        }
+    }
+
     /**
      * An Aura, Equipment or Fortification card that could be attached to the referenced permanent
      * — "search your library for an Aura card that could enchant it" (Auratouched Mage), "return …
@@ -1303,8 +1314,14 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
      */
     @SerialName("SharesNameWith")
     @Serializable
-    data class SharesNameWith(val entity: EffectTarget.SingleEntity) : CardPredicate {
-        override val description: String = when (entity) {
+    data class SharesNameWith(
+        val entity: EffectTarget.SingleEntity,
+        /** Compare with any card spliced onto this spell, using its choices on the stack. */
+        val splicedOnto: Boolean = false
+    ) : CardPredicate {
+        override val description: String = if (splicedOnto) {
+            "with the same name as a card spliced onto ${entity.description}"
+        } else when (entity) {
             is EffectTarget.Self -> "with the same name as this permanent"
             is EffectTarget.TriggeringEntity -> "with the same name as it"
             is EffectTarget.LinkedExiledCard -> "with the same name as the exiled card"

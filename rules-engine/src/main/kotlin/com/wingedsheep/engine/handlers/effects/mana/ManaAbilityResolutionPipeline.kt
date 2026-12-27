@@ -305,6 +305,7 @@ class ManaAbilityResolutionPipeline(
                     programOrigin = com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter
                         .startedBy(ManaAbilityResolutionPipeline::class),
                     sourceId = entityId,
+                    triggeringEntityId = sourceId,
                     controllerId = tappingPlayerId,
                     targets = emptyList(),
                     xValue = null
@@ -345,10 +346,13 @@ class ManaAbilityResolutionPipeline(
                         return@repeat
                     }
                     if (mirrorChoice) {
-                        choices += com.wingedsheep.engine.core.AnyColorTapBonus(
-                            entityId, recipientId, bonusAmount,
-                            producedTypes = if (copyColorless) producedColors.toList() + listOf(null) else producedColors.toList()
-                        )
+                        // Each additional mana can independently mirror any produced type.
+                        val types = if (copyColorless) producedColors.toList() + listOf(null) else producedColors.toList()
+                        repeat(bonusAmount) {
+                            choices += com.wingedsheep.engine.core.AnyColorTapBonus(
+                                entityId, recipientId, 1, producedTypes = types
+                            )
+                        }
                     } else {
                         currentState = currentState.updateEntity(recipientId) { c ->
                             val pool = c.get<ManaPoolComponent>() ?: ManaPoolComponent()
@@ -377,7 +381,7 @@ class ManaAbilityResolutionPipeline(
                     val rider = onSourceTap.rider
                     if (rider != null) {
                         val riderResult = effectExecutorRegistry.execute(
-                            currentState, rider, effectContext.copy(triggeringEntityId = sourceId)
+                            currentState, rider, effectContext
                         )
                         currentState = riderResult.state
                         events.addAll(riderResult.events)
