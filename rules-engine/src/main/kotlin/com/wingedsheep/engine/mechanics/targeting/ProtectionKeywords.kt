@@ -37,6 +37,7 @@ object ProtectionKeywords {
         ProtectionScope.TriggeredAbilities,
         is ProtectionScope.ManaValueParity ->
             setOf(SourceKindProtection.protectionKeyword(checkNotNull(SourceKind.of(scope))))
+        is ProtectionScope.WithCounter -> setOf(scope.protectionKeyword())
         is ProtectionScope.ManaValue -> setOf(SourceKindProtection.manaValueKeyword(scope))
         is ProtectionScope.NonColor,
         is ProtectionScope.ChosenCardType,

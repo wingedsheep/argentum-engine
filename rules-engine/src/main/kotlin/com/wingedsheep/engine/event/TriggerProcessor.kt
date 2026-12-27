@@ -254,6 +254,8 @@ class TriggerProcessor(
         val sequential = DependentTargetSelection.isRequired(allRequirements)
         val targetingContext = com.wingedsheep.engine.handlers.PredicateContext(
             controllerId = trigger.controllerId,
+            lastKnownSourceSnapshot = trigger.lastKnownSourceSnapshot
+                ?: trigger.triggerContext.triggeringLastKnownSnapshot?.takeIf { it.entityId == trigger.sourceId },
             sourceId = trigger.sourceId,
             triggeringEntityId = trigger.triggerContext.triggeringEntityId,
             triggeringPlayerId = trigger.triggerContext.triggeringPlayerId,

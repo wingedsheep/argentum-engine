@@ -37,6 +37,7 @@ class HexproofFromScopeCoverageTest : FunSpec({
         ProtectionScope.ColoredSpells,
         ProtectionScope.PermanentsCastThisTurn,
         ProtectionScope.RingBearers,
+        ProtectionScope.WithCounter(com.wingedsheep.sdk.core.CounterType.CORRUPTION),
         ProtectionScope.ActivatedAbilities,
         ProtectionScope.TriggeredAbilities,
         ProtectionScope.ChosenCardType(),

@@ -37,5 +37,8 @@ data class ProtectionComponent(
      */
     val manaValues: Set<com.wingedsheep.sdk.scripting.ProtectionScope.ManaValue> = emptySet(),
     /** "Protection from everything" (`PROTECTION_FROM_EVERYTHING`) — Progenitus. */
-    val everything: Boolean = false
+    val everything: Boolean = false,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val withCounters: Set<com.wingedsheep.sdk.scripting.ProtectionScope.WithCounter> = emptySet(),
 ) : Component

@@ -146,7 +146,10 @@ class TargetFinder(
         // CardsInZonesCantBeTargeted (Ground Seal; Tomik): read once, on the first non-player candidate.
         val zoneLocks by lazy(LazyThreadSafetyMode.NONE) { UntargetableByRules.zoneLocks(state) }
         val prohibited = UntargetableByRules.targetingProhibited(state, targetingSourceType, sourceId)
-        return restrictions.targetable(state, candidates, requirement, controllerId, sourceId, targetingSourceType).filter { id ->
+        return restrictions.targetable(
+            state, candidates, requirement, controllerId, sourceId, targetingSourceType,
+            sourceSnapshot = pipelineContext?.lastKnownSourceSnapshot
+        ).filter { id ->
             if (owners != null && state.getEntity(id)
                     ?.get<com.wingedsheep.engine.state.components.identity.OwnerComponent>()?.playerId !in owners
             ) return@filter false

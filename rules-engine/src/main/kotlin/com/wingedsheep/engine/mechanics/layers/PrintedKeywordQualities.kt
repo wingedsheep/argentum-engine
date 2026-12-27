@@ -26,6 +26,7 @@ internal object PrintedKeywordQualities {
         protection.sourceKinds.forEach { into.add(SourceKindProtection.protectionKeyword(it)) }
         if (protection.multicolored) into.add(ColorProtection.PROTECTION_FROM_MULTICOLORED)
         if (protection.everything) into.add(ColorProtection.PROTECTION_FROM_EVERYTHING)
+        protection.withCounters.forEach { into.add(it.protectionKeyword()) }
         protection.manaValues.forEach { into.add(SourceKindProtection.manaValueKeyword(it)) }
     }
 

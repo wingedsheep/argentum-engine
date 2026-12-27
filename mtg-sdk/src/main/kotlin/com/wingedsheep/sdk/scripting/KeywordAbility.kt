@@ -175,6 +175,7 @@ sealed interface KeywordAbility {
             is ProtectionScope.ActivatedAbilities -> "Protection from activated abilities"
             is ProtectionScope.TriggeredAbilities -> "Protection from triggered abilities"
             is ProtectionScope.ManaValueParity -> "Protection from each ${scope.parity.displayName} mana value"
+            is ProtectionScope.WithCounter -> "Protection from ${scope.describe()}"
             is ProtectionScope.ManaValue -> "Protection from ${scope.describe()}"
         }
     }
@@ -201,6 +202,7 @@ sealed interface KeywordAbility {
             require(scope !is ProtectionScope.ChosenCardType) { "Hexproof from the chosen card type is not supported" }
             require(scope !is ProtectionScope.ChosenSubtype) { "Hexproof from the chosen subtype is not supported" }
             require(scope !is ProtectionScope.ChosenCardName) { "Hexproof from the chosen card name is not supported" }
+            require(scope !is ProtectionScope.WithCounter) { "Hexproof from permanents with counters is not supported" }
             require(scope !is ProtectionScope.ManaValue) { "Hexproof from a mana-value threshold is not supported" }
             require(scope !is ProtectionScope.CardType || !scope.spellsOnly) { "Hexproof from spells of a card type is not supported" }
         }
@@ -227,6 +229,7 @@ sealed interface KeywordAbility {
             is ProtectionScope.ActivatedAbilities -> "Hexproof from activated abilities"
             is ProtectionScope.TriggeredAbilities -> "Hexproof from triggered abilities"
             is ProtectionScope.ManaValueParity -> "Hexproof from each ${scope.parity.displayName} mana value"
+            is ProtectionScope.WithCounter -> "Hexproof from ${scope.describe()}"
             is ProtectionScope.ManaValue -> "Hexproof from ${scope.describe()}"
         }
     }

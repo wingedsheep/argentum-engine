@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.targeting
 
+import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.SourceTypeTargeting
 import com.wingedsheep.engine.handlers.TargetingSourceType
@@ -28,7 +29,8 @@ class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) 
         sourceId: EntityId?,
         targetingSourceType: TargetingSourceType,
         /** The cast face's subtypes when it isn't the source's own face (a disturb Aura back). */
-        spellSubtypes: Set<String>? = null
+        spellSubtypes: Set<String>? = null,
+        sourceSnapshot: EntitySnapshot? = null
     ): List<EntityId> {
         if (candidates.isEmpty()) return candidates
         val source = sourceId?.let { state.getEntity(it) }
@@ -42,7 +44,8 @@ class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) 
         val battlefield = state.getBattlefield().toSet()
         return candidates.filter {
             it !in battlefield || error(
-                state, ChosenTarget.Permanent(it), requirement, controllerId, sourceId, targetingSourceType, colors, subtypes
+                state, ChosenTarget.Permanent(it), requirement, controllerId, sourceId, targetingSourceType, colors, subtypes,
+                sourceSnapshot = sourceSnapshot
             ) == null
         }
     }
@@ -57,7 +60,8 @@ class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) 
         targetingSourceType: TargetingSourceType,
         sourceColors: Set<Color>,
         sourceSubtypes: Set<String>,
-        xValue: Int? = null
+        xValue: Int? = null,
+        sourceSnapshot: EntitySnapshot? = null
     ): String? {
         // Check player-level protection, e.g. The One Ring's "protection from everything" (Rule 702.16),
         // and "hexproof from [quality]" (Veil of Summer, Rule 702.11d): both depend on the source.
@@ -129,7 +133,7 @@ class TargetingRestrictions(private val predicateEvaluator: PredicateEvaluator) 
         // Stormdrake; Lavabrink Venturer). A spell's announced X counts toward its mana value.
         if (target is ChosenTarget.Permanent) {
             SourceKindProtection.targetingError(
-                state, target.entityId, sourceId, casterId, targetingSourceType, predicateEvaluator, xValue
+                state, target.entityId, sourceId, casterId, targetingSourceType, predicateEvaluator, xValue, sourceSnapshot
             )?.let { return it }
         }
 

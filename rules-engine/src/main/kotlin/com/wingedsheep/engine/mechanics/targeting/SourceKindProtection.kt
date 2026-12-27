@@ -9,6 +9,8 @@ import com.wingedsheep.engine.state.components.battlefield.EnteredThisTurnCompon
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.RingBearerComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
+import com.wingedsheep.engine.state.components.battlefield.CountersComponent
+import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Parity
@@ -142,6 +144,15 @@ object SourceKindProtection {
         return container.has<WasCastComponent>()
     }
 
+    internal fun permanentCounters(state: GameState, id: EntityId): Map<CounterType, Int> =
+        if (id in state.getBattlefield()) state.getEntity(id)?.get<CountersComponent>()?.counters.orEmpty()
+        else emptyMap()
+
+    private fun protectedFromCounters(state: GameState, id: EntityId, counters: Map<CounterType, Int>): Boolean =
+        counters.any { (type, count) ->
+            count > 0 && state.projectedState.hasKeyword(id, ProtectionScope.WithCounter(type).protectionKeyword())
+        }
+
     /**
      * A Ring-bearer (CR 701.54): on the battlefield, carrying the designation, and controlled by
      * the player who chose it — the same reading as `StatePredicate.IsRingBearer`, so a stolen
@@ -252,11 +263,20 @@ object SourceKindProtection {
         casterId: EntityId,
         targetingSourceType: TargetingSourceType,
         predicateEvaluator: PredicateEvaluator,
-        announcedX: Int? = null
+        announcedX: Int? = null,
+        sourceSnapshot: EntitySnapshot? = null
     ): String? {
         if (targetId !in state.getBattlefield()) return null
         val name = state.getEntity(targetId)?.get<CardComponent>()?.name ?: "target"
         if (sourceId != null) {
+            // A departed ability source retains its own counters even after the card re-enters.
+            val departed = sourceSnapshot?.takeIf {
+                it.entityId == sourceId && (sourceId !in state.getBattlefield() ||
+                    it.objectRef?.let(state::isCurrentObject) == false)
+            }
+            if (protectedFromCounters(state, targetId, departed?.counters ?: permanentCounters(state, sourceId))) {
+                return "$name has protection from a permanent with this counter"
+            }
             val manaValue = targetingManaValue(state, sourceId, targetingSourceType, announcedX)
             if (protectedFromManaValue(state, targetId, manaValue)) {
                 return "$name has protection from mana value $manaValue"
@@ -286,7 +306,8 @@ object SourceKindProtection {
     fun isProtectedFromObject(state: GameState, protectedId: EntityId, sourceId: EntityId?, sourceSnapshot: EntitySnapshot? = null): Boolean {
         if (sourceSnapshot != null) {
             val projected = state.projectedState
-            return protectedFromManaValue(state, protectedId, sourceSnapshot.manaValue) ||
+            return protectedFromCounters(state, protectedId, sourceSnapshot.counters) ||
+                protectedFromManaValue(state, protectedId, sourceSnapshot.manaValue) ||
                 sourceSnapshot.manaValue?.let { projected.hasKeyword(protectedId, protectionKeyword(
                     SourceKind.parity(if (it % 2 == 0) Parity.EVEN else Parity.ODD))) } == true ||
                 sourceSnapshot.wasCast && sourceSnapshot.enteredOnTurn == state.turnNumber &&
@@ -299,6 +320,7 @@ object SourceKindProtection {
                 protectedSpellType(state, protectedId, sourceId) != null)
         ) return true
         if (projected.hasKeyword(protectedId, protectionKeyword(SourceKind.COLORED_SPELL)) && isColoredSpell(state, sourceId)) return true
+        if (protectedFromCounters(state, protectedId, permanentCounters(state, sourceId))) return true
         if (protectedFromManaValue(state, protectedId, manaValue(state, sourceId))) return true
         return objectKinds(state, sourceId).any { projected.hasKeyword(protectedId, protectionKeyword(it)) }
     }
