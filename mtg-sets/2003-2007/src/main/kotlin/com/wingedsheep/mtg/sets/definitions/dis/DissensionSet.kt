@@ -2,6 +2,8 @@ package com.wingedsheep.mtg.sets.definitions.dis
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.limited.BoosterStrategy
+import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
@@ -10,8 +12,7 @@ import com.wingedsheep.sdk.model.TokenPrinting
 /**
  * Dissension (2006)
  *
- * mtgish-tooling auto-generated seed: only the cards relocated here as their canonical
- * earliest printing. Intentionally incomplete relative to the official set.
+ * The third Ravnica set introduces the Azorius, Rakdos and Simic guilds.
  *
  * Set Code: DIS
  * Release Date: 2006-05-05
@@ -22,8 +23,11 @@ object DissensionSet : MtgSet {
     override val displayName = "Dissension"
     override val releaseDate = "2006-05-05"
     override val block = "Ravnica"
-    override val sealedSupported = false
-    override val incomplete = true
+
+    override val basicLandsFallbackCode = "RAV"
+
+    /** mtg.wtf/pack/dis-draft has 11 commons, 3 uncommons and 1 rare, with no basic land slot. */
+    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 11, mythicChance = 0.0)
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)
@@ -37,8 +41,15 @@ object DissensionSet : MtgSet {
         CardDiscovery.findPrintingsIn(CARDS_PACKAGE)
     }
 
-    /** Dissension predates token cards, so its Saproling borrows Ravnica's self-hosted art. */
+    /** Dissension predates token cards, so use Ravnica's Saproling and Commander 2020's Elemental. */
     override val tokenArt: List<TokenPrinting> = listOf(
+        TokenPrinting(
+            name = "Elemental",
+            imageUri = "https://cards.scryfall.io/normal/front/9/d/9d952cde-4b40-4a05-833e-029da3554c6d.jpg?1783931101",
+            power = 3,
+            toughness = 1,
+            colors = setOf(Color.RED),
+        ),
         TokenPrinting(
             name = "Saproling",
             imageUri = "/images/tokens/rav-saproling.jpeg",

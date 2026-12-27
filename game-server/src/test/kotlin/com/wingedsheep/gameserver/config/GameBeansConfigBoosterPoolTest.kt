@@ -1526,6 +1526,32 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         boosterGenerator.getBasicLands("TSP").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
     }
 
+    test("Dissension draft pack is 11 commons, 3 uncommons and a rare, with Ravnica basics") {
+        // https://mtg.wtf/pack/dis-draft lists no basic land or mythic slot.
+        val dis = boosterGenerator.availableSets["DIS"].shouldNotBeNull()
+        dis.fullyImplemented shouldBe true
+        dis.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0)
+        val eligible = dis.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
+        // Scryfall `set:dis is:booster -t:basic` (60 / 60 / 60): every card opens.
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 60, Rarity.UNCOMMON to 60, Rarity.RARE to 60,
+        )
+        val eligibleNames = eligible.mapTo(hashSetOf()) { it.name }
+        repeat(500) {
+            val pack = boosterGenerator.generateBooster("DIS")
+            withClue("pack ${pack.map { it.name }}") {
+                pack.size shouldBe 15
+                pack.map { it.name }.toSet().size shouldBe 15
+                pack.all { it.name in eligibleNames } shouldBe true
+                pack.count { it.metadata.rarity == Rarity.COMMON } shouldBe 11
+                pack.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+                pack.count { it.metadata.rarity == Rarity.RARE } shouldBe 1
+            }
+        }
+        dis.basicLands.map { it.setCode }.toSet() shouldBe setOf("RAV")
+        boosterGenerator.getBasicLands("DIS").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+    }
+
     test("Future Sight draft pack is 11 commons, 3 uncommons and a rare, with Time Spiral basics") {
         // Draft Booster (mtg.wtf/pack/fut): 11 commons, 3 uncommons and a rare from 60 / 60 / 60 sheets; the
         // futureshifted cards share those sheets. No mythics in 2007, no basic land slot (Future Sight printed
