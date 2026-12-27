@@ -3196,6 +3196,151 @@
     ]
 }
 
+// Glimmervoid Basin
+{
+    "name": "Glimmervoid Basin",
+    "manaCost": "",
+    "typeLine": "Plane — Mirrodin",
+    "oracleText": "Whenever a player casts an instant or sorcery spell with a single target, that player copies that spell for each other spell, permanent, card not on the battlefield, and/or player the spell could target. Each copy targets a different one of them.\nWhenever chaos ensues, choose target creature. Each player except that creature's controller creates a token that's a copy of that creature.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Glimmervoid Basin:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    "IsInstant",
+                                    "IsSorcery"
+                                ]
+                            }
+                        ]
+                    },
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "CopyForOtherPossibleTargets",
+                    "candidates": {},
+                    "copier": "TriggeringPlayer",
+                    "includePlayers": true
+                },
+                "interveningIf": "TriggeringSpellHasSingleTarget"
+            },
+            {
+                "id": "Glimmervoid Basin:2",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": {
+                            "type": "ControllerOf",
+                            "targetDescription": "that creature",
+                            "entity": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "ForEach",
+                        "space": {
+                            "type": "IterationSpace.Players",
+                            "players": "EachOtherPlayer"
+                        },
+                        "body": {
+                            "type": "CreateTokenCopyOfTarget",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "143",
+        "artist": "Lars Grant-West",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/0/a075316c-eb94-46a5-98f2-061b1674186f.jpg?1783917226",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "Anything that couldn't be targeted by the original spell (due to shroud, protection abilities, targeting restrictions, or any other reason) is just ignored by Glimmervoid Basin's first ability."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "A face-up plane card that's turned face down becomes a new object with no relation to its previous existence. In particular, it loses all counters it may have had."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "Other than choices involving modes or additional costs, the copies are created based on what they could target if the spell were cast anew. For example, if a player casts Naturalize (\"Destroy target artifact or enchantment\") targeting an artifact, Glimmervoid Basin's first ability will copy it for each artifact and enchantment it could target (and each copy will target a different one of those), not just for each artifact it could target."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "The controller of a face-up plane card is the player designated as the \"planar controller.\" Normally, the planar controller is whoever the active player is. However, if the current planar controller would leave the game, instead the next player in turn order that wouldn't leave the game becomes the planar controller, then the old planar controller leaves the game. The new planar controller retains that designation until they leave the game or a different player becomes the active player, whichever comes first."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "A plane card is treated as if its text box included \"When you roll {PW}, put this card on the bottom of its owner's planar deck face down, then move the top card of your planar deck off that planar deck and turn it face up.\" This is called the \"planeswalking ability.\""
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If the spell that's copied has an X whose value was determined as it was cast (like Earthquake does), the copy has the same value of X."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "As a token is created by the chaos ability, it checks the printed values of the creature it's copying, as well as any copy effects that have been applied to it. It won't copy counters on the creature, nor will it copy other effects that have changed the creature's power, toughness, types, color, and so on."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "The controller of a copy can't choose to pay any additional costs for the copy. However, effects based on any additional costs that were paid for the original spell are copied as though those same costs were paid for the copy too."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If a spell targets multiple things, it won't cause Glimmervoid Basin's first ability to trigger, even if all but one of those targets has become illegal."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "The copies that Glimmervoid Basin's first ability creates are created on the stack, so they're not \"cast.\" Abilities that trigger when a player casts a spell (like Glimmervoid Basin's first ability itself) won't trigger."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "The controller of the spell that caused Glimmervoid Basin's first ability to trigger also controls all the copies. That player chooses the order the copies are put onto the stack. The original spell will be on the stack beneath those copies and resolves last."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If a spell targets the same player or object multiple times, it won't cause Glimmervoid Basin's first ability to trigger."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If the spell that's copied is modal (that is, it says \"Choose one —\" or the like), the copy will have the same mode. Its controller can't choose a different one."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "If an ability of a plane refers to \"you,\" it's referring to whoever the plane's controller is at the time, not to the player that started the game with that plane card in their deck. Many abilities of plane cards affect all players, while many others affect only the planar controller, so read each ability carefully."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Goro-Goro and Satoru
 {
     "name": "Goro-Goro and Satoru",
