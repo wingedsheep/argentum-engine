@@ -228,6 +228,9 @@ fun MayPlayPermission.gateOpen(
     cardId: EntityId,
     conditionEvaluator: ConditionEvaluator
 ): Boolean {
+    // Match the cleanup deadline even across extra or skipped turns (CR 611.2a).
+    if (onlyOnClosingTurn && (expiresAfterTurn == null || state.turnNumber < expiresAfterTurn ||
+            !state.isActiveTurnFor(expiryControllerId ?: controllerId))) return false
     val condition = condition ?: return true
     // A source that left and came back is a new object (CR 400.7), not the one that granted this,
     // so the gate names its source by identity wherever the grant recorded one.

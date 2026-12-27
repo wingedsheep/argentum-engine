@@ -45,6 +45,7 @@ enum class Keyword(val displayName: String) {
     FIRST_STRIKE("First strike"),
     DOUBLE_STRIKE("Double strike"),
     TRAMPLE("Trample"),
+    TRAMPLE_OVER_PLANESWALKERS("Trample over planeswalkers"),
     DEATHTOUCH("Deathtouch"),
     LIFELINK("Lifelink"),
     VIGILANCE("Vigilance"),

@@ -26,6 +26,7 @@ import com.wingedsheep.engine.state.components.combat.BlockedComponent
 import com.wingedsheep.engine.state.components.combat.BlockingComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
+import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.state.components.stack.entityIds
 import com.wingedsheep.engine.state.faceDownDisplayName
@@ -122,7 +123,11 @@ class GatherCardsExecutor(
                     }
                 }
                 playerIds.flatMap { playerId ->
-                    state.getZone(ZoneKey(playerId, Zone.LIBRARY)).take(effectiveCounts.getValue(playerId).coerceAtLeast(0))
+                    // A token shuffled away during this resolution still exists, but is not
+                    // one of the top N cards (CR 111.6–7).
+                    state.getZone(ZoneKey(playerId, Zone.LIBRARY)).asSequence()
+                        .filterNot { state.getEntity(it)?.has<TokenComponent>() == true }
+                        .take(effectiveCounts.getValue(playerId).coerceAtLeast(0)).toList()
                 }
             }
 
@@ -131,7 +136,9 @@ class GatherCardsExecutor(
                 val playerIds = resolvePlayers(source.player, context, state)
                     ?: return EffectResult.error(state, "Could not resolve player for GatherCards")
                 playerIds.flatMap { playerId ->
-                    state.getZone(ZoneKey(playerId, Zone.LIBRARY)).takeLast(count.coerceAtLeast(0))
+                    state.getZone(ZoneKey(playerId, Zone.LIBRARY)).asReversed().asSequence()
+                        .filterNot { state.getEntity(it)?.has<TokenComponent>() == true }
+                        .take(count.coerceAtLeast(0)).toList().asReversed()
                 }
             }
 

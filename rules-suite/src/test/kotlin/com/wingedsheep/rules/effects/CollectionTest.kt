@@ -1016,6 +1016,31 @@ class CollectionTest : RulesTest({
             listOf(hybrid.zone, elf.zone) shouldBe listOf(Zone.BATTLEFIELD, Zone.HAND)
             crew.all { it.onBattlefield } shouldBe true
         }
+        rule("701.23i", "controllers choose in turn order before any chosen lands enter") {
+            you.controls(creature(1, 1))
+            repeat(2) { opponent.controls(creature(1, 1)) }
+            val ours = you.hasOnTopOfLibrary(land("Basic Land — Forest"))
+            val theirs = List(2) { opponent.hasOnTopOfLibrary(land("Basic Land — Island")) }
+            you.does(Effects.Pipeline {
+                val all = gather(Filter.Creature)
+                val controllers = captureControllers(all)
+                val exiled = moveTracked(all, CardDestination.ToZone(Zone.EXILE))
+                val (lands, searchers) = forEachCapturedCollecting(exiled, all, controllers) { count ->
+                    val basics = gather(CardSource.FromZone(Zone.LIBRARY, filter = Filter.BasicLand), search = true)
+                    listOf(chooseUpTo(count.amount, basics), storePlayer())
+                }
+                move(lands, CardDestination.ToZone(Zone.BATTLEFIELD, placement = ZonePlacement.Tapped), underOwnersControl = true)
+                forEachPlayer(searchers.asPlayers) { run(Effects.GainLife(1)) }
+            })
+            choose(ours)
+            ours.zone shouldBe Zone.LIBRARY
+            choose(theirs[0], theirs[1])
+            ours.controller shouldBe you
+            theirs.map { it.controller } shouldBe listOf(opponent, opponent)
+            listOf(you.life, opponent.life) shouldBe listOf(21, 21)
+            (theirs + ours).all { it.onBattlefield && it.isTapped } shouldBe true
+        }
+
         fact("exiled, with a count and a total of power for each controller") {
             you.controls(creature(2, 2)); you.controls(creature(3, 3))
             opponent.controls(creature(0, 1))

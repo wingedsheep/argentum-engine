@@ -76,9 +76,9 @@ class CopyTargetSpellExecutor(
             val kept = copySpellTimes(state, effect, context, spellEntityId, baseCount)
             if (kept.outcome !is Outcome.Done) return kept
             val added = copySpellTimes(
-                kept.state, effect.copy(mayChooseNewTargets = true), context, spellEntityId, addedCount
+                kept.state, effect.copy(mayChooseNewTargets = true, storeCopiesAs = null), context, spellEntityId, addedCount
             )
-            return added.copy(events = kept.events + added.events)
+            return added.copy(events = kept.events + added.events, updatedCollections = kept.updatedCollections)
         }
         return copySpellTimes(state, effect, context, spellEntityId, copyCount)
     }
@@ -141,12 +141,13 @@ class CopyTargetSpellExecutor(
         // Bare "copy that spell" (no "you may choose new targets"): copies keep the original's
         // targets and modes verbatim (CR 707.10), so there is nothing to decide.
         if (!effect.mayChooseNewTargets) {
-            return EffectResult.from(
-                putInheritedCopies(
-                    state, spellEntityId, context.controllerId, copyCount,
-                    effect.keywordsForCopy.toSet(), effect.removeLegendary, tokenRiders, exceptions
-                )
+            val copies = putInheritedCopies(
+                state, spellEntityId, context.controllerId, copyCount,
+                effect.keywordsForCopy.toSet(), effect.removeLegendary, tokenRiders, exceptions
             )
+            val stored = effect.storeCopiesAs ?: return EffectResult.from(copies)
+            val copyIds = copies.events.filterIsInstance<SpellCopiedEvent>().map { it.copyEntityId }
+            return EffectResult.from(copies).copy(updatedCollections = mapOf(stored to copyIds))
         }
 
         // Propagate modal info from the source spell (700.2g — copies keep the

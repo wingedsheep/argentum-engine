@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.stack
 
+import com.wingedsheep.engine.state.components.identity.entryChoices
 import com.wingedsheep.engine.state.components.identity.entryReplacements
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
@@ -429,7 +430,7 @@ internal class PermanentSpellResolver(
         // Process in priority order: COLOR → CREATURE_TYPE → CREATURE_ON_BATTLEFIELD
         // When a card has multiple choices (e.g., Riptide Replicator: color + creature type),
         // the first one pauses; its continuation resumer chains to the next.
-        val printedChoices = cardDef.entryReplacements(state, spellId).filterIsInstance<EntersWithChoice>()
+        val printedChoices = cardDef.entryChoices(state, spellId, controllerId, predicateEvaluator.conditions)
         // Granted Riot ("Other Spiders you control have riot") is not printed on the entering
         // spell, so synthesize its enters-with choice — one per granting lord (CR 702.136b) —
         // when a battlefield lord grants RIOT to it.

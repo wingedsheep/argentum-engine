@@ -2237,7 +2237,9 @@ data class ExploitedEvent(
     val sacrificedId: EntityId,
     val sacrificedWasToken: Boolean,
     val sacrificedName: String,
-    val sourceName: String
+    val sourceName: String,
+    /** A returned permanent with the same entity id did not perform the old object's exploit. */
+    val exploiterIsCurrent: Boolean = true,
 ) : GameEvent
 
 /**

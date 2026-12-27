@@ -916,6 +916,9 @@ function GameCardImpl({
           for (const sel of convokeSelectionState.selectedCreatures) convoked[sel.entityId] = { color: sel.payingColor }
           const remaining = getRemainingCostAfterConvoke(parseManaCost(convokeSelectionState.manaCost), convoked)
           const payingColor = pickConvokeColor(remaining, creatureInfo?.colors ?? [])
+          // Nothing left for this creature to pay: the server refuses a tap that pays for nothing. A cost
+          // that grows with the number of targets is shown at its cheapest, so it can't be judged here.
+          if (!payingColor && !remaining.some((s) => /^\d+$/.test(s)) && !convokeSelectionState.actionInfo.manaCostByTargetCount) return
           store.toggleConvokeCreature(card.id, card.name, payingColor)
         }
       }
