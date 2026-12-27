@@ -241,6 +241,35 @@
     ]
 }
 
+// Mardu Outrider
+{
+    "name": "Mardu Outrider",
+    "manaCost": "{1}{B}{B}",
+    "typeLine": "Creature — Orc Warrior",
+    "oracleText": "As an additional cost to cast this spell, discard a card.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "script": {
+        "additionalCosts": [
+            {
+                "type": "AdditionalAtom",
+                "atom": "AtomDiscard"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "52",
+        "rarity": "RARE",
+        "artist": "Evan Shipard",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/e/fe0afbaf-2a0b-4f2f-9649-662923713d8b.jpg?1783929817"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Shorecomber Crab
 {
     "name": "Shorecomber Crab",
