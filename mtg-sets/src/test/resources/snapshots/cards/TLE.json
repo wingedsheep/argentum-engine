@@ -3785,6 +3785,165 @@
     ]
 }
 
+// Fire Nation Turret
+{
+    "name": "Fire Nation Turret",
+    "manaCost": "{2}{R}",
+    "typeLine": "Artifact",
+    "oracleText": "At the beginning of combat on your turn, up to one target creature gets +2/+0 and gains firebending 2 until end of turn.\n{R}: Put a charge counter on this artifact.\nRemove fifty charge counters from this artifact: It deals 50 damage to any target.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Fire Nation Turret:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "BEGIN_COMBAT"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ModifyStats",
+                            "powerModifier": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "toughnessModifier": {
+                                "type": "Fixed",
+                                "amount": 0
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "GrantTriggeredAbility",
+                            "ability": {
+                                "id": "Fire Nation Turret:1",
+                                "trigger": "AttackEvent",
+                                "effect": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "AddMana",
+                                            "color": "RED",
+                                            "amount": {
+                                                "type": "Fixed",
+                                                "amount": 2
+                                            },
+                                            "expiry": "END_OF_COMBAT"
+                                        },
+                                        {
+                                            "type": "EmitBendEvent",
+                                            "bendType": "FIRE"
+                                        }
+                                    ]
+                                },
+                                "descriptionOverride": "Whenever this creature attacks, add {R}{R}. Until end of combat, you don't lose this mana as steps and phases end."
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "optional": true,
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Fire Nation Turret:3",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{R}"
+                    }
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "CHARGE",
+                    "count": 1,
+                    "target": "Self"
+                }
+            },
+            {
+                "id": "Fire Nation Turret:4",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomRemoveCounters",
+                        "counterType": "CHARGE",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 50
+                        },
+                        "self": true
+                    }
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 50
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "AnyTarget",
+                        "id": "t1"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "64",
+        "rarity": "RARE",
+        "artist": "Fahmi Fauzi",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/2/f25cc190-05e2-4aba-b214-46f687c07a10.jpg?1783904840",
+        "rulings": [
+            {
+                "date": "2025-10-02",
+                "text": "Mana from firebending abilities isn't lost until you leave combat and go to your second main phase. It can be used at any time during combat, even after combat damage has been dealt."
+            },
+            {
+                "date": "2025-10-02",
+                "text": "Firebending abilities aren't mana abilities. They use the stack and can be responded to."
+            },
+            {
+                "date": "2025-10-02",
+                "text": "Any other mana you add during combat will still be lost as normal when moving between steps of combat."
+            },
+            {
+                "date": "2025-10-02",
+                "text": "\"Firebending N\" is a keyword that represents the ability \"Whenever this creature attacks, add N {R}. Until end of combat, you don't lose this mana as steps end.\""
+            },
+            {
+                "date": "2025-10-02",
+                "text": "Multiple instances of firebending on the same creature trigger separately, each granting you the appropriate amount of mana."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Hei Bai, Forest Guardian
 {
     "name": "Hei Bai, Forest Guardian",
