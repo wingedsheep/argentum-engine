@@ -4451,6 +4451,30 @@
     ]
 }
 
+// Hippo-Cows
+{
+    "name": "Hippo-Cows",
+    "manaCost": "{4}{G}",
+    "typeLine": "Creature — Hippo Ox",
+    "oracleText": "Trample (This creature can deal excess combat damage to the player it's attacking.)",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 4
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "metadata": {
+        "collectorNumber": "252",
+        "artist": "Brandon L. Hunt",
+        "flavorText": "While hippo-cows are relatively docile, wise farmers still prefer to keep a safe distance.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/4/24ca6ca8-e239-4fe5-8711-24098b74e2fe.jpg?1783904773"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Kyoshi Warrior Guard
 {
     "name": "Kyoshi Warrior Guard",
