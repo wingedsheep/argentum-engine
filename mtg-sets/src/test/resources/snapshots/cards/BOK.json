@@ -879,6 +879,42 @@
     ]
 }
 
+// Mending Hands
+{
+    "name": "Mending Hands",
+    "manaCost": "{W}",
+    "typeLine": "Instant",
+    "oracleText": "Prevent the next 4 damage that would be dealt to any target this turn.",
+    "script": {
+        "spellEffect": {
+            "type": "PreventDamageShield",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "amount": {
+                "type": "Fixed",
+                "amount": 4
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "15",
+        "artist": "Douglas Shuler",
+        "flavorText": "\"I can staunch their blood, mend their flesh, and knit their bones. But I cannot restore their hope.\"\n—Tender-Hand, kitsune healer",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/b/5b6ba253-fb50-4240-8129-6b86895d1ff9.jpg?1783944212"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Mistblade Shinobi
 {
     "name": "Mistblade Shinobi",
