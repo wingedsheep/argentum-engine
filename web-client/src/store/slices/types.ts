@@ -198,6 +198,8 @@ export interface TargetingState {
  */
 export interface CombatState {
   interactionEpoch: string | null
+  /** When this declaration came up (epoch ms), stamped by `startCombat`. */
+  openedAt?: number
   mode: 'declareAttackers' | 'declareBlockers'
   /**
    * The seat this declaration is being made for, from the legal action's
