@@ -12,7 +12,7 @@ import com.wingedsheep.sdk.scripting.MustAttack
  * Attack requirements that bind only once the declaration names some other attacker: "if a creature
  * you control attacks, this creature also attacks if able" ([AbilityFlag.MUST_ATTACK_WITH_OTHERS],
  * Ekundu Cyclops) and a [MustAttack] group that [joins][MustAttack.joins] one of its members
- * (Magnetic Web) or its source (Viashino Bey).
+ * (Magnetic Web), one its own controller controls (War's Toll) or its source (Viashino Bey).
  *
  * This only says whom the requirements bind. Whether the creature is able to attack is the caller's
  * question. Build once per declaration, ask per creature, like [GoadRules].
@@ -37,7 +37,7 @@ class JointAttackRequirements(
         val others = declared.filter { it != candidate }
         if (others.isEmpty()) return false
         if (projected.hasKeyword(candidate, AbilityFlag.MUST_ATTACK_WITH_OTHERS) &&
-            others.any { projected.getController(it) == projected.getController(candidate) }
+            others.any { sameController(it, candidate) }
         ) return true
         return groups.any { group ->
             fun member(id: EntityId) = CombatStaticScan.covers(
@@ -45,9 +45,13 @@ class JointAttackRequirements(
             )
             member(candidate) && when (group.ability.joins) {
                 JoinAttackOf.AnyMember -> others.any(::member)
+                JoinAttackOf.MemberWithSameController -> others.any { sameController(it, candidate) && member(it) }
                 JoinAttackOf.Source -> group.holder in others
                 null -> false
             }
         }
     }
+
+    private fun sameController(one: EntityId, other: EntityId): Boolean =
+        projected.getController(one) == projected.getController(other)
 }

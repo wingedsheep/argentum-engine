@@ -100,6 +100,42 @@ class CombatOrdersTest : RulesTest({
             illegal { attack(one) }
             attack(one, other)
         }
+        /** "If a creature an opponent controls attacks, all creatures that opponent controls attack if able." */
+        val opponentsAttackTogether = MustAttack(Group(creatures.opponentControls()), joins = JoinAttackOf.MemberWithSameController)
+        rule("508.1d", "only if another creature that opponent controls does, abilities or not") {
+            you.controls(static(opponentsAttackTogether))
+            theirTurn()
+            val (one, other) = List(2) { opponent.controls(bear) }
+            opponent.does(other) { Effects.RemoveAllAbilities(it) }
+            legal { attack() }
+            illegal { attack(one) }
+            illegal { attack(other) }
+            attack(one, other)
+        }
+        rule("508.1d", "but the player whose opponents attack together may attack with one creature") {
+            you.controls(static(opponentsAttackTogether))
+            val (one, _) = List(2) { you.controls(bear) }
+            attack(one)
+        }
+        rule("508.1d", "and creatures unable to attack stay home while the others attack together") {
+            you.controls(static(opponentsAttackTogether))
+            theirTurn()
+            val (one, other) = List(2) { opponent.controls(bear) }
+            opponent.controls(bear, tapped = true)
+            opponent.controls(bear, summoningSick = true)
+            opponent.controls(creature(0, 4) { keywords(Keyword.DEFENDER) })
+            opponent.controls(creature(2, 2) { staticAbility { ability = CantAttack() } })
+            illegal { attack(one) }
+            attack(one, other)
+        }
+        rule("508.1d", "and nobody has to pay for the rest to attack together") {
+            you.controls(static(opponentsAttackTogether))
+            you.controls(static(AttackTax(Amount.Fixed(1))))
+            theirTurn()
+            val (one, _) = List(2) { opponent.controls(bear) }
+            repeat(2) { opponent.controls(land("Basic Land — Forest")) }
+            attack(one)
+        }
         rule("508.1d", "during its controller's next combat, whenever that is") {
             opponent.controls(bear).let { you.does(it) { t -> Effects.MarkMustAttackNextCombat(t) } }
             theirTurn()

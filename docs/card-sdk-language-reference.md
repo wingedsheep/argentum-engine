@@ -13792,6 +13792,11 @@ staticAbility {
   `MustAttackDefender.Source` is rejected here; only the resolved group effect names its source.
   `joins = JoinAttackOf.AnyMember` binds the group only when one of its creatures attacks: "If a creature with a magnet counter
   on it attacks, all creatures with magnet counters on them attack if able" (**Magnetic Web**).
+  `joins = JoinAttackOf.MemberWithSameController` scopes that to one player at a time: "If a creature an opponent
+  controls attacks, all creatures that opponent controls attack if able" is `MustAttack(GroupFilter(
+  GameObjectFilter.Creature.opponentControls()), joins = JoinAttackOf.MemberWithSameController)` (**War's Toll**).
+  In a shared team turn, a teammate's attack doesn't bind the other head's creatures. The rule belongs to the
+  source, not to the creatures, so one that loses all abilities is still bound; attacking with nothing stays legal.
   `MustAttack(GroupFilter.AllCreaturesYouControl, joins = JoinAttackOf.Source)` requires the group
   to attack if able when the source joins the proposed attack (Viashino Bey).
   Grant it for a

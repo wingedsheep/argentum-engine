@@ -1,6 +1,8 @@
 package com.wingedsheep.ai.engine
 
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.mechanics.combat.AttackPermanentCosts
+import com.wingedsheep.engine.mechanics.combat.CombatTaxes
 import com.wingedsheep.engine.mechanics.combat.JointAttackRequirements
 import com.wingedsheep.engine.mechanics.combat.OpponentsMustAttackYouRequirement
 import com.wingedsheep.engine.registry.CardRegistry
@@ -75,9 +77,12 @@ object AttackRequirementRepair {
 
     /**
      * Completes a nonempty [plan] with every creature another attacker obliges to join it
-     * ([JointAttackRequirements]: Ekundu Cyclops, Magnetic Web, Viashino Bey). The requirement
+     * ([JointAttackRequirements]: Ekundu Cyclops, Magnetic Web, War's Toll, Viashino Bey). The requirement
      * depends on the plan, so the engine can't list it as mandatory up front. A creature that joins
      * can bring in others, so this repeats until nothing more is bound.
+     *
+     * Only an attack that costs nothing is required (CR 508.1d). Adding a taxed creature here would
+     * undo [CombatTaxBudget]'s trim: the player declines what they can't pay and proposes it again.
      */
     fun withJoiningAttackers(
         state: GameState,
@@ -87,15 +92,19 @@ object AttackRequirementRepair {
         canAttack: (EntityId, EntityId) -> Boolean,
     ): Map<EntityId, EntityId> {
         if (plan.isEmpty() || cardRegistry == null) return plan
-        val joint = JointAttackRequirements(state, cardRegistry, PredicateEvaluator(cardRegistry))
+        val predicates = PredicateEvaluator(cardRegistry)
+        val joint = JointAttackRequirements(state, cardRegistry, predicates)
         val waiting = validAttackers.filterTo(mutableListOf()) { it !in plan && joint.mayBind(it) }
         if (waiting.isEmpty()) return plan
         val defenders = (plan.values + state.turnOrder).distinct()
+        fun attacksFreely(attacker: EntityId, defender: EntityId) = canAttack(attacker, defender) &&
+            CombatTaxes.attackCosts(state, cardRegistry, mapOf(attacker to defender), state.projectedState, predicates).isEmpty() &&
+            AttackPermanentCosts.requirementFor(state, attacker, cardRegistry, predicates) == null
         val joined = plan.toMutableMap()
         do {
             val bound = waiting.filter { joint.binds(it, joined.keys) }
             waiting.removeAll(bound)
-            for (attacker in bound) defenders.firstOrNull { canAttack(attacker, it) }?.let { joined[attacker] = it }
+            for (attacker in bound) defenders.firstOrNull { attacksFreely(attacker, it) }?.let { joined[attacker] = it }
         } while (bound.isNotEmpty())
         return joined
     }
