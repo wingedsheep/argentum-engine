@@ -11,7 +11,6 @@ import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.mechanics.mana.SpentMana
 import com.wingedsheep.engine.mechanics.mana.withSpendingColors
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.model.EntityId
@@ -36,7 +35,7 @@ internal class SpecialActionManaPayment(
         if (strategy is PaymentStrategy.Explicit) {
             for (sourceId in strategy.manaAbilitiesToActivate) {
                 val sourceContainer = state.getEntity(sourceId) ?: return "Mana source not found: $sourceId"
-                if (sourceContainer.has<TappedComponent>()) return "Mana source is already tapped: $sourceId"
+                if (!state.canTapForCost(sourceId, sourceContainer)) return state.tapCostError(sourceId, "Mana source is already tapped: $sourceId")
             }
             return null
         }

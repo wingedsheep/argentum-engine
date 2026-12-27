@@ -30,6 +30,56 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-mh2',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'MH2',
+    title: 'Modern Horizons 2 is complete',
+    body:
+      'Draft artifact lands to cast Ethersworn Sphinx early, then cascade into a second spell. Each pack also includes a reprint that entered Modern with this set.',
+    tryIf: 'affinity, modular and finding new uses for old cards',
+  },
+  {
+    id: 'set-mh1',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'MH1',
+    title: 'Modern Horizons is complete',
+    body:
+      'Every pack includes a snow basic. Pick them up to grow Abominable Treefolk, or pass them along and sneak Ninjas through with cheap fliers.',
+    tryIf: 'snow decks, Slivers and surprise attackers',
+  },
+  {
+    id: 'set-dsc',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'DSC',
+    title: 'Play Archenemy with Duskmourn schemes',
+    body:
+      'Choose Duskmourn in a casual Commander quick game. Both players start at 60 life. The host sets a scheme in motion each turn, and the opponent has to survive all 40 possibilities.',
+    tryIf: 'playing the villain or beating the odds',
+  },
+  {
+    id: 'set-who',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'WHO',
+    title: 'Take the planar die through Doctor Who',
+    body:
+      'Pick Doctor Who in a casual Commander quick game to explore 36 planes and four phenomena. Roll for chaos on the Moonbase or try to escape Pompeii before it erupts.',
+    tryIf: 'time travel and a changing battlefield',
+  },
+  {
+    id: 'set-moc',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'MOC',
+    title: 'Planeswalk across March of the Machine',
+    body:
+      'Pick March of the Machine in a casual Commander quick game. Your first planar die roll each turn is free. Spatial Merging can even put you on two planes at once.',
+    tryIf: 'shared bonuses, risky rolls and unexpected combinations',
+  },
+  {
     id: 'set-gpt',
     date: '2026-12-27',
     kind: 'set',

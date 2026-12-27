@@ -184,7 +184,7 @@ class TriggerDetector(
         val damageObs = mutableListOf<TriggerIndex.IndexedEntity>()
         val deathTrackers = mutableListOf<TriggerIndex.IndexedEntity>()
 
-        for (entityId in state.getBattlefield()) {
+        for (entityId in state.abilitySources()) {
             val container = state.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
             val controllerId = projected.getController(entityId) ?: continue
@@ -366,6 +366,12 @@ class TriggerDetector(
         val battlefieldDepartures = events.asSequence().filterIsInstance<ZoneChangeEvent>()
             .filter { it.isBattlefieldDeparture }.associateBy { it.entityId }
 
+        // The exploit event follows its sacrifice. Bind it to the departure so the dies
+        // trigger can resolve both its ordinary effect and the exploit bonus together.
+        val exploits = events.asSequence().filterIsInstance<com.wingedsheep.engine.core.ExploitedEvent>()
+            .filter { it.exploiterIsCurrent }
+            .associateBy { it.sacrificedId }
+
         // A Yixlid Jailer that left in this batch had stripped the graveyards' abilities until then.
         // [indexBefore] is the index as it stood: it answers for events that came before the Jailer
         // left, and for triggers that look back at permanents leaving (CR 603.10a), itself included.
@@ -458,7 +464,9 @@ class TriggerDetector(
                         // damaging host. Rebuilding from the zone event loses the second object.
                         val context = if (it === event && pending.triggerContext.damageSourceId != null)
                             pending.triggerContext else TriggerContext.fromEvent(if (it === event) judged else it)
-                        destructionContext(pending.ability.trigger, it, context)
+                        val captured = destructionContext(pending.ability.trigger, it, context)
+                        val exploit = if (it.isBattlefieldDeparture) exploits[it.entityId] else null
+                        if (exploit == null) captured else captured.copy(exploiterId = exploit.exploiterId)
                     }
                     ?: pending.triggerContext)
                     .let { ctx ->
@@ -650,6 +658,10 @@ class TriggerDetector(
 
         // Room abilities (CR 309.4c): "When you move your venture marker into this room, …".
         DungeonRoomAbilities.detect(events, triggers)
+
+        if (state.variants != null) {
+            com.wingedsheep.engine.mechanics.variants.VariantDeckService.detectDetached(events, triggers, cardRegistry)
+        }
 
         // The initiative's inherent triggers that fire off events (CR 726.2) — the venture on
         // taking it, and the batched combat-damage steal.
@@ -2079,7 +2091,12 @@ class TriggerDetector(
                         sourceId = entityId,
                         sourceName = cardComponent.name,
                         controllerId = controllerId,
-                        triggerContext = TriggerContext(triggeringEntityId = attackerId)
+                        triggerContext = TriggerContext(
+                            triggeringEntityId = attackerId,
+                            capturedAttackerDefenders = state.getEntity(attackerId)
+                                ?.get<com.wingedsheep.engine.state.components.combat.AttackingComponent>()
+                                ?.let { mapOf(attackerId to it.defenderId) }
+                        )
                     )
                 )
             }

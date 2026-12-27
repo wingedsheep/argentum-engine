@@ -53,8 +53,20 @@ object EntryLocks {
             val faceDownCard = container.with(FaceDownComponent).copiableCardComponent()
             if (faceDownCard == null) container else container.with(faceDownCard)
         }
-        for (sourceId in state.getBattlefield()) {
-            val container = state.getEntity(sourceId) ?: continue
+        // A resolving effect can leave an entry prohibition with a player. It remains
+        // in force for its own duration even if its original source has gone.
+        val projected = state.projectedState
+        for (grant in projected.liveStaticGrants) {
+            val lock = grant.ability as? CantEnterTheBattlefield ?: continue
+            if (lock.fromZones?.contains(fromZone) == false) continue
+            val holder = projected.getController(grant.entityId) ?: grant.controllerId ?: grant.entityId
+            if (predicateEvaluator.matches(
+                    probe, projected, entityId, lock.filter,
+                    PredicateContext(controllerId = holder, sourceId = grant.sourceId ?: grant.entityId)
+                )
+            ) return true
+        }
+        for (sourceId in state.abilitySources()) {
             val cardDef = state.functioningCardDefinition(sourceId, cardRegistry) ?: continue
             for (ability in cardDef.script.staticAbilities.withTextChangesOf(state, sourceId)) {
                 val lock = when (ability) {

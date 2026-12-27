@@ -37,7 +37,6 @@ import com.wingedsheep.engine.state.LifePaymentPurpose
 import com.wingedsheep.engine.state.PendingOneSpellAnyManaType
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.activeManaSpendingScope
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
@@ -782,8 +781,8 @@ internal class CastCostPayer(
                 for (sourceId in action.paymentStrategy.manaAbilitiesToActivate) {
                     val sourceContainer = state.getEntity(sourceId)
                         ?: return "Mana source not found: $sourceId"
-                    if (sourceContainer.has<TappedComponent>()) {
-                        return "Mana source is already tapped: $sourceId"
+                    if (!state.canTapForCost(sourceId, sourceContainer)) {
+                        return state.tapCostError(sourceId, "Mana source is already tapped: $sourceId")
                     }
                 }
                 if (state.activeManaSpendingScope(action.playerId) != null) {

@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.ModeOption
 import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.filters.unified.*
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
@@ -106,6 +107,29 @@ class GraveyardKeywordsTest : RulesTest({
     }
 
     keyword(Keyword.ESCAPE) {
+        rule("702.138c", "an escape counter choice is made only on escape") {
+            val card = creature(1, 1, cost = "{0}") {
+                keywordAbility(KeywordAbility.escape("{1}", Costs.additional.ExileOtherCards(1)))
+                replacementEffect(EntersWithChoice(
+                    ChoiceType.MODE, condition = Conditions.Escaped,
+                    modeOptions = listOf(ModeOption("grow", "Grow"), ModeOption("fly", "Fly"))
+                ))
+                replacementEffect(EntersWithCounters(
+                    counterType = CounterType.FLYING, count = 1, selfOnly = true,
+                    condition = com.wingedsheep.sdk.scripting.conditions.SourceChosenModeIs("fly")
+                ))
+            }
+            val normal = you.casts(card)
+            resolve()
+            normal.counters(CounterType.FLYING) shouldBe 0
+            val escaped = you.hasInGraveyard(card)
+            val fuel = you.hasInGraveyard(land())
+            you.casts(escaped, paying = "{1}", with = via(ESCAPE, costs(exiling = listOf(fuel))))
+            resolveTop()
+            chooseOption("Fly")
+            resolve()
+            escaped.counters(CounterType.FLYING) shouldBe 1
+        }
         rule("702.138a", "exiles other cards from your graveyard as part of the cost") {
             val fuel = List(2) { you.hasInGraveyard(land()) }
             val giant = you.hasInGraveyard(creature(6, 6, cost = "{5}") {
@@ -196,6 +220,24 @@ class GraveyardKeywordsTest : RulesTest({
     }
 
     keyword(Keyword.EMBALM) {
+        fact("a graveyard grant prices each activation from the recipient's mana cost") {
+            you.controls(static(GrantActivatedAbility(
+                embalmAbility(),
+                GroupFilter(Filter.Creature.ownedByYou()),
+                recipientZone = Zone.GRAVEYARD,
+            )))
+            val small = you.hasInGraveyard(creature(1, 1, cost = "{U}"))
+            val large = you.hasInGraveyard(creature(4, 4, cost = "{2}{G}"))
+            illegal { you.activates(large, paying = "{U}") }
+            you.activates(small, paying = "{U}")
+            resolve()
+            small.zone shouldBe Zone.EXILE
+            you.activates(large, paying = "{2}{G}")
+            resolve()
+            large.zone shouldBe Zone.EXILE
+            you.tokens.map { it.stats }.toSet() shouldBe setOf(1 to 1, 4 to 4)
+        }
+
         rule("702.128a", "creates a white Zombie copy with no mana cost") {
             val cleric = you.hasInGraveyard(creature(2, 3, Keyword.LIFELINK, cost = "{B}", type = "Creature — Human") {
                 embalm("{1}")

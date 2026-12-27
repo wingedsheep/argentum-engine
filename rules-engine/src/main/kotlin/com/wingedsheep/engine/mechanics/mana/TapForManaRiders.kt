@@ -38,7 +38,7 @@ internal object TapForManaRiders {
         effectExecutor: (GameState, Effect, EffectContext) -> EffectResult,
     ): Pair<GameState, List<GameEvent>> {
         if (!anyApplies(state, cardRegistry)) return state to emptyList()
-        val holders = state.getBattlefield().flatMap { id ->
+        val holders = state.abilitySources().flatMap { id ->
             state.functioningPrintedStatics(id, cardRegistry).filterIsInstance<AdditionalManaOnSourceTap>().map { id to it }
         } + state.projectedState.liveStaticGrants.mapNotNull { grant ->
             (grant.ability as? AdditionalManaOnSourceTap)?.let { grant.entityId to it }
@@ -89,7 +89,7 @@ internal object TapForManaRiders {
     /** A projection-free gate: this runs for every auto-tapped source, and almost no board has one of these. */
     private fun anyApplies(state: GameState, cardRegistry: CardRegistry): Boolean =
         state.grantedStaticAbilities.any { (it.ability as? AdditionalManaOnSourceTap)?.let(::applies) == true } ||
-            state.getBattlefield().any { id ->
+            state.abilitySources().any { id ->
                 val container = state.getEntity(id) ?: return@any false
                 val definition = state.functioningCardDefinition(id, cardRegistry) ?: return@any false
                 RoomFaceStatics.activeStaticAbilities(state, id, container, definition)

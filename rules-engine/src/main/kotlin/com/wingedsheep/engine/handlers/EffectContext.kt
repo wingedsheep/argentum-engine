@@ -636,7 +636,7 @@ data class EffectContext(
      */
     fun isUnavailableBattlefieldSource(target: EffectTarget, state: GameState): Boolean = when (target) {
         EffectTarget.Self -> sourceReferenceLost ||
-            (sourceBattlefieldTimestamp != null && sourceId !in state.getBattlefield())
+            (sourceBattlefieldTimestamp != null && sourceId !in state.abilitySources())
         EffectTarget.IterationEntity -> objectReferences.iteration != null &&
             (iterationReferenceLost || iterationEntityId !in state.getBattlefield())
         else -> false

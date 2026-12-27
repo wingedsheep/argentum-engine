@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.scripting.effects.AnyPlayerMayPayEffect
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
 import com.wingedsheep.sdk.scripting.effects.ChooseActionEffect
 import com.wingedsheep.sdk.scripting.effects.PerformPhasingEffect
+import com.wingedsheep.sdk.scripting.effects.PhaseInLinkedToSourceEffect
 import com.wingedsheep.sdk.scripting.effects.ReplaceNextDrawWithEffect
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.ai.engine.knowledge.AmountSign
@@ -564,6 +565,7 @@ object AiReadingAudit {
                             // Summer's uncounterable half): HoldPolicy holds it for the counter or
                             // removal it answers.
                             (ExpiringGrantWindow.shieldsFromSpellsThisTurn(leaf) && IntentTag.PROTECTION in intent.tags) ||
+                            (ExpiringGrantWindow.shieldsPlayerThisTurn(spell) && IntentTag.PROTECTION in intent.tags) ||
                             // An instant-speed cast ban on an opponent: HoldPolicy rewards casting it
                             // before their main phase, where it covers their whole turn. Not a face
                             // (Revel in Silence): CastBanWindow reads the card's own spell only.
@@ -1266,6 +1268,11 @@ object AiReadingAudit {
         IntentTag.SPELL_COPY -> "copies a spell or ability"
         IntentTag.CHANGE_X -> "changes X on a spell or ability"
         IntentTag.BECOME_MONARCH -> "becomes the monarch"
+        IntentTag.PLANESWALK -> "changes the active planes"
+        IntentTag.PLANAR_RULE -> "changes how a plane or the planar die works"
+        IntentTag.CHAOS -> "triggers a plane’s chaos ability"
+        IntentTag.SCHEME_MOTION -> "sets additional schemes in motion"
+        IntentTag.ABANDON_SCHEME -> "gives up an ongoing scheme"
         IntentTag.TAKE_INITIATIVE -> "takes the initiative"
         IntentTag.GRANT_DESIGNATION -> "gives a player the monarchy or initiative"
         IntentTag.CONJURE -> "conjures a card"
@@ -1415,7 +1422,9 @@ object AiReadingAudit {
         if (leaf is SetDayNightEffect) return true
         // "All phased-out creatures phase in and all creatures with phasing phase out" (Time and
         // Tide): nothing to aim, and whose board gains is the one the simulation sees after it.
-        if (leaf is PerformPhasingEffect) return true
+        // A linked group also returns automatically. The earlier phase-out selected
+        // its members, and the simulation sees them restored under their controllers.
+        if (leaf is PerformPhasingEffect || leaf is PhaseInLinkedToSourceEffect) return true
         // "That player chooses artifact, creature, land, or non-Aura enchantment. All nontoken
         // permanents of that type phase out" (Teferi's Realm): every branch empties every board alike.
         if (leaf is ChooseActionEffect && leaf.choices.isNotEmpty() && leaf.choices.all { phasesOutEveryBoard(it.effect) }) return true

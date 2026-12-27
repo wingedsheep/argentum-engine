@@ -48,6 +48,18 @@ class ObjectReferenceTest : RulesTest({
                 resolve()
                 you.life shouldBe 23
             }
+        rule("608.2h", "the type of the permanent sacrificed to cast the spell") {
+            val reward = instant(text = { additionalCost(Costs.additional.SacrificePermanent(Filter.Permanent)) }) {
+                effect = Effects.If(
+                    Conditions.EntityMatches(EffectTarget.SacrificedAsCost(), Filter.Artifact),
+                    Effects.GainLife(4)
+                )
+            }
+            for (payment in listOf(you.controls(artifact()), you.controls(creature(2, 2)))) {
+                you.resolves(reward) { copy(additionalCostPayment = costs(sacrificing = listOf(payment))) }
+                you.life shouldBe 24
+            }
+        }
         paid("the sacrificed creature", Costs.Sacrifice(Filter.Creature), EffectTarget.SacrificedAsCost(), Zone.BATTLEFIELD) { costs(sacrificing = listOf(it)) }
         rule("608.2h", "a creature sacrificed by the effect itself: how many colors it last was") {
             fun Game.gains(): Int {
@@ -438,6 +450,19 @@ class ObjectReferenceTest : RulesTest({
             })
             you.does(opponent.controls(creature(1, 1))) { Effects.Destroy(it) }
             opponent.life shouldBe 17
+        }
+        rule("608.2h", "exiling a creature uses its last power and controller for life gain") {
+            val stolen = you.controls(creature(2, 2))
+            opponent.does(stolen) { Effects.GainControl(it) }
+            you.does(stolen) { Effects.ModifyStats(3, 0, it) }
+            you.resolves(instant {
+                val creature = target(TargetFilter.Creature)
+                effect = Effects.Exile(creature) then Effects.GainLife(
+                    DynamicAmounts.powerOf(creature),
+                    EffectTarget.PlayerRef(Player.ControllerOf("that creature", creature))
+                )
+            }, stolen)
+            listOf(you.life, opponent.life) shouldBe listOf(20, 25)
         }
         rule("608.2h", "whoever controls the target by the time this resolves, after damage that didn't kill it", players = 3) {
             val bear = opponent.controls(creature(2, 2))

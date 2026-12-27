@@ -185,6 +185,7 @@ sealed interface KeywordAbility : TextReplaceable<KeywordAbility> {
             is ProtectionScope.ActivatedAbilities -> "Protection from activated abilities"
             is ProtectionScope.TriggeredAbilities -> "Protection from triggered abilities"
             is ProtectionScope.ManaValueParity -> "Protection from each ${scope.parity.displayName} mana value"
+            is ProtectionScope.WithCounter -> "Protection from ${scope.describe()}"
             is ProtectionScope.ManaValue -> "Protection from ${scope.describe()}"
         }
 
@@ -236,6 +237,7 @@ sealed interface KeywordAbility : TextReplaceable<KeywordAbility> {
             is ProtectionScope.ActivatedAbilities -> "Hexproof from activated abilities"
             is ProtectionScope.TriggeredAbilities -> "Hexproof from triggered abilities"
             is ProtectionScope.ManaValueParity -> "Hexproof from each ${scope.parity.displayName} mana value"
+            is ProtectionScope.WithCounter -> "Hexproof from ${scope.describe()}"
             is ProtectionScope.ManaValue -> "Hexproof from ${scope.describe()}"
         }
 

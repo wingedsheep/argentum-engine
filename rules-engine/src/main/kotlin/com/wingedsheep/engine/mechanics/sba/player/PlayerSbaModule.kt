@@ -16,6 +16,7 @@ class PlayerSbaModule(
         AscendCitysBlessingCheck(),
         StoriedEnduringStoryCheck(),
         DungeonCompletionCheck(),
+        com.wingedsheep.engine.mechanics.variants.VariantCompletionCheck(zones),
         PlayerLifeLossCheck(predicateEvaluator = zones.predicateEvaluator),
         EmptyLibraryDrawLossCheck(predicateEvaluator = zones.predicateEvaluator),
         CommanderDamageLossCheck(predicateEvaluator = zones.predicateEvaluator),

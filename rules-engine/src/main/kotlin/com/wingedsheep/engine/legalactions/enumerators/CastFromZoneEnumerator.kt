@@ -35,6 +35,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.legalactions.ActionEnumerator
 import com.wingedsheep.engine.legalactions.AdditionalCostData
 import com.wingedsheep.engine.legalactions.ConvokeCreatureData
+import com.wingedsheep.engine.legalactions.DelveCardData
 import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.state.ZoneKey
@@ -58,6 +59,7 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GrantMayCastFromLinkedExile
 import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.AdditionalCost
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.CastThisWayExile
@@ -230,6 +232,9 @@ class CastFromZoneEnumerator(
             val restrictedCost = offer.manaCostString?.let { com.wingedsheep.sdk.core.ManaCost.parse(it) }
                 ?.takeIf { restrictedView != null && !it.isEmpty() }
             val sourceRestrictedAffordable = restrictedCost == null ||
+                (cardDef?.script?.castManaSources == GameObjectFilter.None &&
+                    restrictedCost.reduceByConvoke(offer.convokeCreatures.orEmpty().map { it.colors })
+                        .reduceGeneric(offer.delveCards.orEmpty().size).isEmpty()) ||
                 context.manaSolver.canPay(restrictedView!!, playerId, restrictedCost, spellContext = context.paymentFor(action.cardId), precomputedSources = context.availableManaSources)
             val restrictedPreview = if (restrictedCost == null || offer.autoTapPreview == null) offer.autoTapPreview
                 else context.manaSolver.solve(restrictedView!!, playerId, restrictedCost, spellContext = context.paymentFor(action.cardId), precomputedSources = context.availableManaSources)
@@ -245,6 +250,39 @@ class CastFromZoneEnumerator(
             )
         }
     }
+
+    /** The creatures and cards that can pay for a spell no mana can be spent on. */
+    private class NoManaPayment(
+        val convokers: List<ConvokeCreatureData>?,
+        val delve: List<DelveCardData>?,
+        val minDelveNeeded: Int,
+        val affordable: Boolean,
+    )
+
+    /** How [cost] is paid when mana can't be spent on [cardDef] (Hogaak), or null when it can. */
+    private fun noManaPayment(context: EnumerationContext, cardDef: CardDefinition, cardId: EntityId, cost: ManaCost): NoManaPayment? {
+        if (cardDef.script.castManaSources != GameObjectFilter.None) return null
+        fun has(keyword: Keyword) =
+            context.grantedKeywordResolver.hasKeyword(context.state, context.playerId, cardDef, keyword, cardId)
+        val convokers = if (has(Keyword.CONVOKE)) context.costUtils.findConvokeCreatures(context.state, context.playerId) else null
+        // The spell is on the stack before any part of its cost can be paid.
+        val delve = if (has(Keyword.DELVE)) {
+            context.costUtils.findDelveCards(context.state, context.playerId).filterNot { it.entityId == cardId }
+        } else null
+        val afterConvoke = cost.reduceByConvoke(convokers.orEmpty().map { it.colors })
+        return NoManaPayment(
+            convokers, delve, afterConvoke.genericAmount,
+            affordable = afterConvoke.reduceGeneric(delve.orEmpty().size).isEmpty(),
+        )
+    }
+
+    private fun LegalAction.payingWith(payment: NoManaPayment?): LegalAction = if (payment == null) this else copy(
+        hasConvoke = payment.convokers != null,
+        convokeCreatures = payment.convokers,
+        hasDelve = payment.delve != null,
+        delveCards = payment.delve,
+        minDelveNeeded = payment.delve?.let { payment.minDelveNeeded },
+    )
 
     // =========================================================================
     // Command zone (Commander format)
@@ -298,7 +336,8 @@ class CastFromZoneEnumerator(
             val effectiveCost = pricing.min
             val costByTargetCount = pricing.byCountStrings()
             val cachedSources = context.availableManaSources
-            val canAfford = owed.payable && context.canPayForSpell(state, effectiveCost, form.payment)
+            val noMana = noManaPayment(context, cardDef, cardId, effectiveCost)
+            val canAfford = owed.payable && (noMana?.affordable ?: context.canPayForSpell(state, effectiveCost, form.payment))
 
             val targetReqs = buildList {
                 addAll(cardDef.script.targetRequirements)
@@ -316,7 +355,7 @@ class CastFromZoneEnumerator(
                     xCount = effectiveCost.xCount, fromZone = Zone.COMMAND,
                 )
             } else null
-            val autoTapPreview = if (context.skipAutoTapPreview) null else {
+            val autoTapPreview = if (context.skipAutoTapPreview || noMana != null) null else {
                 context.manaSolver.solve(state, playerId, effectiveCost, spellContext = form.payment, precomputedSources = cachedSources)
                     ?.sources?.map { it.entityId }
             }
@@ -350,7 +389,7 @@ class CastFromZoneEnumerator(
                             autoTapPreview = autoTapPreview,
                             sourceZone = "COMMAND",
                             additionalCostInfo = owed.info,
-                        )
+                        ).payingWith(noMana)
                     )
                 }
             } else if (canAfford) {
@@ -366,7 +405,7 @@ class CastFromZoneEnumerator(
                         autoTapPreview = autoTapPreview,
                         sourceZone = "COMMAND",
                         additionalCostInfo = owed.info,
-                    )
+                    ).payingWith(noMana)
                 )
             }
         }
@@ -1544,14 +1583,15 @@ class CastFromZoneEnumerator(
                     val effectiveCost = pricing.min
                     val costString = effectiveCost.toString()
                     val costByTargetCount = pricing.byCountStrings()
-                    val canAfford = context.canPayForSpell(state, effectiveCost, context.paymentFor(cardId))
+                    val noMana = noManaPayment(context, cardDef, cardId, effectiveCost)
+                    val canAfford = noMana?.affordable ?: context.canPayForSpell(state, effectiveCost, context.paymentFor(cardId))
 
                     if (hasCorrectTiming && meetsRestrictions && canAfford && owed.payable) {
                         val targetReqs = buildList {
                             addAll(cardDef.script.targetRequirements)
                             cardDef.script.castAuraTarget?.let { add(it) }
                         }
-                        val autoTapPreview = paidCostPreview(context, effectiveCost)
+                        val autoTapPreview = if (noMana != null) null else paidCostPreview(context, effectiveCost)
 
                         if (targetReqs.isNotEmpty()) {
                             val targetInfos = context.targetUtils.buildTargetInfos(state, playerId, targetReqs, sourceId = cardId, targetingSourceType = TargetingSourceType.SPELL)
@@ -1580,7 +1620,7 @@ class CastFromZoneEnumerator(
                                         autoTapPreview = autoTapPreview,
                                         sourceZone = sourceZoneName,
                                         additionalCostInfo = owed.info
-                                    )
+                                    ).payingWith(noMana)
                                 )
                             }
                         } else {
@@ -1594,7 +1634,7 @@ class CastFromZoneEnumerator(
                                     autoTapPreview = autoTapPreview,
                                     sourceZone = sourceZoneName,
                                     additionalCostInfo = owed.info
-                                )
+                                ).payingWith(noMana)
                             )
                         }
                     } else {
@@ -2835,11 +2875,12 @@ class CastFromZoneEnumerator(
             val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: continue
             if (cardComponent.typeLine.isLand) continue
             val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId)?.withCastingCostsOf(state, cardId) ?: continue
-            val blitz = context.grantedKeywordResolver.blitz(state, playerId, cardDef, cardId) ?: continue
-            if (!zones.hasBlitzPermission(state, playerId, cardId)) continue
-            enumerateKeywordAlternativeCast(
-                context, result, cardId, cardComponent, cardDef, zone,
-                blitz.cost, listOfNotNull(blitz.additionalCost), AlternativeCostType.BLITZ, "CastWithBlitz", "Blitz"
+            val instances = context.grantedKeywordResolver.blitzInstances(state, playerId, cardDef, cardId)
+            if (instances.isEmpty() || !zones.hasBlitzPermission(state, playerId, cardId)) continue
+            for (blitz in instances) enumerateKeywordAlternativeCast(
+                context, result, cardId, cardComponent, cardDef, zone, blitz.ability.cost,
+                listOfNotNull(blitz.ability.additionalCost), AlternativeCostType.BLITZ, "CastWithBlitz",
+                if (instances.size == 1) "Blitz" else "Blitz ${blitz.ability.cost}", blitz.source,
             )
         }
     }
@@ -2862,10 +2903,15 @@ class CastFromZoneEnumerator(
         alternativeCostType: AlternativeCostType,
         actionType: String,
         label: String,
+        alternativeCostSource: EntityId? = null,
     ) {
         val state = context.state
         val playerId = context.playerId
         val description = "Cast ${cardComponent.name} ($label)"
+        val cast = CastSpell(
+            playerId, cardId, useAlternativeCost = true,
+            alternativeCostType = alternativeCostType, alternativeCostSource = alternativeCostSource
+        )
 
         // Permanents at sorcery speed, instants at instant speed — dash (CR 702.109a), blitz
         // (CR 702.152a) and surge (CR 702.117a) fold into the normal alternative-cost casting rules (601.2b, 601.2f–h)
@@ -2881,7 +2927,7 @@ class CastFromZoneEnumerator(
                 LegalAction(
                     actionType = actionType,
                     description = description,
-                    action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = alternativeCostType),
+                    action = cast,
                     affordable = false,
                     manaCostString = alternativeCost.toString(),
                     sourceZone = zone.name
@@ -2938,7 +2984,7 @@ class CastFromZoneEnumerator(
                 LegalAction(
                     actionType = actionType,
                     description = description,
-                    action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = alternativeCostType),
+                    action = cast,
                     affordable = false,
                     manaCostString = costString,
                     manaCostByTargetCount = costByTargetCount,
@@ -2982,7 +3028,7 @@ class CastFromZoneEnumerator(
                     LegalAction(
                         actionType = actionType,
                         description = description,
-                        action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = alternativeCostType),
+                        action = cast,
                         validTargets = firstInfo.validTargets,
                         requiresTargets = true,
                         targetCount = firstInfo.maxTargets,
@@ -3004,7 +3050,7 @@ class CastFromZoneEnumerator(
                 LegalAction(
                     actionType = actionType,
                     description = description,
-                    action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = alternativeCostType),
+                    action = cast,
                     manaCostString = costString,
                     manaCostByTargetCount = costByTargetCount,
                     autoTapPreview = autoTapPreview,

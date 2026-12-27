@@ -82,7 +82,6 @@ import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
 import com.wingedsheep.engine.state.components.battlefield.PreparedSpellCopyComponent
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CopyOfComponent
 import com.wingedsheep.engine.state.components.identity.TextChanges
@@ -1011,6 +1010,13 @@ internal class CastValidator(
             state, action, cardDef, cardComponent, playForFree,
             castingFromCommandZone = source.route == CastSourceRoute.COMMANDER,
         ) ?: return "No alternative casting cost available"
+        if (alternativePayment != null) {
+            // The card has left the graveyard for the stack before costs are paid.
+            if (action.cardId in alternativePayment.delvedCards) return "A spell can't delve itself"
+            alternativePaymentHandler.validateConvokeAndDelve(
+                alternativePayment, computedCost.totalCost.withXAs(action.xValue ?: 0)
+            )?.let { return it }
+        }
         val xLife = xPaidInLifeToo(action, cardDef)
         // An alternative cost without the {X} leaves no X to pay in life either (CR 107.3b). An
         // announced X is priced as generic mana, so look for the {X} in the price without one.
@@ -1324,7 +1330,7 @@ internal class CastValidator(
                 return "Conspire creature is not controlled by you"
             }
             if (!projected.isCreature(creatureId)) return "Conspire requires creatures"
-            if (container.has<TappedComponent>()) return "Conspire creature is already tapped"
+            if (!state.canTapForCost(creatureId, container)) return state.tapCostError(creatureId, "Conspire creature is already tapped")
             val sharesColor = spellColors.any { projected.hasColor(creatureId, it) }
             if (!sharesColor) return "Conspire creature shares no color with this spell"
         }

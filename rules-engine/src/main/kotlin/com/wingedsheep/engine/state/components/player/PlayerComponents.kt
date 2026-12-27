@@ -1557,7 +1557,9 @@ data class MayCastCreaturesFromGraveyardWithForageComponent(
 data class CardsDrawnThisTurnComponent(
     val count: Int = 0,
     /** Excludes the first card actually drawn in each of this player's draw steps. */
-    val outsideNormalDrawCount: Int = 0
+    val outsideNormalDrawCount: Int = 0,
+    /** Snapshot from the immediately preceding turn, irrespective of whose turn it was. */
+    val lastTurnCount: Int = 0
 ) : Component
 
 /**

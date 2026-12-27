@@ -217,6 +217,10 @@ value class CounterType(val name: String) {
          */
         val FORESHADOW = CounterType("FORESHADOW")
 
+        /** Plane counters track exposure and eruption while the plane remains face up. */
+        val EXPOSURE = CounterType("EXPOSURE")
+        val ERUPTION = CounterType("ERUPTION")
+
         /**
          * Luck counter (TSP — Gemstone Caverns). A marker: the land begins the game with one when put
          * onto the battlefield from an opening hand, and taps for any color while it has one.
@@ -377,6 +381,9 @@ value class CounterType(val name: String) {
          * own static and activated abilities check for or remove it.
          */
         val DIVINITY = CounterType("DIVINITY")
+
+        /** Marks a permanent for Geyadrone Dihada's protection and control effects. */
+        val CORRUPTION = CounterType("CORRUPTION")
 
         /**
          * Doom counter (ATQ — Armageddon Clock). Passive counter accumulated one-per-upkeep; the card
@@ -1235,6 +1242,8 @@ value class CounterType(val name: String) {
             FUSE,
             MINE,
             FORESHADOW,
+            EXPOSURE,
+            ERUPTION,
             LUCK,
             CHORUS,
             DREAM,
@@ -1271,6 +1280,7 @@ value class CounterType(val name: String) {
             CELL,
             FETCH,
             DIVINITY,
+            CORRUPTION,
             DOOM,
             DESPAIR,
             POSSESSION,

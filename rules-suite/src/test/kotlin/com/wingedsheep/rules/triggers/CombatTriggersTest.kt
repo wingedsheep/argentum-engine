@@ -406,6 +406,30 @@ class CombatTriggersTest : RulesTest({
             attack(you.controls(bear()))
             combatDamage()
         }
+        val firstTime = Triggers.a(Filter.Creature).dealsDamage(
+            Recipient.AnyPlayer, requires = setOf(DamagePredicate.SourcesFirstToPlayersThisTurn)
+        )
+        val pinger = creature(1, 1) {
+            activatedAbility {
+                cost = Costs.Free
+                effect = Effects.ForEachPlayer(Player.EachOpponent, Effects.DealDamage(1, EffectTarget.Controller))
+            }
+        }
+        fires("a creature damages players for the first time each turn", firstTime, times = 3, players = 3, theirs = 3) {
+            val two = List(2) { you.controls(pinger) }
+            two.forEach { creature -> repeat(2) { you.activates(creature); resolve() } }
+            advanceToNextTurn()
+            you.activates(two[0])
+        }
+        fact("damage dealt before the ability was there counts as the first time") {
+            val creature = you.controls(pinger)
+            you.activates(creature)
+            resolve()
+            you.controls(enchantment { countsEach(firstTime) })
+            you.activates(creature)
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 0
+        }
         fires("a source's only target is dealt damage", Triggers.a().dealsDamage(requires = setOf(DamagePredicate.SourceSoleTargetIsRecipient)), theirs = 1) {
             you.resolves(damageSpell(1), opponent)
         }

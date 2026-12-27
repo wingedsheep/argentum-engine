@@ -1188,6 +1188,7 @@ class DynamicAmountEvaluator(
             TurnTracker.CARDS_PUT_INTO_GRAVEYARD_FROM_LIBRARY -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardByOriginThisTurnComponent>(state) { it.count(Zone.LIBRARY) }
             TurnTracker.CARDS_PUT_INTO_GRAVEYARD_FROM_HAND -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardByOriginThisTurnComponent>(state) { it.count(Zone.HAND) }
             TurnTracker.CARDS_PUT_INTO_GRAVEYARD -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsPutIntoGraveyardThisTurnComponent>(state) { it.cardIds?.size }
+            TurnTracker.CARDS_DRAWN_LAST_TURN -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsDrawnThisTurnComponent>(state) { it.lastTurnCount }
             TurnTracker.CARDS_DRAWN -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CardsDrawnThisTurnComponent>(state) { it.count }
             // A snapshot, written for every player in the untap step. Missing only before
             // the game's first untap step has run, where a live hand read is the same
@@ -1359,11 +1360,17 @@ class DynamicAmountEvaluator(
         projectedState: ProjectedState?,
     ): Int {
         val predicateContext = PredicateContext.fromEffectContext(context)
+        val source = context.sourceId.takeIf { amount.excludeSource }
+        val timestamp = source?.let { state.getEntity(it)?.get<BattlefieldEntryTimestampComponent>()?.timestamp }
         return resolveUnifiedPlayerIds(state, amount.player, context, projectedState).sumOf { playerId ->
             state.getEntity(playerId)
                 ?.get<com.wingedsheep.engine.state.components.player.PermanentsEnteredUnderControlThisTurnComponent>()
                 ?.entries
-                ?.count { predicates.matchesSnapshot(state, it.asSnapshot(), amount.filter, predicateContext) }
+                ?.count { record ->
+                    val self = source != null && record.entityId == source &&
+                        (timestamp == null || record.entryTimestamp == null || record.entryTimestamp == timestamp)
+                    !self && predicates.matchesSnapshot(state, record.asSnapshot(), amount.filter, predicateContext)
+                }
                 ?: 0
         }
     }

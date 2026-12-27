@@ -38,7 +38,12 @@ import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.effects.ModalEffect
 
 /** The mana a cast charges and the X actually paid as mana at payment time. */
-internal data class ComputedCastCost(val cost: ManaCost, val paymentXValue: Int)
+internal data class ComputedCastCost(
+    val cost: ManaCost,
+    val paymentXValue: Int,
+    /** The locked-in total, before any taps or exiles pay for it. */
+    val totalCost: ManaCost,
+)
 
 /**
  * The "determine total cost" stage of casting a spell (CR 601.2f): the cost the caster locks in once
@@ -279,7 +284,7 @@ internal class CastCostTotaller(
             costAfterWaterbend
         }
 
-        return ComputedCastCost(costAfterImprovise, paymentXValue(state, action, cardDef, effectiveCost))
+        return ComputedCastCost(costAfterImprovise, paymentXValue(state, action, cardDef, effectiveCost), effectiveCost)
     }
 
     /**
@@ -649,7 +654,7 @@ internal class CastCostTotaller(
         // Blitz (CR 702.152a — hand, or a graveyard cast permission restricted to blitz). The bundled
         // non-mana half (Tenacious Underdog's "Pay 2 life") is paid with the additional costs.
         AlternativeCostType.BLITZ to {
-            com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry).blitz(state, playerId, cardDef, cardId)
+            com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry).blitz(state, playerId, cardDef, cardId, action.alternativeCostSource)
                 ?.takeIf { zoneResolver.hasBlitzPermission(state, playerId, cardId) }
                 ?.let { priced(it.cost) }
         },
