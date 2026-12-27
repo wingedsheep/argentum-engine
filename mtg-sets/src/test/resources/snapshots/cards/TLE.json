@@ -2239,6 +2239,71 @@
     ]
 }
 
+// Creeping Crystal Coating
+{
+    "name": "Creeping Crystal Coating",
+    "manaCost": "{2}{G}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Flash\nEnchant creature\nEnchanted creature gets +0/+3 and has \"Whenever this creature attacks, create a Food token.\" (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")",
+    "keywords": [
+        "FLASH"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 0,
+                "toughnessBonus": 3
+            },
+            {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Creeping Crystal Coating:1",
+                    "trigger": "AttackEvent",
+                    "effect": {
+                        "type": "CreatePredefinedToken",
+                        "tokenType": "Food"
+                    }
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "136",
+        "rarity": "UNCOMMON",
+        "artist": "Hori Airi",
+        "flavorText": "Jennamite, also known as \"creeping crystal,\" grows remarkably fast. It's also a delicious candy.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/e/ae4cebb7-927c-4958-974a-279924ec6d48.jpg?1783904814",
+        "rulings": [
+            {
+                "date": "2025-10-02",
+                "text": "Some spells and abilities that create Food tokens may require targets. If each target chosen is an illegal target as that spell or ability tries to resolve, it won't resolve. You won't create any Food tokens."
+            },
+            {
+                "date": "2025-10-02",
+                "text": "Whatever you do, don't eat the delicious cards."
+            },
+            {
+                "date": "2025-10-02",
+                "text": "If an effect refers to a Food, it means any Food artifact, not just a Food artifact token. For example, you can sacrifice Tough Cookie (an Artifact Creature — Food Golem) to activate Bosco, Just a Bear's ability (an ability with \"Sacrifice a Food\" in its cost). You can't sacrifice a Food to pay multiple costs. For example, you can't sacrifice a Food token to activate its own ability and also to activate Bosco, Just a Bear's ability."
+            },
+            {
+                "date": "2025-10-02",
+                "text": "Food is an artifact type. Even though it appears on some creatures, it's never a creature type."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Earthbending Student
 {
     "name": "Earthbending Student",
