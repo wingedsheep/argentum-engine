@@ -9035,6 +9035,63 @@
     ]
 }
 
+// The Blue Spirit
+{
+    "name": "The Blue Spirit",
+    "manaCost": "{3}{U}",
+    "typeLine": "Legendary Creature — Human Rogue Ally",
+    "oracleText": "You may cast the first creature spell you cast each turn as though it had flash.\nWhenever a nontoken creature you control enters during combat, draw a card.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Blue Spirit:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature nontoken ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "triggerRestriction": {
+                    "type": "IsInPhase",
+                    "phases": [
+                        "COMBAT"
+                    ],
+                    "yoursOnly": false
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantFlashToSpellType",
+                "filter": "creature",
+                "controllerOnly": true,
+                "nthOfTypePerTurn": 1
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "90",
+        "rarity": "RARE",
+        "artist": "Claudiu-Antoniu Magherusan",
+        "flavorText": "To the Avatar, was the Blue Spirit a friend? A foe? Or something else entirely?",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/0/d0d1f5b0-f842-40d5-ae51-015eefe68fa1.jpg?1783904832"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // The Cabbage Merchant
 {
     "name": "The Cabbage Merchant",
