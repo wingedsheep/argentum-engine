@@ -7199,7 +7199,7 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   trigger fires, so on an ATTACHED-bound trigger it still names the creature that dealt the damage after
   the Equipment moved or left in response — unlike `EquippedCreature`, which re-reads the attachment at
   resolution. Read live (a departed source makes the effect a no-op, even if it came back as a new object,
-  CR 400.7). Ogre-Head Helm: "whenever
+  CR 400.7). After damage dealt all at once, it names a source only when one source dealt it all. Ogre-Head Helm: "whenever
   equipped creature deals combat damage to a player, you may sacrifice it" is
   `Effects.SacrificeTarget(EffectTarget.DamageSource)`.
 - `EffectTarget.DamageRecipient` — "that creature / that planeswalker" in a deals-damage trigger: what
