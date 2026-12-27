@@ -9713,6 +9713,171 @@
     ]
 }
 
+// Unagi's Spray
+{
+    "name": "Unagi's Spray",
+    "manaCost": "{U}",
+    "typeLine": "Instant",
+    "oracleText": "Target creature gets -4/-0 until end of turn. If you control a Fish, Octopus, Otter, Seal, Serpent, or Whale, draw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": -4
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Exists",
+                            "player": "You",
+                            "zone": "Battlefield",
+                            "filter": {
+                                "cardPredicates": [
+                                    {
+                                        "type": "Or",
+                                        "predicates": [
+                                            {
+                                                "type": "Or",
+                                                "predicates": [
+                                                    {
+                                                        "type": "Or",
+                                                        "predicates": [
+                                                            {
+                                                                "type": "Or",
+                                                                "predicates": [
+                                                                    {
+                                                                        "type": "Or",
+                                                                        "predicates": [
+                                                                            {
+                                                                                "type": "And",
+                                                                                "predicates": [
+                                                                                    "IsCreature",
+                                                                                    {
+                                                                                        "type": "HasSubtype",
+                                                                                        "subtype": "Fish"
+                                                                                    }
+                                                                                ]
+                                                                            },
+                                                                            {
+                                                                                "type": "And",
+                                                                                "predicates": [
+                                                                                    "IsCreature",
+                                                                                    {
+                                                                                        "type": "HasSubtype",
+                                                                                        "subtype": "Octopus"
+                                                                                    }
+                                                                                ]
+                                                                            }
+                                                                        ]
+                                                                    },
+                                                                    {
+                                                                        "type": "And",
+                                                                        "predicates": [
+                                                                            "IsCreature",
+                                                                            {
+                                                                                "type": "HasSubtype",
+                                                                                "subtype": "Otter"
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "And",
+                                                                "predicates": [
+                                                                    "IsCreature",
+                                                                    {
+                                                                        "type": "HasSubtype",
+                                                                        "subtype": "Seal"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "And",
+                                                        "predicates": [
+                                                            "IsCreature",
+                                                            {
+                                                                "type": "HasSubtype",
+                                                                "subtype": "Serpent"
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "And",
+                                                "predicates": [
+                                                    "IsCreature",
+                                                    {
+                                                        "type": "HasSubtype",
+                                                        "subtype": "Whale"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "97",
+        "artist": "Arthur Yuan",
+        "flavorText": "Capable of both blasting ships to pieces and humbling showboating Avatars.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/e/ae943628-f7d2-4ad7-ba12-0e19520a1bb5.jpg?1783904828",
+        "rulings": [
+            {
+                "date": "2025-10-02",
+                "text": "Unagi's Spray checks if you control a Fish, Octopus, Otter, Seal, Serpent, or Whale when it resolves, not when it is cast."
+            },
+            {
+                "date": "2025-10-02",
+                "text": "If the targeted creature becomes an illegal target before Unagi's Spray resolves (perhaps because it left the battlefield), the spell will not resolve."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Warship Scout
 {
     "name": "Warship Scout",
