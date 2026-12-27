@@ -2,12 +2,13 @@ package com.wingedsheep.mtg.sets.definitions.bok.cards
 
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
-import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.SacrificeSelfEffect
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 
 val ChiseiHeartOfOceans = card("Chisei, Heart of Oceans") {
     manaCost = "{2}{U}{U}"
@@ -22,7 +23,19 @@ val ChiseiHeartOfOceans = card("Chisei, Heart of Oceans") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
-        effect = Effects.PayOrSuffer(Costs.pay.RemoveCounters(), SacrificeSelfEffect)
+        effect = Effects.IfYouDo(
+            action = Effects.Pipeline {
+                val permanents = gather(GameObjectFilter.Permanent.youControl().withAnyCounter())
+                val chosen = chooseUpTo(
+                    1, from = permanents, useTargetingUI = true,
+                    prompt = "Choose a permanent to remove a counter from, or sacrifice Chisei"
+                )
+                run(Effects.RemoveCounterOfAnyKind(chosen.asTarget))
+            },
+            then = Effects.Nothing,
+            otherwise = SacrificeSelfEffect,
+            successCriterion = SuccessCriterion.CountersRemoved
+        )
     }
 
     metadata {

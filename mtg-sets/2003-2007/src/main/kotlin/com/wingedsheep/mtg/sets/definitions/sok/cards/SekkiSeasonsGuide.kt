@@ -28,7 +28,7 @@ val SekkiSeasonsGuide = card("Sekki, Seasons' Guide") {
     replacementEffect(
         PreventDamageByRemovingCounter(
             removalAmount = CounterRemovalAmount.EqualToDamage,
-            onDamage = Effects.CreateToken(
+            andThen = Effects.CreateToken(
                 count = DynamicAmounts.wouldBeDamage(),
                 power = 1,
                 toughness = 1,

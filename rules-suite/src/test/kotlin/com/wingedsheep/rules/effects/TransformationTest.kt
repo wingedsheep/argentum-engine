@@ -59,6 +59,25 @@ class TransformationTest : RulesTest({
             monk.printed.isCreature shouldBe true
             (ally has Keyword.FLYING) shouldBe false
         }
+        rule("110.2a", "a card returned flipped enters under the control of the player whose trigger returned it") {
+            val monk = opponent.controls(CardDefinition.flipCard(
+                creatureThatOnDeath(Effects.ReturnSelfFromGraveyardFlipped),
+                static(GrantKeyword(Keyword.FLYING, Group(Filter.Creature.youControl())))
+            ))
+            val (ally, theirs) = you.controls(creature(1, 1)) to opponent.controls(creature(1, 1))
+            you.does(monk) { Effects.GainControl(it) }
+            you.does(monk) { Effects.Destroy(it) }
+            monk.onBattlefield shouldBe true
+            (ally has Keyword.FLYING) shouldBe true
+            (theirs has Keyword.FLYING) shouldBe false
+        }
+        fact("a card kept out of the battlefield is judged as it lies in the graveyard, and isn't flipped there") {
+            you.controls(static(CantEnterTheBattlefield(Filter.Creature, setOf(Zone.GRAVEYARD))))
+            val monk = you.controls(CardDefinition.flipCard(creatureThatOnDeath(Effects.ReturnSelfFromGraveyardFlipped), enchantment()))
+            you.does(monk) { Effects.Destroy(it) }
+            monk.inGraveyard shouldBe true
+            monk.printed.isCreature shouldBe true
+        }
         rule("701.20a", "reveal the hand at activation and count lands on resolution") {
             val monk = you.controls(CardDefinition.flipCard(
                 creature(2, 3) {

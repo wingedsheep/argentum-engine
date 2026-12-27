@@ -46,8 +46,6 @@ private val ErayosEssence = card("Erayo's Essence") {
     manaCost = "{1}{U}"
     colorIdentity = "U"
     typeLine = "Legendary Enchantment"
-    power = 1
-    toughness = 1
     oracleText = "Whenever an opponent casts their first spell each turn, counter that spell."
 
     triggeredAbility {

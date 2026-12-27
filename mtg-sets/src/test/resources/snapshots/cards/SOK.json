@@ -2606,10 +2606,6 @@
         "manaCost": "{1}{U}",
         "typeLine": "Legendary Enchantment",
         "oracleText": "Whenever an opponent casts their first spell each turn, counter that spell.",
-        "creatureStats": {
-            "power": 1,
-            "toughness": 1
-        },
         "script": {
             "triggeredAbilities": [
                 {
@@ -4094,6 +4090,7 @@
                 },
                 "effect": {
                     "type": "ReturnSelfFromZoneTransformed",
+                    "controllerOverride": "Controller",
                     "flipped": true
                 }
             }
@@ -4107,10 +4104,6 @@
         "manaCost": "{4}{R}{R}",
         "typeLine": "Legendary Enchantment",
         "oracleText": "Creatures you control get +2/+2 and have flying and \"{R}: This creature gets +1/+0 until end of turn.\"",
-        "creatureStats": {
-            "power": 4,
-            "toughness": 4
-        },
         "script": {
             "staticAbilities": [
                 {
@@ -6108,10 +6101,6 @@
         "manaCost": "{B}{B}{B}",
         "typeLine": "Legendary Enchantment",
         "oracleText": "At the beginning of each player's upkeep, that player sacrifices a creature of their choice.",
-        "creatureStats": {
-            "power": 2,
-            "toughness": 4
-        },
         "script": {
             "triggeredAbilities": [
                 {
@@ -8819,10 +8808,6 @@
         "manaCost": "{2}{W}",
         "typeLine": "Legendary Enchantment",
         "oracleText": "Prevent all damage that would be dealt to creatures you control.",
-        "creatureStats": {
-            "power": 2,
-            "toughness": 2
-        },
         "script": {
             "replacementEffects": [
                 {
@@ -9114,10 +9099,6 @@
         "manaCost": "{1}{G}{G}",
         "typeLine": "Legendary Enchantment",
         "oracleText": "Whenever a land you control is tapped for mana, add an additional one mana of any type that land produced for each other land you control with the same name as it.",
-        "creatureStats": {
-            "power": 2,
-            "toughness": 3
-        },
         "script": {
             "staticAbilities": [
                 {
@@ -9535,7 +9516,7 @@
             {
                 "type": "PreventDamageByRemovingCounter",
                 "removalAmount": "EqualToDamage",
-                "onDamage": {
+                "andThen": {
                     "type": "CreateToken",
                     "count": {
                         "type": "ContextProperty",

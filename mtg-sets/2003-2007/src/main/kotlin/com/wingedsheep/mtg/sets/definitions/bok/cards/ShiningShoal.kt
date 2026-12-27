@@ -35,7 +35,7 @@ val ShiningShoal = card("Shining Shoal") {
         effect = Effects.RedirectDamageFromChosenSource(
             protectedTarget = EffectTarget.Controller,
             redirectTo = t,
-            dynamicAmount = DynamicAmounts.xValue(),
+            amount = DynamicAmounts.xValue(),
             protectedFilter = GameObjectFilter.Creature.youControl(),
         )
     }

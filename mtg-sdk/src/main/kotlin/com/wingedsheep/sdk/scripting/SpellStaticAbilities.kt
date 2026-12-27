@@ -159,6 +159,8 @@ data class GrantCantBeCountered(
  *   This leaves any printed evoke ability and its own payment available.
  * @property asThoughFlash A spell cast by paying this cost may be cast as though it had flash
  *   (CR 702.8). Only the granted-cost cast gains the timing; other ways of casting the card don't.
+ * @property payManaValue "pay {X} rather than its mana cost, where X is its mana value" (Kentaro, the
+ *   Smiling Cat): X is fixed per spell instead of chosen, so [cost] must be exactly `"{X}"`.
  */
 @SerialName("GrantAlternativeCastingCost")
 @Serializable
@@ -181,6 +183,10 @@ data class GrantAlternativeCastingCost(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val payManaValue: Boolean = false,
 ) : StaticAbility {
+    init {
+        require(!payManaValue || cost == "{X}") { "payManaValue fixes the X of a cost that is exactly {X}, not $cost" }
+    }
+
     override val description: String = buildString {
         if (asEvokeFromHand) {
             append("${spellFilter.description} spells you cast from your hand gain evoke $cost as you cast them")

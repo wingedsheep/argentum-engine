@@ -21,7 +21,7 @@ import kotlinx.serialization.Serializable
 /**
  * The owed rest of one application of a replacement effect whose printed text goes on to *do*
  * something — [com.wingedsheep.sdk.scripting.PreventDamage.onPrevented] ("You gain life equal to
- * the damage prevented this way"), [com.wingedsheep.sdk.scripting.PreventDamageByRemovingCounter.onRemoved]
+ * the damage prevented this way"), [com.wingedsheep.sdk.scripting.PreventDamageByRemovingCounter.andThen]
  * ("then give each player a rad counter for each +1/+1 counter removed this way"),
  * [com.wingedsheep.sdk.scripting.ReplaceDamageWith.replacementEffect] ("sacrifice that many permanents instead") and
  * [ExileCounteredSpellInstead.then] ("and you may play that
@@ -38,7 +38,7 @@ import kotlinx.serialization.Serializable
  * @property damageSourceControllerId that source's controller when the damage was prevented — its
  *   last-known controller if it has since left (CR 608.2h)
  * @property countersRemoved how many counters this application removed
- *   ([com.wingedsheep.sdk.scripting.PreventDamageByRemovingCounter.onRemoved]); 0 elsewhere
+ *   ([com.wingedsheep.sdk.scripting.PreventDamageByRemovingCounter.andThen]); 0 elsewhere
  * @property replacesLifeReduction this rider is a [com.wingedsheep.sdk.scripting.ReplaceLifeReductionToZero]
  *   application whose [subjectId] is the player whose life total was protected; while it is pending,
  *   further reductions of that total are part of the same replaced event

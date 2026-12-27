@@ -5179,13 +5179,13 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   source, combat status and unpreventability; an absent/invalid recipient leaves the shield unused.
   Jade Monolith and Beacon of Destiny. Three optional axes widen it: `scope = RedirectScope.CONTINUOUS`
   redirects *all* the chosen source's damage to the protected object until the duration ends instead of only
-  its next instance (Kor Dirge; not combinable with `amount`); `amount` makes it a capacity shield
+  its next instance (Kor Dirge; not combinable with `amount`); `amount: DynamicAmount?` makes it a capacity shield
   ("the next N damage that a source of your choice would deal …") — spent across the chosen source's
   instances for the duration, removed at 0, and when that source deals damage to several covered
   recipients at once the protected player splits the capacity among them; `protectedFilter` adds every
   permanent matching it to `protectedTarget`, judged at damage time with the shield's controller as
   "you". Harm's Way = `val victim = target(Targets.Any); RedirectDamageFromChosenSource(EffectTarget.Controller,
-  victim, amount = 2, protectedFilter = GameObjectFilter.Permanent.youControl())`.
+  victim, amount = DynamicAmounts.fixed(2), protectedFilter = GameObjectFilter.Permanent.youControl())`.
 - `RedirectNextDamageEffect(protectedTargets, redirectTo, amount, scope, protectedFilter, optional, fromSource, duration, sourceFilter, damageType)` —
   redirection shield (CR 614.9): while active, damage that would be dealt to any of `protectedTargets` (or to
   any permanent matching `protectedFilter`, see below) is dealt to `redirectTo` instead. Installed as a
@@ -23027,22 +23027,21 @@ The priority groups are (CR 616.1a–f):
   the damage is dealt normally. In combat the amount read is the **per-target total** of that step's
   assignments, because CR 510.2 makes all combat damage one event: a creature double-blocked for 2 and
   3 loses five counters, not two then three.
-  `onDamage` runs after removal even if no counters were present. For Sekki, Seasons’ Guide,
-  `DynamicAmounts.wouldBeDamage()` counts all incoming damage, including any that can't be prevented.
   The removal emits its `CountersRemovedEvent` with `byDamagePrevention = true`, which is the "**this
   way**" scope `Triggers.a().losesCounters(byDamagePrevention = true)` matches — the Pummeler's
   reflexive "When one or more counters are removed from this creature this way, it deals that much
   damage to any target" must not fire for a counter paid as a cost or removed by an opponent. The
   payoff amount is `ContextPropertyKey.TRIGGER_COUNTERS_REMOVED_AMOUNT` (the removal mirror of
   `TRIGGER_COUNTERS_PLACED_AMOUNT`), i.e. the counters **removed** — not the damage that was prevented.
-  `onRemoved: Effect?` is the rest of the replacement when the printed text goes on *inside* the same
+  `andThen: Effect?` is the rest of the replacement when the printed text goes on *inside* the same
   sentence — **Bloatfly Swarm**'s "…, remove that many +1/+1 counters from it, then give each player a
   rad counter for each +1/+1 counter removed this way" (`Effects.ForEachPlayer(Player.Each,
   Effects.AddDynamicCounters(RAD, DynamicAmounts.triggerCountersRemoved(), EffectTarget.Controller))`).
   Unlike the Pummeler's reflexive trigger it is a replacement rider on `pendingReplacementRiders`
   (like `PreventDamage.onPrevented`): no stack, run before SBAs and trigger detection, once per
-  application that removed at least one counter, with `triggerCountersRemoved()` reading the number
-  removed. It runs even for unpreventable damage, because the counters still go (the Bloatfly ruling).
+  application even if no counter was left to remove, with `triggerCountersRemoved()` reading the number
+  removed and `DynamicAmounts.wouldBeDamage()` all the incoming damage (**Sekki, Seasons' Guide**). It runs
+  even for unpreventable damage, because the counters still go (the Bloatfly ruling).
 - `PreventDamagePerCounter(counterType, appliesTo = DamageEvent(recipient = Self))` — for each
   point of matching damage to a permanent, remove one counter of the named type from that permanent
   and prevent that point (Rock Hydra). Prevents at most the number of counters actually removed;
@@ -24345,6 +24344,7 @@ are their printed spellings (`CounterType.printed`). Text converts back only thr
 - `eyeball` (`CounterType.EYEBALL`): DKA — Jar of Eyeballs. Passive tally with no inherent rule: `Triggers.a(Creature.youControl()).dies()` adds two, and the cost `Costs.RemoveAllCountersFromSelf(EYEBALL)` feeds `DynamicAmounts.countersRemovedAsCost()` as the X of a look-at-the-top-X `Patterns.Library.lookAtTopAndKeep`.
 - `awakening` (`CounterType.AWAKENING`): SOM — Liege of the Tangle. Pure marker with no inherent rule: each targeted land gets `AddCounters(AWAKENING, 1, t)` then `BecomeCreature(t, 8, 8, creatureTypes = {Elemental}, colors = {GREEN}, duration = Duration.WhileAffectedHasCounter(AWAKENING))`, so the animation outlives the Liege, ends when the counter is removed, and does not follow a moved counter.
 - `bribery` (`CounterType.BRIBERY`): CON — Gwafa Hazid, Profiteer. Pure marker with no inherent rule: the activated ability does `AddCounters(BRIBERY, 1, t)` then `DrawCards(1, EffectTarget.TargetController)`, and Gwafa's statics `CantAttack(GroupFilter(Creature.withCounter(BRIBERY)))` / `CantBlock(...)` keep marked creatures out of combat only while Gwafa is on the battlefield.
+- `ki` (`CounterType.KI`): BOK — the five Baku, the five flip creatures (Callow Jushi, Cunning Bandit, …) and Baku Altar. Passive spendable store with no inherent rule: casting a Spirit or Arcane spell may add one; the Baku remove X for an X effect, and the flip creatures flip with two or more. The passive-counter badge displays its count.
 - `charge`, `time`, `level`, `quest`, `fade`, `vanishing`, `experience`, `age`,
   `blood`, `cage`, `doom`, `storage`, `divinity` (`CounterType.DIVINITY`, a passive counter used by the Myojin
   cycle), `charm`, `music`, `crumble`, `corpse`, `germ`, `ink`, `growth`,
@@ -26212,7 +26212,7 @@ the stack. See Endless Swarm for an untargeted spell and Eternal Dominion for a 
 
 ### Flip cards and mana from matching lands
 
-- Use `Effects.ReturnSelfFromGraveyardFlipped` in a dies trigger for a card that enters with its flipped characteristics. Homura's Essence is already an enchantment as it enters.
+- Use `Effects.ReturnSelfFromGraveyardFlipped` in a dies trigger for a card that enters with its flipped characteristics, under the control of the player whose trigger it is (CR 110.2a). Homura's Essence is already an enchantment as it enters.
 - `Costs.RevealHand` pays an activated ability's cost by revealing the whole hand, including an empty hand. The revealed cards stay visible until the ability leaves the stack. Put any condition about the hand on the effect if it should be checked on resolution.
 - In `AdditionalManaOnSourceTap.amount`, `EffectTarget.TriggeringEntity` refers to the tapped permanent. Sasaya's Essence uses `.sharingNameWith(EffectTarget.TriggeringEntity).otherThan(EffectTarget.TriggeringEntity)` to count matching lands. When the land produces several types, each extra mana can be any of those types.
 
@@ -26229,4 +26229,4 @@ value including its announced X, use
 Use `Costs.additional.ExileCards(filter = GameObjectFilter.Any.withColor(Color.GREEN).manaValueEqualsX(), fromZone = CostZone.HAND)`
 in a zero-mana `selfAlternativeCost` to offer a separate X for each eligible mana value in hand.
 The alternative still checks the announced X when collecting payment. The printed cost keeps its ordinary mana-paid X.
-`Effects.RedirectDamageFromChosenSource(dynamicAmount = DynamicAmounts.xValue(), …)` freezes the cap when the effect resolves.
+`Effects.RedirectDamageFromChosenSource(amount = DynamicAmounts.xValue(), …)` freezes the cap when the effect resolves.

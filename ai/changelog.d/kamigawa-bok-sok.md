@@ -1,1 +1,0 @@
-- The AI values Dense Canopy as a blocking restriction that affects both players and distinguishes it from a creature that can block only flyers.

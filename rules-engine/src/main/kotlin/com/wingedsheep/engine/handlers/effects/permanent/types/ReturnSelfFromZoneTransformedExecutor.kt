@@ -58,7 +58,7 @@ class ReturnSelfFromZoneTransformedExecutor(
             val prepared = state.updateEntity(sourceId) {
                 it.with(FlippedComponent(upright)).withCopyIdentity(upright, cardRegistry)
             }
-            val moved = returnPreparedFace(zones, prepared, cardRegistry, sourceId, controller, effect.tapped)
+            val moved = returnPreparedFace(zones, state, prepared, cardRegistry, sourceId, controller, effect.tapped)
             return EffectResult.success(moved.state, moved.events)
         }
 

@@ -5369,6 +5369,8 @@ object CardIntentAnalyzer {
                 space is IterationSpace.Group && symmetricLandAndCreatureUntap(space.filter) &&
                     effect.body == TapUntapEffect(EffectTarget.IterationEntity, tap = false) ->
                     inner + IntentTag.SYMMETRIC_RULE
+                // "Untap all lands you control" (Emrakul, the Exigent Doom's cast trigger): every
+                // land of ours taps for mana again, the same payoff as the mana it makes.
                 space is IterationSpace.Group && untapsOurLands(space.filter, effect.body) -> inner + IntentTag.RAMP
                 // "Untap all creatures you control" (Jace, Ingenious Mind-Mage; an extra combat's
                 // "untap all creatures that attacked"): our attackers stand back up to block or attack

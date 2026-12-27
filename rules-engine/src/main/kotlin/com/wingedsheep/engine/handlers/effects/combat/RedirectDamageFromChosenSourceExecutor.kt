@@ -19,7 +19,7 @@ class RedirectDamageFromChosenSourceExecutor(private val amounts: DynamicAmountE
         val recipient = effect.redirectTo?.let {
             context.resolveTarget(it, state) ?: return EffectResult.success(state)
         }
-        val amount = effect.dynamicAmount?.let { amounts.evaluate(state, it, context) } ?: effect.amount
+        val amount = effect.amount?.let { amounts.evaluate(state, it, context) }
         if (amount != null && amount <= 0) return EffectResult.success(state)
         val choices = damageSourceChoices(state, context)
         if (choices.isEmpty()) return EffectResult.success(state)

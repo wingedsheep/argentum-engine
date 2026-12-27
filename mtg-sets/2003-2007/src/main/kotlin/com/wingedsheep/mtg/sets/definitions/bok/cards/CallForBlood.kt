@@ -4,7 +4,7 @@ import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
-import com.wingedsheep.sdk.dsl.minus
+import com.wingedsheep.sdk.dsl.unaryMinus
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
@@ -20,8 +20,8 @@ val CallForBlood = card("Call for Blood") {
 
     spell {
         val creature = target(TargetFilter.Creature)
-        val penalty = 0 - DynamicAmounts.sacrificedPower()
-        effect = Effects.ModifyStats(penalty, penalty, creature)
+        val x = DynamicAmounts.nonNegative(DynamicAmounts.sacrificedPower())
+        effect = Effects.ModifyStats(-x, -x, creature)
     }
 
     metadata {

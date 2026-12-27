@@ -1,11 +1,8 @@
 package com.wingedsheep.mtg.sets.definitions.bok.cards
 
-import com.wingedsheep.sdk.core.Color
-import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.GrantProtection
+import com.wingedsheep.sdk.scripting.GrantProtectionFromControlledColors
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 val EmptyShrineKannushi = card("Empty-Shrine Kannushi") {
@@ -16,11 +13,8 @@ val EmptyShrineKannushi = card("Empty-Shrine Kannushi") {
     toughness = 1
     oracleText = "This creature has protection from each color among permanents you control."
 
-    for (color in Color.entries) {
-        staticAbility {
-            condition = Conditions.YouControl(GameObjectFilter.Permanent.withColor(color))
-            ability = GrantProtection(color, GroupFilter.source())
-        }
+    staticAbility {
+        ability = GrantProtectionFromControlledColors(filter = GroupFilter.source())
     }
 
     metadata {

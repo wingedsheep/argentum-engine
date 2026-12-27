@@ -47,8 +47,6 @@ private val HomurasEssence = card("Homura's Essence") {
     manaCost = "{4}{R}{R}"
     colorIdentity = "R"
     typeLine = "Legendary Enchantment"
-    power = 4
-    toughness = 4
     oracleText = "Creatures you control get +2/+2 and have flying and \"{R}: This creature gets +1/+0 until end of turn.\""
 
     val creatures = GroupFilter(GameObjectFilter.Creature.youControl())

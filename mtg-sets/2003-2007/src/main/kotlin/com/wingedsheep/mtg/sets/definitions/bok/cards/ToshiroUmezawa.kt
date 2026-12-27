@@ -27,7 +27,11 @@ val ToshiroUmezawa = card("Toshiro Umezawa") {
         target(TargetFilter(GameObjectFilter.Instant.ownedByYou(), zone = Zone.GRAVEYARD))
         effect = Effects.Pipeline {
             val instant = gather(CardSource.ChosenTargets)
-            run(Effects.CastFromCollection(instant, insteadOfGraveyard = AfterResolveDestination.EXILE))
+            run(Effects.May(
+                Effects.CastFromCollection(instant, insteadOfGraveyard = AfterResolveDestination.EXILE),
+                descriptionOverride = "You may cast target instant card from your graveyard. " +
+                    "If that spell would be put into a graveyard, exile it instead."
+            ))
         }
     }
 

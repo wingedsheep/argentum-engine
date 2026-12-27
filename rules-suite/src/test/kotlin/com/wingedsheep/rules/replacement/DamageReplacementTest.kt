@@ -231,7 +231,7 @@ class DamageReplacementTest : RulesTest({
             val spirit = you.controls(creature(0, 4) {
                 replacementEffect(PreventDamageByRemovingCounter(
                     removalAmount = CounterRemovalAmount.EqualToDamage,
-                    onDamage = Effects.GainLife(DynamicAmounts.wouldBeDamage())
+                    andThen = Effects.GainLife(DynamicAmounts.wouldBeDamage())
                 ))
             }).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
             opponent.resolves(damageSpell(3), spirit)

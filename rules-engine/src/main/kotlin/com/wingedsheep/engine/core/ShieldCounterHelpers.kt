@@ -175,24 +175,18 @@ fun applyPreventByRemovingCounterToDamage(
     }
     // "…, then give each player a rad counter for each +1/+1 counter removed this way" (Bloatfly
     // Swarm) is the rest of this same replacement: queued as a rider, run before SBAs and triggers.
-    val onRemoved = effect.onRemoved.takeIf { removed > 0 }
+    val rider = effect.andThen
     val controllerId = state.projectedState.getController(entityId)
         ?: container.get<ControllerComponent>()?.playerId
-    val afterRider = if (onRemoved == null || controllerId == null) afterRemoval
+    val newState = if (rider == null || controllerId == null) afterRemoval
     else afterRemoval.copy(
         pendingReplacementRiders = afterRemoval.pendingReplacementRiders + PendingReplacementRider(
-            effect = onRemoved,
+            effect = rider,
             hostId = entityId,
             controllerId = controllerId,
             subjectId = entityId,
+            wouldBeAmount = damageAmount,
             countersRemoved = removed
-        )
-    )
-    val onDamage = effect.onDamage
-    val newState = if (onDamage == null || controllerId == null) afterRider
-    else afterRider.copy(
-        pendingReplacementRiders = afterRider.pendingReplacementRiders + PendingReplacementRider(
-            onDamage, entityId, controllerId, entityId, wouldBeAmount = damageAmount, countersRemoved = removed
         )
     )
     val event = if (removed <= 0) null else CountersRemovedEvent(

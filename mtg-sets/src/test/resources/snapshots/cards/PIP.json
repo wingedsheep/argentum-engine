@@ -1346,7 +1346,7 @@
                 "type": "PreventDamageByRemovingCounter",
                 "removalAmount": "EqualToDamage",
                 "requiresCounter": true,
-                "onRemoved": {
+                "andThen": {
                     "type": "ForEach",
                     "space": {
                         "type": "IterationSpace.Players",

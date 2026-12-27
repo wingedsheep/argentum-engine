@@ -35,8 +35,6 @@ private val RuneTailsEssence = card("Rune-Tail's Essence") {
     manaCost = "{2}{W}"
     colorIdentity = "W"
     typeLine = "Legendary Enchantment"
-    power = 2
-    toughness = 2
     oracleText = "Prevent all damage that would be dealt to creatures you control."
 
     replacementEffect(

@@ -153,6 +153,9 @@ data class AmplifyDamageThisTurnEffect(
         require(multiplier == 1 || bonus == DynamicAmount.Fixed(0)) {
             "AmplifyDamageThisTurnEffect multiplies or adds, never both"
         }
+        require(nextInstanceOf == null || onlyFromSource == null) {
+            "AmplifyDamageThisTurnEffect follows one source, for its next instance or for the whole turn"
+        }
     }
 
     override val description: String = describe(bonus.description)

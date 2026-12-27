@@ -619,9 +619,8 @@ object DamageReplacementChain {
                                 if (count > 0) {
                                     next = next.updateEntity(d.targetId) { c -> c.with(c.get<CountersComponent>()!!.withRemoved(effect.counterType, count)) }
                                     removedEvents += CountersRemovedEvent(d.targetId, effect.counterType, count, name(state, d.targetId), remainingCount = present - count, byDamagePrevention = true)
-                                    if (effect.onRemoved != null) next = next.copy(pendingReplacementRiders = next.pendingReplacementRiders + PendingReplacementRider(effect.onRemoved!!, host, controller, d.targetId, countersRemoved = count))
                                 }
-                                effect.onDamage?.let { rider ->
+                                effect.andThen?.let { rider ->
                                     next = next.copy(pendingReplacementRiders = next.pendingReplacementRiders +
                                         PendingReplacementRider(rider, host, controller, d.targetId,
                                             wouldBeAmount = damage, countersRemoved = count))

@@ -2479,6 +2479,7 @@ const passiveCounterPalette: Record<string, CounterBadgePalette> = {
   BLOOD: { bg: 'rgba(70, 10, 14, 0.95)', border: 'rgba(224, 60, 64, 0.75)', color: '#f2908f', glow: 'rgba(224, 60, 64, 0.55)' },
   SOUL: { bg: 'rgba(30, 20, 40, 0.95)', border: 'rgba(150, 110, 190, 0.7)', color: '#c0a0e0', glow: 'rgba(150, 110, 190, 0.55)' },
   DIVINITY: { bg: 'rgba(48, 38, 70, 0.95)', border: 'rgba(190, 165, 235, 0.75)', color: '#d8c8f5', glow: 'rgba(190, 165, 235, 0.6)' },
+  KI: { bg: 'rgba(24, 48, 58, 0.95)', border: 'rgba(130, 215, 225, 0.7)', color: '#c4f0f4', glow: 'rgba(130, 215, 225, 0.55)' },
   POSSESSION: { bg: 'rgba(45, 20, 60, 0.95)', border: 'rgba(180, 110, 220, 0.7)', color: '#cda0e8', glow: 'rgba(180, 110, 220, 0.55)' },
   LANDMARK: { bg: 'rgba(60, 50, 15, 0.95)', border: 'rgba(220, 190, 80, 0.7)', color: '#e8cf68', glow: 'rgba(220, 190, 80, 0.55)' },
   LEVEL: { bg: 'rgba(18, 40, 62, 0.95)', border: 'rgba(120, 180, 235, 0.72)', color: '#a8d2f5', glow: 'rgba(120, 180, 235, 0.55)' },

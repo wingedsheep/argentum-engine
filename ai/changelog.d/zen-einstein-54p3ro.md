@@ -1,0 +1,1 @@
+- #PRNUM The AI puts Genju Auras on its own lands, aims Overblaze at its own damage sources, saves group prevention for when damage is pending, and reads Dense Canopy as a blocking restriction on both players.

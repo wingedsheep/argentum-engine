@@ -876,28 +876,36 @@
         "spellEffect": {
             "type": "ModifyStats",
             "powerModifier": {
-                "type": "Subtract",
-                "left": {
-                    "type": "Fixed",
-                    "amount": 0
+                "type": "Multiply",
+                "amount": {
+                    "type": "Max",
+                    "left": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "right": {
+                        "type": "EntityProperty",
+                        "entity": "SacrificedAsCost",
+                        "numericProperty": "Power"
+                    }
                 },
-                "right": {
-                    "type": "EntityProperty",
-                    "entity": "SacrificedAsCost",
-                    "numericProperty": "Power"
-                }
+                "multiplier": -1
             },
             "toughnessModifier": {
-                "type": "Subtract",
-                "left": {
-                    "type": "Fixed",
-                    "amount": 0
+                "type": "Multiply",
+                "amount": {
+                    "type": "Max",
+                    "left": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "right": {
+                        "type": "EntityProperty",
+                        "entity": "SacrificedAsCost",
+                        "numericProperty": "Power"
+                    }
                 },
-                "right": {
-                    "type": "EntityProperty",
-                    "entity": "SacrificedAsCost",
-                    "numericProperty": "Power"
-                }
+                "multiplier": -1
             },
             "target": {
                 "type": "BoundVariable",
@@ -1168,12 +1176,68 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "PayOrSuffer",
-                    "cost": {
-                        "type": "PayAtom",
-                        "atom": "AtomRemoveCounters"
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.DoAction",
+                        "action": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "BattlefieldMatching",
+                                        "group": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsPermanent"
+                                                ],
+                                                "statePredicates": [
+                                                    "HasAnyCounter"
+                                                ],
+                                                "controllerPredicate": "ControlledByYou"
+                                            }
+                                        }
+                                    },
+                                    "storeAs": "gathered0"
+                                },
+                                {
+                                    "type": "SelectFromCollection",
+                                    "from": "gathered0",
+                                    "selection": {
+                                        "type": "ChooseUpTo",
+                                        "count": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        }
+                                    },
+                                    "storeSelected": "selected1",
+                                    "prompt": "Choose a permanent to remove a counter from, or sacrifice Chisei",
+                                    "useTargetingUI": true
+                                },
+                                {
+                                    "type": "RemoveAnyNumberOfCounters",
+                                    "target": {
+                                        "type": "PipelineTarget",
+                                        "collectionName": "selected1"
+                                    },
+                                    "maxTotal": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    },
+                                    "minTotal": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                }
+                            ]
+                        },
+                        "successCriterion": "SuccessCriterion.CountersRemoved"
                     },
-                    "suffer": "SacrificeSelf"
+                    "then": {
+                        "type": "Composite",
+                        "effects": []
+                    },
+                    "otherwise": "SacrificeSelf"
                 }
             }
         ]
@@ -1677,88 +1741,10 @@
     "script": {
         "staticAbilities": [
             {
-                "type": "ConditionalStaticAbility",
-                "ability": {
-                    "type": "GrantProtection",
-                    "color": "WHITE",
-                    "filter": {
-                        "baseFilter": "permanent",
-                        "scope": "Self"
-                    }
-                },
-                "condition": {
-                    "type": "Exists",
-                    "player": "You",
-                    "zone": "Battlefield",
-                    "filter": "permanent white"
-                }
-            },
-            {
-                "type": "ConditionalStaticAbility",
-                "ability": {
-                    "type": "GrantProtection",
-                    "color": "BLUE",
-                    "filter": {
-                        "baseFilter": "permanent",
-                        "scope": "Self"
-                    }
-                },
-                "condition": {
-                    "type": "Exists",
-                    "player": "You",
-                    "zone": "Battlefield",
-                    "filter": "permanent blue"
-                }
-            },
-            {
-                "type": "ConditionalStaticAbility",
-                "ability": {
-                    "type": "GrantProtection",
-                    "color": "BLACK",
-                    "filter": {
-                        "baseFilter": "permanent",
-                        "scope": "Self"
-                    }
-                },
-                "condition": {
-                    "type": "Exists",
-                    "player": "You",
-                    "zone": "Battlefield",
-                    "filter": "permanent black"
-                }
-            },
-            {
-                "type": "ConditionalStaticAbility",
-                "ability": {
-                    "type": "GrantProtection",
-                    "color": "RED",
-                    "filter": {
-                        "baseFilter": "permanent",
-                        "scope": "Self"
-                    }
-                },
-                "condition": {
-                    "type": "Exists",
-                    "player": "You",
-                    "zone": "Battlefield",
-                    "filter": "permanent red"
-                }
-            },
-            {
-                "type": "ConditionalStaticAbility",
-                "ability": {
-                    "type": "GrantProtection",
-                    "color": "GREEN",
-                    "filter": {
-                        "baseFilter": "permanent",
-                        "scope": "Self"
-                    }
-                },
-                "condition": {
-                    "type": "Exists",
-                    "player": "You",
-                    "zone": "Battlefield",
-                    "filter": "permanent green"
+                "type": "GrantProtectionFromControlledColors",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "Self"
                 }
             }
         ]
@@ -4526,45 +4512,60 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Players",
-                        "players": "EachOpponent"
-                    },
-                    "body": {
-                        "type": "Composite",
-                        "effects": [
-                            {
-                                "type": "GatherCards",
-                                "source": {
-                                    "type": "FromZone",
-                                    "zone": "Hand",
-                                    "filter": {
-                                        "cardPredicates": [
-                                            "IsCreature",
-                                            "IsLegendary"
-                                        ]
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand",
+                                            "filter": {
+                                                "cardPredicates": [
+                                                    "IsCreature",
+                                                    "IsLegendary"
+                                                ]
+                                            }
+                                        },
+                                        "storeAs": "gathered1"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered1",
+                                        "selection": {
+                                            "type": "ChooseUpTo",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "selected2",
+                                        "prompt": "Choose a legendary creature card to put onto the battlefield"
                                     }
-                                },
-                                "storeAs": "put_candidates"
+                                ]
                             },
-                            {
-                                "type": "SelectFromCollection",
-                                "from": "put_candidates",
-                                "selection": "ChooseAnyNumber",
-                                "storeSelected": "putting",
-                                "prompt": "Choose cards to put onto the battlefield"
-                            },
-                            {
-                                "type": "MoveCollection",
-                                "from": "putting",
-                                "destination": {
-                                    "type": "ToZone",
-                                    "zone": "Battlefield"
-                                }
+                            "collectCollections": {
+                                "selected2": "collected3"
                             }
-                        ]
-                    }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected3",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            },
+                            "underOwnersControl": true
+                        }
+                    ]
                 }
             }
         ]
@@ -8367,13 +8368,13 @@
                 "type": "BoundVariable",
                 "name": "t0"
             },
+            "amount": "XValue",
             "protectedFilter": {
                 "cardPredicates": [
                     "IsCreature"
                 ],
                 "controllerPredicate": "ControlledByYou"
-            },
-            "dynamicAmount": "XValue"
+            }
         },
         "targetRequirements": [
             {
@@ -10839,10 +10840,15 @@
                             "storeAs": "gathered0"
                         },
                         {
-                            "type": "CastFromCollectionWithoutPayingCost",
-                            "from": "gathered0",
-                            "payManaCost": true,
-                            "insteadOfGraveyard": "EXILE"
+                            "type": "Gated",
+                            "gate": "Gate.MayDecide",
+                            "then": {
+                                "type": "CastFromCollectionWithoutPayingCost",
+                                "from": "gathered0",
+                                "payManaCost": true,
+                                "insteadOfGraveyard": "EXILE"
+                            },
+                            "descriptionOverride": "You may cast target instant card from your graveyard. If that spell would be put into a graveyard, exile it instead."
                         }
                     ]
                 },

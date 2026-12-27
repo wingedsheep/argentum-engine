@@ -53,8 +53,6 @@ private val SasayasEssence = card("Sasaya's Essence") {
     manaCost = "{1}{G}{G}"
     colorIdentity = "G"
     typeLine = "Legendary Enchantment"
-    power = 2
-    toughness = 3
     oracleText = "Whenever a land you control is tapped for mana, add an additional one mana of any type that land produced for each other land you control with the same name as it."
 
     staticAbility {

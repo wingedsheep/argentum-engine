@@ -44,8 +44,6 @@ private val KuonsEssence = card("Kuon's Essence") {
     manaCost = "{B}{B}{B}"
     colorIdentity = "B"
     typeLine = "Legendary Enchantment"
-    power = 2
-    toughness = 4
     oracleText = "At the beginning of each player's upkeep, that player sacrifices a creature of their choice."
 
     triggeredAbility {

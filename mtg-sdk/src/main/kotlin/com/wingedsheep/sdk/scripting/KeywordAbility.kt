@@ -1674,6 +1674,11 @@ sealed interface KeywordAbility : TextReplaceable<KeywordAbility> {
         override val description: String
             get() = if (additionalCost == null) "Splice onto $quality $cost"
                 else "Splice onto $quality—" + (if (cost.isEmpty()) "" else "$cost, ") + additionalCost.description
+
+        override fun applyTextReplacement(replacer: TextReplacer): KeywordAbility {
+            val newAdditionalCost = additionalCost?.applyTextReplacement(replacer)
+            return if (newAdditionalCost === additionalCost) this else copy(additionalCost = newAdditionalCost)
+        }
     }
 
     // =========================================================================

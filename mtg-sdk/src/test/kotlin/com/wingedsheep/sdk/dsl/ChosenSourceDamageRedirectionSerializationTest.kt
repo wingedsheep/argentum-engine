@@ -17,7 +17,7 @@ class ChosenSourceDamageRedirectionSerializationTest : FunSpec({
     }
     test("capped, filtered source-choice redirection roundtrips and reads like Harm's Way") {
         val effect = Effects.RedirectDamageFromChosenSource(EffectTarget.Controller, EffectTarget.ContextTarget(0),
-            amount = 2, protectedFilter = com.wingedsheep.sdk.scripting.GameObjectFilter.Permanent.youControl())
+            amount = DynamicAmounts.fixed(2), protectedFilter = com.wingedsheep.sdk.scripting.GameObjectFilter.Permanent.youControl())
         Json.decodeFromString<Effect>(Json.encodeToString<Effect>(effect)) shouldBe effect
         effect.description shouldBe "The next 2 damage that a source of your choice would deal to you and/or " +
             "permanents you control this turn is dealt to target instead"
@@ -32,7 +32,7 @@ class ChosenSourceDamageRedirectionSerializationTest : FunSpec({
     test("a capped shield takes no scope") {
         shouldThrow<IllegalArgumentException> {
             Effects.RedirectDamageFromChosenSource(EffectTarget.Controller, EffectTarget.ContextTarget(0),
-                amount = 2, scope = RedirectScope.CONTINUOUS)
+                amount = DynamicAmounts.fixed(2), scope = RedirectScope.CONTINUOUS)
         }
     }
 })
