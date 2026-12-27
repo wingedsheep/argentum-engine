@@ -185,6 +185,24 @@ class ZoneReplacementTest : RulesTest({
             you.does(Effects.CreateTreasure(1))
             you.tokens.size shouldBe 1
         }
+        for ((what, replaced, deaths) in listOf(
+            Triple("a card: a token isn't one, so it still dies", Filter.Any.nontoken(), 1),
+            Triple("a card or token: neither dies", Filter.Any, 0),
+        )) rule("108.2b", "exiled from anywhere, $what") {
+            you.controls(replacing(RedirectZoneChange(
+                Zone.EXILE, EventPattern.ZoneChangeEvent(filter = replaced.ownedByYou(), to = Zone.GRAVEYARD)
+            )))
+            opponent.controls(enchantment { triggeredAbility { trigger = Triggers.a(Filter.Creature).dies(); effect = gainLife(1) } })
+            val card = you.controls(creature(2, 2))
+            val discarded = you.holds(land())
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf")))
+            you.does(Effects.DestroyAll(Filter.Creature))
+            you.does(Effects.Discard(1))
+            resolve()
+            you.creatures shouldBe emptyList()
+            listOf(card, discarded).map { it.zone } shouldBe listOf(Zone.EXILE, Zone.EXILE)
+            opponent.life shouldBe 20 + deaths
+        }
         rule("603.10a", "exiled by a permanent that dies along with them") {
             you.controls(creature(3, 4) { replacementEffect(RedirectZoneChangeWith(
                 newDestination = Zone.EXILE, additionalEffect = gainLife(),
