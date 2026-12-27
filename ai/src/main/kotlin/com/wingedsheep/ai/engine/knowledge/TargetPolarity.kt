@@ -146,6 +146,7 @@ import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.effects.AdaptAsThoughNoCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AdaptEffect
 import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
+import com.wingedsheep.sdk.scripting.effects.AmplifyDamageThisTurnEffect
 import com.wingedsheep.sdk.scripting.effects.AddCountersOfChosenKindEffect
 import com.wingedsheep.sdk.scripting.effects.CounterKindSource
 import com.wingedsheep.sdk.scripting.effects.AddCountersToCollectionEffect
@@ -2035,6 +2036,9 @@ object TargetPolarityAnalyzer {
             // "Draw cards equal to the number of cards in target opponent's hand" (Recurring
             // Insight): the controller draws, sized by the player it counts.
             is DrawCardsEffect -> leaf.target to resolveStored(leaf.count, stored)
+            // An opponent's hand can size a loss of counters from our permanent. Only
+            // the permanent changes, so compare the players by the resulting board.
+            is RemoveCountersEffect -> leaf.target to resolveStored(leaf.count, stored)
             is AddManaEffect -> EffectTarget.Controller to leaf.amount
             else -> return emptyList()
         }
@@ -2126,7 +2130,9 @@ object TargetPolarityAnalyzer {
         val slot = playerSlotOf(players, requirements)
         val body = targetLeaves(each.body)
         if (slot != null) {
-            if (CardIntentAnalyzer.disruptsVisitedHand(each.body)) return listOf(slot to TargetPolarity.HARMFUL)
+            if (CardIntentAnalyzer.disruptsVisitedHand(each.body) ||
+                CardIntentAnalyzer.visitedPlayerLosesLifeOrPermanents(each.body)
+            ) return listOf(slot to TargetPolarity.HARMFUL)
             // The visited player searches their own library and gets the result.
             val found = body.filterIsInstance<GatherCardsEffect>().filter {
                 val source = it.source as? CardSource.FromZone
@@ -3369,7 +3375,7 @@ object TargetPolarityAnalyzer {
             leaf.redirectTo?.takeIf { it.isSlot() }?.let { it to TargetPolarity.HARMFUL },
         )
         if (leaf is RedirectNextDamageEffect) return listOfNotNull(
-            *leaf.protectedTargets.filter { it.isSlot() }.map { it to TargetPolarity.BENEFICIAL }.toTypedArray(),
+            *leaf.protectedTargets.filter { it.isSlot() || it in HOST_TARGETS }.map { it to TargetPolarity.BENEFICIAL }.toTypedArray(),
             leaf.redirectTo.takeIf { it.isSlot() }?.let { it to TargetPolarity.HARMFUL },
             leaf.fromSource?.takeIf { it.isSlot() }?.let { it to TargetPolarity.HARMFUL },
         )
@@ -3544,6 +3550,14 @@ object TargetPolarityAnalyzer {
             // "Target spell can't be countered" (Vexing Shusher): a shield over a spell on the stack,
             // only worth raising over our own.
             is com.wingedsheep.sdk.scripting.effects.MakeSpellUncounterableEffect -> leaf.target to TargetPolarity.BENEFICIAL
+            // Increasing a source's outgoing damage benefits its controller. A global
+            // multiplier has no source slot, even when the spell has another target.
+            is AmplifyDamageThisTurnEffect -> {
+                val sourceTarget = leaf.onlyFromSource ?: leaf.nextInstanceOf ?: return emptyList()
+                if (leaf.appliesTo.recipient != Recipient.Any) return emptyList()
+                if (leaf.multiplier <= 1 && AmountSign.of(leaf.bonus) != AmountSign.GAIN) return emptyList()
+                sourceTarget to TargetPolarity.BENEFICIAL
+            }
             is PreventDamageEffect -> leaf.target to when {
                 !leaf.preventDamage -> null
                 leaf.direction == PreventionDirection.ToTarget -> TargetPolarity.BENEFICIAL
@@ -4391,6 +4405,17 @@ object TargetPolarityAnalyzer {
         return event.recipient == Recipient.You
     }
 
+    /** Exiling the creatures damaged by the host denies their controllers death triggers and recursion. */
+    private fun hostExilesDamageVictims(replacement: ReplacementEffect): Boolean {
+        if (replacement !is RedirectZoneChange || replacement.selfOnly || replacement.newDestination != Zone.EXILE) return false
+        val event = replacement.appliesTo as? EventPattern.ZoneChangeEvent ?: return false
+        return event.from == Zone.BATTLEFIELD && event.to == Zone.GRAVEYARD &&
+            event.filter.statePredicates.any { predicate ->
+                predicate is StatePredicate.WasDealtDamageThisTurnBy &&
+                    StatePredicate.IsAttachedToBySource in predicate.sourceFilter.statePredicates
+            }
+    }
+
     /**
      * Whether [replacement] keeps the enchanted player's cards out of their graveyard — "if a card
      * would be put into enchanted player's graveyard from anywhere, instead …" (Wheel of Sun and
@@ -4599,7 +4624,13 @@ object TargetPolarityAnalyzer {
             fun hostReadingsOf(leaves: List<Effect>): List<TargetPolarity> = leaves
                 .filterNot { it is CreateTokenCopyOfTargetEffect && it.target !in HOST_TARGETS }
                 .flatMap { leaf ->
-                    classify(leaf, definitions).filter { (target, _) -> target in names }.map { it.second }
+                    // An activated animation gives the land's controller a creature. Reuse the
+                    // spell-slot test so a rebase on an existing creature keeps its usual reading.
+                    if (leaf is BecomeCreatureEffect && leaf.target in names &&
+                        card.script.auraTarget?.let(::animatesNoncreature) == true &&
+                        baseStatsPolarity(leaf.power, leaf.toughness) == null
+                    ) listOf(TargetPolarity.BENEFICIAL)
+                    else classify(leaf, definitions).filter { (target, _) -> target in names }.map { it.second }
                 }
             val (modals, plain) = EffectWalker.payoffLeaves(effect).partition { it is ModalEffect }
             // "At the beginning of your upkeep, choose one — destroy enchanted permanent; or you gain
@@ -4681,7 +4712,7 @@ object TargetPolarityAnalyzer {
                 replacement.affectsOnlyTheAuraItself() -> Unit
                 damageInert && (hostDamageProtection(replacement) || hostDamagePrevention(replacement)) ->
                     readings += TargetPolarity.FLEXIBLE
-                hostDamageProtection(replacement) -> readings += TargetPolarity.BENEFICIAL
+                hostDamageProtection(replacement) || hostExilesDamageVictims(replacement) -> readings += TargetPolarity.BENEFICIAL
                 // "Nontoken creatures you control enter as a copy of enchanted creature" (Infinite
                 // Reflection): the host is only the copy source — untouched, and worth copying
                 // whichever side it is on, so the simulation picks the best creature to name.
@@ -5288,6 +5319,8 @@ object TargetPolarityAnalyzer {
             // "{T}: Scry 1, then draw a card" (Oracle's Insight's grant): the compact scry and
             // surveil nodes always look at their controller's own library — card selection for them.
             is ScryEffect, is SurveilEffect -> TargetPolarity.BENEFICIAL
+            // A granted mana trigger pays the host's controller, even when the Aura belongs to someone else.
+            is AddManaEffect -> TargetPolarity.BENEFICIAL
             is GainLifeEffect -> if (isController(leaf.target)) TargetPolarity.BENEFICIAL else null
             is LoseLifeEffect -> if (isController(leaf.target)) TargetPolarity.HARMFUL else null
             // "At the beginning of your upkeep, this land deals 1 damage to you" (Obsidian Fireheart's

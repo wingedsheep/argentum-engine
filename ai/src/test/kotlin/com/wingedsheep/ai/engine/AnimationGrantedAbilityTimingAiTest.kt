@@ -43,6 +43,25 @@ class AnimationGrantedAbilityTimingAiTest : ScenarioTestBase() {
             .build()
 
     init {
+        test("a triggered or static ability granted to an animated land shares its timing") {
+            for (name in listOf("Genju of the Fields", "Genju of the Realm")) {
+                val card = cardRegistry.requireCard(name)
+                val animation = card.script.activatedAbilities.single().effect
+                ExpiringGrantWindow.hasExpiringReading(animation, creatureGrants = true, source = card) shouldBe true
+            }
+        }
+
+        test("hold group prevention after combat when no damage is pending") {
+            val name = "Kitsune Palliator"
+            val card = cardRegistry.requireCard(name)
+            AiReadingAudit.read(card).readFully shouldBe true
+            val result = decide({ s ->
+                s.withPlayers().withCardOnBattlefield(1, name).withCardOnBattlefield(2, "Hill Giant")
+                    .build().advanceToPriority(1, Step.POSTCOMBAT_MAIN)
+            }) { shouldNotActivate(name) }
+            withClue(result.failure ?: result.move) { result.passed shouldBe true }
+        }
+
         test("the added creature types last only as long as the animation, so hold it after combat") {
             val name = "Nantuko Monastery"
             val card = cardRegistry.requireCard(name)

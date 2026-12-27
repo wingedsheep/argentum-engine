@@ -1394,6 +1394,14 @@ internal object ExpiringGrantWindow {
         }
     }
 
+    /** A temporary grant on a newly animated permanent expires with that body. */
+    internal fun animationGrantTarget(effect: Effect): EffectTarget? = when (effect) {
+        is GrantActivatedAbilityEffect -> effect.target.takeIf { effect.duration == Duration.EndOfTurn }
+        is GrantTriggeredAbilityEffect -> effect.target.takeIf { effect.duration == Duration.EndOfTurn }
+        is GrantStaticAbilityEffect -> effect.target.takeIf { effect.duration == Duration.EndOfTurn }
+        else -> null
+    }
+
     /**
      * Whether [effect] has an end-of-turn timing reading at all — every shape [holds] and
      * [castBuysNothing] can judge under some profile flag. With [creatureGrants] false the
@@ -2255,6 +2263,11 @@ internal object ExpiringGrantWindow {
                     payoffs += Payoff(PayoffKind.CREATURE, leaf.target, attacks = true)
                 // This is the retrospective half of the same prohibition (Bone Shaman).
                 leaf is ForEachEffect && damagedEarlier(leaf) != null && leaves.any(::preventsRegenerationOnDamage) -> Unit
+                // A shield for each player protects us as well. Its useful window is the same
+                // as a shield on us, alongside any separate shields for the creatures in combat.
+                leaf is ForEachEffect && (leaf.space as? IterationSpace.Players)?.players == Player.Each &&
+                    isShield(leaf.body) && (leaf.body as PreventDamageEffect).target == EffectTarget.Controller ->
+                    payoffs += Payoff(PayoffKind.SHIELD, EffectTarget.Controller)
                 leaf is ForEachEffect && leaf.space is IterationSpace.Group -> {
                     val group = (leaf.space as IterationSpace.Group).filter
                     val body = expiringPayoffs(
@@ -2465,9 +2478,9 @@ internal object ExpiringGrantWindow {
                 // creature' until end of turn" (Spawning Pool): the ability lives on the body the
                 // same effect animates and is gone at cleanup with it — it rides on the animation,
                 // watching the same permanent, and is timed as the animation is.
-                leaf is GrantActivatedAbilityEffect && leaf.duration == Duration.EndOfTurn &&
-                    leaves.any { it is BecomeCreatureEffect && it.duration == Duration.EndOfTurn && it.target == leaf.target } ->
-                    watchRiders += leaf.target
+                animationGrantTarget(leaf) != null &&
+                    leaves.any { it is BecomeCreatureEffect && it.duration == Duration.EndOfTurn && it.target == animationGrantTarget(leaf) } ->
+                    watchRiders += checkNotNull(animationGrantTarget(leaf))
                 // "Switch target creature's power and toughness until end of turn" (Turtleshell
                 // Changeling, Strange Inversion): the creature's stats reshaped for this fight only.
                 leaf is SwitchPowerToughnessEffect && leaf.duration == Duration.EndOfTurn ->
