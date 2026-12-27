@@ -6439,6 +6439,73 @@
     "hasNoManaCost": true
 }
 
+// Running Is Useless
+{
+    "name": "Running Is Useless",
+    "manaCost": "",
+    "typeLine": "Scheme",
+    "oracleText": "When you set this scheme in motion, choose any number of creatures with different mana values. Destroy those creatures.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Running Is Useless:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "MOTION"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": "creature"
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": "ChooseAnyNumber",
+                            "storeSelected": "selected1",
+                            "prompt": "Choose creatures with different mana values",
+                            "selectedLabel": "Destroy",
+                            "restrictions": [
+                                "OnePerManaValue"
+                            ]
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Destroy"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "356",
+        "artist": "Dominik Mayer",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/0/20b0d2ea-2777-4e7a-b883-c8a525744420.jpg?1783909533",
+        "rulings": [
+            {
+                "date": "2024-09-20",
+                "text": "You don't choose creatures until the ability is resolving."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Sadistic Shell Game
 {
     "name": "Sadistic Shell Game",
