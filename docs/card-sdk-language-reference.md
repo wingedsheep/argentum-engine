@@ -20407,11 +20407,12 @@ default to "you" so card authors don't need to pass it explicitly.
   so a creature whose controller changed after attacking still counts. A card that attacked, left,
   came back and attacked again counts as two creatures (CR 400.7).
 - `Conditions.PlayerAttackedDuringLastTurn(attacker, defender = Player.You)` — the attacker declared a creature against that player during their most recent completed turn.
-- `PlayerAttackedPlayer(attacker, defender = Player.You, attackerFilter = null)` — whether `attacker` "attacked"
+- `PlayerAttackedPlayer(attacker, defender = Player.You, attackerFilter = null, orTheirPlaneswalker = false)` — whether `attacker` "attacked"
   `defender` this turn: they declared one or more creatures attacking that player directly.
   The optional `attackerFilter` checks the creatures as they were declared against that defender.
   A qualifying Assassin still counts after it dies or changes controller.
-  Attacks against planeswalkers and battles do not count. Reads the attacker's per-turn `PlayerAttackedPlayersThisTurnComponent`
+  Attacks against planeswalkers and battles do not count; `orTheirPlaneswalker = true` adds the planeswalkers
+  `defender` controlled ("attacked you or a planeswalker you control this turn", Sandswirl Wanderglyph). Reads the attacker's per-turn `PlayerAttackedPlayersThisTurnComponent`
   (stamped at declare-attackers, cleared at end of turn). Negate with `Not(...)` for "didn't attack you
   that turn" (Faramir, Prince of Ithilien: at the chosen opponent's next end step, draw if they didn't
   attack you, else make three Human Soldier tokens). `attacker` is typically `Player.TriggeringPlayer`

@@ -323,6 +323,9 @@ data class PlayerAttackedWithCreaturesThisTurn(
  * not attack its controller or protector. Reads the attacker's per-turn attacked-player record.
  *
  * Negate via `Conditions.Not(...)` for "didn't attack you that turn" (Faramir, Prince of Ithilien).
+ *
+ * @property orTheirPlaneswalker "… attacked [defender] or a planeswalker they control this turn"
+ *   (Sandswirl Wanderglyph): an attack on a planeswalker counts for whoever controlled it then.
  */
 @SerialName("PlayerAttackedPlayer")
 @Serializable
@@ -335,9 +338,19 @@ data class PlayerAttackedPlayer(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val attackerFilter: GameObjectFilter? = null,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val orTheirPlaneswalker: Boolean = false,
 ) : Condition {
+    init {
+        require(!orTheirPlaneswalker || (!lastOwnTurn && attackerFilter == null)) {
+            "Attacks on planeswalkers are recorded for this turn only, and without the creatures that made them"
+        }
+    }
+
     override val description: String =
         "if ${attacker.description} attacked ${defender.description} " +
+            (if (orTheirPlaneswalker) "or a planeswalker they control " else "") +
             (attackerFilter?.let { "with ${it.description} " } ?: "") +
             if (lastOwnTurn) "during their last turn" else "this turn"
 

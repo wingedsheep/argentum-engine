@@ -1944,13 +1944,17 @@ object Conditions {
      * Whether [attacker] attacked [defender] this turn (CR 508.6) — declared one or more
      * attackers whose defending player was [defender]. Defaults [defender] to [Player.You].
      * Negate with [Not] for "didn't attack you that turn" (Faramir, Prince of Ithilien).
+     * [orTheirPlaneswalker] adds attacks on planeswalkers [defender] controlled.
      */
     fun PlayerAttackedPlayer(
         attacker: Player,
         defender: Player = Player.You,
-        attackerFilter: GameObjectFilter? = null
+        attackerFilter: GameObjectFilter? = null,
+        orTheirPlaneswalker: Boolean = false
     ): ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.PlayerAttackedPlayer(attacker, defender, attackerFilter = attackerFilter)
+        com.wingedsheep.sdk.scripting.conditions.PlayerAttackedPlayer(
+            attacker, defender, attackerFilter = attackerFilter, orTheirPlaneswalker = orTheirPlaneswalker
+        )
 
     /** During the attacker's most recent completed turn, including any extra combats. */
     fun PlayerAttackedDuringLastTurn(attacker: Player, defender: Player = Player.You): ConditionInterface =

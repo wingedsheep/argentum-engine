@@ -562,6 +562,12 @@ class ConditionTest : RulesTest({
             holds(PlayerAttackedPlayer(Player.AnOpponent, Player.You)) shouldBe true
             holds(PlayerAttackedPlayer(Player.AnOpponent, Player.You), by = opponent) shouldBe false
         }
+        fact("someone attacked a player's planeswalker, which isn't attacking that player") {
+            attack(you.controls(creature(1, 1)), defender = opponent.controls(planeswalker(5)))
+            holds(PlayerAttackedPlayer(Player.You, Player.EachOpponent)) shouldBe false
+            holds(PlayerAttackedPlayer(Player.You, Player.EachOpponent, orTheirPlaneswalker = true)) shouldBe true
+            holds(PlayerAttackedPlayer(Player.You, Player.You, orTheirPlaneswalker = true)) shouldBe false
+        }
         fact("who attacked whom on their last turn") {
             val elf = you.controls(creature(2, 2))
             attack(elf)

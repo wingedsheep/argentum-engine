@@ -368,9 +368,7 @@ internal class AffectsFilterResolver(
                         ControllerPredicate.ControlledByOpponent ->
                             entityController != null && controller != null && state.areOpponents(entityController, controller)
                         ControllerPredicate.ControlledByAny -> true
-                        // Turn-scoped floating restrictions (Sandswirl Wanderglyph's "they can't
-                        // attack ... this turn" via a CantAttackGroup over the active player's
-                        // creatures). Unknown leaves fail OPEN in evaluateWith, so leaving this
+                        // Turn-scoped floating restrictions over the active player's creatures. Unknown leaves fail OPEN in evaluateWith, so leaving this
                         // unhandled silently matched every creature.
                         is ControllerPredicate.ControlledByDesignationHolder -> entityController == state.designationHolder(leaf.designation)
                         ControllerPredicate.ControlledByActivePlayer -> entityController == state.activePlayerId

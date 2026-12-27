@@ -7683,7 +7683,7 @@ object CardIntentAnalyzer {
         is CostModification.ReduceColoredIfAnyTargetMatches -> false
     }
 
-    /** A group lock can shield us for a turn (Sandswirl Wanderglyph) or indefinitely (Moat). */
+    /** A group lock can shield us for a turn or indefinitely (Moat). */
     private fun attackLockTags(filter: GroupFilter): Set<IntentTag> =
         if (filter.scope == Scope.Battlefield &&
             filter.baseFilter.controllerPredicate != ControllerPredicate.ControlledByYou

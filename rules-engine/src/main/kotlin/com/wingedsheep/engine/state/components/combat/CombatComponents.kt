@@ -544,6 +544,8 @@ data class PlayerAttackersLastTurnComponent(
 data class PlayerAttackedPlayersThisTurnComponent(
     val defendingPlayerIds: Set<EntityId>,
     val attackersByDefender: Map<EntityId, List<com.wingedsheep.engine.state.components.stack.EntitySnapshot>> = emptyMap(),
+    /** Who controlled the planeswalkers they attacked, for "attacked you or a planeswalker you control". */
+    val attackedPlaneswalkerControllers: Set<EntityId> = emptySet(),
 ) : Component
 
 /**
