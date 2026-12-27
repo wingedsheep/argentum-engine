@@ -1842,14 +1842,14 @@ class ZoneTransitionService(
             grantedChoice = choice
             newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.spend(decided, grantedCopy)
             if (options.faceDown) newState = com.wingedsheep.engine.handlers.effects.copy.EffectCopyEntry
-                .apply(newState, entityId, choice)
+                .apply(newState, entityId, choice, cardRegistry)
         }
         val entryCopyChoice = grantedChoice ?: options.entryCopy
         if (!options.faceDown) {
             entryCopyChoice?.let { choice ->
                 // Face tracking belongs to the physical entrant, not the copied definition.
                 newState = stampDoubleFacedFrontFace(newState, cardRegistry, entityId)
-                newState = com.wingedsheep.engine.handlers.effects.copy.EffectCopyEntry.apply(newState, entityId, choice)
+                newState = com.wingedsheep.engine.handlers.effects.copy.EffectCopyEntry.apply(newState, entityId, choice, cardRegistry)
             }
             newState = com.wingedsheep.engine.mechanics.GraveyardText.apply(newState, entityId, destControllerId, cardRegistry)
         }

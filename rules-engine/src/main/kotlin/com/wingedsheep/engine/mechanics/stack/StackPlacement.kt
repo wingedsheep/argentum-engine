@@ -233,7 +233,7 @@ internal object StackPlacement {
             }
         )
 
-        var container = com.wingedsheep.engine.handlers.effects.copy.CopyExceptionApplier.withNumericKeywords(
+        var container = com.wingedsheep.engine.handlers.effects.copy.CopyExceptionApplier.withKeywordComponents(
             ComponentContainer.of(copiedCardComp, copiedSpellComp), sourceContainer, exceptions
         )
         if (effectiveTargets.isNotEmpty()) {

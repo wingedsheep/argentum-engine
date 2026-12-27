@@ -208,7 +208,8 @@ internal class PermanentSpellResolver(
         val granted = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.find(
             state, spellId, predicateEvaluator, entrantController
         ) ?: return resolveAfterEntryCopy(state, spellId)
-        val copied = com.wingedsheep.engine.handlers.effects.copy.EffectCopyEntry.apply(state, spellId, granted.chosen(choice))
+        val copied = com.wingedsheep.engine.handlers.effects.copy.EffectCopyEntry.apply(
+            state, spellId, granted.chosen(choice), cardRegistry)
         return resolveAfterEntryCopy(
             com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.spend(copied, granted), spellId)
     }

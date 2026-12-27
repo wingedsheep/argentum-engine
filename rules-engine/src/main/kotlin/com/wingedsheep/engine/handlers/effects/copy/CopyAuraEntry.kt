@@ -63,7 +63,7 @@ object CopyAuraEntry {
         for ((id, controller) in entrants.entries.sortedBy { order[it.value] ?: Int.MAX_VALUE }) {
             val choice = context.entryCopies[id]?.takeIf { it.copiedCard != null }
             if (id in prepared.entryAuraHosts) continue
-            val card = (if (choice != null) EffectCopyEntry.apply(state, id, choice) else state)
+            val card = (if (choice != null) EffectCopyEntry.apply(state, id, choice, registry) else state)
                 .getEntity(id)?.get<CardComponent>() ?: continue
             if (!card.isAura) continue
             val hosts = legalHosts(state, id, card, controller, registry, finder, evaluator).filter { host ->

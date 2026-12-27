@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
+import com.wingedsheep.engine.handlers.effects.copy.CopyExceptionApplier
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
@@ -14,6 +15,7 @@ import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.CopyCardIntoCollectionEffect
+import com.wingedsheep.sdk.scripting.effects.CopyExceptions
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlin.reflect.KClass
 
@@ -54,7 +56,8 @@ class CopyCardIntoCollectionExecutor : EffectExecutor<CopyCardIntoCollectionEffe
 
         val present = context.resolveTarget(effect.source, state)
         val sourceId = present ?: departedHost(effect.source, state, context) ?: return emptyResult
-        val sourceCard = state.getEntity(sourceId)?.get<CardComponent>() ?: return emptyResult
+        val source = state.getEntity(sourceId) ?: return emptyResult
+        val sourceCard = source.get<CardComponent>() ?: return emptyResult
         val currentZone = findEntityZone(state, sourceId)?.zoneType ?: return emptyResult
         // A card the departed Aura enchanted is copied as it last was: in a graveyard, not in the
         // hand or library it may have reached since (CR 608.2h, 707.12).
@@ -65,7 +68,7 @@ class CopyCardIntoCollectionExecutor : EffectExecutor<CopyCardIntoCollectionEffe
         // Clone the copiable characteristics (Rule 707.2). The new copy is owned and controlled
         // by the player casting it, and is created in the same zone type the original is in.
         val copyCard = sourceCard.copy(ownerId = controllerId)
-        val container = ComponentContainer.of(
+        val container = CopyExceptionApplier.withKeywordComponents(ComponentContainer.of(
             copyCard,
             OwnerComponent(controllerId),
             ControllerComponent(controllerId),
@@ -73,7 +76,7 @@ class CopyCardIntoCollectionExecutor : EffectExecutor<CopyCardIntoCollectionEffe
                 originalCardDefinitionId = sourceCard.cardDefinitionId,
                 copiedCardDefinitionId = sourceCard.cardDefinitionId,
             ),
-        )
+        ), source, CopyExceptions.None)
 
         val (copyId, stateWithId) = state.newEntity()
         val newState = stateWithId

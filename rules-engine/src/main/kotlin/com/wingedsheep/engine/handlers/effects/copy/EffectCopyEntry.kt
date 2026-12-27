@@ -7,6 +7,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
+import com.wingedsheep.engine.handlers.effects.permanent.types.withIntrinsicComponentsOf
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
@@ -134,11 +135,11 @@ object EffectCopyEntry {
     }
 
     /** Install the selected identity only when the zone transition actually reaches the battlefield. */
-    fun apply(state: GameState, id: EntityId, choice: EntryCopyChoice): GameState {
+    fun apply(state: GameState, id: EntityId, choice: EntryCopyChoice, registry: CardRegistry): GameState {
         val target = choice.copiedCard ?: return state
         val original = state.getEntity(id)?.get<CardComponent>() ?: return state
         val copied = copiedIdentity(original, choice) ?: return state
-        return state.updateEntity(id) { tagCopyDuration(it.with(copied).with(CopyOfComponent(
+        return state.updateEntity(id) { tagCopyDuration(it.with(copied).withIntrinsicComponentsOf(copied, registry).with(CopyOfComponent(
             originalCardDefinitionId = original.cardDefinitionId,
             copiedCardDefinitionId = target.cardDefinitionId, originalCardComponent = original)), choice.replacement.duration) }
     }
