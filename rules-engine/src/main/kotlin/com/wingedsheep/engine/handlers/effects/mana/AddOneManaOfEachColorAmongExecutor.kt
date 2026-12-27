@@ -1,11 +1,17 @@
 package com.wingedsheep.engine.handlers.effects.mana
 
+import com.wingedsheep.sdk.core.ManaSymbol
+import com.wingedsheep.sdk.scripting.effects.EffectChoice
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.engine.mechanics.mana.ChosenTypeManaRestriction
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.BattlefieldFilterUtils
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
+import com.wingedsheep.engine.handlers.effects.lkiSnapshotFor
+import com.wingedsheep.engine.state.components.battlefield.LastKnownPermanentComponent
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.sdk.core.Color
@@ -50,7 +56,23 @@ class AddOneManaOfEachColorAmongExecutor(
                     }
                 }
             }
-            ManaColorSource.MilledSymbols -> return addMilledSymbols(state, effect, context)
+            ManaColorSource.EnchantedManaCost -> {
+                val reference = EffectTarget.EnchantedPermanent
+                val host = TargetResolutionUtils.resolveEntity(reference, context, state)
+                    ?: return EffectResult.success(state)
+                // The cost is information about the host as it last existed (CR 608.2h).
+                val cost = if (context.resolveTarget(reference, state) != null) {
+                    predicateEvaluator.manaCostOf(state, host)
+                } else {
+                    val snapshot = context.lkiSnapshotFor(reference, host)
+                        ?: state.getEntity(host)?.get<LastKnownPermanentComponent>()?.snapshot
+                    snapshot?.takeUnless { it.wasFaceDown }?.copiableCard?.manaCost
+                }
+                return addSymbols(state, effect, context, cost?.symbols.orEmpty(), includeGeneric = true)
+            }
+            ManaColorSource.MilledSymbols -> return addSymbols(
+                state, effect, context, context.milledAsCostManaCosts.flatMap { it.symbols }, includeGeneric = false
+            )
             ManaColorSource.CraftedMaterials -> {
                 // The exile-zone materials' colors: printed, unless an off-battlefield color
                 // effect (Mycosynth Lattice) sets them.
@@ -84,16 +106,25 @@ class AddOneManaOfEachColorAmongExecutor(
         return EffectResult.success(newState)
     }
 
-    /** One mana per colored symbol, repeats included. Each hybrid symbol asks for one of its colors. */
-    private fun addMilledSymbols(
+    /** Each hybrid symbol is a separate choice. Phyrexian symbols produce mana of their color. */
+    private fun addSymbols(
         state: GameState,
         effect: AddOneManaOfEachColorAmongEffect,
-        context: EffectContext
+        context: EffectContext,
+        symbols: List<ManaSymbol>,
+        includeGeneric: Boolean
     ): EffectResult {
-        val production = context.milledAsCostManaCosts.flatMap { it.symbols }.mapNotNull { symbol ->
+        val production = symbols.mapNotNull { symbol ->
+            if (includeGeneric && symbol is ManaSymbol.MonocolorHybrid) {
+                val n = if (symbol.colorlessAlternative) 1 else symbol.generic
+                return@mapNotNull Effects.ChooseAction(listOf(
+                    EffectChoice("Add $n colorless mana", Effects.AddColorlessMana(n, effect.restriction)),
+                    EffectChoice("Add ${symbol.color.name.lowercase()} mana", Effects.AddMana(symbol.color, restriction = effect.restriction))
+                ))
+            }
             val colors = symbol.colors
             when (colors.size) {
-                0 -> null
+                0 -> if (includeGeneric && symbol.cmc > 0) Effects.AddColorlessMana(symbol.cmc, effect.restriction) else null
                 1 -> Effects.AddMana(colors.single(), restriction = effect.restriction)
                 else -> Effects.AddManaOfChoice(ManaColorSet.Specific(colors), restriction = effect.restriction)
             }

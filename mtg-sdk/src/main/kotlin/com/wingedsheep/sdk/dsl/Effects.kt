@@ -3603,6 +3603,12 @@ object Effects {
         colorSource = ManaColorSource.MilledSymbols
     )
 
+    /** Add the mana represented by the enchanted permanent's mana cost. */
+    fun AddEnchantedManaCost(): Effect = AddOneManaOfEachColorAmongEffect(
+        filter = GameObjectFilter.Any,
+        colorSource = ManaColorSource.EnchantedManaCost
+    )
+
     /**
      * Add one mana of any color that a land in the given scope could produce.
      * Used for cards like Fellwar Stone (OPPONENTS), Exotic Orchard (OPPONENTS),

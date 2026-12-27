@@ -211,7 +211,7 @@ internal object LandManaReplacement {
                 DynamicAmount.AggregateBattlefield(Player.Each, leaf.filter, Aggregation.DISTINCT_COLORS), leaf.restriction
             )
             // Only a crafted artifact creature makes mana this way, never a land.
-            ManaColorSource.CraftedMaterials, ManaColorSource.MilledSymbols -> null
+            ManaColorSource.CraftedMaterials, ManaColorSource.MilledSymbols, ManaColorSource.EnchantedManaCost -> null
         }
         else -> null
     }

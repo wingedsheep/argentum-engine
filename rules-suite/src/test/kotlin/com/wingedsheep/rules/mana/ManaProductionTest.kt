@@ -165,6 +165,41 @@ class ManaProductionTest : RulesTest({
         }
     }
 
+    section("Mana equal to an enchanted permanent's mana cost") {
+        fact("the mana cost is still known when the host dies in response") {
+            val host = you.controls(creature(2, 2, cost = "{2}{U}"))
+            you.resolves(aura {
+                triggeredAbility {
+                    trigger = Triggers.you.beginningOf(Step.PRECOMBAT_MAIN)
+                    effect = Effects.AddEnchantedManaCost()
+                }
+            }, host)
+            advanceToNextTurn()
+            advanceToNextTurn()
+            stackSize shouldBe 1
+            opponent.resolves(damageSpell(2), host)
+            host.onBattlefield shouldBe false
+            (you.pool.blue to you.pool.colorless) shouldBe (1 to 2)
+        }
+        fact("X is zero, generic mana is colorless and each hybrid gives its own choice") {
+            val creature = you.controls(creature(2, 2, cost = "{X}{2}{W}{G/P}{U/R}{U/R}{2/B}"))
+            you.resolves(aura {
+                triggeredAbility {
+                    trigger = Triggers.you.beginningOf(Step.PRECOMBAT_MAIN)
+                    effect = Effects.AddEnchantedManaCost()
+                }
+            }, creature)
+            advanceToNextTurn()
+            advanceToNextTurn()
+            stackSize shouldBe 1
+            resolve()
+            chooseColor(Color.RED)
+            chooseColor(Color.BLUE)
+            chooseOption(0)
+            listOf(you.pool.white, you.pool.green, you.pool.red, you.pool.blue, you.pool.colorless) shouldBe listOf(1, 1, 1, 1, 4)
+        }
+    }
+
     section("Colored symbols of a mill cost") {
         val pendant = artifact {
             activatedAbility {

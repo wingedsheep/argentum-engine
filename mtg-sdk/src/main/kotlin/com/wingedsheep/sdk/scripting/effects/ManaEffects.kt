@@ -445,9 +445,10 @@ data class RetainUnspentManaEffect(
  * Add one mana of each color found among a set of game objects.
  * "{T}: For each color among permanents you control, add one mana of that color."
  *
- * At resolution, the executor takes the union of the objects' colors and adds one mana of
- * each color in that set (0–5 mana total). No player choice — all colors present produce
- * one mana each simultaneously. Which objects contribute colors is picked by [colorSource]:
+ * Color sets produce one mana of each distinct color (0–5 mana). Symbol-based sources
+ * count repeated symbols separately and let the player choose for each hybrid symbol.
+ *  - [ManaColorSource.MilledSymbols] counts colored symbols of cards milled as a cost.
+ *  - [ManaColorSource.EnchantedManaCost] includes generic mana as colorless as well.
  *  - [ManaColorSource.MatchingPermanents] (default): battlefield permanents matching
  *    [filter], colors read from projected state so recolor effects are honored.
  *  - [ManaColorSource.CraftedMaterials]: the exiled cards recorded on the source's
@@ -467,6 +468,8 @@ data class AddOneManaOfEachColorAmongEffect(
         when (colorSource) {
             ManaColorSource.MatchingPermanents ->
                 append("For each color among matching permanents, add one mana of that color")
+            ManaColorSource.EnchantedManaCost ->
+                append("Add mana equal to enchanted permanent's mana cost")
             ManaColorSource.MilledSymbols ->
                 append("For each colored mana symbol in the milled card's mana cost, add one mana of that color")
             ManaColorSource.CraftedMaterials ->
@@ -492,6 +495,9 @@ enum class ManaColorSource {
 
     /** One unit per colored symbol in the card(s) milled for this activation, including repeated symbols. */
     MilledSymbols,
+
+    /** The entire mana cost, including generic mana, of the object the source enchants. */
+    EnchantedManaCost,
 }
 
 /**
