@@ -7759,6 +7759,78 @@
     ]
 }
 
+// Selesnya Loft Gardens
+{
+    "name": "Selesnya Loft Gardens",
+    "manaCost": "",
+    "typeLine": "Plane — Ravnica",
+    "oracleText": "If an effect would create one or more tokens, it creates twice that many of those tokens instead.\nIf an effect would put one or more counters on a permanent, it puts twice that many of those counters on that permanent instead.\nWhenever chaos ensues, until end of turn, whenever you tap a land for mana, add one mana of any type that land produced.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Selesnya Loft Gardens:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "GrantStaticAbility",
+                    "ability": {
+                        "type": "AdditionalManaOnSourceTap",
+                        "sourceFilter": "land ctrl:you"
+                    },
+                    "target": "Controller"
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "MultiplyTokenCreation",
+                "appliesTo": {
+                    "type": "TokenCreationEvent",
+                    "controller": "Any"
+                }
+            },
+            {
+                "type": "ScaleCounterPlacement",
+                "appliesTo": {
+                    "type": "CounterPlacementEvent",
+                    "recipient": {
+                        "type": "RecipientObject",
+                        "filter": "permanent"
+                    }
+                },
+                "effectsOnly": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "156",
+        "artist": "Martina Pilcerova",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/a/ea1537e5-b1a8-4735-acd4-9df627a8946c.jpg?1783917208",
+        "rulings": [
+            {
+                "date": "2012-06-01",
+                "text": "Effects that place a counter on a permanent include that permanent entering. For example, a creature that normally enters with one or more +1/+1 counters will enter that many +1/+1 counters on it. A planeswalker will enter with twice its starting loyalty counters."
+            },
+            {
+                "date": "2012-06-01",
+                "text": "Adding loyalty counters to a planeswalker in order to activate a loyalty ability isn't an effect, so those counters are not doubled."
+            },
+            {
+                "date": "2012-06-01",
+                "text": "Any -1/-1 counters that are placed on a creature because of wither or infect are also not doubled."
+            },
+            {
+                "date": "2012-06-01",
+                "text": "The chaos ability is cumulative. For example, if you roll {CHAOS} twice in a turn, tapping a land for mana will cause two mana abilities to trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // Shalai and Hallar
 {
     "name": "Shalai and Hallar",
