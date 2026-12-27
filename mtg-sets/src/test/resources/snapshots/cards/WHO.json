@@ -18354,6 +18354,63 @@
     "hasNoManaCost": true
 }
 
+// The Doctor's Tomb
+{
+    "name": "The Doctor's Tomb",
+    "manaCost": "",
+    "typeLine": "Plane — Trenzalore",
+    "oracleText": "If a creature would die, instead exile it and that creature's controller loses 2 life.\nWhenever chaos ensues, redistribute any number of players' life totals. (Each of those players gets one life total back.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Doctor's Tomb:1",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": "RedistributeLifeTotals"
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "RedirectZoneChangeWithEffect",
+                "newDestination": "Exile",
+                "additionalEffect": {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": "ControllerOfTriggeringEntity"
+                },
+                "appliesTo": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "580",
+        "artist": "Anato Finnstark",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/4/2456bb33-6380-4b4d-bf23-7b071fc22be2.jpg?1783914470",
+        "rulings": [
+            {
+                "date": "2023-10-13",
+                "text": "You can't split up a life total when you redistribute it. For example, suppose that in a two-player game your life total is 5 and your opponent's life total is 15 when the chaos ability starts to resolve. You can choose to (a) leave the life totals as they are or (b) make your life total 15 and your opponent's 5. You can't choose to make your life total 20 and your opponent's 0."
+            },
+            {
+                "date": "2023-10-13",
+                "text": "You choose which player gets which life total when the chaos ability resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // The Eighth Doctor
 {
     "name": "The Eighth Doctor",
