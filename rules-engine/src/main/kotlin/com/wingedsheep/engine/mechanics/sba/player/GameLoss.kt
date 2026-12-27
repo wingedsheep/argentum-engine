@@ -90,9 +90,15 @@ internal object GameLoss {
                 prompt = "Choose which effect replaces losing the game",
                 context = DecisionContext(phase = DecisionPhase.STATE_BASED),
                 options = rider.lossOptions.map { option ->
-                    val name = state.getEntity(option.sourceId)?.get<CardComponent>()?.name
+                    val name = option.sourceId.takeIf { it in state.getBattlefield() && !state.projectedState.isFaceDown(it) }
+                        ?.let { state.getEntity(it)?.get<CardComponent>()?.name }
                     listOfNotNull(name, option.effect.description).joinToString(": ")
                 },
+                // Link duplicate permanents to their individual previews. A grant can outlive
+                // its source, which may since have moved to a hidden zone.
+                optionCardIds = rider.lossOptions.mapIndexedNotNull { index, option ->
+                    option.sourceId.takeIf { it in state.getBattlefield() }?.let { index to listOf(it) }
+                }.toMap().ifEmpty { null },
             ) },
             answer = GameLossReplacementContinuation(rider.subjectId),
             events = events,

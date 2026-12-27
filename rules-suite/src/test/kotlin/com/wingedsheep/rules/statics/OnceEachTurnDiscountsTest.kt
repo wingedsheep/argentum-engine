@@ -57,7 +57,7 @@ class OnceEachTurnDiscountsTest : RulesTest({
         }
     }
 
-    section("Assist") {
+    keyword(Keyword.ASSIST) {
         fact("spending as any color still leaves colored symbols to the caster") {
             you.controls(static(SpendAnyManaTypeForSpells(Filter.Creature)))
             val assisted = you.holds(creature(2, 2, Keyword.ASSIST, cost = "{2}{G}"))
