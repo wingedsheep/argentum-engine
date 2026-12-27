@@ -13107,6 +13107,10 @@ staticAbility {
   granter's timestamp (renewed when an Aura or Equipment becomes attached), or the time the granter gained the
   static if that is later; `HasAllActivatedAbilitiesOfCards` and `GainActivatedAbilitiesOfPermanents` follow the
   same rule. Engine readers ask `ProjectedState.abilityGrantFromLost(recipientId, granterId, isManaAbility)`.
+  **Granted by several permanents**, the ability is offered once, unless it names its granter in its cost, targets
+  or effect (`EffectTarget.GrantingSource`, `Costs.TapGrantingPermanent`, …: `ActivatedAbility.namesGranter`). Then
+  each instance works on its own (CR 113.2c): two Rakdos Riteknives on one creature give it two abilities, labelled
+  by Riteknife and its counters.
   **A granted mana ability reaches the auto-payer** through `ManaStaticsIndex`, which collects
   battlefield-group, enchanted-permanent (`Scope.AttachedTo`) and self grants, and unwraps a
   `ConditionalStaticAbility` around the grant, keeping it only while the condition holds (evaluated
@@ -24417,7 +24421,7 @@ not update an existing copy.
   Applied by `LifePaymentService`, the engine choke point every life payment funnels through — cost
   atoms, additional casting costs, ward and Phyrexian-style payments, pain-cost mana abilities and the
   `PayLife` / `PayDynamicLife` resolution effects alike.
-- `PreventLifeGain(appliesTo, replacesOnly = false)` — life gain matching the event is fully prevented (Erebos, Gríma Wormtongue: "can't gain life"). Set `replacesOnly = true` for the "gains no life instead" replacement wording (Sulfuric Vortex): it stops every gain the same way, but a player under it may still be named to gain life to pay a cost (`Costs.additional.OthersGainLife`).
+- `PreventLifeGain(appliesTo, replacesOnly = false)` — life gain matching the event is fully prevented (Erebos, Gríma Wormtongue: "can't gain life"). Set `replacesOnly = true` for the "gains no life instead" replacement wording (Sulfuric Vortex): nothing is gained, but it is one of the replacements the player puts in order (CR 616.1), so with a `ReplaceLifeGainWith` they choose which applies, and a player under it may still be named to gain life to pay a cost (`Costs.additional.OthersGainLife`).
   The `LifeGainEvent.player` scope can be `You` / `EachOpponent` / `Each` (resolved relative to the
   source's controller) or `EnchantedPlayer` for an "enchant player" Aura whose locked player is its
   attachment target (Grievous Wound). For a *source-independent, rest-of-game* lock on a specific player

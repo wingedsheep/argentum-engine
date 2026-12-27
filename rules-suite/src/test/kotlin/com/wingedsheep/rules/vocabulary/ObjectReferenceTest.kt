@@ -371,6 +371,35 @@ class ObjectReferenceTest : RulesTest({
             listOf(knife, first, second).map { it.counters(CounterType.BLOOD) } shouldBe listOf(1, 3, 3)
             (first.stats to second.stats) shouldBe ((1 to 1) to (2 to 1))
         }
+        rule("113.2c", "each of two Equipment by the ability it granted itself") {
+            val (older, newer) = List(2) { you.controls(bloodKnife) }
+            val bear = you.controls(creature(1, 1))
+            for (knife in listOf(older, newer)) { you.activates(knife, bear); resolve() }
+            you.activates(bear, index = 0)
+            you.activates(bear, index = 1)
+            you.activates(bear, index = 1)
+            resolve()
+            (older.counters(CounterType.BLOOD) to newer.counters(CounterType.BLOOD)) shouldBe (2 to 1)
+            driver.legalActions(you.id).filter { (it.action as? ActivateAbility)?.sourceId == bear.id }
+                .map { it.description.substringAfterLast(" (") } shouldBe
+                listOf("${newer.name} #2, 1 blood counter)", "${older.name} #1, 2 blood counters)")
+        }
+        fact("one of two Equipment, while the other can't pay") {
+            val pole = equipment {
+                staticAbility {
+                    ability = GrantActivatedAbility(
+                        ActivatedAbility(AbilityId("granted"), Costs.TapGrantingPermanent, gainLife()), Group.attachedCreature(),
+                    )
+                }
+            }
+            val (first, second) = List(2) { you.controls(pole) }
+            val bear = you.controls(creature(1, 1))
+            for (each in listOf(first, second)) { you.activates(each, bear); resolve() }
+            you.does(second) { Effects.Tap(it) }
+            you.activates(bear)
+            resolve()
+            (first.isTapped to you.life) shouldBe (true to 21)
+        }
         rule("400.7", "but not that Equipment come back as a new object") {
             val knife = you.controls(bloodKnife)
             val bear = you.controls(creature(1, 1))
