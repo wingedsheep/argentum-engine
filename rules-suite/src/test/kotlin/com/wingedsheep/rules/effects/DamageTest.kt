@@ -69,15 +69,21 @@ class DamageTest : RulesTest({
                 victim.zone shouldBe Zone.EXILE
             }
         }
-        rule("120.8", "a creature dealt 0 damage, or whose damage was prevented, isn't one dealt damage this way") {
-            you.holds(land())
-            val (unhurt, shielded) = wall() to wall()
-            you.does(shielded) { Effects.PreventNextDamage(2, it) }
+        rule("120.8", "a creature dealt 0 damage isn't one dealt damage this way") {
+            val unhurt = wall()
             you.resolves(fire(0), unhurt)
-            you.resolves(fire(2), shielded)
-            for (wall in listOf(unhurt, shielded)) {
-                you.resolves(destroySpell, wall)
-                wall.zone shouldBe Zone.GRAVEYARD
+            you.resolves(destroySpell, unhurt)
+            unhurt.zone shouldBe Zone.GRAVEYARD
+        }
+        rule("615.6", "nor is one whose damage was prevented, but it is when the damage can't be prevented") {
+            for (preventable in listOf(false, true)) {
+                if (preventable) you.holds(land())
+                val shielded = wall()
+                you.does(shielded) { Effects.PreventNextDamage(2, it) }
+                you.resolves(fire(2), shielded)
+                shielded.damage shouldBe if (preventable) 0 else 2
+                you.resolves(destroySpell, shielded)
+                shielded.zone shouldBe if (preventable) Zone.GRAVEYARD else Zone.EXILE
             }
         }
         fact("separate recipient collections keep adjacent damage instructions apart") {

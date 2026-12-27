@@ -66,6 +66,23 @@ class ObjectReferenceTest : RulesTest({
             you.does(Effects.CreateToken(1, 1, colors = setOf(Color.RED, Color.GREEN), creatureTypes = setOf("Goblin")))
             gains() shouldBe 2
         }
+        for ((casualty, victim) in listOf("Elf" to "Goblin", "Goblin" to "Elf")) {
+            rule("707.10", "whether a Goblin is sacrificed this way, for the spell's copy too: $victim sacrificed, $casualty for casualty") {
+                val paid = you.controls(creature(1, 1, type = "Creature — $casualty"))
+                val victims = List(2) { you.controls(creature(1, 1, type = "Creature — $victim")) }
+                you.casts(sorcery(text = { keywordAbility(KeywordAbility.casualty(1)) }) {
+                    effect = Effects.Pipeline {
+                        val sacrificed = sacrificing(Effects.SacrificeOwn(Filter.Creature))
+                        run(Effects.If(sacrificed.matches(Filter.Any.withSubtype("Goblin")), gainLife()))
+                    }
+                }) { copy(casualtyCreature = paid.id) }
+                resolve()
+                choose(victims[0])
+                resolve()
+                you.creatures shouldBe emptyList()
+                you.life shouldBe if (victim == "Goblin") 22 else 20
+            }
+        }
         rule("707.10", "a creature sacrificed by the effect comes after the casualty, for the spell's copy too") {
             val casualty = you.controls(creature(1, 1, cost = "{G}"))
             val victims = List(2) { you.controls(creature(1, 1, cost = "{W}{U}{B}")) }
@@ -82,7 +99,10 @@ class ObjectReferenceTest : RulesTest({
         rule("608.2h", "a permanent another player chose to sacrifice: its mana value, a copy's too, and 0 for a token or for nothing") {
             val hit = instant {
                 val player = target(Targets.Player)
-                effect = Effects.Sacrifice(Filter.CreatureOrArtifact, 1, player) then Effects.DealDamage(DynamicAmounts.sacrificedManaValue(), player)
+                effect = Effects.Pipeline {
+                    val permanent = sacrificing(Effects.Sacrifice(Filter.CreatureOrArtifact, 1, player))
+                    run(Effects.DealDamage(permanent.amount { DynamicAmounts.manaValueOf(it) }, player))
+                }
             }
             fun hits(chosen: Obj? = null): Int {
                 val before = opponent.life
@@ -110,12 +130,8 @@ class ObjectReferenceTest : RulesTest({
             you.casts(instant(text = { keywordAbility(KeywordAbility.casualty(1)) }) {
                 val player = target(Targets.Player)
                 effect = Effects.Pipeline {
-                    val paid = storeNumber(DynamicAmounts.permanentsSacrificedThisWay())
-                    run(Effects.Sacrifice(Filter.CreatureOrArtifact, 1, player))
-                    run(Effects.DealDamage(DynamicAmounts.conditional(
-                        Conditions.CompareAmounts(paid.amount, ComparisonOperator.GTE, 1),
-                        ifTrue = DynamicAmounts.sacrificedManaValue(1), ifFalse = DynamicAmounts.sacrificedManaValue(0),
-                    ), player))
+                    val permanent = sacrificing(Effects.Sacrifice(Filter.CreatureOrArtifact, 1, player))
+                    run(Effects.DealDamage(permanent.amount { DynamicAmounts.manaValueOf(it) }, player))
                 }
             }, opponent) { copy(casualtyCreature = casualty.id) }
             resolve()
@@ -271,6 +287,38 @@ class ObjectReferenceTest : RulesTest({
             you.activates(bear)
             resolve()
             sword.zone shouldBe Zone.EXILE
+        }
+        /** "Equipped creature gets +1/+0 for each blood counter on this Equipment and has '{0}: Put a blood counter on [this Equipment].'" */
+        val bloodKnife = equipment {
+            staticAbility {
+                ability = GrantDynamicStats(Group.attachedCreature(), DynamicAmounts.countersOnSelf(CounterType.BLOOD), Amount.Fixed(0))
+            }
+            staticAbility {
+                ability = GrantActivatedAbility(
+                    ActivatedAbility(AbilityId("granted"), Costs.Free, Effects.AddCounters(CounterType.BLOOD, 1, EffectTarget.GrantingSource)),
+                    Group.attachedCreature(),
+                )
+            }
+        }
+        rule("113.7a", "the Equipment that granted the ability, though another creature holds it by now") {
+            val knife = you.controls(bloodKnife)
+            val (first, second) = List(2) { you.controls(creature(1, 1)).withCounters(CounterType.BLOOD, 3) }
+            you.activates(knife, first)
+            resolve()
+            you.activates(first)
+            you.does(knife, second) { it, holder -> Effects.AttachTargetEquipmentToCreature(it, holder) }
+            listOf(knife, first, second).map { it.counters(CounterType.BLOOD) } shouldBe listOf(1, 3, 3)
+            (first.stats to second.stats) shouldBe ((1 to 1) to (2 to 1))
+        }
+        rule("400.7", "but not that Equipment come back as a new object") {
+            val knife = you.controls(bloodKnife)
+            val bear = you.controls(creature(1, 1))
+            you.activates(knife, bear)
+            resolve()
+            you.activates(bear)
+            you.does(knife) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }
+            (stackSize to knife.zone) shouldBe (0 to Zone.BATTLEFIELD)
+            (knife.counters(CounterType.BLOOD) to bear.counters(CounterType.BLOOD)) shouldBe (0 to 0)
         }
     }
 

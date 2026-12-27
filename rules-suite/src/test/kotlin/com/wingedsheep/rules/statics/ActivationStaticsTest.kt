@@ -310,7 +310,7 @@ class ActivationStaticsTest : RulesTest({
             val hidden = opponent.exile.single()
             (you.sees(hidden) to opponent.sees(hidden)) shouldBe (true to false)
         }
-        rule("406.3", "your own hand, face down for the opponent's turn and back for yours") {
+        rule("406.3", "your own hand, face down even for you during the opponent's turn and back for yours") {
             you.controls(artifact {
                 triggeredAbility {
                     trigger = Triggers.anOpponent.beginningOf(Step.UPKEEP)
@@ -323,7 +323,7 @@ class ActivationStaticsTest : RulesTest({
             })
             val bolt = you.holds(spell(gainLife()))
             advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
-            (bolt.zone to opponent.sees(bolt)) shouldBe (Zone.EXILE to false)
+            Triple(bolt.zone, you.sees(bolt), opponent.sees(bolt)) shouldBe Triple(Zone.EXILE, false, false)
             advanceTo(Step.DRAW, whose = you)
             bolt.zone shouldBe Zone.HAND
             you.resolves(bolt)

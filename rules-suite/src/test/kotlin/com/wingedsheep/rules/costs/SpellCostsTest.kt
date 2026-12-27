@@ -418,6 +418,18 @@ class SpellCostsTest : RulesTest({
                 opponent.life = 20
             }
         }
+        rule("107.3a", "an Adventure's own cost says how X is announced, not the creature's") {
+            val card = you.holds(creature(1, 1, cost = "{X}{9}") {
+                adventure("Quest") {
+                    manaCost = "{B}"
+                    typeLine = "Sorcery — Adventure"
+                    additionalCost(Costs.additional.PayXLife())
+                    spell { effect = Effects.LoseLife(DynamicAmounts.xValue(), EffectTarget.PlayerRef(Player.EachOtherPlayer)) }
+                }
+            })
+            you.resolves(card, paying = "{B}") { paying(3)(this).copy(faceIndex = 0) }
+            (you.life to opponent.life) shouldBe (17 to 17)
+        }
         rule("707.10", "a copy keeps the X, and nobody pays for it again") {
             val original = you.casts(bond, x = 3)
             you.does(original) { Effects.CopyTargetSpell(it) }

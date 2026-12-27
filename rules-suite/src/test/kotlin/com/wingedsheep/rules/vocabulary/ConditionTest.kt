@@ -564,13 +564,14 @@ class ConditionTest : RulesTest({
             )
             for ((color, condition) in each) (gains(condition, "{W}$color") to gains(condition, "{W}{W}")) shouldBe (1 to 0)
         }
-        rule("400.7d", "with which mana, asked by the creature the spell became, and with none if it enters any other way") {
-            val ogre = creature(1, 1, cost = "{1}{G}") {
-                triggeredAbility {
-                    trigger = Triggers.self.enters()
-                    effect = Effects.If(Conditions.Not(Conditions.ManaSpentToCastIncludes(requiredRed = 1)), Effects.SacrificeTarget(EffectTarget.Self))
-                }
+        /** "When this creature enters, sacrifice it unless {R} was spent to cast it." */
+        val ogre = creature(1, 1, cost = "{1}{G}") {
+            triggeredAbility {
+                trigger = Triggers.self.enters()
+                effect = Effects.If(Conditions.Not(Conditions.ManaSpentToCastIncludes(requiredRed = 1)), Effects.SacrificeTarget(EffectTarget.Self))
             }
+        }
+        rule("400.7d", "with which mana, asked by the creature the spell became, and with none if it enters any other way") {
             fun Game.stays(paying: String): Obj? {
                 val cast = you.casts(ogre, paying = paying)
                 resolveTop()
@@ -583,6 +584,14 @@ class ConditionTest : RulesTest({
             you.does(kept) { Effects.Destroy(it) }
             you.does(kept) { Effects.Move(it, Zone.BATTLEFIELD) }
             kept.inGraveyard shouldBe true
+        }
+        rule("707.10", "with no mana for a copy of the spell, which wasn't cast") {
+            val original = you.casts(ogre, paying = "{R}{G}")
+            you.casts(targeting(TargetFilter.SpellOnStack) { Effects.CopyTargetSpell(it) }, original)
+            repeat(2) { resolveTop() }
+            you.tokens.size shouldBe 1
+            resolve()
+            (you.tokens to original.onBattlefield) shouldBe (emptyList<Obj>() to true)
         }
         fact("without paying mana") {
             fun beast(cost: String) = creature(1, 1, cost = cost) {

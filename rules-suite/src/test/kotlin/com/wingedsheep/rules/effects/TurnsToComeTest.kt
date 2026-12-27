@@ -238,6 +238,19 @@ class TurnsToComeTest : RulesTest({
             resolve()
             you.life shouldBe if (leaves == "never") 21 else 20
         }
+        rule("603.7c", "returns only the exiled cards still in exile as it resolves") {
+            val (kept, lost) = you.holds(bear) to you.holds(bear)
+            you.does(Effects.Pipeline {
+                val exiled = gather(Zone.HAND)
+                exile(exiled)
+                run(Effects.CreateDelayedTrigger(step = Step.END, carry = listOf(exiled), effect = Effects.Pipeline { toHand(exiled) }))
+            })
+            listOf(kept, lost).map { it.zone } shouldBe listOf(Zone.EXILE, Zone.EXILE)
+            advanceTo(Step.END)
+            you.does(lost) { Effects.Move(it, Zone.GRAVEYARD) }
+            resolve()
+            listOf(kept, lost).map { it.zone } shouldBe listOf(Zone.HAND, Zone.GRAVEYARD)
+        }
         /** The life you have at the end of this turn and of each turn after it, when every time [trigger] goes off is worth 1. */
         fun Section.waits(words: String, vararg lives: Int, trigger: () -> Effect) = rule("603.7b", words) {
             you.does(trigger())

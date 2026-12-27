@@ -702,6 +702,78 @@ class CollectionTest : RulesTest({
             (look.librarySearch to look.declineLabel) shouldBe (false to null)
             choose()
         }
+        /** "Search target opponent's library for a card and exile it. You gain life equal to its mana value. Then that player shuffles." */
+        val seek = instant {
+            val player = target(Targets.Opponent)
+            effect = Effects.Pipeline {
+                val library = gather(CardSource.FromZone(Zone.LIBRARY, player.asPlayer), search = true)
+                val found = chooseExactly(1, from = library)
+                move(found, CardDestination.ToZone(Zone.EXILE, player.asPlayer))
+                run(Effects.GainLife(DynamicAmounts.manaValueOf(found)))
+                run(Effects.ShuffleLibrary(player))
+            }
+        }
+        rule("701.23d", "a search for just a card has to find one, whichever it is") {
+            val card = opponent.hasOnTopOfLibrary(artifact("{3}"))
+            you.resolves(seek, opponent)
+            val search = pending<SelectCardsDecision>()
+            search.playerId shouldBe you.id
+            search.options.toSet() shouldBe opponent.library.map { it.id }.toSet()
+            Triple(search.minSelections, search.maxSelections, search.declineLabel) shouldBe Triple(1, 1, null)
+            illegal { choose() }
+            choose(card)
+            (card.zone to you.life) shouldBe (Zone.EXILE to 23)
+        }
+        rule("709.4b", "a split card that is found has the mana value of both halves") {
+            val split = opponent.hasOnTopOfLibrary(card("Near // Far") {
+                layout = CardLayout.SPLIT
+                for ((half, cost) in listOf("Near" to "{1}{U}", "Far" to "{2}{R}{R}")) {
+                    face(half) { manaCost = cost; typeLine = "Instant"; spell { effect = gainLife() } }
+                }
+            })
+            you.resolves(seek, opponent)
+            choose(split)
+            (split.zone to you.life) shouldBe (Zone.EXILE to 26)
+        }
+        rule("701.23b", "a search for a card with a stated quality may find none, though one is there") {
+            val card = you.hasOnTopOfLibrary(artifact())
+            you.does(Patterns.Library.searchLibrary(Filter.Artifact))
+            val search = pending<SelectCardsDecision>()
+            (search.options to search.minSelections) shouldBe (listOf(card.id) to 0)
+            choose()
+            card.zone shouldBe Zone.LIBRARY
+        }
+        rule("709.4a", "a card with the chosen name, or the name of a revealed card, by either half of a split card") {
+            val split = card("Near // Far") {
+                layout = CardLayout.SPLIT
+                for (half in listOf("Near", "Far")) face(half) { manaCost = "{0}"; typeLine = "Instant"; spell { effect = gainLife() } }
+            }
+            val pry = instant {
+                val player = target(Targets.Player)
+                effect = Effects.Pipeline {
+                    val name = chooseCardName(pool = CardNamePool.NONLAND)
+                    discard(gather(Zone.HAND, player.asPlayer, Filter.Any.namedFromVariable(name)), player.asPlayer)
+                }
+            }
+            opponent.holds(creature(1, 1))
+            for (half in listOf("Near", "Far")) {
+                val held = opponent.holds(split)
+                you.resolves(pry, opponent)
+                pending<ChooseOptionDecision>().options.contains("Near // Far") shouldBe false
+                chooseOption(half)
+                (held.zone to opponent.hand.size) shouldBe (Zone.GRAVEYARD to 1)
+            }
+            you.holds(split)
+            val twin = you.hasOnTopOfLibrary(split)
+            you.does(Effects.Pipeline {
+                val name = storeCardName(gather(Zone.HAND))
+                val named = gather(CardSource.FromZone(Zone.LIBRARY, Player.You, Filter.Any.namedFromVariable(name)), search = true)
+                toHand(chooseUpTo(1, from = named), revealed = true)
+            })
+            pending<SelectCardsDecision>().options shouldBe listOf(twin.id)
+            choose(twin)
+            twin.zone shouldBe Zone.HAND
+        }
         fact("one of each kind asked for, or none of a kind you don't care for") {
             val (relic, bear) = you.controls(artifact()) to you.controls(creature(1, 1))
             you.does(Effects.Pipeline { exile(chooseOnePerCategory(gather(Zone.BATTLEFIELD), listOf(Filter.Artifact, Filter.Creature), optional = true)) })

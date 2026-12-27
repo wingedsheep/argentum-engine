@@ -88,18 +88,21 @@ class CardFramesTest : RulesTest({
     }
 
     section("Split card") {
-        rule("709.4b", "is every color of its halves in a library, but on the stack only the half that was cast counts") {
-            val split = you.hasOnTopOfLibrary(card("Dusk // Dawn") {
-                layout = CardLayout.SPLIT
-                face("Dusk") { manaCost = "{U}"; typeLine = "Instant"; spell { effect = gainLife() } }
-                face("Dawn") { manaCost = "{R}"; typeLine = "Instant"; spell { effect = gainLife() } }
-            })
+        val duskDawn = card("Dusk // Dawn") {
+            layout = CardLayout.SPLIT
+            face("Dusk") { manaCost = "{U}"; typeLine = "Instant"; spell { effect = gainLife() } }
+            face("Dawn") { manaCost = "{R}"; typeLine = "Instant"; spell { effect = gainLife() } }
+        }
+        rule("709.4b", "is every color of its halves in a library") {
+            val split = you.hasOnTopOfLibrary(duskDawn)
             you.hasOnTopOfLibrary(creature(1, 1, cost = "{U}"))
             you.does(Patterns.Library.searchLibrary(Filter.Multicolored, reveal = true))
             pending<SelectCardsDecision>().options shouldBe listOf(split.id)
             choose(split)
             split.zone shouldBe Zone.HAND
-            you.casts(split, paying = "{U}") { copy(faceIndex = 0) }
+        }
+        rule("709.3b", "is only the colors of the half that was cast on the stack") {
+            val split = you.casts(duskDawn, paying = "{U}") { copy(faceIndex = 0) }
             fun countering(filter: Filter) = targeting(TargetFilter(filter, zone = Zone.STACK)) { Effects.CounterSpell() }
             illegal { opponent.casts(countering(Filter.Multicolored), split) }
             opponent.resolves(countering(Filter.Any.withColor(Color.BLUE)), split)
