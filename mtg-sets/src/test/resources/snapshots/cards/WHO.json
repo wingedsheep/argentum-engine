@@ -17351,6 +17351,141 @@
     ]
 }
 
+// The Cheetah Planet
+{
+    "name": "The Cheetah Planet",
+    "manaCost": "",
+    "typeLine": "Plane — Outside Mutter's Spiral",
+    "oracleText": "When you planeswalk to The Cheetah Planet and at the beginning of your upkeep, put two +1/+1 counters on target non-Cat creature you control. It becomes a Cat in addition to its other types.\nWhenever chaos ensues, all Cats gain provoke until end of turn. (Whenever a Cat attacks, its controller may have target creature defending player controls untap and block it if able.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Cheetah Planet:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        {
+                            "type": "VariantEvent",
+                            "kind": "ARRIVE"
+                        },
+                        {
+                            "type": "StepEvent",
+                            "step": "UPKEEP"
+                        }
+                    ],
+                    "bindings": [
+                        "SELF",
+                        "ANY"
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "PLUS_ONE_PLUS_ONE",
+                            "count": 2,
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "AddCreatureType",
+                            "subtype": "Cat",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature",
+                                {
+                                    "type": "NotSubtype",
+                                    "subtype": "Cat"
+                                }
+                            ],
+                            "controllerPredicate": "ControlledByYou"
+                        }
+                    },
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "The Cheetah Planet:3",
+                "trigger": {
+                    "type": "VariantEvent",
+                    "kind": "CHAOS"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature Cat"
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "PROVOKE",
+                                "target": "IterationEntity"
+                            },
+                            {
+                                "type": "GrantTriggeredAbility",
+                                "ability": {
+                                    "id": "The Cheetah Planet:2",
+                                    "trigger": "AttackEvent",
+                                    "effect": {
+                                        "type": "Gated",
+                                        "gate": "Gate.MayDecide",
+                                        "then": {
+                                            "type": "Provoke",
+                                            "target": {
+                                                "type": "BoundVariable",
+                                                "name": "t1"
+                                            }
+                                        }
+                                    },
+                                    "targetRequirement": {
+                                        "type": "TargetObject",
+                                        "filter": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsCreature"
+                                                ],
+                                                "controllerPredicate": "ControlledByDefendingPlayer"
+                                            }
+                                        },
+                                        "id": "t1"
+                                    }
+                                },
+                                "target": "IterationEntity"
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "574",
+        "artist": "Andreas Rocha",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/b/4b6bd680-18c6-46d9-b747-825fb0fee6dd.jpg?1783914475"
+    },
+    "colorIdentityOverride": [],
+    "hasNoManaCost": true
+}
+
 // The Curse of Fenric
 {
     "name": "The Curse of Fenric",
