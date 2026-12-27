@@ -7738,6 +7738,47 @@
     ]
 }
 
+// Sledding Otter-Penguin
+{
+    "name": "Sledding Otter-Penguin",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Otter Bird",
+    "oracleText": "{3}: Put a +1/+1 counter on this creature.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Sledding Otter-Penguin:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{3}"
+                    }
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "218",
+        "artist": "Maojin Lee",
+        "flavorText": "Otter-penguins often play with humans, carrying them on their backs as they sled down snowy embankments.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/3/d3e0f159-029d-4177-8f20-c96eca0a421c.jpg?1783904787"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // The Cabbage Merchant
 {
     "name": "The Cabbage Merchant",
