@@ -1749,6 +1749,64 @@
     ]
 }
 
+// Split-Tail Miko
+{
+    "name": "Split-Tail Miko",
+    "manaCost": "{1}{W}",
+    "typeLine": "Creature — Fox Cleric",
+    "oracleText": "{W}, {T}: Prevent the next 2 damage that would be dealt to any target this turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Split-Tail Miko:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{W}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "PreventDamageShield",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "AnyTarget",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "23",
+        "artist": "Kev Walker",
+        "flavorText": "\"I wish there were no use for those with my talents. I wish that I could walk Kamigawa forgotten and unneeded, with no war wounds to heal and no broken bones to mend.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/5/0528fe29-f3c1-4d10-9030-053c3de57b7b.jpg?1783944211"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Takenuma Bleeder
 {
     "name": "Takenuma Bleeder",
