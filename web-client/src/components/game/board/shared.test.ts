@@ -213,7 +213,7 @@ describe('shouldShowCastModal', () => {
 })
 
 describe('hasMultipleCastingOptions', () => {
-  it.each(['CastWithEscape', 'CastWithFlashback'])('opens the menu for two %s costs even when one is unaffordable', (actionType) => {
+  it.each(['CastWithEscape', 'CastWithFlashback', 'CastWithBlitz'])('opens the menu for two %s costs even when one is unaffordable', (actionType) => {
     const first = { ...castSpell(), actionType, description: '{R}' }
     const second = { ...castSpell({ affordable: false }), actionType, description: '{3}{R}' }
     expect(hasMultipleCastingOptions([first, second])).toBe(true)

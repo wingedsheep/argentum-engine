@@ -327,7 +327,7 @@ object ZoneMovementUtils {
      */
     fun unlinkFromAllLinkedExiles(state: GameState, leavingEntityId: EntityId): GameState {
         var newState = state
-        for (entityId in state.getBattlefield()) {
+        for (entityId in state.abilitySources()) {
             val container = newState.getEntity(entityId) ?: continue
             val linked = container.get<LinkedExileComponent>() ?: continue
             if (leavingEntityId !in linked.exiledIds) continue
@@ -1260,7 +1260,7 @@ object ZoneMovementUtils {
             }
         }
 
-        for (permanentId in battlefieldSourceState.getBattlefield()) {
+        for (permanentId in battlefieldSourceState.abilitySources()) {
             val permContainer = battlefieldSourceState.getEntity(permanentId) ?: continue
             // The moving permanent's own granted abilities as they stood before a simultaneous
             // event, when its mover froze them (the granter may have left in that same event).

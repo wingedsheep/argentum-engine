@@ -29,8 +29,8 @@ class PhaseOutUntilLeavesExecutor : EffectExecutor<PhaseOutUntilLeavesEffect> {
         context: EffectContext
     ): EffectResult {
         val sourceId = context.sourceId ?: return EffectResult.success(state)
-        // Modern template: if the source already left the battlefield, do nothing.
-        if (sourceId !in state.getBattlefield()) return EffectResult.success(state)
+        // A face-up plane is also an active source until the players planeswalk away.
+        if (sourceId !in state.getBattlefield() && sourceId !in state.faceUpVariants) return EffectResult.success(state)
 
         val targetId = context.resolveTarget(effect.target, state)
             ?: return EffectResult.success(state)

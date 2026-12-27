@@ -273,6 +273,21 @@ class CopyDetailsTest : RulesTest({
             resolve()
             (you.life to opponent.life) shouldBe (18 to 18)
         }
+        rule("707.10d", "copies for other cards keep their original target zone") {
+            val original = you.hasInGraveyard(creature(2, 3))
+            val other = you.hasInGraveyard(creature(3, 2))
+            val theirs = opponent.hasInGraveyard(creature(2, 2))
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.you.casts(Filter.Instant)
+                    effect = Effects.CopyForEachOtherPossibleTarget(Filter.Any, includePlayers = true)
+                }
+            })
+            you.resolves(targeting(TargetFilter.CreatureInYourGraveyard) { Effects.ReturnToHandFromGraveyard(it) }, original)
+            original.zone shouldBe Zone.HAND
+            other.zone shouldBe Zone.HAND
+            theirs.zone shouldBe Zone.GRAVEYARD
+        }
         fun radiate(includePlayers: Boolean = false) = targeting(TargetFilter.SpellOnStack) {
             Effects.CopyForEachOtherPossibleTarget(creatures, target = it, includePlayers = includePlayers)
         }

@@ -1264,11 +1264,20 @@ class CastPermissionUtils(
         var sacrifices: MutableList<GameObjectFilter>? = null
         val evaluator = predicateEvaluator.amounts
         val sourceOnBattlefield = sourceId in state.getBattlefield()
-        for (entityId in state.getBattlefield()) {
-            val card = state.getEntity(entityId)?.get<CardComponent>() ?: continue
-            val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
-            val controllerId by lazy { state.projectedState.getController(entityId) }
-            for (printed in cardDef.liveStaticAbilities(state, entityId)) {
+        // Temporary cost modifiers can be held by the player. Keep the common path free
+        // of allocations when no static ability was granted.
+        val projected = state.projectedState
+        val holders = state.abilitySources()
+        val granted = projected.liveStaticGrants
+        for (entityId in if (granted.isEmpty()) holders else holders + state.turnOrder) {
+            val printedAbilities = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry)
+                ?.liveStaticAbilities(state, entityId).orEmpty()
+            val abilities = if (granted.isEmpty()) printedAbilities
+                else printedAbilities + projected.liveStaticGrantsOn(entityId)
+            val controllerId by lazy {
+                if (entityId in state.turnOrder) entityId else projected.getController(entityId)
+            }
+            for (printed in abilities) {
                 // A "during your turn" tax (Tithe Taker) is a ConditionalStaticAbility around the
                 // cost static; its condition is read against the static's controller.
                 val ability = if (printed is ConditionalStaticAbility) {
