@@ -869,10 +869,43 @@ class MoveCollectionExecutor(
             destinationPlayerId = destPlayerId,
             placement = placement,
             revealed = revealed,
-            storeMovedAs = storeMovedAs
+            storeMovedAs = storeMovedAs,
+            effectContext = context
         )
 
         return EffectResult.from(state.suspendForDecision(decision, continuation))
+    }
+
+    /**
+     * The move [pauseForOrderDecision] paused, with [orderedCards] now in the order they go in (first
+     * on top). It is the same zone move as one nobody had to order: a commander's owner may put it into
+     * the command zone instead (CR 903.9b), and a permanent leaves as it was before the event.
+     */
+    internal fun moveInChosenOrder(
+        state: GameState,
+        continuation: MoveCollectionOrderContinuation,
+        orderedCards: List<EntityId>
+    ): EffectResult {
+        val paused = continuation.effectContext
+            ?: EffectContext(sourceId = continuation.sourceId, controllerId = continuation.playerId)
+        // Whoever orders the cards is the one who knows where they went.
+        val context = paused.copy(
+            controllerId = continuation.playerId,
+            effectControllerId = paused.effectControllerId ?: paused.controllerId,
+            objectReferences = continuation.objectReferences
+        )
+        val bottom = continuation.placement == ZonePlacement.Bottom
+        val result = moveCardsToZone(
+            state, context,
+            // Each card is put on top of the one before it.
+            if (bottom) orderedCards else orderedCards.asReversed(),
+            CardDestination.ToZone(continuation.destinationZone, placement = continuation.placement),
+            continuation.destinationPlayerId,
+            revealed = continuation.revealed,
+            storeMovedAs = continuation.storeMovedAs
+        )
+        val inChosenOrder = result.updatedCollections.mapValues { (_, moved) -> orderedCards.filter { it in moved } }
+        return withDepartedPermanents(state, result.copy(updatedCollections = inChosenOrder), orderedCards)
     }
 
     /**

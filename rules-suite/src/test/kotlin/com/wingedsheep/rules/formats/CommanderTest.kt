@@ -100,6 +100,24 @@ class CommanderTest : RulesTest({
             no()
             you.resolves(chief, paying = "{1}{G}") // it costs no more from anywhere else
         }
+        commander("903.9b", "also when they order it into their library with other cards") {
+            val chief = commander()
+            you.resolves(chief, paying = "{1}{G}")
+            val other = you.controls(creature(1, 1))
+            you.does(Effects.ForEachPlayer(Player.Each, Effects.Pipeline {
+                toLibraryBottom(gather(CardSource.BattlefieldMatching(Filter.Creature.ownedByYou())), order = CardOrder.OwnerChooses)
+            }))
+            choose(other, chief)
+            legal {
+                yes()
+                resolve()
+                chief.zone shouldBe Zone.COMMAND
+                you.library.last() shouldBe other
+            }
+            no()
+            resolve()
+            you.library.takeLast(2) shouldBe listOf(other, chief)
+        }
     }
 
     section("Your commander") {

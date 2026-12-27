@@ -13,6 +13,7 @@ import com.wingedsheep.engine.handlers.effects.library.CascadeExecutor
 import com.wingedsheep.engine.handlers.effects.library.ChooseOnePerCategoryExecutor
 import com.wingedsheep.engine.handlers.effects.library.ChoosePileRouting
 import com.wingedsheep.engine.handlers.effects.library.LibraryRevealUtils
+import com.wingedsheep.engine.handlers.effects.library.MoveCollectionExecutor
 import com.wingedsheep.engine.handlers.effects.library.CastAnyNumberFromCollectionWithoutPayingCostExecutor
 import com.wingedsheep.engine.handlers.effects.library.CastFromCollectionWithoutPayingCostExecutor
 import com.wingedsheep.engine.state.GameState
@@ -136,8 +137,9 @@ class LibraryAndZoneContinuationResumer(
     /**
      * Resume after player ordered cards for a MoveCollection with ControllerChooses order.
      *
-     * The response contains the card IDs in the new order (first = new top of library).
-     * We remove the cards from their current zones and place them on top in the chosen order.
+     * The response contains the card IDs in the new order (first = new top of library). Cards that
+     * are all in that library already are only rearranged; any other is a zone change, made by the
+     * zone service like every other.
      */
     fun resumeMoveCollectionOrder(
         state: GameState,
@@ -150,53 +152,35 @@ class LibraryAndZoneContinuationResumer(
         }
 
         val orderedCards = response.orderedObjects
-        val destPlayerId = continuation.destinationPlayerId
-        val libraryZone = ZoneKey(destPlayerId, Zone.LIBRARY)
-
-        var newState = state
-        val events = mutableListOf<GameEvent>()
-        // Where each card came from, read before it is moved: it decides who keeps knowing it.
-        val origins = orderedCards.associateWith { state.logicalZone(it)?.zoneType }
-
-        // Source storage can be any owner's zone or the stack. A stolen permanent's
-        // battlefield bucket is not necessarily its owner's bucket.
-        for (cardId in orderedCards) {
-            val currentZone = newState.zones.entries.firstOrNull { cardId in it.value }?.key
-            if (currentZone != null) newState = newState.removeFromZone(currentZone, cardId)
-            if (cardId in newState.stack) newState = com.wingedsheep.engine.mechanics.CastCharacteristics.end(newState.removeFromStack(cardId), cardId)
+        val libraryZone = ZoneKey(continuation.destinationPlayerId, Zone.LIBRARY)
+        val reordered = LibraryReorderedEvent(
+            playerId = continuation.playerId,
+            cardCount = orderedCards.size,
+            source = continuation.sourceName
+        )
+        if (orderedCards.any { state.logicalZone(it) != libraryZone }) {
+            val moved = MoveCollectionExecutor(services.zones, cardRegistry = services.cardRegistry, targetFinder = services.targetFinder)
+                .moveInChosenOrder(state, continuation, orderedCards)
+            return checkForMore(moved.stateWithOutputsHandedOn(), moved.events + reordered)
         }
 
-        // Positional entry distinguishes real arrivals from same-library ordering.
+        var newState = orderedCards.fold(state) { current, cardId -> current.removeFromZone(libraryZone, cardId) }
         val insertionIndex = if (continuation.placement == ZonePlacement.Bottom)
             newState.getZone(libraryZone).size else 0
         for ((offset, cardId) in orderedCards.withIndex()) {
-            val oldObject = newState.objectRef(cardId)
-            val origin = newState.logicalZone(cardId)
             newState = newState.insertIntoZone(libraryZone, cardId, insertionIndex + offset)
-            if (origin != null && origin != libraryZone) {
-                events.add(ZoneChangeEvent(
-                    entityId = cardId,
-                    entityName = newState.getEntity(cardId)?.get<CardComponent>()?.name ?: "Unknown",
-                    fromZone = origin.zoneType,
-                    toZone = Zone.LIBRARY,
-                    ownerId = newState.getEntity(cardId)?.get<CardComponent>()?.ownerId ?: destPlayerId,
-                    oldObject = oldObject,
-                    newObject = newState.objectRef(cardId)
-                ))
-            }
         }
 
         newState = newState.keepLibraryTopGrantsSince(state)
 
         // These cards bypass ZoneTransitionService, so this is where their library audience is
-        // *replaced* — the same placementAudience answer every other library entry gets. Without
-        // it a card known to the table in hand stays known on top of the library, and a hidden
-        // card loses even its mover's knowledge. The chooser saw every card and placed it.
+        // *replaced* — the same placementAudience answer every library entry gets. The chooser saw
+        // every card and placed it.
         for (cardId in orderedCards) {
             newState = LibraryRevealUtils.setPlacementKnowledge(
                 newState, listOf(cardId),
                 LibraryRevealUtils.placementAudience(
-                    fromZone = origins[cardId],
+                    fromZone = Zone.LIBRARY,
                     publiclyRevealed = continuation.revealed,
                     moverId = continuation.playerId,
                     allPlayers = newState.turnOrder,
@@ -205,21 +189,13 @@ class LibraryAndZoneContinuationResumer(
             )
         }
 
-        events.add(
-            LibraryReorderedEvent(
-                playerId = continuation.playerId,
-                cardCount = orderedCards.size,
-                source = continuation.sourceName
-            )
-        )
-
         // A tracked move ("put them on the bottom; if you did, …") publishes what it moved, the
         // same as the move that never paused for the order.
         continuation.storeMovedAs?.let {
             newState = exposeCollectionsToNextFrame(newState, mapOf(it to orderedCards))
         }
 
-        return checkForMore(newState, events)
+        return checkForMore(newState, listOf(reordered))
     }
 
     /**

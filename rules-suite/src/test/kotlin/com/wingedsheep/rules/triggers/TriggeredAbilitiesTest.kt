@@ -233,6 +233,20 @@ class TriggeredAbilitiesTest : RulesTest({
             pair.all { it.inGraveyard } shouldBe true
             (you.life to opponent.life) shouldBe (21 to 20)
         }
+        rule("603.10a", "a creature's is yours if you controlled it last, though its owner orders it into a library") {
+            val stolen = opponent.controls(creature(2, 2) { triggeredAbility { trigger = Triggers.self.leaves(); effect = gainLife() } })
+            val other = opponent.controls(creature(1, 1))
+            you.resolves(aura { staticAbility { ability = ControlEnchantedPermanent } }, stolen)
+            stolen.controller shouldBe you
+            you.does(Effects.ForEachPlayer(Player.Each, Effects.Pipeline {
+                toLibraryBottom(gather(CardSource.BattlefieldMatching(Filter.Creature.ownedByYou())), order = CardOrder.OwnerChooses)
+            }))
+            decision?.playerId shouldBe opponent.id
+            choose(stolen, other)
+            resolve()
+            opponent.library.takeLast(2) shouldBe listOf(stolen, other)
+            (you.life to opponent.life) shouldBe (21 to 20)
+        }
         rule("603.3b", "a player puts their own simultaneous triggers on the stack in the order they like") {
             driver.replaceState(state.withManualTriggerOrdering(you.id, true))
             wheneverAnArtifactEnters { effect = Effects.SetLifeTotal(10) }
