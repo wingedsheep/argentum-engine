@@ -208,7 +208,7 @@ class CostHandler(
             }
             is AbilityCost.ReturnSelfToHand -> {
                 // Source must be on the battlefield to be bounced from it (Maze's End).
-                state.getZone(ZoneKey(controllerId, Zone.BATTLEFIELD)).contains(sourceId)
+                sourceId in state.controlledBattlefield(controllerId)
             }
             is AbilityCost.PutSelfIntoLibrary -> {
                 // The source pays with itself from whatever zone the ability is activated in
@@ -270,8 +270,7 @@ class CostHandler(
             }
             is AbilityCost.Craft -> {
                 // Source on battlefield + enough materials in the unified BF+GY pool (CR 702.167a-b).
-                val battlefieldZone = ZoneKey(controllerId, Zone.BATTLEFIELD)
-                if (!state.getZone(battlefieldZone).contains(sourceId)) return false
+                if (sourceId !in state.controlledBattlefield(controllerId)) return false
                 val candidates = findCraftMaterialCandidates(state, controllerId, cost.filter, sourceId)
                 if (candidates.size < cost.minCount) return false
                 if (cost.sharedCardType && com.wingedsheep.engine.handlers.costs.CraftSlotMatching
@@ -646,7 +645,7 @@ class CostHandler(
                     ?: return CostPaymentResult.failure("Granting permanent not provided for cost")
                 val granter = state.getEntity(granterId)
                     ?: return CostPaymentResult.failure("Granting permanent not found")
-                val granterController = granter.get<ControllerComponent>()?.playerId
+                val granterController = state.controllerOf(granterId)
                     ?: return CostPaymentResult.failure("Granting permanent has no controller")
                 if (!SacrificeCostLegality.canSacrificeForCost(state, granterId)) {
                     return CostPaymentResult.failure("The granting permanent can't be sacrificed to pay this cost")

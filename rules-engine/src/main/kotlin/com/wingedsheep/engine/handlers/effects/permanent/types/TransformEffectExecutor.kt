@@ -19,7 +19,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent
 import com.wingedsheep.engine.mechanics.layers.ContinuousEffectSourceComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.CopyHistoryComponent
 import com.wingedsheep.engine.state.components.identity.CopyOfComponent
 import com.wingedsheep.engine.state.components.identity.DoubleFacedComponent
@@ -167,7 +166,7 @@ internal fun flipDfcInPlace(
 
     // A DFC on the battlefield always has a controller; fall back to owner, and treat a truly
     // owner-less object as un-flippable (null → the caller's no-op contract) rather than fabricate an id.
-    val controllerId = container.get<ControllerComponent>()?.playerId ?: currentCard.ownerId ?: return null
+    val controllerId = state.controllerOf(entityId) ?: currentCard.ownerId ?: return null
 
     // CR 712.8e: a nonmodal DFC keeps its *front* face's mana value while the back is up.
     // `currentCard` is the front face on the way in, so its mana value is that number; flipping to

@@ -27,6 +27,7 @@ import com.wingedsheep.engine.state.components.battlefield.GraveyardEntryTurnCom
 import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Zone
@@ -2143,6 +2144,17 @@ data class GameState(
      */
     fun controlledBattlefield(playerId: EntityId): List<EntityId> =
         projectedState.getBattlefieldControlledBy(playerId)
+
+    /**
+     * Who controls [entityId] now: the projected controller of a permanent, after control-changing
+     * effects (Rule 613, layer 2), else the controller recorded on the object itself. Null when it
+     * has none, like a card in a hand.
+     *
+     * [ControllerComponent] alone is who the permanent *entered* under. A stolen permanent keeps that
+     * one, so game logic that asks "who controls this?" asks here.
+     */
+    fun controllerOf(entityId: EntityId): EntityId? =
+        projectedState.getController(entityId) ?: getEntity(entityId)?.get<ControllerComponent>()?.playerId
 
     /**
      * Get a player's hand.

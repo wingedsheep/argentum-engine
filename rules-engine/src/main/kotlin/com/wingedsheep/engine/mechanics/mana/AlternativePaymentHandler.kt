@@ -210,9 +210,7 @@ class AlternativePaymentHandler(
         val container = state.getEntity(entityId)
             ?: return "That permanent is no longer on the battlefield"
         val name = nameOf(state, entityId)
-        if (entityId !in state.getZone(ZoneKey(playerId, Zone.BATTLEFIELD)) ||
-            projected.getController(entityId) != playerId
-        ) {
+        if (entityId !in state.getBattlefield() || projected.getController(entityId) != playerId) {
             return "$name isn't a permanent you control"
         }
         if (!state.canTapForCost(entityId, container)) {
@@ -350,7 +348,6 @@ class AlternativePaymentHandler(
         var currentState = state
         val events = mutableListOf<GameEvent>()
 
-        val battlefieldZone = ZoneKey(playerId, Zone.BATTLEFIELD)
         // Type and controller come from the projection — the same reads `findConvokeCreatures`
         // offered the client and `validateForSpell` accepted — so an animated land convokes.
         // Tapping changes neither, so the starting state's projection serves every creature.
@@ -360,7 +357,7 @@ class AlternativePaymentHandler(
         for (creatureId in convokedCreatures.keys) {
             // Validation already rejected anything illegal; these guards only keep a direct engine
             // caller from tapping what it shouldn't.
-            if (creatureId !in currentState.getZone(battlefieldZone)) continue
+            if (creatureId !in currentState.getBattlefield()) continue
             val container = currentState.getEntity(creatureId) ?: continue
             if (!projected.isCreature(creatureId)) continue
             if (!currentState.canTapForCost(creatureId, container)) continue
@@ -391,8 +388,7 @@ class AlternativePaymentHandler(
         creatureId: EntityId,
         playerId: EntityId
     ): AlternativePaymentResult {
-        val battlefieldZone = ZoneKey(playerId, Zone.BATTLEFIELD)
-        if (creatureId !in state.getZone(battlefieldZone)) {
+        if (creatureId !in state.getBattlefield()) {
             return AlternativePaymentResult(cost, state, emptyList())
         }
         val container = state.getEntity(creatureId)
@@ -497,12 +493,11 @@ class AlternativePaymentHandler(
     ): Int {
         if (payment.isEmpty) return 0
         val projected = state.projectedState
-        val battlefield = state.getZone(ZoneKey(playerId, Zone.BATTLEFIELD))
+        val battlefield = state.controlledBattlefield(playerId)
         fun tappableCreature(entityId: EntityId): Boolean {
             if (entityId !in battlefield) return false
             val container = state.getEntity(entityId) ?: return false
-            return projected.isCreature(entityId) && state.canTapForCost(entityId, container) &&
-                projected.getController(entityId) == playerId
+            return projected.isCreature(entityId) && state.canTapForCost(entityId, container)
         }
         var total = 0
 
@@ -755,7 +750,6 @@ class AlternativePaymentHandler(
         var overflowed = 0
         val events = mutableListOf<GameEvent>()
 
-        val battlefieldZone = ZoneKey(playerId, Zone.BATTLEFIELD)
         // Tapping a permanent this way changes neither type nor controller, so the projection
         // computed once from the starting state is valid for every eligibility check below.
         val projected = state.projectedState
@@ -767,7 +761,7 @@ class AlternativePaymentHandler(
             // Past the cost's generic, a tap can still pay the announced {X} ([xOverflow]).
             val paysX = reducedCost.genericAmount <= 0
             if (paysX && overflowed >= xOverflow) break
-            if (permanentId !in currentState.getZone(battlefieldZone)) continue
+            if (permanentId !in currentState.getBattlefield()) continue
             val container = currentState.getEntity(permanentId) ?: continue
             // Card-backed permanents only, mirroring the eligibility scan in
             // `CostEnumerationUtils.findTapForGenericPermanents` (which needs the name). Every

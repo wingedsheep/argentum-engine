@@ -339,7 +339,7 @@ object TargetResolutionUtils {
         return state.getBattlefield().firstOrNull { id ->
             val entity = state.getEntity(id) ?: return@firstOrNull false
             entity.get<com.wingedsheep.engine.state.components.identity.RingBearerComponent>()?.ownerId == ownerId &&
-                entity.get<ControllerComponent>()?.playerId == ownerId
+                state.controllerOf(id) == ownerId
         }
     }
 
@@ -506,7 +506,7 @@ object TargetResolutionUtils {
         // protector (CR 310.9d) — which for a Siege is not its controller.
         if (defenderId in state.turnOrder) return defenderId
         return com.wingedsheep.engine.mechanics.battle.Battles.protectorOf(state, defenderId)
-            ?: state.getEntity(defenderId)?.get<ControllerComponent>()?.playerId
+            ?: state.controllerOf(defenderId)
     }
 
     /** The player, planeswalker or battle [attackerId] is attacking — live, else from its exit snapshot. */
@@ -827,10 +827,7 @@ object TargetResolutionUtils {
             }
             is EffectTarget.ControllerOfPipelineTarget -> {
                 val targetEntityId = context.pipeline.storedCollections[effectTarget.collectionName]?.getOrNull(effectTarget.index) ?: return emptyList()
-                val entity = state.getEntity(targetEntityId) ?: return emptyList()
-                val controllerId = entity.get<ControllerComponent>()?.playerId
-                    ?: entity.get<CardComponent>()?.ownerId
-                controllerId?.let { listOf(it) } ?: emptyList()
+                controllerOf(state, targetEntityId)?.let { listOf(it) } ?: emptyList()
             }
             is EffectTarget.PlayerRef -> when (effectTarget.player) {
                 Player.EachDefendingPlayer -> com.wingedsheep.engine.mechanics.combat.CombatDefenders.allDefendingPlayersInApnapOrder(state)

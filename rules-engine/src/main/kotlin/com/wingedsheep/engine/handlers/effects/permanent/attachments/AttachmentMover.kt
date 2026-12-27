@@ -17,7 +17,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Keyword
@@ -228,7 +227,7 @@ object AttachmentMover {
             attachmentId = attachmentId,
             attachmentName = container?.get<CardComponent>()?.name ?: "",
             attachedToId = hostId,
-            controllerId = container?.get<ControllerComponent>()?.playerId ?: fallbackControllerId,
+            controllerId = newState.controllerOf(attachmentId) ?: fallbackControllerId,
         )
         return newState to events
     }

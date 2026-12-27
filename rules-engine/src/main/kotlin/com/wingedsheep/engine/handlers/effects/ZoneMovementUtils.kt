@@ -603,7 +603,7 @@ object ZoneMovementUtils {
                 formerHost = formerHost,
                 // Read before the detach so a control-changing effect on the attachment is honored;
                 // falls back to the owner for an attachment already off the battlefield.
-                controllerId = container.get<ControllerComponent>()?.playerId
+                controllerId = state.controllerOf(attachmentId)
                     ?: container.get<CardComponent>()?.ownerId
                     ?: formerHostId,
             )

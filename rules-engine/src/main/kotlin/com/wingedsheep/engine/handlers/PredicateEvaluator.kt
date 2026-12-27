@@ -2584,7 +2584,7 @@ class PredicateEvaluator(
             // Source-relative: resolves context.sourceId's controller and checks the candidate's
             // per-turn recipient marker. "...a creature that dealt combat damage to you this turn"
             // (Witch-king of Angmar). Inert with no source context.
-            StatePredicate.DealtCombatDamageToSourceControllerThisTurn -> matchesDealtCombatDamageToSourceControllerThisTurn(state, container, context)
+            StatePredicate.DealtCombatDamageToSourceControllerThisTurn -> matchesDealtCombatDamageToSourceControllerThisTurn(state, projected, container, context)
 
             // Mirror of the above: the *source* is the damage dealer and the candidate is any
             // permanent. Reads the source's per-turn recipient marker and asks whether the
@@ -3116,12 +3116,14 @@ class PredicateEvaluator(
 
     private fun matchesDealtCombatDamageToSourceControllerThisTurn(
         state: GameState,
+        projected: ProjectedState?,
         container: ComponentContainer,
         context: PredicateContext?,
     ): Boolean {
         val sourceId = context?.sourceId
-        val sourceController = sourceId
-            ?.let { state.getEntity(it)?.get<ControllerComponent>()?.playerId }
+        val sourceController = sourceId?.let {
+            projected?.getController(it) ?: state.getEntity(it)?.get<ControllerComponent>()?.playerId
+        }
         return sourceController != null &&
             container.get<DealtCombatDamageToPlayersThisTurnComponent>()
                 ?.playerIds?.contains(sourceController) == true

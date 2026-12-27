@@ -9,7 +9,6 @@ import com.wingedsheep.engine.mechanics.layers.LayerTimestamps
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.CopyOfComponent
 import com.wingedsheep.engine.state.components.identity.RevertCopyWhenTurnedFaceDownComponent
 import com.wingedsheep.engine.handlers.effects.copy.expireCopyLayers
@@ -89,7 +88,7 @@ class TurnFaceDownExecutor(
         val cardDefinitionId = unmasked.get<CardComponent>()?.cardDefinitionId
         val cardDef = cardDefinitionId?.let { cardRegistry.getCard(it) }
 
-        val controllerId = container.get<ControllerComponent>()?.playerId ?: context.controllerId
+        val controllerId = state.controllerOf(targetId) ?: context.controllerId
         val turnUpData = cardDefinitionId?.let { FaceDownTurnUp.dataFor(cardDef, it, FaceDownMode.HIDDEN) }
 
         val newState = state.updateEntity(targetId) { _ ->

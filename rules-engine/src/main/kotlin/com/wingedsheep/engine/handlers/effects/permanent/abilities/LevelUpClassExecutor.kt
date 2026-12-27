@@ -7,7 +7,6 @@ import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.sdk.scripting.effects.LevelUpClassEffect
 import kotlin.reflect.KClass
 
@@ -47,7 +46,7 @@ class LevelUpClassExecutor(
             }
         }
 
-        val controllerId = container.get<ControllerComponent>()?.playerId ?: return EffectResult.success(newState)
+        val controllerId = state.controllerOf(sourceId) ?: return EffectResult.success(newState)
 
         return EffectResult.success(
             newState,

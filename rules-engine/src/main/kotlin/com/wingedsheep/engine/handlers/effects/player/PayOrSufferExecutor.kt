@@ -1446,10 +1446,8 @@ class PayOrSufferExecutor(
         playerId: EntityId,
         permanentId: EntityId
     ): EffectResult {
-        val battlefieldZone = ZoneKey(playerId, Zone.BATTLEFIELD)
-
-        // Check if the permanent is still on the battlefield, and that it can be sacrificed at all
-        if (permanentId !in state.getZone(battlefieldZone) || !SacrificeCostLegality.canBeSacrificed(state, permanentId)) {
+        // Only a permanent the player still controls (CR 701.21a), and that can be sacrificed at all
+        if (permanentId !in state.controlledBattlefield(playerId) || !SacrificeCostLegality.canBeSacrificed(state, permanentId)) {
             return EffectResult.success(state)
         }
 

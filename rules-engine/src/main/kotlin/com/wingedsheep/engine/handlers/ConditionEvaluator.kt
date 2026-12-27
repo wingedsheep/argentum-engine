@@ -1711,7 +1711,9 @@ class ConditionEvaluator(
     private fun resolvePlayer(state: GameState, player: Player, ctx: ConditionEvaluationContext): EntityId? {
         return when (player) {
             is Player.You -> ctx.controllerId
-                ?: ctx.sourceId?.let { state.getEntity(it)?.get<ControllerComponent>()?.playerId }
+                ?: ctx.sourceId?.let {
+                    ctx.projectedStateFor(state).getController(it) ?: state.getEntity(it)?.get<ControllerComponent>()?.playerId
+                }
             is Player.AnOpponent -> {
                 val c = ctx.controllerId ?: return null
                 state.getOpponents(c).firstOrNull()

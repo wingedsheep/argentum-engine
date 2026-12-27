@@ -57,7 +57,8 @@ object SbaZoneMovementHelper {
         passStartState: GameState = state
     ): ExecutionResult {
         val container = state.getEntity(entityId) ?: return ExecutionResult.success(state)
-        val controllerId = container.get<ControllerComponent>()?.playerId
+        val controllerId = passStartState.controllerOf(entityId)
+            ?: container.get<ControllerComponent>()?.playerId
             ?: cardComponent.ownerId
             ?: return ExecutionResult.success(state)
 

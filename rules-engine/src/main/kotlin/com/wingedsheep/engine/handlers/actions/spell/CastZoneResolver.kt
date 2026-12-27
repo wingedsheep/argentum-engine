@@ -1033,7 +1033,7 @@ class CastZoneResolver(
         cardId: EntityId
     ): Boolean {
         val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return false
-        for (entityId in state.getBattlefield(playerId)) {
+        for (entityId in state.controlledBattlefield(playerId)) {
             val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
             for (ability in cardDef.liveStaticAbilities(state, entityId)) {
                 // Honor a conditional gate (e.g. The Lunar Whale's "as long as it attacked this
@@ -1076,7 +1076,7 @@ class CastZoneResolver(
         // remains in the library) can authorize the cast independently of a battlefield source.
         if (state.hasMayPlayFor(cardId, playerId, conditionEvaluator, cardRegistry)) return null
         var limitedSource: EntityId? = null
-        for (entityId in state.getBattlefield(playerId)) {
+        for (entityId in state.controlledBattlefield(playerId)) {
             val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
             for (ability in cardDef.liveStaticAbilities(state, entityId)) {
                 val unwrapped = if (ability is ConditionalStaticAbility) {
@@ -1130,7 +1130,7 @@ class CastZoneResolver(
         val alternative = topOfLibraryAlternativeGrant(state, playerId, cardId)
         if (alternative != null && (alternative.withoutPayingManaCost || alternative.additionalCost != null)) return emptyList()
         val riders = mutableListOf<TopLibraryCastRider>()
-        for (entityId in state.getBattlefield(playerId)) {
+        for (entityId in state.controlledBattlefield(playerId)) {
             val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
             for (ability in cardDef.liveStaticAbilities(state, entityId)) {
                 val unwrapped = if (ability is ConditionalStaticAbility) {
@@ -1169,7 +1169,7 @@ class CastZoneResolver(
         if (state.hasMayPlayFor(cardId, playerId, conditionEvaluator, cardRegistry)) return null
         if (hasPlayFromTopOfLibrary(state, playerId)) return null
         var owed: AdditionalCost? = null
-        for (entityId in state.getBattlefield(playerId)) {
+        for (entityId in state.controlledBattlefield(playerId)) {
             val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
             for (ability in cardDef.liveStaticAbilities(state, entityId)) {
                 val unwrapped = if (ability is ConditionalStaticAbility) {
@@ -1195,7 +1195,7 @@ class CastZoneResolver(
     }
 
     private fun hasPlayFromTopOfLibrary(state: GameState, playerId: EntityId): Boolean {
-        for (entityId in state.getBattlefield(playerId)) {
+        for (entityId in state.controlledBattlefield(playerId)) {
             val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
             if (cardDef.liveStaticAbilities(state, entityId).any { it is PlayFromTopOfLibrary }) {
                 return true

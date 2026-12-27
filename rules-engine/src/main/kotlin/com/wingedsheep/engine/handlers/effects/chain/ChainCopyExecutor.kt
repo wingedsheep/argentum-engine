@@ -11,7 +11,6 @@ import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -109,9 +108,8 @@ class ChainCopyExecutor(
     }
 
     private fun resolveAffectedPlayer(state: GameState, targetId: EntityId): EntityId? {
-        val entity = state.getEntity(targetId) ?: return null
-        val controller = entity.get<ControllerComponent>()
-        return controller?.playerId ?: targetId
+        if (!state.hasEntity(targetId)) return null
+        return state.controllerOf(targetId) ?: targetId
     }
 
     // =========================================================================

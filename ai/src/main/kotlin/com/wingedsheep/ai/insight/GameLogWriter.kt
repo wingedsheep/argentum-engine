@@ -87,7 +87,7 @@ class GameLogWriter(
 
     fun board(state: GameState) {
         seatIds.forEach { pid ->
-            val bf = state.getBattlefield(pid)
+            val bf = state.controlledBattlefield(pid)
             val lands = bf.filter { state.getEntity(it)?.get<CardComponent>()?.typeLine?.isLand == true }
             val others = bf - lands.toSet()
             val hand = state.getZone(pid, Zone.HAND).mapNotNull { state.getEntity(it)?.get<CardComponent>() }

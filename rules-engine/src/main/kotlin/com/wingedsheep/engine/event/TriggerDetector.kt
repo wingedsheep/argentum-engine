@@ -1145,7 +1145,7 @@ class TriggerDetector(
             val entity = state.getEntity(event.entityId) ?: continue
             if (!entity.has<com.wingedsheep.engine.state.components.battlefield.EvokedComponent>()) continue
             val cardComponent = entity.get<CardComponent>() ?: continue
-            val controllerId = entity.get<ControllerComponent>()?.playerId ?: event.ownerId
+            val controllerId = state.controllerOf(event.entityId) ?: event.ownerId
 
             // Create a sacrifice-self trigger
             val sacrificeAbility = TriggeredAbility.create(
@@ -1193,8 +1193,7 @@ class TriggerDetector(
             if (!state.projectedState.hasKeyword(attackerId, Keyword.DECAYED)) continue
             val entity = state.getEntity(attackerId) ?: continue
             val cardComponent = entity.get<CardComponent>() ?: continue
-            val controllerId = entity.get<com.wingedsheep.engine.state.components.identity.ControllerComponent>()
-                ?.playerId ?: continue
+            val controllerId = state.controllerOf(attackerId) ?: continue
 
             val sacrificeAtEndOfCombat = TriggeredAbility.create(
                 id = AbilityId("decayed_sacrifice"),
@@ -5548,8 +5547,7 @@ class TriggerDetector(
             // The previous lore count is current minus what was just added
             val previousLoreCount = loreCount - event.amount
             // Whoever controls the Saga now, which needn't be the player it entered under.
-            val controllerId = state.projectedState.getController(entityId)
-                ?: container.get<ControllerComponent>()?.playerId ?: cardComponent.ownerId ?: continue
+            val controllerId = state.controllerOf(entityId) ?: cardComponent.ownerId ?: continue
             val finalChapter = sagaChapters.last().chapter
             // Read ahead (CR 702.155a): the turn the Saga entered, a chapter can only trigger when
             // the Saga has exactly that chapter's number of lore counters — so the chapters

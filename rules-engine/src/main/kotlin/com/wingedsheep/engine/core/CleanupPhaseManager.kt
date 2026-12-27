@@ -261,9 +261,7 @@ class CleanupPhaseManager(
         // itself an ability "until your next turn").
         val remainingGrantedActivated = state.grantedActivatedAbilities.filter { grant ->
             !(grant.duration is Duration.UntilYourNextTurn &&
-                state.getEntity(grant.entityId)
-                    ?.get<com.wingedsheep.engine.state.components.identity.ControllerComponent>()
-                    ?.playerId in activeTeam)
+                state.controllerOf(grant.entityId) in activeTeam)
         }
         // Granted *static* abilities (Nahiri, the Unforgiving's "attacks a player each combat if
         // able") are keyed to the granting effect's controller, which may not control the grantee.
