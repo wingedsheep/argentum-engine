@@ -3068,6 +3068,92 @@
     ]
 }
 
+// Elephant-Mandrill
+{
+    "name": "Elephant-Mandrill",
+    "manaCost": "{2}{G}",
+    "typeLine": "Creature — Elephant Monkey",
+    "oracleText": "Reach\nWhen this creature enters, each player creates a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")\nAt the beginning of combat on your turn, this creature gets +1/+1 until end of turn for each artifact your opponents control.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "keywords": [
+        "REACH"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Elephant-Mandrill:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "Each"
+                    },
+                    "body": {
+                        "type": "CreatePredefinedToken",
+                        "tokenType": "Food"
+                    }
+                }
+            },
+            {
+                "id": "Elephant-Mandrill:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "BEGIN_COMBAT"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "AggregateBattlefield",
+                        "player": "EachOpponent",
+                        "filter": "artifact"
+                    },
+                    "toughnessModifier": {
+                        "type": "AggregateBattlefield",
+                        "player": "EachOpponent",
+                        "filter": "artifact"
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "138",
+        "rarity": "UNCOMMON",
+        "artist": "Takeuchi Moto",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/2/a23d6283-c7a3-45a1-8c6b-cd806212d5e3.jpg?1783904813",
+        "rulings": [
+            {
+                "date": "2025-10-02",
+                "text": "Some spells and abilities that create Food tokens may require targets. If each target chosen is an illegal target as that spell or ability tries to resolve, it won't resolve. You won't create any Food tokens."
+            },
+            {
+                "date": "2025-10-02",
+                "text": "If an effect refers to a Food, it means any Food artifact, not just a Food artifact token. For example, you can sacrifice Tough Cookie (an Artifact Creature — Food Golem) to activate Bosco, Just a Bear's ability (an ability with \"Sacrifice a Food\" in its cost). You can't sacrifice a Food to pay multiple costs. For example, you can't sacrifice a Food token to activate its own ability and also to activate Bosco, Just a Bear's ability."
+            },
+            {
+                "date": "2025-10-02",
+                "text": "Food is an artifact type. Even though it appears on some creatures, it's never a creature type."
+            },
+            {
+                "date": "2025-10-02",
+                "text": "Whatever you do, don't eat the delicious cards."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Hei Bai, Forest Guardian
 {
     "name": "Hei Bai, Forest Guardian",
