@@ -10456,6 +10456,61 @@
     ]
 }
 
+// Zuko, Avatar Hunter
+{
+    "name": "Zuko, Avatar Hunter",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Legendary Creature — Human Noble",
+    "oracleText": "Reach (This creature can block creatures with flying.)\nWhenever you cast a red spell, create a 2/2 red Soldier creature token.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 5
+    },
+    "keywords": [
+        "REACH"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Zuko, Avatar Hunter:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "HasColor",
+                                "color": "RED"
+                            }
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 2,
+                    "toughness": 2,
+                    "colors": [
+                        "RED"
+                    ],
+                    "creatureTypes": [
+                        "Soldier"
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "246",
+        "rarity": "RARE",
+        "artist": "Rafater",
+        "flavorText": "\"Once I deliver the Avatar to my father, he will welcome me home with honor and restore my rightful place on the throne.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/a/2a2330fa-a1e1-41d9-bb7b-8aa9b03a0543.jpg?1783904775"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Zuko, Firebending Master
 {
     "name": "Zuko, Firebending Master",
