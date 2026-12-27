@@ -380,11 +380,11 @@ class ActivationCostsTest : RulesTest({
                     effect = Effects.AddMana(Color.GREEN, 1)
                 }
             })
-            fun candidates() = driver.legalActions(you.id).singleOrNull { (it.action as? ActivateAbility)?.sourceId == dryad.id }
-                ?.additionalCostInfo?.validTapTargets
-            candidates() shouldBe null
+            fun offer() = driver.legalActions(you.id).single { (it.action as? ActivateAbility)?.sourceId == dryad.id }
+                .let { it.affordable to it.additionalCostInfo?.validTapTargets }
+            offer() shouldBe (false to emptyList())
             val bear = you.controls(creature(2, 2))
-            candidates() shouldBe listOf(bear.id)
+            offer() shouldBe (true to listOf(bear.id))
         }
         fact("tapping creatures, for a card in your hand or graveyard") {
             val crew = List(3) { you.controls(creature(1, 1), summoningSick = true) }

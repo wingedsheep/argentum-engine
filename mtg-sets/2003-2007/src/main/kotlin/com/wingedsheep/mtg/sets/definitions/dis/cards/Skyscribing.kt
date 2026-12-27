@@ -21,6 +21,7 @@ val Skyscribing = card("Skyscribing") {
 
     forecast("{2}{U}") {
         effect = Effects.ForEachPlayer(Player.Each, Effects.DrawCards(1))
+        description = "Forecast — {2}{U}, Reveal this card from your hand: Each player draws a card."
     }
 
     metadata {

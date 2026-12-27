@@ -21,6 +21,8 @@ val GovernTheGuildless = card("Govern the Guildless") {
     forecast("{1}{U}") {
         val creature = target(TargetFilter.Creature)
         effect = Effects.ChooseColorsThen(Effects.ChangeColorToChosen(creature))
+        description = "Forecast — {1}{U}, Reveal this card from your hand: Target creature becomes the color or " +
+            "colors of your choice until end of turn."
     }
 
     metadata {

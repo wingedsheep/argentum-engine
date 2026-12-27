@@ -10520,7 +10520,7 @@
                                         }
                                     },
                                     "storeSelected": "found",
-                                    "prompt": "Search your library for a creature blue or black card to put onto the battlefield",
+                                    "prompt": "Search your library for a blue or black creature card to put onto the battlefield",
                                     "selectedLabel": "Put onto the battlefield"
                                 },
                                 {
