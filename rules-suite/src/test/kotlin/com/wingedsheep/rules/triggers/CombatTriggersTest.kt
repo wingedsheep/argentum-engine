@@ -340,6 +340,13 @@ class CombatTriggersTest : RulesTest({
             attack(you.controls(bear()))
             combatDamage()
         }
+        fires("one source deals at least three to you", Triggers.a().dealsDamage(Recipient.You, atLeast = 3), times = 1) {
+            opponent.resolves(damageSpell(2), you)
+            opponent.resolves(damageSpell(3), you)
+        }
+        fires("one source deals at least three to an opponent", Triggers.a().dealsDamage(Recipient.Opponent, atLeast = 3), times = 2) {
+            for (n in listOf(1, 2, 3, 4)) you.resolves(damageSpell(n), opponent)
+        }
         fires("a source's only target is dealt damage", Triggers.a().dealsDamage(requires = setOf(DamagePredicate.SourceSoleTargetIsRecipient)), theirs = 1) {
             you.resolves(damageSpell(1), opponent)
         }

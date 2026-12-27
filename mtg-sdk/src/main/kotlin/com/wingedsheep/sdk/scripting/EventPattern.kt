@@ -1794,8 +1794,11 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
          * connect trigger it twice, a sweeper once.
          */
         val perSource: Boolean = false,
+        /** Compare a single source's damage to a single recipient, before any trigger batching. */
+        val minimumAmount: Int? = null,
     ) : EventPattern {
         init {
+            require(minimumAmount == null || (minimumAmount > 0 && exactAmount == null))
             require(!perSource || batch) { "perSource narrows a batch" }
         }
 
@@ -1806,6 +1809,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
                 append(if (recipient != Recipient.Any) recipient.description else "permanents or players")
                 append(" are dealt ")
                 exactAmount?.let { append("exactly $it ") }
+                minimumAmount?.let { append("$it or more ") }
                 if (requireExcess) append("excess ")
                 if (damageType != DamageType.Any) {
                     append(damageType.description)
@@ -1823,6 +1827,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
                 }
                 append("deals ")
                 exactAmount?.let { append("exactly $it ") }
+                minimumAmount?.let { append("$it or more ") }
                 if (requireExcess) append("excess ")
                 if (damageType != DamageType.Any) {
                     append(damageType.description)

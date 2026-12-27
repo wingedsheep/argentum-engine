@@ -4612,7 +4612,7 @@ class TriggerDetector(
                 // "Whenever you're dealt damage" counts the player once per simultaneous
                 // instruction (CR 603.2c). Wording naming a source still fires per source.
                 pending.ability.binding == TriggerBinding.ANY && trigger.recipient == Recipient.You &&
-                    trigger.sourceFilter == null && trigger.requires.isEmpty() && !trigger.requireExcess && trigger.exactAmount == null ->
+                    trigger.sourceFilter == null && trigger.requires.isEmpty() && !trigger.requireExcess && trigger.exactAmount == null && trigger.minimumAmount == null ->
                     listOf(pending.sourceId, pending.ability.id, pending.granterId, damageInstruction, "received", event.targetId)
                 // Only the unrestricted spelling folds across recipients; "a permanent or player"
                 // (Recipient.PermanentOrPlayer) reaches the same ones but stays per recipient (Ghyrson Starn).

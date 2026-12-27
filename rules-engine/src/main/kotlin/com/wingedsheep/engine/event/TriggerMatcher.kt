@@ -2379,6 +2379,7 @@ class TriggerMatcher(
         // damage past lethal — CR 120.4a. Non-creature targets and at-or-below-lethal hits leave
         // event.excessAmount at 0 and silently fail this gate.
         if (trigger.exactAmount != null && event.amount != trigger.exactAmount) return false
+        if (event.amount < (trigger.minimumAmount ?: 0)) return false
         val excessMatches = !trigger.requireExcess || event.excessAmount > 0
         val requirementsMatch = trigger.requires.all { requirement ->
             when (requirement) {

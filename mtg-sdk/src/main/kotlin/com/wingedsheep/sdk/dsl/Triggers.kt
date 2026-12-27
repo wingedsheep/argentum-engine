@@ -358,10 +358,12 @@ class ObjectTriggerSubject internal constructor(
         requires: Set<DamagePredicate> = emptySet(),
         exactly: Int? = null,
         perSource: Boolean = false,
+        atLeast: Int? = null,
     ): TriggerSpec = spec(
         DealsDamageEvent(
             perSource = perSource,
             exactAmount = exactly,
+            minimumAmount = atLeast,
             damageType = damageType,
             recipient = to,
             sourceFilter = filter,

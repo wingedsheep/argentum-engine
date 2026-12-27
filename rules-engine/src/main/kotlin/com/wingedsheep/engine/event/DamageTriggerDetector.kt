@@ -286,10 +286,7 @@ class DamageTriggerDetector(
                 if (trigger is EventPattern.DealsDamageEvent &&
                     trigger.recipient == Recipient.You && !trigger.batch &&
                     observes(ability, event, entry.entityId) &&
-                    matcher.matchesDamageType(trigger.damageType, event) &&
-                    matcher.matchesDamageSourceFilter(
-                        trigger.sourceFilter, event, state, entry.controllerId, entry.entityId
-                    )) {
+                    matcher.matchesDealsDamageTrigger(trigger, event, state, entry.controllerId, entry.entityId)) {
                     triggers.add(
                         PendingTrigger(
                             ability = ability,
