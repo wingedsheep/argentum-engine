@@ -15,6 +15,7 @@ import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
 import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
 import io.kotest.matchers.string.shouldContain
@@ -589,7 +590,7 @@ class PlayerReplacementTest : RulesTest({
     section("Life a spell or ability makes its controller gain") {
         val loseItInstead = replacing(ReplaceLifeGainWith(
             Effects.LoseLife(DynamicAmounts.replacementLifeGainAmount(), EffectTarget.PlayerRef(Player.TriggeringPlayer)),
-            LifeGainEvent(Player.Each, cause = LifeGainCause.OwnSpellOrAbility),
+            LifeGainEvent(Player.Each, cause = LifeChangeCause.OwnSpellOrAbility),
         ))
         val lifelinker = creature(3, 3, Keyword.LIFELINK)
 
@@ -779,13 +780,21 @@ class PlayerReplacementTest : RulesTest({
             opponent.life shouldBe 17
         }
         fact("can be all that changes in amount") {
-            you.controls(replacing(ModifyLifeGain(2, appliesTo = LifeGainEvent(Player.You, cause = LifeGainCause.OwnSpellOrAbility))))
+            you.controls(replacing(ModifyLifeGain(2, appliesTo = LifeGainEvent(Player.You, cause = LifeChangeCause.OwnSpellOrAbility))))
             you.does(gainLife(3))
             opponent.does(you) { Effects.GainLife(3, it) }
             you.life shouldBe 29
         }
+        fact("can be all that isn't gained") {
+            you.controls(replacing(ModifyLifeGain(multiplier = 0, appliesTo = LifeGainEvent(Player.You, cause = LifeChangeCause.OwnSpellOrAbility))))
+            you.does(gainLife(3))
+            you.life shouldBe 20
+            opponent.does(you) { Effects.GainLife(3, it) }
+            you.life shouldBe 23
+            shouldThrow<IllegalArgumentException> { PreventLifeGain(LifeGainEvent(cause = LifeChangeCause.OwnSpellOrAbility)) }
+        }
         fact("can be all that sets off an ability") {
-            you.controls(enchantment { countsEach(TriggerSpec(LifeGainEvent(Player.You, cause = LifeGainCause.OwnSpellOrAbility))) })
+            you.controls(enchantment { countsEach(Triggers.you.gainsLife(cause = LifeChangeCause.OwnSpellOrAbility)) })
             opponent.does(you) { Effects.GainLife(3, it) }
             attack(you.controls(lifelinker))
             combatDamage()

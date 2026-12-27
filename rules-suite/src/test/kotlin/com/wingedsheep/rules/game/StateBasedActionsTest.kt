@@ -241,16 +241,12 @@ class StateBasedActionsTest : RulesTest({
             for ((enchants, hosts) in listOf(Targets.Opponent to listOf(opponent), Targets.Player to listOf(you, opponent))) {
                 val curse = you.hasInGraveyard(curse(enchants))
                 you.does(curse) { Effects.PutOntoBattlefield(it) }
-                if (decision != null) {
-                    offered() shouldContainExactlyInAnyOrder hosts.map { it.id }
-                    chooseTargets(opponent)
-                }
+                offered() shouldContainExactlyInAnyOrder hosts.map { it.id }
+                chooseTargets(opponent)
                 curse.onBattlefield shouldBe true
                 you.does(curse) { Effects.CreateTokenCopyOfTarget(it) }
-                if (decision != null) {
-                    offered() shouldContainExactlyInAnyOrder hosts.map { it.id }
-                    chooseTargets(opponent)
-                }
+                offered() shouldContainExactlyInAnyOrder hosts.map { it.id }
+                chooseTargets(opponent)
             }
             you.tokens.size shouldBe 2
         }
@@ -274,10 +270,8 @@ class StateBasedActionsTest : RulesTest({
         rule("303.4j", "moves only to one it can enchant", players = 3) {
             val curse = you.resolves(curse(Targets.Opponent), opponent)
             you.does(curse) { Effects.AttachToChosenHost(it, playerHosts = Player.Each) }
-            if (decision != null) {
-                pending<ChooseTargetsDecision>().legalTargets.values.flatten() shouldNotContain you.id
-                chooseTargets(thirdPlayer)
-            }
+            pending<ChooseTargetsDecision>().legalTargets.values.flatten() shouldNotContain you.id
+            chooseTargets(thirdPlayer)
             thirdPlayer.does(curse) { Effects.GainControl(it) }
             curse.inGraveyard shouldBe true
         }

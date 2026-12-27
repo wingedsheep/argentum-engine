@@ -3,6 +3,7 @@ package com.wingedsheep.engine.replacement
 import com.wingedsheep.engine.core.GameLimits
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.event.admits
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.*
@@ -134,7 +135,7 @@ sealed interface PendingGameEvent {
             state: GameState, context: EffectContext?): Boolean {
             val gain = pattern as? EventPattern.LifeGainEvent ?: return false
             if (amount <= 0) return false
-            if (gain.cause == com.wingedsheep.sdk.scripting.LifeGainCause.OwnSpellOrAbility && causeControllerId != playerId) return false
+            if (!gain.cause.admits(playerId, causeControllerId)) return false
             if (gain.firstTimeEachTurn && state.getEntity(playerId)?.has<
                 com.wingedsheep.engine.state.components.player.LifeGainedThisTurnComponent>() == true) return false
             return when (gain.player) {

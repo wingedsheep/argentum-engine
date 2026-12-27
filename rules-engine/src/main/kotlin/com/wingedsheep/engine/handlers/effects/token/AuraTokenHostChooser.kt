@@ -71,7 +71,7 @@ internal object AuraTokenHostChooser {
             targetRequirements = listOf(
                 TargetRequirementInfo(
                     index = 0,
-                    description = "permanent for the $auraName token to enchant",
+                    description = "what the $auraName token enchants",
                     minTargets = 1,
                     maxTargets = 1,
                 )

@@ -2180,14 +2180,17 @@ class DecisionResponder(
         }
 
         // "Add {W}{W}" / "Add {W}{U}" / "Add {U}{U}": floating mana isn't on the board the simulation
-        // scores, so these tie. Most mana first ({C}{C} over {W}), then the colours our cards still want.
+        // scores, so these tie. Most mana first ({C}{C} over {W}), then the colours our cards still want,
+        // each further mana of one colour counting half: two colours we play about equally come mixed.
         val mana = options.map(::manaAddedBy)
         if (mana.all { it != null }) {
             val weights = priors.colorWeights(state, playerId, ChoicePriors.Polarity.OWN)
             val total = weights.values.sum().takeIf { it > 0.0 } ?: 1.0
             val preference = { index: Int ->
                 val symbols = mana[index]!!
-                symbols.size + symbols.sumOf { it.colors.sumOf { color -> weights[color] ?: 0.0 } } / (total * (symbols.size + 1))
+                val wanted = symbols.flatMap { it.colors }.groupingBy { it }.eachCount().entries
+                    .sumOf { (color, count) -> (weights[color] ?: 0.0) * (2.0 - 1.0 / (1 shl (count - 1).coerceAtMost(30))) }
+                symbols.size + wanted / (total * (symbols.size + 1))
             }
             return OptionChosenResponse(decision.id, bestWithTieBreak(options.indices.toList(), preference, simulate))
         }

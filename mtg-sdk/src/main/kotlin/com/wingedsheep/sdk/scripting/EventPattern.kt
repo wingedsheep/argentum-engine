@@ -64,18 +64,20 @@ enum class TapSymbolInCost { WITH, WITHOUT }
 enum class AbilityTriggerCause { ATTACK, PERMANENT_ENTERING, FINAL_SAGA_CHAPTER, TURNED_FACE_UP }
 
 /**
- * What makes a player gain life, the cause axis of [EventPattern.LifeGainEvent].
+ * What makes a player's life total change, the cause axis of [EventPattern.LifeGainEvent] and
+ * [EventPattern.LifeLossEvent].
  */
 @Serializable
-enum class LifeGainCause {
+enum class LifeChangeCause {
     /** Anything at all. */
     Any,
 
     /**
-     * A spell or ability the gaining player controls: "if a spell or ability would cause its controller to gain life"
-     * (Rain of Gore). It covers what the spell or ability instructs, a life total it sets higher, and lifelink on
-     * damage it deals. It excludes life another player's spell or ability gives them, lifelink on combat damage (a
-     * turn-based action, not a spell or ability), and life gained to pay a cost.
+     * A spell or ability that player controls: "if a spell or ability would cause its controller to gain life"
+     * (Rain of Gore), "whenever a spell or ability you control causes you to lose exactly 1 life" (Sahir). It covers
+     * what the spell or ability instructs, a life total it sets, and lifelink on damage it deals. It excludes what
+     * another player's spell or ability does to them, combat damage and lifelink on it (a turn-based action, not a
+     * spell or ability), and life gained or paid as a cost.
      */
     OwnSpellOrAbility,
 }
@@ -593,18 +595,18 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
      *
      * [firstTimeEachTurn] restricts the match to the first life-gaining event for that player this
      * turn — "whenever you gain life for the first time each turn" (Leech Collector). [cause] restricts
-     * it by what makes the player gain the life ([LifeGainCause]).
+     * it by what makes the player gain the life ([LifeChangeCause]).
      */
     @SerialName("LifeGainEvent")
     @Serializable
     data class LifeGainEvent(
         val player: Player = Player.You,
         val firstTimeEachTurn: Boolean = false,
-        val cause: LifeGainCause = LifeGainCause.Any
+        val cause: LifeChangeCause = LifeChangeCause.Any
     ) : EventPattern {
         override val description: String = when (cause) {
-            LifeGainCause.Any -> "${player.description} would gain life"
-            LifeGainCause.OwnSpellOrAbility -> when (player) {
+            LifeChangeCause.Any -> "${player.description} would gain life"
+            LifeChangeCause.OwnSpellOrAbility -> when (player) {
                 Player.Each, Player.Any -> "a spell or ability would cause its controller to gain life"
                 Player.You -> "a spell or ability you control would cause you to gain life"
                 else -> "a spell or ability would cause its controller (${player.description}) to gain life"
@@ -620,8 +622,11 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
      * players lost life in it. [exactAmount] narrows a batch trigger to "one or more [players] each
      * lose exactly N life" (Ob Nixilis, Captive Kingpin): a matching player's simultaneous losses are
      * summed — three 1/1s dealing combat damage at once are one loss of 3 — and the trigger fires
-     * once if at least one of them totals exactly N. Only a batch can carry it, because the exact
-     * amount is a property of the whole simultaneous loss.
+     * once if at least one of them totals exactly N. Without a [cause] only a batch can carry it,
+     * because the exact amount is a property of the whole simultaneous loss.
+     *
+     * [cause] restricts a per-event trigger to what makes the player lose the life ([LifeChangeCause]);
+     * [exactAmount] then reads that one loss.
      *
      * [firstTimeEachTurn] restricts a per-event trigger to the losing player's first life-loss event
      * this turn — the life-loss twin of [LifeGainEvent.firstTimeEachTurn]. It is turn history, not a
@@ -639,10 +644,11 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         val batch: Boolean = false,
         val exactAmount: Int? = null,
         val firstTimeEachTurn: Boolean = false,
-        val causedByYourEffectOnly: Boolean = false,
+        val cause: LifeChangeCause = LifeChangeCause.Any,
     ) : EventPattern {
         init {
-            require(exactAmount == null || batch || causedByYourEffectOnly) { "LifeLossEvent.exactAmount needs batch = true" }
+            require(exactAmount == null || batch || cause != LifeChangeCause.Any) { "LifeLossEvent.exactAmount needs batch = true or a cause" }
+            require(!batch || cause == LifeChangeCause.Any) { "LifeLossEvent.cause is per-event only (batch = false)" }
             require(exactAmount == null || exactAmount > 0) { "LifeLossEvent.exactAmount must be positive" }
             require(!firstTimeEachTurn || !batch) { "LifeLossEvent.firstTimeEachTurn is per-event only (batch = false)" }
         }
@@ -654,6 +660,15 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
                 else -> player.description
             }
             when {
+                cause == LifeChangeCause.OwnSpellOrAbility -> {
+                    val amount = if (exactAmount != null) "exactly $exactAmount life" else "life"
+                    val loss = when (player) {
+                        Player.You -> "a spell or ability you control would cause you to lose $amount"
+                        Player.Each, Player.Any -> "a spell or ability would cause its controller to lose $amount"
+                        else -> "a spell or ability would cause its controller (${player.description}) to lose $amount"
+                    }
+                    loss + if (firstTimeEachTurn) " for the first time each turn" else ""
+                }
                 exactAmount != null -> "$players each lose exactly $exactAmount life"
                 batch -> "$players lose life"
                 firstTimeEachTurn -> "${player.description} would lose life for the first time each turn"

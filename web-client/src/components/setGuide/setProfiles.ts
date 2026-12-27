@@ -822,11 +822,11 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
   },
   DIS: {
     tagline: 'Three guilds with three different plans: Azorius flies and stalls, Rakdos throws its hand away to win fast, and Simic passes +1/+1 counters around until everything is huge.',
-    setting: 'Ravnica, on the ten-thousandth anniversary of the Guildpact, as the last three guilds step forward: Azorius, Rakdos and Simic.',
+    setting: 'Ravnica, as the last three guilds step forward: Azorius, Rakdos and Simic.',
     gameplay: 'Pick a guild early, because the gold and hybrid cards only support white-blue, black-red and green-blue. Azorius wins in the air and uses forecast, which lets a card in hand do something small every upkeep. Rakdos has the best removal and wants an empty hand: its hellbent cards are fair until you run out of cards and brutal afterwards. Simic starts slowly, then its graft creatures hand their counters to each new arrival and a creature with a counter can gain reach, trample, flying or regeneration. The bounce lands and Signets make a splash possible, and split cards often give you two spells in different guild colours.',
     tips: [
       'Forecast works only in your own upkeep, once per turn for each card, and the mana you spend there is gone for the rest of that turn. Use it on turns when you have nothing better to cast.',
-      'In Rakdos, play your lands and cheap creatures out. Hold Cackling Flames and Twinstrike until your hand is empty if you can afford to wait.',
+      'In Rakdos, play your lands and cheap creatures out. Save Cackling Flames or Twinstrike for last: hellbent counts only the other cards in your hand, so it is on when you cast your final card.',
       'Play a graft creature before your other creatures, so each one that follows can take a counter. A creature that enters with 0 power and toughness dies when you move its last counter.',
     ],
     tryIf: 'guild decks, counters that move around the board and living without a hand',

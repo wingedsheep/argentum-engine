@@ -139,7 +139,9 @@ sealed interface PreventionSourceFilter : TextReplaceable<PreventionSourceFilter
  * [recipientGroupIncludesController] ("to you by attacking creatures"), names none with
  * [PreventionDirection.FromTarget] ("by creatures"), or — with [nextInstanceOnly] — protects the
  * single [target] ("the next time a creature of the chosen type would deal damage to you"). Without
- * it, a `Matching` shield over a single [target] prevents all the damage those sources would deal it.
+ * it, a `Matching` shield over an explicit single [target] prevents all the damage those sources would
+ * deal it; "to you by …" is [recipientGroupIncludesController], and an [amount], halving or life-gaining
+ * one fails at resolution.
  *
  * @property target The entity the shield is attached to (protected or silenced, depending on direction).
  *   Ignored when [recipientGroup] is set.

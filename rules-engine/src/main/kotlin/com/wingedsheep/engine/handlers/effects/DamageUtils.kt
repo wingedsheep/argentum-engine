@@ -972,7 +972,7 @@ object DamageUtils {
      *
      * [causeControllerId] is the controller of the spell or ability causing the gain — an effect's
      * [com.wingedsheep.engine.handlers.EffectContext.causeControllerId] — and null when none does: lifelink
-     * on combat damage, a cost. Replacements scoped to it ([com.wingedsheep.sdk.scripting.LifeGainCause]) read it.
+     * on combat damage, a cost. Replacements scoped to it ([com.wingedsheep.sdk.scripting.LifeChangeCause]) read it.
      *
      * Returns the updated state paired with the emitted event, or `state to null` when the
      * gain is prevented, modified to ≤ 0, or [playerId] has no life total (no mutation

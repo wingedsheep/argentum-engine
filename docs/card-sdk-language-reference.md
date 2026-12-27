@@ -10155,8 +10155,8 @@ minLoyaltyRemoved, exhaust, includeManaAbilities, excludeManaAbilities, tapInCos
 put on the player by anyone: "whenever you get one or more {E}", `CountersPlacedEvent.recipient`),
 `draws(firstInDrawStep?)`,
 `drawsNth(n)`, `revealsFirstDraw(card?)`, `discards(card?, batch?, firstTimeEachTurn?, cause?)`, `mills(card?, batch?)`, `cycles(firstTimeEachTurn?)`, `playsLand(…)`,
-`permanentTurnedFaceUp(filter)`, `searchesLibrary()`, `shufflesLibrary()`, `gainsLife(firstTimeEachTurn?)`,
-`losesLife(batch?, exactly?, firstTimeEachTurn?)`, `paysLife()`, `losesGame()`, `sacrifices(filter, batch?)`,
+`permanentTurnedFaceUp(filter)`, `searchesLibrary()`, `shufflesLibrary()`, `gainsLife(firstTimeEachTurn?, cause?)`,
+`losesLife(batch?, exactly?, firstTimeEachTurn?, cause?)`, `paysLife()`, `losesGame()`, `sacrifices(filter, batch?)`,
 `sacrificesAnother(filter)`, `taps(filter, batch?)`, `tapsLandForMana(land?)`, `tapsPermanentForMana(permanent?)`, `createsToken(token?)`,
 `makesRandomChoice()` (a target or mode chosen at random, or a random discard — Chira, All In),
 `exploits(nontoken?)`, `commitsCrime()`, `givesAGift()`, `countersASpell()`, `hasSpellCountered()`, `scries()`, `surveils()`, `scriesOrSurveils()`, `facesADilemma()`, `proliferates()`,
@@ -11892,11 +11892,12 @@ Triggers.you.casts(GameObjectFilter.Noncreature or
 - `Triggers.you.gainsLife()` — you gain any life.
 - `Triggers.you.gainsLife(true)` — you gain life for the first time each turn (Leech Collector). Backed by `LifeGainEvent(firstTimeEachTurn = true)`, matched against `LifeChangedEvent.firstThisTurn` (computed in `DamageUtils.gainLife` before the per-turn life-gained marker is set).
 - `Triggers.anyPlayer.gainsLife()` — anyone gains life.
+- `Triggers.you.gainsLife(cause = LifeChangeCause.OwnSpellOrAbility)` — "whenever a spell or ability you control causes you to gain life", and `losesLife(cause = …)` for losing it: Sahir's "causes you to lose exactly 1 life" is `losesLife(exactly = 1, cause = LifeChangeCause.OwnSpellOrAbility)`. Per event only (`batch` rejects a cause). See `LifeChangeCause` under life-gain replacements.
 - `Triggers.you.losesLife()` — you lose any life.
 - `Triggers.anyPlayer.losesLife()` — anyone loses life.
 - `Triggers.anOpponent.losesLife()` — an opponent loses life (fires per opponent life-loss event; read the amount via `ContextPropertyKey.TRIGGER_LIFE_LOST`). Bloodthirsty Conqueror; Kefka, Ruler of Ruin (pair with `triggerRestriction = Conditions.IsYourTurn` for "during your turn").
 - `Triggers.anOpponent.losesLife(batch = true)` — "whenever one or more opponents lose life": `LifeLossEvent(batch = true)`, fires **once per life-loss occurrence** however many opponents lost life in it. The triggering player is one opponent who lost life, `damageAmount` their total.
-- `Triggers.anOpponent.losesLife(exactly = 1)` — "whenever one or more opponents each lose exactly 1 life" (Ob Nixilis, Captive Kingpin): `LifeLossEvent(batch = true, exactAmount = 1)`. An action's life loss is split into occurrences: all its damage is one simultaneous occurrence, **summed** per player (three 1/1s connecting at once are a loss of 3, so it doesn't fire; first-strike and regular damage are separate steps); every other loss ("loses N life", radiation, a life payment) is split into runs that end when a player repeats ("each opponent loses 1 life" is one occurrence, "loses 1 life, then loses 1 life" is two). The trigger fires once per occurrence in which any opponent's total is exactly N. `exactAmount` requires `batch`. Detected by `TriggerDetector.detectLifeLossBatchTriggers`; the per-event matcher skips batch patterns.
+- `Triggers.anOpponent.losesLife(exactly = 1)` — "whenever one or more opponents each lose exactly 1 life" (Ob Nixilis, Captive Kingpin): `LifeLossEvent(batch = true, exactAmount = 1)`. An action's life loss is split into occurrences: all its damage is one simultaneous occurrence, **summed** per player (three 1/1s connecting at once are a loss of 3, so it doesn't fire; first-strike and regular damage are separate steps); every other loss ("loses N life", radiation, a life payment) is split into runs that end when a player repeats ("each opponent loses 1 life" is one occurrence, "loses 1 life, then loses 1 life" is two). The trigger fires once per occurrence in which any opponent's total is exactly N. `exactAmount` requires `batch` or a `cause`. Detected by `TriggerDetector.detectLifeLossBatchTriggers`; the per-event matcher skips batch patterns.
 - `Triggers.anOpponent.losesLife(firstTimeEachTurn = true)` — "whenever an opponent loses life **for the first time each turn**": `LifeLossEvent(firstTimeEachTurn = true)`, the life-loss twin of `gainsLife(firstTimeEachTurn = true)`. Matches only the losing player's first life-losing `LifeChangedEvent` of the turn (`firstThisTurn`, stamped before the per-turn life-lost marker is set) — damage, a "loses N life" effect and a life payment all count, and a gain in between doesn't reset it. Turn history, not a trigger cap: a player who lost life earlier this turn, even before the watching permanent entered, can't fire it again until next turn. Per-event only (`batch` rejects it). "During each of their turns" adds `triggerRestriction = Conditions.IsPlayersTurn(Player.TriggeringPlayer)` — **Valgavoth, Harrower of Souls**.
 - `Triggers.you.paysLife()` — "whenever you pay life" (Font of Agonies): `LifePaymentEvent` as a trigger, once per
   life **payment** (a cost, Phyrexian mana, Festival of Embers' graveyard life cost — everything through
@@ -24178,11 +24179,11 @@ not update an existing copy.
   Example: Lich uses `ReplaceLifeGainWith(Effects.DrawCards(DynamicAmounts.replacementLifeGainAmount()))`.
   "If a spell or ability would cause its controller to gain life, that player loses that much life instead"
   (Rain of Gore) scopes the event by its cause: `appliesTo = EventPattern.LifeGainEvent(Player.Each,
-  cause = LifeGainCause.OwnSpellOrAbility)`, with `Effects.LoseLife(DynamicAmounts.replacementLifeGainAmount(),
+  cause = LifeChangeCause.OwnSpellOrAbility)`, with `Effects.LoseLife(DynamicAmounts.replacementLifeGainAmount(),
   EffectTarget.PlayerRef(Player.TriggeringPlayer))`.
-- `LifeGainCause` (`LifeGainEvent.cause`, default `Any`) — `OwnSpellOrAbility` matches only a gain caused by a spell
-  or ability the *gaining* player controls. That is the effect's controller even inside a "for each player" loop,
-  and static abilities count (a replacement's "and you gain 2 life"). It covers drains, life totals set or exchanged
+- `LifeChangeCause` (`LifeGainEvent.cause` and `LifeLossEvent.cause`, default `Any`) — `OwnSpellOrAbility` matches only a
+  gain or loss caused by a spell or ability *that* player controls. That is the effect's controller even inside a
+  "for each player" loop, and static abilities count (a replacement's "and you gain 2 life"). On a gain it covers drains, life totals set or exchanged
   higher (CR 119.5, 701.12c), "gain life equal to the damage prevented", and lifelink on damage the spell or ability
   deals (CR 120.3f). It excludes lifelink on combat damage, life gained to pay a cost, and life a spell or ability
   gives anyone but its controller. `ReplaceLifeGainWith`, `ModifyLifeGain` and `LifeGainEvent` as a trigger read it;

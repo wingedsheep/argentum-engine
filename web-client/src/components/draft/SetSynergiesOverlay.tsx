@@ -563,7 +563,7 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
         name: 'Rakdos Hellbent',
         colors: ['B', 'R'],
         keyCard: 'Twinstrike',
-        description: 'Empty your hand fast with Drekavac and the abilities of Rakdos Guildmage, then get the hellbent bonus on Demon\'s Jester, Cackling Flames and Twinstrike. Seal of Fire, Wrecking Ball and Rakdos Ickspitter clear the way in an aggressive deck that ends games before the empty hand matters.',
+        description: 'Empty your hand fast with Drekavac and Rakdos Guildmage\'s discard ability, then get the hellbent bonus on Demon\'s Jester, Cackling Flames and Twinstrike. Seal of Fire, Wrecking Ball and Rakdos Ickspitter clear the way in an aggressive deck that ends games before the empty hand matters.',
       },
       {
         name: 'Simic Graft',

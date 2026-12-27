@@ -42,18 +42,20 @@ class ManaEqualToManaCostReadingTest : FunSpec({
         CardIntentAnalyzer.analyze(aura).tags shouldContain IntentTag.RAMP
     }
 
-    /** What the AI, playing a red deck, picks for a hybrid [cost]. */
-    fun answer(cost: String): String {
+    val gold = card("Two-Tone Bear") { manaCost = "{W}{U}"; typeLine = "Creature — Bear"; power = 2; toughness = 2 }
+
+    /** What the AI, playing [spell]s, picks for a hybrid [cost]. */
+    fun answer(cost: String, spell: String = "Lava Axe"): String {
         val host = card("Hybrid Host") { manaCost = cost; typeLine = "Creature — Bear"; power = 1; toughness = 1 }
         val echo = card("Echo the Cost") {
             manaCost = "{0}"
             typeLine = "Instant"
             spell { effect = Effects.AddManaEqualToManaCost(target(TargetFilter.Permanent)) }
         }
-        val cards = TestCards.all + host + echo
+        val cards = TestCards.all + host + echo + gold
         val driver = GameTestDriver().apply {
             registerCards(cards)
-            initGame(Deck.of("Mountain" to 20, "Lava Axe" to 20), Deck.of("Plains" to 40), skipMulligans = true, startingPlayer = 0)
+            initGame(Deck.of("Mountain" to 20, spell to 20), Deck.of("Plains" to 40), skipMulligans = true, startingPlayer = 0)
             passPriorityUntil(Step.PRECOMBAT_MAIN)
         }
         val me = driver.player1
@@ -68,5 +70,9 @@ class ManaEqualToManaCostReadingTest : FunSpec({
     test("a hybrid cost becomes the color our cards want, or the half with the most mana") {
         answer("{W/R}{W/R}") shouldBe "Add {R}{R}"
         answer("{2/R}") shouldBe "Add {C}{C}"
+    }
+
+    test("two colors our cards want alike come as one of each") {
+        answer("{W/U}{W/U}", spell = gold.name) shouldBe "Add {W}{U}"
     }
 })

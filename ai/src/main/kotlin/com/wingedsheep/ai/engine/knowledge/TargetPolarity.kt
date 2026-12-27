@@ -3574,8 +3574,8 @@ object TargetPolarityAnalyzer {
             is MarkExileOnDeathEffect -> leaf.target to TargetPolarity.HARMFUL
             // "The next time damage would be dealt to target creature this turn, destroy that creature
             // instead" (Kill-Suit Cultist): any damage at all is lethal to it. Other results name nothing.
-            is GrantReplacementEffectEffect -> leaf.target to
-                TargetPolarity.HARMFUL.takeIf { removesWhatWouldBeDamaged(leaf.replacement) }
+            is GrantReplacementEffectEffect ->
+                if (removesWhatWouldBeDamaged(leaf.replacement)) leaf.target to TargetPolarity.HARMFUL else return emptyList()
             // "Create a 1/1 Saproling creature token that's blocking target creature attacking you" (Flash
             // Foliage): the attacker is stopped and fought by a body it didn't have to face, so it is
             // theirs to name. The blocker's half names nothing here: being sent into that fight can save

@@ -360,6 +360,20 @@ class DamageReplacementTest : RulesTest({
             you.resolves(spell(Patterns.Group.dealDamageToAll(2, Group(creatures))))
             (marked.inGraveyard to other.damage) shouldBe (true to 2)
         }
+        rule("614.1a", "\"destroy its source\" needs one source to have dealt it all") {
+            for (count in 1..2) {
+                val god = you.controls(creature(0, 9, Keyword.INDESTRUCTIBLE))
+                you.does(god) { Effects.ReplaceNextDamage(it, Effects.Destroy(EffectTarget.DamageSource)) }
+                val blockers = List(count) { opponent.controls(creature(1, 5)) }
+                attack(god)
+                block(*blockers.map { it to god }.toTypedArray())
+                combatDamage()
+                god.damage shouldBe 0
+                blockers.map { it.inGraveyard } shouldBe List(count) { count == 1 }
+                advanceTo(Step.PRECOMBAT_MAIN, opponent)
+                advanceTo(Step.PRECOMBAT_MAIN, you)
+            }
+        }
         rule("615.12", "damage that can't be prevented is replaced all the same") {
             you.controls(replacing(DamageCantBePrevented()))
             val god = opponent.controls(creature(0, 9, Keyword.INDESTRUCTIBLE)).also { marks(it) }

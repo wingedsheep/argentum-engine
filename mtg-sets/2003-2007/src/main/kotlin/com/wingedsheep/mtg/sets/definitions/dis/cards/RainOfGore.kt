@@ -5,7 +5,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EventPattern
-import com.wingedsheep.sdk.scripting.LifeGainCause
+import com.wingedsheep.sdk.scripting.LifeChangeCause
 import com.wingedsheep.sdk.scripting.ReplaceLifeGainWith
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -22,7 +22,7 @@ val RainOfGore = card("Rain of Gore") {
                 DynamicAmounts.replacementLifeGainAmount(),
                 EffectTarget.PlayerRef(Player.TriggeringPlayer),
             ),
-            appliesTo = EventPattern.LifeGainEvent(Player.Each, cause = LifeGainCause.OwnSpellOrAbility),
+            appliesTo = EventPattern.LifeGainEvent(Player.Each, cause = LifeChangeCause.OwnSpellOrAbility),
         )
     )
 

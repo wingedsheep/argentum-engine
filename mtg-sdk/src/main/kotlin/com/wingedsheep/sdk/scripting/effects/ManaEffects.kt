@@ -590,7 +590,8 @@ data class AddNotedManaEffect(val onlyToCastLinkedCard: Boolean = false, val jus
  *
  * Its own type because one resolution makes several kinds of mana in amounts, and with choices, that only
  * the object's cost knows: [AddManaEffect] and [AddManaOfChoiceEffect] each make one kind, and
- * [AddOneManaOfEachColorAmongEffect] counts colors, with no generic, colorless or repeated symbols.
+ * [AddOneManaOfEachColorAmongEffect] adds only colored mana: its milled-symbols form reads repeated and
+ * hybrid symbols, but drops generic, {C} and {S}, and reads the mill payment rather than an object.
  */
 @SerialName("AddManaEqualToManaCost")
 @Serializable

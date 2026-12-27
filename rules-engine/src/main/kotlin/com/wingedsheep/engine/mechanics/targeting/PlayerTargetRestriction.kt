@@ -66,7 +66,7 @@ object PlayerTargetRestriction {
      *   triggered ability is choosing — so a restriction can read [Player.TriggeringPlayer]
      *   ("choose another target player" than the one who cast the spell, The Lord of Pain).
      */
-    fun isSatisfied(
+    private fun isSatisfied(
         state: GameState,
         restriction: Condition?,
         candidatePlayerId: EntityId,
