@@ -3974,6 +3974,30 @@
     ]
 }
 
+// Flying Dolphin-Fish
+{
+    "name": "Flying Dolphin-Fish",
+    "manaCost": "{1}{U}",
+    "typeLine": "Creature — Whale Fish",
+    "oracleText": "Flying (This creature can't be blocked except by creatures with flying or reach.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "metadata": {
+        "collectorNumber": "223",
+        "artist": "Daniel Romanovsky",
+        "flavorText": "Schools of dolphin-fish follow Fire Nation vessels, hoping to score an easy meal from broken nets.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/c/ccb61a51-cff6-4f88-ac17-f10852a27d06.jpg?1783904785"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Hei Bai, Forest Guardian
 {
     "name": "Hei Bai, Forest Guardian",
