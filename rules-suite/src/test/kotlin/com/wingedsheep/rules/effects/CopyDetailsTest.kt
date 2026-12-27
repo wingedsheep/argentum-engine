@@ -231,6 +231,22 @@ class CopyDetailsTest : RulesTest({
                 it.inGraveyard shouldBe true
             }
         }
+        rule("708.2", "a spell put back on the stack as a copy of a face-down one has none of the hidden card's, until it leaves") {
+            val hidden = you.casts(creature(5, 5, cost = "{6}") { qualities(); keywordAbility(KeywordAbility.morph("{1}")) }, paying = "{3}") { copy(castFaceDown = true) }
+            you.does(hidden) { Effects.ExileTargetSpell(delayCounters = Amount.Fixed(1)) }
+            advanceTo(Step.UPKEEP, whose = opponent)
+            advanceTo(Step.UPKEEP, whose = you)
+            resolve()
+            (hidden.zone to hidden.stats) shouldBe (Zone.BATTLEFIELD to (2 to 2))
+            state.projectedState.hasKeyword(hidden.id, "TOXIC_2") shouldBe false
+            opponent.resolves(damageSpell(1, "{B}"), hidden)
+            hidden.damage shouldBe 1
+            opponent.resolves(damageSpell(1, "{R}"), hidden)
+            hidden.inGraveyard shouldBe true
+            you.does(hidden) { Effects.PutOntoBattlefield(it) }
+            hidden.stats shouldBe (5 to 5)
+            shouldBeCopied(hidden)
+        }
         rule("707.2", "and a copy keeps out of the graveyard as the card it copies does") {
             val phoenix = opponent.controls(creature(2, 2) {
                 replacementEffect(RedirectZoneChange(Zone.EXILE, EventPattern.ZoneChangeEvent(to = Zone.GRAVEYARD), selfOnly = true))
