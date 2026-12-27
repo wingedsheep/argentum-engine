@@ -109,7 +109,7 @@ object EnteringAttackChoice {
 
     private fun withDefender(state: GameState, entrantId: EntityId, defenderId: EntityId): GameState =
         state.updateEntity(entrantId) {
-            it.with(AttackingComponent(defenderId, defendingPlayerId = CombatDefenders.defendingPlayerOf(state, defenderId)))
+            it.with(CombatDefenders.attackAt(state, defenderId))
         }
 
     private fun attack(state: GameState, entrantId: EntityId, defenderId: EntityId): GameState =

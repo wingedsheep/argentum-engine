@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects
 
+import com.wingedsheep.engine.state.components.identity.entryChoices
 import com.wingedsheep.engine.state.components.identity.entryReplacements
 import com.wingedsheep.engine.core.DecisionContext
 import com.wingedsheep.engine.core.DecisionPhase
@@ -89,7 +90,7 @@ object EffectEntryChoices {
             val enteringDef = registry.getCard(entering.cardDefinitionId)
             // Its own "as this enters, choose" is gone if a battlefield static will strip its
             // abilities as it arrives (Blood Sun, Blood Moon — CR 614.12).
-            val printed = enteringDef.entryReplacements(state, id).filterIsInstance<EntersWithChoice>()
+            val printed = enteringDef.entryChoices(state, id, controller, predicateEvaluator.conditions)
                 .takeUnless {
                     it.isNotEmpty() &&
                         EntryCharacteristics.wouldLoseAllAbilities(state, id, controller, registry, predicateEvaluator)

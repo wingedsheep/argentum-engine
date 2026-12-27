@@ -89,6 +89,40 @@ class SetArchetypesTest : StringSpec({
         )
     }
 
+    "Modern Horizons maps each colour pair to its gold uncommon" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("MH1"))
+        synergies.setName shouldBe "Modern Horizons"
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Flicker" to setOf(Color.WHITE, Color.BLUE),
+            "Ninjas" to setOf(Color.BLUE, Color.BLACK),
+            "Goblins" to setOf(Color.BLACK, Color.RED),
+            "Lands in the graveyard" to setOf(Color.RED, Color.GREEN),
+            "Creature tokens" to setOf(Color.GREEN, Color.WHITE),
+            "Changelings" to setOf(Color.WHITE, Color.BLACK),
+            "Extra draws" to setOf(Color.BLUE, Color.RED),
+            "Graveyard creatures" to setOf(Color.BLACK, Color.GREEN),
+            "Slivers" to setOf(Color.RED, Color.WHITE),
+            "Snow" to setOf(Color.GREEN, Color.BLUE),
+        )
+    }
+
+    "Modern Horizons 2 maps each colour pair to its gold uncommon" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("MH2"))
+        synergies.setName shouldBe "Modern Horizons 2"
+        synergies.archetypes.map { it.name to it.colors.toSet() } shouldContainExactly listOf(
+            "Affinity" to setOf(Color.WHITE, Color.BLUE),
+            "Discard" to setOf(Color.BLUE, Color.BLACK),
+            "Madness" to setOf(Color.BLACK, Color.RED),
+            "Domain ramp" to setOf(Color.RED, Color.GREEN),
+            "Outlast and proliferate" to setOf(Color.GREEN, Color.WHITE),
+            "Reanimation" to setOf(Color.WHITE, Color.BLACK),
+            "Delirium" to setOf(Color.BLUE, Color.RED),
+            "Token sacrifice" to setOf(Color.BLACK, Color.GREEN),
+            "Modular" to setOf(Color.RED, Color.WHITE),
+            "Token conversion" to setOf(Color.GREEN, Color.BLUE),
+        )
+    }
+
     "Darksteel has ten colour pairs built around artifacts and their answers" {
         val synergies = requireNotNull(SetArchetypes.getForSet("dst"))
         synergies.setName shouldBe "Darksteel"

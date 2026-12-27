@@ -23,7 +23,8 @@ import kotlin.reflect.KClass
  * Executor for ReselectTargetRandomlyEffect.
  * "If it has a single target, reselect its target at random."
  *
- * Uses context.triggeringEntityId to find the spell/ability on the stack.
+ * Reads the effect's spell (by default the triggering spell/ability) on the stack. "Reselect the
+ * targets" ([ReselectTargetRandomlyEffect.everyTarget]) goes through [SpellCopyTargets.reselectRandomly].
  * If it has exactly one target, finds all legal targets for it (via [TargetFinder]) and randomly
  * picks one.
  * If it has zero or multiple targets, does nothing.
@@ -39,12 +40,17 @@ class ReselectTargetRandomlyExecutor(
         effect: ReselectTargetRandomlyEffect,
         context: EffectContext
     ): EffectResult {
-        // 1. Get the triggering spell/ability from context
-        val triggeringEntityId = context.triggeringEntityId
+        // 1. Find the spell/ability: the triggering one unless the effect names another
+        val triggeringEntityId = context.resolveTarget(effect.spell, state)
             ?: return EffectResult.success(state)
 
         val stackEntity = state.getEntity(triggeringEntityId)
             ?: return EffectResult.success(state)
+
+        if (effect.everyTarget) {
+            val excluded = effect.excluding?.let { TargetResolutionUtils.resolvePlayerRef(it, context, state) }
+            return SpellCopyTargets.reselectRandomly(state, targetFinder, triggeringEntityId, excluded)
+        }
 
         // 2. Check if it has exactly one target
         val targetsComponent = stackEntity.get<TargetsComponent>()

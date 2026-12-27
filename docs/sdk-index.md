@@ -465,6 +465,7 @@ Families:
 - `TriggeringEntityHadMinusOneMinusOneCounter` — Condition: "if it had a -1/-1 counter on it" (intervening-if for dies/leaves triggers).
 - `TriggeringEntityWas(filter: GameObjectFilter)` — Condition: "if it was filter" — an intervening-if for dies/leaves triggers that matches the triggering permanent's **last-known** type line (CR 603.10, 608.2h): the projected card types and subtype…
 - `TriggeringEntityWasCast(zone: Zone?, caster: Player?, zoneOwner: Player?, castUsing: Keyword?)` — Condition: "if it was cast" / "if you cast it" about the *triggering* entity (not the ability's source).
+- `TriggeringEntityWasExploitedBySource` — The sacrifice that caused this departure was part of this source's exploit ability.
 - `TriggeringEntityWasHistoric` — Condition: "if it was historic" (legendary, artifact, or Saga).
 - `TriggeringEntityWasNotPutByThisSource` — Condition: "if it wasn't put onto the battlefield with this ability".
 - `TriggeringSpellCastWithoutPayingMana` — Condition: "if no mana was spent to cast it" — about the TRIGGERING spell (the triggering-entity counterpart of NoManaSpentToCast, which reads the ability source's own cast record).
@@ -713,7 +714,7 @@ Families:
 - `DynamicAmount.Min(left: DynamicAmount, right: DynamicAmount)` — Minimum of two amounts.
 - `DynamicAmount.Multiply(amount: DynamicAmount, multiplier: Int)` — Multiply a dynamic amount by a fixed multiplier.
 - `DynamicAmount.PartySize(player: Player)` — The number of creatures in player's **party** (CR 700.8): up to one each of a Cleric, a Rogue, a Warrior and a Wizard they control — 0 to 4.
-- `DynamicAmount.PermanentsEnteredUnderControlThisTurn(player: Player, filter: GameObjectFilter)` — The number of permanents matching filter that entered the battlefield under player's control this turn — the filter-shaped sibling of SubtypeEnteredUnderControlThisTurn over the same per-player ent…
+- `DynamicAmount.PermanentsEnteredUnderControlThisTurn(player: Player, filter: GameObjectFilter, excludeSource: Boolean)` — The number of permanents matching filter that entered the battlefield under player's control this turn — the filter-shaped sibling of SubtypeEnteredUnderControlThisTurn over the same per-player ent…
 - `DynamicAmount.PermanentsSacrificedThisTurn(player: Player, filter: GameObjectFilter, countDistinctCardTypes: Boolean)` — How many permanents matching filter player sacrificed this turn, each judged as it stood **when it was sacrificed** — "if you sacrificed three or more Clues this turn" (Briarbridge Patrol).
 - `DynamicAmount.PermanentsSacrificedThisWay` — Number of permanents sacrificed by the current resolving effect ("this way").
 - `DynamicAmount.PlayerCount(scope: Player, lost: Boolean)` — How many players are in scope — "for each opponent", "for each other player", "the number of players in the game".
@@ -758,7 +759,7 @@ Families:
 - `AddCountersUpToEffect(counterType: CounterType, max: DynamicAmount, target: EffectTarget)` — Put a player-chosen number (0 up to max) of a single kind of counter on a target.
 - `AddCountersWithLimitEffect(counterType: CounterType, amount: DynamicAmount, totalLimit: DynamicAmount, target: EffectTarget)` — Place amount counters without this instruction raising their total above totalLimit.
 - `AddCreatureTypeEffect(subtype: String, target: EffectTarget, duration: Duration, fromChosenValueKey: String?)` — Add a creature subtype to a target in addition to its other types.
-- `AddDynamicCountersEffect(counterType: CounterType, amount: DynamicAmount, target: EffectTarget, asCost: Boolean)` — Add counters with a dynamic amount.
+- `AddDynamicCountersEffect(counterType: CounterType, amount: DynamicAmount, target: EffectTarget, asCost: Boolean, fromKeyword: Keyword?)` — Add counters with a dynamic amount.
 - `AddDynamicManaEffect(amountSource: DynamicAmount, allowedColors: Set<Color>, restriction: ManaRestriction?, expiry: ManaExpiry, differentColors: Boolean)` — Add dynamic mana effect where the amount is determined at resolution time.
 - `AddMainPhaseEffect(after: ExtraPhaseAnchor)` — Insert a single additional (postcombat) main phase into the current turn.
 - `AddManaEffect(color: Color, amount: DynamicAmount, restriction: ManaRestriction?, expiry: ManaExpiry, riders: Set<ManaSpellRider>)` — Add mana effect.
@@ -830,7 +831,7 @@ Families:
 - `ChooseNumberThenEffect(then: Effect, minValue: Int, maxValue: DynamicAmount, prompt: String, random: Boolean)` — "Choose a number, then effect." The controller is prompted for an integer in [minValue, maxValue] (or, with random, the engine picks one); the chosen number is stamped onto the effect context (as t…
 - `ChooseOnePerCategoryEffect(from: String, categories: List<GameObjectFilter>, storeAs: String, purpose: CategoryPickPurpose, distinctPicks: Boolean, optional: Boolean, chooser: Player?)` — "…chooses a \<permanent of each category\> they control…" — each permanent's **controller** picks one member of from for every filter in categories, and all the picks land in storeAs.
 - `ChooseOpponentForSourceEffect(prompt: String, random: Boolean, secret: Boolean)` — The controller chooses an opponent; the choice is written durably onto the source entity's cast-choices bag under com.wingedsheep.sdk.scripting.ChoiceSlot.OPPONENT, where downstream effects read it…
-- `ChooseOptionEffect(optionType: OptionType, storeAs: String, prompt: String?, excludedOptions: List<String>, cardNamePool: CardNamePool, chooser: Chooser, recordOnSource: Boolean, sourceSlot: ChoiceSlot?)` — Generic pipeline step that presents a choice from a set of options and stores the result in a named variable (via EffectContext.chosenValues).
+- `ChooseOptionEffect(optionType: OptionType, storeAs: String, prompt: String?, excludedOptions: List<String>, cardNamePool: CardNamePool, chooser: Chooser, recordOnSource: Boolean, sourceSlot: ChoiceSlot?, unusedCardNames: List<String>)` — Generic pipeline step that presents a choice from a set of options and stores the result in a named variable (via EffectContext.chosenValues).
 - `ChoosePileEffect(pileA: String, pileB: String, pileALabel: String, pileBLabel: String, chooser: Chooser, storeChosenAs: String, storeOtherAs: String, prompt: String?, additionalPiles: List<String>, additionalPileLabels: List<String>, atRandom: Boolean, faceDown: Boolean)` — Present a binary choice between two named collections (piles) and route them to caller-specified destination collections.
 - `ChooseSpellCastThisTurnEffect(caster: EffectTarget, spellFilter: GameObjectFilter, storeDamageDealtAs: String)` — "one of those spellFilter spells caster cast this turn" — the controller chooses one of the spells the player caster resolves to has cast this turn that match spellFilter, and the damage that spell…
 - `ClashEffect(storeWonAs: String)` — Clash with the chosen opponent (CR 701.30) as a single compact node.
@@ -843,13 +844,13 @@ Families:
 - `ControlCombatDeclarationsEffect(declarations: Set<CombatDeclaration>, declaringPlayers: Player, duration: Duration)` — "You choose which creatures attack this turn.
 - `ControlPlayerDuringResolutionEffect(target: EffectTarget, resolvingObject: EffectTarget?)` — Move input authority for target only while the captured stack object resolves.
 - `ConvertCountersToTokensEffect(counterType: CounterType, tokenFactory: CreateTokenEffect)` — "Remove any number of counterType counters from the source.
-- `CopyCardIntoCollectionEffect(source: EffectTarget, storeAs: String)` — Copy a single card referenced by source and store the copy's entity id in the pipeline collection storeAs.
+- `CopyCardIntoCollectionEffect(source: EffectTarget, storeAs: String, namedBy: String?)` — Copy a single card referenced by source and store the copy's entity id in the pipeline collection storeAs.
 - `CopyCollectionIntoCollectionEffect(from: String, storeAs: String)` — Copy **every** card in the pipeline collection from and store all the copies' entity ids in the collection storeAs.
 - `CopyEachSpellCastEffect(copies: Int, spellFilter: GameObjectFilter)` — Until end of turn, whenever you cast a spell matching spellFilter, copy it.
 - `CopyEachTargetSpellEffect(keywordsForCopy: List<String>, removeLegendary: Boolean)` — Copy each spell targeted by this effect (CR 707.10).
 - `CopyForOtherPossibleTargetsEffect(target: EffectTarget, candidates: GameObjectFilter, copier: Player, selection: PossibleTargetCopies, collection: String?, includePlayers: Boolean, otherDefender: EffectTarget?, storeCandidatesAs: String?, differentController: Boolean, targetingPlayer: Player?)` — Copy a spell or ability once **for each other object it could target** (CR 707.10d), auto-assigning every copy a distinct one of those objects as its target — or, with selection `ONE_CHOSEN`, once…
 - `CopyNextSpellCastEffect(copies: Int, spellFilter: GameObjectFilter)` — When you next cast a spell matching spellFilter this turn, copy that spell.
-- `CopyTargetSpellEffect(target: EffectTarget, keywordsForCopy: List<String>, removeLegendary: Boolean, addedTokenKeywords: Set<Keyword>, sacrificeTokenAtStep: Step?, sacrificeTokenOnlyOnControllersTurn: Boolean, copies: DynamicAmount, exceptions: CopyExceptions, tokenStartingLoyalty: DynamicAmount?, mayChooseNewTargets: Boolean, copier: Player)`
+- `CopyTargetSpellEffect(target: EffectTarget, keywordsForCopy: List<String>, removeLegendary: Boolean, addedTokenKeywords: Set<Keyword>, sacrificeTokenAtStep: Step?, sacrificeTokenOnlyOnControllersTurn: Boolean, copies: DynamicAmount, exceptions: CopyExceptions, tokenStartingLoyalty: DynamicAmount?, mayChooseNewTargets: Boolean, copier: Player, storeCopiesAs: String?)`
 - `CopyTargetSpellOrAbilityEffect(target: EffectTarget, copies: DynamicAmount)` — Copy target spell **or** ability on the stack, dispatching at resolution on the chosen object's kind: an instant/sorcery spell copies via the spell-copy path; an activated or triggered ability copi…
 - `CopyTargetTriggeredAbilityEffect(target: EffectTarget)` — Copy target triggered ability on the stack.
 - `CounterAllOnStackEffect(spells: Boolean, abilities: Boolean, opponentsOnly: Boolean, storeCountAs: String?, filter: TargetFilter?)` — Counter every spell and/or ability on the stack matching the controller filter.
@@ -922,12 +923,12 @@ Families:
 - `FightEffect(target1: EffectTarget, target2: EffectTarget, excessDamageVariable: String?, pairCollections: Boolean)` — Two creatures fight — each deals damage equal to its power to the other.
 - `FilterCollectionEffect(from: String, filter: GameObjectFilter, collectionFilter: CollectionFilter?, storeMatching: String, storeNonMatching: String?)` — Filter a named collection, splitting it into matching and non-matching subsets.
 - `FlipCoinEffect(wonEffect: Effect?, lostEffect: Effect?, flipper: EffectTarget, hasWinner: Boolean)` — Flip a coin.
-- `FlipCoinsEffect(count: Int, storeHeadsAs: String)` — Flip count coins, then store the number that came up heads under storeHeadsAs in pipeline `storedNumbers` so a later sub-effect in the same composite can scale off it via com.wingedsheep.sdk.script…
+- `FlipCoinsEffect(count: Int, storeHeadsAs: String, hasWinner: Boolean, dynamicCount: DynamicAmount?)` — Flip count coins, then store the number that came up heads under storeHeadsAs in pipeline `storedNumbers` so a later sub-effect in the same composite can scale off it via com.wingedsheep.sdk.script…
 - `FlipCoinsUntilLossEffect(storeWinsAs: String, mayStop: Boolean, maxFlips: DynamicAmount?)` — Flip coins one at a time until the flipper *loses* a flip or chooses to stop, then store how many flips they won under storeWinsAs in pipeline `storedNumbers`.
 - `FlipEffect(target: EffectTarget)` — Flip a flip-card permanent (CR 710) — "flip this creature".
 - `FlipOntoBattlefieldEffect(storeTouchedAs: String, filter: GameObjectFilter)` — "Flip this card onto the battlefield from a height of at least one foot.
 - `FlipTwoCoinsEffect(bothHeadsEffect: Effect?, bothTailsEffect: Effect?, mixedEffect: Effect?)` — Flip two coins.
-- `ForEachCapturedControllerEffect(collection: String, originalCollection: String, controllerSnapshot: String, countVariable: String, effects: List<Effect>, includeEmpty: Boolean)` — Iterate the unique controllers captured by CaptureControllersEffect for cards that appear in a follow-on collection (e.g. cards that actually died after a destroy), running effects once per control…
+- `ForEachCapturedControllerEffect(collection: String, originalCollection: String, controllerSnapshot: String, countVariable: String, effects: List<Effect>, includeEmpty: Boolean, collectCollections: Map<String, String>)` — Iterate the unique controllers captured by CaptureControllersEffect for cards that appear in a follow-on collection (e.g. cards that actually died after a destroy), running effects once per control…
 - `ForEachEffect(space: IterationSpace, body: Effect, collectCollections: Map<String, String>)` — Run body once per item in space.
 - `ForagedEffect` — Signals that a forage was taken (CR 701.59a) so that "Whenever you forage" triggers fire.
 - `ForceBlockEffect(target: EffectTarget, attacker: EffectTarget)` — Force a target creature to block a specific attacker this combat if able.
@@ -1101,7 +1102,7 @@ Families:
 - `RepeatWhileEffect(body: Effect, repeatCondition: RepeatCondition, collectCollections: Map<String, String>)` — Repeat a body effect in a do-while loop controlled by a RepeatCondition.
 - `ReplaceNextDrawWithEffect(replacementEffect: Effect, player: EffectTarget, span: DrawReplacementSpan)` — Generic draw-replacement effect for the "Words of" cycle.
 - `ReselectAttackDefenderEffect(target: EffectTarget, assignment: AttackAssignment)` — The effect controller reselects what target is attacking.
-- `ReselectTargetRandomlyEffect` — Reselect the target of the triggering spell or ability at random.
+- `ReselectTargetRandomlyEffect(spell: EffectTarget, everyTarget: Boolean, excluding: Player?)` — Reselect the target of spell at random.
 - `RestartGameEffect(exempt: String?, afterRestart: Effect?)` — Restart the game (CR 727).
 - `ResumeDelayedSpellEffect` — One upkeep of a spell exiled with delay counters.
 - `RetainUnspentManaEffect(colors: Set<Color>)` — "Until end of turn, you don't lose unspent colors mana as steps and phases end." The colour-filtered, single-player, turn-scoped counterpart of the permanent-static com.wingedsheep.sdk.scripting.Pr…
@@ -1548,7 +1549,7 @@ Families:
 
 - `MayPlayExpiry.EndOfTurn` — Permission ends at the cleanup step of the current turn.
 - `MayPlayExpiry.Permanent` — Permission persists for as long as the card remains exiled.
-- `MayPlayExpiry.UntilControllerStep(step: Step, includeCurrentTurn: Boolean)` — Permission ends as the controller's next step begins.
+- `MayPlayExpiry.UntilControllerStep(step: Step, includeCurrentTurn: Boolean, onlyOnClosingTurn: Boolean)` — Permission ends as the controller's next step begins.
 - `MayPlayExpiry.UntilSourceExilesAnother` — Permission persists indefinitely — across turns, and it survives the granting source leaving play (the permission's lifecycle is owned by the game state, not the source) — EXCEPT that it is revoked…
 - `MayPlayExpiry.WhileSourceOnBattlefield(sourceDescription: String)` — Permission lasts for as long as the **granting permanent stays on the battlefield** — regardless of who controls it, and regardless of who holds the permission.
 - `MayPlayExpiry.WhileYouControlSource(sourceDescription: String)` — Permission lasts for as long as the grant's controller controls the **granting permanent** — "you may cast it for as long as you control this creature" (Taster of Wares).
@@ -1650,6 +1651,7 @@ Families:
 - `ProtectionScope.Subtype(subtype: String, cardType: String?, negated: Boolean)` — Protection from a subtype — "from Goblins".
 - `ProtectionScope.Supertype(supertype: String, cardType: String?)` — Protection from a supertype, optionally narrowed to a cardType — "from legendary creatures" (Tsabo Tavoc) is `Supertype("Legendary", "Creature")`, which a legendary artifact or land doesn't match.
 - `ProtectionScope.TriggeredAbilities` — From triggered abilities — the triggered twin of ActivatedAbilities.
+- `ProtectionScope.WithCounter(counterType: CounterType)` — Matches a permanent with at least one counter of the given type.
 
 ## Recipient
 
@@ -1678,7 +1680,7 @@ Families:
 - `EntersTapped(unlessCondition: Condition?, payLifeCost: Int?, appliesTo: EventPattern)`
 - `EntersUntapped(appliesTo: EventPattern, condition: Condition?)` — "Permanents matching appliesTo enter the battlefield untapped" — the inverse of EntersTapped.
 - `EntersWithAbilities(keywords: List<Keyword>, condition: Condition?, selfOnly: Boolean, appliesTo: EventPattern, activatedAbilities: List<ActivatedAbility>, triggeredAbilities: List<TriggeredAbility>)` — Permanent enters the battlefield with keywords or granted abilities (CR 614.1c) — the ability counterpart of EntersWithCounters.
-- `EntersWithChoice(choiceType: ChoiceType, chooser: Player, allowedCreatureTypes: List<String>?, modeOptions: List<ModeOption>, minValue: Int, maxValue: Int, cardNamePool: CardNamePool, cardNameSource: CardNameSource, lookAtOpponentHand: Boolean, excludedColors: Set<Color>, allowedColors: Set<Color>?, colorCount: Int, playerPair: Boolean, permanentFilter: GameObjectFilter?, mayChooseNothing: Boolean, then: Effect?, atRandom: Boolean, chosenOpponentControls: Boolean, anyNumber: Boolean, alsoAsTurnedFaceUp: Boolean, appliesTo: EventPattern)` — As this permanent enters, make a choice.
+- `EntersWithChoice(choiceType: ChoiceType, chooser: Player, allowedCreatureTypes: List<String>?, modeOptions: List<ModeOption>, minValue: Int, maxValue: Int, cardNamePool: CardNamePool, cardNameSource: CardNameSource, lookAtOpponentHand: Boolean, excludedColors: Set<Color>, allowedColors: Set<Color>?, colorCount: Int, playerPair: Boolean, permanentFilter: GameObjectFilter?, mayChooseNothing: Boolean, then: Effect?, atRandom: Boolean, chosenOpponentControls: Boolean, anyNumber: Boolean, alsoAsTurnedFaceUp: Boolean, condition: Condition?, appliesTo: EventPattern)` — As this permanent enters, make a choice.
 - `EntersWithCounters(counterType: CounterType, count: Int, selfOnly: Boolean, condition: Condition?, otherOnly: Boolean, appliesTo: EventPattern, placedBy: Player)` — Permanent/creature enters with counters.
 - `EntersWithDevour(multiplier: Int, sacrificeFilter: GameObjectFilter, counterType: CounterType, variant: String, appliesTo: EventPattern)` — Devour (CR 702.82) and its variants.
 - `EntersWithDynamicCounters(counterType: CounterType, count: DynamicAmount, otherOnly: Boolean, rollSides: Int?, appliesTo: EventPattern, activeZones: Set<Zone>)` — Permanent/creature enters with a dynamic number of counters.
@@ -1691,7 +1693,7 @@ Families:
 - `LifeLossFloor(floor: Int, dynamicFloor: DynamicAmount?, restrictions: List<Condition>, appliesTo: EventPattern)` — Floor the resulting life total when a player would lose life from damage.
 - `LimitLibrarySearch(appliesTo: EventPattern.SearchLibraryEvent, topCount: Int, restrictions: List<Condition>)` — Shrink a library search to the top topCount cards of the library (CR 701.23f) — "If an opponent would search a library, that player searches the top four cards of that library instead." - Aven Mind…
 - `LoyaltyDamageFloor(floor: Int, restrictions: List<Condition>, appliesTo: EventPattern.DamageEvent)` — Floor the loyalty a planeswalker keeps when damage would remove its loyalty counters (CR 120.3c, CR 306.8): if damage matching appliesTo would leave the planeswalker with fewer than floor loyalty c…
-- `ModifyCounterPlacement(modifier: Int, appliesTo: EventPattern, placer: Player)` — Add additional counters when counters are placed.
+- `ModifyCounterPlacement(modifier: Int, appliesTo: EventPattern, placer: Player, fromKeyword: Keyword?)` — Add additional counters when counters are placed.
 - `ModifyDamageAmount(modifier: Int, dynamicModifier: DynamicAmount?, restrictions: List<Condition>, appliesTo: EventPattern)` — Modify damage dealt by an additive amount — either a fixed modifier or, when dynamicModifier is supplied, an amount computed at damage time against the replacement's *source* permanent.
 - `ModifyDrawAmount(modifier: Int, multiplier: Int, restrictions: List<Condition>, appliesTo: EventPattern.DrawCardsEvent)` — Modify the number of cards a draw event draws — `(count * multiplier) + modifier`, clamped to ≥ 0 — optionally gated by additional restrictions.
 - `ModifyKeywordAction(prefixEffect: Effect, appliesTo: EventPattern)` — Insert an extra effect *in front of* a keyword action (CR 614).

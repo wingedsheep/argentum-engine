@@ -1,0 +1,1 @@
+- #5457 The AI combines convoke and delve to cast Hogaak, holds protection for incoming threats, recognizes exile that compensates the opponent, targets opposing permanents with corruption counters, and sends damage past a planeswalker's loyalty to its controller when it tramples over planeswalkers.

@@ -418,6 +418,10 @@ data class TriggerContext(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val sacrificedPermanents: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> = emptyList(),
+    /** Exploit associated with this particular departure (CR 702.110b), if any. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val exploiterId: EntityId? = null,
 ) {
     /**
      * The triggering permanent's last-known type line ([lastKnownSupertypes], [lastKnownCardTypes]

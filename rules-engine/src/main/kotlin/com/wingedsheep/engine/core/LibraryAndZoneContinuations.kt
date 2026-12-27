@@ -140,6 +140,9 @@ data class ChooseOptionPipelineContinuation(
     val storeAs: String,
     val options: List<String>,
     val recordSlot: com.wingedsheep.sdk.scripting.ChoiceSlot? = null,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val noteCardName: Boolean = false,
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
 ) : AnswerContinuation
 

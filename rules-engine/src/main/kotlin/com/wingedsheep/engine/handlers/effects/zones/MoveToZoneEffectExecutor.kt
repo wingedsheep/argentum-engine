@@ -497,10 +497,7 @@ class MoveToZoneEffectExecutor(
         if (effect.attackDefender != EnteringAttackDefender.RETURNED_ATTACKER) return state
         val updated = state.updateEntity(entityId) {
             it.with(
-                com.wingedsheep.engine.state.components.combat.AttackingComponent(
-                    defender,
-                    defendingPlayerId = com.wingedsheep.engine.mechanics.combat.CombatDefenders.defendingPlayerOf(state, defender),
-                )
+                com.wingedsheep.engine.mechanics.combat.CombatDefenders.attackAt(state, defender)
             )
         }
         return com.wingedsheep.engine.mechanics.combat.AttackedPermanents.markAttacked(updated, defender)

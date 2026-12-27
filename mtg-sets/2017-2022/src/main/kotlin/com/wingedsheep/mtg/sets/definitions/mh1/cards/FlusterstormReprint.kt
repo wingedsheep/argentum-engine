@@ -17,4 +17,5 @@ val FlusterstormReprint = Printing(
     imageUri = "https://cards.scryfall.io/normal/front/4/6/46a00405-13ad-4531-9bfb-fea0ca57f196.jpg?1783933062",
     releaseDate = "2019-06-14",
     rarity = Rarity.RARE,
+    inBooster = false, // Buy-a-Box promo
 )

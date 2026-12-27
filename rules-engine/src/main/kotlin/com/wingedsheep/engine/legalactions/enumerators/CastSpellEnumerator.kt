@@ -281,8 +281,10 @@ class CastSpellEnumerator(
             // reflects a genuinely blank cost string in the real card DSL. A battlefield
             // `MayCastWithoutPayingManaCost` permission is one of the ways that CAN cast it (As
             // Foretold's ruling: a spell with no mana cost has mana value 0), so such a card stays
-            // in the loop with only its free variant on offer — `canAfford` is forced false below.
-            if (cardDef.hasNoManaCost && !context.freeCastPermissionFor(cardId)) continue
+            // in the loop with only its free variant on offer — `canAfford` is forced false below. So does
+            // one with an alternative cost of its own (CR 118.9: Asmoranomardicadaistinaculdacar).
+            if (cardDef.hasNoManaCost && cardDef.script.selfAlternativeCost == null &&
+                !context.freeCastPermissionFor(cardId)) continue
 
             // Check timing - sorcery-speed spells need main phase, empty stack, your turn
             val isInstant = cardComponent.typeLine.isInstant
@@ -404,7 +406,13 @@ class CastSpellEnumerator(
             val delveCards = if (hasDelve) {
                 context.costUtils.findDelveCards(state, playerId)
             } else null
-            val minDelveNeeded = if (hasDelve && delveCards != null && delveCards.isNotEmpty()) {
+            // When no mana may be spent the creature taps and graveyard cards must cover
+            // the entire cost together. Delve only pays what remains of the generic portion.
+            val afterConvoke = if (cardDef.script.castManaSources == GameObjectFilter.None) {
+                effectiveCost.reduceByConvoke(convokeCreatures.orEmpty().map { it.colors })
+            } else null
+            val minDelveNeeded = if (hasDelve && afterConvoke != null) afterConvoke.genericAmount
+            else if (hasDelve && delveCards != null && delveCards.isNotEmpty()) {
                 context.costUtils.calculateMinDelveNeeded(
                     state, playerId, effectiveCost, delveCards,
                     precomputedSources = context.availableManaSources, spellContext = spellContext
@@ -434,7 +442,9 @@ class CastSpellEnumerator(
             val withAssist = if (effectiveCost.genericAmount > 0) {
                 payableCost.reduceGeneric(minOf(effectiveCost.genericAmount, context.assistReach(spellContext)))
             } else payableCost
-            val canAfford = !cardDef.hasNoManaCost && canPayWithHelp(
+            val canAfford = !cardDef.hasNoManaCost && if (afterConvoke != null) {
+                afterConvoke.reduceGeneric(delveCards.orEmpty().size).isEmpty()
+            } else canPayWithHelp(
                 context, state, withAssist, spellContext,
                 convokeCreatures = if (hasConvoke) convokeCreatures.orEmpty() else emptyList(),
                 delveCards = if (hasDelve) delveCards.orEmpty() else emptyList(),
@@ -701,7 +711,7 @@ class CastSpellEnumerator(
             // delves past the minimum. The engine re-solves on submit anyway —
             // `CastPaymentProcessor.explicitPay` taps only the minimum subset needed
             // after the alt-payment reduction is actually applied.
-            val autoTapPreview = if (context.skipAutoTapPreview) null else {
+            val autoTapPreview = if (context.skipAutoTapPreview || afterConvoke != null) null else {
                 // Solve against `payableCost`, not `effectiveCost` — under Vizier of the Menagerie
                 // the off-color solve is exactly what the player will actually tap.
                 val costForPreview = if (hasDelve && minDelveNeeded != null && minDelveNeeded > 0) {

@@ -59,6 +59,19 @@ class PlayPermissionTest : RulesTest({
             resolve()
             card.onBattlefield shouldBe true
         }
+        rule("611.2a", "during your next turn excludes the intervening turns") {
+            val card = you.hasOnTopOfLibrary(spell(gainLife()))
+            you.activates(you.controls(impulse(MayPlayExpiry.DuringYourNextTurn)))
+            resolve()
+            card.zone shouldBe Zone.EXILE
+            you.canCast(card) shouldBe false
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            you.canCast(card) shouldBe false
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            you.canCast(card) shouldBe true
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            you.canCast(card) shouldBe false
+        }
         rule("611.2a", "until the end of your next turn") {
             val (card) = exiledUntil(MayPlayExpiry.UntilEndOfNextTurn)
             advanceTo(Step.PRECOMBAT_MAIN, opponent)
@@ -262,6 +275,51 @@ class PlayPermissionTest : RulesTest({
             if (decision != null) choose()
             resolve()
             (you.life to spells.count { it.zone == Zone.EXILE }) shouldBe (22 to 2)
+        }
+        rule("707.13", "copy by name from outside the game, paying for the spell") {
+            val model = creature(4, 3, cost = "{G}")
+            register(model)
+            you.addMana("{G}")
+            you.does(Effects.Pipeline {
+                val copy = copyCardNamed(chooseUnusedCardName(listOf(model.name)))
+                run(Effects.CastFromCollection(copy))
+            })
+            chooseOption(model.name)
+            if (decision is SelectManaSourcesDecision) pay()
+            resolve()
+            you.floatingMana shouldBe 0
+            you.tokens.single().stats shouldBe (4 to 3)
+            you.zone(Zone.SIDEBOARD).size shouldBe 0
+        }
+        rule("400.7", "even a declined copy uses up its name, only for that object") {
+            val names = List(2) { artifact().also { register(it) }.name }
+            val source = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.Pipeline {
+                        val copy = copyCardNamed(chooseUnusedCardName(names))
+                        ifNotEmpty(copy) { run(Effects.May(Effects.CastFromCollection(copy))) }
+                    }
+                }
+            })
+            fun decline(namesLeft: List<String>) {
+                you.activates(source)
+                resolve()
+                pending<ChooseOptionDecision>().options shouldBe namesLeft
+                chooseOption(0)
+                no()
+                resolve()
+                you.zone(Zone.SIDEBOARD).size shouldBe 0
+            }
+            decline(names)
+            decline(names.drop(1))
+            you.activates(source)
+            resolve()
+            decision shouldBe null
+            stackSize shouldBe 0
+            you.does(source) { Effects.Move(it, Zone.HAND) }
+            you.resolves(source)
+            decline(names)
         }
         rule("707.12", "a copy of a card, or of several") {
             val spell = you.hasInGraveyard(instant("{4}") { effect = gainLife() })

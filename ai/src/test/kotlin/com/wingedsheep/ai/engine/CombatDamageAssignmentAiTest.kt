@@ -314,6 +314,31 @@ class CombatDamageAssignmentAiTest : FunSpec({
         withClue("ordinary damage beside a deathtouch trampler") { trampledFor(emptySet(), setOf(Keyword.DEATHTOUCH)) shouldBe 4 }
     }
 
+    test("trampling over a planeswalker takes its loyalty and sends the rest to its controller") {
+        val trampler = CardDefinition.creature(
+            "AI Test Walker Trampler", ManaCost.parse("{2}"), setOf(Subtype("Dinosaur")), 7, 7,
+            keywords = setOf(Keyword.TRAMPLE, Keyword.TRAMPLE_OVER_PLANESWALKERS))
+        val jace = CardDefinition.planeswalker("AI Test Jace", ManaCost.parse("{3}"), setOf(Subtype("Jace")), startingLoyalty = 3)
+        val d = driver()
+        d.registerCards(listOf(trampler, jace))
+        val me = d.activePlayer!!
+        val opponent = d.getOpponent(me)
+        val attacker = d.putCreatureOnBattlefield(me, trampler.name)
+        val walker = d.putPermanentOnBattlefield(opponent, jace.name)
+        d.addComponent(walker, CountersComponent().withAdded(CounterType.LOYALTY, 3))
+        val blocker = d.putCreatureOnBattlefield(opponent, knight.name)
+        d.removeSummoningSickness(attacker)
+        d.passPriorityUntil(Step.DECLARE_ATTACKERS)
+        d.declareAttackers(me, mapOf(attacker to walker)).error shouldBe null
+        d.passPriorityUntil(Step.DECLARE_BLOCKERS)
+        d.declareBlockers(opponent, mapOf(blocker to listOf(attacker)))
+        val decision = d.advanceToCombatResolution()
+        val answer = d.aiAnswer(decision)
+        listOf(blocker, walker, opponent).map { answer.amountTo(decision, attacker, it) } shouldBe listOf(2, 3, 2)
+        d.submitDecision(me, answer).error shouldBe null
+        d.getLifeTotal(opponent) shouldBe 18
+    }
+
     test("a plan the engine would refuse gives way to the board's own amounts") {
         // One source split between two choosers: no board has it, and the planner's budget for it is short.
         val (me, other) = EntityId("me") to EntityId("other")

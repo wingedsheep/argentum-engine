@@ -584,6 +584,8 @@ enum class CounterPlacementScale {
  *               regardless of who is placing them, so the recipient filter on [appliesTo] is the
  *               sole "you control" gate — the Hardened Scales / Winding Constrictor reading, where
  *               an opponent's proliferate also feeds it. Same axis as [ScaleCounterPlacement.placer].
+ * @param fromKeyword When set, only a placement made by this keyword ability qualifies. A
+ *               separate ability on the same permanent does not inherit the keyword.
  */
 @SerialName("ModifyCounterPlacement")
 @Serializable
@@ -593,7 +595,10 @@ data class ModifyCounterPlacement(
         counterType = CounterType.PLUS_ONE_PLUS_ONE,
         recipient = Recipient.CreatureYouControl
     ),
-    val placer: Player = Player.Any
+    val placer: Player = Player.Any,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val fromKeyword: com.wingedsheep.sdk.core.Keyword? = null
 ) : ReplacementEffect {
     init {
         require(placer == Player.Any || placer == Player.You || placer == Player.EachOpponent) {
@@ -602,7 +607,9 @@ data class ModifyCounterPlacement(
     }
 
     override val description: String = buildString {
-        append("If ${appliesTo.description}${placerClause(placer)}, ")
+        append("If ${appliesTo.description}${placerClause(placer)}")
+        fromKeyword?.let { append(" by a ${it.displayName.lowercase()} ability") }
+        append(", ")
         if (modifier > 0) {
             append("$modifier additional counter")
             if (modifier > 1) append("s")
@@ -3541,6 +3548,10 @@ data class EntersWithChoice(
      * permanent that *enters* face down makes no choice until then (CR 708.3). Only [ChoiceType.MODE] chosen by you honours it.
      */
     val alsoAsTurnedFaceUp: Boolean = false,
+    /** Make the choice only when this holds for the entering object ("escapes with your choice of …"), as [EntersWithCounters.condition]. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val condition: Condition? = null,
     override val appliesTo: EventPattern = EventPattern.ZoneChangeEvent(
         filter = GameObjectFilter.Any,
         to = Zone.BATTLEFIELD
@@ -3580,7 +3591,9 @@ data class EntersWithChoice(
     val choosableColors: Set<Color>
         get() = allowedColors ?: (Color.entries.toSet() - excludedColors)
 
-    override val description: String = choiceDescription() + (then?.let { ". ${it.description}" } ?: "")
+    override val description: String =
+        (condition?.let { "If ${it.description}, ${choiceDescription().replaceFirstChar(Char::lowercase)}" }
+            ?: choiceDescription()) + (then?.let { ". ${it.description}" } ?: "")
 
     /** What a [ChoiceType.COLOR] choice names: "a color", "two colors", "a color other than red", "black or red". */
     val colorPhrase: String
@@ -3678,12 +3691,14 @@ data class EntersWithChoice(
         val newModeOptions = modeOptions.applyTextReplacement(replacer)
         val newExcludedColors = excludedColors.replaceColorWords(replacer)
         val newAllowedColors = allowedColors?.replaceColorWords(replacer)
+        val newCondition = condition?.applyTextReplacement(replacer)
         return if (newAppliesTo !== appliesTo || newFilter !== permanentFilter || newThen !== then ||
             newAllowedCreatureTypes != allowedCreatureTypes || newModeOptions !== modeOptions ||
-            newExcludedColors != excludedColors || newAllowedColors != allowedColors)
+            newExcludedColors != excludedColors || newAllowedColors != allowedColors ||
+            newCondition !== condition)
             copy(appliesTo = newAppliesTo, permanentFilter = newFilter, then = newThen,
                 allowedCreatureTypes = newAllowedCreatureTypes, modeOptions = newModeOptions,
-                excludedColors = newExcludedColors, allowedColors = newAllowedColors) else this
+                excludedColors = newExcludedColors, allowedColors = newAllowedColors, condition = newCondition) else this
     }
 }
 

@@ -384,7 +384,7 @@ internal class ResolutionTargetValidator(
             ?: state.getEntity(target.entityId)?.get<ControllerComponent>()?.playerId
         return passesTargetingRestrictions(
             state, projected, target, entityController, controllerId, sourceId, sourceColors, targetingSourceType,
-            getRequirementForTargetIndex(index, targetRequirements), sourceSubtypes
+            getRequirementForTargetIndex(index, targetRequirements), sourceSubtypes, predicateContext.lastKnownSourceSnapshot
         ) &&
             passesProtection(state, projected, target, controllerId, sourceId, sourceColors, sourceSubtypes) &&
             stillMatchesRequirementFilter(
@@ -403,7 +403,8 @@ internal class ResolutionTargetValidator(
         sourceColors: Set<Color>,
         targetingSourceType: TargetingSourceType,
         requirement: TargetRequirement?,
-        sourceSubtypes: Set<String>
+        sourceSubtypes: Set<String>,
+        sourceSnapshot: EntitySnapshot?
     ): Boolean {
         if (HexproofSuppression.shroudStops(state, projected, target.entityId, controllerId, predicateEvaluator)) return false
 
@@ -445,7 +446,8 @@ internal class ResolutionTargetValidator(
         // Protection / hexproof from a kind of source (spells, permanents cast this turn,
         // activated or triggered abilities) — the same reading as at targeting.
         if (SourceKindProtection.targetingError(
-                state, target.entityId, sourceId, controllerId, targetingSourceType, predicateEvaluator
+                state, target.entityId, sourceId, controllerId, targetingSourceType, predicateEvaluator,
+                sourceSnapshot = sourceSnapshot
             ) != null
         ) {
             return false

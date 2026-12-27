@@ -564,6 +564,7 @@ object AiReadingAudit {
                             // Summer's uncounterable half): HoldPolicy holds it for the counter or
                             // removal it answers.
                             (ExpiringGrantWindow.shieldsFromSpellsThisTurn(leaf) && IntentTag.PROTECTION in intent.tags) ||
+                            (ExpiringGrantWindow.shieldsPlayerThisTurn(spell) && IntentTag.PROTECTION in intent.tags) ||
                             // An instant-speed cast ban on an opponent: HoldPolicy rewards casting it
                             // before their main phase, where it covers their whole turn. Not a face
                             // (Revel in Silence): CastBanWindow reads the card's own spell only.

@@ -120,7 +120,11 @@ data class CastChoicesComponent(
      * this spell" (Orator of Ojutai, Scaleguard Sentinels) via
      * [com.wingedsheep.sdk.scripting.values.DynamicAmount.CapturedAtCast].
      */
-    val castTimeValues: Map<String, Int> = emptyMap()
+    val castTimeValues: Map<String, Int> = emptyMap(),
+    /** Card names already chosen by this object's resolving abilities, including declined copies. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val notedCardNames: Set<String> = emptySet()
 ) : Component {
     /** Return a copy with [slot] set to [value], replacing any prior value for that slot. */
     fun withChoice(slot: ChoiceSlot, value: ChoiceValue): CastChoicesComponent =

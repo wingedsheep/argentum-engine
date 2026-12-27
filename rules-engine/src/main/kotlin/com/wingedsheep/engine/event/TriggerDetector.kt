@@ -367,6 +367,12 @@ class TriggerDetector(
         val battlefieldDepartures = events.asSequence().filterIsInstance<ZoneChangeEvent>()
             .filter { it.isBattlefieldDeparture }.associateBy { it.entityId }
 
+        // The exploit event follows its sacrifice. Bind it to the departure so the dies
+        // trigger can resolve both its ordinary effect and the exploit bonus together.
+        val exploits = events.asSequence().filterIsInstance<com.wingedsheep.engine.core.ExploitedEvent>()
+            .filter { it.exploiterIsCurrent }
+            .associateBy { it.sacrificedId }
+
         // A Yixlid Jailer that left in this batch had stripped the graveyards' abilities until then.
         // [indexBefore] is the index as it stood: it answers for events that came before the Jailer
         // left, and for triggers that look back at permanents leaving (CR 603.10a), itself included.
@@ -460,7 +466,9 @@ class TriggerDetector(
                         // damaging host. Rebuilding from the zone event loses the second object.
                         val context = if (it === event && pending.triggerContext.damageSourceId != null)
                             pending.triggerContext else TriggerContext.fromEvent(if (it === event) judged else it)
-                        destructionContext(pending.ability.trigger, it, context)
+                        val captured = destructionContext(pending.ability.trigger, it, context)
+                        val exploit = if (it.isBattlefieldDeparture) exploits[it.entityId] else null
+                        if (exploit == null) captured else captured.copy(exploiterId = exploit.exploiterId)
                     }
                     ?: pending.triggerContext)
                     .let { ctx ->

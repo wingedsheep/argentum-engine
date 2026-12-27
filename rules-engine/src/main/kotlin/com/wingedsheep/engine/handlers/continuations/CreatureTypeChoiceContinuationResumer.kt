@@ -8,6 +8,7 @@ import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.mechanics.layers.addFloatingEffect
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.ChoiceValue
+import com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent
 import com.wingedsheep.engine.state.components.battlefield.NotedCreatureTypesComponent
 import com.wingedsheep.engine.state.components.battlefield.withCastChoice
 import com.wingedsheep.sdk.core.Color
@@ -183,10 +184,17 @@ class CreatureTypeChoiceContinuationResumer(
         continuation: ChooseOptionPipelineContinuation,
         chosenValue: String
     ): GameState {
-        val slot = continuation.recordSlot ?: return state
+        if (!continuation.noteCardName && continuation.recordSlot == null) return state
         val sourceId = continuation.sourceId ?: return state
         if (sourceId !in state.getBattlefield() ||
             !continuation.objectReferences.isCurrent(continuation.objectReferences.source, state)) return state
+        if (continuation.noteCardName) {
+            return state.updateEntity(sourceId) { container ->
+                val choices = container.get<CastChoicesComponent>() ?: CastChoicesComponent()
+                container.with(choices.copy(notedCardNames = choices.notedCardNames + chosenValue))
+            }
+        }
+        val slot = continuation.recordSlot ?: return state
         val value = if (slot == ChoiceSlot.COLOR) {
             val color = Color.entries.firstOrNull { it.displayName.equals(chosenValue, ignoreCase = true) }
                 ?: return state

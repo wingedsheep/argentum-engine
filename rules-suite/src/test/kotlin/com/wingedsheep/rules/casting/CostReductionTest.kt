@@ -16,6 +16,77 @@ import com.wingedsheep.sdk.scripting.effects.*
 class CostReductionTest : RulesTest({
 
     keyword(Keyword.CONVOKE) {
+        rule("702.51a", "a hybrid cost can require both convoke and delve, from hand or graveyard") {
+            val spell = creature(4, 4, Keyword.CONVOKE, Keyword.DELVE, cost = "{2}{B/G}{B/G}") {
+                castManaSources = GameObjectFilter.None
+                staticAbility { ability = MayCastSelfFromZones(zones = listOf(Zone.GRAVEYARD)) }
+            }
+            val buried = you.hasInGraveyard(spell)
+            val first = you.hasInGraveyard(land())
+            val black = you.controls(creature(1, 1, cost = "{B}"))
+            val green = you.controls(creature(1, 1, cost = "{G}"))
+            val inHand = you.holds(spell)
+            you.canCast(inHand) shouldBe true
+            you.canCast(buried) shouldBe false
+            illegal { you.casts(buried, paying = "{2}{G}{B}") }
+
+            val payment = AlternativePaymentChoice(
+                convokedCreatures = mapOf(black.id to ConvokePayment(Color.BLACK), green.id to ConvokePayment(Color.GREEN)),
+                delvedCards = listOf(first.id, buried.id)
+            )
+            illegal { you.casts(buried, paying = "") { copy(alternativePayment = payment) } }
+            val second = you.hasInGraveyard(land())
+            you.canCast(buried) shouldBe true
+            illegal {
+                you.casts(inHand, paying = "") {
+                    copy(alternativePayment = payment.copy(delvedCards = payment.delvedCards + second.id))
+                }
+            }
+            you.casts(buried, paying = "") {
+                copy(alternativePayment = payment.copy(delvedCards = listOf(first.id, second.id)))
+            }
+            listOf(black, green).map { it.isTapped } shouldBe listOf(true, true)
+            you.exile.size shouldBe 2
+        }
+
+        for (whiteFirst in listOf(true, false)) {
+            rule("702.51a", "overlapping hybrid pips can be convoked with white ${if (whiteFirst) "first" else "last"}") {
+                val white = you.controls(creature(1, 1, cost = "{W}"))
+                val blue = List(2) { you.controls(creature(1, 1, cost = "{U}")) }
+                val taps = blue.associate { it.id to ConvokePayment(Color.BLUE) }
+                val whiteTap = mapOf(white.id to ConvokePayment(Color.WHITE))
+                val ordered = if (whiteFirst) whiteTap + taps else taps + whiteTap
+                val spell = you.holds(creature(3, 3, Keyword.CONVOKE, cost = "{W/U}{U}{U/B}"))
+                you.casts(spell, paying = "") {
+                    copy(alternativePayment = AlternativePaymentChoice(convokedCreatures = ordered))
+                }
+                (blue + white).all { it.isTapped } shouldBe true
+            }
+        }
+
+        rule("107.4f", "a Phyrexian pip can be convoked with a creature of its color") {
+            val white = you.controls(creature(1, 1, cost = "{W}"))
+            val spell = you.holds(creature(3, 1, Keyword.CONVOKE, cost = "{1}{W/P}"))
+            you.casts(spell, paying = "{1}") {
+                copy(alternativePayment = AlternativePaymentChoice(convokedCreatures = mapOf(white.id to ConvokePayment(Color.WHITE))))
+            }
+            (white.isTapped to you.life) shouldBe (true to 20)
+        }
+
+        rule("702.51a", "a colored convoke choice cannot silently pay generic mana") {
+            val blue = List(2) { you.controls(creature(1, 1, cost = "{U}")) }
+            val spell = you.holds(creature(2, 2, Keyword.CONVOKE, cost = "{1}{W/U}"))
+            val taps = blue.associate { it.id to ConvokePayment(Color.BLUE) }
+            illegal {
+                you.casts(spell, paying = "") {
+                    copy(alternativePayment = AlternativePaymentChoice(convokedCreatures = taps))
+                }
+            }
+            you.casts(spell, paying = "") {
+                copy(alternativePayment = AlternativePaymentChoice(convokedCreatures = taps + (blue.last().id to ConvokePayment())))
+            }
+        }
+
         rule("702.51a", "each creature tapped pays for {1} or one mana of its color") {
             val white = you.controls(creature(1, 1, cost = "{W}"), summoningSick = true)
             val blue = you.controls(creature(1, 1, cost = "{U}"))
