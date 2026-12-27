@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.akh.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -17,9 +18,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * enchantment leaves the battlefield.
  * Cycling {W} ({W}, Discard this card: Draw a card.)
  *
- * The [com.wingedsheep.mtg.sets.definitions.jou.cards.BanishingLight] pair: an enters trigger
- * exiling into the source's linked-exile set, and a leaves trigger returning it under its owner's
- * control.
+ * The [com.wingedsheep.mtg.sets.definitions.jou.cards.BanishingLight] shape: an enters trigger
+ * exiling for as long as this enchantment stays on the battlefield ([Effects.MoveUntilSourceLeaves]).
  */
 val CastOut = card("Cast Out") {
     manaCost = "{3}{W}"
@@ -34,12 +34,7 @@ val CastOut = card("Cast Out") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val permanent = target(TargetFilter.NonlandPermanentOpponentControls)
-        effect = Effects.ExileUntilLeaves(permanent)
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(permanent, Zone.EXILE)
     }
 
     keywordAbility(KeywordAbility.cycling("{W}"))

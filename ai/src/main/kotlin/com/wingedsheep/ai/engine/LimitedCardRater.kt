@@ -1024,10 +1024,13 @@ object LimitedCardRater {
                 else -> 0.3
                 }
             }
-            is MoveUntilSourceLeavesEffect -> when (effect.destination) {
-                Zone.EXILE -> 1.4
-                Zone.HAND -> 0.8
-                Zone.LIBRARY -> 1.0
+            is MoveUntilSourceLeavesEffect -> when {
+                // A card out of a hand is no permanent off the board; [pipelineScore] prices the disruption.
+                source != null && EffectWalker.slots(source.script)
+                    .any { effect in CardIntentAnalyzer.handHostages(it.effect) } -> 0.0
+                effect.destination == Zone.EXILE -> 1.4
+                effect.destination == Zone.HAND -> 0.8
+                effect.destination == Zone.LIBRARY -> 1.0
                 else -> 0.3
             }
             is ExileUntilLeavesEffect -> 1.4               // O-Ring removal

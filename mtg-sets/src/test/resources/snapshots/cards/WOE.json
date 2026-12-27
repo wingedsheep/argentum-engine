@@ -6359,11 +6359,12 @@
                     "type": "Composite",
                     "effects": [
                         {
-                            "type": "ExileUntilLeaves",
+                            "type": "MoveUntilSourceLeaves",
                             "target": {
                                 "type": "BoundVariable",
                                 "name": "t0"
-                            }
+                            },
+                            "destination": "Exile"
                         },
                         {
                             "type": "CreatePredefinedToken",
@@ -6379,32 +6380,6 @@
                     "id": "t0"
                 },
                 "descriptionOverride": "When this enchantment enters, exile target creature an opponent controls until this enchantment leaves the battlefield. Create a Food token."
-            },
-            {
-                "id": "Food Coma:2",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "from": "Battlefield"
-                },
-                "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": "FromLinkedExile",
-                            "storeAs": "linked_return"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "linked_return",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Battlefield"
-                            },
-                            "underOwnersControl": true
-                        }
-                    ]
-                }
             }
         ]
     },
@@ -21146,11 +21121,12 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ExileUntilLeaves",
+                    "type": "MoveUntilSourceLeaves",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "destination": "Exile"
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -21170,37 +21146,11 @@
                     "id": "t0"
                 },
                 "descriptionOverride": "When this creature enters, exile up to one other target non-Fox creature until this creature leaves the battlefield."
-            },
-            {
-                "id": "Werefox Bodyguard:2",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "from": "Battlefield"
-                },
-                "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": "FromLinkedExile",
-                            "storeAs": "linked_return"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "linked_return",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Battlefield"
-                            },
-                            "underOwnersControl": true
-                        }
-                    ]
-                }
             }
         ],
         "activatedAbilities": [
             {
-                "id": "Werefox Bodyguard:3",
+                "id": "Werefox Bodyguard:2",
                 "cost": {
                     "type": "CostComposite",
                     "costs": [

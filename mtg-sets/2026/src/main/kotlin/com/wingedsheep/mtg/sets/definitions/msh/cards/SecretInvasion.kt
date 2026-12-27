@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.msh.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -22,10 +23,8 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  * Enchanted creature has ward {2}.
  *
  * The Assimilation Aegis machinery, re-pointed from an Equipment to an Aura:
- * - [Effects.ExileUntilLeaves] exiles the chosen creature into the Aura's linked-exile pile, and
- *   the `Triggers.self.leaves()` ability's [Effects.ReturnLinkedExileUnderOwnersControl]
- *   returns it — the printed "until this Aura leaves the battlefield" duration (CR 400.7 / the
- *   Oblivion Ring template).
+ * - [Effects.MoveUntilSourceLeaves] exiles the chosen creature into the Aura's linked-exile pile and
+ *   returns it when the Aura leaves — the printed "until this Aura leaves the battlefield" duration.
  * - [Effects.BecomeCopyOfLinkedExile] on [EffectTarget.EnchantedCreature] bakes the exiled
  *   creature card's copiable characteristics (CR 707.2) into the enchanted creature and tags it
  *   with the Aura's id, so a state-based check reverts the copy the moment the Aura is no longer
@@ -55,14 +54,8 @@ val SecretInvasion = card("Secret Invasion") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val creature = target(TargetFilter(GameObjectFilter.Creature.notAttachedToBySource()), optional = true)
-        effect = Effects.ExileUntilLeaves(creature) then
+        effect = Effects.MoveUntilSourceLeaves(creature, Zone.EXILE) then
             Effects.BecomeCopyOfLinkedExile(EffectTarget.EnchantedCreature)
-    }
-
-    // LTB: return the exiled card to its owner's control.
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
     }
 
     // "Enchanted creature has ward {2}."

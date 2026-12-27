@@ -19,7 +19,7 @@ import kotlin.reflect.KClass
  * ReturnLinkedExile (typically [com.wingedsheep.sdk.dsl.Effects.ReturnLinkedExileUnderOwnersControl],
  * which puts it back onto the battlefield under its owner's control).
  *
- * The target is normally a battlefield permanent (O-Ring style — Driftgloom Coyote, Liminal Hold),
+ * The target is normally a battlefield permanent (O-Ring style — Journey to Nowhere, Fiend Hunter),
  * but a graveyard **card** is also accepted: Savior of Ollenbock exiles "up to one other target
  * creature from the battlefield or creature card from a graveyard" and returns the exiled card to
  * the battlefield when it leaves. Because [ZoneTransitionService.moveToZone] locates the source zone

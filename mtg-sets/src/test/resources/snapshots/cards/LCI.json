@@ -4963,17 +4963,12 @@
                                         "alwaysPrompt": true
                                     },
                                     {
-                                        "type": "MoveCollection",
-                                        "from": "selected1",
-                                        "destination": {
-                                            "type": "ToZone",
-                                            "zone": "Exile",
-                                            "player": {
-                                                "type": "BoundVariable",
-                                                "name": "t0"
-                                            }
+                                        "type": "MoveUntilSourceLeaves",
+                                        "target": {
+                                            "type": "PipelineTarget",
+                                            "collectionName": "selected1"
                                         },
-                                        "linkToSource": true
+                                        "destination": "Exile"
                                     }
                                 ]
                             }
@@ -4983,31 +4978,6 @@
                 "targetRequirement": {
                     "type": "TargetOpponent",
                     "id": "t0"
-                }
-            },
-            {
-                "id": "Deep-Cavern Bat:2",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "from": "Battlefield"
-                },
-                "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": "FromLinkedExile",
-                            "storeAs": "linked_return_hand"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "linked_return_hand",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Hand"
-                            }
-                        }
-                    ]
                 }
             }
         ]
@@ -6073,11 +6043,12 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ExileUntilLeaves",
+                    "type": "MoveUntilSourceLeaves",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "destination": "Exile"
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -6085,32 +6056,6 @@
                         "baseFilter": "artifact|creature ctrl:opponent"
                     },
                     "id": "t0"
-                }
-            },
-            {
-                "id": "Dusk Rose Reliquary:2",
-                "trigger": {
-                    "type": "ZoneChangeEvent",
-                    "from": "Battlefield"
-                },
-                "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": "FromLinkedExile",
-                            "storeAs": "linked_return"
-                        },
-                        {
-                            "type": "MoveCollection",
-                            "from": "linked_return",
-                            "destination": {
-                                "type": "ToZone",
-                                "zone": "Battlefield"
-                            },
-                            "underOwnersControl": true
-                        }
-                    ]
                 }
             }
         ],

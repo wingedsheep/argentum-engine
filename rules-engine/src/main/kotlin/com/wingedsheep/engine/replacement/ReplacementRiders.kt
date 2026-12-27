@@ -181,12 +181,16 @@ object ReplacementRiders {
         val aligned = liveTargets(state, rider)
         return EffectContext(
             sourceId = rider.hostId,
-            objectReferences = ObjectReferenceEnvironment(
-                captured = rider.asAttachedSource != null,
-                origin = rider.asAttachedSource,
-                source = rider.asAttachedSource,
-                triggering = rider.asAttachedSource?.let { state.objectRef(rider.subjectId) }
-            ),
+            // Named now, because a rider that asks a question resumes with its references captured:
+            // one left unnamed would then read as lost, and "return it" would move nothing.
+            objectReferences = (rider.asAttachedSource ?: state.objectRef(rider.hostId)).let { source ->
+                ObjectReferenceEnvironment(
+                    captured = rider.asAttachedSource != null,
+                    origin = source,
+                    source = source,
+                    triggering = state.objectRef(rider.subjectId),
+                )
+            },
             controllerId = rider.controllerId,
             sourceReferenceLost = rider.sourceDeclined,
             triggeringEntityId = rider.subjectId.takeUnless { subjectIsPlayer },

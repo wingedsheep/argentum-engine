@@ -556,14 +556,13 @@ object HandPatterns {
      *   value is 1 or less …"), since it is empty when nothing was chosen or nothing moved.
      * @param revealHand `false` drops the leading [RevealHandEffect] and keeps only the
      *   choose-and-exile tail. For a card whose reveal is *unconditional* while the exile sits
-     *   behind a "you may" or a mode (Cloak and Dagger, Entwined: "They reveal their hand. You
-     *   **may** exile …"), the reveal has to be hoisted out of the optional half — bundling it in
-     *   would make the reveal conditional too.
+     *   behind a "you may" or a mode, the reveal has to be hoisted out of the optional half —
+     *   bundling it in would make the reveal conditional too. Also for exiling from your own hand
+     *   (Isochron Scepter's imprint).
      * @param linkToSource `true` files the exiled card in the source permanent's linked-exile pile,
-     *   which is what an "exile … until this leaves the battlefield" clause needs so its
-     *   leaves-the-battlefield trigger can find the card again. `Effects.ExileUntilLeaves` only
-     *   accepts battlefield permanents and graveyard cards, so it can't reach a hand — this flag is
-     *   how a hand exile joins the same pile.
+     *   so its other abilities can refer to the exiled card (Isochron Scepter). For "exile … until
+     *   this leaves the battlefield", exile the chosen card with `Effects.MoveUntilSourceLeaves`
+     *   instead (Brain Maggot).
      */
     fun revealHandAndExileChosen(
         target: EffectTarget,

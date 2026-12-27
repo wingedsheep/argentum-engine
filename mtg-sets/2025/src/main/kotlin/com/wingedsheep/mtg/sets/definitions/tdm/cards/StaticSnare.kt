@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.tdm.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -22,8 +23,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * When this enchantment enters, exile target artifact or creature an opponent controls
  * until this enchantment leaves the battlefield.
  *
- * Same exile-until-leaves family as Banishing Light / Suspension Field: an ETB trigger
- * exiles the target with a source link, and a LTB trigger returns it. The cost reduction
+ * Same family as Banishing Light / Suspension Field: an ETB trigger exiles the target for as long
+ * as this enchantment stays on the battlefield. The cost reduction
  * reuses [CostReductionSource.PermanentsOnBattlefieldMatching] over `Creature.attacking()`
  * to count every attacking creature on the battlefield (both players').
  */
@@ -51,13 +52,7 @@ val StaticSnare = card("Static Snare") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val permanent = target(TargetFilter((GameObjectFilter.Artifact or GameObjectFilter.Creature).opponentControls()))
-        effect = Effects.ExileUntilLeaves(permanent)
-    }
-
-    // LTB: return the exiled card under its owner's control.
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
+        effect = Effects.MoveUntilSourceLeaves(permanent, Zone.EXILE)
     }
 
     metadata {

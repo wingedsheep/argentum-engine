@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.otj.cards
 
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -19,8 +20,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * When this enchantment enters, create a 1/1 red Mercenary creature token with
  * "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."
  *
- * Banishing Light's exile-until-leaves shape ([Effects.ExileUntilLeaves] /
- * [Effects.ReturnLinkedExileUnderOwnersControl]) plus a second, independent ETB trigger that
+ * Banishing Light's exile ([Effects.MoveUntilSourceLeaves]) plus a second, independent ETB trigger that
  * makes the standard OTJ 1/1 red Mercenary token (matching Hellspur Posse Boss) — a sorcery-speed
  * tap-to-pump body via [CreateTokenEffect.activatedAbilities]. The two ETB triggers are separate
  * (CR 603.3b — both go on the stack the same way), so exile and token creation are independent.
@@ -37,7 +37,7 @@ val LassoedByTheLaw = card("Lassoed by the Law") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val permanent = target(TargetFilter.NonlandPermanentOpponentControls)
-        effect = Effects.ExileUntilLeaves(permanent)
+        effect = Effects.MoveUntilSourceLeaves(permanent, Zone.EXILE)
     }
 
     triggeredAbility {
@@ -60,11 +60,6 @@ val LassoedByTheLaw = card("Lassoed by the Law") {
         )
         description = "When this enchantment enters, create a 1/1 red Mercenary creature token with " +
             "\"{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery.\""
-    }
-
-    triggeredAbility {
-        trigger = Triggers.self.leaves()
-        effect = Effects.ReturnLinkedExileUnderOwnersControl()
     }
 
     metadata {

@@ -2125,15 +2125,14 @@ object Steps {
         quantifiedPermanentSteps("regenerate {q}target {filter}", "regenerate") { RegenerateEffect(it) },
         quantifiedPermanentSteps("exile {q}target {filter}", "exile") { Effects.Exile(it) },
         // "Exile target creature an opponent controls until ~ leaves the battlefield." — the
-        // Banisher Priest shape, 42 hand-written goldens. The effect is only the exile half; the
-        // return is a second ability the card carries, which [Grammar]'s line rules add (see
-        // `Grammar.withLinkedReturn`). Singular rows only: `ExileUntilLeavesEffect` takes one
-        // target, and no card spells a plural exile-until-leaves through `ForEachTargetEffect`.
+        // Banisher Priest shape. The return is part of the effect (CR 610.3), not a second ability.
+        // Singular rows only: the effect takes one target, and the few plural cards don't share
+        // one spelling.
         quantifiedPermanentSteps(
             "exile {q}target {filter} until ${Normalizer.SELF} leaves the battlefield",
             "exile until this leaves",
             quantifiers = Targets.quantifiers.filterNot { it.plural },
-        ) { Effects.ExileUntilLeaves(it) },
+        ) { Effects.MoveUntilSourceLeaves(it, Zone.EXILE) },
         quantifiedPermanentSteps("tap {q}target {filter}", "tap") { Effects.Tap(it) },
         quantifiedPermanentSteps("untap {q}target {filter}", "untap") { Effects.Untap(it) },
         quantifiedPermanentSteps("tap or untap {q}target {filter}", "tap or untap", effect = ::tapOrUntap),
