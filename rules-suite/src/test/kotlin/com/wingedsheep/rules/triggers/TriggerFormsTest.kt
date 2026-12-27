@@ -599,6 +599,10 @@ class TriggerFormsTest : RulesTest({
             "exiled to pay a cost" to { payWithAll(Costs.ExilePermanentsFixed(3, creatures)) { costs(exiling = it) } },
             "exiled in any number to pay a cost" to { payWithAll(Costs.ExilePermanents(creatures)) { costs(choosing = it) } },
             "returned to hand to pay a cost" to { payWithAll(Costs.ReturnToHand(creatures, 3)) { costs(returning = it) } },
+            "sacrificed to cast a spell" to {
+                val price = Costs.additional.SacrificePermanent(creatures, 3)
+                you.casts(instant(text = { additionalCost(price) }) { effect = gainLife() }) { copy(additionalCostPayment = costs(sacrificing = lordFirst())) }
+            },
             "each sacrificed" to { you.does(Effects.ForEachInGroup(Group(creatures)) { Effects.SacrificeTarget(it) }) },
             "collected and each sacrificed" to { eachOfAll { Effects.SacrificeTarget(it) } },
             "declared one by one and sacrificed" to { oneByOne { Effects.SacrificeTarget(it) } },
@@ -614,6 +618,16 @@ class TriggerFormsTest : RulesTest({
                     }
                 })
                 you.activates(prison, lordFirst().first())
+            },
+            "put on top and on the bottom of a library, in an order you choose," to {
+                you.does(Effects.Pipeline {
+                    val (top, bottom) = chooseExactlySplit(2, gather(CardSource.BattlefieldMatching(creatures)))
+                    toLibraryTop(top, order = CardOrder.OwnerChooses)
+                    toLibraryBottom(bottom)
+                })
+                val (lord, first) = lordFirst()
+                choose(lord, first)
+                choose(lord, first)
             },
         )) rule("603.10a", "its power was, bonus included, when it and the creature that gave the bonus are $words together") {
             val scarred = creature(2, 2) {
