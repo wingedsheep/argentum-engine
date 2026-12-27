@@ -3178,6 +3178,45 @@
     ]
 }
 
+// Explosive Shot
+{
+    "name": "Explosive Shot",
+    "manaCost": "{1}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Explosive Shot deals 4 damage to target creature.",
+    "script": {
+        "spellEffect": {
+            "type": "DealDamage",
+            "amount": {
+                "type": "Fixed",
+                "amount": 4
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "236",
+        "artist": "Slawek Fedorczuk",
+        "flavorText": "\"You're not to blow the dam until I give the signal.\"\n—Jet",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/b/4ba682a6-1045-4ed6-ae95-bd5af8bd7224.jpg?1783904779"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Hei Bai, Forest Guardian
 {
     "name": "Hei Bai, Forest Guardian",
