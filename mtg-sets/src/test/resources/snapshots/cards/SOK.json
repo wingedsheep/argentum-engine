@@ -461,6 +461,38 @@
     ]
 }
 
+// Inner-Chamber Guard
+{
+    "name": "Inner-Chamber Guard",
+    "manaCost": "{1}{W}",
+    "typeLine": "Creature — Human Samurai",
+    "oracleText": "Bushido 2 (Whenever this creature blocks or becomes blocked, it gets +2/+2 until end of turn.)",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 2
+    },
+    "keywords": [
+        "BUSHIDO"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "BUSHIDO",
+            "n": 2
+        }
+    ],
+    "metadata": {
+        "collectorNumber": "13",
+        "rarity": "UNCOMMON",
+        "artist": "Brian Snõddy",
+        "flavorText": "\"It seems that each time I visit Lord Konda his guards are more on edge, perhaps even more eager for the war to reach them.\"\n—Masako the Humorless",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/d/4d34bfb9-abc7-4469-9546-aa8988da8259.jpg?1783944171"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Kaho, Minamo Historian
 {
     "name": "Kaho, Minamo Historian",
