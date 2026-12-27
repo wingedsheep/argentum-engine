@@ -337,6 +337,17 @@ class SpellCostsTest : RulesTest({
             mostX(card) shouldBe 3
             illegal { you.casts(card, x = 4, paying = "") }
         }
+        rule("119.4", "damage from a land becoming tapped comes too late to take life from X") {
+            val card = you.holds(bond)
+            repeat(4) {
+                you.controls(land {
+                    activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddMana(Color.BLACK) }
+                    triggeredAbility { trigger = Triggers.self.becomesTapped(); effect = Effects.DealDamage(1, EffectTarget.Controller) }
+                })
+            }
+            you.life = 3
+            mostX(card) shouldBe 3
+        }
         rule("119.4", "all your life can go to X, and you lose before the spell resolves") {
             you.life = 3
             you.casts(bond, x = 3)
