@@ -2334,10 +2334,11 @@ data class GrantMayPlayFromExileEffect(
         val newEntersTapped = entersTapped?.applyTextReplacement(replacer)
         val newOnPlayRider = onPlayRider?.applyTextReplacement(replacer)
         val newCastColorRestriction = castColorRestriction?.let(replacer::replaceColor)
+        val newIncluded = includeMatchingExiledCards?.applyTextReplacement(replacer)
         return if (newCondition === condition && newEntersTapped === entersTapped && newOnPlayRider === onPlayRider &&
-            newCastColorRestriction == castColorRestriction) this
+            newCastColorRestriction == castColorRestriction && newIncluded === includeMatchingExiledCards) this
         else copy(condition = newCondition, entersTapped = newEntersTapped, onPlayRider = newOnPlayRider,
-            castColorRestriction = newCastColorRestriction)
+            castColorRestriction = newCastColorRestriction, includeMatchingExiledCards = newIncluded)
     }
 }
 
