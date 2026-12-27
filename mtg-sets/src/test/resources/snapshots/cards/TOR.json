@@ -5006,7 +5006,8 @@
                             }
                         }
                     }
-                ]
+                ],
+                "descriptionOverride": "Threshold — {T}: Untap up to three target lands."
             }
         ]
     },

@@ -203,7 +203,7 @@ data class AddManaEffect(
     override val description: String = buildString {
         append(when (val a = amount) {
             is DynamicAmount.Fixed -> "Add ${"{${color.symbol}}".repeat(a.amount)}"
-            else -> "Add {${color.symbol}} for each ${a.description}"
+            else -> "Add an amount of {${color.symbol}} equal to ${a.description}"
         })
         if (restriction != null) append(". ${restriction.description}")
         when (expiry) {

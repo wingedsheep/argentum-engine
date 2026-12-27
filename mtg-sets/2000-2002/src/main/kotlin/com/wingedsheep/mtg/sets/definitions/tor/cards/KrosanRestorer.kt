@@ -39,6 +39,7 @@ val KrosanRestorer = card("Krosan Restorer") {
         cost = Costs.Tap
         targets(TargetFilter.Land, count = 3, optional = true)
         effect = Effects.ForEachTarget(Effects.Untap(EffectTarget.ContextTarget(0)))
+        description = "Threshold — {T}: Untap up to three target lands."
         restrictions = listOf(
             ActivationRestriction.OnlyIfCondition(Conditions.CardsInGraveyardAtLeast(7))
         )
