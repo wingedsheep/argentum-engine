@@ -10,6 +10,8 @@ import com.wingedsheep.sdk.dsl.CardBuilder
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.inCollection
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
@@ -94,6 +96,24 @@ class CardLinterTest : DescribeSpec({
         MoveCollectionEffect(from = from, destination = CardDestination.ToZone(Zone.HAND))
 
     describe("pipeline dataflow") {
+
+        it("a zone query can consume a tracked collection through its filter") {
+            val query = Effects.Pipeline {
+                val cards = gather(CardSource.TopOfLibrary(DynamicAmount.Fixed(3)))
+                val moved = moveTracked(cards, CardDestination.ToZone(Zone.GRAVEYARD))
+                val filter = GameObjectFilter.Creature.inCollection(moved)
+                run(Effects.GainLife(DynamicAmounts.zone(Player.You, Zone.GRAVEYARD, filter).maxPower()))
+            }
+            CardLinter.lint(instant("Tracked query", CardScript(spellEffect = query))).shouldBeEmpty()
+        }
+
+        it("reads a chosen card name when copying the named card") {
+            val copy = Effects.Pipeline {
+                val name = chooseUnusedCardName(listOf("Disenchant", "Regrowth"))
+                run(Effects.CastFromCollection(copyCardNamed(name)))
+            }
+            CardLinter.lint(instant("Named copy", CardScript(spellEffect = copy))).shouldBeEmpty()
+        }
 
         it("accepts a well-formed gather → select → move pipeline") {
             val card = instant(

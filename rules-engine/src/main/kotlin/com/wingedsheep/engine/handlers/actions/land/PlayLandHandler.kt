@@ -774,6 +774,7 @@ class PlayLandHandler(
         // Continuations handle chaining to subsequent choices.
         if (cardDef != null) {
             val printedChoices = ownEntryDef?.script?.replacementEffects.orEmpty().filterIsInstance<EntersWithChoice>()
+                .filter { it.castCondition == null }
             // Granted Riot (a land that is a Spider with riot granted — vanishingly rare, but wired
             // for consistency with the token/spell entry seams; one choice per grant, CR 702.136b).
             val grantedRiotCount = com.wingedsheep.engine.mechanics.RiotSynthesis

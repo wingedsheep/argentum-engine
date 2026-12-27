@@ -1217,6 +1217,8 @@ data class ForEachCapturedControllerEffect(
     val countVariable: String = "iterationCount",
     val effects: List<Effect>,
     val includeEmpty: Boolean = false,
+    /** Body-local collections to concatenate in controller order before taking a shared action. */
+    val collectCollections: Map<String, String> = emptyMap(),
 ) : Effect {
     override val description: String = buildString {
         append(if (includeEmpty) "For each player, " else "For each player who controlled at least one of those cards, ")
@@ -1795,7 +1797,11 @@ data class ChooseOptionEffect(
     val cardNamePool: CardNamePool = CardNamePool.ANY,
     val chooser: Chooser = Chooser.Controller,
     val recordOnSource: Boolean = false,
-    val sourceSlot: ChoiceSlot? = null
+    val sourceSlot: ChoiceSlot? = null,
+    /** Offer only names from this list not already chosen for this object, and remember the choice. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val unusedCardNames: List<String> = emptyList()
 ) : Effect {
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         if (optionType != OptionType.BASIC_LAND_TYPE || excludedOptions.isEmpty()) return this
@@ -1814,7 +1820,8 @@ data class ChooseOptionEffect(
             OptionType.BASIC_LAND_TYPE -> "a basic land type"
             OptionType.LAND_TYPE -> "a land type"
             OptionType.CARD_TYPE -> "a card type"
-            OptionType.CARD_NAME -> cardNamePool.nounPhrase
+            OptionType.CARD_NAME -> if (unusedCardNames.isEmpty()) cardNamePool.nounPhrase
+                else "a card name that hasn't been chosen from among ${unusedCardNames.joinToString()}"
         })
     }
 }

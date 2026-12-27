@@ -1218,8 +1218,9 @@ object DynamicAmounts {
      */
     fun permanentsEnteredUnderControlThisTurn(
         filter: GameObjectFilter,
-        player: Player = Player.You
-    ): DynamicAmount = DynamicAmount.PermanentsEnteredUnderControlThisTurn(player, filter)
+        player: Player = Player.You,
+        excludeSource: Boolean = false
+    ): DynamicAmount = DynamicAmount.PermanentsEnteredUnderControlThisTurn(player, filter, excludeSource)
 
     /**
      * "The number of [cardType]s that entered the battlefield under [player]'s control last turn" —

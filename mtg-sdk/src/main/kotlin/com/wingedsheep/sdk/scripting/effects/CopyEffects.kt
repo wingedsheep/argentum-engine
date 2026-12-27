@@ -175,8 +175,13 @@ data class EachPermanentBecomesCopyOfTargetEffect(
 data class CopyCardIntoCollectionEffect(
     val source: EffectTarget = EffectTarget.ContextTarget(0),
     val storeAs: String,
+    /** Instead of a game object, copy the Oracle card named by this pipeline choice (CR 707.13). */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val namedBy: String? = null,
 ) : Effect {
-    override val description: String = "Copy ${source.description}"
+    override val description: String = if (namedBy != null) "Create a copy of the card with the chosen name"
+        else "Copy ${source.description}"
 }
 
 /**

@@ -1427,6 +1427,7 @@ class ZoneTransitionService(
             numberChoices = com.wingedsheep.engine.state.components.stack.numberChoicesOf(state, entityId),
             textChoices = com.wingedsheep.engine.state.components.stack.textChoicesOf(state, entityId),
             colorChoices = com.wingedsheep.engine.state.components.stack.colorChoicesOf(state, entityId),
+            notedCardNames = com.wingedsheep.engine.state.components.stack.notedCardNamesOf(state, entityId),
             copiableCard = container.copiableCardComponent(),
             copiableNumericKeywords = container.copiableNumericKeywords(cardRegistry),
             copiableDoubleFaced = container.copiableDoubleFacedComponent { it },

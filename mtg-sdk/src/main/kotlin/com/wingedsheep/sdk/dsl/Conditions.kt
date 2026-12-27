@@ -3106,6 +3106,10 @@ object Conditions {
     val TriggeringEntityWasNotPutByThisSource: ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.TriggeringEntityWasNotPutByThisSource
 
+    /** Whether this source exploited the creature whose death or departure triggered this ability. */
+    val TriggeringEntityWasExploitedBySource: ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.TriggeringEntityWasExploitedBySource
+
     /** If the triggering card was played using a permission this ability's source granted. */
     val TriggeringCardPlayedWithSourcePermission: ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.TriggeringCardPlayedWithSourcePermission

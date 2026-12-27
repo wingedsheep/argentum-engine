@@ -208,6 +208,7 @@ class GrantMayPlayFromExileExecutor(private val registry: com.wingedsheep.engine
                     permanent = isPermanent,
                     expiresAfterTurn = expiresAfterTurn,
                     expiresAtStep = expiresAtStepFor(effect.expiry),
+                    onlyOnClosingTurn = (effect.expiry as? MayPlayExpiry.UntilControllerStep)?.onlyOnClosingTurn == true,
                     riderLinkId = riderLinkId,
                     expiryControllerId = expiryControllerId,
                     supersededBySameSource = supersedesSameSource,

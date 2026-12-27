@@ -246,6 +246,22 @@ class TurnsToComeTest : RulesTest({
         waits("the next end step", 21, 21) { Effects.CreateDelayedTrigger(step = Step.END, timing = DelayedTriggerTiming.NEXT_END_STEP, effect = gainLife()) }
         waits("the next turn's upkeep", 20, 21, 21) { Effects.CreateDelayedTrigger(step = Step.UPKEEP, timing = DelayedTriggerTiming.NEXT_TURN, effect = gainLife()) }
         waits("the end of combat, this turn only", 21, 21) { Effects.CreateDelayedTrigger(step = Step.END_COMBAT, timing = DelayedTriggerTiming.THIS_TURN_ONLY, effect = gainLife()) }
+        rule("603.7b", "one trigger sacrifices the created tokens together at your own next upkeep") {
+            you.does(Effects.CreateToken(power = 1, toughness = 1, count = 2, creatureTypes = setOf("Bear")) then
+                Effects.CreateDelayedTrigger(
+                    step = Step.UPKEEP, fireOnPlayer = EffectTarget.Controller,
+                    expiry = DelayedTriggerExpiry.Never, fireOnce = true,
+                    carry = listOf(CollectionSlot.CreatedTokens),
+                    effect = Effects.Pipeline { sacrifice(filter(CollectionSlot.CreatedTokens, Filter.Permanent.youControl())) }
+                ))
+            advanceTo(Step.UPKEEP, opponent)
+            resolve()
+            you.tokens.size shouldBe 2
+            advanceTo(Step.UPKEEP, you)
+            state.stack.size shouldBe 1
+            resolve()
+            you.tokens.size shouldBe 0
+        }
         rule("603.7b", "your next main phase, whichever of the two") {
             advanceTo(Step.BEGIN_COMBAT)
             you.does(Effects.CreateDelayedTrigger(step = Step.PRECOMBAT_MAIN, stepScope = DelayedTriggerStepScope.ANY_MAIN_PHASE, fireOnPlayer = EffectTarget.PlayerRef(Player.You), effect = gainLife()))

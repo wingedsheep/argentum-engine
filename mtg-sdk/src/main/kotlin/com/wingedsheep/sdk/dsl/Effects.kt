@@ -2624,8 +2624,9 @@ object Effects {
         counterType: CounterType,
         amount: DynamicAmount,
         target: EffectTarget,
-        asCost: Boolean = false
-    ): Effect = AddDynamicCountersEffect(counterType, amount, target, asCost)
+        asCost: Boolean = false,
+        fromKeyword: com.wingedsheep.sdk.core.Keyword? = null
+    ): Effect = AddDynamicCountersEffect(counterType, amount, target, asCost, fromKeyword)
 
     /**
      * Put a player-chosen number (0 up to [max]) of a single kind of counter on a target.
@@ -6474,7 +6475,8 @@ object Effects {
         copies: DynamicAmount = DynamicAmount.Fixed(1),
         exceptions: com.wingedsheep.sdk.scripting.effects.CopyExceptions = com.wingedsheep.sdk.scripting.effects.CopyExceptions.None,
         mayChooseNewTargets: Boolean = true,
-        copier: com.wingedsheep.sdk.scripting.references.Player = com.wingedsheep.sdk.scripting.references.Player.You
+        copier: com.wingedsheep.sdk.scripting.references.Player = com.wingedsheep.sdk.scripting.references.Player.You,
+        randomizeTargetsExcluding: com.wingedsheep.sdk.scripting.references.Player? = null
     ): Effect =
         CopyTargetSpellEffect(
             target,
@@ -6485,8 +6487,9 @@ object Effects {
             sacrificeTokenOnlyOnControllersTurn,
             copies,
             exceptions,
-            mayChooseNewTargets = mayChooseNewTargets,
-            copier = copier
+            mayChooseNewTargets = mayChooseNewTargets && randomizeTargetsExcluding == null,
+            copier = copier,
+            randomizeTargetsExcluding = randomizeTargetsExcluding
         )
 
     /**
@@ -7486,8 +7489,12 @@ object Effects {
      * [DynamicAmount.VariableReference]. The general "flip N coins, count heads" primitive
      * (Ral Zarek, Guest Lecturer's ultimate). Nobody wins or loses these flips (CR 705.2).
      */
-    fun FlipCoins(count: Int, storeHeadsAs: String = "heads"): Effect =
-        com.wingedsheep.sdk.scripting.effects.FlipCoinsEffect(count, storeHeadsAs)
+    fun FlipCoins(count: Int, storeHeadsAs: String = "heads", hasWinner: Boolean = false): Effect =
+        com.wingedsheep.sdk.scripting.effects.FlipCoinsEffect(count, storeHeadsAs, hasWinner)
+
+    /** Count successes in a batch whose size is chosen on resolution. */
+    fun FlipCoins(count: DynamicAmount, storeHeadsAs: String = "heads", hasWinner: Boolean = false): Effect =
+        com.wingedsheep.sdk.scripting.effects.FlipCoinsEffect(0, storeHeadsAs, hasWinner, count)
 
     /**
      * Flip coins one at a time until you lose a flip or choose to stop, storing the number of flips

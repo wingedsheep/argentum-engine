@@ -311,6 +311,31 @@ class StackEffectsTest : RulesTest({
             resolve()
             listOf(one.damage, other.damage) shouldBe listOf(3, 3)
         }
+        fun redirectBoth() = targeting(TargetFilter.SpellOnStack.targetsOnly(Filter.Permanent, includePlayers = true)) {
+            Effects.GainControl(it) then Effects.CopyTargetSpell(it, randomizeTargetsExcluding = Player.You)
+        }
+        rule("115.9c", "each mention of the same target is reselected on the spell and the copy") {
+            val mine = you.controls(creature(0, 9))
+            val theirs = opponent.controls(creature(0, 9))
+            val original = opponent.casts(instant {
+                val first = target(TargetFilter.Creature)
+                val second = target(TargetFilter.Creature)
+                effect = Effects.DealDamage(1, first) then Effects.DealDamage(2, second) then gainLife()
+            }, mine, mine)
+            you.casts(redirectBoth(), original)
+            resolve()
+            (mine.damage to theirs.damage) shouldBe (0 to 6)
+            you.life shouldBe 22
+        }
+        rule("707.10", "no eligible replacement leaves even a now-illegal target unchanged") {
+            val theirs = opponent.controls(creature(0, 9))
+            val original = opponent.casts(targeting(TargetFilter.Creature.youControl()) {
+                Effects.DealDamage(1, it)
+            }, theirs)
+            you.casts(redirectBoth(), original)
+            resolve()
+            theirs.damage shouldBe 0
+        }
         rule("707.10", "a copy keeps the same targets, players among them") {
             val bolt = you.casts(damageSpell(3), opponent)
             you.casts(targeting(TargetFilter.SpellOnStack) { Effects.CopyTargetSpell(it, mayChooseNewTargets = false) }, bolt)

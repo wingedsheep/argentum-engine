@@ -125,6 +125,7 @@ import com.wingedsheep.sdk.scripting.conditions.ColorIsMostCommon
 import com.wingedsheep.engine.mechanics.ManaValues
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.sdk.scripting.conditions.TriggeringEntityEnteredOrWasCastFrom
+import com.wingedsheep.sdk.scripting.conditions.TriggeringEntityWasExploitedBySource
 import com.wingedsheep.sdk.scripting.conditions.TriggeringEntityHadCounters
 import com.wingedsheep.sdk.scripting.conditions.TriggeringEntityHadMinusOneMinusOneCounter
 import com.wingedsheep.sdk.scripting.conditions.TriggeringEntityWasHistoric
@@ -382,6 +383,7 @@ class ConditionEvaluator(
             is TargetSharesMostCommonColor,
             is ThisAbilityActivatedThisTurnAtLeast,
             is TriggeringEntityEnteredOrWasCastFrom,
+            TriggeringEntityWasExploitedBySource,
             TriggeringEntityHadCounters,
             TriggeringEntityHadMinusOneMinusOneCounter,
             is TriggeringEntityWas,
@@ -924,6 +926,9 @@ class ConditionEvaluator(
                 ifResolution { evaluateTriggeringEntityEnteredOrWasCastFrom(state, condition.zone, it) }
             is TriggeringEntityHadMinusOneMinusOneCounter ->
                 ifResolution { (it.triggerContext?.minusOneMinusOneCounterCount ?: 0) > 0 }
+            is TriggeringEntityWasExploitedBySource -> ifResolution {
+                it.sourceId != null && it.sourceId == it.triggerContext?.exploiterId
+            }
             is TriggeringEntityHadCounters ->
                 ifResolution { (it.triggerContext?.totalCounterCount ?: 0) > 0 }
             // "If it was …" against the departure-time type line the trigger carries (CR 603.10),
@@ -1319,6 +1324,13 @@ class ConditionEvaluator(
                     PredicateContext.fromEffectContext(it.effectContext)
                 )
             } ?: false
+        is EffectTarget.SacrificedAsCost -> (ctx as? Resolution)?.let {
+            val paid = it.effectContext.sacrificedPermanents.getOrNull(entity.index) ?: return@let false
+            predicates.matchesSnapshot(
+                state, paid, condition.filter, PredicateContext.fromEffectContext(it.effectContext),
+                zone = com.wingedsheep.sdk.core.Zone.BATTLEFIELD
+            )
+        } ?: false
         // What dealt the damage ("if damage from a red source is prevented this way"): live while it
         // is still where it dealt the damage from, and as it last existed once it isn't (CR 608.2h).
         EffectTarget.DamageSource ->
@@ -1362,7 +1374,6 @@ class ConditionEvaluator(
         is EffectTarget.PipelineTarget,
         is EffectTarget.PlayerRef,
         is EffectTarget.RingBearer,
-        is EffectTarget.SacrificedAsCost,
         is EffectTarget.TappedAsCost,
         is EffectTarget.ExiledAsCost,
         is EffectTarget.PutIntoGraveyardAsCost,

@@ -186,6 +186,7 @@ class LeylineContinuationResumer(
         val cardDef = services.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: return null
         val firstChoice = cardDef.script.replacementEffects
             .filterIsInstance<EntersWithChoice>()
+            .filter { it.castCondition == null }
             .sortedBy { it.choiceType.ordinal }
             .firstOrNull() ?: return null
 

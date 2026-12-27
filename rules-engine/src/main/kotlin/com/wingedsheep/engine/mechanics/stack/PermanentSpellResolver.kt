@@ -429,6 +429,13 @@ internal class PermanentSpellResolver(
         // When a card has multiple choices (e.g., Riptide Replicator: color + creature type),
         // the first one pauses; its continuation resumer chains to the next.
         val printedChoices = cardDef.script.replacementEffects.filterIsInstance<EntersWithChoice>()
+            .filter { choice ->
+                choice.castCondition?.let {
+                    predicateEvaluator.conditions.evaluate(
+                        state, it, EffectContext(sourceId = spellId, controllerId = controllerId)
+                    )
+                } != false
+            }
         // Granted Riot ("Other Spiders you control have riot") is not printed on the entering
         // spell, so synthesize its enters-with choice — one per granting lord (CR 702.136b) —
         // when a battlefield lord grants RIOT to it.

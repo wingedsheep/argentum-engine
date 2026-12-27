@@ -89,6 +89,7 @@ object EffectEntryChoices {
             // Its own "as this enters, choose" is gone if a battlefield static will strip its
             // abilities as it arrives (Blood Sun, Blood Moon — CR 614.12).
             val printed = enteringDef?.script?.replacementEffects?.filterIsInstance<EntersWithChoice>().orEmpty()
+                .filter { it.castCondition == null }
                 .takeUnless {
                     it.isNotEmpty() &&
                         EntryCharacteristics.wouldLoseAllAbilities(state, id, controller, registry, predicateEvaluator)

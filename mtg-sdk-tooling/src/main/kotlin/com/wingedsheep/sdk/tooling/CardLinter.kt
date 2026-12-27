@@ -946,6 +946,7 @@ object CardLinter {
         put("Clash" to "storeWonAs", write(Space.COLLECTION))
         put("Discover" to "storeDiscoveredAs", write(Space.COLLECTION))
         put("CopyCardIntoCollection" to "storeAs", write(Space.COLLECTION))
+        put("CopyCardIntoCollection" to "namedBy", read(Space.CHOSEN))
         put("CopyCollectionIntoCollection" to "storeAs", write(Space.COLLECTION))
         put("ForcePlay" to "storePlayedTo", write(Space.COLLECTION))
         put("CastFromCollectionWithoutPayingCost" to "storeCastTo", write(Space.COLLECTION))
@@ -1012,6 +1013,7 @@ object CardLinter {
         put("ForEachCapturedController" to "controllerSnapshot", read(Space.COLLECTION))
         put("IterationSpace.Collection" to "collection", read(Space.COLLECTION))
         put("InCollection" to "collection", read(Space.COLLECTION)) // Player.InCollection
+        put("InStoredCollection" to "key", read(Space.COLLECTION)) // GameObjectFilter.inCollection
         put("ConditionalOnCollection" to "collection", read(Space.COLLECTION))
         put("CollectionContainsMatch" to "collection", read(Space.COLLECTION))
         put("CollectionSharesCardType" to "collection", read(Space.COLLECTION))
@@ -1136,9 +1138,8 @@ object CardLinter {
                     Kind.WRITE to (Space.COLLECTION to "toGraveyard"),
                     Kind.WRITE to (Space.COLLECTION to "toTop"),
                 )
-            // ForEach and RepeatWhile both fold a body-local collection into an aggregate the
-            // effects after the loop read.
-            type == "ForEach" || type == "RepeatWhile" -> {
+            // Each loop folds a body-local collection into an aggregate read after the loop.
+            type == "ForEach" || type == "ForEachCapturedController" || type == "RepeatWhile" -> {
                 val reducers = obj["collectCollections"] as? JsonObject
                 if (reducers == null) emptyList() else reducers.flatMap { (localName, aggregateValue) ->
                     val aggregateName = (aggregateValue as? JsonPrimitive)?.contentOrNull
@@ -1716,6 +1717,7 @@ object CardLinter {
         "LibraryTop",
         "LinkedExiledCard",
         "DamageSource",
+        "SacrificedAsCost",
     )
 
     /** Records this node's dataflow accesses and target references (not its children). */
@@ -1848,7 +1850,10 @@ object CardLinter {
                 val inScope = scope.writes.filter { matches(read, it) }
                 when {
                     inScope.any { it.pos <= read.pos } ||
-                        (read.nodeType == "ForEach" && read.field == "(implicit)" && inScope.isNotEmpty()) -> {}
+                        // A collector consumes each body output after the iteration finishes,
+                        // although the loop node precedes its body in the tree walk.
+                        ((read.nodeType == "ForEach" || read.nodeType == "ForEachCapturedController") &&
+                            read.field == "(implicit)" && inScope.isNotEmpty()) -> {}
                     inScope.isNotEmpty() -> state.findings.add(
                         CardValidationError.PipelineReadBeforeWrite(
                             cardName = state.cardName,

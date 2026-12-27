@@ -125,6 +125,7 @@ object TokenEntryReplacements {
         val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId)
         val printedChoices = cardDef?.script?.replacementEffects
             ?.filterIsInstance<EntersWithChoice>()
+            ?.filter { it.castCondition == null }
             ?: emptyList()
         val grantedRiotCount = RiotSynthesis.grantedRiotInstanceCount(
             state, tokenId, cardRegistry, predicateEvaluator

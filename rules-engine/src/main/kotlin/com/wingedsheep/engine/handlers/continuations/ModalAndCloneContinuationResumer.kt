@@ -966,6 +966,7 @@ class ModalAndCloneContinuationResumer(
             val choices = services.cardRegistry.getCard(finalCardComponent.cardDefinitionId)
                 ?.script?.replacementEffects
                 ?.filterIsInstance<com.wingedsheep.sdk.scripting.EntersWithChoice>()
+                ?.filter { it.castCondition == null }
                 ?.sortedBy { it.choiceType.ordinal }
                 .orEmpty()
             for (choice in choices) {
@@ -1189,7 +1190,14 @@ class ModalAndCloneContinuationResumer(
         // A granted read-ahead choice isn't printed, so it is synthesized here too in case an
         // earlier choice (a printed one, or granted riot) paused first.
         val nextChoice = (cardDef?.script?.replacementEffects
-            ?.filterIsInstance<com.wingedsheep.sdk.scripting.EntersWithChoice>().orEmpty() +
+            ?.filterIsInstance<com.wingedsheep.sdk.scripting.EntersWithChoice>().orEmpty()
+            .filter { choice ->
+                choice.castCondition?.let {
+                    services.predicateEvaluator.conditions.evaluate(
+                        newState, it, EffectContext(sourceId = spellId, controllerId = continuation.controllerId)
+                    )
+                } != false
+            } +
             listOfNotNull(com.wingedsheep.engine.mechanics.ReadAheadSynthesis.grantedChoice(
                 newState, spellId, cardDef, services.cardRegistry, services.predicateEvaluator
             )))
@@ -1355,7 +1363,8 @@ class ModalAndCloneContinuationResumer(
         val cardDef = cardComponent?.let { services.cardRegistry.getCard(it.cardDefinitionId) }
 
         val nextChoices = (cardDef?.script?.replacementEffects
-            ?.filterIsInstance<com.wingedsheep.sdk.scripting.EntersWithChoice>().orEmpty() +
+            ?.filterIsInstance<com.wingedsheep.sdk.scripting.EntersWithChoice>().orEmpty()
+            .filter { it.castCondition == null } +
             listOfNotNull(com.wingedsheep.engine.mechanics.ReadAheadSynthesis.grantedChoice(
                 newState, entityId, cardDef, services.cardRegistry, services.predicateEvaluator
             )))

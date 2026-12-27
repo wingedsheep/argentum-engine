@@ -1137,7 +1137,11 @@ data class CopyTargetSpellEffect(
      */
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-    val copier: Player = Player.You
+    val copier: Player = Player.You,
+    /** After copying, reselect all targets of the original and copy except this player and their permanents. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val randomizeTargetsExcluding: Player? = null
 ) : Effect {
     override val description: String = run {
         // "that spell" when the copied spell is the trigger's own ("copy it"), not a chosen target.
@@ -1148,7 +1152,9 @@ data class CopyTargetSpellEffect(
         } else if (copies == DynamicAmount.Fixed(1)) "Copy $spell"
             else "Copy $spell ${copies.description} times"
         val clauses = exceptions.clauses()
-        if (clauses.isEmpty()) main else "$main except ${clauses.joinToString(" and ")}"
+        val copy = if (clauses.isEmpty()) main else "$main except ${clauses.joinToString(" and ")}"
+        if (randomizeTargetsExcluding == null) copy
+        else "$copy, then reselect the targets of the spell and the copy at random, excluding ${randomizeTargetsExcluding.description} and permanents that player controls"
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {

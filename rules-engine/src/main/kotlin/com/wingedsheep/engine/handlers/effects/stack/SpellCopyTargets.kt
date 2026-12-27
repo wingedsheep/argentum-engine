@@ -103,6 +103,44 @@ internal object SpellCopyTargets {
         return tables
     }
 
+    /**
+     * Reselect each occurrence of "target" separately, after the copies have been put on the stack.
+     * The same permanent or player may have been chosen more than once (CR 115.9c). A slot with no
+     * eligible replacement keeps its old target, even if control changed and that target is illegal.
+     */
+    fun reselectRandomly(state: GameState, finder: TargetFinder, spellId: EntityId, excluded: EntityId): EffectResult {
+        val entity = state.getEntity(spellId) ?: return EffectResult.success(state)
+        val card = entity.get<CardComponent>() ?: return EffectResult.success(state)
+        val spell = entity.get<SpellOnStackComponent>() ?: return EffectResult.success(state)
+        val current = entity.get<TargetsComponent>() ?: return EffectResult.success(state)
+        val slots = alignedRequirements(current.targetRequirements, current.targets.size)
+            .flatMap { requirement -> List(requirement.count) { requirement.withCount(1) } }
+        val source = Preview(state, spellId, card, spell.casterId, spell.xValue)
+        val selected = mutableListOf<ChosenTarget>()
+        val retained = mutableSetOf<Int>()
+        var next = state
+        current.targets.forEachIndexed { index, target ->
+            val legal = slots.getOrNull(index)?.let { requirement ->
+                val named = EffectContext.buildNamedTargets(slots.take(index), selected)
+                source.legal(finder, requirement, selected, named).filter { id ->
+                    id != spellId && id != excluded && state.projectedState.getController(id) != excluded
+                }
+            }.orEmpty()
+            if (legal.isEmpty()) {
+                retained.add(index)
+                selected.add(target)
+            } else {
+                val (id, after) = next.nextRandom { pick(legal) }
+                next = after
+                selected.add(entityIdToChosenTarget(state, id))
+            }
+        }
+        if (retained.size == selected.size) return EffectResult.success(state)
+        val result = StackRetargeting.replaceTargets(next, spellId, selected, retained)
+        return EffectResult.success(result.state, result.events +
+            PlayerActionTakenEvent(spell.casterId, "Selected targets at random", randomChoice = true))
+    }
+
     /** The prospective copy, on a scratch state, so legality reads its colors and controller. */
     private class Preview(val state: GameState, val copyId: EntityId, val card: CardComponent,
                           val controllerId: EntityId, val xValue: Int?) {

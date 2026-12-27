@@ -247,6 +247,16 @@ class ObjectEffectsTest : RulesTest({
             resolve()
             bear.onBattlefield shouldBe true
         }
+        rule("111.6", "a token put on top of a library does not count as its top card") {
+            val card = you.hasOnTopOfLibrary(land())
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf")))
+            you.does(Effects.Pipeline {
+                val tokens = gather(CardSource.BattlefieldMatching(Filter.Token, Player.You))
+                toLibraryTop(tokens, order = CardOrder.Preserve)
+                toHand(gather(CardSource.TopOfLibrary(tokens.count)))
+            })
+            card.zone shouldBe Zone.HAND
+        }
         rule("111.8", "destroyed together and returned, except the token") {
             val bear = opponent.controls(creature(2, 2))
             opponent.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf")))

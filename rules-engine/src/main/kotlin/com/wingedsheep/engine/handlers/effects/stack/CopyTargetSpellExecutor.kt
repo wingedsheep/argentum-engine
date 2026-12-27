@@ -141,12 +141,23 @@ class CopyTargetSpellExecutor(
         // Bare "copy that spell" (no "you may choose new targets"): copies keep the original's
         // targets and modes verbatim (CR 707.10), so there is nothing to decide.
         if (!effect.mayChooseNewTargets) {
-            return EffectResult.from(
-                putInheritedCopies(
-                    state, spellEntityId, context.controllerId, copyCount,
-                    effect.keywordsForCopy.toSet(), effect.removeLegendary, tokenRiders, exceptions
-                )
+            val copies = putInheritedCopies(
+                state, spellEntityId, context.controllerId, copyCount,
+                effect.keywordsForCopy.toSet(), effect.removeLegendary, tokenRiders, exceptions
             )
+            val excluded = effect.randomizeTargetsExcluding?.let {
+                TargetResolutionUtils.resolvePlayerRef(it, context, state)
+            } ?: return EffectResult.from(copies)
+            if (copies.outcome !is Outcome.Done) return EffectResult.from(copies)
+            var next = copies.newState
+            val events = copies.events.toMutableList()
+            val copyIds = copies.events.filterIsInstance<SpellCopiedEvent>().map { it.copyEntityId }
+            for (id in listOf(spellEntityId) + copyIds) {
+                val result = SpellCopyTargets.reselectRandomly(next, targetFinder, id, excluded)
+                next = result.state
+                events.addAll(result.events)
+            }
+            return EffectResult.success(next, events)
         }
 
         // Propagate modal info from the source spell (700.2g — copies keep the
