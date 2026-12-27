@@ -5,7 +5,7 @@
  * accept/unfriend. Prompts sign-in when anonymous, and reports gracefully when accounts are disabled.
  */
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { setPresenceHidden } from '@/api/friends'
 import { type BlockedPlayer, fetchBlocked, unblock } from '@/api/blocks'
 import { LoginModal } from '@/components/auth/LoginModal'

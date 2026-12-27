@@ -12,7 +12,7 @@
  * - **Back**: when the server answers after a restart, a brief "update complete" note confirms it.
  */
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router'
 import { isAppRoute } from '@/hooks/useHomeVisible'
 import { useGameStore } from '@/store/gameStore.ts'
 import styles from './ConnectionStatusLayer.module.css'

@@ -6,7 +6,7 @@
 import { useEffect, useRef } from 'react'
 import type React from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { getArchetypesForSets } from '@/components/draft/SetSynergiesOverlay'
 import { SetIcon } from '@/components/ui/SetIcon'
 import { pageStyles } from '@/components/ui/PageShell'

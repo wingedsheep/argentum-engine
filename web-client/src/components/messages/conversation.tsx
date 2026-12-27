@@ -10,7 +10,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type React from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import type { ThreadSummary } from '@/api/messages'
 import { AccountModal, Avatar, accountStyles as a } from '@/components/profile/accountUi'
 import { pageStyles as p } from '@/components/ui/PageShell'

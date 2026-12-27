@@ -9,7 +9,7 @@
  * a link worth sending; the filters are throwaway.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router'
 import { listPlayableSets } from '@/api/playableSets'
 import { PageShell, pageStyles } from '@/components/ui/PageShell'
 import { SetIcon } from '@/components/ui/SetIcon'

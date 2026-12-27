@@ -4,7 +4,7 @@
  * replay. Opened from the Tournaments table on a profile. Player names link to their public profile.
  */
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { type TournamentDetail, fetchTournamentDetail } from '@/api/account'
 import { gameModeLabel } from '@/components/admin/statFormat'
 import { TournamentStatusBadge } from '@/components/tournament/TournamentStatusBadge'

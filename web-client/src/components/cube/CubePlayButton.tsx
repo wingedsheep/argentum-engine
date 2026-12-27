@@ -4,7 +4,7 @@
  * home screen (`playCube.ts`) and goes there; the lobby opens with the cube already on the table.
  */
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import type { SharedCube } from '@/api/account'
 import { cubeOpponentRange, cubePlayRecipe, queueCubePlay, type CubePlayFormat, type CubePlayWith } from './playCube'
 import styles from './CubePlayButton.module.css'

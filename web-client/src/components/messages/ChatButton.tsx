@@ -11,7 +11,7 @@
  */
 import { useEffect, useRef } from 'react'
 import type React from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router'
 import { useResponsiveContext } from '@/components/game/board/shared'
 import { useAuthStore } from '@/store/authStore'
 import { unreadBadgeCount, useMessagesStore } from '@/store/messagesStore'
