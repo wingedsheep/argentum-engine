@@ -10420,6 +10420,42 @@
     ]
 }
 
+// Zuko's Offense
+{
+    "name": "Zuko's Offense",
+    "manaCost": "{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Zuko's Offense deals 2 damage to any target.",
+    "script": {
+        "spellEffect": {
+            "type": "DealDamage",
+            "amount": {
+                "type": "Fixed",
+                "amount": 2
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "247",
+        "artist": "Jo Cordisco",
+        "flavorText": "\"Looks like I underestimated you.\"\n—Zuko",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/f/efc6eea1-9872-47e5-a3bc-3c8c1b9705be.jpg?1783904775"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Zuko, Firebending Master
 {
     "name": "Zuko, Firebending Master",
