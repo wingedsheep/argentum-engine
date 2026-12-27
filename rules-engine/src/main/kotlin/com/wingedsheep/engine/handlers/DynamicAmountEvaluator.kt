@@ -677,7 +677,7 @@ class DynamicAmountEvaluator(
                 resolveUnifiedPlayerIds(state, amount.player, context, projectedState).sumOf { playerId ->
                     state.getEntity(playerId)
                         ?.get<com.wingedsheep.engine.state.components.player.DamageReceivedSourcesThisTurnComponent>()
-                        ?.countMatching(amount.sourceFilter, you, amount.combatOnly, state) ?: 0
+                        ?.countMatching(amount.sourceFilter, you, amount.combatOnly, state, context.sourceId, context.objectReferences.source) ?: 0
                 }
             }
             is DynamicAmount.PermanentsSacrificedThisTurn -> evaluatePermanentsSacrificedThisTurn(state, amount, context, projectedState)

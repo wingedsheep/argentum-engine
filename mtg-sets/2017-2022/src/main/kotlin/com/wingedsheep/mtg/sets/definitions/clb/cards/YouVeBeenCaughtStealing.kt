@@ -24,7 +24,7 @@ val YouVeBeenCaughtStealing = card("You've Been Caught Stealing") {
                 effect = Effects.MustBlockGroup(GroupFilter.AllCreatures)
             }
             mode("Bribe the Guards") {
-                effect = Effects.CreateTreasure(DynamicAmounts.countPlayersWith(Player.EachOpponent, Conditions.CompareAmounts(DynamicAmounts.damageReceivedThisTurn(Player.Candidate), ComparisonOperator.GTE, DynamicAmounts.fixed(1))))
+                effect = Effects.CreateTreasure(DynamicAmounts.countPlayersWith(Player.EachOpponent, Conditions.CompareAmounts(DynamicAmounts.damageReceivedThisTurn(Player.You), ComparisonOperator.GTE, DynamicAmounts.fixed(1))))
             }
         }
     }

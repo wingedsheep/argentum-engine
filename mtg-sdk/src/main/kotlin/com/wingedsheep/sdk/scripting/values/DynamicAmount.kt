@@ -2340,7 +2340,7 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
      * that dealt combat damage more than once (double strike) counts once. The damage-time record
      * holds the source's controller, creature-ness, card types, legendary-ness, subtypes and name, so
      * [sourceFilter] may use `youControl()` / `opponentControls()`, `Creature`, `legendary()`,
-     * `withSubtype(...)`, `named(...)` and `or` unions of them; anything else fails closed. "You" in
+     * `withSubtype(...)`, `named(...)`, `sourceItself()` and `or` unions of them; anything else fails closed. "You" in
      * the filter is the evaluating context's controller. Summed when [player] resolves to several
      * players.
      *

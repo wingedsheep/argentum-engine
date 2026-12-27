@@ -13066,7 +13066,7 @@
                                 "type": "Compare",
                                 "left": {
                                     "type": "TurnTracking",
-                                    "player": "Candidate",
+                                    "player": "You",
                                     "tracker": "DAMAGE_RECEIVED"
                                 },
                                 "operator": "GTE",
@@ -32421,7 +32421,7 @@
                                 "type": "Compare",
                                 "left": {
                                     "type": "TurnTracking",
-                                    "player": "Candidate",
+                                    "player": "You",
                                     "tracker": "DAMAGE_RECEIVED"
                                 },
                                 "operator": "GTE",

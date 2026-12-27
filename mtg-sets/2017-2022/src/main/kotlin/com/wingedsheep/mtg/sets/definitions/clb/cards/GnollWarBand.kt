@@ -27,7 +27,7 @@ val GnollWarBand = card("Gnoll War Band") {
     staticAbility {
         ability = ModifySpellCost(
             target = SpellCostTarget.SelfCast,
-            modification = CostModification.ReduceGenericBy(CostReductionSource.Dynamic(DynamicAmounts.countPlayersWith(Player.EachOpponent, Conditions.CompareAmounts(DynamicAmounts.damageReceivedThisTurn(Player.Candidate), ComparisonOperator.GTE, DynamicAmounts.fixed(1)))))
+            modification = CostModification.ReduceGenericBy(CostReductionSource.Dynamic(DynamicAmounts.countPlayersWith(Player.EachOpponent, Conditions.CompareAmounts(DynamicAmounts.damageReceivedThisTurn(Player.You), ComparisonOperator.GTE, DynamicAmounts.fixed(1)))))
         )
     }
 

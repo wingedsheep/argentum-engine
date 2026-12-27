@@ -35,8 +35,9 @@ val HeideggerShinraExecutive = card("Heidegger, Shinra Executive") {
         effect = Effects.CreateToken(
             power = 1, toughness = 1, count = DynamicAmounts.countPlayersWith(
                 Player.EachOpponent,
-                Conditions.CompareAmounts(DynamicAmounts.battlefield(Player.Candidate, GameObjectFilter.Creature).count(),
-                    ComparisonOperator.GT, DynamicAmounts.creaturesYouControl())
+                Conditions.CompareAmounts(DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature).count(),
+                    ComparisonOperator.GT,
+                    DynamicAmounts.battlefield(Player.ControllerOfSource, GameObjectFilter.Creature).count())
             ),
             creatureTypes = setOf("Soldier"),
             colors = setOf(Color.WHITE),

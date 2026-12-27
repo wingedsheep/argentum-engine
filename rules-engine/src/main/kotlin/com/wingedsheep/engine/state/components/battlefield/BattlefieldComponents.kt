@@ -1195,13 +1195,15 @@ data class DamageSourceLki(
     /**
      * Does this source, as it stood when it dealt the damage, match [filter]? "You" is [youId]. The
      * snapshot holds only controller, creature-ness, instant/sorcery-ness, legendary-ness, subtypes and name, so a
-     * filter asking for anything else fails closed rather than matching every source.
+     * filter asking for anything else fails closed rather than matching every source. [filterSourceId]
+     * is the permanent whose ability asks, and [filterSource] the object it was then, when that is known.
      */
     fun matches(
         filter: com.wingedsheep.sdk.scripting.GameObjectFilter,
         youId: EntityId,
         state: com.wingedsheep.engine.state.GameState,
         filterSourceId: EntityId? = null,
+        filterSource: com.wingedsheep.engine.state.ObjectRef? = null,
     ): Boolean {
         for (predicate in filter.statePredicates) {
             // Commander designation stays with the card through zone changes (CR 903.3).
@@ -1211,13 +1213,18 @@ data class DamageSourceLki(
                         ?.has<com.wingedsheep.engine.state.components.identity.CommanderComponent>() != true) return false
                 continue
             }
+            // "By this creature": the object whose ability asks, even once it has left the battlefield.
+            if (predicate == com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsSource) {
+                if (filterSourceId == null || !dealtBy(filterSourceId, filterSource ?: state.objectRef(filterSourceId))) return false
+                continue
+            }
             // "By enchanted creature" identifies the current host, even for hits before the
             // Aura was attached. Compare object references to exclude earlier battlefield visits.
             if (predicate != com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttachedToBySource) return false
             val host = state.getEntity(filterSourceId ?: return false)?.get<AttachedToComponent>()?.targetId ?: return false
             if (!dealtBy(host, state.objectRef(host))) return false
         }
-        if (filter.anyOf.isNotEmpty() && filter.anyOf.none { matches(it, youId, state, filterSourceId) }) return false
+        if (filter.anyOf.isNotEmpty() && filter.anyOf.none { matches(it, youId, state, filterSourceId, filterSource) }) return false
         if (!filter.cardPredicates.all(::matchesCard)) return false
         return when (filter.controllerPredicate) {
             null -> true

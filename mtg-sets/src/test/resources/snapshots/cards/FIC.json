@@ -3754,7 +3754,6 @@
                                     "type": "Compare",
                                     "left": {
                                         "type": "DamageSourcesThisTurn",
-                                        "player": "Candidate",
                                         "sourceFilter": {
                                             "anyOf": [
                                                 {
@@ -3791,7 +3790,6 @@
                                     "type": "Compare",
                                     "left": {
                                         "type": "DamageSourcesThisTurn",
-                                        "player": "Candidate",
                                         "sourceFilter": {
                                             "anyOf": [
                                                 {
@@ -5103,13 +5101,13 @@
                             "type": "Compare",
                             "left": {
                                 "type": "AggregateBattlefield",
-                                "player": "Candidate",
+                                "player": "You",
                                 "filter": "creature"
                             },
                             "operator": "GT",
                             "right": {
                                 "type": "AggregateBattlefield",
-                                "player": "You",
+                                "player": "ControllerOfSource",
                                 "filter": "creature"
                             }
                         }
@@ -7572,7 +7570,7 @@
                             "type": "Compare",
                             "left": {
                                 "type": "TurnTracking",
-                                "player": "Candidate",
+                                "player": "You",
                                 "tracker": "LIFE_LOST"
                             },
                             "operator": "GTE",

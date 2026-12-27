@@ -72,6 +72,18 @@ class AmountTest : RulesTest({
             opponent.controls(creature(1, 1))
             count(Amount.CountPlayersWith(Player.EachOpponent, Conditions.YouControl(creatures))) shouldBe 1
         }
+        fact("who has more than you: \"you\" is the player being counted, the controller of the source stays put", players = 3) {
+            fun creaturesOf(player: Player) = DynamicAmounts.battlefield(player, creatures).count()
+            val more = Amount.CountPlayersWith(
+                Player.EachOpponent,
+                Conditions.CompareAmounts(creaturesOf(Player.You), ComparisonOperator.GT, creaturesOf(Player.ControllerOfSource)),
+            )
+            you.controls(creature(1, 1))
+            repeat(2) { opponent.controls(creature(1, 1)) }
+            seats[2].controls(creature(1, 1))
+            you.does(Effects.GainLife(more))
+            you.life shouldBe 21
+        }
         fact("measured player by player") {
             repeat(3) { opponent.controls(creature(1, 1)) }
             you.controls(creature(1, 1))
@@ -286,6 +298,21 @@ class AmountTest : RulesTest({
             combatDamage()
             count(Amount.DamageSourcesThisTurn(), by = opponent) shouldBe 2
             count(Amount.DamageSourcesThisTurn(combatOnly = true)) shouldBe 0
+        }
+        fact("whether the creature asking dealt the damage, even once it has died") {
+            for (dies in listOf(false, true)) {
+                val hits = Amount.DamageSourcesThisTurn(Player.EachOpponent, Filter.Any.sourceItself() or Filter.Any.withSubtype("Dragon"), combatOnly = true)
+                val asking = you.controls(creature(1, 1) {
+                    triggeredAbility { trigger = Triggers.you.beginningOf(Step.POSTCOMBAT_MAIN); effect = Effects.GainLife(hits) }
+                })
+                attack(asking, you.controls(creature(1, 1, type = "Creature — Dragon")), you.controls(creature(1, 1)))
+                combatDamage()
+                val before = you.life
+                if (dies) you.does(asking) { Effects.Destroy(it) }
+                resolve()
+                you.life - before shouldBe 2
+                if (!dies) { you.does(asking) { Effects.Destroy(it) }; advanceTo(Step.PRECOMBAT_MAIN, opponent); advanceTo(Step.PRECOMBAT_MAIN, you) }
+            }
         }
         fact("extra turns and cycled cards") {
             you.resolves(spell(Effects.TakeExtraTurn()))

@@ -22,11 +22,11 @@ val SmugglersShare = card("Smuggler's Share") {
         trigger = Triggers.anyPlayer.beginningOf(Step.END)
         effect = Effects.DrawCards(DynamicAmounts.countPlayersWith(
                 Player.EachOpponent,
-                Conditions.CompareAmounts(DynamicAmounts.cardsDrawnThisTurn(Player.Candidate), ComparisonOperator.GTE, 2)
+                Conditions.CompareAmounts(DynamicAmounts.cardsDrawnThisTurn(Player.You), ComparisonOperator.GTE, 2)
             )) then
             Effects.CreateTreasure(DynamicAmounts.countPlayersWith(
                 Player.EachOpponent,
-                Conditions.CompareAmounts(DynamicAmounts.landsEnteredUnderControlThisTurn(Player.Candidate), ComparisonOperator.GTE, 2)
+                Conditions.CompareAmounts(DynamicAmounts.landsEnteredUnderControlThisTurn(Player.You), ComparisonOperator.GTE, 2)
             ))
     }
 
