@@ -135,9 +135,13 @@ multi-paragraph entry down the same way when you touch it.
   Prefer this over the older `colorIdentity`-only approximation, which left such faces colourless.
 - `auraTarget: TargetRequirement?` — what this Aura enchants. Usually a permanent (`TargetObject(filter = TargetFilter.Creature)`),
   but `Targets.Player` makes it an **"enchant player"** Aura: it attaches to a player via
-  `AttachedToComponent` (players are entities too), survives state-based actions while that player is in
-  the game, and exposes the player through `Player.EnchantedPlayer` / `EventPattern.LifeGainEvent(EnchantedPlayer)`
-  and a `takesDamage(binding = ATTACHED)` "whenever enchanted player is dealt damage" trigger. (Grievous Wound.)
+  `AttachedToComponent` (players are entities too) and exposes the player through `Player.EnchantedPlayer` / `EventPattern.LifeGainEvent(EnchantedPlayer)`
+  and a `takesDamage(binding = ATTACHED)` "whenever enchanted player is dealt damage" trigger. (Grievous Wound.) `Targets.Opponent` is **"enchant opponent"** (Psychic Possession): "opponent"
+  is relative to whoever controls the Aura now, so it goes to its owner's graveyard as soon as the enchanted
+  player (or, in a team game, their teammate) controls it, and stays if another of their opponents does
+  (CR 303.4c, 704.5m). Either kind also falls off a player who leaves the game or has protection from it, not one
+  with hexproof or shroud, and neither can be on a permanent (CR 702.5d). There is no "enchanted opponent" reference:
+  `Player.EnchantedPlayer` is that player.
   The filter is **not** just a cast-time target check: per CR 303.4c it restricts what the Aura may stay
   attached to, so the engine re-evaluates it against the projected host after every state change and sends
   the Aura to its owner's graveyard once the host stops matching (CR 704.5m). Write the filter to cover

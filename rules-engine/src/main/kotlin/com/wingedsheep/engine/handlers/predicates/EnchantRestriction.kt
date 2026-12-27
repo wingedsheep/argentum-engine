@@ -98,9 +98,11 @@ object EnchantRestriction {
     }
 
     /**
-     * Whether the Aura [auraId] could legally enchant the **player** [playerId] — an "Enchant player"
-     * / "Enchant opponent" Aura (a Curse) put onto the battlefield attached to a player (Curse of
-     * Misfortunes; one that fails stays where it is, CR 303.4i). The player must still be in the game, the printed requirement must be
+     * Whether the Aura [auraId] can legally enchant the **player** [playerId]. Asked of an "Enchant
+     * player" / "Enchant opponent" Aura (a Curse) as it is put onto the battlefield without being
+     * cast (one that fails stays where it is, CR 303.4i), as it is moved, and of one already attached
+     * by the state-based action (CR 303.4c, 704.5m): "Enchant opponent" falls off once its
+     * controller is no longer the player's opponent. The player must still be in the game, the printed requirement must be
      * a player one ("opponent" is relative to [controllerId], the player who will control the Aura),
      * its candidate restriction must hold, and the player mustn't have protection from the Aura
      * (CR 702.16c). Hexproof and shroud don't matter: nothing is targeted.
@@ -114,15 +116,11 @@ object EnchantRestriction {
         playerId: EntityId,
         controllerId: EntityId
     ): Boolean {
-        if (playerId !in state.activePlayers) return false
-        val restriction = when (val requirement = requirementOf(state, auraId, auraCard, cardRegistry)) {
-            is TargetPlayer -> requirement.restriction
-            is TargetOpponent -> if (!state.isOpponentOf(playerId, controllerId)) return false else requirement.restriction
-            else -> return false
-        }
-        if (PlayerProtectionRules.isProtectedFromSource(state, playerId, auraId, controllerId, predicateEvaluator)) return false
-        return PlayerTargetRestriction.isSatisfied(
-            state, restriction, playerId, controllerId, auraId, predicateEvaluator = predicateEvaluator)
+        val requirement = requirementOf(state, auraId, auraCard, cardRegistry)
+        if (requirement !is TargetPlayer && requirement !is TargetOpponent) return false
+        return PlayerTargetRestriction.admits(
+            state, requirement, playerId, controllerId, auraId, predicateEvaluator = predicateEvaluator) &&
+            !PlayerProtectionRules.isProtectedFromSource(state, playerId, auraId, controllerId, predicateEvaluator)
     }
 
     /**
