@@ -32,11 +32,16 @@ class ConspiracyGameTest : FunSpec({
             passPriorityUntil(Step.PRECOMBAT_MAIN)
             val id = state.getZone(player1, Zone.COMMAND).single()
             val view = ClientStateTransformer(cardRegistry, predicateEvaluator = services.predicateEvaluator)
-            view.transform(state, player1).cards.getValue(id).chosenCardName shouldBe "Grizzly Bears"
+            val own = view.transform(state, player1).cards.getValue(id)
+            own.chosenCardName shouldBe "Grizzly Bears"
+            own.power shouldBe null
             val hidden = view.transform(state, player2).cards.getValue(id)
             hidden.chosenCardName shouldBe null
             hidden.isFaceDown shouldBe true
             hidden.imageUri shouldBe null
+            hidden.typeLine shouldBe "Conspiracy"
+            hidden.power shouldBe null
+            hidden.basePower shouldBe null
             view.transform(state, player1, isSpectator = true).cards.getValue(id).chosenCardName shouldBe null
             legalActions(player1).any { it.action == TurnFaceUp(player1, id) } shouldBe true
             submitExpectFailure(TurnFaceUp(player2, id))

@@ -5,7 +5,6 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.TargetFinder
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
-import com.wingedsheep.engine.mechanics.targeting.PlayerProtectionRules
 import com.wingedsheep.engine.handlers.predicates.EnchantRestriction
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -32,11 +31,13 @@ object CopyAuraEntry {
         val preview = state.updateEntity(id) { it.with(card).with(ControllerComponent(controller)) }
         val projected = preview.projectedState
         return finder.findLegalTargets(preview, requirement, controller, id, ignoreTargetingRestrictions = true)
-            .filter { host -> host != id &&
-                EnchantRestriction.hostAllowsAura(preview, projected, evaluator, id, host) &&
-                !(if (host in state.turnOrder) PlayerProtectionRules.isProtectedFromSource(
-                    preview, host, id, controller, evaluator)
-                else EnchantRestriction.hostProtectedFromAttachment(preview, projected, id, card, host)) }
+            .filter { host ->
+                if (host in state.turnOrder) EnchantRestriction.couldEnchantPlayer(
+                    preview, evaluator, registry, id, card, host, controller)
+                else host != id &&
+                    EnchantRestriction.hostAllowsAura(preview, projected, evaluator, id, host) &&
+                    !EnchantRestriction.hostProtectedFromAttachment(preview, projected, id, card, host)
+            }
     }
 
     fun question(id: EntityId, name: String, controller: EntityId, hosts: List<EntityId>): (String) -> ChooseTargetsDecision =

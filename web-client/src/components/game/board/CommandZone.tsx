@@ -76,6 +76,15 @@ export function CommandZone({
     fontWeight: 600,
   }
 
+  const buttonStyle = {
+    background: 'rgba(212, 175, 55, 0.12)',
+    border: '1px solid rgba(212, 175, 55, 0.6)',
+    borderRadius: 4,
+    cursor: 'pointer',
+    maxWidth: '100%',
+    padding: narrow ? '2px 3px' : '3px 6px',
+  }
+
   // Mirror ZonePile's vertical alignment so the command zone hugs the same edge of the row.
   const verticalOffset = isOpponent
     ? { alignSelf: 'flex-start' as const }
@@ -98,7 +107,7 @@ export function CommandZone({
     >
       {!!player.draftNotes?.length && (
         <div style={columnStyle}>
-          <button type="button" onClick={() => notes.current?.showModal()} style={{ ...labelStyle, maxWidth: cardWidth }}>
+          <button type="button" onClick={() => notes.current?.showModal()} style={{ ...labelStyle, ...buttonStyle, maxWidth: cardWidth }}>
             Draft notes
           </button>
           <dialog ref={notes} style={{
@@ -148,10 +157,10 @@ export function CommandZone({
                       isOpponentCard={isOpponent}
                     />
                   )}
-                  {card.isFaceDown && <div style={labelStyle}>Face down</div>}
+                  {card.isFaceDown && <div style={{ ...labelStyle, whiteSpace: 'nowrap', letterSpacing: 0.3 }}>Face down</div>}
                   {choice && <div style={{ ...labelStyle, textTransform: 'none' }}>{choice}</div>}
                   {reveal && (
-                    <button style={{ fontSize: narrow ? 10 : 12, maxWidth: '100%' }} onClick={() => submitAction(reveal.action, epoch)}>
+                    <button style={{ ...labelStyle, ...buttonStyle, fontSize: narrow ? 9 : 11, letterSpacing: 0, textTransform: 'none' }} onClick={() => submitAction(reveal.action, epoch)}>
                       Reveal {card.name}
                     </button>
                   )}

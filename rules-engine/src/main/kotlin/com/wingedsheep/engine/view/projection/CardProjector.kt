@@ -339,7 +339,9 @@ internal class CardProjector(
         // face-down creatures but excluding face-down lands.
         // A cross-zone effect may modify even a creature card in hand or a spell on the stack.
         val onBattlefield = frame.zoneType == Zone.BATTLEFIELD
-        val showsPowerToughness = !onBattlefield || frame.projectedState.isCreature(frame.entityId)
+        // A face-down conspiracy is no 2/2 either: it has no power or toughness at all.
+        val showsPowerToughness = if (onBattlefield) frame.projectedState.isCreature(frame.entityId)
+            else !container.has<ConspiracyComponent>()
         val carried = if (onBattlefield) null else container.get<CountersComponent>()
         val power = if (!showsPowerToughness) null
             else projectedValues?.power ?: if (frame.isFaceDown) 2
@@ -501,7 +503,8 @@ internal class CardProjector(
                 cardTypes = projected.types.mapNotNullTo(linkedSetOf()) { t -> CardType.entries.firstOrNull { it.name == t } },
                 subtypes = subtypes,
             )
-        } else faceDownCard?.typeLine ?: TypeLine.creature()
+        } else if (container.has<ConspiracyComponent>()) TypeLine(cardTypes = setOf(CardType.CONSPIRACY))
+        else faceDownCard?.typeLine ?: TypeLine.creature()
         val faceDownColors = projected?.colors?.mapNotNullTo(linkedSetOf()) { c -> Color.entries.firstOrNull { it.name == c } }
             ?: faceDownCard?.colors.orEmpty()
         return ClientCard(

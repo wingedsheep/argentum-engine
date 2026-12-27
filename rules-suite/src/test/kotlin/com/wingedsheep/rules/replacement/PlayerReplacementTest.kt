@@ -15,6 +15,7 @@ import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
 import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
 import io.kotest.matchers.string.shouldContain
@@ -583,6 +584,226 @@ class PlayerReplacementTest : RulesTest({
             chooseOption(0)
             resolve()
             (opponent.life to you.life) shouldBe (17 to 27)
+        }
+    }
+
+    section("Life a spell or ability makes its controller gain") {
+        val loseItInstead = replacing(ReplaceLifeGainWith(
+            Effects.LoseLife(DynamicAmounts.replacementLifeGainAmount(), EffectTarget.PlayerRef(Player.TriggeringPlayer)),
+            LifeGainEvent(Player.Each, cause = LifeChangeCause.OwnSpellOrAbility),
+        ))
+        val lifelinker = creature(3, 3, Keyword.LIFELINK)
+
+        /** What [happens] while an opponent controls the replacement leaves you and them at [life], from 20 each. */
+        fun Section.instead(words: String, life: Pair<Int, Int>, cr: String? = null, happens: Game.() -> Unit) {
+            val body: Game.() -> Unit = {
+                opponent.controls(loseItInstead)
+                happens()
+                (you.life to opponent.life) shouldBe life
+            }
+            if (cr == null) fact(words, body = body) else rule(cr, words, body = body)
+        }
+
+        instead("is lost, from a spell", life = 17 to 20) { you.does(gainLife(3)) }
+        instead("is lost, from an activated ability, whoever controls it", life = 20 to 17) {
+            opponent.activates(opponent.controls(artifact { activatedAbility { cost = Costs.Free; effect = gainLife(3) } }))
+            resolve()
+        }
+        instead("is lost, from a triggered ability", life = 17 to 20) {
+            you.resolves(artifact { triggeredAbility { trigger = Triggers.self.enters(); effect = gainLife(3) } })
+        }
+        instead("is lost, from a delayed triggered ability", life = 17 to 20) {
+            you.does(Effects.CreateDelayedTrigger(gainLife(3), step = Step.END))
+            you.life shouldBe 20
+            advanceTo(Step.END)
+            resolve()
+        }
+        instead("is lost, from a static ability's replacement", life = 18 to 20) {
+            you.controls(replacing(ReplaceDrawWith(gainLife(2))))
+            you.does(Effects.DrawCards(1))
+        }
+        instead("is lost, from what a static ability makes them gain rather than lose", life = 19 to 20) {
+            you.controls(replacing(GainLifeInsteadOfLosingLife(LifeLossOrigin.RADIATION)))
+            opponent.does(you) { Effects.AddCounters(CounterType.RAD, 1, it) }
+            advanceTo(Step.UPKEEP, opponent)
+            advanceTo(Step.DRAW, you)
+            you.hasOnTopOfLibrary(bear)
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            resolve()
+        }
+        instead("is lost, from a static ability's addition to a creature dying", life = 18 to 20) {
+            you.controls(replacing(RedirectZoneChangeWith(
+                newDestination = Zone.EXILE, additionalEffect = gainLife(2),
+                appliesTo = EventPattern.ZoneChangeEvent(Filter.Creature.opponentControls(), from = Zone.BATTLEFIELD, to = Zone.GRAVEYARD),
+            )))
+            opponent.resolves(destroySpell, opponent.controls(bear))
+        }
+        instead("is lost only by its controller, when each player may gain life", life = 17 to 23) {
+            you.does(Effects.ForEachPlayer(Player.Each, Effects.May(gainLife(3))))
+            saveAndLoad()
+            yes()
+            saveAndLoad()
+            yes()
+        }
+        instead("is lost only by its controller, when each player gains life", life = 17 to 23) {
+            you.does(Effects.GainLife(3, EffectTarget.PlayerRef(Player.Each)))
+        }
+        instead("is lost only by its controller, when each player does it in turn", life = 17 to 23) {
+            you.does(Effects.ForEachPlayer(Player.Each, gainLife(3)))
+        }
+        instead("is gained as usual by another player", life = 20 to 23) {
+            you.does(opponent) { Effects.GainLife(3, it) }
+        }
+        instead("is gained as usual by another player, to pay a cost", life = 20 to 23) {
+            you.resolves(instant(text = { additionalCost(Costs.additional.OthersGainLife(3)) }) { effect = Effects.Nothing })
+        }
+        instead("is gained as usual by another player, who wins it in an auction", life = 20 to 23) {
+            you.does(Effects.OpenLifeBid(onWin = gainLife(5), participant = Player.Each, openingBid = 0, anyWinner = true))
+            yes()
+            chooseNumber(2)
+            no()
+            resolve()
+        }
+        instead("is lost by the owner of what it exiles, only when that's its controller", life = 16 to 24) {
+            for (owner in seats) you.does(owner.controls(bear)) { Effects.OwnerGainsLife(4) }
+        }
+        instead("is lost, when it drains", life = 17 to 17) { you.does(Effects.DrainLife(3)) }
+        instead("is lost, when it sets their life total higher", life = 10 to 20, cr = "119.5") {
+            you.does(Effects.SetLifeTotal(30, EffectTarget.Controller))
+        }
+        instead("is lost, when it exchanges life totals", life = 14 to 20, cr = "701.12c") {
+            opponent.life = 26
+            you.does(opponent) { Effects.ExchangeLifeTotals(target = it) }
+        }
+        instead("isn't what the other player gains in the exchange", life = 14 to 20, cr = "701.12c") {
+            opponent.life = 14
+            you.does(opponent) { Effects.ExchangeLifeTotals(target = it) }
+        }
+        instead("is lost, when it redistributes life totals", life = 14 to 20) {
+            opponent.life = 26
+            you.does(Effects.RedistributeLifeTotals())
+            chooseOption(0)
+        }
+        instead("is lost, when it exchanges a life total with a toughness", life = 15 to 20, cr = "701.12g") {
+            val tree = you.controls(creature(0, 25) {
+                activatedAbility { cost = Costs.Free; effect = Effects.ExchangeLifeAndStat(stat = CreatureStat.TOUGHNESS) }
+            })
+            you.activates(tree)
+            resolve()
+            tree.stats shouldBe (0 to 20)
+        }
+        instead("is lost, from lifelink on damage a spell deals", life = 17 to 17, cr = "120.3f") {
+            you.resolves(instant(text = { keywords(Keyword.LIFELINK) }) { effect = Effects.DealDamage(3, EffectTarget.PlayerRef(Player.EachOpponent)) })
+        }
+        instead("is lost, from lifelink on damage a creature's ability deals", life = 17 to 17, cr = "120.3f") {
+            you.activates(you.controls(creature(3, 3, Keyword.LIFELINK) {
+                activatedAbility { cost = Costs.Free; effect = Effects.DealDamage(3, EffectTarget.PlayerRef(Player.EachOpponent)) }
+            }))
+            resolve()
+        }
+        instead("is lost, from lifelink, once the damage is changed as chosen", life = 13 to 13, cr = "120.3f") {
+            you.controls(replacing(DoubleDamage(appliesTo = DamageEvent())))
+            you.controls(replacing(ModifyDamageAmount(1, appliesTo = DamageEvent())))
+            you.casts(instant(text = { keywords(Keyword.LIFELINK) }) { effect = Effects.DealDamage(3, EffectTarget.PlayerRef(Player.EachOpponent)) })
+            advanceToDecision()
+            saveAndLoad()
+            chooseOption(0)
+            resolve()
+        }
+        instead("is lost, from lifelink on damage divided as it's dealt", life = 17 to 20, cr = "120.3f") {
+            val dealer = you.controls(lifelinker)
+            val pack = List(2) { opponent.controls(creature(1, 9, type = "Creature — Wolf")) }
+            you.does(dealer) { Effects.Pipeline { run(Effects.DistributeDamageAmongCollection(Amount.Fixed(3), gather(Filter.Creature.withSubtype("Wolf")), it)) } }
+            distribute(pack[0] to 1, pack[1] to 2)
+        }
+        for (dealer in listOf("their own", "another player's")) {
+            instead("is gained from lifelink in a fight only when the spell is $dealer", life = if (dealer == "their own") 17 to 20 else 23 to 20, cr = "120.3f") {
+                val mine = you.controls(lifelinker)
+                val theirs = opponent.controls(creature(0, 9))
+                (if (dealer == "their own") you else opponent).does(mine, theirs) { a, b -> Effects.Fight(a, b) }
+            }
+        }
+        instead("isn't what lifelink on combat damage gives", life = 23 to 17, cr = "510.2") {
+            attack(you.controls(lifelinker))
+            combatDamage()
+        }
+        val preventToGain = Effects.PreventDamage(amount = Amount.Fixed(3), gainLifeFromPrevented = true)
+        instead("is lost, for a spell's damage their spell prevents", life = 17 to 20) {
+            you.does(preventToGain)
+            opponent.resolves(damageSpell(3), you)
+        }
+        instead("is lost, for combat damage their spell prevents", life = 17 to 20) {
+            val attacker = opponent.controls(creature(3, 3))
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            you.does(preventToGain)
+            attack(attacker)
+            combatDamage()
+        }
+        for ((first, life) in listOf(0 to 14, 1 to 17)) {
+            rule("616.1", "is ${if (first == 0) "doubled and then lost" else "lost, with nothing left to double"}, as they choose") {
+                you.controls(replacing(ModifyLifeGain(2)))
+                opponent.controls(loseItInstead)
+                you.does(Effects.GainLife(3, EffectTarget.PlayerRef(Player.Each)))
+                chooseOption(first)
+                resolve()
+                (you.life to opponent.life) shouldBe (life to 23)
+            }
+            rule("616.1", "is ${if (first == 0) "doubled and then lost" else "lost, with nothing left to double"}, from a lifelink spell") {
+                you.controls(replacing(ModifyLifeGain(2)))
+                opponent.controls(loseItInstead)
+                you.resolves(instant(text = { keywords(Keyword.LIFELINK) }) { effect = Effects.DealDamage(3, EffectTarget.PlayerRef(Player.EachOpponent)) })
+                chooseOption(first)
+                resolve()
+                (you.life to opponent.life) shouldBe (life to 17)
+            }
+        }
+        rule("616.1", "isn't what combat lifelink gives, once they order what else changes it") {
+            you.controls(replacing(ModifyLifeGain(2)))
+            you.controls(replacing(ModifyLifeGain(1, 1)))
+            opponent.controls(loseItInstead)
+            attack(you.controls(lifelinker))
+            advanceToDecision()
+            saveAndLoad()
+            chooseOption(0)
+            combatDamage()
+            you.life shouldBe 27
+        }
+        rule("614.5", "is lost once, whatever else would make them lose it") {
+            repeat(2) { you.controls(loseItInstead) }
+            you.controls(replacing(ReplaceLifeGainWith(
+                Effects.LoseLife(DynamicAmounts.replacementLifeGainAmount(), EffectTarget.PlayerRef(Player.TriggeringPlayer)),
+                LifeGainEvent(Player.EachOpponent),
+            )))
+            opponent.does(gainLife(3))
+            chooseOption(0)
+            resolve()
+            opponent.life shouldBe 17
+        }
+        fact("can be all that changes in amount") {
+            you.controls(replacing(ModifyLifeGain(2, appliesTo = LifeGainEvent(Player.You, cause = LifeChangeCause.OwnSpellOrAbility))))
+            you.does(gainLife(3))
+            opponent.does(you) { Effects.GainLife(3, it) }
+            you.life shouldBe 29
+        }
+        fact("can be all that isn't gained") {
+            you.controls(replacing(ModifyLifeGain(multiplier = 0, appliesTo = LifeGainEvent(Player.You, cause = LifeChangeCause.OwnSpellOrAbility))))
+            you.does(gainLife(3))
+            you.life shouldBe 20
+            opponent.does(you) { Effects.GainLife(3, it) }
+            you.life shouldBe 23
+            shouldThrow<IllegalArgumentException> { PreventLifeGain(LifeGainEvent(cause = LifeChangeCause.OwnSpellOrAbility)) }
+        }
+        fact("can't narrow what one or more players lose at once") {
+            shouldThrow<IllegalArgumentException> { Triggers.you.losesLife(batch = true, cause = LifeChangeCause.OwnSpellOrAbility) }
+        }
+        fact("can be all that sets off an ability") {
+            you.controls(enchantment { countsEach(Triggers.you.gainsLife(cause = LifeChangeCause.OwnSpellOrAbility)) })
+            opponent.does(you) { Effects.GainLife(3, it) }
+            attack(you.controls(lifelinker))
+            combatDamage()
+            you.counters(CounterType.ENERGY) shouldBe 0
+            you.does(gainLife(3))
+            you.counters(CounterType.ENERGY) shouldBe 1
         }
     }
 

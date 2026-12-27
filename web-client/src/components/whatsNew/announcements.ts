@@ -30,6 +30,26 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-5dn',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: '5DN',
+    title: 'Fifth Dawn is complete',
+    body:
+      'Draft or play Sealed with all 165 Fifth Dawn cards. Spend five colours on Skyreach Manta for a 5/5 flier, or turn four counters on Etched Oracle into three fresh cards.',
+    tryIf: 'sunburst, scry and artifact combos',
+  },
+  {
+    id: 'set-dis',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'DIS',
+    title: 'Dissension is complete',
+    body:
+      'Ravnica’s last three guilds are ready for Draft and Sealed play with all 180 cards. Pass +1/+1 counters around with Simic graft, empty your hand for Rakdos hellbent, or reveal Azorius forecast cards every upkeep and win in the air.',
+    tryIf: 'guild decks, +1/+1 counters and playing with an empty hand',
+  },
+  {
     id: 'set-tor',
     date: '2026-12-27',
     kind: 'set',

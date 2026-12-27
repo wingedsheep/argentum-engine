@@ -165,6 +165,8 @@ enum class ZoneTransitionCause { PRIMARY, REPLACEMENT_ADDITIONAL, DURATION_RETUR
  * turn" (Leech Collector); for every other reason, the first life-losing event (stamped via
  * `DamageUtils.isFirstLifeLossThisTurn` before the per-turn life-lost marker is set) — "whenever an
  * opponent loses life for the first time during each of their turns" (Valgavoth, Harrower of Souls).
+ *
+ * [causeControllerId] is the controller of the spell or ability that caused it, null when none did.
  */
 @Serializable
 @SerialName("LifeChangedEvent")
@@ -1843,6 +1845,7 @@ data class PermanentUnattachedEvent(
     val attachmentName: String,
     val attachedToId: EntityId,
     val controllerId: EntityId,
+    val formerHost: com.wingedsheep.engine.state.ObjectRef? = null,
 ) : GameEvent
 
 /**

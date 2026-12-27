@@ -59,7 +59,7 @@ class DealDamageExecutor(
         val instances = steps.flatMap { step -> step.contexts.flatMap { prepare(state, step.effect, it) } }
         val only = steps.singleOrNull()
         val result = if (instances.isEmpty()) EffectResult.success(state) else
-            DamageReplacementChain.deal(zones, state, instances, replayEffect, replayContext, only?.effect?.excessToController == true)
+            DamageReplacementChain.deal(zones, state, instances, replayContext.causeControllerId, replayEffect, replayContext, only?.effect?.excessToController == true)
         if (result.outcome is Outcome.Paused) return result
         val effect = steps.first().effect
         if (only == null && effect.storeDamagedAs == null) return result

@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.ReplaceDamageWith
 import com.wingedsheep.sdk.scripting.ReplaceLandManaColor
 import com.wingedsheep.sdk.scripting.OnEnterRun
+import com.wingedsheep.sdk.scripting.effects.AddManaEqualToManaCostEffect
 import com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect
 import com.wingedsheep.sdk.scripting.conditions.IsYourTurn
 import com.wingedsheep.sdk.scripting.conditions.PlayerAttackedWithCreaturesThisTurn
@@ -4931,7 +4932,7 @@ object CardIntentAnalyzer {
         is AmassEffect -> setOf(IntentTag.TOKEN_MAKER)
 
         is AddManaEffect, is AddColorlessManaEffect, is AddDynamicManaEffect,
-        is AddManaOfChoiceEffect, is AddNotedManaEffect, is AddOneManaOfEachColorAmongEffect,
+        is AddManaOfChoiceEffect, is AddNotedManaEffect, is AddOneManaOfEachColorAmongEffect, is AddManaEqualToManaCostEffect,
         is PlayAdditionalLandsEffect -> setOf(IntentTag.RAMP)
         // "You have no maximum hand size for the rest of the game" (Praetor's Counsel, Tamiyo the
         // Moon Sage's −8 emblem), "…until your next turn" (Enter the Infinite): the static's one-shot form.
@@ -5246,9 +5247,15 @@ object CardIntentAnalyzer {
         // control instead" (Gather Specimens): so do their creatures. Only a redirect toward its
         // controller from the opponents' side reads; other granted replacement kinds are still unread.
         is GrantReplacementEffectEffect -> when (val replacement = effect.replacement) {
-            is ReplaceDamageWith -> if ((replacement.appliesTo as? EventPattern.DamageEvent)?.recipient == Recipient.You &&
-                replacement.replacementEffect is RemoveCountersEffect
-            ) setOf(IntentTag.PROTECTION) else emptySet()
+            is ReplaceDamageWith -> when {
+                (replacement.appliesTo as? EventPattern.DamageEvent)?.recipient == Recipient.You &&
+                    replacement.replacementEffect is RemoveCountersEffect -> setOf(IntentTag.PROTECTION)
+                // "The next time damage would be dealt to target creature this turn, destroy that
+                // creature instead" (Kill-Suit Cultist): it turns any damage into a kill.
+                effect.target != EffectTarget.Self && TargetPolarityAnalyzer.removesWhatWouldBeDamaged(replacement) ->
+                    setOf(IntentTag.REMOVAL)
+                else -> emptySet()
+            }
             is RedirectEntryController -> when {
                 replacement.wouldBeController != com.wingedsheep.sdk.scripting.references.Player.EachOpponent -> emptySet()
                 replacement.filter == com.wingedsheep.sdk.scripting.GameObjectFilter.Token ->
@@ -5358,10 +5365,11 @@ object CardIntentAnalyzer {
                     // each visited player loses by its own `you` is the same symmetric clock a
                     // direct "each player loses N life" reads as.
                     (if (space.players == Player.Each) visitedOpponentLossTags(effect.body) else emptySet())
-                // "Untap all lands you control" (Emrakul, the Exigent Doom's cast trigger): every
-                // land of ours taps for mana again, the same payoff as the mana it makes.
+                // Refreshing everyone's artifacts (Blinkmoth Infusion) can also give opposing
+                // creatures a block or opposing mana rocks another activation.
                 space is IterationSpace.Group &&
-                    space.filter == GroupFilter(GameObjectFilter.Creature or GameObjectFilter.Land) &&
+                    (space.filter == GroupFilter(GameObjectFilter.Creature or GameObjectFilter.Land) ||
+                        space.filter == GroupFilter(GameObjectFilter.Artifact)) &&
                     effect.body == TapUntapEffect(EffectTarget.IterationEntity, tap = false) ->
                     inner + IntentTag.SYMMETRIC_RULE
                 space is IterationSpace.Group && untapsOurLands(space.filter, effect.body) -> inner + IntentTag.RAMP
