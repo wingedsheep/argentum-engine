@@ -229,6 +229,12 @@ class CardFilterTest : RulesTest({
             (swamp in newLand) shouldBe true
             (island in newLand) shouldBe false
         }
+        fact("enchant creature matches the exact enchant ability even without a host") {
+            val unrestricted = you.holds(aura())
+            you.holds(aura(enchants = TargetFilter.CreatureYouControl))
+            you.holds(aura(enchants = TargetFilter.Land))
+            matching(Is.HasEnchantAbility(Filter.Creature)) shouldBe setOf(unrestricted)
+        }
         fact("an Aura that could be attached to it") {
             val bear = you.controls(creature(1, 1))
             val onCreature = you.holds(aura())

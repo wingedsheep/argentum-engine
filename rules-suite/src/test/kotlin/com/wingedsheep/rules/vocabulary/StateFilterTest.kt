@@ -415,6 +415,9 @@ class StateFilterTest : RulesTest({
             matching(It.WasDealtDamageBySourceThisTurn, pinger) shouldBe setOf(wounded)
             matching(It.WasDealtDamageThisTurnBy(Filter.Creature)) shouldBe setOf(wounded)
             matching(It.DealtDamageToSourceThisTurn, wounded) shouldBe setOf(pinger)
+            val byEnchanted = It.WasDealtDamageThisTurnBy(Filter.Any.attachedToBySource())
+            matching(byEnchanted, you.resolves(aura(), pinger)) shouldBe setOf(wounded)
+            matching(byEnchanted, you.resolves(aura(), wounded)) shouldBe emptySet()
         }
     }
 

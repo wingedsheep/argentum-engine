@@ -395,6 +395,10 @@ interface ObjectFilterBuilder<out Self> {
     fun couldAttachTo(reference: EffectTarget.SingleEntity) =
         withCardPredicate(CardPredicate.CouldAttachTo(reference))
 
+    /** The exact enchant ability, as opposed to the legality of a specific attachment. */
+    fun withEnchantAbility(host: GameObjectFilter) =
+        withCardPredicate(CardPredicate.HasEnchantAbility(host))
+
     /** Legal hosts for an attachment entering the battlefield without targeting (Infectious Rage). */
     fun couldHost(attachment: EffectTarget.SingleEntity) =
         withCardPredicate(CardPredicate.CouldAttachTo(attachment, candidateIsHost = true))
@@ -549,6 +553,10 @@ interface ObjectFilterBuilder<out Self> {
      */
     fun sharingNameWith(entity: EffectTarget.SingleEntity) =
         withCardPredicate(CardPredicate.SharesNameWith(entity))
+
+    /** "With the same name as a card spliced onto that spell." */
+    fun sharingNameWithCardSplicedOnto(spell: EffectTarget.SingleEntity) =
+        withCardPredicate(CardPredicate.SharesNameWith(spell, splicedOnto = true))
 
     /** Must have the same mana value as the referenced entity */
     fun sharingManaValueWith(entity: EffectTarget.SingleEntity) =

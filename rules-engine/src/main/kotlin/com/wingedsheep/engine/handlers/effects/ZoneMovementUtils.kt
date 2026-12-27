@@ -1533,7 +1533,7 @@ object ZoneMovementUtils {
         // the source needn't still be around.
         for (predicate in filter.statePredicates.filterIsInstance<StatePredicate.WasDealtDamageThisTurnBy>()) {
             val record = container.get<DamagedBySourcesThisTurnComponent>()
-            if (record == null || !record.matchesAny(predicate.sourceFilter, sourceControllerId, sourceState)) return false
+            if (record == null || !record.matchesAny(predicate.sourceFilter, sourceControllerId, sourceState, sourceId)) return false
         }
 
         // Check card predicates

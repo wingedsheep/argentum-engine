@@ -177,6 +177,9 @@ data class GrantAlternativeCastingCost(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val asEvokeFromHand: Boolean = false,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val payManaValue: Boolean = false,
 ) : StaticAbility {
     override val description: String = buildString {
         if (asEvokeFromHand) {
@@ -193,6 +196,7 @@ data class GrantAlternativeCastingCost(
             append("You may cast ${spellFilter.description} spells by ${describePayment().replaceFirst("pay ", "paying ")} ")
             append("rather than paying their mana costs")
         }
+        if (payManaValue) append(", where X is that spell's mana value")
         if (asThoughFlash) append(if (controllerOnly) ". If you cast a spell this way, you may cast it as though it had flash" else " and as though they had flash")
     }
 

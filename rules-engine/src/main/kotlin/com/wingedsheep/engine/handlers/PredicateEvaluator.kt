@@ -81,6 +81,8 @@ import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.predicates.evaluateWith
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.predicates.BlockDirection
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
@@ -453,7 +455,7 @@ class PredicateEvaluator(
             // "if a Giant, Wizard, or spell you controlled dealt damage to it this turn" read off a
             // permanent this very damage destroyed (Aegar, the Freezing Flame).
             is StatePredicate.WasDealtDamageThisTurnBy ->
-                snapshot.damageSources.any { it.matches(predicate.sourceFilter, context.controllerId, state) }
+                snapshot.damageSources.any { it.matches(predicate.sourceFilter, context.controllerId, state, context.sourceId) }
             // A departed object is the effect's source only if it is that very object; with no
             // source context the question has no answer.
             StatePredicate.IsSource -> context.sourceId?.let {
@@ -689,6 +691,7 @@ class PredicateEvaluator(
             CardPredicate.NameNotSharedWithControlledRoom,
             CardPredicate.NotOfSourceChosenType,
             is CardPredicate.OriginallyPrintedInSet,
+            is CardPredicate.HasEnchantAbility,
             is CardPredicate.CouldAttachTo,
             is CardPredicate.PowerAtMostEntity,
             is CardPredicate.PowerEqualsDynamic,
@@ -1256,6 +1259,10 @@ class PredicateEvaluator(
                 candidatePower > refPower
             }
 
+            is CardPredicate.HasEnchantAbility -> !lostInGraveyard() &&
+                (cardRegistry?.getCard(card.cardDefinitionId)?.script?.auraTarget as? TargetObject)?.filter ==
+                    TargetFilter(predicate.host)
+
             // "An Aura card that could enchant it" (Auratouched Mage). Reads the candidate's printed
             // enchant restriction off its definition and evaluates it against the referenced
             // permanent — the same reading the enchant SBA uses. Fails closed with no registry.
@@ -1368,22 +1375,8 @@ class PredicateEvaluator(
             // "Spite" half being cast (Ashiok's Erasure's split-card ruling), and vice versa.
             CardPredicate.SharesNameWithLinkedExile -> matchesSharesNameWithLinkedExile(state, container, card, projectedValues, context)
 
-            is CardPredicate.SharesNameWith -> {
-                // "The same name as that spell": the name it was cast with, wherever its card is now.
-                if (predicate.entity == EffectTarget.TriggeringEntity) {
-                    context?.resolution?.triggerContext?.triggeringSpellName?.let {
-                        return ObjectNames.share(nameOf(container, projectedValues), it)
-                    }
-                }
-                val referenceId = resolveEntity(state, predicate.entity, context, projected) ?: return false
-                // The triggering permanent may have left before this trigger resolved. A token
-                // can even have ceased to exist (Eye of Singularity). A face-down snapshot keeps
-                // a private name for its controller, but has no name for comparisons.
-                val lastKnown = referenceLastKnown(state, projected, predicate.entity, referenceId, context)
-                if (lastKnown?.wasFaceDown == true) return false
-                val referenceName = lastKnown?.name ?: nameOf(state, projected, referenceId) ?: return false
-                ObjectNames.share(nameOf(container, projectedValues), referenceName)
-            }
+            is CardPredicate.SharesNameWith ->
+                matchesSharesNameWith(state, projected, container, projectedValues, predicate, context)
 
             // "With the same name as a <filter> you control / in your <zone>" (Key to the Side-Door,
             // Frostpyre Arcanist); under Not, the
@@ -1714,6 +1707,37 @@ class PredicateEvaluator(
         val entityTypes = cardTypesOf(state, projected, entityId, projectedValues?.types)
             .ifEmpty { card.typeLine.cardTypes.mapTo(mutableSetOf()) { it.name } }
         return entityTypes.any { it in exiledTypes }
+    }
+
+    private fun matchesSharesNameWith(
+        state: GameState,
+        projected: ProjectedState,
+        container: ComponentContainer,
+        projectedValues: ProjectedValues?,
+        predicate: CardPredicate.SharesNameWith,
+        context: PredicateContext?,
+    ): Boolean {
+        if (predicate.splicedOnto) {
+            val id = resolveEntity(state, predicate.entity, context, projected) ?: return false
+            // A countered spell still supplies the names it acquired as it was cast.
+            val names = state.spellOrLastKnown(id)?.get<SpellOnStackComponent>()?.splicedCardNames
+                ?: return false
+            return names.any { ObjectNames.share(nameOf(container, projectedValues), it) }
+        }
+        // "The same name as that spell": the name it was cast with, wherever its card is now.
+        if (predicate.entity == EffectTarget.TriggeringEntity) {
+            context?.resolution?.triggerContext?.triggeringSpellName?.let {
+                return ObjectNames.share(nameOf(container, projectedValues), it)
+            }
+        }
+        val referenceId = resolveEntity(state, predicate.entity, context, projected) ?: return false
+        // The triggering permanent may have left before this trigger resolved. A token
+        // can even have ceased to exist (Eye of Singularity). A face-down snapshot keeps
+        // a private name for its controller, but has no name for comparisons.
+        val lastKnown = referenceLastKnown(state, projected, predicate.entity, referenceId, context)
+        if (lastKnown?.wasFaceDown == true) return false
+        val referenceName = lastKnown?.name ?: nameOf(state, projected, referenceId) ?: return false
+        return ObjectNames.share(nameOf(container, projectedValues), referenceName)
     }
 
     private fun matchesSharesNameWithLinkedExile(
@@ -2538,7 +2562,7 @@ class PredicateEvaluator(
             is StatePredicate.WasDealtDamageThisTurnBy -> {
                 val you = context?.controllerId
                 you != null && container.get<DamagedBySourcesThisTurnComponent>()
-                    ?.matchesAny(predicate.sourceFilter, you, state) == true
+                    ?.matchesAny(predicate.sourceFilter, you, state, context?.sourceId) == true
             }
 
             StatePredicate.StartedTurnUntapped ->
@@ -3569,6 +3593,7 @@ class PredicateEvaluator(
             is CardPredicate.PowerOrToughnessAtMost,
             is CardPredicate.TotalPowerAndToughnessAtMost,
             is CardPredicate.PowerGreaterThanEntity,
+            is CardPredicate.HasEnchantAbility,
             is CardPredicate.CouldAttachTo,
             is CardPredicate.PowerAtMostEntity,
             is CardPredicate.PowerLessThanEntity,

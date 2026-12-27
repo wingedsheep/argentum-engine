@@ -293,7 +293,7 @@ class CastSpellEnumerator(
             // Two sources of the same cost are one choice.
             var coveringAltGrants = context.alternativeCastingCosts.filter { grant ->
                 context.costCalculator.alternativeCastingCostCovers(state, grant, cardDef)
-            }.distinctBy { it.copy(sourceId = null, spellFilter = GameObjectFilter.Any) }
+            }.map { it.forSpell(cardDef) }.distinctBy { it.copy(sourceId = null, spellFilter = GameObjectFilter.Any) }
             val flashSpellTarget = cardDef.script.conditionalFlashTarget.takeIf {
                 !isInstant && !grantedFlash && !context.canPlaySorcerySpeed
             }

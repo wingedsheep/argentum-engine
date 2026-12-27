@@ -868,6 +868,12 @@ class CastingPermissionStaticsTest : RulesTest({
             you.controls(static(GrantAlternativeCastingCost("{W}", spellFilter = creatures)))
             you.casts(bear, paying = "{W}", with = via(AlternativeCostType.GRANTED))
         }
+        fact("generic mana equal to the spell's mana value") {
+            you.controls(static(GrantAlternativeCastingCost("{X}", spellFilter = creatures, payManaValue = true)))
+            val white = creature(2, 2, cost = "{1}{W}")
+            illegal { you.casts(white, paying = "{R}", with = via(AlternativeCostType.GRANTED)) }
+            you.casts(white, paying = "{R}{R}", with = via(AlternativeCostType.GRANTED))
+        }
         rule("702.119a", "emerge") {
             opponent.controls(static(GrantEmergeToOwnSpells(creatures)))
             val fodder = you.controls(creature(1, 1, cost = "{1}"))
