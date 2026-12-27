@@ -4654,6 +4654,65 @@
     ]
 }
 
+// Inspired Insurgent
+{
+    "name": "Inspired Insurgent",
+    "manaCost": "{1}{W}",
+    "typeLine": "Creature — Human Peasant Ally",
+    "oracleText": "{1}, Sacrifice this creature: Destroy target artifact or enchantment.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Inspired Insurgent:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "artifact|enchantment"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "77",
+        "artist": "Thomas Stoop",
+        "flavorText": "Thanks to Katara, the coal meant to fuel enemy ships instead fueled the prisoners' liberation.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/1/119d4579-26e6-4985-b232-40d11d60fd96.jpg?1783904834"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Kyoshi Warrior Guard
 {
     "name": "Kyoshi Warrior Guard",
