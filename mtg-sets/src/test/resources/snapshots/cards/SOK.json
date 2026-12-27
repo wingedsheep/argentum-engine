@@ -482,6 +482,48 @@
     ]
 }
 
+// Glitterfang
+{
+    "name": "Glitterfang",
+    "manaCost": "{R}",
+    "typeLine": "Creature — Spirit",
+    "oracleText": "Haste\nAt the beginning of the end step, return this creature to its owner's hand.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Glitterfang:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": "Self",
+                    "destination": "Hand"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "100",
+        "artist": "Ron Spencer",
+        "flavorText": "\"Through the veil's rip spilled hundreds of minor kami, rushing over the battlefield like embers from a kicked campfire. Then they were gone.\"\n—*Great Battles of Kamigawa*",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/1/a1519521-7f53-4f13-a104-daf52e8c7234.jpg?1783944148"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Hail of Arrows
 {
     "name": "Hail of Arrows",
