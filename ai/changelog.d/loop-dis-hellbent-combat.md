@@ -1,0 +1,1 @@
+- #PENDING The AI now sees snow landwalk and "can't be blocked as long as defending player controls …" when it works out blocks, lets a creature that may ignore landwalk (Street Savvy) block landwalkers, and reads "enchanted creature attacks this turn if able" as a forced attack.
