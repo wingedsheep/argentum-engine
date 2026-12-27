@@ -1,1 +1,0 @@
-- The AI can haunt creatures on either side, puts Magemarks on its own creatures, times Rabble-Rouser’s boost for combat, recognizes Ghostway as protection against a board wipe and splits an ability's damage among several creatures (Lukka, Living Inferno).
