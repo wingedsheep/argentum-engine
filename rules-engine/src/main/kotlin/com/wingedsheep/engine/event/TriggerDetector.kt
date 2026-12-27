@@ -1616,6 +1616,18 @@ class TriggerDetector(
                         event is com.wingedsheep.engine.core.PlayerLostEvent
                     ) event.captured[delayed.id].orEmpty().let { captured ->
                         context.copy(capturedEntityIds = captured.map { it.entityId }, capturedEntitySnapshots = captured)
+                    } else if (specEvent is EventPattern.DiscardEvent && specEvent.batch && event is CardsDiscardedEvent) {
+                        // "Return those cards" follows only this discard's matching objects, and
+                        // stops following each once it moves again (Pure Intentions).
+                        val cards = matcher.matchingDiscardedCards(
+                            specEvent, event, delayed.sourceId, delayed.controllerId, state
+                        )
+                        context.copy(
+                            capturedEntityIds = cards,
+                            capturedObjects = cards.mapNotNull { id ->
+                                nextMoveAfter(events, eventIndex, id)?.oldObject ?: state.objectRef(id)
+                            }
+                        )
                     } else if (specEvent is com.wingedsheep.sdk.scripting.EventPattern.DealsDamageEvent &&
                         specEvent.sourceFilter != null && event is DamageDealtEvent && event.sourceId != null
                     ) context.copy(
@@ -1778,6 +1790,10 @@ class TriggerDetector(
                     isWatchedObject(watchedEntityId, watchedObject, state) &&
                         matcher.matchesTrigger(specEvent, TriggerBinding.SELF, event, watchedEntityId, controllerId, state)
                 } else matcher.matchesTrigger(specEvent, spec.binding, event, sourceId, controllerId, state)
+            is EventPattern.DiscardEvent ->
+                specEvent.batch && event is CardsDiscardedEvent &&
+                    (watchedEntityId == null || watchedEntityId == event.playerId) &&
+                    matcher.matchesTrigger(specEvent, spec.binding, event, sourceId, controllerId, state)
             // Whole-declaration triggers remain player-scoped.
             is com.wingedsheep.sdk.scripting.EventPattern.YouAttackEvent,
             is com.wingedsheep.sdk.scripting.EventPattern.CreaturesAttackYouEvent,

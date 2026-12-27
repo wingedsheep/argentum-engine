@@ -29,6 +29,22 @@ class DelayedTriggersTest : RulesTest({
             Effects.CreateDelayedTrigger(trigger = Triggers.you.casts(), effect = gainLife(), expiry = expiry)
         fun Game.cast() = you.resolves(instant { effect = Effects.Nothing })
 
+        fact("a delayed discard trigger returns just the cards an opponent made you discard each time") {
+            you.does(Effects.CreateDelayedTrigger(
+                trigger = Triggers.you.discards(batch = true, cause = ZoneChangeCause.DiscardedByOpponentEffect),
+                effect = Effects.Pipeline {
+                    toHand(filter(triggerCaptured, Filter.Any.currentlyIn(Zone.GRAVEYARD)))
+                }
+            ))
+            val other = you.holds(land())
+            you.does(Patterns.Hand.discardHand())
+            val pair = List(2) { you.holds(creature(1, 1)) }
+            repeat(2) {
+                opponent.does(you) { Effects.Discard(2, it) }
+                you.hand shouldContainExactlyInAnyOrder pair
+                other.zone shouldBe Zone.GRAVEYARD
+            }
+        }
         rule("603.7b", "once, whenever that is") {
             you.does(Effects.CreateDelayedTrigger(trigger = Triggers.you.casts(), effect = gainLife(), expiry = DelayedTriggerExpiry.Never, fireOnce = true))
             advanceToNextTurn()
