@@ -192,6 +192,23 @@ class StateBasedActionsTest : RulesTest({
             choose(new)
             listOf(theirs, old, new).map { it.onBattlefield } shouldBe listOf(true, false, true)
         }
+        rule("611.2b", "but not one that stopped being a copy of the other before the check") {
+            val urza = opponent.controls(creature(1, 1, type = "Legendary Creature — Human", name = "Urza"))
+            val shifter = you.controls(creature(3, 3) {
+                activatedAbility {
+                    cost = Costs.Free
+                    val original = target(TargetFilter.Creature.other())
+                    effect = Effects.Tap(original) then Effects.EachPermanentBecomesCopyOfTarget(
+                        original, affected = EffectTarget.Self, duration = Duration.WhileSourceTapped("that creature"))
+                }
+            })
+            you.activates(shifter, urza)
+            resolve()
+            shifter.power shouldBe 1
+            you.does(urza) { Effects.Untap(it) then Effects.GainControl(it, Duration.Permanent) }
+            decision shouldBe null
+            (you.creatures.toSet() to shifter.power) shouldBe (setOf(urza, shifter) to 3)
+        }
         rule("101.4", "the active player chooses first which to keep") {
             val king = creature(2, 2, type = "Legendary Creature — Human", name = "King")
             seats.forEach { it.controls(king) }
