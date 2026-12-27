@@ -2431,6 +2431,55 @@
     ]
 }
 
+// Stir the Grave
+{
+    "name": "Stir the Grave",
+    "manaCost": "{X}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Return target creature card with mana value X or less from your graveyard to the battlefield.",
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Battlefield",
+            "fromZone": "Graveyard"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "CompareNumericProperty",
+                                "property": "MANA_VALUE",
+                                "operator": "LTE",
+                                "amount": "XValue"
+                            }
+                        ],
+                        "controllerPredicate": "OwnedByYou"
+                    },
+                    "zone": "Graveyard"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "85",
+        "artist": "Jim Nelson",
+        "flavorText": "\"Your lungs may not draw breath, but while your hands can grip a sword, you will be useful to me.\"\n—Nighteyes, nezumi necromancer",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/2/7287f68f-f2e2-4e6f-a772-29a629bb9ccd.jpg?1783944195"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Stream of Consciousness
 {
     "name": "Stream of Consciousness",
