@@ -3046,6 +3046,66 @@
     ]
 }
 
+// Seek the Horizon
+{
+    "name": "Seek the Horizon",
+    "manaCost": "{3}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Search your library for up to three basic land cards, reveal them, put them into your hand, then shuffle.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Library",
+                        "filter": "basicland"
+                    },
+                    "storeAs": "searchable",
+                    "search": true
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "searchable",
+                    "selection": {
+                        "type": "ChooseUpTo",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 3
+                        }
+                    },
+                    "storeSelected": "found",
+                    "prompt": "Search your library for up to three basic land cards to put into your hand",
+                    "selectedLabel": "Put into your hand"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "found",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Hand"
+                    },
+                    "revealed": true
+                },
+                "ShuffleLibrary",
+                "EmitLibrarySearchedEvent"
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "147",
+        "rarity": "UNCOMMON",
+        "artist": "Eric Polak",
+        "flavorText": "\"I've seen this great land from every angle. I know its every tree, stone, and river bend. Yet I have come to realize that knowing a thing is not the same as healing it.\"\n—Diary of Azusa",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/9/49f8a9e7-f505-4fc5-b820-0af1ee1960c7.jpg?1783944134"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Skull Collector
 {
     "name": "Skull Collector",
