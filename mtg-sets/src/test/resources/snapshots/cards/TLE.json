@@ -2624,6 +2624,30 @@
     ]
 }
 
+// Dragon Moose
+{
+    "name": "Dragon Moose",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Dragon Elk",
+    "oracleText": "Haste (This creature can attack and {T} as soon as it comes under your control.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "metadata": {
+        "collectorNumber": "235",
+        "artist": "Daniel Romanovsky",
+        "flavorText": "Noble passengers require noble transportation.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/d/fd61f469-5377-4bc1-a42b-dd66ca4ede1d.jpg?1783904780"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Earthbending Student
 {
     "name": "Earthbending Student",
