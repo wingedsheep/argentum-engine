@@ -859,9 +859,8 @@ object EntersWithReplacements {
         val sources = mutableListOf<GlobalReplacementSource>()
         for (sourceId in sourceState.getBattlefield()) {
             if (sourceId == enteringEntityId) continue
-            val container = sourceState.getEntity(sourceId) ?: continue
             val replacementComponent = sourceState.activeReplacementSource(sourceId) ?: continue
-            val sourceControllerId = container.get<ControllerComponent>()?.playerId ?: continue
+            val sourceControllerId = sourceState.controllerOf(sourceId) ?: continue
             val effects = replacementComponent.replacementEffects.filter { Zone.BATTLEFIELD in it.activeZones }
             if (effects.isEmpty()) continue
             sources.add(GlobalReplacementSource(sourceId, sourceControllerId, effects))

@@ -431,16 +431,9 @@ class ManaAbilityResolutionPipeline(
     /**
      * Check if any permanent on the battlefield has DampLandManaProduction static ability.
      */
-    private fun hasDampLandManaProduction(state: GameState): Boolean {
-        for (playerId in state.turnOrder) {
-            for (entityId in state.getBattlefield(playerId)) {
-                val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
-                if (cardDef.script.staticAbilities.any { it is DampLandManaProduction }) {
-                    return true
-                }
-            }
-        }
-        return false
+    private fun hasDampLandManaProduction(state: GameState): Boolean = state.getBattlefield().any { entityId ->
+        state.functioningCardDefinition(entityId, cardRegistry)?.script?.staticAbilities.orEmpty()
+            .any { it is DampLandManaProduction }
     }
 }
 

@@ -4,7 +4,6 @@ import com.wingedsheep.engine.event.GrantedStaticAbility
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.liveStaticAbilities
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.PlayFromTopWithAlternativeCost
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -31,7 +30,7 @@ object LibraryTopGrants {
      */
     fun holderOf(state: GameState, grant: GrantedStaticAbility): EntityId? =
         if (grant.entityId in state.turnOrder) grant.entityId
-        else state.getEntity(grant.entityId)?.get<ControllerComponent>()?.playerId
+        else state.controllerOf(grant.entityId)
 
     /**
      * The player whose library [libraryOwner] names, read relative to [holderId]: "your library"
@@ -56,7 +55,7 @@ object LibraryTopGrants {
     ): PlayFromTopWithAlternativeCost? {
         // A printed permission only ever opens its controller's own library.
         if (libraryOwnerId == playerId) {
-            for (entityId in state.getBattlefield(playerId)) {
+            for (entityId in state.controlledBattlefield(playerId)) {
                 val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
                 cardDef.liveStaticAbilities(state, entityId)
                     .firstOrNull { it is PlayFromTopWithAlternativeCost && it.libraryOwner == EffectTarget.Controller }

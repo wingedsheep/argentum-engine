@@ -921,7 +921,7 @@ class PlayLandHandler(
     /** The "once each turn" permission this land play uses up; null when an unlimited one covers it. */
     private fun limitedTopOfLibraryLandGranter(state: GameState, playerId: EntityId, cardId: EntityId): EntityId? {
         var limited: EntityId? = null
-        for (entityId in state.getBattlefield(playerId)) {
+        for (entityId in state.controlledBattlefield(playerId)) {
             val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
             for (ability in cardDef.liveStaticAbilities(state, entityId)) {
                 val unwrapped = if (ability is ConditionalStaticAbility) {
@@ -938,7 +938,7 @@ class PlayLandHandler(
     }
 
     private fun hasPlayFromTopOfLibrary(state: GameState, playerId: EntityId, cardId: EntityId): Boolean {
-        for (entityId in state.getBattlefield(playerId)) {
+        for (entityId in state.controlledBattlefield(playerId)) {
             val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
             for (ability in cardDef.liveStaticAbilities(state, entityId)) {
                 // Honor a conditional gate (e.g. The Lunar Whale's "as long as it attacked this

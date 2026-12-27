@@ -1477,9 +1477,15 @@ class ConditionEvaluator(
     }
 
     /** The defending player bound by the context (an attack check, a trigger) or by the attacking source. */
-    private fun boundDefendingPlayer(state: GameState, ctx: ConditionEvaluationContext): EntityId? =
-        (ctx as? Resolution)?.effectContext?.let { TargetResolutionUtils.resolveDefendingPlayer(it, state) }
-            ?: TargetResolutionUtils.defendingPlayerOfTriggerOrSource(state, null, ctx.sourceId)
+    private fun boundDefendingPlayer(state: GameState, ctx: ConditionEvaluationContext): EntityId? {
+        val projected = when (ctx) {
+            is Resolution -> ctx.projected
+            is Projection -> ctx.projectedStateFor(state)
+        }
+        return (ctx as? Resolution)?.effectContext
+            ?.let { TargetResolutionUtils.resolveDefendingPlayer(it, state, projected) }
+            ?: TargetResolutionUtils.defendingPlayerOfTriggerOrSource(state, null, ctx.sourceId, projected)
+    }
 
     /**
      * How many objects match [condition]'s zone + filter, stopping once [cap] of them are found.
@@ -1711,7 +1717,9 @@ class ConditionEvaluator(
     private fun resolvePlayer(state: GameState, player: Player, ctx: ConditionEvaluationContext): EntityId? {
         return when (player) {
             is Player.You -> ctx.controllerId
-                ?: ctx.sourceId?.let { state.getEntity(it)?.get<ControllerComponent>()?.playerId }
+                ?: ctx.sourceId?.let {
+                    ctx.projectedStateFor(state).getController(it) ?: state.getEntity(it)?.get<ControllerComponent>()?.playerId
+                }
             is Player.AnOpponent -> {
                 val c = ctx.controllerId ?: return null
                 state.getOpponents(c).firstOrNull()
@@ -1739,8 +1747,8 @@ class ConditionEvaluator(
             )
             // Everything else resolves at resolution exactly as an effect's player reference does
             // (targets, bound variables, "its controller"); there is no single answer under projection.
-            else -> (ctx as? Resolution)?.effectContext?.let {
-                TargetResolutionUtils.resolvePlayerRef(player, it, state)
+            else -> (ctx as? Resolution)?.let {
+                TargetResolutionUtils.resolvePlayerRef(player, it.effectContext, state, it.projected)
             }
         }
     }

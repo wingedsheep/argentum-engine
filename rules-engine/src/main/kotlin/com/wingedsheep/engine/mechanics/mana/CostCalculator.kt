@@ -554,14 +554,10 @@ class CostCalculator(
     private fun scanModifySpellCost(state: GameState, castCardId: EntityId? = null): List<Pair<EntityId, ModifySpellCost>> {
         val results = mutableListOf<Pair<EntityId, ModifySpellCost>>()
         val holders = state.projectedState.staticAbilityHolders(state, cardRegistry)
-        if (holders.isNotEmpty()) for (playerId in state.turnOrder) {
-            for (entityId in state.getBattlefield(playerId)) {
-                if (entityId !in holders) continue
-                    for (ability in state.functioningPrintedStatics(entityId, cardRegistry)) {
-                    if (ability is ModifySpellCost) {
-                        results += entityId to ability
-                    }
-                }
+        if (holders.isNotEmpty()) for (entityId in state.getBattlefield()) {
+            if (entityId !in holders) continue
+            for (ability in state.functioningPrintedStatics(entityId, cardRegistry)) {
+                if (ability is ModifySpellCost) results += entityId to ability
             }
         }
         // Planes and ongoing schemes have statics but never appear in a player's battlefield.

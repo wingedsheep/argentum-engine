@@ -1699,10 +1699,8 @@ object DamageUtils {
         originalTargetId: EntityId
     ): EntityId? = when (target) {
         is EffectTarget.ControllerOfDamageSource ->
-            state.getEntity(damageSourceId)?.get<ControllerComponent>()?.playerId
-                ?: state.getEntity(damageSourceId)?.get<CardComponent>()?.ownerId
-        is EffectTarget.Controller ->
-            state.getEntity(replacementOwnerId)?.get<ControllerComponent>()?.playerId
+            TargetResolutionUtils.controllerOf(state, damageSourceId)
+        is EffectTarget.Controller -> state.controllerOf(replacementOwnerId)
         is EffectTarget.TargetController ->
             state.projectedState.getController(originalTargetId)
                 ?: state.getEntity(originalTargetId)?.get<ControllerComponent>()?.playerId

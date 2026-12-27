@@ -86,7 +86,7 @@ class PlotCardHandler(
         // the literal top card, match the grant's filter, and the plot cost is its mana cost.
         val library = state.getLibrary(action.playerId)
         if (library.firstOrNull() == action.cardId) {
-            val filter = state.getBattlefield(action.playerId).asSequence()
+            val filter = state.controlledBattlefield(action.playerId).asSequence()
                 .flatMap { id ->
                     state.functioningCardDefinition(id, cardRegistry)?.script?.staticAbilities.orEmpty()
                         .withTextChangesOf(state, id).asSequence()

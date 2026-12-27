@@ -20,7 +20,6 @@ import com.wingedsheep.engine.mechanics.mana.SpecialActionCostReducer
 import com.wingedsheep.engine.state.components.identity.roomDoors
 import com.wingedsheep.sdk.scripting.SpecialActionKind
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.RoomComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.sdk.core.Color
@@ -78,8 +77,7 @@ class UnlockRoomDoorHandler(
             return "Room is not on the battlefield"
         }
 
-        val controller = container.get<ControllerComponent>()?.playerId
-        if (controller != action.playerId) {
+        if (state.controllerOf(action.roomId) != action.playerId) {
             return "You don't control this Room"
         }
 

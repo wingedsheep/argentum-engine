@@ -565,9 +565,7 @@ internal class AffectsFilterResolver(
             sourceController != null && defenderId != null && (
                 defenderId == sourceController ||
                     (
-                        state.getEntity(defenderId)
-                            ?.get<com.wingedsheep.engine.state.components.identity.ControllerComponent>()
-                            ?.playerId == sourceController &&
+                        projectedController(state, defenderId, projectedValues) == sourceController &&
                             state.getEntity(defenderId)
                                 ?.get<com.wingedsheep.engine.state.components.identity.CardComponent>()
                                 ?.typeLine?.cardTypes
