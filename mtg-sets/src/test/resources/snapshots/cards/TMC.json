@@ -399,6 +399,92 @@
     ]
 }
 
+// Here Comes a New Hero!
+{
+    "name": "Here Comes a New Hero!",
+    "manaCost": "{X}{2}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target player draws X cards. Create a token that's a copy of up to one target creature with mana value X or less.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "DrawCards",
+                    "count": "XValue",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "CreateTokenCopyOfTarget",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            },
+            {
+                "type": "TargetObject",
+                "optional": true,
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "CompareNumericProperty",
+                                "property": "MANA_VALUE",
+                                "operator": "LTE",
+                                "amount": "XValue"
+                            }
+                        ]
+                    }
+                },
+                "id": "t1"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "11",
+        "rarity": "RARE",
+        "artist": "Leonardo Santanna",
+        "flavorText": "\"Give me a recap. Are we winning or losing?\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/9/096a07e2-c213-4f8a-852f-813435bf1655.jpg?1783904174",
+        "rulings": [
+            {
+                "date": "2026-01-27",
+                "text": "If the creature copied by the token had any \"when [this creature] enters\" abilities, the token also has those abilities, and they'll trigger when it's created. Similarly, any \"as [this creature] enters\" or \"[this creature] enters with\" abilities that the token has copied will also work."
+            },
+            {
+                "date": "2026-01-27",
+                "text": "The token copies exactly what was printed on the original creature (unless that creature is copying something else or is a token; see below). It doesn't copy whether that creature is tapped or untapped, whether it has any counters on it or any Auras or Equipment attached to it, or any non-copy effects that have changed its types, color, power and toughness, and so on."
+            },
+            {
+                "date": "2026-01-27",
+                "text": "If the copied creature is a token, the new token that's created copies the original characteristics of that token as stated by the effect that created the token."
+            },
+            {
+                "date": "2026-01-27",
+                "text": "If the copied creature is copying something else, then the token enters as whatever that creature copied."
+            },
+            {
+                "date": "2026-01-27",
+                "text": "If the copied creature has {X} in its mana cost, X is 0. This is also true when calculating the mana value of a creature on the battlefield in order to determine whether or not the creature is a legal target for this spell."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Leatherhead, Iron Gator
 {
     "name": "Leatherhead, Iron Gator",
@@ -621,6 +707,61 @@
         "imageUri": "https://cards.scryfall.io/normal/front/5/e/5eeb4a0e-20d4-461b-954e-ef65c8612f68.jpg?1783904132"
     },
     "colorIdentityOverride": []
+}
+
+// Michelangelo, On the Scene
+{
+    "name": "Michelangelo, On the Scene",
+    "manaCost": "{4}{G}{G}",
+    "typeLine": "Legendary Creature — Mutant Ninja Turtle",
+    "oracleText": "Trample (This creature can deal excess combat damage to the player it's attacking.)\nMichelangelo enters with a +1/+1 counter on him for each land you control.\nWhen Michelangelo dies, return this card to your hand.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Michelangelo, On the Scene:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": "Self",
+                    "destination": "Hand",
+                    "fromZone": "Graveyard"
+                },
+                "activeZones": [
+                    "Graveyard"
+                ]
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithDynamicCounters",
+                "count": {
+                    "type": "AggregateBattlefield",
+                    "player": "You",
+                    "filter": "land"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "124",
+        "rarity": "MYTHIC",
+        "artist": "Lie Setiawan",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/0/60a80d88-1f76-4a97-9e61-3a0d6304c9c2.jpg?1783904134"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
 }
 
 // Mona Lisa, Ever Adaptable
