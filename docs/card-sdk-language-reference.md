@@ -2575,9 +2575,9 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   Voyage**: `EntryCounter(PLUS_ONE_PLUS_ONE, count = voyage.amount)` after
   `storeNumber(countersOnSelf(VOYAGE))`; the exiled card's counters are gone once it leaves exile). A
   count of zero or less places none.
-- `EntersWithCharacteristics(addedCardTypes, addedSubtypes, addedColors, power?, toughness?, creatureSubtypes?, onlyIf?)` — characteristics
+- `EntersWithCharacteristics(addedCardTypes, addedSubtypes, addedColors, power?, toughness?, creatureSubtypes?, overrideColors?, onlyIf?)` — characteristics
   a card an effect puts onto the battlefield has **as it enters**, carried as `entersWith` on `MoveToZoneEffect`
-  (also `Effects.PutOntoBattlefieldFromGraveyard(…, entersWith = …)`) and `MoveCollectionEffect` (pipeline
+  (also `Effects.Move(…, entersWith = …)` and `Effects.PutOntoBattlefieldFromGraveyard(…, entersWith = …)`) and `MoveCollectionEffect` (pipeline
   `move` / `moveTracked`). Everything *adds* — "in addition to their other types" — and `power`/`toughness`
   (set together) set base P/T in layer 7b; types/subtypes go in layer 4, colors in layer 5. Unlike moving and then
   `BecomeCreature`, the permanent is already a creature when it arrives, as the rulings demand ("they don't enter as
@@ -2599,8 +2599,14 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   `EntersWithCharacteristics.creature(power, toughness, vararg subtypes)` builds the common shape. **Dance of the
   Manse** (`If(X ≥ 6, move(targets, entersWith = creature(4, 4)), otherwise = move(targets))`), **Relive the Past**
   (`move(gather(ChosenTargets), BATTLEFIELD, entersWith = creature(5, 5, "Elemental"))`).
-  `creatureSubtypes` is the one axis that *replaces*: the card's creature types become exactly that set (non-creature
-  subtypes stay; a changeling loses the rest too), applied before `addedSubtypes`.
+  **Which cards take it (CR 611.2e):** an effect that puts a card onto the battlefield and says it "**is**" or "it**'s**"
+  something ("That creature is a black Zombie in addition to its other colors and types", Rise from the Grave) applies as
+  the permanent enters, so it is this rider. "It **becomes** …" and "it **gains** …" apply afterwards: a following effect.
+  Two axes *replace*. `creatureSubtypes`: the card's creature types become exactly that set (non-creature
+  subtypes stay; a changeling loses the rest too), applied before `addedSubtypes`. `overrideColors`: its colors become
+  exactly that set (empty = colorless), applied before `addedColors` — "That creature is black and is a Nightmare in
+  addition to its other creature types" is `EntersWithCharacteristics(overrideColors = setOf(BLACK), addedSubtypes =
+  setOf(NIGHTMARE))` (**Chainer, Dementia Master**).
   `onlyIf` gates the whole rider on the card as it enters — "if it's a creature, it's a Zombie in addition to its other
   creature types": `adding(Subtype.ZOMBIE, onlyIf = GameObjectFilter.Creature)` (**Lim-Dûl the Necromancer**; an animated
   land that died returns as a plain land). Asked once, of the card as it would exist on the battlefield (CR 614.12) without

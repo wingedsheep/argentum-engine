@@ -2,6 +2,7 @@ package com.wingedsheep.mtg.sets.definitions.mh3.cards
 
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
@@ -9,12 +10,11 @@ import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Shilgengar, Sire of Famine
@@ -31,8 +31,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *
  * The Angel branch reads the sacrificed creature's subtypes and toughness from the cost's
  * last-known snapshot ([Conditions.SacrificedHadSubtype], [DynamicAmounts.sacrificedToughness]).
- * The reanimation tracks exactly the cards that moved and makes each of those a Vampire
- * permanently.
+ * The returned creatures enter as Vampires ([EntersWithCharacteristics]).
  */
 val ShilgengarSireOfFamine = card("Shilgengar, Sire of Famine") {
     manaCost = "{3}{B}{B}"
@@ -73,16 +72,11 @@ val ShilgengarSireOfFamine = card("Shilgengar, Sire of Famine") {
                     filter = GameObjectFilter.Creature
                 )
             )
-            val returned = moveTracked(
+            move(
                 creatures,
                 CardDestination.ToZone(Zone.BATTLEFIELD),
-                addCounterType = CounterType.FINALITY
-            )
-            run(
-                Effects.ForEachInCollection(
-                    returned,
-                    Effects.AddCreatureType("Vampire", EffectTarget.IterationEntity, Duration.Permanent)
-                )
+                addCounterType = CounterType.FINALITY,
+                entersWith = EntersWithCharacteristics.adding(Subtype.VAMPIRE)
             )
         }
         description = "{W/B}{W/B}{W/B}, Sacrifice six Blood tokens: Return each creature card " +

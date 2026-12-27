@@ -17537,19 +17537,11 @@
                                 "type": "ToZone",
                                 "zone": "Battlefield"
                             },
-                            "storeMovedAs": "moved1",
-                            "addCounterType": "FINALITY"
-                        },
-                        {
-                            "type": "ForEach",
-                            "space": {
-                                "type": "IterationSpace.Collection",
-                                "collection": "moved1"
-                            },
-                            "body": {
-                                "type": "AddCreatureType",
-                                "subtype": "Vampire",
-                                "target": "IterationEntity"
+                            "addCounterType": "FINALITY",
+                            "entersWith": {
+                                "addedSubtypes": [
+                                    "Vampire"
+                                ]
                             }
                         }
                     ]

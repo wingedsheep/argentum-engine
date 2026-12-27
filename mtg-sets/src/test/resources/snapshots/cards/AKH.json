@@ -9231,35 +9231,21 @@
                     "change": -3
                 },
                 "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "MoveToZone",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            },
-                            "destination": "Battlefield"
-                        },
-                        {
-                            "type": "AddColor",
-                            "colors": [
-                                "BLACK"
-                            ],
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            }
-                        },
-                        {
-                            "type": "AddCreatureType",
-                            "subtype": "Zombie",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            }
-                        }
-                    ]
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Battlefield",
+                    "fromZone": "Graveyard",
+                    "entersWith": {
+                        "addedSubtypes": [
+                            "Zombie"
+                        ],
+                        "addedColors": [
+                            "BLACK"
+                        ]
+                    }
                 },
                 "targetRequirements": [
                     {

@@ -12141,27 +12141,19 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "MoveToZone",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            },
-                            "destination": "Battlefield",
-                            "controllerOverride": "Controller",
-                            "fromZone": "Graveyard"
-                        },
-                        {
-                            "type": "AddCreatureType",
-                            "subtype": "Phyrexian",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            }
-                        }
-                    ]
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Battlefield",
+                    "controllerOverride": "Controller",
+                    "fromZone": "Graveyard",
+                    "entersWith": {
+                        "addedSubtypes": [
+                            "Phyrexian"
+                        ]
+                    }
                 },
                 "targetRequirement": {
                     "type": "TargetObject",

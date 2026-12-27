@@ -19269,14 +19269,12 @@
                                 "type": "BoundVariable",
                                 "name": "t0"
                             },
-                            "destination": "Battlefield"
-                        },
-                        {
-                            "type": "AddCreatureType",
-                            "subtype": "Skeleton",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
+                            "destination": "Battlefield",
+                            "fromZone": "Graveyard",
+                            "entersWith": {
+                                "addedSubtypes": [
+                                    "Skeleton"
+                                ]
                             }
                         },
                         {

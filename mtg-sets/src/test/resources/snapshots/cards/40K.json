@@ -12285,27 +12285,23 @@
                     "type": "ForEach",
                     "space": "IterationSpace.Targets",
                     "body": {
-                        "type": "Composite",
-                        "effects": [
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "ContextTarget",
+                            "index": 0
+                        },
+                        "destination": "Battlefield",
+                        "fromZone": "Graveyard",
+                        "entryCounters": [
                             {
-                                "type": "MoveToZone",
-                                "target": {
-                                    "type": "ContextTarget",
-                                    "index": 0
-                                },
-                                "destination": "Battlefield",
-                                "fromZone": "Graveyard",
-                                "entryCounters": [
-                                    {
-                                        "counterType": "NECRODERMIS"
-                                    }
-                                ]
-                            },
-                            {
-                                "type": "AddCardType",
-                                "cardType": "ARTIFACT"
+                                "counterType": "NECRODERMIS"
                             }
-                        ]
+                        ],
+                        "entersWith": {
+                            "addedCardTypes": [
+                                "ARTIFACT"
+                            ]
+                        }
                     }
                 },
                 "targetRequirement": {

@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 /**
@@ -38,22 +39,13 @@ val BrillianceUnleashed = card("Brilliance Unleashed") {
                 val artifactCard = target(
                     TargetFilter(baseFilter = GameObjectFilter.Artifact.ownedByYou(), zone = Zone.GRAVEYARD),
                 )
-                effect = Effects.Move(
-                    target = artifactCard,
-                    destination = Zone.BATTLEFIELD,
-                    fromZone = Zone.GRAVEYARD,
-                ) then Effects.If(
-                    condition = Conditions.Not(
-                        Conditions.TargetMatchesFilter(GameObjectFilter.Creature, artifactCard)
-                    ),
-                    then = Effects.BecomeCreature(
-                        target = artifactCard,
-                        power = 3,
-                        toughness = 3,
-                        keywords = setOf(Keyword.FLYING),
-                        creatureTypes = setOf("Robot"),
-                        duration = Duration.Permanent,
-                    )
+                effect = Effects.If(
+                    condition = Conditions.TargetMatchesFilter(GameObjectFilter.Creature, artifactCard),
+                    then = Effects.PutOntoBattlefieldFromGraveyard(artifactCard),
+                    otherwise = Effects.PutOntoBattlefieldFromGraveyard(
+                        artifactCard,
+                        entersWith = EntersWithCharacteristics.creature(3, 3, "Robot"),
+                    ) then Effects.GrantKeyword(Keyword.FLYING, artifactCard, Duration.Permanent),
                 )
             }
         }

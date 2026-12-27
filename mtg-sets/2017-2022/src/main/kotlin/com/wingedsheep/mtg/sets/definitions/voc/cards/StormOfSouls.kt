@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.voc.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
@@ -9,6 +10,7 @@ import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -21,8 +23,8 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * with flying in addition to its other types. Exile Storm of Souls.
  *
  * Same shape as Ghost Vacuum: gather your graveyard's creature cards, move them onto the
- * battlefield tracking which actually arrived, then iterate the moved collection setting base P/T
- * to 1/1, adding the Spirit creature type and granting flying — all permanent. `selfExile()`
+ * battlefield as 1/1 Spirits ([EntersWithCharacteristics]) tracking which actually arrived, then grant
+ * each of those flying permanently. `selfExile()`
  * sends the spell to exile instead of the graveyard as it finishes resolving.
  */
 val StormOfSouls = card("Storm of Souls") {
@@ -41,18 +43,19 @@ val StormOfSouls = card("Storm of Souls") {
                     filter = GameObjectFilter.Creature
                 )
             )
-            val returned = moveTracked(creatures, CardDestination.ToZone(Zone.BATTLEFIELD))
+            val returned = moveTracked(
+                creatures,
+                CardDestination.ToZone(Zone.BATTLEFIELD),
+                entersWith = EntersWithCharacteristics(
+                    addedSubtypes = setOf(Subtype.SPIRIT),
+                    power = 1,
+                    toughness = 1,
+                ),
+            )
             run(
                 Effects.ForEachInCollection(
                     returned,
-                    Effects.SetBasePowerAndToughness(
-                        power = 1,
-                        toughness = 1,
-                        target = EffectTarget.IterationEntity,
-                        duration = Duration.Permanent,
-                    ) then
-                        Effects.AddCreatureType("Spirit", EffectTarget.IterationEntity) then
-                        Effects.GrantKeyword(Keyword.FLYING, EffectTarget.IterationEntity, Duration.Permanent),
+                    Effects.GrantKeyword(Keyword.FLYING, EffectTarget.IterationEntity, Duration.Permanent),
                 )
             )
         }

@@ -1349,8 +1349,8 @@ data class EntersWithAbilities(
  * you control enters … as a Mutant in addition to its other types" (Master Biomancer). The static,
  * printed counterpart of the [com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics] entry
  * rider a resolving `MoveToZone` / `MoveCollection` carries (Dance of the Manse), and it applies the
- * very same changes: card types and subtypes (or replaced creature types) in layer 4, colors in
- * layer 5, base P/T in layer 7b, each a permanent, entry-timestamped floating effect on the new
+ * very same changes: card types and subtypes (or replaced creature types) in layer 4, colors (added or
+ * replaced) in layer 5, base P/T in layer 7b, each a permanent, entry-timestamped floating effect on the new
  * object that is stripped when it leaves (CR 400.7). No trigger, no stack: the permanent is that
  * type from the moment it arrives, so its own "enters" triggers and later entry replacements see it.
  *
@@ -1387,7 +1387,8 @@ data class EntersAs(
         val c = characteristics
         val parts = buildList {
             if (c.power != null) add("${c.power}/${c.toughness}")
-            c.addedColors.forEach { add(it.displayName.lowercase()) }
+            (c.overrideColors.orEmpty() + c.addedColors).forEach { add(it.displayName.lowercase()) }
+            if (c.overrideColors?.isEmpty() == true && c.addedColors.isEmpty()) add("colorless")
             c.creatureSubtypes?.forEach { add(it.value) }
             c.addedSubtypes.forEach { add(it.value) }
             c.addedCardTypes.forEach { add(it.name.lowercase()) }

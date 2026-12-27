@@ -1,12 +1,14 @@
 package com.wingedsheep.mtg.sets.definitions.khm.cards
 
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.effects.RedirectScope
 import com.wingedsheep.sdk.scripting.targets.TargetObject
@@ -29,8 +31,8 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  * to it), lasting [Duration.UntilYourNextTurn]. Damage already headed for the chosen creature
  * stays there, and a chosen creature that has left the battlefield redirects nothing.
  *
- * Chapter III's rider has no duration, so (like Liliana, Death's Majesty's −3) the Angel and
- * Warrior types are permanent Layer 4 grants on the returned creature.
+ * Chapter III's creature enters as an Angel Warrior with the flying counter (its ruling), and stays
+ * one: the rider has no duration.
  */
 val AscentOfTheWorthy = card("Ascent of the Worthy") {
     manaCost = "{1}{W}{B}"
@@ -72,9 +74,8 @@ val AscentOfTheWorthy = card("Ascent of the Worthy") {
             Zone.BATTLEFIELD,
             fromZone = Zone.GRAVEYARD,
             addCounterType = CounterType.FLYING,
-        ) then
-            Effects.AddCreatureType("Angel", creatureCard, Duration.Permanent) then
-            Effects.AddCreatureType("Warrior", creatureCard, Duration.Permanent)
+            entersWith = EntersWithCharacteristics(addedSubtypes = setOf(Subtype.ANGEL, Subtype.WARRIOR)),
+        )
     }
 
     metadata {

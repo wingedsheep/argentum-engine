@@ -23118,25 +23118,18 @@
                         "cost": "{3}{B}"
                     },
                     "reflexiveEffect": {
-                        "type": "Composite",
-                        "effects": [
-                            {
-                                "type": "MoveToZone",
-                                "target": {
-                                    "type": "BoundVariable",
-                                    "name": "t0"
-                                },
-                                "destination": "Battlefield"
-                            },
-                            {
-                                "type": "AddCreatureType",
-                                "subtype": "Phyrexian",
-                                "target": {
-                                    "type": "BoundVariable",
-                                    "name": "t0"
-                                }
-                            }
-                        ]
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Battlefield",
+                        "fromZone": "Graveyard",
+                        "entersWith": {
+                            "addedSubtypes": [
+                                "Phyrexian"
+                            ]
+                        }
                     },
                     "reflexiveTargetRequirements": [
                         {

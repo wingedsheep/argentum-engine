@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.tor.cards
 
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -8,7 +9,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.ModifyStats
-import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
@@ -23,10 +24,10 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * control. That creature is black and is a Nightmare in addition to its other creature types.
  * When Chainer leaves the battlefield, exile all Nightmares.
  *
- * The reanimation is the Dread Slaver shape, except the color is *replaced* ([Effects.ChangeColor],
- * "black only" per the ruling) rather than added; both rewrites are permanent and independent of
- * Chainer, so the creature stays a black Nightmare after Chainer leaves — and is then exiled by the
- * leaves trigger, which reads projected subtypes and so sees every Nightmare, printed or granted.
+ * The creature enters as a black Nightmare (CR 611.2e and the ruling), the color *replaced* rather
+ * than added ([EntersWithCharacteristics.overrideColors], "black only"). It stays one whatever happens
+ * to Chainer, so the leaves trigger, which reads projected subtypes, exiles it with every other
+ * Nightmare, printed or granted.
  */
 val ChainerDementiaMaster = card("Chainer, Dementia Master") {
     manaCost = "{3}{B}{B}"
@@ -50,9 +51,14 @@ val ChainerDementiaMaster = card("Chainer, Dementia Master") {
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{B}{B}{B}"), Costs.PayLife(3))
         val creatureCard = target(TargetFilter.CreatureInGraveyard)
-        effect = Effects.PutOntoBattlefieldUnderYourControl(creatureCard) then
-            Effects.ChangeColor(creatureCard, setOf(Color.BLACK), Duration.Permanent) then
-            Effects.AddCreatureType("Nightmare", creatureCard, Duration.Permanent)
+        effect = Effects.PutOntoBattlefieldFromGraveyard(
+            creatureCard,
+            underYourControl = true,
+            entersWith = EntersWithCharacteristics(
+                overrideColors = setOf(Color.BLACK),
+                addedSubtypes = setOf(Subtype.NIGHTMARE)
+            )
+        )
         description = "Put target creature card from a graveyard onto the battlefield under your " +
             "control. That creature is black and is a Nightmare in addition to its other creature types."
     }

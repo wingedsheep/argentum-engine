@@ -1102,39 +1102,24 @@
             {
                 "chapter": 3,
                 "effect": {
-                    "type": "Composite",
-                    "effects": [
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Battlefield",
+                    "fromZone": "Graveyard",
+                    "entryCounters": [
                         {
-                            "type": "MoveToZone",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            },
-                            "destination": "Battlefield",
-                            "fromZone": "Graveyard",
-                            "entryCounters": [
-                                {
-                                    "counterType": "FLYING"
-                                }
-                            ]
-                        },
-                        {
-                            "type": "AddCreatureType",
-                            "subtype": "Angel",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            }
-                        },
-                        {
-                            "type": "AddCreatureType",
-                            "subtype": "Warrior",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            }
+                            "counterType": "FLYING"
                         }
-                    ]
+                    ],
+                    "entersWith": {
+                        "addedSubtypes": [
+                            "Angel",
+                            "Warrior"
+                        ]
+                    }
                 },
                 "targetRequirement": {
                     "type": "TargetObject",

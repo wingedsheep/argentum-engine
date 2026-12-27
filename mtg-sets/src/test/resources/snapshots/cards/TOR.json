@@ -2013,37 +2013,22 @@
                     ]
                 },
                 "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "MoveToZone",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            },
-                            "destination": "Battlefield",
-                            "controllerOverride": "Controller"
-                        },
-                        {
-                            "type": "ChangeColor",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            },
-                            "colors": [
-                                "BLACK"
-                            ],
-                            "duration": "Permanent"
-                        },
-                        {
-                            "type": "AddCreatureType",
-                            "subtype": "Nightmare",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            }
-                        }
-                    ]
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Battlefield",
+                    "controllerOverride": "Controller",
+                    "fromZone": "Graveyard",
+                    "entersWith": {
+                        "addedSubtypes": [
+                            "Nightmare"
+                        ],
+                        "overrideColors": [
+                            "BLACK"
+                        ]
+                    }
                 },
                 "targetRequirements": [
                     {

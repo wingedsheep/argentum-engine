@@ -3040,7 +3040,13 @@
                         "type": "BoundVariable",
                         "name": "t0"
                     },
-                    "destination": "Battlefield"
+                    "destination": "Battlefield",
+                    "fromZone": "Graveyard",
+                    "entersWith": {
+                        "addedSubtypes": [
+                            "Spirit"
+                        ]
+                    }
                 },
                 {
                     "type": "AddCounters",
@@ -3050,15 +3056,6 @@
                         "type": "BoundVariable",
                         "name": "t0"
                     }
-                },
-                {
-                    "type": "AddSubtype",
-                    "subtype": "Spirit",
-                    "target": {
-                        "type": "BoundVariable",
-                        "name": "t0"
-                    },
-                    "duration": "Permanent"
                 }
             ]
         },

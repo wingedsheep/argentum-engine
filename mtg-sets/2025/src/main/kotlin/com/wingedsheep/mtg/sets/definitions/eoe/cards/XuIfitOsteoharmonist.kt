@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.TimingRule
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 /**
  * Xu-Ifit, Osteoharmonist
@@ -16,9 +17,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * {T}: Return target creature card from your graveyard to the battlefield. It's a Skeleton
  *      in addition to its other types and has no abilities. Activate only as a sorcery.
  *
- * The rider is two `Duration.Permanent` floating effects keyed to the reanimated entity
- * (layer-4 add-subtype + layer-6 strip-abilities), appended after `PutOntoBattlefield`.
- * They expire when the entity leaves the battlefield, so a later return is a new object
+ * The creature enters as a Skeleton ([EntersWithCharacteristics], CR 611.2e), and a
+ * `Duration.Permanent` floating effect strips its abilities (layer 6). Both expire when the entity leaves the battlefield, so a later return is a new object
  * without the rider (CR 400.7). The engine separately suppresses the entity's own
  * dies / leaves-battlefield triggers while the strip is in effect (CR 603.10a).
  */
@@ -35,8 +35,10 @@ val XuIfitOsteoharmonist = card("Xu-Ifit, Osteoharmonist") {
     activatedAbility {
         cost = Costs.Tap
         val creature = target(TargetFilter.CreatureInYourGraveyard)
-        effect = Effects.PutOntoBattlefield(creature) then
-            Effects.AddCreatureType(Subtype.SKELETON.value, creature, Duration.Permanent) then
+        effect = Effects.PutOntoBattlefieldFromGraveyard(
+            creature,
+            entersWith = EntersWithCharacteristics.adding(Subtype.SKELETON)
+        ) then
             Effects.RemoveAllAbilities(creature, Duration.Permanent)
         timing = TimingRule.SorcerySpeed
     }

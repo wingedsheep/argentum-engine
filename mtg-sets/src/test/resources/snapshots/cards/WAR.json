@@ -14996,25 +14996,18 @@
                 "id": "Sorin, Vengeful Bloodlord:2",
                 "cost": "CostLoyaltyX",
                 "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "MoveToZone",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t1"
-                            },
-                            "destination": "Battlefield"
-                        },
-                        {
-                            "type": "AddCreatureType",
-                            "subtype": "Vampire",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t1"
-                            }
-                        }
-                    ]
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    },
+                    "destination": "Battlefield",
+                    "fromZone": "Graveyard",
+                    "entersWith": {
+                        "addedSubtypes": [
+                            "Vampire"
+                        ]
+                    }
                 },
                 "targetRequirements": [
                     {

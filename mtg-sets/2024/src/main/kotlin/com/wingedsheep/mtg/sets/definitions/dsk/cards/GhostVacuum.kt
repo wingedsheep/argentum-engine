@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.dsk.cards
 
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
@@ -10,6 +11,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TimingRule
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -34,10 +36,8 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * `LinkedExileComponent` available (CR 400.7) — while reusing the battle-tested pattern.
  *
  * The returned creatures enter under your control with a flying counter ([MoveCollectionEffect.addCounterType]
- * = [CounterType.FLYING], which the projector maps to the flying keyword), then a per-permanent
- * iteration over the moved collection ([IterationSpace.Collection]) sets each one's base power and
- * toughness to 1/1 and adds the Spirit creature type, both for [Duration.Permanent] (the lasting
- * "is a 1/1 Spirit in addition to its other types" effect, which persists after the artifact is gone).
+ * = [CounterType.FLYING], which the projector maps to the flying keyword), each already a 1/1 Spirit
+ * in addition to its other types ([EntersWithCharacteristics]), which persists after the artifact is gone.
  */
 val GhostVacuum = card("Ghost Vacuum") {
     manaCost = "{1}"
@@ -66,24 +66,19 @@ val GhostVacuum = card("Ghost Vacuum") {
             // Gather the linked-exile pile before the sacrifice (CR 400.7).
             val exiledPile = gather(CardSource.FromLinkedExile())
             // Put each creature card from the pile onto the battlefield under your control with a
-            // flying counter; non-creature cards stay exiled (filter).
-            val spirits = moveTracked(
+            // flying counter, each a 1/1 Spirit in addition to its other types as it enters;
+            // non-creature cards stay exiled (filter).
+            move(
                 exiledPile,
                 CardDestination.ToZone(Zone.BATTLEFIELD),
                 filter = GameObjectFilter.Creature,
-                addCounterType = CounterType.FLYING
-            )
-            // Each of them is a 1/1 Spirit in addition to its other types (lasting).
-            run(Effects.ForEachInCollection(
-                spirits,
-                Effects.SetBasePowerAndToughness(
+                addCounterType = CounterType.FLYING,
+                entersWith = EntersWithCharacteristics(
+                    addedSubtypes = setOf(Subtype.SPIRIT),
                     power = 1,
-                    toughness = 1,
-                    target = EffectTarget.IterationEntity,
-                    duration = com.wingedsheep.sdk.scripting.Duration.Permanent,
-                ) then
-                    Effects.AddCreatureType("Spirit", EffectTarget.IterationEntity),
-            ))
+                    toughness = 1
+                )
+            )
             // Sacrifice this artifact (modeled in-effect; see KDoc).
             run(Effects.SacrificeTarget(EffectTarget.Self))
         }

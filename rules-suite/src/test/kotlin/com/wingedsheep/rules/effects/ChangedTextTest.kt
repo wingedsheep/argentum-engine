@@ -119,10 +119,12 @@ class ChangedTextTest : RulesTest({
             Zone.EXILE, EventPattern.ZoneChangeEvent(to = Zone.BATTLEFIELD), selfOnly = true, restrictions = listOf(control(green)),
         )) { it.zone == Zone.EXILE }
         rule("614.12", "the color it enters with, once") {
-            val spell = you.casts(with(EntersAs(EntersWithCharacteristics(addedColors = setOf(green)), selfOnly = true)))
-            reword(spell)
-            resolve()
-            spell.colors shouldBe setOf("RED")
+            for (entry in listOf(EntersWithCharacteristics(addedColors = setOf(green)), EntersWithCharacteristics(overrideColors = setOf(green)))) {
+                val spell = you.casts(with(EntersAs(entry, selfOnly = true)))
+                reword(spell)
+                resolve()
+                spell.colors shouldBe setOf("RED")
+            }
         }
         enters("what it devours", with(EntersWithDevour(1, sacrificeFilter = of(green)))) { it, color ->
             val fodder = you.controls(bear(color))

@@ -5822,7 +5822,8 @@ object Effects {
      * an additional +1/+1 counter" (the filter is read off projected state as the card lands);
      * [entryCounters] lists several such counters, each with its own condition — "an additional
      * +1/+1 counter if it's a creature and an additional loyalty counter if it's a planeswalker"
-     * (Semester's End).
+     * (Semester's End). [entersWith] is what the card already is as it enters the battlefield — "That
+     * creature is a Hero in addition to its other types" (Thunderbolts Conspiracy, CR 611.2e).
      */
     fun Move(
         target: EffectTarget,
@@ -5838,7 +5839,8 @@ object Effects {
         addCounterIf: GameObjectFilter? = null,
         entryCounters: List<EntryCounter> = emptyList(),
         attackDefender: com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender =
-            com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender.JOIN_SOURCE
+            com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender.JOIN_SOURCE,
+        entersWith: com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics? = null
     ): Effect {
         require(addCounterIf == null || addCounterType != null) { "addCounterIf needs an addCounterType" }
         return MoveToZoneEffect(
@@ -5852,7 +5854,8 @@ object Effects {
             linkToSource = linkToSource,
             positionFromTop = positionFromTop?.let(DynamicAmount::Fixed),
             entryCounters = listOfNotNull(addCounterType?.let { EntryCounter(it, addCounterIf) }) + entryCounters,
-            attackDefender = attackDefender
+            attackDefender = attackDefender,
+            entersWith = entersWith
         )
     }
 
