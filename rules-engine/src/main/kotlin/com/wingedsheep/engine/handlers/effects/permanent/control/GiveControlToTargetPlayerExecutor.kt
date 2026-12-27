@@ -1,6 +1,5 @@
 package com.wingedsheep.engine.handlers.effects.permanent.control
 
-import com.wingedsheep.engine.mechanics.combat.CombatRemovalHelper
 import com.wingedsheep.engine.core.ControlChangedEvent
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
@@ -83,9 +82,9 @@ class GiveControlToTargetPlayerExecutor : EffectExecutor<GiveControlToTargetPlay
         // Rule 302.6: summoning sickness only when control actually moves — a player who already
         // controls the permanent has had it continuously since their turn began.
         val newState = if (controlChanges) {
-            CombatRemovalHelper.removeFromCombat(withControl, targetId)
+            withControl
                 .updateEntity(targetId) { it.with(SummoningSicknessComponent) }
-                .let { clearRingBearerOnControlChange(it, targetId, newControllerId) }
+                .let { afterControlChange(it, targetId, newControllerId) }
         } else {
             withControl
         }

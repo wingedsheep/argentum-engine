@@ -25358,7 +25358,7 @@ Card authors rarely reference these directly; they are created/updated by the ma
   `Conditions.YouChoseOtherCreatureAsRingBearer` ("if you chose a creature other than this as your
   Ring-bearer" — pairs with `Triggers.you.isTemptedByTheRing()` for the Aragorn/Faramir/Gandalf/Galadriel cycle).
   CR 701.54a: the designation ends permanently when another player gains control of the bearer —
-  every control-change executor strips `RingBearerComponent` via `clearRingBearerOnControlChange`, so a
+  every control-change executor strips `RingBearerComponent` (and removes the permanent from combat, CR 506.4) via `afterControlChange`, so a
   temporary steal (Threaten) does not silently restore the designation when control reverts.
 - **Amass [subtype] N (CR 701.47)** — `Effects.Amass(count, subtype)` (fixed) or
   `Effects.Amass(amount, subtype)` (a `DynamicAmount`, for "amass Orcs X"). `subtype` is required (no default) —
