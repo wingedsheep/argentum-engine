@@ -1516,9 +1516,9 @@ data class StepChangedEvent(
 ) : GameEvent
 
 /**
- * An effect restarted the game (CR 727). The old game ended with no winner, loser or draw, and a new
+ * An effect restarted the game (CR 728). The old game ended with no winner, loser or draw, and a new
  * one began with [startingPlayerId] — the controller of the restarting effect — taking the first turn
- * (CR 727.1a). Everything after this event belongs to the new game.
+ * (CR 728.1a). Everything after this event belongs to the new game.
  */
 @Serializable
 @SerialName("GameRestartedEvent")

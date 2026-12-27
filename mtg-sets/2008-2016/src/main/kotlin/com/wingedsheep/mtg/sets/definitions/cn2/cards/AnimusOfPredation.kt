@@ -1,14 +1,12 @@
 package com.wingedsheep.mtg.sets.definitions.cn2.cards
 
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.DraftAbility
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.GrantKeyword
-import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
-import com.wingedsheep.sdk.dsl.DynamicAmounts
+import com.wingedsheep.sdk.scripting.GainKeywordsOfCards
+import com.wingedsheep.sdk.scripting.KeywordCardPool
+import com.wingedsheep.sdk.scripting.KeywordFamily
 
 val AnimusOfPredation = card("Animus of Predation") {
     manaCost = "{4}{G}"
@@ -22,17 +20,16 @@ val AnimusOfPredation = card("Animus of Predation") {
 
     draftAbility = DraftAbility.ANIMUS_OF_PREDATION
 
-    listOf(
-        Keyword.FLYING, Keyword.FIRST_STRIKE, Keyword.DOUBLE_STRIKE, Keyword.DEATHTOUCH,
-        Keyword.HASTE, Keyword.HEXPROOF, Keyword.INDESTRUCTIBLE, Keyword.LIFELINK,
-        Keyword.MENACE, Keyword.REACH, Keyword.VIGILANCE
-    ).forEach { earned ->
-        staticAbility {
-            condition = Conditions.CompareAmounts(
-                DynamicAmounts.draftCount(DraftAbility.ANIMUS_OF_PREDATION, earned), ComparisonOperator.GTE, 1
-            )
-            ability = GrantKeyword(earned, GroupFilter.source())
-        }
+    staticAbility {
+        ability = GainKeywordsOfCards(
+            keywords = listOf(
+                Keyword.FLYING, Keyword.FIRST_STRIKE, Keyword.DOUBLE_STRIKE, Keyword.DEATHTOUCH,
+                Keyword.HASTE, Keyword.INDESTRUCTIBLE, Keyword.LIFELINK, Keyword.MENACE, Keyword.REACH, Keyword.VIGILANCE
+            ),
+            // Plain hexproof and each variant (hexproof from white).
+            families = setOf(KeywordFamily.HEXPROOF),
+            cards = KeywordCardPool.CREATURE_CARDS_REMOVED_FROM_DRAFT
+        )
     }
 
     metadata {

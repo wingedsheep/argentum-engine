@@ -506,7 +506,7 @@ data class MulliganStateComponent(
     val freeMulligan: Boolean = false,
     /**
      * The game was set up without a mulligan phase (`GameConfig.skipMulligans` — training and
-     * self-play drivers that can't answer one). A restarted game (CR 727) skips it too.
+     * self-play drivers that can't answer one). A restarted game (CR 728) skips it too.
      */
     val skipped: Boolean = false,
     /** This hand has already paid its London mulligan before a pre-keep action. */

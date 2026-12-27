@@ -74,13 +74,13 @@ object ManaPaymentWindow {
     val OFF_BATTLEFIELD_MANA_ZONES: List<Zone> = listOf(Zone.HAND, Zone.GRAVEYARD)
 
     /**
-     * Whether [playerId] can produce mana that auto-pay deliberately never spends: a life-funded
-     * mana action (Channel) or a mana ability that functions from the hand or graveyard (Simian
+     * Whether [playerId] can produce mana that auto-pay deliberately never spends: life-funded mana
+     * (Channel, or a permanent's "Pay 3 life: Add {R}" with no {T}) or a mana ability that functions from the hand or graveyard (Simian
      * Spirit Guide, Jack-o'-Lantern — CR 113.6m, its cost spends the card). A cast or activation
      * auto-pay can't cover then opens this window instead of failing, so the player produces that
      * mana themselves (CR 605.3a).
      */
-    fun hasManualOnlyMana(state: GameState, playerId: EntityId, cardRegistry: CardRegistry): Boolean =
+    fun hasManualOnlyMana(state: GameState, playerId: EntityId, cardRegistry: CardRegistry, manaSolver: ManaSolver): Boolean =
         state.playerActionPermissions.any {
             it.playerId == playerId && it.action.timing == com.wingedsheep.sdk.scripting.effects.PlayerActionTiming.ManaAbility
         } || OFF_BATTLEFIELD_MANA_ZONES.any { zone ->
@@ -90,7 +90,7 @@ object ManaPaymentWindow {
                 cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities
                     ?.any { it.isManaAbility && it.activateFromZone == zone } == true
             }
-        }
+        } || manaSolver.hasLifeFundedMana(state, playerId)
 
     /**
      * Builds a mana-payment window for [cost] — the source menu, the auto-pay suggestion, and the

@@ -1150,6 +1150,7 @@ class PredicateEvaluator(
                 val name = nameOf(container, projectedValues)
                 val extra = predicate.alsoCountsInGraveyard
                 sharesName(name, projectedValues, predicate.name) ||
+                    (predicate.nonlegendaryCreatureName && projectedValues?.hasNonlegendaryCreatureNames == true) ||
                     (extra != null && ObjectNames.share(name, extra) &&
                         state.logicalZone(entityId)?.zoneType == Zone.GRAVEYARD && !lostInGraveyard())
             }
