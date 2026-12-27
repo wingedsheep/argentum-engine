@@ -3912,3 +3912,37 @@
         "GREEN"
     ]
 }
+
+// Vital Surge
+{
+    "name": "Vital Surge",
+    "manaCost": "{1}{G}",
+    "typeLine": "Instant — Arcane",
+    "oracleText": "You gain 3 life.\nSplice onto Arcane {1}{G} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)",
+    "keywords": [
+        "SPLICE"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Splice",
+            "cost": "{1}{G}"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "GainLife",
+            "amount": {
+                "type": "Fixed",
+                "amount": 3
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "150",
+        "artist": "Douglas Shuler",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/a/ba28f326-67d1-4afb-90fe-e9f036210942.jpg?1783944179"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
