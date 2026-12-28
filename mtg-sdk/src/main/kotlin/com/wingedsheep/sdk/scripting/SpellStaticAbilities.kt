@@ -2109,3 +2109,11 @@ data class GrantAssist(
         return if (newReward === whenAssisted) this else copy(whenAssisted = newReward)
     }
 }
+
+/** CR 702.33h. Each copy offers its own {1} sticker kicker, independently of other
+ * optional additional costs. Its payoff is part of casting, before cast triggers. */
+@Serializable
+@SerialName("GrantStickerKicker")
+data object GrantStickerKicker : StaticAbility {
+    override val description = "Creature spells you cast have sticker kicker {1}"
+}

@@ -158,6 +158,7 @@ class FreeForAllHandler(
                 ),
                 draftSetup = lobby.draftSetupFor(identity.playerId, submitted),
                 companion = lobby.getSubmittedCompanion(identity.playerId),
+                supplementary = lobby.supplementaryFor(identity.playerId),
             )
             gameSession.setPlayerPersistenceInfo(
                 playerSession.playerId, playerSession.playerName, identity.token,

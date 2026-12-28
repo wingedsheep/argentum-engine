@@ -1033,6 +1033,12 @@ class DynamicAmountEvaluator(
                     snapshot.lookBackGrants?.dynamicKeywordValues?.get(property.keyword)?.let { return it }
                 is EntityNumericProperty.ManaValue -> snapshot.manaValue?.let { return it }
                 is EntityNumericProperty.TimesMutated -> snapshot.timesMutated?.let { return it }
+                is EntityNumericProperty.NameStickers ->
+                    return com.wingedsheep.engine.state.components.identity.StickersComponent(snapshot.stickers).countNames(property)
+                EntityNumericProperty.GenericManaAmount -> return snapshot.genericManaAmount
+                EntityNumericProperty.TypeLineCount -> snapshot.typeLine?.let {
+                    return it.supertypes.size + it.cardTypes.size + it.subtypes.size
+                }
                 is EntityNumericProperty.ColorCount -> snapshot.colors?.let { return it.size }
                 // The mana cost it had on the battlefield (Fiery Bombardment's "the sacrificed
                 // creature's mana cost"): its copiable values, so a copy reads the copied cost
@@ -1115,6 +1121,12 @@ class DynamicAmountEvaluator(
                 .sumTracked<com.wingedsheep.engine.state.components.player.CreaturesDiedThisTurnComponent>(state) { it.count }
             // Player.Each sums every seat, which is the game-wide "artifacts that were put
             // into graveyards from the battlefield this turn" (Anzrag's Rampage).
+            TurnTracker.ATTRACTIONS_VISITED -> playerIds.sumOf { state.attractionsVisitedThisTurn[it].orEmpty().size }
+            TurnTracker.DICE_ROLLED -> playerIds.sumOf { player ->
+                val results = state.dieResultsThisTurn[player].orEmpty()
+                amount.dieResult?.let { result -> results.count { it == result } }
+                    ?: (results.size + state.planarRollsThisTurn.getOrDefault(player, 0))
+            }
             TurnTracker.ARTIFACTS_DIED -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.ArtifactsDiedThisTurnComponent>(state) { it.count }
             TurnTracker.PERMANENTS_PUT_INTO_GRAVEYARD_FROM_BATTLEFIELD -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.PermanentsPutIntoGraveyardFromBattlefieldThisTurnComponent>(state) { it.count }
             TurnTracker.NONTOKEN_CREATURES_DIED -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.NonTokenCreaturesDiedThisTurnComponent>(state) { it.count }
@@ -1603,6 +1615,11 @@ class DynamicAmountEvaluator(
             context.triggeringEntityId?.let { state.getEntity(it)?.get<SpellOnStackComponent>()?.xValue }
                 ?: context.triggerContext?.xValueOfTriggeringSpell ?: 0
 
+        ContextPropertyKey.MOST_MATCHING_STORED_DICE -> context.sourceId?.let { source ->
+            state.getEntity(source)?.get<com.wingedsheep.engine.state.components.battlefield.StoredDiceComponent>()
+                ?.takeIf { state.isCurrentObject(it.source) }?.results
+                ?.groupingBy { it.value }?.eachCount()?.values?.maxOrNull()
+        } ?: 0
         ContextPropertyKey.TRIGGER_DIE_RESULT -> context.triggerContext?.dieResult ?: 0
         ContextPropertyKey.TRIGGER_HIGHEST_DIE_RESULT -> context.triggerContext?.dieResults?.maxOrNull() ?: 0
         ContextPropertyKey.TRIGGER_SCRY_COUNT -> context.triggerContext?.scryCount ?: 0
@@ -1938,6 +1955,10 @@ class DynamicAmountEvaluator(
             CardNumericProperty.COUNTERS -> counterCountOf(state, entityId, counterType = null)
             CardNumericProperty.COLOR_COUNT ->
                 resolveColorCount(state, entityId, useProjected = projected != null, explicitProjected = projected)
+            CardNumericProperty.STICKER_POWER ->
+                state.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.totalPower ?: 0
+            CardNumericProperty.STICKER_TOUGHNESS ->
+                state.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.totalToughness ?: 0
             CardNumericProperty.TOTAL_POWER_AND_TOUGHNESS ->
                 resolveCardNumericProperty(state, projected, entityId, CardNumericProperty.POWER, cdaProjection) +
                     resolveCardNumericProperty(state, projected, entityId, CardNumericProperty.TOUGHNESS, cdaProjection)
@@ -2095,6 +2116,21 @@ class DynamicAmountEvaluator(
             // (including Changeling) are honored. Falls back to base subtypes off the battlefield.
             is EntityNumericProperty.SubtypeCount ->
                 resolveSubtypeCount(state, entityId, useProjected, explicitProjected)
+
+            is EntityNumericProperty.NameStickers ->
+                state.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.countNames(property) ?: 0
+            EntityNumericProperty.GenericManaAmount -> com.wingedsheep.engine.state.components.stack.genericManaAmount(state, entityId)
+            EntityNumericProperty.TypeLineCount -> {
+                if (useProjected && entityId in state.getBattlefield()) {
+                    val current = resolveProjection(state, explicitProjected)
+                    // The projected type index also contains subtype names. Count each column once.
+                    current.getTypes(entityId).count { it in CARD_TYPE_NAMES } +
+                        current.getSupertypes(entityId).size + current.getSubtypes(entityId).size
+                } else {
+                    val line = state.getEntity(entityId)?.get<CardComponent>()?.typeLine ?: return 0
+                    line.supertypes.size + line.cardTypes.size + line.subtypes.size
+                }
+            }
 
             EntityNumericProperty.NotedCreatureTypeCount ->
                 state.getEntity(entityId)
@@ -2312,6 +2348,9 @@ class DynamicAmountEvaluator(
         val value = (if (isPower) card.baseStats?.power else card.baseStats?.toughness) ?: return null
         val modifier = if (baseOnly) 0 else (container.get<CountersComponent>()?.statDelta(isPower) ?: 0) +
             resolveProjection(state, projectedState).creatureStatBonus(entityId, isPower)
+        val sticker = container.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()
+            ?.placed?.lastOrNull { it.kind == com.wingedsheep.sdk.model.StickerKind.POWER_TOUGHNESS }?.sticker
+        if (sticker != null) return modifier + if (isPower) sticker.power else sticker.toughness
         if (value is CharacteristicValue.Fixed) return value.value + modifier
         // With its characteristic-defining ability gone (Yixlid Jailer), a graveyard card's * is 0
         // (CR 208.5): Tarmogoyf's "*/1+*" is 0/1.

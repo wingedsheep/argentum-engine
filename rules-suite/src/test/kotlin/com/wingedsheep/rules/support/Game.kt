@@ -318,7 +318,7 @@ class Game(
     }
 
     /** Which face of the card is cast, and for which cost. */
-    private fun way(cast: CastSpell) = with(cast) { listOf(faceIndex, castFaceDown, castPrototyped, castFused, useWithoutPayingManaCost, useAlternativeCost, alternativeCostType) }
+    private fun way(cast: CastSpell) = with(cast) { listOf(faceIndex, castFaceDown, stickerKicks, castPrototyped, castFused, useWithoutPayingManaCost, useAlternativeCost, alternativeCostType) }
 
     /** Everything a player chooses about a cast that the engine lists as an offer of its own. */
     private fun choices(cast: CastSpell) = way(cast) + with(cast) { listOf(cardId, giftRecipient, declaredCostSlot, useFlashSacrifice, useOtherFixedCost) }

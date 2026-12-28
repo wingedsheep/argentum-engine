@@ -552,3 +552,8 @@ data class ReflexiveTriggerTargetContinuation(
     /** Previous number of sacrifices when the action must sacrifice at least one. */
     val requireNewSacrifice: Int? = null
 ) : AutomaticContinuation
+
+
+/** The spell is on the stack, but its cast event waits for its last additional cost. */
+@Serializable
+data class AnnounceStickerKickedSpell(val cast: SpellCastEvent, val times: Int) : AutomaticContinuation

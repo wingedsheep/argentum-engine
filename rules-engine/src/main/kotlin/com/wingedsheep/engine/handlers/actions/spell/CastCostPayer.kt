@@ -494,7 +494,7 @@ internal class CastCostPayer(
                     definition != null && com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry)
                         .findGrant(state, action.playerId, definition, null, action.cardId) != null
                 },
-                isKicked = action.declaredCostSlot == ChoiceSlot.KICKED,
+                isKicked = action.declaredCostSlot == ChoiceSlot.KICKED || action.stickerKicks > 0,
                 spellCard = state.objectRef(action.cardId),
                 isOwnCommander = state.getEntity(action.cardId)?.get<CommanderComponent>()?.ownerId == action.playerId,
                 isFromExile = isCastFrom(state, action.cardId, Zone.EXILE),

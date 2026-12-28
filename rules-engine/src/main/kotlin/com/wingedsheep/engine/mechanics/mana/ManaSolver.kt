@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.mana
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.mechanics.cost.ManaSymbolCosts
 import com.wingedsheep.engine.handlers.actions.ability.hasTapCost
@@ -3188,8 +3189,8 @@ class ManaSolver private constructor(
      * took ([GrantDurationGate.activatedGrantLive]).
      */
     internal fun runtimeGrantedManaAbilities(state: GameState): Map<EntityId, List<ActivatedAbility>> {
-        if (state.grantedActivatedAbilities.isEmpty()) return emptyMap()
-        return state.grantedActivatedAbilities
+        if (state.activeActivatedGrants.isEmpty()) return emptyMap()
+        return state.activeActivatedGrants
             .asSequence()
             .filter { it.ability.isManaAbility }
             .filter { GrantDurationGate.activatedGrantLive(state, it) }
@@ -3815,7 +3816,7 @@ class ManaSolver private constructor(
         val shared = abilitiesSharedByOthers(state, playerId, cardRegistry)
         for (entityId in projected.getBattlefieldControlledBy(playerId) + shared.keys) {
             val container = state.getEntity(entityId) ?: continue
-            if (container.has<FaceDownComponent>()) continue
+            if (container.hasHiddenText) continue
             val card = container.get<CardComponent>() ?: continue
             val sharedAbilities = shared[entityId]
             val own = if (projected.hasLostManaAbilities(entityId)) emptyList()
@@ -4035,7 +4036,7 @@ class ManaSolver private constructor(
         for (entityId in projected.getBattlefieldControlledBy(playerId) + shared.keys) {
             val container = state.getEntity(entityId) ?: continue
             // Face-down permanents have no abilities (CR 708.2).
-            if (container.has<FaceDownComponent>()) continue
+            if (container.hasHiddenText) continue
             val card = container.get<CardComponent>() ?: continue
 
             val sharedAbilities = shared[entityId]

@@ -99,6 +99,8 @@ internal fun captureDeparture(
     return EntitySnapshot(
         entityId = entityId,
         objectRef = state.objectRef(entityId),
+        stickers = container.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.placed.orEmpty(),
+        stickerTriggers = com.wingedsheep.engine.state.components.stack.stickerTriggersOf(state, entityId),
         name = lastKnownName(container, state.projectedState, entityId),
         battlefieldEntryTimestamp = container.get<BattlefieldEntryTimestampComponent>()?.timestamp,
         manaValue = permanentManaValue(state, entityId),
@@ -173,6 +175,7 @@ internal fun captureDeparture(
         damageDealtByPlayers = lastKnownDamageDealtByPlayers,
         damageSources = lastKnownDamageSources,
         wasFaceDown = lastKnownWasFaceDown,
+        hadExchangedText = container.has<com.wingedsheep.engine.state.components.identity.TextBoxExchangeComponent>(),
         wasTurnedFaceUpThisTurn = container.has<TurnedFaceUpThisTurnComponent>(),
         wasBlitzed = container.has<BlitzedComponent>(),
         enteredOnTurn = state.turnNumber.takeIf {

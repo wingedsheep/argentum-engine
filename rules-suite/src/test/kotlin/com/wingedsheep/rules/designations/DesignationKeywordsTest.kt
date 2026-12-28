@@ -20,6 +20,59 @@ import io.kotest.matchers.collections.*
 /** Keywords that give a player, or the whole game, a designation. */
 class DesignationKeywordsTest : RulesTest({
 
+    keyword(Keyword.SPACE_SCULPTOR) {
+        rule("702.158c", "assigns non-sculptors first and keeps assignments on changes of controller") {
+            val mine = you.controls(creature(1, 1))
+            val theirs = opponent.controls(creature(2, 2))
+            val source = you.resolves(enchantment { keywords(Keyword.SPACE_SCULPTOR) })
+            pending<ChooseOptionDecision>().playerId shouldBe opponent.id
+            chooseOption("Alpha")
+            pending<ChooseOptionDecision>().playerId shouldBe you.id
+            chooseOption("Beta")
+            matching(GameObjectFilter.Creature.inSector(Sector.ALPHA)) shouldBe setOf(theirs)
+            matching(GameObjectFilter.Creature.inSector(Sector.BETA)) shouldBe setOf(mine)
+            you.does(theirs) { Effects.GainControl(it) }
+            decision shouldBe null
+            matching(GameObjectFilter.Creature.inSector(Sector.ALPHA)) shouldBe setOf(theirs)
+            you.resolves(destroySpell, source)
+            state.sectors.size shouldBe 0
+        }
+
+        rule("702.158b", "keeps sectors through an ability paid for with the last loyalty counter") {
+            val creature = you.controls(creature(2, 2))
+            val walker = you.resolves(planeswalker(1) {
+                keywords(Keyword.SPACE_SCULPTOR)
+                loyaltyAbility(-1) {
+                    effect = Effects.ChooseAction(Sector.entries.map { sector ->
+                        EffectChoice(sector.label, Effects.DestroyAll(GameObjectFilter.Creature.inSector(sector)))
+                    })
+                }
+            })
+            chooseOption("Gamma")
+            you.activates(walker)
+            walker.inGraveyard shouldBe true
+            decision shouldBe null
+            resolve()
+            chooseOption("Gamma")
+            creature.inGraveyard shouldBe true
+            state.sectors.size shouldBe 0
+        }
+
+        rule("702.158e", "a same-sector blocking restriction also covers later arrivals") {
+            val attacker = you.controls(creature(2, 2))
+            val other = opponent.controls(creature(1, 1))
+            you.resolves(enchantment { keywords(Keyword.SPACE_SCULPTOR) })
+            chooseOption("Alpha")
+            chooseOption("Beta")
+            you.does(Effects.RestrictBlockingToSameSector())
+            val same = opponent.resolves(creature(1, 1, Keyword.FLASH))
+            chooseOption("Beta")
+            attack(attacker)
+            illegal { block(other to attacker) }
+            block(same to attacker)
+        }
+    }
+
     keyword(Keyword.ASCEND) {
         rule("702.131b", "gives the city's blessing at ten permanents, for the rest of the game") {
             val winder = you.controls(creature(2, 3, Keyword.ASCEND) {

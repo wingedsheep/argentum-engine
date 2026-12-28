@@ -237,6 +237,9 @@ object EffectWalker {
         if (effect is CreateTokenBatchEffect) return f.composite(effect.groups.map { fold(it, f) })
         if (effect is ConniveEffect) return fold(effect.body, f)
         if (effect is LearnEffect) return fold(effect.body, f)
+        if (effect is com.wingedsheep.sdk.scripting.effects.PutStickerEffect && effect.whenPlaced != null) {
+            return f.composite(listOf(f.leaf(effect), f.may(fold(requireNotNull(effect.whenPlaced), f))))
+        }
         if (effect is ChooseColorThenEffect) return fold(effect.then, f)
         if (effect is ChooseNumberThenEffect) return fold(effect.then, f)
         return f.leaf(effect)

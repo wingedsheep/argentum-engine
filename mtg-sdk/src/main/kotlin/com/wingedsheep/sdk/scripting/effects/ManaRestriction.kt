@@ -96,6 +96,15 @@ sealed interface ManaRestriction : TextReplaceable<ManaRestriction> {
     }
 
     /**
+     * "Spend this mana only to cast noncreature spells."
+     */
+    @SerialName("NoncreatureSpellsOnly")
+    @Serializable
+    data object NoncreatureSpellsOnly : ManaRestriction {
+        override val description: String = "Spend this mana only to cast noncreature spells"
+    }
+
+    /**
      * "Spend this mana only to cast creature spells."
      */
     @SerialName("CreatureSpellsOnly")

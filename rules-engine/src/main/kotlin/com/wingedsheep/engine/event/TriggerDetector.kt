@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.event
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.engine.state.components.identity.withTextChangesOf
@@ -251,7 +252,7 @@ class TriggerDetector(
                         // A card exiled face down has no printed abilities (CR 406.3a), and under
                         // "Cards in graveyards lose all abilities" (Yixlid Jailer) neither does a
                         // graveyard card — "put into a graveyard from anywhere" doesn't look back.
-                        ownAbilities = lostAt == null && (zone == Zone.GRAVEYARD || !container.has<FaceDownComponent>()),
+                        ownAbilities = lostAt == null && (zone == Zone.GRAVEYARD || !container.hasHiddenText),
                     ).filter { zone in it.activeZones && (lostAt == null || !grantLostInGraveyard(state, entityId, it, lostAt)) }
                     if (abilities.isEmpty()) continue
                     // The controller of a card outside the battlefield is its owner.
@@ -365,6 +366,9 @@ class TriggerDetector(
         // before triggers are detected) is read as it last existed there (CR 603.10, 608.2h).
         val battlefieldDepartures = events.asSequence().filterIsInstance<ZoneChangeEvent>()
             .filter { it.isBattlefieldDeparture }.associateBy { it.entityId }
+        // Those same departures, narrowed as the batch is walked: a source that had already left when
+        // it dealt damage ("sacrifice this, then it deals …") wasn't there to trigger (CR 113.6).
+        val leftSoFar = mutableSetOf<EntityId>()
 
         // The exploit event follows its sacrifice. Bind it to the departure so the dies
         // trigger can resolve both its ordinary effect and the exploit bonus together.
@@ -441,6 +445,7 @@ class TriggerDetector(
             if ((event is DamageDealtEvent && !event.continuesInstruction) ||
                 (event is CreatureFoughtEvent && !event.continuesInstruction)) damageInstruction++
             val departure = event is ZoneChangeEvent && event.isBattlefieldDeparture
+            if (departure) leftSoFar += event.entityId
             val eventIndexed = departedGrantIndex(
                 if (event is PermanentsSacrificedEvent || (eventIndex < removalLeftAt && !departure)) indexBefore else index,
                 departedGrants.filter { it.presentAt(eventIndex, event) },
@@ -448,7 +453,9 @@ class TriggerDetector(
             val matching = if (event is PhasedOutEvent && beforePhasing != null) {
                 detectTriggersForEvent(beforePhasing.first, event, beforePhasing.second)
             } else {
-                detectTriggersForEvent(state, judged, eventIndexed, samePlayerDrawsLaterInBatch, battlefieldDepartures, indexBefore) +
+                detectTriggersForEvent(state, judged, eventIndexed, samePlayerDrawsLaterInBatch, battlefieldDepartures, indexBefore,
+                    damageSourceHadLeft = event is DamageDealtEvent && event.sourceId in leftSoFar &&
+                        event.sourceId !in state.getBattlefield()) +
                     detectDepartedObservers(state, eventIndex, judged, departedObservers, index)
             }
             val detected = foldSimultaneousEvents(state, matching, event, triggers, foldedSlots, damageInstruction)
@@ -1282,7 +1289,7 @@ class TriggerDetector(
         val suppressors = mutableListOf<Suppressor>()
         for (permanentId in state.getBattlefield()) {
             val container = state.getEntity(permanentId) ?: continue
-            if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(permanentId)) continue
+            if (container.hasHiddenText || projected.hasLostAllAbilities(permanentId)) continue
             val cardDef = container.get<CardComponent>()
                 ?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: continue
             for (ability in cardDef.script.staticAbilities.withTextChangesOf(state, permanentId)) {
@@ -1296,7 +1303,7 @@ class TriggerDetector(
         if (deaths.isNotEmpty()) {
             for (event in zoneChanges) {
                 val lastKnown = event.lastKnown ?: continue
-                if (!event.isBattlefieldDeparture || lastKnown.wasFaceDown || lastKnown.lostAllAbilities) continue
+                if (!event.isBattlefieldDeparture || lastKnown.hadHiddenText || lastKnown.lostAllAbilities) continue
                 val cardDef = (lastKnown.cardDefinitionId ?: state.getEntity(event.entityId)
                     ?.get<CardComponent>()?.cardDefinitionId)?.let { cardRegistry.getCard(it) } ?: continue
                 for (ability in cardDef.script.staticAbilities.applyTextReplacement(lastKnown.textChanges)) {
@@ -1800,6 +1807,11 @@ class TriggerDetector(
                 if (watchedEntityId != null) event is UntappedEvent && event.entityId == watchedEntityId &&
                     isWatchedObject(watchedEntityId, watchedObject, state)
                 else matcher.matchesTrigger(specEvent, spec.binding, event, sourceId, controllerId, state)
+            is EventPattern.Variant ->
+                if (watchedEntityId != null) {
+                    isWatchedObject(watchedEntityId, watchedObject, state) &&
+                        matcher.matchesTrigger(specEvent, TriggerBinding.SELF, event, watchedEntityId, controllerId, state)
+                } else matcher.matchesTrigger(specEvent, spec.binding, event, sourceId, controllerId, state)
             // In "whenever that creature attacks", SELF refers to the watched permanent. Keep
             // the delayed trigger's actual source and controller for the stack object (CR 603.7).
             is EventPattern.AttackEvent ->
@@ -2773,6 +2785,7 @@ class TriggerDetector(
         samePlayerDrawsLaterInBatch: Int = 0,
         battlefieldDepartures: Map<EntityId, ZoneChangeEvent> = emptyMap(),
         indexBefore: TriggerIndex = index,
+        damageSourceHadLeft: Boolean = false,
     ): List<PendingTrigger> {
         val triggers = mutableListOf<PendingTrigger>()
         val projected = state.projectedState
@@ -2951,7 +2964,7 @@ class TriggerDetector(
         }
 
         // Handle damage-source triggers
-        if (event is DamageDealtEvent && event.sourceId != null) {
+        if (event is DamageDealtEvent && event.sourceId != null && !damageSourceHadLeft) {
             damageDetector.detectDamageSourceTriggers(
                 state, index.statics, event, triggers, projected, battlefieldDepartures[event.sourceId]
             )
@@ -5639,7 +5652,7 @@ class TriggerDetector(
         for (permanentId in projected.staticAbilityHolders(state, registry)) {
             val container = state.getEntity(permanentId) ?: continue
             val card = container.get<CardComponent>() ?: continue
-            if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(permanentId)) continue
+            if (container.hasHiddenText || projected.hasLostAllAbilities(permanentId)) continue
             val controllerId = projected.getController(permanentId) ?: continue
             val cardDef = registry.getCard(card.cardDefinitionId) ?: continue
 
@@ -5812,7 +5825,7 @@ class TriggerDetector(
         for (permanentId in state.getBattlefield()) {
             val container = state.getEntity(permanentId) ?: continue
             val card = container.get<CardComponent>() ?: continue
-            if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(permanentId)) continue
+            if (container.hasHiddenText || projected.hasLostAllAbilities(permanentId)) continue
             val controllerId = projected.getController(permanentId) ?: continue
             val cardDef = registry.getCard(card.cardDefinitionId) ?: continue
             val classLevel = container.get<ClassLevelComponent>()?.currentLevel
@@ -5909,7 +5922,7 @@ class TriggerDetector(
         for (permanentId in state.getBattlefield()) {
             val container = state.getEntity(permanentId) ?: continue
             val card = container.get<CardComponent>() ?: continue
-            if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(permanentId)) continue
+            if (container.hasHiddenText || projected.hasLostAllAbilities(permanentId)) continue
             val controllerId = projected.getController(permanentId) ?: continue
             val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
             val classLevel = container.get<ClassLevelComponent>()?.currentLevel
@@ -5972,7 +5985,7 @@ class TriggerDetector(
         for (id in battlefield) {
             val controller = projected.getController(id) ?: continue
             val permanent = state.getEntity(id) ?: continue
-            if (permanent.has<FaceDownComponent>() || projected.hasLostAllAbilities(id)) continue
+            if (permanent.hasHiddenText || projected.hasLostAllAbilities(id)) continue
             val card = permanent.get<CardComponent>() ?: continue
             val definition = cardRegistry.getCard(card.cardDefinitionId) ?: continue
             for (ability in definition.script.effectiveStaticAbilities(permanent.get<ClassLevelComponent>()?.currentLevel).withTextChangesOf(state, id)) {
@@ -6055,7 +6068,7 @@ class TriggerDetector(
         for (permanentId in state.getBattlefield()) {
             val container = state.getEntity(permanentId) ?: continue
             val card = container.get<CardComponent>() ?: continue
-            if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(permanentId)) continue
+            if (container.hasHiddenText || projected.hasLostAllAbilities(permanentId)) continue
             val controllerId = projected.getController(permanentId) ?: continue
             if (controllerId !in gainers) continue
             val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
@@ -6112,7 +6125,7 @@ class TriggerDetector(
         for (permanentId in state.getBattlefield()) {
             val container = state.getEntity(permanentId) ?: continue
             val card = container.get<CardComponent>() ?: continue
-            if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(permanentId)) continue
+            if (container.hasHiddenText || projected.hasLostAllAbilities(permanentId)) continue
             val controllerId = projected.getController(permanentId) ?: continue
             val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
             val classLevel = container.get<ClassLevelComponent>()?.currentLevel
@@ -6225,7 +6238,7 @@ class TriggerDetector(
         for (permanentId in battlefield) {
             val container = state.getEntity(permanentId) ?: continue
             val card = container.get<CardComponent>() ?: continue
-            if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(permanentId)) continue
+            if (container.hasHiddenText || projected.hasLostAllAbilities(permanentId)) continue
             val controllerId = projected.getController(permanentId) ?: continue
             collect(
                 permanentId, controllerId, card.cardDefinitionId,
@@ -6237,7 +6250,7 @@ class TriggerDetector(
         // ruling: "a creature dying at the same time as Drivnod (including Drivnod itself dying)").
         for (event in departed.values) {
             val snapshot = event.lastKnown ?: continue
-            if (snapshot.lostAllAbilities || snapshot.wasFaceDown) continue
+            if (snapshot.lostAllAbilities || snapshot.hadHiddenText) continue
             val cardDefId = snapshot.cardDefinitionId ?: continue
             collect(event.entityId, snapshot.controllerId ?: event.ownerId, cardDefId, null, snapshot.attachedTo, snapshot.textChanges)
         }

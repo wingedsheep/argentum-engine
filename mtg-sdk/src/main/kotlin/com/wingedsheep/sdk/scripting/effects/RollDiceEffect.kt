@@ -1,5 +1,6 @@
 package com.wingedsheep.sdk.scripting.effects
 
+import com.wingedsheep.sdk.scripting.Parity
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
@@ -41,6 +42,15 @@ data class RollDiceEffect(
     val keepHighestOnly: Boolean = false,
     /** A planar die has symbols, no numeric result and only exists in Planechase games. */
     val planar: Boolean = false,
+    /** Store the number of distinct kept results for this instruction. */
+    val storeDistinctAs: String? = null,
+    val visitAttractions: Boolean = false,
+    /** Remember the kind and value of each kept die on the source permanent. */
+    val storeOnSource: Boolean = false,
+    /** Choose stored results to replace with fresh rolls of their respective die kinds. */
+    val rerollStored: Boolean = false,
+    /** Match final values of either parity, including negative and out-of-range results. */
+    val parityCounts: Map<String, Parity> = emptyMap(),
 ) : Effect {
     init { require(sides > 0) { "A die must have at least one side" } }
     override fun applyTextReplacement(replacer: com.wingedsheep.sdk.scripting.text.TextReplacer): Effect {
@@ -48,7 +58,9 @@ data class RollDiceEffect(
         val newModifier = modifier.applyTextReplacement(replacer)
         return if (newCount !== count || newModifier !== modifier) copy(count = newCount, modifier = newModifier) else this
     }
-    override val description: String = if (planar) "Roll the planar die" else "Roll ${count.description} $sides-sided dice" +
+    override val description: String = if (rerollStored) "You may reroll any number of this permanent's stored results"
+    else if (planar) "Roll the planar die" else if (visitAttractions) "Roll to visit your Attractions" else "Roll ${count.description} $sides-sided dice" +
         (if (keepHighestOnly) " and ignore all but the highest roll" else "") +
-        if (modifier == DynamicAmount.Fixed(0)) "" else " and add ${modifier.description} to each result"
+        (if (modifier == DynamicAmount.Fixed(0)) "" else " and add ${modifier.description} to each result") +
+        (if (storeOnSource) " and store those results on this permanent" else "")
 }

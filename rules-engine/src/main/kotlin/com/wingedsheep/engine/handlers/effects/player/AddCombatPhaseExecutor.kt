@@ -8,6 +8,7 @@ import com.wingedsheep.engine.handlers.effects.composite.CreateDelayedTriggerExe
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.scripting.effects.CreateDelayedTriggerEffect
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.player.CombatPhaseEndedThisTurnComponent
 import com.wingedsheep.engine.state.components.player.AdditionalPhasesComponent
 import com.wingedsheep.engine.state.components.player.AnchoredAdditionalPhasesComponent
 import com.wingedsheep.engine.state.components.player.AnchoredPhase
@@ -49,6 +50,12 @@ internal fun GameState.queueAdditionalPhase(
         ExtraPhaseAnchor.ThisPhase -> {
             val existing = getEntity(player)?.get<AdditionalPhasesComponent>()?.phases.orEmpty()
             updateEntity(player) { it.with(AdditionalPhasesComponent(existing.insertCreation(entry) { it })) }
+        }
+        ExtraPhaseAnchor.FirstCombat -> {
+            if (getEntity(player)?.has<CombatPhaseEndedThisTurnComponent>() == true) return this
+            val existing = getEntity(player)?.get<AnchoredAdditionalPhasesComponent>()?.entries.orEmpty()
+            val held = existing.insertCreation(AnchoredPhase(null, entry)) { it.phase }
+            updateEntity(player) { it.with(AnchoredAdditionalPhasesComponent(held)) }
         }
         // "After the Nth main phase this turn": held until that main phase ends. If it already
         // has, the anchor is gone and no phase is added (World at War cast in a third main phase).

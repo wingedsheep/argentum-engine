@@ -1197,6 +1197,69 @@ class CharacteristicsTest : RulesTest({
             (bear has Keyword.FLYING) shouldBe true
             bear.stats shouldBe (2 to 2)
         }
+        fact("a surviving recipient keeps the text until the source leaves") {
+            val flyer = you.controls(creature(1, 1, Keyword.FLYING))
+            val bear = you.controls(creature(2, 2))
+            val source = you.controls(enchantment {
+                activatedAbility {
+                    cost = Costs.Free
+                    val (a, b) = targets(TargetFilter.Creature, count = 2)
+                    effect = Effects.ExchangeTextBoxes(a, b, Duration.WhileSourceOnBattlefield())
+                }
+            })
+            you.activates(source, flyer, bear)
+            resolve()
+            you.does(flyer) { Effects.Destroy(it) }
+            (bear has Keyword.FLYING) shouldBe true
+            you.does(source) { Effects.Destroy(it) }
+            (bear has Keyword.FLYING) shouldBe false
+        }
+        fact("an exchange cannot begin after the source of its duration leaves") {
+            val flyer = you.controls(creature(1, 1, Keyword.FLYING))
+            val bear = you.controls(creature(2, 2))
+            val source = you.controls(enchantment {
+                activatedAbility {
+                    cost = Costs.Free
+                    val (a, b) = targets(TargetFilter.Creature, count = 2)
+                    effect = Effects.ExchangeTextBoxes(a, b, Duration.WhileSourceOnBattlefield())
+                }
+            })
+            you.activates(source, flyer, bear)
+            opponent.resolves(destroySpell, source)
+            (flyer has Keyword.FLYING) shouldBe true
+            (bear has Keyword.FLYING) shouldBe false
+        }
+        fact("a face-down permanent gives its public text and receives its partner's") {
+            val hidden = you.controls(creature(1, 1, Keyword.TRAMPLE))
+            you.does(hidden) { Effects.TurnFaceDown(it) }
+            val flyer = you.controls(creature(2, 2, Keyword.FLYING))
+            you.does(hidden, flyer) { a, b -> Effects.ExchangeTextBoxes(a, b) }
+            (hidden has Keyword.FLYING) shouldBe true
+            (flyer has Keyword.FLYING) shouldBe false
+            (flyer has Keyword.TRAMPLE) shouldBe false
+            hidden.stats shouldBe (2 to 2)
+        }
+        fact("a face-down creature has the triggered and static abilities it receives, and not its own") {
+            val hidden = you.controls(creature(1, 1) {
+                triggeredAbility { trigger = Triggers.self.dies(); effect = Effects.GainLife(10) }
+            })
+            you.does(hidden) { Effects.TurnFaceDown(it) }
+            val donor = opponent.controls(creature(2, 2) {
+                staticAbility { ability = CantBeBlockedByMoreThan(1) }
+                triggeredAbility { trigger = Triggers.self.dealsDamage(); effect = Effects.GainLife(1) }
+                triggeredAbility { trigger = Triggers.self.dies(); effect = Effects.GainLife(2) }
+            })
+            you.does(hidden, donor) { a, b -> Effects.ExchangeTextBoxes(a, b) }
+            val blockers = List(2) { opponent.controls(creature(0, 1)) }
+            attack(hidden)
+            illegal { block(blockers[0] to hidden, blockers[1] to hidden) }
+            block()
+            combatDamage()
+            resolve()
+            you.life shouldBe 21
+            you.does(hidden) { Effects.Destroy(it) }
+            you.life shouldBe 23
+        }
         fact("hexproof or protection from a color of your choice") {
             val bear = you.controls(creature(2, 2))
             you.does(bear) { Effects.ChooseColorThen(Effects.GrantProtectionFromChosenColor(it)) }

@@ -5,6 +5,9 @@ import kotlinx.serialization.Serializable
 /** Events specific to face-up cards in supplementary command-zone decks. */
 @Serializable
 enum class VariantEventKind(val description: String) {
+    OPEN("you open an Attraction"),
+    VISIT("you visit an Attraction"),
+    PRIZE("you claim the prize of an Attraction"),
     ARRIVE("you planeswalk to this plane"),
     DEPART("you planeswalk away from this plane"),
     ENCOUNTER("you encounter this phenomenon"),

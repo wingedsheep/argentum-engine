@@ -415,7 +415,7 @@ class ZoneTransitionService(
         }
 
         // 3. Check zone change redirect (unless skipped)
-        val redirectResult = if (!options.skipZoneChangeRedirect) {
+        val redirect = if (!options.skipZoneChangeRedirect) {
             ZoneMovementUtils.checkZoneChangeRedirect(
                 state, entityId, fromZone, destinationZone,
                 // Cards entering in one instruction enter simultaneously: a permanent another of
@@ -439,6 +439,7 @@ class ZoneTransitionService(
         } else {
             ZoneChangeRedirectResult(destinationZone)
         }
+        val redirectResult = redirectAttractionToJunkyard(container, cardComponent, redirect)
         val actualDestZone = redirectResult.destinationZone
         // The redirect's own entry counters join the mover's, so counter replacements see one event.
         @Suppress("NAME_SHADOWING")
@@ -983,6 +984,10 @@ class ZoneTransitionService(
             }
         }
 
+        if (partnerIds.isNotEmpty() && !actualDestZone.isHidden && !lastKnownSnapshot?.stickers.isNullOrEmpty()) {
+            newState = com.wingedsheep.engine.mechanics.StickerSeparation.mark(newState, entityId, partnerIds)
+        }
+
         // 8a2. Void: track that a nonland permanent left the battlefield this turn.
         // Uses the last-known projected type line so that creature-lands (which carry the
         // land type) correctly do NOT enable void.
@@ -1179,6 +1184,22 @@ class ZoneTransitionService(
 
     // Stages of [move], kept out of its body so it stays below HotSpot's 8000-byte limit for JIT
     // compilation (see MethodSizeTest).
+
+    /** An Attraction bound for anywhere but exile or the command zone goes to its owner's junkyard. */
+    private fun redirectAttractionToJunkyard(
+        container: ComponentContainer,
+        cardComponent: CardComponent,
+        redirect: ZoneChangeRedirectResult,
+    ): ZoneChangeRedirectResult {
+        // An Astrotorium back follows the physical card, even when its types change.
+        // The junkyard is a face-up pile in the command zone, never part of the deck.
+        val physicalCard = container.get<com.wingedsheep.engine.state.components.identity.CopyOfComponent>()
+            ?.originalCardComponent ?: cardComponent
+        return if (physicalCard.attractionLights.isNotEmpty() && !container.has<TokenComponent>() &&
+            redirect.destinationZone != Zone.BATTLEFIELD && redirect.destinationZone != Zone.EXILE &&
+            redirect.destinationZone != Zone.COMMAND
+        ) redirect.copy(destinationZone = Zone.COMMAND) else redirect
+    }
 
     /**
      * Counts a permanent put into a graveyard from the battlefield under its last-known controller:
@@ -2165,7 +2186,10 @@ class ZoneTransitionService(
                     updated = updated.with(options.morphData)
                 }
                 if (options.faceDownMode != null) {
-                    updated = updated.with(FaceDownModeComponent(options.faceDownMode, options.entersWith))
+                    updated = updated.with(FaceDownModeComponent(
+                        options.faceDownMode, options.entersWith,
+                        notedName = options.entersWith?.noteNameAs?.let { cardComponent.name },
+                    ))
                 }
             }
 
@@ -2662,6 +2686,7 @@ private fun filterSnapshotOf(
 ): com.wingedsheep.engine.state.components.stack.EntitySnapshot =
     com.wingedsheep.engine.state.components.stack.EntitySnapshot(
         entityId = lki.entityId,
+        stickers = lki.stickers,
         power = lki.power,
         toughness = lki.toughness,
         subtypes = lki.subtypes,

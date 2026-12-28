@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat.rules
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.mechanics.combat.matchesCombatGroup
 import com.wingedsheep.engine.handlers.CapturedObjectBinding
@@ -11,7 +12,6 @@ import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComp
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.mechanics.combat.AttackPermanentCosts
 import com.wingedsheep.engine.mechanics.combat.CombatTapCosts
 import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
@@ -254,7 +254,7 @@ class CantAttackUnlessDefenderRule(
         }
         for (holder in state.getBattlefield()) {
             val container = state.getEntity(holder) ?: continue
-            if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(holder)) continue
+            if (container.hasHiddenText || projected.hasLostAllAbilities(holder)) continue
             val cardComponent = container.get<CardComponent>() ?: continue
             val cardDef = ctx.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
             val you = projected.getController(holder) ?: continue
@@ -323,7 +323,7 @@ class CantBeAttackedByDefenderRule(
         val defenderPermanents = ctx.projected.getBattlefieldControlledBy(defendingPlayer)
         for (permId in defenderPermanents) {
             val container = ctx.state.getEntity(permId) ?: continue
-            if (container.has<FaceDownComponent>() || ctx.projected.hasLostAllAbilities(permId)) continue
+            if (container.hasHiddenText || ctx.projected.hasLostAllAbilities(permId)) continue
             val cardComponent = container.get<CardComponent>() ?: continue
             val cardDef = ctx.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
             for (ability in RoomFaceStatics.activeStaticAbilities(ctx.state, permId, container, cardDef)) {
@@ -404,7 +404,7 @@ class CantAttackYouDefenderRule(
         val battlefield = state.getBattlefield()
         for (holder in battlefield) {
             val container = state.getEntity(holder) ?: continue
-            if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(holder)) continue
+            if (container.hasHiddenText || projected.hasLostAllAbilities(holder)) continue
             val cardComponent = container.get<CardComponent>() ?: continue
             val cardDef = ctx.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
             val you = projected.getController(holder) ?: continue

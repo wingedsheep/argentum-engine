@@ -281,6 +281,16 @@ sealed interface ProtectionScope : TextReplaceable<ProtectionScope> {
     @Serializable
     data object PermanentsCastThisTurn : ProtectionScope
 
+    /** From permanents that aren't creatures — a battlefield source, by its current types. */
+    @SerialName("ProtectionScope.NoncreaturePermanents")
+    @Serializable
+    data object NoncreaturePermanents : ProtectionScope
+
+    /** From each creature source that has two or more creature types. */
+    @SerialName("ProtectionScope.MultipleCreatureTypes")
+    @Serializable
+    data object MultipleCreatureTypes : ProtectionScope
+
     /**
      * From Ring-bearers — a battlefield source that is its controller's Ring-bearer (CR 701.54).
      * The designation is information about the object, so it is a quality protection can name

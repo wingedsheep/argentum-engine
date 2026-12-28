@@ -20,6 +20,7 @@
  *   GET  /api/decks/examples   — the starter decks shown in the Examples tab
  *   POST /api/decks/validate   — authoritative validation pass when a list is non-empty
  */
+import { type SupplementaryDecks, supplementaryDecks } from '@/types/supplementaryDecks'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PrintingRef } from '@/types'
 import type { AvailableSet } from '@/types/messages'
@@ -36,6 +37,7 @@ import { useCardIndex } from '@/store/useCardIndex'
 import {
   autoBuiltDeckSize,
   labelForFormat,
+  type LegalityDecks,
   useDeckLegalFormats,
 } from '@/utils/deckLegality'
 import {
@@ -80,6 +82,7 @@ export interface DeckPickerProps {
     deckFormat?: string | null,
     /** The printings the chosen deck pins, card name → printing, its commanders' included. */
     printings?: Readonly<Record<string, PrintingRef>>,
+    supplements?: SupplementaryDecks,
   ) => void
   onValidityChange?: (isValid: boolean) => void
   /** Set selection for quick-game Random decks. Empty means the server chooses a set. */
@@ -241,9 +244,12 @@ export function DeckPicker({
   const [selectedSavedId, setSelectedSavedId] = useState<string | null>(null)
   const [selectedExampleId, setSelectedExampleId] = useState<string | null>(null)
   const [pendingName, setPendingName] = useState('')
-  // Note and cover riding along with whatever was opened into Paste (a saved deck being edited, or a
-  // starter's tip), so re-saving it there doesn't strip them. A save replaces the deck wholesale.
-  const [pendingDetails, setPendingDetails] = useState<Pick<SavedDeck, 'note' | 'coverCard' | 'coverImageUri'>>({})
+  // Note, cover and supplementary decks riding along with whatever was opened into Paste (a saved deck
+  // being edited, or a starter's tip), so re-saving it there doesn't strip them. A save replaces the
+  // deck wholesale, and the pasted text has no room for any of these.
+  const [pendingDetails, setPendingDetails] = useState<
+    Pick<SavedDeck, 'note' | 'coverCard' | 'coverImageUri'> & SupplementaryDecks
+  >({})
   const cards = useCardIndex()
   const [examples, setExamples] = useState<ExampleDeck[]>([])
   const [validation, setValidation] = useState<ValidationResult | null>(null)
@@ -465,6 +471,12 @@ export function DeckPicker({
     return {}
   }, [tab, decks, selectedSavedId, parsedPaste])
 
+  // Attractions and sticker sheets: a saved deck's, or those of the deck being edited in Paste.
+  const supplements = useMemo(() =>
+    supplementaryDecks(
+      tab === 'saved' ? decks.find(d => d.id === selectedSavedId) : tab === 'paste' ? pendingDetails : undefined,
+    ),
+  [tab, decks, selectedSavedId, pendingDetails])
   // The companion (CR 702.139): a saved deck's marked one, or a pasted list's `Companion` section —
   // kept only while it is still on the sideboard it rides on.
   const currentCompanion: string | null = useMemo(() => {
@@ -518,11 +530,11 @@ export function DeckPicker({
     if (tab !== 'random' && Object.keys(currentDeck).length === 0) return
     onDeckChange(
       deckListForServer, currentCommander, currentSideboard, currentSecondCommander, currentCompanion, currentFormat,
-      currentPrintings,
+      currentPrintings, supplements,
     )
   }, [
     tab, currentDeck, deckListForServer, currentCommander, currentSecondCommander, currentSideboard, currentCompanion,
-    currentFormat, currentPrintings, onDeckChange,
+    currentFormat, currentPrintings, supplements, onDeckChange,
   ])
 
   // Server-side validation when the deck is non-empty.
@@ -544,6 +556,7 @@ export function DeckPicker({
         ...(currentCommander ? { commander: currentCommander } : {}),
         ...(currentCommander && currentSecondCommander ? { secondCommander: currentSecondCommander } : {}),
         // A companion is checked against the deck on the same pass (CR 702.139).
+        ...supplements,
         ...(currentCompanion ? { companion: currentCompanion, sideboard: currentSideboard } : {}),
       }),
       signal: ctrl.signal,
@@ -565,7 +578,7 @@ export function DeckPicker({
       ctrl.abort()
     }
   }, [
-    currentDeck, deckListForServer, currentCommander, currentSecondCommander, currentCompanion, currentSideboard,
+    currentDeck, deckListForServer, currentCommander, currentSecondCommander, currentCompanion, currentSideboard, supplements,
     onValidityChange, format,
   ])
 
@@ -577,6 +590,12 @@ export function DeckPicker({
     () => Object.values(parsedPaste.sideboard).reduce((a, b) => a + b, 0),
     [parsedPaste],
   )
+
+  // The textarea can't show these, so say they are still coming along.
+  const pasteSupplementText = [
+    supplements.attractions && `${supplements.attractions.length} Attractions`,
+    supplements.stickerSheets && `${supplements.stickerSheets.length} sticker sheets`,
+  ].filter(Boolean).join(' and ')
 
   const handleCustomizeExample = (ex: ExampleDeck) => {
     setPasteText(formatDeckText(ex.cards))
@@ -595,6 +614,7 @@ export function DeckPicker({
       ...(Object.keys(currentSideboard).length > 0 ? { sideboard: currentSideboard } : {}),
       ...(currentCompanion ? { companion: currentCompanion } : {}),
       ...pendingDetails,
+      ...supplements,
     })
     reloadDecks()
     setSelectedSavedId(id)
@@ -608,9 +628,9 @@ export function DeckPicker({
   // count-based format checks (e.g. exactly 100 for Commander) see the full deck — saved
   // decks keep the commander out of `cards` per `SavedDeck.commander`.
   const legalityInput = useMemo(() => {
-    const out: Record<string, Record<string, number>> = {}
+    const out: LegalityDecks = {}
     for (const d of decks) {
-      out[d.id] = mergeCommanderIntoCards(d.cards, ...commandersOf(d))
+      out[d.id] = { cards: mergeCommanderIntoCards(d.cards, ...commandersOf(d)), ...supplementaryDecks(d) }
     }
     return out
   }, [decks])
@@ -676,6 +696,7 @@ export function DeckPicker({
                 ...(d.note ? { note: d.note } : {}),
                 ...(d.coverCard ? { coverCard: d.coverCard } : {}),
                 ...(d.coverImageUri ? { coverImageUri: d.coverImageUri } : {}),
+                ...supplementaryDecks(d),
               })
               setTab('paste')
             }}
@@ -715,6 +736,19 @@ export function DeckPicker({
                 ? ` Sideboard: ${pasteSideboardCount} card${pasteSideboardCount === 1 ? '' : 's'}.`
                 : ''}
             </p>
+            {pasteSupplementText && (
+              <p className={styles.helperText}>
+                This deck also brings {pasteSupplementText}.{' '}
+                <button
+                  type="button"
+                  className={styles.inlineButton}
+                  disabled={disabled}
+                  onClick={() => setPendingDetails(({ attractions: _a, stickerSheets: _s, ...rest }) => rest)}
+                >
+                  Leave them out
+                </button>
+              </p>
+            )}
             <div className={styles.actionsRow}>
               <input
                 value={pendingName}

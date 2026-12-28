@@ -1,5 +1,6 @@
 package com.wingedsheep.gameserver.scenario
 
+import com.wingedsheep.gameserver.deck.SupplementaryDecks
 import com.wingedsheep.engine.core.CardEntityFactory
 import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
 import com.wingedsheep.engine.registry.CardRegistry
@@ -116,6 +117,11 @@ class ScenarioBuilderService(
             config.completedDungeons?.filter { com.wingedsheep.sdk.dungeons.Dungeons.byName(it) == null }
                 ?.forEach { errors += "Unknown dungeon: $it" }
             checkZone("$label companion", listOfNotNull(config.companion))
+            checkZone("$label Attractions", config.attractions.orEmpty().map { it.name })
+            val supplementary = SupplementaryDecks.from(config.attractions.orEmpty(), config.stickerSheets.orEmpty())
+            errors += supplementary.issues(
+                registry, config.library.orEmpty() + config.sideboard.orEmpty(), staged = true,
+            ).map { "$label: ${it.message}" }
             val battlefield = config.battlefield ?: emptyList()
             total += battlefield.size
             if (enforceLimits && battlefield.size > MAX_CARDS_PER_ZONE) {
@@ -218,6 +224,7 @@ class ScenarioBuilderService(
         config.dungeon?.let { builder.withDungeon(n, it.name, it.room) }
         config.completedDungeons?.takeIf { it.isNotEmpty() }?.let { builder.withCompletedDungeons(n, it) }
         config.companion?.let { builder.withCompanion(n, it) }
+        builder.withSupplementaryDecks(n, SupplementaryDecks.from(config.attractions.orEmpty(), config.stickerSheets.orEmpty()))
     }
 
     private fun phaseToDefaultStep(phase: Phase): Step = when (phase) {
@@ -442,6 +449,16 @@ class ScenarioBuilderService(
             return this
         }
 
+        fun withSupplementaryDecks(playerNumber: Int, decks: SupplementaryDecks) {
+            val player = playerFor(playerNumber)
+            if (decks.attractions.isNotEmpty()) {
+                state = state.copy(attractionDecks = state.attractionDecks + (player to decks.attractions))
+            }
+            if (decks.stickerSheets.isNotEmpty()) {
+                state = state.copy(stickerSheets = state.stickerSheets + (player to decks.stickerSheets))
+            }
+        }
+
         /** Put [cardName] in the player's sideboard as their revealed companion (CR 702.139). */
         fun withCompanion(playerNumber: Int, cardName: String): ScenarioBuilder {
             val playerId = playerFor(playerNumber)
@@ -629,6 +646,7 @@ class ScenarioBuilderService(
                 ownerId = ownerId,
                 spellEffect = cardDef.spellEffect,
                 imageUri = cardDef.metadata.imageUri,
+                attractionLights = cardDef.metadata.attractionFaces[cardDef.metadata.collectorNumber]?.lights.orEmpty(),
                 // Mirror CardEntityFactory: predicates like CardPredicate.HasActivatedAbility /
                 // HasNonManaActivatedAbility read these precomputed flags (e.g. Tsabo's Web's
                 // land filter). Omitting them made scenario permanents look ability-less.

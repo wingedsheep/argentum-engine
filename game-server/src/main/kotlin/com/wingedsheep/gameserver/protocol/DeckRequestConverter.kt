@@ -1,5 +1,7 @@
 package com.wingedsheep.gameserver.protocol
 
+import com.wingedsheep.gameserver.deck.DeckValidationIssue
+import com.wingedsheep.gameserver.deck.DeckValidationResult
 import com.wingedsheep.sdk.model.CardEntry
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.PrintingRef
@@ -25,6 +27,24 @@ import com.wingedsheep.sdk.model.PrintingRef
  */
 object DeckRequestConverter {
 
+    /** Bound untrusted counts before expanding them to card lists, matching the replay import limit. */
+    const val MAX_CARDS = 500
+
+    fun countError(
+        deckList: Map<String, Int>,
+        sideboard: Map<String, Int> = emptyMap(),
+        entries: List<DeckEntryDTO>? = null,
+    ): DeckValidationResult? {
+        // The validator ignores non-positive quantities. They must not offset the other counts.
+        fun size(counts: Map<String, Int>) = counts.values.sumOf { it.coerceAtLeast(0).toLong() }
+        val cards = if (entries.isNullOrEmpty()) size(deckList) else entries.size.toLong()
+        if (cards + size(sideboard) <= MAX_CARDS) return null
+        val error = DeckValidationIssue(
+            "TOO_MANY_CARDS", "The deck and sideboard support at most $MAX_CARDS cards together", null,
+        )
+        return DeckValidationResult(false, cards.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), listOf(error), emptyList())
+    }
+
     fun toDeck(
         deckList: Map<String, Int>,
         cardEntries: List<DeckEntryDTO>? = null,
@@ -34,37 +54,32 @@ object DeckRequestConverter {
         secondCommander: String? = null,
         secondCommanderPrinting: PrintingRef? = null,
         companion: String? = null,
+        attractions: List<DeckEntryDTO> = emptyList(),
+        stickerSheets: List<Int> = emptyList(),
     ): Deck {
+        require(countError(deckList, sideboard, cardEntries) == null) { "Deck exceeds the supported size" }
         // Sideboard cards ("outside the game", CR 100.4) are name-only here — wish fetches don't
         // depend on printing, and the engine seeds the SIDEBOARD zone from these names.
         val companionName = companion?.takeIf { it.isNotBlank() }
         val withCompanion = if (companionName == null || (sideboard[companionName] ?: 0) > 0) sideboard
         else sideboard + (companionName to 1)
-        val sideboardEntries = withCompanion.flatMap { (name, count) -> List(count) { CardEntry(name) } }
+        val sideboardEntries = withCompanion.flatMap { (name, count) -> List(count.coerceAtLeast(0)) { CardEntry(name) } }
         val rich = cardEntries.takeUnless { it.isNullOrEmpty() }
         val second = secondCommander.takeIf { commander != null }
-        return if (rich != null) {
-            Deck.fromEntries(
-                entries = rich.map { CardEntry(it.name, it.printing) },
-                commander = commander,
-                commanderPrinting = commanderPrinting,
-                sideboard = sideboardEntries,
-                secondCommander = second,
-                secondCommanderPrinting = secondCommanderPrinting.takeIf { second != null },
-                companion = companionName,
-            )
-        } else {
-            val cards = deckList.flatMap { (name, count) -> List(count) { name } }
-            Deck(
-                cards = cards,
-                commander = commander,
-                commanderPrinting = commanderPrinting,
-                sideboard = sideboardEntries,
-                secondCommander = second,
-                secondCommanderPrinting = secondCommanderPrinting.takeIf { second != null },
-                companion = companionName,
-            )
-        }
+        val entries = rich?.map { CardEntry(it.name, it.printing) }.orEmpty()
+        return Deck(
+            cards = if (rich == null) deckList.flatMap { (name, count) -> List(count.coerceAtLeast(0)) { name } }
+                else entries.map { it.name },
+            cardEntries = entries,
+            commander = commander,
+            commanderPrinting = commanderPrinting,
+            sideboard = sideboardEntries,
+            secondCommander = second,
+            secondCommanderPrinting = secondCommanderPrinting.takeIf { second != null },
+            companion = companionName,
+            attractions = attractions.map { CardEntry(it.name, it.printing) },
+            stickerSheets = stickerSheets,
+        )
     }
 
     /**
@@ -78,12 +93,16 @@ object DeckRequestConverter {
         secondCommander: String? = null,
         sideboard: Map<String, Int> = emptyMap(),
         companion: String? = null,
+        attractions: List<DeckEntryDTO> = emptyList(),
+        stickerSheets: List<Int> = emptyList(),
     ): Deck = toDeck(
         deckList = stripCommanders(deckList, listOfNotNull(commander, secondCommander)),
         commander = commander,
         sideboard = sideboard,
         secondCommander = secondCommander,
         companion = companion,
+        attractions = attractions,
+        stickerSheets = stickerSheets,
     )
 
     /**

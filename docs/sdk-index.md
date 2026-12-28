@@ -642,6 +642,7 @@ Families:
 - `Duration.EndOfCombat` — Effect lasts until end of combat.
 - `Duration.EndOfNextTurn` — "This turn and next turn" (Peace Talks): ends at the cleanup of the next turn anyone takes, extra turns included.
 - `Duration.EndOfTurn` — Effect lasts until end of turn.
+- `Duration.EndOfTurnOrDieResult(result: Int)` — A floating effect that also ends early on the final, kept result of any player's die.
 - `Duration.EndOfYourNextTurn` — Effect lasts through the *whole* of your next turn, ending during that turn's cleanup step (CR 514.2, the same moment an "until end of turn" effect ends) — "until the end of your next turn".
 - `Duration.EndOfYourNextUpkeep` — Effect lasts until the end of your next upkeep step — it outlives the upkeep it was created in (and every other player's turn) and ends as your following upkeep step ends, so it is still in force w…
 - `Duration.NextUse(sourceDescription: String)` — Effect is consumed the first time it is used, or ends at end of turn if not consumed: the first time its replacement effect is applied, or — on a granted `MayCastFromGraveyard` — the first graveyar…
@@ -739,7 +740,7 @@ Families:
 - `DynamicAmount.TallyInCollection(collectionName: String, player: Player)` — How many times player is recorded in the pipeline collection collectionName — the read side of a tally kept by com.wingedsheep.sdk.scripting.effects.StorePlayerEffect with `times` set, which append…
 - `DynamicAmount.TotalManaSpent` — The total amount of mana paid from the pool to cast the current spell.
 - `DynamicAmount.TotalPowerSacrificedThisWay` — Total power of the permanents sacrificed by the current resolving effect ("their total power").
-- `DynamicAmount.TurnTracking(player: Player, tracker: TurnTracker)` — Reads a per-player turn-tracking counter.
+- `DynamicAmount.TurnTracking(player: Player, tracker: TurnTracker, dieResult: Int?)` — Reads a per-player turn-tracking counter.
 - `DynamicAmount.UnlockedDoors(player: Player, distinctNames: Boolean)` — The number of unlocked doors among Rooms controlled by player (CR 709.5).
 - `DynamicAmount.UnspentMana(player: Player, manaType: ManaType?)` — The amount of unspent mana currently in a player's mana pool.
 - `DynamicAmount.VariableReference(variableName: String)` — Reference to a stored variable by name.
@@ -772,7 +773,7 @@ Families:
 - `AddNotedManaEffect(onlyToCastLinkedCard: Boolean, justOne: Boolean)` — Add the mana NoteManaSpentEffect last noted on this permanent.
 - `AddOneManaOfEachColorAmongEffect(filter: GameObjectFilter, restriction: ManaRestriction?, colorSource: ManaColorSource)` — Add one mana of each color found among a set of game objects.
 - `AddSubtypeEffect(subtype: String, target: EffectTarget, duration: Duration, fromChosenValueKey: String?, fixedWord: Boolean)` — Add a subtype to a target permanent (any type — creature, land, etc.).
-- `AllowLoyaltyActivationsThisTurnEffect(target: EffectTarget, times: Int)` — "You may activate loyalty abilities of target times times this turn rather than only once" — a one-shot, per-planeswalker relaxation of the once-per-turn loyalty rule (CR 606.3) for the rest of the…
+- `AllowLoyaltyActivationsThisTurnEffect(target: EffectTarget, times: Int, additionalUsesOfThisAbility: Boolean)` — "You may activate loyalty abilities of target times times this turn rather than only once" — a one-shot, per-planeswalker relaxation of the once-per-turn loyalty rule (CR 606.3) for the rest of the…
 - `AmassEffect(amount: DynamicAmount, subtype: String)` — "Amass subtype N" (CR 701.47).
 - `AmplifyDamageThisTurnEffect(bonus: DynamicAmount, appliesTo: EventPattern.DamageEvent, multiplier: Int, nextInstanceOf: EffectTarget?, onlyFromSource: EffectTarget?)` — Install a turn-duration (until end of turn) replacement effect that adds bonus to every damage instance matching appliesTo for the rest of the turn (CR 616 — a damage-amount replacement: "it deals…
 - `AnimateLandEffect(target: EffectTarget, power: Int, toughness: Int, duration: Duration)` — Target land becomes an X/Y creature until end of turn.
@@ -782,7 +783,7 @@ Families:
 - `AttachToChosenHostEffect(attachment: EffectTarget, hostFilter: GameObjectFilter, from: String?, hostZone: Zone, playerHosts: Player?, random: Boolean, allowCurrentHost: Boolean)` — Attach an Aura or Equipment that is already on the battlefield to **another** permanent, or a card in hostZone, that the effect's controller chooses at resolution — the new host is not a target.
 - `AttacksWithoutTappingGroupEffect(filter: GroupFilter, duration: Duration, condition: Condition?)` — "Attacking doesn't cause filter creatures to tap" for duration — Johan's "attacking doesn't cause creatures you control to tap this combat if Johan is untapped".
 - `BecomeArtifactEffect(target: EffectTarget, cardTypes: Set<String>?, subtypes: Set<String>?, colors: Set<Color>?, loseAllAbilities: Boolean, name: String?, grantedAbility: ActivatedAbility?, grantedStaticAbilities: List<StaticAbility>, duration: Duration)` — Target permanent becomes an artifact with a fixed set of card types and subtypes, optionally losing all other card types and abilities and gaining a single activated ability — modeled as continuous…
-- `BecomeAuraEffect(enchant: GameObjectFilter, attachTo: EffectTarget, endCost: ManaCost?)` — The source permanent turns itself into an Aura and attaches to an object its ability names: "it becomes an Aura with enchant creature.
+- `BecomeAuraEffect(enchant: GameObjectFilter, attachTo: EffectTarget?, endCost: ManaCost?)` — The source permanent turns itself into an Aura and attaches to an object its ability names: "it becomes an Aura with enchant creature.
 - `BecomeBlockedEffect(attacker: EffectTarget)` — CR 509.1h: the attacker becomes blocked without any creature blocking it.
 - `BecomeBlockingEffect(blocker: EffectTarget, attacker: EffectTarget, entering: Boolean)` — Establish a blocking relationship during resolution, without declaring blockers.
 - `BecomeChosenManaColorEffect(target: EffectTarget, duration: Duration)` — Make the target become the color the controller picked when activating a mana ability that produces one mana of any color (i.e. the value supplied via com.wingedsheep.engine.handlers.EffectContext.…
@@ -905,14 +906,14 @@ Families:
 - `EmitManifestedDreadEventEffect(graveyardCollection: String)` — Emit a `ManifestedDreadEvent` after a manifest-dread pipeline finishes resolving — the manifest-dread twin of EmitScriedEventEffect.
 - `EmitScriedEventEffect(gatherCollection: String, player: Player, bottomCollection: String)` — Emit a `ScriedEvent` after a scry pipeline finishes resolving.
 - `EmitSurveiledEventEffect(gatherCollection: String)` — Emit a `SurveiledEvent` after a surveil pipeline finishes resolving — the surveil twin of EmitScriedEventEffect.
-- `EnchantPutOntoBattlefieldEffect(from: String, filter: GameObjectFilter)` — "This Aura loses its enchant ability and gains 'enchant filter put onto the battlefield with this Aura.' … attach this Aura to it." — the reanimation-Aura idiom (Animate Dead, Dance of the Dead, Ne…
+- `EnchantPutOntoBattlefieldEffect(from: String, filter: GameObjectFilter, keepRestriction: Boolean)` — "This Aura loses its enchant ability and gains 'enchant filter put onto the battlefield with this Aura.' … attach this Aura to it." — the reanimation-Aura idiom (Animate Dead, Dance of the Dead, Ne…
 - `EncodeOnCreatureEffect(from: String)` — Cipher's encoding step (CR 702.99a): "you may exile this card encoded on a creature you control".
 - `EndTurnOrPhaseEffect(scope: EndingScope)` — End the turn (CR 724.1).
 - `EnterTappedEffect` — "This permanent enters tapped" — the rider of an as-enters replacement, run inside com.wingedsheep.sdk.scripting.OnEnterRun: the reveal lands' "if you don't, this land enters tapped" (Auntie's Hove…
 - `ExchangeControlEffect(target1: EffectTarget, target2: EffectTarget, exchangeCollections: Boolean)` — Exchange control of two objects — each a permanent on the battlefield or a spell on the stack (CR 701.12b's permanent rule, applied to a spell side as well).
 - `ExchangeLifeAndStatEffect(target: EffectTarget, stat: CreatureStat, player: EffectTarget)` — Exchange a player's life total with a creature's power or toughness (CR 701.12g).
 - `ExchangeLifeTotalsEffect(target: EffectTarget, drawEqualToLifeLost: Boolean, player: EffectTarget)` — Exchange player's life total (the controller by default) with target player's (CR 701.12c): each player gains or loses the life needed to reach the other's former total.
-- `ExchangeTextBoxesEffect(first: EffectTarget, second: EffectTarget)` — Exchange the text boxes of two permanents (CR 701.12h, 612.5): the rules text of each becomes the previous rules text of the other.
+- `ExchangeTextBoxesEffect(first: EffectTarget, second: EffectTarget, duration: Duration)` — Exchange the text boxes of two permanents (CR 701.12h, 612.5): the rules text of each becomes the previous rules text of the other.
 - `ExileAndGrantOwnerPlayPermissionEffect(target: EffectTarget, opponentCostIncrease: Int)` — Exile a target and let its owner play it for as long as it remains exiled.
 - `ExileAndReturnTransformedEffect(target: EffectTarget, returnAs: ReturnFace, controllerOverride: EffectTarget?)` — Exile a double-faced permanent, then return it to the battlefield as a **new object** on the chosen face under its owner's control — or the ability controller's, via controllerOverride (FIN "Domina…
 - `ExileFromTopRepeatingEffect(matchFilter: GameObjectFilter, repeatIfManaValueAtLeast: Int, damagePerCard: Int)` — Repeatedly exile cards from the top of a player's library until a card matching matchFilter is found, then put that card into the player's hand.
@@ -1061,7 +1062,7 @@ Families:
 - `PayOrSufferEffect(cost: PayCost, suffer: Effect, player: EffectTarget, consequenceDescription: String?, onPaid: Effect?, keyword: Keyword?)` — Generic "unless" effect for punisher mechanics.
 - `PerformPhasingEffect(filter: GameObjectFilter)` — Apply the simultaneous phasing event to every permanent matching filter, whoever controls it: phased-out ones phase in, and those with phasing phase out.
 - `PhaseInLinkedToSourceEffect` — Phase in every permanent that was phased out "until source leaves" by the effect's source (matched on the stored source link).
-- `PhaseOutEffect(target: EffectTarget, cantPhaseIn: Duration?, collectionName: String?)` — Phase out the target permanent (and anything attached to it).
+- `PhaseOutEffect(target: EffectTarget, cantPhaseIn: Duration?, collectionName: String?, untilVisitRollAtMost: Int?)` — Phase out the target permanent (and anything attached to it).
 - `PhaseOutUntilLeavesEffect(target: EffectTarget, tapOnPhaseIn: Boolean, returnsByAbility: Boolean)` — Phase a target permanent out **indefinitely**, linked to the effect's source: it stays phased out (it does not phase in at its controller's untap step) until the source leaves the battlefield, and…
 - `PlayAdditionalLandsEffect(count: DynamicAmount)` — You may play additional lands this turn.
 - `PlayFromCollectionWithoutPayingCostEffect(from: String)` — Play the first card in from during this effect's resolution without paying its mana cost.
@@ -1078,6 +1079,7 @@ Families:
 - `PutOntoBattlefieldAsNonAuraEffect(grantedTriggeredAbilities: List<TriggeredAbility>, chosenPlayer: EffectTarget?, target: EffectTarget, fromZone: Zone?)` — Put an Aura card onto the battlefield **as a non-Aura enchantment** — the inverse of PutOntoBattlefieldAsAuraEffect: "return this card to the battlefield under your control as a non-Aura enchantment.
 - `PutOntoBattlefieldAttachedToChosenEffect(target: EffectTarget, hostFilter: GameObjectFilter, chooser: Chooser)` — Put a targeted Aura or Equipment card onto the battlefield **attached to a permanent chosen at resolution** — by the effect's controller unless chooser names someone else.
 - `PutSameCountersEffect(target: EffectTarget, fromPlacement: Boolean, copyFrom: EffectTarget?)` — Put all counters that were on the triggering source onto a target.
+- `PutStickerEffect(kind: StickerKind?, recipient: EffectTarget?, filter: GameObjectFilter, zone: Zone, freeUpTo: DynamicAmount?, storeVowelsAs: String?, whenPlaced: Effect?, sheetIndex: Int?, slot: Int?, position: Int?)` — Put one unused sticker from a revealed sheet onto an owned object.
 - `RandomizedBlockerPilesEffect(duration: Duration)` — Replace blocker declarations with optional creature piles assigned randomly to attackers.
 - `RecordChosenLinkedExileEffect(from: String)` — Records the card most recently selected from the source's linked-exile pile as its "last chosen card", stamping a `ChosenLinkedExileComponent` on the source.
 - `RecordSourceObjectsEffect(from: String, key: String, on: EffectTarget.SingleEntity?)` — Append the current battlefield objects in a pipeline collection to a source-local history slot.
@@ -1108,6 +1110,7 @@ Families:
 - `ReselectAttackDefenderEffect(target: EffectTarget, assignment: AttackAssignment, defender: EffectTarget?)` — The effect controller reselects what target is attacking.
 - `ReselectTargetRandomlyEffect(spell: EffectTarget, everyTarget: Boolean, excluding: Player?)` — Reselect the target of spell at random.
 - `RestartGameEffect(exempt: String?, afterRestart: Effect?)` — Restart the game (CR 728).
+- `RestrictBlockingToSameSectorEffect` — A rule of combat, checked when blockers are declared, including for later arrivals.
 - `ResumeDelayedSpellEffect` — One upkeep of a spell exiled with delay counters.
 - `RetainUnspentManaEffect(colors: Set<Color>)` — "Until end of turn, you don't lose unspent colors mana as steps and phases end." The colour-filtered, single-player, turn-scoped counterpart of the permanent-static com.wingedsheep.sdk.scripting.Pr…
 - `ReturnCreaturesPutInGraveyardThisTurnEffect(player: Player)` — Return to owner's hand all creature cards in a player's graveyard that were put there from anywhere this turn.
@@ -1124,7 +1127,7 @@ Families:
 - `RevealFaceDownPermanentEffect(target: EffectTarget)` — Reveal a face-down permanent: make the identity of the card under a face-down permanent public (CR 708 — a face-down permanent's hidden card characteristics are shown to all players).
 - `RevealHandEffect(target: EffectTarget)` — Reveal a player's hand (publicly visible to all players).
 - `ReverseTurnOrderEffect` — Reverse the order of play.
-- `RollDiceEffect(count: DynamicAmount, sides: Int, player: EffectTarget, resultCounts: Map<String, Set<Int>>, modifier: DynamicAmount, storeTotalAs: String?, storeResultsAs: List<String>, ignoreLowest: Int, storeHighestPlayersAs: String?, keepHighestOnly: Boolean, planar: Boolean)` — Roll count independent sides-sided dice for player.
+- `RollDiceEffect(count: DynamicAmount, sides: Int, player: EffectTarget, resultCounts: Map<String, Set<Int>>, modifier: DynamicAmount, storeTotalAs: String?, storeResultsAs: List<String>, ignoreLowest: Int, storeHighestPlayersAs: String?, keepHighestOnly: Boolean, planar: Boolean, storeDistinctAs: String?, visitAttractions: Boolean, storeOnSource: Boolean, rerollStored: Boolean, parityCounts: Map<String, Parity>)` — Roll count independent sides-sided dice for player.
 - `SacrificeEffect(filter: GameObjectFilter, count: Int, any: Boolean, excludeSource: Boolean)` — Sacrifice permanents effect.
 - `SacrificeSelfEffect` — Sacrifice the source permanent (self).
 - `SacrificeTargetEffect(target: EffectTarget, sacrificedByItsController: Boolean)` — Sacrifice a specific permanent identified by target.
@@ -1144,7 +1147,7 @@ Families:
 - `SkipNextTurnEffect(target: EffectTarget, count: DynamicAmount)` — Target player skips their next count turns.
 - `SkipStepOrPhaseEffect(part: TurnPart, duration: SkipDuration, target: EffectTarget)` — target skips part once, once before this turn ends, or each time it occurs this turn.
 - `SkipUntapEffect(target: EffectTarget, permanents: GameObjectFilter, lockedAtResolution: Boolean)` — "permanents target player controls don't untap during their next untap step" — Exhaustion (creatures and lands), Mana Vapors (lands), Blinding Beam (creatures), Icebreaker Kraken (artifacts and cre…
-- `StoreCardNameEffect(from: String, storeAs: String)` — Read the name of the first card in a stored collection and store it under storeAs in pipeline `chosenValues`.
+- `StoreCardNameEffect(from: String, storeAs: String, notedName: String?)` — Read the name of the first card in a stored collection and store it under storeAs in pipeline `chosenValues`.
 - `StoreNumberEffect(name: String, amount: DynamicAmount)` — Evaluate a DynamicAmount once and store it in pipeline `storedNumbers` under name.
 - `StorePlayerEffect(storeAs: String, player: Player, times: DynamicAmount?)` — Append the player player resolves to onto the pipeline collection storeAs — the player-side sibling of StoreNumberEffect.
 - `StormCopyEffect(copyCount: Int, spellEffect: Effect?, spellTargetRequirements: List<TargetRequirement>, spellName: String)` — Create copies of a spell on the stack (Storm mechanic).
@@ -1232,9 +1235,11 @@ Families:
 - `EntityNumericProperty.DevouredCount(filter: GameObjectFilter?)` — How many permanents the entity devoured as it entered (CR 702.82b) — Marrow Chomper's "you gain 2 life for each creature it devoured".
 - `EntityNumericProperty.EnlistmentsThisCombat` — Paid enlist instances for this rules object during the current combat.
 - `EntityNumericProperty.ExcessMarkedDamage` — The excess damage (CR 120.4a) currently marked on this entity: `max(0, marked − toughness)`, read from post-damage state.
+- `EntityNumericProperty.GenericManaAmount` — The generic mana in its mana cost (CR 107.4b): 3 for `{3}{G}`, plus the chosen X of a spell on the stack.
 - `EntityNumericProperty.KeywordValue(keyword: Keyword)` — The total N across this entity's instances of a numeric keyword ("bushido N", "toxic N") — Takeno, Samurai General's "for each point of bushido it has".
 - `EntityNumericProperty.ManaSpent` — Total mana actually paid from the pool to cast a spell on the stack.
 - `EntityNumericProperty.ManaValue`
+- `EntityNumericProperty.NameStickers(minLetters: Int, maxLetters: Int?, initial: String?, countLetter: String?)` — Count matching name stickers, or occurrences of a letter on them.
 - `EntityNumericProperty.NotedCreatureTypeCount` — Count a permanent's accumulated notes independently of its own subtype line.
 - `EntityNumericProperty.PermanentsSacrificedToCast` — The number of permanents sacrificed to pay the costs of casting a spell on the stack — the snapshots recorded on its `SpellOnStackComponent` as the cost was paid.
 - `EntityNumericProperty.Power`
@@ -1243,6 +1248,7 @@ Families:
 - `EntityNumericProperty.TimesAttackedThisTurn` — How many times this creature has been declared as an attacker this turn (CR 508.1) — "gets +1/+0 for each time it has attacked this turn" (Moraug, Fury of Akoum).
 - `EntityNumericProperty.TimesMutated` — How many times this permanent has mutated — the number of mutating creature spells that have merged with it (CR 702.140c), whether each went over or under.
 - `EntityNumericProperty.Toughness`
+- `EntityNumericProperty.TypeLineCount` — All of the object's supertypes, card types, and subtypes, counted once apiece.
 - `EntityNumericProperty.ValueChosenAsEntered` — The number the entity's controller chose as it entered the battlefield — Nameless Race's "the life paid as it entered", read back by its characteristic-defining power and toughness.
 
 ## EventPattern
@@ -1296,7 +1302,7 @@ Families:
 - `EventPattern.DealsDamageEvent(damageType: DamageType, recipient: Recipient, sourceFilter: GameObjectFilter?, requires: Set<DamagePredicate>, requireExcess: Boolean, batch: Boolean, exactAmount: Int?, perSource: Boolean)` — When a source deals damage.
 - `EventPattern.DesignationTakenEvent(designation: PlayerDesignation, player: Player)` — Whenever a player takes a single-holder designation — "when you take the initiative", "whenever you become the monarch".
 - `EventPattern.DestroyEvent(filter: GameObjectFilter)` — Replacement-only: a permanent matching filter would be **destroyed** (CR 701.8) — by a "destroy" effect or by the lethal-damage / deathtouch state-based actions (CR 704.5g, 704.5h).
-- `EventPattern.DieRolledEvent(player: Player, minimumResult: Int?, maximumResult: Int?, batch: Boolean, naturalResult: Int?, highestNatural: Boolean)` — A numerical die roll — each individual die, or (`batch`) each roll instruction for one roller; scopes on its roller and, per die, its final result.
+- `EventPattern.DieRolledEvent(player: Player, minimumResult: Int?, maximumResult: Int?, batch: Boolean, naturalResult: Int?, highestNatural: Boolean, ordinalThisTurn: Int?, visitRoll: Boolean)` — A numerical die roll — each individual die, or (`batch`) each roll instruction for one roller; scopes on its roller and, per die, its final result.
 - `EventPattern.DilemmaFacedEvent(player: Player)` — Whenever a player faces a dilemma — "You face a dilemma as you choose one or more modes for a spell or ability" (Star Trek).
 - `EventPattern.DiscardEvent(player: Player, cardFilter: GameObjectFilter?, batch: Boolean, firstTimeEachTurn: Boolean, cause: ZoneChangeCause)` — When a player would discard a card.
 - `EventPattern.DiscoveredEvent(player: Player)` — Whenever player discovers (CR 701.57).
@@ -1356,6 +1362,7 @@ Families:
 - `EventPattern.SpellOrAbilityOnStackEvent` — When a spell or ability is put onto the stack.
 - `EventPattern.StateConditionMetEvent` — Synthetic "trigger" event used to wrap a StateTriggeredAbility's effect into a TriggeredAbility when the engine enqueues a state trigger onto the stack (CR 603.8).
 - `EventPattern.StepEvent(step: Step, player: Player, firstUpkeepOfGame: Boolean)` — At the beginning of a step.
+- `EventPattern.StickerPlaced(player: Player, kind: StickerKind?, onCreature: Boolean, excludeKind: StickerKind?)` — player put a sticker on something: of kind when given, never of excludeKind, and only on a creature with onCreature.
 - `EventPattern.SurveilEvent(player: Player)` — When a player would surveil a number of cards (CR 701.25).
 - `EventPattern.SurveiledEvent(player: Player, firstTimeEachTurn: Boolean)` — Whenever a player surveils (CR 701.25).
 - `EventPattern.TapEvent(filter: GameObjectFilter?, batch: Boolean, tapper: Player?, reason: TapReason?, exceptReason: TapReason?, firstTimeEachTurn: Boolean)` — When a permanent becomes tapped.
@@ -1370,10 +1377,11 @@ Families:
 - `EventPattern.VenturedIntoDungeonEvent(player: Player)` — Whenever a player ventures into the dungeon (CR 701.49) — once per venture, whether it entered a dungeon's first room or moved the marker on, and for "venture into Undercity" too.
 - `EventPattern.VotingFinished`
 - `EventPattern.YouAttackEvent(minAttackers: Int, attackerFilter: GameObjectFilter?, player: Player, attackedPlayer: Player?, includePlaneswalkers: Boolean)` — When you attack with at least minAttackers creatures.
-- `EventPattern.ZoneChangeEvent(filter: GameObjectFilter, from: Zone?, to: Zone?, excludeTo: Zone?, excludeSacrifice: Boolean, requireCraftMaterial: Boolean, requireEmergeSacrifice: Boolean, destroyedByOpponent: Boolean, movedByOpponentEffect: Boolean, recordedAs: String?, excludeFrom: Zone?, batch: Boolean)` — When an object changes zones.
+- `EventPattern.ZoneChangeEvent(filter: GameObjectFilter, from: Zone?, to: Zone?, excludeTo: Zone?, excludeSacrifice: Boolean, requireCraftMaterial: Boolean, requireEmergeSacrifice: Boolean, destroyedByOpponent: Boolean, movedByOpponentEffect: Boolean, recordedAs: String?, excludeFrom: Set<Zone>, batch: Boolean)` — When an object changes zones.
 
 ## ExtraPhaseAnchor
 
+- `ExtraPhaseAnchor.FirstCombat` — Hold the insertion until the first combat that actually happens ends.
 - `ExtraPhaseAnchor.MainPhaseOfTurn(ordinal: Int)` — "After the ordinalth main phase this turn" — World at War: "After the second main phase this turn, there's an additional combat phase followed by an additional main phase." The phases are held unti…
 - `ExtraPhaseAnchor.ThisPhase` — "After this phase" — directly after the phase in progress when the effect resolves (Relentless Assault, Aurelia, Aggravated Assault).
 
@@ -1518,6 +1526,7 @@ Families:
 - `ManaRestriction.InstantOrSorceryOnly` — "Spend this mana only to cast instant or sorcery spells."
 - `ManaRestriction.KickedSpellsOnly` — "Spend this mana only to cast kicked spells."
 - `ManaRestriction.LegendarySpellsOnly(creatureOnly: Boolean)` — "Spend this mana only to cast legendary spells." Matches spells with the Legendary supertype (Great Hall of the Citadel, Delighted Halfling).
+- `ManaRestriction.NoncreatureSpellsOnly` — "Spend this mana only to cast noncreature spells."
 - `ManaRestriction.OfChosenType(creatureOnly: Boolean)` — "Spend this mana only to cast a creature spell of the chosen type" — the *unbound* form of SubtypeSpellsOrAbilitiesOnly, for a card that chose a creature type as it entered (CR 614.12 "as enters" c…
 - `ManaRestriction.PowerUpOnly` — The power-up (CR 702.193) sibling of EquipAbilityActivationOnly.
 - `ManaRestriction.SpecificCard(cardId: EntityId?, generation: Long?)` — The recorded exile visit, so moving out of exile and back does not refresh eligibility.
@@ -1652,7 +1661,9 @@ Families:
 - `ProtectionScope.ManaValueParity(parity: Parity)` — From each mana value of a parity — "protection from each mana value of the chosen quality" (Lavabrink Venturer, with one conditional grant per choice).
 - `ProtectionScope.Monocolored` — From monocolored — matches a source with exactly one color (CR 105.2a), the twin of Multicolored, so neither a colorless nor a multicolored source has the quality.
 - `ProtectionScope.Multicolored` — From multicolored — matches a source with two or more colors (CR 105.2b: a multicolored object has two or more colors).
+- `ProtectionScope.MultipleCreatureTypes` — From each creature source that has two or more creature types.
 - `ProtectionScope.NonColor(color: Color)` — The complement of a single color — "from nongreen".
+- `ProtectionScope.NoncreaturePermanents` — From permanents that aren't creatures — a battlefield source, by its current types.
 - `ProtectionScope.PermanentsCastThisTurn` — From permanents that were cast this turn — a battlefield source that entered this turn by resolving as a cast spell (not a copy, a token, or a permanent put onto the battlefield), and hasn't left s…
 - `ProtectionScope.RingBearers` — From Ring-bearers — a battlefield source that is its controller's Ring-bearer (CR 701.54).
 - `ProtectionScope.Spells` — From spells — the quality of *being a spell* (CR 702.16a: the quality "can be any characteristic value or information").
@@ -1873,8 +1884,10 @@ Families:
 - `StatePredicate.HasManaAbility` — The object has a mana ability, whether or not it can be activated.
 - `StatePredicate.HasMorphAbility` — Has a morph ability (has MorphDataComponent)
 - `StatePredicate.HasSingleTarget` — A spell or ability on the stack with exactly one chosen target — the "with a single target" qualifier (Hydroelectric Specimen's "target instant or sorcery spell with a single target").
+- `StatePredicate.HasSticker(kind: StickerKind?)` — Has a sticker on it (CR 123), of kind when given.
 - `StatePredicate.HasTargets` — A spell or ability on the stack that has at least one target ("with one or more targets", Wyll's Reversal).
 - `StatePredicate.InSameBandAsSource` — In the same combat band as the effect's source — i.e. the source creature itself, or a creature sharing the source's band id (CR 702.22).
+- `StatePredicate.InSector(sector: Sector)` — Sector is a designation of the permanent, independent of its characteristics (CR 702.158b).
 - `StatePredicate.InStoredCollection(key: String)` — Membership in the cards carried into a reflexive trigger's targeting context.
 - `StatePredicate.InZone(zone: Zone)` — The object is in zone *right now* — a zone-agnostic, current-location test.
 - `StatePredicate.IsAttachedToBySource` — The candidate permanent is the permanent the effect's source is attached to — i.e. the creature/permanent enchanted or equipped by the source (read from the source's `AttachedToComponent`).
@@ -1930,6 +1943,7 @@ Families:
 - `StatePredicate.Not(predicate: StatePredicate)`
 - `StatePredicate.NotTargetedByAbilityFromSameNamedSource` — The candidate object (a spell or permanent) is **not** currently the target of an ability on the stack whose source is *another* permanent sharing the effect source's name.
 - `StatePredicate.Or(predicates: List<StatePredicate>)`
+- `StatePredicate.PhasedOutBySource` — The candidate phased out because the effect's source made it phase out, and is held out by it.
 - `StatePredicate.PutIntoGraveyardFromBattlefieldThisTurn` — This card is currently in a graveyard *and* was put there from the battlefield during the current turn.
 - `StatePredicate.PutIntoGraveyardFromLibraryThisTurn` — Like PutIntoGraveyardThisTurn but with a library origin, including revealing cards then putting them into the graveyard, which MilledThisTurn specifically excludes.
 - `StatePredicate.PutIntoGraveyardThisCombat` — This card is currently in a graveyard *and* was put there during the current combat phase (CR 506.1: beginning of combat through end of combat step), from any zone — Storrev, Devkarin Lich's "targe…
@@ -2076,6 +2090,7 @@ Families:
 - `GrantReplacementEffect(replacement: ReplacementEffect, filter: GroupFilter)` — Grants a replacement effect to a filtered set of permanents — "All Slivers have 'If this permanent would be put into a graveyard, you may put it on top of its owner's library instead'" (Pulmonic Sl…
 - `GrantShroudToController` — You have shroud.
 - `GrantStaticAbility(ability: StaticAbility, filter: GroupFilter)` — Grants a static ability to a filtered set of permanents — "Enchanted creature has 'You have no maximum hand size'" (Nerd Rage).
+- `GrantStickerKicker` — CR 702.33h.
 - `GrantSubtype(subtype: String, filter: GroupFilter, includeOwnedCardsOutsideBattlefield: Boolean)` — Grants a creature subtype to a group of permanents.
 - `GrantSupertype(supertype: String, filter: GroupFilter, ownedZones: Set<Zone>)` — Grants a supertype (e.g., Legendary) to the target permanent.
 - `GrantTriggeredAbility(ability: TriggeredAbility, filter: GroupFilter)` — Grants a triggered ability to a filtered set of permanents.
@@ -2111,6 +2126,7 @@ Families:
 - `MayPlayLandsFromGraveyard` — You may play lands from your graveyard.
 - `MayPlayPermanentsFromGraveyard` — During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard.
 - `ModifyDevotion(amount: Int)` — "Your devotion to each color and each combination of colors is increased by amount" (Altar of the Pantheon).
+- `ModifyDieRoll(adjustment: DieAdjustment, cost: AbilityCost?, onceEachTurn: Boolean, sides: Int?)` — After its controller rolls dice, they may make adjustment to the roll, paying cost if there is one.
 - `ModifyMaximumHandSize(player: Player, amount: DynamicAmount)` — Raise or lower the maximum hand size of a scoped set of players by a dynamic amount while the holder is on the battlefield and has the ability — "Each opponent's maximum hand size is reduced by sev…
 - `ModifySpecialActionCost(action: SpecialActionKind, modification: CostModification, firstEachTurn: Boolean)` — Static ability that modifies the cost of a **special action** (CR 116.2) — plotting a card, unlocking a door, foretelling a card.
 - `ModifySpellCost(target: SpellCostTarget, modification: CostModification, gating: CostGating, optionalLifePayment: Int?, castUsing: Keyword?, optionalCost: ChoiceSlot?)` — Unified static ability that modifies spell or morph-activation costs.
@@ -2161,7 +2177,7 @@ Families:
 - `RevealChosenOpponentDraws` — Reveal each draw of the opponent chosen as this permanent entered.
 - `RevealFirstDrawEachTurn(yourTurnsOnly: Boolean, optional: Boolean)` — Reveal the first card the controller draws each turn.
 - `RevealTopOfLibrary` — Play with the top card of your library revealed (to all players), without granting any permission to play it from there.
-- `RollAdditionalDice(extraDice: Int, planarOnly: Boolean)` — The die-roll replacement (CR 614.1a — an "instead" effect is a replacement effect): when the controller would roll one or more dice, they roll that many plus extraDice instead and ignore the extraD…
+- `RollAdditionalDice(extraDice: Int, planarOnly: Boolean, nextRollChosenByGrantor: Boolean)` — The die-roll replacement (CR 614.1a — an "instead" effect is a replacement effect): when the controller would roll one or more dice, they roll that many plus extraDice instead and ignore the extraD…
 - `SacrificePerManaSymbol(color: Color, filter: GameObjectFilter)` — An extra sacrifice for each matching symbol in a spell's mana cost or an activation cost.
 - `SetBasePowerToughnessDynamicStatic(power: DynamicAmount, toughness: DynamicAmount, filter: GroupFilter)` — Sets the base power and toughness of a group of creatures to dynamic amounts — a characteristic-defining ability (CDA) that recomputes continuously rather than snapshotting the value once at creati…
 - `SetBasePowerToughnessStatic(power: Int?, toughness: Int?, filter: GroupFilter)` — Sets the base power and/or toughness of a group of creatures to fixed values.
@@ -2171,6 +2187,7 @@ Families:
 - `SetLandTypesForGroup(filter: GroupFilter, landTypes: Set<String>, fixedWord: Boolean)` — Sets the basic land type(s) of a *group* of lands, replacing all of their existing land subtypes and stripping the abilities those subtypes / their rules text granted (CR 305.7) — not abilities oth…
 - `SetMaximumHandSize(player: Player, amount: DynamicAmount)` — Set the maximum hand size of a scoped set of players to a dynamic value.
 - `SetName(name: String?, filter: GroupFilter, addNonlegendaryCreatureNames: Boolean)` — Sets the affected permanent's name to a fixed string, overriding its printed name.
+- `ShareStickerAbilities(equippedCreature: Boolean)` — Use the abilities printed on the indicated ability stickers, independently of whether the original bearer has lost them.
 - `SkipStepOrPhase(part: TurnPart, player: Player)` — player skips every part for as long as this static applies — "Skip your draw step." (Colfenor's Plans, Necrodominance; player = Player.You) and "Players skip their untap steps." (Stasis; Player.Each).
 - `SpendAnyManaTypeForActivatedAbilities(filter: GroupFilter, substituteColor: Color?, asThoughAnyColor: Boolean)` — The mana requirements in the activated-ability costs of permanents matching filter are relaxed (CR 118.14 / 609.4b).
 - `SpendAnyManaTypeForSpells(filter: GameObjectFilter, asThoughAnyColor: Boolean)` — You can spend mana of any type to cast spells matching filter (CR 118.14 / 609.4b — the colored, hybrid, Phyrexian and colorless requirements of the spell's mana cost may each be paid with mana of…

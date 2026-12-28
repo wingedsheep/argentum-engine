@@ -288,6 +288,11 @@ internal object ExpiringGrantWindow {
                 // Wait for a threat or combat before spending a one-use protection ability.
                 GroupWindow.PROTECTION -> return state.stack.isEmpty() &&
                     state.getBattlefield().none { inFightNow(state, it) }
+                GroupWindow.NEXT_ROLL -> {
+                    val roller = activation?.targets?.filterIsInstance<ChosenTarget.Player>()?.singleOrNull()?.playerId
+                        ?: return false
+                    return !rollPending(state, roller, intents)
+                }
                 GroupWindow.GRAVEYARD -> return !state.isActiveTurnFor(playerId) ||
                     state.step !in MAIN_STEPS || state.stack.isNotEmpty() || state.getGraveyard(playerId).isEmpty()
                 null -> Unit
@@ -1371,12 +1376,15 @@ internal object ExpiringGrantWindow {
         !ability.isManaAbility &&
             expiringPayoffs(ability.effect)?.all { it.kind == PayoffKind.CREATURE && !it.animates } == true
 
-    private enum class GroupWindow { ATTACK_TAX, SELF_SHIELD, ATTACKERS, BLOCK_TAX, TARGETING, PROTECTION, GRAVEYARD }
+    private enum class GroupWindow { ATTACK_TAX, SELF_SHIELD, ATTACKERS, BLOCK_TAX, TARGETING, PROTECTION, GRAVEYARD, NEXT_ROLL }
     private val MAIN_STEPS = setOf(Step.PRECOMBAT_MAIN, Step.POSTCOMBAT_MAIN)
 
     // Read a permission and the accompanying replacement as a unit. The exile
     // rider on Magus of the Will is spent on the same turn as the permission.
     private fun groupActivationWindow(effect: Effect): GroupWindow? {
+        if (effect is GrantStaticAbilityEffect && effect.duration == Duration.EndOfTurn &&
+            (effect.ability as? com.wingedsheep.sdk.scripting.RollAdditionalDice)?.nextRollChosenByGrantor == true
+        ) return GroupWindow.NEXT_ROLL
         val pump = storedGroupPump(effect)
         if ((pump?.space as? IterationSpace.Group)?.filter == GroupFilter.AttackingCreatures) {
             return GroupWindow.ATTACKERS
@@ -1416,6 +1424,22 @@ internal object ExpiringGrantWindow {
 
     fun readsGroupActivationWindow(effect: Effect): Boolean =
         groupActivationWindow(effect) != null || storedGroupPump(effect) != null
+
+    // A visit roll at the start of main has no stack window. For spells and abilities
+    // wait until the chosen roller actually commits a roll.
+    private fun rollPending(state: GameState, roller: EntityId, intents: IntentCatalog): Boolean {
+        if (state.step == Step.DRAW && state.isActiveTurnFor(roller) &&
+            state.controlledBattlefield(roller).any { state.projectedState.hasSubtype(it, "Attraction") }
+        ) return true
+        return state.stack.any { id ->
+            val entity = state.getEntity(id) ?: return@any false
+            val controller = entity.get<TriggeredAbilityOnStackComponent>()?.controllerId
+                ?: entity.get<ActivatedAbilityOnStackComponent>()?.controllerId
+                ?: entity.get<com.wingedsheep.engine.state.components.stack.SpellOnStackComponent>()?.casterId
+                ?: return@any false
+            controller == roller && IntentTag.ROLL_DICE in intents.forStackObject(entity)?.tags.orEmpty()
+        }
+    }
 
     private fun marksItsOwnDamage(effect: ForEachEffect): Boolean {
         val body = EffectWalker.leaves(effect.body)

@@ -1,10 +1,10 @@
 package com.wingedsheep.engine.mechanics.mana
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.model.EntityId
@@ -27,7 +27,7 @@ object LifePayableMana {
         val projected = state.projectedState
         for (entityId in state.controlledBattlefield(playerId)) {
             val container = state.getEntity(entityId) ?: continue
-            if (container.has<FaceDownComponent>()) continue
+            if (container.hasHiddenText) continue
             if (projected.hasNoPrintedAbilities(entityId)) continue
             val card = container.get<CardComponent>() ?: continue
             val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue

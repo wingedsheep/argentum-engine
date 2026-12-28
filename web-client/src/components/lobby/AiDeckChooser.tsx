@@ -20,6 +20,7 @@
  *     `saved` / `examples` / `paste` tabs are three ways to reach a decklist and collapse into one
  *     `deck` spec on the wire; `random` is omitted because "From sets" already is that.
  */
+import type { SupplementaryDecks } from '@/types/supplementaryDecks'
 import { useCallback, useRef, useState } from 'react'
 import { useGameStore } from '@/store/gameStore'
 import type { AiDeckSpec, AiDeckSpecView, PrintingRef } from '@/types'
@@ -137,10 +138,11 @@ export function AiDeckChooser({
       _companion?: string | null,
       _deckFormat?: string | null,
       printings: Readonly<Record<string, PrintingRef>> = {},
+      supplements: SupplementaryDecks = {},
     ) => {
       const total = Object.values(deckList).reduce((a, b) => a + b, 0)
       if (total === 0) return
-      const key = `${Object.entries(deckList).sort().map(([n, c]) => `${n}:${c}`).join('|')}|${commander ?? ''}|${serializePrintings(printings)}`
+      const key = `${Object.entries(deckList).sort().map(([n, c]) => `${n}:${c}`).join('|')}|${commander ?? ''}|${serializePrintings(printings)}|${JSON.stringify(supplements)}`
       if (key === lastDeckKeyRef.current) return
       lastDeckKeyRef.current = key
       onSpecChange({
@@ -149,6 +151,7 @@ export function AiDeckChooser({
         label: 'Chosen deck',
         commander: commander ?? null,
         printings,
+        ...supplements,
       } satisfies AiDeckSpec)
     },
     [onSpecChange],

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.handlers.actions.ability.hasTapCost
 import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.state.LifePaymentPurpose
@@ -28,7 +29,6 @@ import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
@@ -86,7 +86,7 @@ class ManaAbilityEnumerator(
             // battlefield, not to the hidden card, and stays activatable. Folded into
             // `ownManaAbilities` below rather than skipping the permanent outright, so this
             // enumerator and `ActivatedAbilityEnumerator` answer the same rule the same way.
-            val isFaceDown = container.has<FaceDownComponent>()
+            val isFaceDown = container.hasHiddenText
 
             // PreventActivatedAbilities (Cursed Totem etc.) blocks mana abilities too —
             // per ruling, "Cursed Totem stops players from activating mana abilities of
@@ -105,7 +105,7 @@ class ManaAbilityEnumerator(
             val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId)
 
             // Include granted activated abilities that are mana abilities (both temporary and static)
-            val grantedManaAbilities = state.grantedActivatedAbilities
+            val grantedManaAbilities = state.activeActivatedGrants
                 .filter { it.entityId == entityId && !GrantDurationGate.activatedGrantLost(projected, it) }
                 .map { it.abilityIn(state) }
                 .filter { it.isManaAbility && it.activateFromZone == Zone.BATTLEFIELD }

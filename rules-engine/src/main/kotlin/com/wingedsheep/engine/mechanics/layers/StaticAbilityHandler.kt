@@ -335,6 +335,11 @@ class StaticAbilityHandler(
             container.get<CardComponent>()?.copyStaticAbilities.orEmpty() +
             printedBandsWithOther(cardDefinition)
 
+        val sharing = allStaticAbilities.filterIsInstance<com.wingedsheep.sdk.scripting.ShareStickerAbilities>().firstOrNull()
+        result = if (sharing != null) result.with(
+            com.wingedsheep.engine.state.components.identity.StickerSharingComponent(sharing.equippedCreature)
+        ) else result.without<com.wingedsheep.engine.state.components.identity.StickerSharingComponent>()
+
         val spending = mutableListOf<ManaSpendingGrant>()
         fun collectSpending(ability: StaticAbility, conditions: List<Condition> = emptyList()) {
             when (ability) {
@@ -855,6 +860,10 @@ class StaticAbilityHandler(
      */
     private fun convertStaticAbility(ability: StaticAbility): ContinuousEffectData? {
         return when (ability) {
+            com.wingedsheep.sdk.scripting.GrantStickerKicker -> ContinuousEffectData(
+                modification = Modification.GrantStaticAbility(ability), affectsFilter = AffectsFilter.Self,
+            )
+            is com.wingedsheep.sdk.scripting.ShareStickerAbilities -> null
             is ModifySpellCost -> if (ability.optionalLifePayment != null) ContinuousEffectData(
                 modification = Modification.GrantStaticAbility(ability), affectsFilter = AffectsFilter.Self,
             ) else null
@@ -1579,6 +1588,7 @@ class StaticAbilityHandler(
             is WinCoinFlips,
             is com.wingedsheep.sdk.scripting.FlipAdditionalCoins,
             // The die-roll replacement (CR 614), queried by RollDiceExecutor via DiceRollModifiers:
+            is com.wingedsheep.sdk.scripting.ModifyDieRoll,
             is com.wingedsheep.sdk.scripting.RollAdditionalDice,
 
             // Stamped as marker components by addContinuousEffectComponent in this

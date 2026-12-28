@@ -1012,6 +1012,7 @@ class ConditionEvaluator(
             val spell = entity.get<SpellOnStackComponent>() ?: return false
             // Printed offspring uses KICKED for its own rider, but it isn't a kicker ability.
             if (condition.slot == ChoiceSlot.KICKED) {
+                if (spell.stickerKicks > 0) return true
                 return spell.declaredCostSlot == ChoiceSlot.KICKED && entity.get<CardComponent>()?.hasKicker == true
             }
             return spell.declaredCostSlot == condition.slot ||

@@ -2193,6 +2193,7 @@ class MetadataBuilder {
     var flavorText: String? = null
     var imageUri: String? = null
     var imageUriByCreatureSubtype: Map<String, String> = emptyMap()
+    var attractionFaces: Map<String, com.wingedsheep.sdk.model.AttractionFace> = emptyMap()
     var inBooster: Boolean = true
 
     /**
@@ -2219,6 +2220,7 @@ class MetadataBuilder {
         flavorText = flavorText,
         imageUri = imageUri,
         imageUriByCreatureSubtype = imageUriByCreatureSubtype,
+        attractionFaces = attractionFaces,
         rulings = _rulings.toList(),
         inBooster = inBooster,
         imageRotation = imageRotation

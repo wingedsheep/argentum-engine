@@ -220,11 +220,11 @@ object DynamicAmounts {
     fun triggerRecipientToughness(): DynamicAmount =
         DynamicAmount.ContextProperty(ContextPropertyKey.TRIGGER_RECIPIENT_TOUGHNESS)
 
-    /** The life gained by the triggering event. */
     /** The current (possibly modified) life gain being replaced. */
     fun replacementLifeGainAmount(): DynamicAmount =
         DynamicAmount.VariableReference(com.wingedsheep.sdk.scripting.ReplaceLifeGainWith.AMOUNT)
 
+    /** The life gained by the triggering event. */
     fun triggerLifeGained(): DynamicAmount = DynamicAmount.ContextProperty(ContextPropertyKey.TRIGGER_LIFE_GAINED)
 
     /** The life lost by the triggering event. */
@@ -232,6 +232,9 @@ object DynamicAmounts {
 
     /** The number of cards discarded by the triggering event. */
     fun triggerDiscardCount(): DynamicAmount = DynamicAmount.ContextProperty(ContextPropertyKey.TRIGGER_DISCARD_COUNT)
+
+    /** The most stored dice on the resolving source that share one result. */
+    fun mostMatchingStoredDice(): DynamicAmount = DynamicAmount.ContextProperty(ContextPropertyKey.MOST_MATCHING_STORED_DICE)
 
     /** The final result of the die roll that triggered this ability. */
     fun triggerDieResult(): DynamicAmount = DynamicAmount.ContextProperty(ContextPropertyKey.TRIGGER_DIE_RESULT)
@@ -362,6 +365,10 @@ object DynamicAmounts {
         fun minToughness(): DynamicAmount = aggregate(Aggregation.MIN, CardNumericProperty.TOUGHNESS)
 
         fun sumPower(): DynamicAmount = aggregate(Aggregation.SUM, CardNumericProperty.POWER)
+
+        fun sumStickerPower(): DynamicAmount = aggregate(Aggregation.SUM, CardNumericProperty.STICKER_POWER)
+
+        fun sumStickerToughness(): DynamicAmount = aggregate(Aggregation.SUM, CardNumericProperty.STICKER_TOUGHNESS)
 
         fun sumToughness(): DynamicAmount = aggregate(Aggregation.SUM, CardNumericProperty.TOUGHNESS)
 
@@ -1111,6 +1118,12 @@ object DynamicAmounts {
     /** The number of different bending kinds [player] has performed this turn (Avatar). */
     fun distinctBendsThisTurn(player: Player = Player.You): DynamicAmount =
         DynamicAmount.TurnTracking(player, TurnTracker.DISTINCT_BENDS)
+
+    fun attractionsVisitedThisTurn(player: Player = Player.You): DynamicAmount =
+        DynamicAmount.TurnTracking(player, TurnTracker.ATTRACTIONS_VISITED)
+
+    fun diceRolledThisTurn(player: Player = Player.You, result: Int? = null): DynamicAmount =
+        DynamicAmount.TurnTracking(player, TurnTracker.DICE_ROLLED, dieResult = result)
 
     /**
      * Artifacts put into a graveyard from the battlefield this turn. Defaults to [Player.Each] —

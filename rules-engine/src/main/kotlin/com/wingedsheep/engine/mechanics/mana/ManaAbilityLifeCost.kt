@@ -121,7 +121,7 @@ object ManaAbilityLifeCost {
         }
         val printedAbilities = cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities.orEmpty()
             .withTextChangesOf(state, sourceId)
-        val granted = state.grantedActivatedAbilities.asSequence()
+        val granted = state.activeActivatedGrants.asSequence()
             .filter { it.entityId == sourceId && !GrantDurationGate.activatedGrantLost(state.projectedState, it) }
             .map { it.abilityIn(state) }
         val manaAbilities = (printedAbilities.asSequence() + granted).filter { it.isManaAbility }

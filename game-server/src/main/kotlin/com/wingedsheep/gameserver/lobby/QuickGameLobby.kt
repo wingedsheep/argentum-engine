@@ -1,5 +1,6 @@
 package com.wingedsheep.gameserver.lobby
 
+import com.wingedsheep.gameserver.deck.SupplementaryDecks
 import com.wingedsheep.sdk.core.DeckFormat
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.model.PrintingRef
@@ -208,6 +209,7 @@ data class QuickGameLobbyPlayer(
     var sideboard: Map<String, Int> = emptyMap(),
     /** The revealed companion (CR 702.139) submitted with [deckList], or null. A sideboard card. */
     var companion: String? = null,
+    var supplementary: SupplementaryDecks = SupplementaryDecks(),
     /**
      * The format [deckList] was built for, as the client declared it — kept only when the deck is
      * legal there. Null for a pasted list, a random pool, or a claim that didn't check out.

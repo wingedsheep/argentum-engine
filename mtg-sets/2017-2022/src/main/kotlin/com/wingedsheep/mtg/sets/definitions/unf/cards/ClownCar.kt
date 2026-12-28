@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.Parity
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -23,7 +24,7 @@ val ClownCar = card("Clown Car") {
         trigger = Triggers.self.enters()
         effect = Effects.RollDice(
             count = DynamicAmounts.xValue(),
-            resultCounts = mapOf("odd" to setOf(1, 3, 5), "even" to setOf(2, 4, 6))
+            parityCounts = mapOf("odd" to Parity.ODD, "even" to Parity.EVEN)
         ) then
             Effects.CreateToken(
                 power = 1, toughness = 1, colors = setOf(Color.WHITE),

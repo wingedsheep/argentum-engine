@@ -27,6 +27,7 @@ import com.wingedsheep.engine.state.components.battlefield.GraveyardEntryTurnCom
 import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.StickersComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.sdk.core.AbilityFlag
@@ -252,6 +253,28 @@ data class GameState(
     /** Per-player spell count this turn, used for Damping Sphere-style tax effects */
     val playerSpellsCastThisTurn: Map<EntityId, Int> = emptyMap(),
 
+    /** Final results in order, excluding ignored dice. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val dieResultsThisTurn: Map<EntityId, List<Int>> = emptyMap(),
+
+    /** Symbolic rolls count for die ordinals but can never match a numeric result. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val planarRollsThisTurn: Map<EntityId, Int> = emptyMap(),
+    /** Once-per-turn die adjustments are used by the permanent, including after a control change. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val usedDieModifiers: Set<ObjectRef> = emptySet(),
+
+    /** Face-down supplementary decks, top first. Cards get entity ids as they are opened. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val attractionDecks: Map<EntityId, List<com.wingedsheep.sdk.model.CardEntry>> = emptyMap(),
+    /** The Attractions each player has visited: one visited twice in a turn is still one Attraction. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val attractionsVisitedThisTurn: Map<EntityId, Set<ObjectRef>> = emptyMap(),
+
+    /** Each source and target is a battlefield object. Neither history follows a blink. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val phasingHistory: List<Pair<ObjectRef, ObjectRef>> = emptyList(),
+
     /** Per-player spell records cast this turn, for conditional evasion and "first of type" triggers */
     val spellsCastThisTurnByPlayer: Map<EntityId, List<CastSpellRecord>> = emptyMap(),
 
@@ -377,6 +400,11 @@ data class GameState(
      * Reset to false at every turn boundary.
      */
     val damageCantBePreventedThisTurn: Boolean = false,
+    /** Space sculptor (CR 702.158b) follows the permanent through changes of controller and type. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val sectors: Map<EntityId, SectorDesignation> = emptyMap(),
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val restrictBlockingToSectorThisTurn: Boolean = false,
     /**
      * The kinds of targeting ruled out for players and permanents, each with the last turn it covers
      * ([com.wingedsheep.sdk.scripting.effects.ProhibitTargetingEffect]). Pruned as each turn begins.
@@ -746,6 +774,10 @@ data class GameState(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val mainGame: GameState? = null,
 
+    /** Revealed sticker sheet collector numbers in each player's chosen order. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val stickerSheets: Map<EntityId, List<Int>> = emptyMap(),
+
     /** Absent in ordinary games. Hidden supplementary decks never enter a player's library. */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val variants: VariantDecks? = null,
@@ -759,6 +791,17 @@ data class GameState(
         get() = cachedProjection ?: synchronized(this) {
             cachedProjection ?: ProjectionReuse.projectionOf(this).also { cachedProjection = it }
         }
+
+    // Sticker grants are derived from the current public objects. In particular a sticker can
+    // be granted by an Equipment that moved without either object changing zones.
+    @kotlinx.serialization.Transient @Volatile private var cachedStickers: com.wingedsheep.engine.mechanics.StickerGrants? = null
+    internal val stickerGrants: com.wingedsheep.engine.mechanics.StickerGrants
+        get() = if (stickerSheets.isEmpty()) com.wingedsheep.engine.mechanics.StickerGrants.EMPTY
+            else cachedStickers ?: com.wingedsheep.engine.mechanics.StickerGrants.collect(this).also { cachedStickers = it }
+
+    val activeActivatedGrants: List<GrantedActivatedAbility>
+        get() = if (stickerSheets.isEmpty() || stickerGrants.activated.isEmpty()) grantedActivatedAbilities
+            else grantedActivatedAbilities + stickerGrants.activated
 
     // The caches in this class are plain fields rather than `by lazy`: most states are intermediate
     // and never asked, and four lazies cost each of them more than the caches they'd hold.
@@ -1057,6 +1100,15 @@ data class GameState(
         return if (kept.isEmpty()) this else copy(grantedStaticAbilities = grantedStaticAbilities + kept)
     }
 
+    fun wasPhasedOutBy(entityId: EntityId, sourceId: EntityId?): Boolean =
+        sourceId != null && phasingHistory.any { (source, target) ->
+            source.entityId == sourceId && target.entityId == entityId &&
+                isCurrentObject(source) && isCurrentObject(target)
+        }
+
+    fun sectorOf(entityId: EntityId): com.wingedsheep.sdk.core.Sector? =
+        sectors[entityId]?.takeIf { isCurrentObject(it.permanent) }?.sector
+
     fun objectRef(entityId: EntityId): ObjectRef? =
         if (getEntity(entityId) != null) objectIdentities[entityId]?.let { ObjectRef(entityId, it.generation) }
         else null
@@ -1106,7 +1158,18 @@ data class GameState(
         val cleaned = if (old != null && old.logicalZone.zoneType != Zone.BATTLEFIELD &&
             getEntity(entityId)?.has<AbilityActivatedThisTurnComponent>() == true
         ) uncountered.updateEntity(entityId) { it.without<AbilityActivatedThisTurnComponent>() } else uncountered
-        return cleaned.copy(
+        // Stickers follow their card through public zones. Once the card becomes hidden,
+        // the same sticker slot on the owner's revealed sheet is available again.
+        val marked = when {
+            stickerSheets.isEmpty() || cleaned.getEntity(entityId)?.has<StickersComponent>() != true -> cleaned
+            key.zoneType.isHidden -> cleaned.updateEntity(entityId) {
+                it.without<StickersComponent>()
+            }
+            // PermanentEntryTracker stamps the battlefield object and then its stickers.
+            key.zoneType == Zone.BATTLEFIELD -> cleaned
+            else -> cleaned.renewStickerTimestamps(entityId)
+        }
+        return marked.copy(
             objectIdentities = objectIdentities + (entityId to ObjectIdentity(nextObjectGeneration, key, old?.generation)),
             nextObjectGeneration = nextObjectGeneration + 1
         )
@@ -2200,8 +2263,17 @@ data class GameState(
     // =========================================================================
 
     /**
-     * Advance to the next timestamp (returns new state).
+     * CR 613.7k — the stickers receive successive timestamps immediately after
+     * their object's new stamp, preserving the order in which they applied.
      */
+    internal fun renewStickerTimestamps(id: EntityId): GameState {
+        if (stickerSheets.isEmpty()) return this
+        val stickers = getEntity(id)?.get<StickersComponent>() ?: return this
+        val placed = stickers.placed.mapIndexed { index, item -> item.copy(timestamp = timestamp + index) }
+        return updateEntity(id) { it.with(stickers.copy(placed = placed)) }.copy(timestamp = timestamp + placed.size)
+    }
+
+    /** Advance to the next timestamp (returns new state). */
     fun tick(): GameState = copy(timestamp = timestamp + 1)
 
     /**

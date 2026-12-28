@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.layers
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.mechanics.targeting.TypeQualityProtection
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.state.components.battlefield.chosenColor
@@ -17,7 +18,6 @@ import com.wingedsheep.engine.state.components.battlefield.chosenCreatureType
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.copiableCardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownModeComponent
 import com.wingedsheep.engine.state.components.identity.RingBearerComponent
 import com.wingedsheep.engine.state.components.identity.ToxicComponent
 import com.wingedsheep.engine.state.components.identity.TextChanges
@@ -635,11 +635,11 @@ class StateProjector {
                 // copiableCardComponent() is the one mapping of those face-down values; the copy
                 // effects, the client view and this base all read it.
                 val faceDownCard = container.copiableCardComponent()
-                val faceDownWard = container.get<FaceDownModeComponent>()?.mode?.faceDownWard
+                val faceDownKeywords = if (container.hasHiddenText) faceDownCard?.baseKeywords else cardComponent.baseKeywords
                 projectedValues[entityId] = MutableProjectedValues(
                     power = faceDownCard?.baseStats?.basePower,
                     toughness = faceDownCard?.baseStats?.baseToughness,
-                    keywords = CopyOnWriteSet(if (faceDownWard != null) setOf(Keyword.WARD.name) else emptySet()),
+                    keywords = CopyOnWriteSet(faceDownKeywords.orEmpty().mapTo(mutableSetOf()) { it.name }),
                     colors = CopyOnWriteSet(faceDownCard?.printedNames?.colors ?: emptySet()),
                     types = CopyOnWriteSet(faceDownCard?.printedNames?.types ?: setOf("CREATURE")),
                     subtypes = CopyOnWriteSet(faceDownCard?.printedNames?.subtypes ?: emptySet()),
@@ -1038,7 +1038,7 @@ class StateProjector {
                     ?: state.timestamp
                 // A permanent turned face down has none of its card's abilities (CR 708.2).
                 // The rest read as its text now does (CR 613.1c), what they grant to others included.
-                val ownEffects = if (container.has<FaceDownComponent>()) emptyList()
+                val ownEffects = if (container.hasHiddenText) emptyList()
                 else continuousEffectComponent.effects.applyTextReplacement(textReplacement)
                 for (effect in ownEffects) {
                     val collected = ContinuousEffect(
@@ -1318,7 +1318,11 @@ class StateProjector {
         // holder's own, so it lowers exactly as a printed one does — sourced from the holder,
         // filters resolved relative to it, and suppressed by the same lose-all-abilities rules
         // (fromStaticAbility). CR 613.7a: its timestamp is the later of the holder's and the grant's.
-        for ((index, grant) in state.grantedStaticAbilities.withIndex()) {
+        val grants = if (state.stickerSheets.isEmpty()) state.grantedStaticAbilities else {
+            effects.addAll(state.stickerGrants.characteristics)
+            state.grantedStaticAbilities + state.stickerGrants.statics
+        }
+        for ((index, grant) in grants.withIndex()) {
             val grantTimestamp = grant.layerTimestamp ?: continue
             val holderId = grant.entityId
             if (!state.getBattlefield().contains(holderId)) continue

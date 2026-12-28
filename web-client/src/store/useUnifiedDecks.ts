@@ -8,6 +8,7 @@
  * deck is treated as the same deck (the cloud copy wins) so it isn't shown twice. Mutations route to
  * the right backing store automatically.
  */
+import { supplementaryDecks } from '@/types/supplementaryDecks'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   type DeckDetail,
@@ -56,6 +57,7 @@ function detailToUnified(detail: DeckDetail): UnifiedDeck {
       : {}),
     ...(entries ? { entries } : {}),
     ...(d.sideboard && Object.keys(d.sideboard).length > 0 ? { sideboard: d.sideboard } : {}),
+    ...supplementaryDecks(d),
     ...(d.companion ? { companion: d.companion } : {}),
     ...(d.note ? { note: d.note } : {}),
     ...(d.coverCard ? { coverCard: d.coverCard } : {}),

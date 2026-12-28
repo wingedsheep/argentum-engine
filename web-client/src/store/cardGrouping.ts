@@ -150,6 +150,14 @@ export function computeCardGroupKey(card: ClientCard): string {
     parts.push(`hpx:${[...card.hexproofFromColors].sort().join(',')}`)
   }
 
+  // Which sector it is in, the dice stored on it and the stickers on it are facts about this one
+  // permanent that its twins needn't share. The other active effects show up in the state above.
+  const own = card.activeEffects?.filter(({ effectId }) =>
+    effectId === 'sector' || effectId === 'stored_dice' || effectId.startsWith('sticker_'))
+  if (own && own.length > 0) {
+    parts.push(`own:${JSON.stringify(own.map(({ effectId, name, description }) => [effectId, name, description]))}`)
+  }
+
   return parts.join('|')
 }
 

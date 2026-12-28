@@ -1256,11 +1256,11 @@ object ClientEventTransformer {
         }
     }
 
-    /** A player's display name, for log lines that name players in a multiplayer game. */
     /** The name every player may read for a player or a permanent. */
     private fun objectName(state: GameState?, id: EntityId): String? =
         playerName(state, id) ?: state?.let { faceDownDisplayName(it, id) ?: it.getEntity(id)?.get<CardComponent>()?.name }
 
+    /** A player's display name, for log lines that name players in a multiplayer game. */
     private fun playerName(state: GameState?, playerId: EntityId): String? =
         state?.getEntity(playerId)?.get<com.wingedsheep.engine.state.components.identity.PlayerComponent>()?.name
 
@@ -1741,6 +1741,11 @@ object ClientEventTransformer {
 
             is DieRolledEvent -> ClientEvent.DieRolled(event.playerId, event.sides, event.result, event.sourceId, event.sourceName, event.playerId == viewingPlayerId, event.ignored, event.natural)
 
+            is StickerPlacedEvent -> ClientEvent.VariantDeck(
+                event.playerId, event.recipient,
+                "${playerName(state, event.playerId)} puts a sticker (${event.text}) on " +
+                    (objectName(state, event.recipient) ?: "an object")
+            )
             is CoinFlipEvent -> ClientEvent.CoinFlipped(
                 playerId = event.playerId,
                 heads = event.heads,
@@ -2132,6 +2137,9 @@ is PermanentsSacrificedEvent -> {
             is VariantDeckEvent -> {
                 val player = playerName(state, event.playerId)
                 val text = when (event.kind) {
+                    VariantEventKind.OPEN -> "$player opens ${event.cardName}"
+                    VariantEventKind.VISIT -> "$player visits ${event.cardName}"
+                    VariantEventKind.PRIZE -> "$player claims the prize of ${event.cardName}"
                     VariantEventKind.ARRIVE -> "$player planeswalks to ${event.cardName}"
                     VariantEventKind.ENCOUNTER -> "$player encounters ${event.cardName}"
                     VariantEventKind.MOTION -> "$player sets ${event.cardName} in motion"

@@ -449,6 +449,24 @@ enum class IntentTag {
     /** Gives up an ongoing scheme. */
     ABANDON_SCHEME,
 
+    /** Puts the top card of the supplementary Attraction deck onto the battlefield. */
+    OPEN_ATTRACTION,
+
+    /** Rolls dice, including rerolls of stored results. The payoff depends on the observer. */
+    ROLL_DICE,
+
+    /** Changes or selects die results before they are used. */
+    MODIFY_DICE,
+
+    /** Rolls to visit Attractions already on the battlefield. */
+    VISIT_ATTRACTIONS,
+
+    /** Claims the prize of an Attraction. The associated rewards have their own tags. */
+    CLAIM_PRIZE,
+
+    /** Places a sticker, enabling stickered-object payoffs even for a free name or art slot. */
+    PUT_STICKER,
+
     /** The recipient is chosen or fixed by another effect. Do not credit us with the reward. */
     GRANT_DESIGNATION,
 

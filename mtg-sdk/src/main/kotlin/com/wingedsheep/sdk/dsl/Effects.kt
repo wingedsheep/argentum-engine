@@ -5061,14 +5061,15 @@ object Effects {
 
     /**
      * Exchange the text boxes of two permanents (CR 701.12h) — each one's rules text becomes the
-     * other's. Indefinite. "As Deadpool enters, you may exchange his text box and another
+     * other's. Indefinite by default. "As Deadpool enters, you may exchange his text box and another
      * creature's" is the `then` of an `EntersWithChoice(CREATURE_ON_BATTLEFIELD, …)`:
      * `ExchangeTextBoxes(EffectTarget.Self, EffectTarget.ChosenCreature)`.
      */
     fun ExchangeTextBoxes(
         first: EffectTarget,
-        second: EffectTarget
-    ): Effect = ExchangeTextBoxesEffect(first, second)
+        second: EffectTarget,
+        duration: Duration = Duration.Permanent,
+    ): Effect = ExchangeTextBoxesEffect(first, second, duration)
 
     /**
      * The player who controls the most creatures of the given subtype gains control of the target.
@@ -7108,9 +7109,10 @@ object Effects {
      */
     fun PhaseOut(
         target: EffectTarget = EffectTarget.Self,
-        cantPhaseIn: Duration? = null
+        cantPhaseIn: Duration? = null,
+        untilVisitRollAtMost: Int? = null
     ): Effect =
-        com.wingedsheep.sdk.scripting.effects.PhaseOutEffect(target, cantPhaseIn)
+        com.wingedsheep.sdk.scripting.effects.PhaseOutEffect(target, cantPhaseIn, untilVisitRollAtMost = untilVisitRollAtMost)
 
     /** Phase out a group simultaneously, including any attachments phasing out indirectly. */
     fun PhaseOutCollection(collection: CollectionSlot, cantPhaseIn: Duration? = null): Effect =
@@ -7575,6 +7577,29 @@ object Effects {
             choices = emptyList(), from = from.key, storeWinnersAs = storeWinnersAs
         )
 
+    fun OpenAttraction(): Effect = com.wingedsheep.sdk.scripting.effects.VariantDeckEffect(
+        com.wingedsheep.sdk.scripting.effects.VariantDeckEffect.Operation.OPEN_ATTRACTION
+    )
+
+    fun ClaimPrize(): Effect = com.wingedsheep.sdk.scripting.effects.VariantDeckEffect(
+        com.wingedsheep.sdk.scripting.effects.VariantDeckEffect.Operation.CLAIM_PRIZE
+    )
+
+    fun RollToVisit(player: EffectTarget = EffectTarget.Controller): Effect =
+        com.wingedsheep.sdk.scripting.effects.RollDiceEffect(player = player, visitAttractions = true)
+
+    fun PutSticker(
+        kind: com.wingedsheep.sdk.model.StickerKind? = null,
+        recipient: EffectTarget? = null,
+        filter: GameObjectFilter = GameObjectFilter.NonlandPermanent,
+        zone: Zone = Zone.BATTLEFIELD,
+        freeUpTo: DynamicAmount? = null,
+        storeVowelsAs: String? = null,
+        whenPlaced: Effect? = null,
+    ): Effect = com.wingedsheep.sdk.scripting.effects.PutStickerEffect(
+        kind, recipient, filter, zone, freeUpTo, storeVowelsAs, whenPlaced
+    )
+
     /** Roll the planar die (CR 901.9). */
     fun RollPlanarDie(): Effect = com.wingedsheep.sdk.scripting.effects.RollDiceEffect(planar = true)
 
@@ -7594,10 +7619,16 @@ object Effects {
         ignoreLowest: Int = 0,
         storeHighestPlayersAs: String? = null,
         keepHighestOnly: Boolean = false,
+        storeDistinctAs: String? = null,
+        storeOnSource: Boolean = false,
+        parityCounts: Map<String, Parity> = emptyMap(),
     ): Effect = com.wingedsheep.sdk.scripting.effects.RollDiceEffect(
         count, sides, player, resultCounts, modifier, storeTotalAs, storeResultsAs, ignoreLowest,
-        storeHighestPlayersAs, keepHighestOnly
+        storeHighestPlayersAs, keepHighestOnly, storeDistinctAs = storeDistinctAs, storeOnSource = storeOnSource,
+        parityCounts = parityCounts
     )
+
+    fun RerollStoredDice(): Effect = com.wingedsheep.sdk.scripting.effects.RollDiceEffect(rerollStored = true)
 
     /**
      * Flip [count] coins and store the number that came up heads under [storeHeadsAs] in the
@@ -7705,6 +7736,10 @@ object Effects {
     /** Replace declarations with optional blocker piles assigned randomly to attackers. */
     fun RandomizedBlockerPiles(duration: Duration = Duration.EndOfTurn): Effect =
         com.wingedsheep.sdk.scripting.effects.RandomizedBlockerPilesEffect(duration)
+
+    /** Restrict blocking by sector for the rest of the turn (Space Beleren). */
+    fun RestrictBlockingToSameSector(): Effect =
+        com.wingedsheep.sdk.scripting.effects.RestrictBlockingToSameSectorEffect
 
     /**
      * "You choose which creatures attack this turn. You choose which creatures block this turn and
@@ -8295,8 +8330,9 @@ object Effects {
      */
     fun EnchantPutOntoBattlefield(
         from: CollectionSlot,
-        filter: GameObjectFilter = GameObjectFilter.Creature
-    ): Effect = com.wingedsheep.sdk.scripting.effects.EnchantPutOntoBattlefieldEffect(from.key, filter)
+        filter: GameObjectFilter = GameObjectFilter.Creature,
+        keepRestriction: Boolean = false,
+    ): Effect = com.wingedsheep.sdk.scripting.effects.EnchantPutOntoBattlefieldEffect(from.key, filter, keepRestriction)
 
     /**
      * "It becomes an Aura with enchant [enchant] … attach it to [attachTo]" — the source permanent
@@ -8306,7 +8342,7 @@ object Effects {
      */
     fun BecomeAura(
         enchant: GameObjectFilter,
-        attachTo: EffectTarget,
+        attachTo: EffectTarget? = null,
         endCost: ManaCost? = null
     ): Effect = com.wingedsheep.sdk.scripting.effects.BecomeAuraEffect(enchant, attachTo, endCost)
 
@@ -8691,6 +8727,10 @@ object Effects {
      */
     fun AllowLoyaltyActivationsThisTurn(times: Int = 2, target: EffectTarget = EffectTarget.Self): Effect =
         AllowLoyaltyActivationsThisTurnEffect(target, times)
+
+    /** Add uses of this loyalty ability for its controller, without unlocking other abilities. */
+    fun AdditionalUsesOfThisLoyaltyAbility(times: Int): Effect =
+        AllowLoyaltyActivationsThisTurnEffect(times = times, additionalUsesOfThisAbility = true)
 
     /**
      * Target permanent becomes renowned (CR 702.112b) — the designation half of renown. Sticky

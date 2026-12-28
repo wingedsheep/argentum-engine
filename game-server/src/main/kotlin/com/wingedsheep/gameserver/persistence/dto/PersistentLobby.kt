@@ -1,5 +1,6 @@
 package com.wingedsheep.gameserver.persistence.dto
 
+import com.wingedsheep.gameserver.deck.SupplementaryDecks
 import kotlinx.serialization.Serializable
 
 /**
@@ -112,6 +113,7 @@ data class PersistentLobbyPlayer(
     val isAi: Boolean = false,
     val aiModelOverride: String? = null,
     val submittedSideboard: Map<String, Int> = emptyMap(),  // cardName -> count (outside the game)
+    val supplementary: SupplementaryDecks = SupplementaryDecks(),
     val printings: Map<String, com.wingedsheep.sdk.model.PrintingRef> = emptyMap(),  // cardName -> chosen printing
 )
 

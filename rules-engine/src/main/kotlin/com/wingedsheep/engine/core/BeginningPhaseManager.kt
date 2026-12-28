@@ -625,6 +625,8 @@ class BeginningPhaseManager(
         // everything would untap the whole board.
         StatePredicate.BecameTappedOnlyOnceThisTurn -> false
         is StatePredicate.CanReceiveCounter -> projected.canReceiveCounters(entityId, predicate.counterType)
+        is StatePredicate.HasSticker ->
+            container.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.has(predicate.kind) == true
         is StatePredicate.HasCounter -> {
             val countersComponent = container.get<CountersComponent>()
             countersComponent != null && countersComponent.getCount(predicate.counterType) >= predicate.minCount
@@ -638,6 +640,7 @@ class BeginningPhaseManager(
         // so an "untap each solved Case" filter is answered exactly rather than falling open.
         StatePredicate.IsSolved ->
             container.has<com.wingedsheep.engine.state.components.battlefield.SolvedComponent>()
+        is StatePredicate.InSector -> state.sectorOf(entityId) == predicate.sector
         // Renowned (CR 702.112b) is the same shape as solved — sticky per-entity state that
         // survives the turn boundary — so "untap each renowned creature" is answered exactly.
         StatePredicate.IsRenowned ->
@@ -732,6 +735,7 @@ class BeginningPhaseManager(
         StatePredicate.IsSuspended,
         StatePredicate.NotTargetedByAbilityFromSameNamedSource,
         StatePredicate.IsSource,
+        StatePredicate.PhasedOutBySource,
         StatePredicate.IsAttachedToBySource,
         StatePredicate.IsAttachedToSource,
         StatePredicate.ExiledWithSource,

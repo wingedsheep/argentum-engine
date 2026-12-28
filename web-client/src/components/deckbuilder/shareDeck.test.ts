@@ -36,6 +36,18 @@ const roundTrip = async (deck: SharedDeck): Promise<SharedDeck | null> =>
   decodeSharedDeck(await encodeSharedDeck(deck, resolvePrinting), resolveName)
 
 describe('shareDeck codec', () => {
+  it('keeps Attraction lights and sticker sheets separate from cards with or without a companion', async () => {
+    const deck: SharedDeck = {
+      name: 'Midway', cards: { Mountain: 20 },
+      attractions: [{ name: 'Costume Shop', printing: { setCode: 'UNF', collectorNumber: '206d' } }],
+      stickerSheets: [1, 4, 7, 10, 11, 12, 14, 18, 19, 20],
+    }
+    expect(await roundTrip(deck)).toEqual(deck)
+    const companion = 'Lutri, the Spellchaser'
+    const withCompanion = { ...deck, companion, sideboard: { [companion]: 1 } }
+    expect(await roundTrip(withCompanion)).toEqual(withCompanion)
+  })
+
   it('round-trips a plain deck via printing lookup', async () => {
     const deck: SharedDeck = {
       name: 'Mono-Red Aggro',
@@ -144,6 +156,14 @@ describe('shareDeck codec', () => {
       commanderPrinting: { setCode: 'C16', collectorNumber: '28' },
       printings: { 'Sol Ring': { setCode: 'C21', collectorNumber: '263' } },
     })
+  })
+
+  it('rejects a malformed supplementary-deck header without throwing', async () => {
+    for (const field of ['{', '{"attractions":[{}]}', '{"stickerSheets":["1"]}']) {
+      const meta = ['2', 'Test', '', '', field].join('\x1f')
+      const code = await encodeAsV2([meta, '', '', 'Forest\x1f20'])
+      expect(await decodeSharedDeck(code, resolveName)).toBeNull()
+    }
   })
 
   it('returns null for malformed / non-share input', async () => {

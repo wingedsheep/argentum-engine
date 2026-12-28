@@ -1,38 +1,66 @@
 package com.wingedsheep.engine.handlers.effects
 
+import com.wingedsheep.engine.core.DieChange
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.ModifyDieRoll
 import com.wingedsheep.sdk.scripting.RollAdditionalDice
+import com.wingedsheep.sdk.scripting.StaticAbility
 
-/**
- * Die-roll replacements, consulted by
- * [com.wingedsheep.engine.handlers.effects.composite.RollDiceExecutor] — the single place a die is
- * actually rolled — so every roll in the game runs through the same filter.
- */
-object DiceRollModifiers {
-
-    /**
-     * How many additional dice [playerId] rolls, and how many of their lowest rolls they ignore,
-     * in place of an instruction to roll one or more dice — the sum of [RollAdditionalDice.extraDice]
-     * across the permanents they control (instances add, per the Barbarian Class ruling).
-     *
-     * Uses projected controllers and abilities, so a stolen Pixie Guide helps its current controller
-     * and one that lost its abilities helps nobody.
-     */
-    fun extraDice(state: GameState, cardRegistry: CardRegistry, playerId: EntityId): Int {
-        val projected = state.projectedState
-        return projected.getBattlefieldControlledBy(playerId).sumOf { permanentId ->
-            val entity = state.getEntity(permanentId) ?: return@sumOf 0
-            if (entity.has<FaceDownComponent>() || projected.hasLostAllAbilities(permanentId)) return@sumOf 0
-            val cardDef = entity.get<CardComponent>()?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: return@sumOf 0
-            RoomFaceStatics.activeStaticAbilities(state, permanentId, entity, cardDef)
-                .filterIsInstance<RollAdditionalDice>()
-                .filterNot { it.planarOnly }
-                .sumOf { it.extraDice.coerceAtLeast(0) }
+/** Replacements and optional adjustments that apply to one roll instruction. */
+internal data class DiceRollModifiers(
+    val state: GameState,
+    val lowest: Int,
+    val ignoring: List<EntityId>,
+    val changes: List<DieChange>,
+) {
+    companion object {
+        fun gather(state: GameState, cards: CardRegistry, player: EntityId, sides: Int, planar: Boolean,
+                   entering: Set<EntityId> = emptySet()): DiceRollModifiers {
+            val projected = state.projectedState
+            val changes = mutableListOf<DieChange>()
+            val ignoring = mutableListOf<EntityId>()
+            var lowest = 0
+            fun read(id: EntityId, ability: StaticAbility) {
+                when (ability) {
+                    is RollAdditionalDice -> when {
+                        ability.nextRollChosenByGrantor -> Unit
+                        ability.planarOnly && planar -> repeat(ability.extraDice) { ignoring += player }
+                        !ability.planarOnly && !planar -> lowest += ability.extraDice
+                    }
+                    is ModifyDieRoll -> if (ability.sides == null || (!planar && ability.sides == sides)) {
+                        if (!ability.onceEachTurn || state.objectRef(id) !in state.usedDieModifiers) {
+                            changes += DieChange(id, ability)
+                        }
+                    }
+                    else -> Unit
+                }
+            }
+            for (id in projected.getBattlefieldControlledBy(player)) {
+                if (id in entering || projected.hasLostAllAbilities(id)) continue
+                val entity = state.getEntity(id) ?: continue
+                if (entity.hasHiddenText) continue
+                val card = entity.get<CardComponent>()?.let { cards.getCard(it.cardDefinitionId) } ?: continue
+                RoomFaceStatics.activeStaticAbilities(state, id, entity, card).forEach { read(id, it) }
+            }
+            val remaining = state.grantedStaticAbilities.filterNot { grant ->
+                val extra = grant.ability as? RollAdditionalDice
+                if (grant.entityId == player && extra?.nextRollChosenByGrantor == true) {
+                    repeat(extra.extraDice) { ignoring += grant.controllerId ?: player }
+                    true
+                } else {
+                    if (grant.entityId !in entering && projected.getController(grant.entityId) == player &&
+                        !projected.hasLostAllAbilities(grant.entityId)) read(grant.entityId, grant.ability)
+                    false
+                }
+            }
+            val next = if (remaining.size == state.grantedStaticAbilities.size) state
+                else state.copy(grantedStaticAbilities = remaining)
+            return DiceRollModifiers(next, lowest, ignoring, changes)
         }
     }
 }

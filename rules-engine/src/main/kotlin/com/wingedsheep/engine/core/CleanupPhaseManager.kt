@@ -694,7 +694,7 @@ class CleanupPhaseManager(
         fun projectedController(entityId: EntityId) = projectedForCleanup.getController(entityId)
         val remainingEffects = state.floatingEffects.filter { floatingEffect ->
             when (floatingEffect.duration) {
-                is Duration.EndOfTurn -> false  // Remove it
+                is Duration.EndOfTurn, is Duration.EndOfTurnOrDieResult -> false
                 is Duration.NextUse -> false  // Consumed on use or expired at end of turn
                 // Swept when the combat phase ends (CR 511.2, CombatManager.endCombat). Kept here
                 // as a safety net for an effect created after the last combat phase of the turn.

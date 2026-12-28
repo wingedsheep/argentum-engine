@@ -99,12 +99,13 @@ internal object VariantDeckService {
         } + permission)
     }
 
-    fun roll(state: GameState, player: EntityId): EffectResult {
+    fun resolveRoll(state: GameState, player: EntityId, roll: Int, specialAction: Boolean): EffectResult {
         val decks = state.variants ?: return EffectResult.success(state)
-        val (roll, drawn) = state.nextRandom { nextInt(6) }
-        val next = grantRoll(drawn.copy(variants = decks.copy(rolls = decks.rolls + 1)))
+        val count = state.planarRollsThisTurn.getOrDefault(player, 0) + 1
+        val drawn = state.copy(planarRollsThisTurn = state.planarRollsThisTurn + (player to count))
+        val next = if (specialAction) grantRoll(drawn.copy(variants = decks.copy(rolls = decks.rolls + 1))) else drawn
         val events = mutableListOf<GameEvent>()
-        events += VariantDeckEvent(player, Kind.ROLL)
+        events += VariantDeckEvent(player, Kind.ROLL, rollOrdinal = count + state.dieResultsThisTurn[player].orEmpty().size)
         when {
             roll == 0 -> events += VariantDeckEvent(player, Kind.PLANESWALK_SYMBOL)
             roll == 1 || decks.blanksAreChaos -> events += chaos(next).events

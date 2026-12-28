@@ -27,6 +27,22 @@ internal class PlayerProjector(
     private val conditionEvaluator: ConditionEvaluator,
     private val activeEffects: PlayerActiveEffectsProjector,
 ) {
+    private fun stickerSheets(state: GameState, player: EntityId): List<com.wingedsheep.engine.view.ClientStickerSheet> {
+        val sheets = state.stickerSheets[player].orEmpty()
+        if (sheets.isEmpty()) return emptyList()
+        val placed = state.entities.values.asSequence()
+            .filter { it.get<CardComponent>()?.ownerId == player }
+            .flatMap { it.get<StickersComponent>()?.placed.orEmpty() }
+            .groupBy { it.sheetIndex }
+        return sheets.mapIndexed { index, number ->
+            val sheet = com.wingedsheep.sdk.model.StickerSheets.all.getValue(number)
+            com.wingedsheep.engine.view.ClientStickerSheet(
+                number, sheet.name, sheet.imageUri, sheet.stickers.map { it.label },
+                placed[index].orEmpty().mapTo(mutableSetOf()) { it.slot }
+            )
+        }
+    }
+
     // Reused (with conditionEvaluator + cardRegistry) to surface each player's effective maximum
     // hand size via the shared com.wingedsheep.engine.core.MaximumHandSize source of truth.
     private val dynamicAmountEvaluator = conditionEvaluator.amounts
@@ -61,6 +77,8 @@ internal class PlayerProjector(
         return ClientPlayer(
             playerId = playerId,
             name = playerComponent?.name ?: "Unknown",
+            attractionDeckSize = state.attractionDecks[playerId]?.size,
+            stickerSheets = stickerSheets(state, playerId),
             draftNotes = container?.get<DraftNotesComponent>()?.let { draft ->
                 draft.notes.publicEntries { id -> state.getEntity(id)?.get<PlayerComponent>()?.name ?: "Other seat" } +
                     draft.revealedBeforeShuffle.map { "Revealed before shuffling • $it" }

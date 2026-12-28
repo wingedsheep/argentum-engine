@@ -29,6 +29,7 @@ class StoreCardNameExecutor : EffectExecutor<StoreCardNameEffect> {
         effect: StoreCardNameEffect,
         context: EffectContext
     ): EffectResult {
+        effect.notedName?.let { return EffectResult(state = state, updatedChosenValues = mapOf(effect.storeAs to it)) }
         val cardId = context.pipeline.storedCollections[effect.from]?.firstOrNull()
             ?: return EffectResult.success(state)
         val name = state.getEntity(cardId)?.let { ObjectNames.of(it, state.projectedState.getName(cardId)) }

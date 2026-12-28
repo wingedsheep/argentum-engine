@@ -75,7 +75,7 @@ internal object AbilityPresence {
         if (!projected.hasLostManaAbilities(entityId) &&
             (printsManaAbility(card) || card.copyActivatedAbilities.any { it.isManaAbility })
         ) return true
-        return state.grantedActivatedAbilities.any {
+        return state.activeActivatedGrants.any {
             it.entityId == entityId && it.ability.isManaAbility && GrantDurationGate.activatedGrantLive(state, it, projected)
         }
     }
@@ -178,7 +178,7 @@ internal object AbilityPresence {
             state.grantedStateTriggeredAbilities.any {
                 it.entityId == entityId && !projected.abilityGrantLost(entityId, it.timestamp)
             } ||
-            state.grantedActivatedAbilities.any {
+            state.activeActivatedGrants.any {
                 it.entityId == entityId && GrantDurationGate.activatedGrantLive(state, it, projected) &&
                     !projected.graveyardGrantLost(entityId, it.timestamp)
             } ||

@@ -1,5 +1,9 @@
 package com.wingedsheep.gameserver.lobby
 
+import com.wingedsheep.gameserver.deck.DeckValidator
+import com.wingedsheep.gameserver.protocol.DeckRequestConverter
+import com.wingedsheep.gameserver.deck.SupplementaryDecks
+import com.wingedsheep.gameserver.protocol.DeckEntryDTO
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -62,7 +66,27 @@ sealed interface AiDeckSpec {
         val commander: String? = null,
         /** The printings picked for the deck and its commander, card name → printing. Art only. */
         val printings: Map<String, com.wingedsheep.sdk.model.PrintingRef> = emptyMap(),
-    ) : AiDeckSpec
+        val attractions: List<DeckEntryDTO> = emptyList(),
+        val stickerSheets: List<Int> = emptyList(),
+    ) : AiDeckSpec {
+        val supplementary: SupplementaryDecks get() = SupplementaryDecks.from(attractions, stickerSheets)
+
+        fun validate(
+            validator: DeckValidator,
+            format: com.wingedsheep.sdk.core.DeckFormat?,
+            usesCommanderRules: Boolean,
+        ): com.wingedsheep.gameserver.deck.DeckValidationResult {
+            DeckRequestConverter.countError(deckList)?.let { return it }
+            if (!usesCommanderRules) return validator.validate(deckList, format, supplementary = supplementary)
+            val deck = DeckRequestConverter.toDeck(
+                deckList = deckList,
+                commander = commander?.takeIf { it.isNotBlank() },
+                attractions = attractions,
+                stickerSheets = stickerSheets,
+            )
+            return validator.validate(deck, format)
+        }
+    }
 }
 
 /**

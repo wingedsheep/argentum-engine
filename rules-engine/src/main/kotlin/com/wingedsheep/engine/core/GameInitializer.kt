@@ -439,6 +439,34 @@ class GameInitializer(
                 state = state.addToZone(ZoneKey(playerId, Zone.COMMAND), avatarId)
             }
 
+            val sheets = playerConfig.deck.stickerSheets
+            if (sheets.isNotEmpty()) {
+                require(sheets.all { it in com.wingedsheep.sdk.model.StickerSheets.all }) { "Unknown sticker sheet" }
+                val selected = if (sheets.size <= 3) sheets else {
+                    require(sheets.size >= 10 && sheets.distinct().size == sheets.size) {
+                        "Constructed sticker pools need at least ten distinct sheets"
+                    }
+                    val (order, shuffled) = state.nextRandom { shuffle(sheets) }
+                    state = shuffled
+                    order.take(3)
+                }
+                state = state.copy(stickerSheets = state.stickerSheets + (playerId to selected))
+            }
+            val attractions = playerConfig.deck.attractions
+            if (attractions.isNotEmpty()) {
+                for (entry in attractions) {
+                    val definition = cardRegistry.requireCard(entry.name)
+                    val faces = definition.metadata.attractionFaces
+                    require(faces.isNotEmpty()) { "${entry.name} is not an Attraction" }
+                    require(entry.printing == null || entry.printing?.collectorNumber in faces) {
+                        "Unknown Attraction printing for ${entry.name}"
+                    }
+                    definitionsInGame[definition.name] = definition
+                }
+                val (deck, shuffled) = state.nextRandom { shuffle(attractions) }
+                state = shuffled.copy(attractionDecks = shuffled.attractionDecks + (playerId to deck))
+            }
+
             // Prefer rich [CardEntry] iteration when the deck has it; fall back to the legacy
             // name-only [Deck.cards] list. Both paths produce identical libraries when no
             // printings are pinned — the rich path additionally honours per-entry printings.
@@ -469,6 +497,9 @@ class GameInitializer(
             for ((entry, cardId) in entries.zip(idOrder)) {
                 val (cardEntry, zone) = entry
                 val cardDef = cardRegistry.requireCard(cardEntry.name)
+                require(!cardDef.isAttraction) {
+                    "${cardDef.name} belongs in an Attraction deck, not the $zone"
+                }
                 definitionsInGame[cardDef.name] = cardDef
                 val cardContainer = createCardEntity(cardDef, playerId, cardEntry.printing)
                 state = state.withEntity(cardId, cardContainer)

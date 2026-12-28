@@ -1,5 +1,7 @@
 package com.wingedsheep.gameserver.handler
 
+import com.wingedsheep.gameserver.protocol.DeckRequestConverter
+import com.wingedsheep.gameserver.deck.SupplementaryDecks
 import com.wingedsheep.gameserver.ai.bestOpeningHand
 import com.wingedsheep.gameserver.ai.AiGameManager
 import com.wingedsheep.gameserver.ai.AiWebSocketSession
@@ -180,10 +182,21 @@ class GamePlayHandler(
         val sideboard = randomDeck?.sideboard
             ?: sanitizeSideboard(message.sideboard, playerSession.playerName)
         val companion = if (randomDeck != null) null else sanitizeCompanion(message.companion)
+        val supplementary = if (randomDeck == null) SupplementaryDecks.from(message.attractions, message.stickerSheets)
+            else SupplementaryDecks()
+        DeckRequestConverter.countError(deckList, sideboard)?.let {
+            sender.sendError(session, ErrorCode.INVALID_DECK, it.errors.first().message)
+            return
+        }
+        supplementary.issues(cardRegistry, deckList.keys + sideboard.keys).firstOrNull()?.let {
+            sender.sendError(session, ErrorCode.INVALID_DECK, it.message)
+            return
+        }
         val printings = if (randomDeck != null) emptyMap() else DeckPrintings.resolve(printingRegistry, message.cardEntries)
         gameSession.addPlayer(
             playerSession, DeckPrintings.apply(deckList, printings),
             sideboard = DeckPrintings.apply(sideboard, printings), companion = companion,
+            supplementary = supplementary,
         )
 
         // Store player info for persistence
@@ -328,10 +341,21 @@ class GamePlayHandler(
         val sideboard = randomDeck?.sideboard
             ?: sanitizeSideboard(message.sideboard, playerSession.playerName)
         val companion = if (randomDeck != null) null else sanitizeCompanion(message.companion)
+        val supplementary = if (randomDeck == null) SupplementaryDecks.from(message.attractions, message.stickerSheets)
+            else SupplementaryDecks()
+        DeckRequestConverter.countError(deckList, sideboard)?.let {
+            sender.sendError(session, ErrorCode.INVALID_DECK, it.errors.first().message)
+            return
+        }
+        supplementary.issues(cardRegistry, deckList.keys + sideboard.keys).firstOrNull()?.let {
+            sender.sendError(session, ErrorCode.INVALID_DECK, it.message)
+            return
+        }
         val printings = if (randomDeck != null) emptyMap() else DeckPrintings.resolve(printingRegistry, message.cardEntries)
         gameSession.addPlayer(
             playerSession, DeckPrintings.apply(deckList, printings),
             sideboard = DeckPrintings.apply(sideboard, printings), companion = companion,
+            supplementary = supplementary,
         )
 
         // Store player info for persistence

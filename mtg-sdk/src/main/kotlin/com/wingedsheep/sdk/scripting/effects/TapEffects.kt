@@ -89,9 +89,12 @@ data class PhaseOutEffect(
     val target: EffectTarget = EffectTarget.Self,
     val cantPhaseIn: Duration? = null,
     /** When supplied, phase this entire collection out simultaneously in place of [target]. */
-    val collectionName: String? = null
+    val collectionName: String? = null,
+    /** Phase back in immediately on the controller's qualifying roll, even if the source is gone. */
+    val untilVisitRollAtMost: Int? = null
 ) : Effect {
     init {
+        require(untilVisitRollAtMost == null || cantPhaseIn == null)
         require(collectionName == null || target == EffectTarget.Self) {
             "PhaseOutEffect phases out either its target or a collection, not both"
         }
@@ -104,6 +107,7 @@ data class PhaseOutEffect(
     override val description: String = buildString {
         if (collectionName == null) append("${target.description} phases out")
         else append("Those permanents phase out")
+        if (untilVisitRollAtMost != null) append(" until you roll a $untilVisitRollAtMost or less while rolling to visit your Attractions")
         when (cantPhaseIn) {
             null -> {}
             is Duration.WhileYouControlSource -> append(". It can't phase in ${cantPhaseIn.description}")

@@ -102,7 +102,10 @@ class CastFromZoneEnumerator(
     private val predicateEvaluator: PredicateEvaluator
 ) : ActionEnumerator {
 
-    override fun enumerate(context: EnumerationContext): List<LegalAction> = offerEachCostLeg(context, enumerateRoutes(context))
+    override fun enumerate(context: EnumerationContext): List<LegalAction> =
+        com.wingedsheep.engine.mechanics.StickerKicker.offers(context, ::enumeratePriced)
+
+    private fun enumeratePriced(context: EnumerationContext): List<LegalAction> = offerEachCostLeg(context, enumerateRoutes(context))
 
     /**
      * A spell with an either/or additional cost (Eaten Alive's "sacrifice a creature or pay {3}{B}")
@@ -1654,8 +1657,6 @@ class CastFromZoneEnumerator(
                 // A card exiled face down has no characteristics (CR 406.3a), so its own
                 // "you may cast this card from exile" doesn't function (Eternal Scourge ruling).
                 if (container.has<FaceDownComponent>()) continue
-                // Nor does a graveyard card's, once it has lost its abilities (Yixlid Jailer).
-                if (state.projectedState.hasLostAbilitiesInGraveyard(cardId)) continue
                 val cardComponent = container.get<CardComponent>() ?: continue
                 val cardDef = context.cardRegistry.getCard(cardComponent.name)?.withCastingCostsOf(state, cardId) ?: continue
                 // The card grants its own cast-from-zone permission only if some MayCastSelfFromZones
@@ -1663,8 +1664,8 @@ class CastFromZoneEnumerator(
                 // creature died this turn") currently holds in the casting player's context. A
                 // permission restricted to one casting ability (`castUsing`, "using its bestow
                 // ability") is offered by that ability's own enumerator, never as an ordinary cast.
-                val zoneCastAbility = cardDef.script.staticAbilities
-                    .filterIsInstance<MayCastSelfFromZones>()
+                val zoneCastAbility = com.wingedsheep.engine.mechanics.StickerGrants
+                    .castingPermissions(state, cardId, cardDef)
                     .firstOrNull { ability ->
                         zone in ability.zones && ability.castUsing == null && (ability.condition == null ||
                             context.conditionEvaluator.evaluate(

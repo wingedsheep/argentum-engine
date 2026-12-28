@@ -178,6 +178,7 @@ data object HasDisguiseAbilityComponent : Component
 data class FaceDownModeComponent(
     val mode: FaceDownMode,
     val characteristics: EntersWithCharacteristics? = null,
+    val notedName: String? = null,
 ) : Component
 
 /**
@@ -212,3 +213,15 @@ data class TurnsFaceUpInsteadComponent(
     val faceUpReplacements: com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent? = null,
     val faceUpChoice: com.wingedsheep.sdk.scripting.ReplacementEffect? = null,
 ) : Component
+
+/**
+ * Face-down abilities are defined by the effect, not the underlying card. Capture a name note
+ * when the trigger fires, so it survives removal. Copies have the text but never this note.
+ */
+internal fun FaceDownModeComponent.triggersWithNotes(): List<com.wingedsheep.sdk.scripting.TriggeredAbility> {
+    val abilities = characteristics?.faceDownTriggers.orEmpty()
+    val key = characteristics?.noteNameAs ?: return abilities
+    val name = notedName ?: return abilities
+    val seed = com.wingedsheep.sdk.scripting.effects.StoreCardNameEffect(from = key, storeAs = key, notedName = name)
+    return abilities.map { it.copy(effect = com.wingedsheep.sdk.scripting.effects.CompositeEffect(listOf(seed, it.effect))) }
+}

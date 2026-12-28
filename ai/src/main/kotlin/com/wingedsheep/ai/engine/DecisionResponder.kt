@@ -49,6 +49,7 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Sector
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.core.Subtype
@@ -2038,15 +2039,40 @@ class DecisionResponder(
 
     // ── Choose option ────────────────────────────────────────────────────
 
+    /**
+     * These state-based choices change no immediate board score. With space sculptor, group
+     * creatures for a shared counter and avoid blockers. Against it, spread out to limit a
+     * sector wipe and cover opposing attackers if they already have assignments.
+     */
+    private fun chooseSector(state: GameState, playerId: EntityId): Int {
+        val projected = state.projectedState
+        val controlsSculptor = state.getBattlefield().any {
+            projected.getController(it) == playerId && projected.hasKeyword(it, Keyword.SPACE_SCULPTOR)
+        }
+        val creatures = state.getBattlefield().filter { projected.isCreature(it) }
+        return Sector.entries.maxBy { sector ->
+            val occupants = creatures.filter { state.sectorOf(it) == sector }
+            val mine = occupants.count { projected.getController(it) == playerId }
+            val others = occupants.size - mine
+            if (controlsSculptor) mine - 2 * others else others - 2 * mine
+        }.ordinal
+    }
+
     private fun respondOption(
         state: GameState,
         decision: ChooseOptionDecision,
         playerId: EntityId
     ): DecisionResponse {
         if (decision.options.size == 1) return OptionChosenResponse(decision.id, 0)
+        val suspension = state.peekContinuation() as? Suspension
+        DieChoices.choose(state, decision, playerId)?.let { return OptionChosenResponse(decision.id, it) }
+        StickerChoices.choose(state, decision)?.let { return OptionChosenResponse(decision.id, it) }
+        if (suspension?.question?.id == decision.id && suspension.answer is SectorChoiceContinuation) {
+            return OptionChosenResponse(decision.id, chooseSector(state, playerId))
+        }
         // The exiled card is announced before paying X, so simulating just this decision
         // would price the mana spent and never see the token made on resolution.
-        val announcement = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+        val announcement = suspension?.takeIf { it.question.id == decision.id }
             ?.answer as? ActivateAbilityChooseManaXContinuation
         if (announcement?.choosingCard == true) {
             val best = announcement.entityChoices.indices.maxBy { index ->

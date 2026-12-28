@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.event
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -12,7 +13,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.NumericKeywordValuesComponent
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.engine.state.components.identity.withTextChangesOf
@@ -187,7 +187,7 @@ internal object AttachmentGrantedTriggers {
         val result = mutableListOf<TriggeredAbility>()
         for (attachmentId in attachmentIds) {
             val container = state.getEntity(attachmentId) ?: continue
-            if (container.has<FaceDownComponent>()) continue
+            if (container.hasHiddenText) continue
             if (!GrantDurationGate.survivesAbilityLoss(LayerTimestamps.of(state, attachmentId), strippedAt)) continue
             val card = container.get<CardComponent>() ?: continue
             val sourceDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue

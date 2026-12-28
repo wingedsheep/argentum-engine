@@ -42,6 +42,8 @@ export function CommandZone({
    */
   compact?: boolean
 }) {
+  const stickers = useRef<HTMLDialogElement>(null)
+  const junkyard = useRef<HTMLDialogElement>(null)
   const notes = useRef<HTMLDialogElement>(null)
   const actions = useGameStore((s) => s.legalActions)
   const submitAction = useGameStore((s) => s.submitAction)
@@ -49,13 +51,14 @@ export function CommandZone({
   const cards = useZoneCards(command(player.playerId))
   const supplements = cards.filter((card) =>
     card.cardTypes.some((type) => type === 'PLANE' || type === 'PHENOMENON' || type === 'SCHEME'))
-  const leaders = supplements.length ? cards.filter((card) => !supplements.includes(card)) : cards
+  const discarded = cards.filter(card => card.attractionLights?.length)
+  const leaders = cards.filter(card => !supplements.includes(card) && !discarded.includes(card))
   const companion = useCard(player.companionId ?? null)
   const responsive = useResponsiveContext()
   // A dungeon lives in the command zone too (CR 309.2b), so the zone shows whenever either is there.
   const hasDungeon = !!player.dungeon || (player.completedDungeons?.length ?? 0) > 0
 
-  if (cards.length === 0 && !hasDungeon && !companion && !player.draftNotes?.length) return null
+  if (cards.length === 0 && !hasDungeon && !companion && !player.draftNotes?.length && player.attractionDeckSize == null && !player.stickerSheets?.length) return null
 
   // Conspiracies get a column of their own: a drafter can bring several, and at commander size a
   // stack of them would not fit the row. An opponent's face-down one arrives without an image.
@@ -111,6 +114,67 @@ export function CommandZone({
         ...verticalOffset,
       }}
     >
+      {(player.attractionDeckSize != null || discarded.length > 0 || !!player.stickerSheets?.length) && (
+        <div style={{ ...columnStyle, width: Math.max(cardWidth, narrow ? 66 : 92) }}>
+          {(player.attractionDeckSize != null || discarded.length > 0) && (
+            <>
+              <button type="button" onClick={() => junkyard.current?.showModal()}
+                style={{ ...labelStyle, ...buttonStyle, width: '100%', lineHeight: 1.5, letterSpacing: 0 }}>
+                Attractions {player.attractionDeckSize ?? 0}
+                <br />Junkyard {discarded.length}
+              </button>
+              <dialog ref={junkyard} aria-label={`${player.name} junkyard`} style={{
+                background: '#161d28', color: '#eef2f8', border: '1px solid #485468', borderRadius: 12,
+                maxWidth: 'min(580px, 92vw)', padding: 20, margin: 'auto',
+              }}>
+                <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+                  <strong>{player.name} · Junkyard</strong>
+                  <form method="dialog"><button type="submit" style={{ ...buttonStyle, color: 'inherit' }}>Close</button></form>
+                </header>
+                <p>{player.attractionDeckSize ?? 0} left in the Attraction deck</p>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBlock: 12 }}>
+                  {discarded.map(card => card.imageUri
+                    ? <img key={card.id} src={card.imageUri} alt={card.name} width={145} />
+                    : <span key={card.id}>{card.name}</span>)}
+                </div>
+              </dialog>
+            </>
+          )}
+          {!!player.stickerSheets?.length && (
+            <>
+              <button type="button" onClick={() => stickers.current?.showModal()}
+                style={{ ...labelStyle, ...buttonStyle, width: '100%', minHeight: narrow ? 26 : 30 }}>
+                Stickers
+              </button>
+              <dialog ref={stickers} aria-label={`${player.name} sticker sheets`} style={{
+                background: '#161d28', color: '#eef2f8', border: '1px solid #485468', borderRadius: 12,
+                width: 'min(830px, 94vw)', maxHeight: '88dvh', padding: 16, margin: 'auto',
+              }}>
+                <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <strong>{player.name} · {player.ticketCounters ?? 0} tickets</strong>
+                  <form method="dialog"><button type="submit" style={{ ...buttonStyle, color: 'inherit' }}>Close</button></form>
+                </header>
+                <div style={{ display: 'grid', gap: 16, marginTop: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 216px), 1fr))' }}>
+                  {player.stickerSheets.map((sheet, index) => (
+                    <section key={index}>
+                      <img src={sheet.imageUri} alt={sheet.name} loading="lazy"
+                        style={{ width: '100%', borderRadius: 10, marginBottom: 8 }} />
+                      <strong>Sheet {sheet.number} · {sheet.labels.length - sheet.used.length} left</strong>
+                      <ul style={{ listStyle: 'none', padding: 0, fontSize: 13 }}>
+                        {sheet.labels.map((label, slot) => (
+                          <li key={slot} style={{ marginBlock: 6 }}>
+                            {sheet.used.includes(slot) ? <s style={{ color: '#a8b2c4' }}>{label} (used)</s> : label}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
+              </dialog>
+            </>
+          )}
+        </div>
+      )}
       {!!player.draftNotes?.length && (
         <div style={columnStyle}>
           <button type="button" onClick={() => notes.current?.showModal()} style={{ ...labelStyle, ...buttonStyle, maxWidth: cardWidth }}>

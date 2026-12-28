@@ -13,6 +13,7 @@ class CombatExecutors(
 ) : ExecutorModule {
     override fun executors(): List<EffectExecutor<*>> = listOf(
         RandomizedBlockerPilesExecutor(),
+        RestrictBlockingToSameSectorExecutor(),
         MustBeBlockedExecutor(),
         ProvokeExecutor(),
         ForceBlockExecutor(),

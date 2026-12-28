@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.mana
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.legalactions.utils.CastPermissionUtils
 import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
@@ -9,7 +10,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.RoomComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceId
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
@@ -41,7 +41,7 @@ object ManaAbilityPresence {
         if (container.has<PhasedOutComponent>()) return false
         val card = container.get<CardComponent>() ?: return false
         val onBattlefield = entityId in state.getBattlefield()
-        val faceDown = container.has<FaceDownComponent>()
+        val faceDown = container.hasHiddenText
         val removed = if (onBattlefield) projected.hasLostManaAbilities(entityId)
         else projected.hasLostAbilitiesInGraveyard(entityId)
         val intrinsic = if (onBattlefield) {
@@ -69,7 +69,7 @@ object ManaAbilityPresence {
                 if (RoomFaceStatics.activeStaticAbilities(state, entityId, container, definition).any(::isTriggeredManaAbility)) return true
             }
         }
-        if (state.grantedActivatedAbilities.any {
+        if (state.activeActivatedGrants.any {
                 it.entityId == entityId && it.ability.isManaAbility && it.ability.activateFromZone == Zone.BATTLEFIELD &&
                     !GrantDurationGate.activatedGrantLost(projected, it)
             }) return true

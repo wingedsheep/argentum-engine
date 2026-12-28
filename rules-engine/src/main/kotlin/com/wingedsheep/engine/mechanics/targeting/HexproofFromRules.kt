@@ -45,6 +45,7 @@ object HexproofFromRules {
         is ProtectionScope.CardType -> setOf("HEXPROOF_FROM_CARDTYPE_${scope.cardType.uppercase()}")
         ProtectionScope.Spells,
         ProtectionScope.ColoredSpells,
+        ProtectionScope.NoncreaturePermanents, ProtectionScope.MultipleCreatureTypes,
         ProtectionScope.PermanentsCastThisTurn,
         ProtectionScope.RingBearers,
         ProtectionScope.ActivatedAbilities,

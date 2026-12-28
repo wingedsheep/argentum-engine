@@ -293,6 +293,7 @@ fun ManaRestriction.isSatisfiedBy(context: SpellPaymentContext): Boolean = when 
         !context.isAbilityActivation &&
             (!creatureOnly || context.isCreature) &&
             (context.manaValue >= minManaValue || (orXInCost && context.hasXInCost))
+    is ManaRestriction.NoncreatureSpellsOnly -> context.isSpellCast && !context.isCreature
     is ManaRestriction.CreatureSpellsOnly -> !context.isAbilityActivation && context.isCreature
     is ManaRestriction.SpellsWithoutAbilitiesOnly -> context.isSpellCast && context.hasNoAbilities
     ManaRestriction.CommanderSpellsOnly -> context.isSpellCast && context.isOwnCommander

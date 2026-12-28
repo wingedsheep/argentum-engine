@@ -8,6 +8,7 @@
  * model — every state change comes from the server as a fresh `quickGameLobbyState` message,
  * so we just store and re-render.
  */
+import type { SupplementaryDecks } from '@/types/supplementaryDecks'
 import type {
   AiDeckSpec,
   DeckFormat,
@@ -78,6 +79,7 @@ export interface QuickGameLobbySliceActions {
     deckFormat?: string | null,
     /** The printings picked for the deck and its commanders, card name → printing. */
     printings?: Readonly<Record<string, PrintingRef>>,
+    supplements?: SupplementaryDecks,
   ) => void
   setQuickGameLobbyReady: (ready: boolean) => void
   setQuickGameLobbySetCode: (setCodes: readonly string[]) => void
@@ -122,7 +124,7 @@ export const createQuickGameLobbySlice: SliceCreator<QuickGameLobbySlice> = (set
     set({ quickGameLobbyState: null })
   },
 
-  submitQuickGameLobbyDeck: (deckList, commander, sideboard, secondCommander, companion, deckFormat, printings = {}) => {
+  submitQuickGameLobbyDeck: (deckList, commander, sideboard, secondCommander, companion, deckFormat, printings = {}, supplements) => {
     getWebSocket()?.send(
       createSubmitQuickGameLobbyDeckMessage(
         deckList,
@@ -134,6 +136,7 @@ export const createQuickGameLobbySlice: SliceCreator<QuickGameLobbySlice> = (set
         secondCommander ? printings[secondCommander] : undefined,
         companion,
         deckFormat,
+        supplements,
       ),
     )
   },

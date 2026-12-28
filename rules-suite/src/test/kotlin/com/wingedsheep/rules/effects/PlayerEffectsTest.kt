@@ -323,6 +323,38 @@ class PlayerEffectsTest : RulesTest({
             you.does(Effects.PlaySubgame())
             you.battlefield shouldBe emptyList()
         }
+        fun Game.withAttractionDeck(): String {
+            val ride = permanent("Artifact — Attraction") {
+                metadata { collectorNumber = "1"; attractionFaces = mapOf("1" to AttractionFace(setOf(6), "ride")) }
+            }
+            register(ride)
+            driver.replaceState(state.copy(
+                attractionDecks = mapOf(you.id to List(3) { CardEntry(ride.name) }), stickerSheets = mapOf(you.id to listOf(1, 2, 3)),
+            ))
+            you.does(Effects.OpenAttraction())
+            state.attractionDecks.getValue(you.id).size shouldBe 2
+            return ride.name
+        }
+        rule("728.2", "Attractions return to their own deck when the game restarts, and sticker sheets stay available") {
+            val ride = withAttractionDeck()
+            you.does(Effects.RestartGame())
+            state.attractionDecks.getValue(you.id).map { it.name } shouldBe List(3) { ride }
+            (you.library + you.hand).none { it.name == ride } shouldBe true
+            state.stickerSheets.getValue(you.id) shouldBe listOf(1, 2, 3)
+        }
+        rule("730.2a", "a subgame borrows the Attraction deck but not the Attractions in play, and gives it back") {
+            val ride = withAttractionDeck()
+            you.does(Effects.PlaySubgame())
+            state.attractionDecks.getValue(you.id).size shouldBe 2
+            you.battlefield shouldBe emptyList()
+            advanceTo(Step.PRECOMBAT_MAIN)
+            activePlayer.does(Effects.OpenAttraction())
+            opponent.does(Effects.LoseLife(20, EffectTarget.Controller))
+            you.battlefield.count { it.name == ride } shouldBe 1
+            state.attractionDecks.getValue(you.id).size shouldBe 2
+            (you.library + you.graveyard).none { it.name == ride } shouldBe true
+            state.stickerSheets.getValue(you.id) shouldBe listOf(1, 2, 3)
+        }
         rule("730.3", "a subgame is lost by whoever has too few cards to start it, which costs them only what the effect says") {
             opponent.does(Patterns.Library.mill(35))
             you.does(Effects.PlaySubgame { losers -> Effects.ForEachPlayer(losers.asPlayers, Effects.LoseHalfLife(roundUp = true)) })

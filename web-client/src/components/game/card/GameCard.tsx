@@ -2881,6 +2881,15 @@ function GameCardImpl({
         </div>
       )}
 
+      {battlefield && !faceDown && !!card.attractionLights?.length && (
+        <span style={{
+          position: 'absolute', insetInline: 0, bottom: '5%', margin: 'auto', width: 'fit-content',
+          background: '#211506ec', color: '#ffdb75', border: '1px solid #d09a47', borderRadius: 8,
+          fontSize: responsive.badges.ptFontSize, paddingInline: 4, fontWeight: 700, pointerEvents: 'none',
+        }} aria-label={'Lit numbers ' + card.attractionLights.join(', ')}>
+          {card.attractionLights.join(' · ')}
+        </span>
+      )}
       {/* "Casting" / "Cycling" badge for the card being cast or cycled during cost selection */}
       {isBeingCast && (
         <div style={{

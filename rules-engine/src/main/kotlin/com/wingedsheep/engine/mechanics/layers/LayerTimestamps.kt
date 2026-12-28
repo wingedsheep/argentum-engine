@@ -21,6 +21,6 @@ object LayerTimestamps {
 
     fun renew(state: GameState, entityId: EntityId): GameState {
         if (state.getEntity(entityId) == null) return state
-        return state.updateEntity(entityId) { it.with(TimestampComponent(state.timestamp)) }.tick()
+        return state.updateEntity(entityId) { it.with(TimestampComponent(state.timestamp)) }.tick().renewStickerTimestamps(entityId)
     }
 }

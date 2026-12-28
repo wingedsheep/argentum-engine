@@ -31,6 +31,17 @@ class DraftsimDataTest : FunSpec({
 
     // ----- loaders -----
 
+    test("Unfinity's legal cards join across Attraction light patterns and name stickers") {
+        val unf = DraftsimData.tablesFor(listOf("UNF"))
+        val set = MtgSetCatalog.all.first { it.code == "UNF" }
+        val spells = set.cards.filterNot { it.typeLine.isBasicLand }.map { it.name }
+        spells.filter { DraftsimData.nameKey(it) !in unf.ratings } shouldBe emptyList()
+        unf.ratings["bounce chamber"] shouldBe unf.ratings.getValue("bounce chamber a")
+        unf.ratings[DraftsimData.nameKey("Fight the _____ Fight")] shouldNotBe null
+        unf.ratings["\"lifetime\" pass holder"] shouldNotBe null
+        unf.removal shouldContainAll listOf("bounce chamber", "fight the _____ fight", "space beleren")
+    }
+
     test("LTR tables load with ratings and removal populated") {
         val ltr = DraftsimData.tablesFor(listOf("LTR"))
 

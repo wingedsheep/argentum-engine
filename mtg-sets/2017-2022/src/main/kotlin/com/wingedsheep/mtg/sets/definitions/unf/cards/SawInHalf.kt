@@ -61,6 +61,7 @@ val SawInHalf = card("Saw in Half") {
         rarity = Rarity.RARE
         collectorNumber = "88"
         artist = "Sebastian Giacobino"
+        flavorText = "The audience always loves it, but volunteers are divided."
         imageUri = "https://cards.scryfall.io/normal/front/0/5/05e6a7bc-a35a-4e68-99a0-be264553b5de.jpg?1783920577"
     }
 }

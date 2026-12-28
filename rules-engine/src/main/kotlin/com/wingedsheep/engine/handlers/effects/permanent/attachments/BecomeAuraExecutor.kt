@@ -54,7 +54,8 @@ class BecomeAuraExecutor(
         val controllerId = state.projectedState.getController(auraId) ?: context.controllerId
 
         val becameAura = becomeAura(state, auraId, controllerId, effect, context)
-        val hostId = context.resolveTarget(effect.attachTo, becameAura)
+        val host = effect.attachTo ?: return EffectResult.success(becameAura)
+        val hostId = context.resolveTarget(host, becameAura)
             ?.takeIf { AttachmentMover.canAttach(becameAura, predicateEvaluator, cardRegistry, auraId, it) }
             ?: return EffectResult.success(becameAura)
         val (attached, events) = AttachmentMover.attach(becameAura, auraId, hostId, controllerId)

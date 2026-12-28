@@ -209,6 +209,9 @@ class SealedSession(
      * @return null if valid, error message if invalid
      */
     private fun validateDeck(pool: List<CardDefinition>, deckList: Map<String, Int>): String? {
+        if (pool.any { it.isAttraction && (deckList[it.name] ?: 0) > 0 }) {
+            return "Attractions belong in a separate deck"
+        }
         // Check minimum deck size
         val totalCards = deckList.values.sum()
         if (totalCards < 40) {

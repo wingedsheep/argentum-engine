@@ -478,6 +478,12 @@ data class EntersWithCharacteristics(
     val onlyIf: GameObjectFilter? = null,
     /** Complete set of card types of a face-down object if it differs from the usual creature. */
     val faceDownCardTypes: Set<CardType>? = null,
+    /** Rules text the face-down permanent has as part of its copiable values. */
+    val faceDownTriggers: List<com.wingedsheep.sdk.scripting.TriggeredAbility> = emptyList(),
+    /** Exile it instead if it would leave the battlefield. This is an ability, so it can be lost. */
+    val faceDownExileOnLeave: Boolean = false,
+    /** Carry the card's name before entry to these triggers. The note itself isn't copiable. */
+    val noteNameAs: String? = null,
     /** Replace card types as the object enters, retaining supertypes and printed abilities. */
     val cardTypes: Set<CardType>? = null,
     val name: String? = null,
@@ -492,8 +498,13 @@ data class EntersWithCharacteristics(
         val types = if (addedSubtypes.isEmpty()) addedSubtypes else addedSubtypes.mapTo(linkedSetOf(), replacer::replaceSubtype)
         val overrides = overrideColors?.replaceColorWords(replacer)
         val gate = onlyIf?.applyTextReplacement(replacer)
-        return if (colors == addedColors && overrides == overrideColors && types == addedSubtypes && gate == onlyIf) this
-        else copy(addedColors = colors, overrideColors = overrides, addedSubtypes = types, onlyIf = gate)
+        val triggers = faceDownTriggers.applyTextReplacement(replacer)
+        return if (colors == addedColors && overrides == overrideColors && types == addedSubtypes &&
+            gate == onlyIf && triggers == faceDownTriggers
+        ) this else copy(
+            addedColors = colors, overrideColors = overrides, addedSubtypes = types,
+            onlyIf = gate, faceDownTriggers = triggers,
+        )
     }
 
     companion object {

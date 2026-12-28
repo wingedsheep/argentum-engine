@@ -1,0 +1,39 @@
+{
+  "player1Name": "Robin",
+  "player2Name": "Sam",
+  "phase": "PRECOMBAT_MAIN",
+  "step": "PRECOMBAT_MAIN",
+  "player1": {
+    "hand": ["Command Performance", "Minotaur de Force", "Step Right Up", "Black Hole", "Mountain"],
+    "counters": { "TICKET": 4 },
+    "stickerSheets": [1, 19, 42],
+    "attractions": [
+      { "name": "Costume Shop", "printing": { "setCode": "UNF", "collectorNumber": "206d" } },
+      { "name": "Pick-a-Beeble" },
+      { "name": "Balloon Stand" }
+    ],
+    "battlefield": [
+      { "name": "Island" },
+      { "name": "Island" },
+      { "name": "Mountain" },
+      { "name": "Mountain" },
+      { "name": "Swamp" },
+      { "name": "Swamp" },
+      { "name": "Dee Kay, Finder of the Lost" },
+      { "name": "Clown Extruder" },
+      { "name": "Ferris Wheel" }
+    ],
+    "library": ["Island", "Deadbeat Attendant", "Clown Car", "Mountain", "Swamp", "Mountain", "Clowning Around"]
+  },
+  "player2": {
+    "hand": ["Forest", "Forest", "Forest"],
+    "battlefield": [
+      { "name": "Forest" },
+      { "name": "Forest" },
+      { "name": "Forest" },
+      { "name": "Grizzly Bears" },
+      { "name": "Squirrel Squatters" }
+    ],
+    "library": ["Forest", "Forest", "Forest", "Forest", "Forest", "Forest"]
+  }
+}

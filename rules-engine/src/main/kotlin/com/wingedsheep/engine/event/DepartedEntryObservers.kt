@@ -49,7 +49,7 @@ internal class DepartedEntryObservers private constructor(
         /** The static abilities printed on it, as they read when it left, if it had its own abilities. */
         fun staticAbilities(state: GameState, cardRegistry: CardRegistry): List<StaticAbility> {
             val lastKnown = departure.lastKnown ?: return emptyList()
-            if (lastKnown.wasFaceDown || lastKnown.lostAllAbilities) return emptyList()
+            if (lastKnown.hadHiddenText || lastKnown.lostAllAbilities) return emptyList()
             return cardDefinitionId(state)?.let(cardRegistry::getCard)?.script?.staticAbilities.orEmpty()
                 .applyTextReplacement(lastKnown.textChanges)
         }

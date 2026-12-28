@@ -150,8 +150,28 @@ object DraftsimData {
     private fun loadRatings(code: String): Map<String, Double> {
         val text = readResource("/draftai/ratings/$code.json") ?: return emptyMap()
         // Keys are already in nameKey form; re-key defensively so any stray "//" name still resolves.
-        return json.decodeFromString<Map<String, Double>>(text)
+        val ratings = json.decodeFromString<Map<String, Double>>(text)
             .mapKeys { (k, _) -> nameKey(k) }
+        return if (code == "UNF") unfinityAliases(ratings) else ratings
+    }
+
+    /**
+     * Draftsim splits Attraction light patterns into lettered printings, uses a wider blank
+     * for sticker names, and omits the quotation marks on "Lifetime" Pass Holder. Keep the
+     * vendored keys and supply the Oracle names too. The digital Goblin uses its paper rating.
+     */
+    private fun unfinityAliases(ratings: Map<String, Double>): Map<String, Double> = buildMap {
+        putAll(ratings)
+        val printing = Regex(" [a-f]$")
+        val blank = Regex(" {8,}")
+        for ((name, rating) in ratings) {
+            if (blank.containsMatchIn(name)) putIfAbsent(nameKey(name.replace(blank, " _____ ")), rating)
+        }
+        ratings.filterKeys { printing.containsMatchIn(it) }
+            .entries.groupBy({ it.key.replace(printing, "") }, { it.value })
+            .forEach { (name, variants) -> putIfAbsent(name, variants.average()) }
+        ratings["lifetime pass holder"]?.let { putIfAbsent("\"lifetime\" pass holder", it) }
+        ratings["goblin"]?.let { putIfAbsent("\"name sticker\" goblin", it) }
     }
 
     private fun loadArchetypes(code: String): Map<String, DraftsimArchetypeRecord> {

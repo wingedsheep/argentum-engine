@@ -194,6 +194,7 @@ export interface ClientCard {
 
   /** Subtypes for display and filtering (e.g., "Human", "Warrior", "Forest") */
   readonly subtypes: readonly string[]
+  readonly attractionLights?: readonly number[]
 
   /** Card colors */
   readonly colors: readonly Color[]
@@ -739,6 +740,15 @@ export interface ClientZone {
  * Matches backend ClientPlayer.kt
  */
 export interface ClientPlayer {
+  readonly attractionDeckSize?: number | null
+  /** The revealed copies, in the same order used for sticker selection. */
+  readonly stickerSheets?: readonly {
+    readonly number: number
+    readonly name: string
+    readonly imageUri: string
+    readonly labels: readonly string[]
+    readonly used: readonly number[]
+  }[]
   readonly draftNotes?: readonly string[]
   readonly playerId: EntityId
   readonly name: string

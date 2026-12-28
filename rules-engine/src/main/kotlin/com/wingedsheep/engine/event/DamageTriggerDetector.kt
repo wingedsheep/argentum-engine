@@ -101,6 +101,9 @@ class DamageTriggerDetector(
             return
         }
         if (container == null) return
+        // A permanent that left in an earlier batch (a sacrifice paid as a cost) was gone before it
+        // dealt this damage, so its abilities no longer functioned (CR 113.6).
+        if (departed != null && departure == null && sourceId !in state.stack) return
         val cardComponent = container.get<CardComponent>() ?: return
         // Fall back to ownerId if ControllerComponent was stripped (e.g., creature died to SBA
         // during combat damage, but its damage trigger should still fire per Rule 603.10)
@@ -194,7 +197,7 @@ class DamageTriggerDetector(
             controllerId = controllerId,
             abilities = abilityResolver.getTriggeredAbilities(
                 targetId, card.cardDefinitionId, state, statics,
-                ownAbilities = !event.targetWasFaceDown && abilityResolver.hasOwnAbilities(state, targetId),
+                ownAbilities = !(event.targetLastKnown?.hadHiddenText ?: event.targetWasFaceDown) && abilityResolver.hasOwnAbilities(state, targetId),
             ),
             departed = null,
         )

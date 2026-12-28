@@ -33,8 +33,8 @@ class AiDeckBuilder(
     private val basicLandVariants: List<CardDefinition>,
     private val setCodes: List<String>
 ) {
-    /** Conspiracies start in the command zone, never in a deck (CR 315.3). */
-    private val cardPool = cardPool.filter { it.script.conspiracy == null }
+    /** Conspiracies and Attractions are separate from the main deck (CR 315.3, 718.2). */
+    private val cardPool = cardPool.filter { it.script.conspiracy == null && !it.isAttraction }
 
     fun build(): AiDeckResult {
         val archetype = pickArchetype()

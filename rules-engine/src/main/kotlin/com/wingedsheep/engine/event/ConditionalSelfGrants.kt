@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.event
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.core.BecomesTargetEvent
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.ZoneChangeEvent
@@ -10,7 +11,6 @@ import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.sdk.core.Zone
@@ -55,7 +55,7 @@ internal object ConditionalSelfGrants {
         text: TextReplacer? = TextChanges.of(state, entityId),
     ): List<TriggeredAbility> {
         val container = state.getEntity(entityId) ?: return emptyList()
-        if (container.has<FaceDownComponent>()) return emptyList()
+        if (container.hasHiddenText) return emptyList()
         val card = container.get<CardComponent>() ?: return emptyList()
         val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: return emptyList()
         val classLevel = container.get<ClassLevelComponent>()?.currentLevel
@@ -193,7 +193,7 @@ internal object ConditionalSelfGrants {
             val grants = selfGrants(cardDef.script.effectiveStaticAbilities(classLevel).withTextChangesOf(state, entityId), kind)
             if (grants.isEmpty()) continue
             // A face-down permanent, or one that lost all its abilities, has no grant to judge.
-            if (container.has<FaceDownComponent>() || state.projectedState.hasLostAllAbilities(entityId)) continue
+            if (container.hasHiddenText || state.projectedState.hasLostAllAbilities(entityId)) continue
             val controllerId = state.projectedState.getController(entityId) ?: continue
             val context = EffectContext(sourceId = entityId, controllerId = controllerId)
             put(entityId, grants.filter { (condition, _) -> conditionEvaluator.evaluate(state, condition, context) }

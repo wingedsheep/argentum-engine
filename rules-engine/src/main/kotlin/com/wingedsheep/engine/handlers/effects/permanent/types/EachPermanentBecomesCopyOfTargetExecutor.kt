@@ -159,7 +159,7 @@ class EachPermanentBecomesCopyOfTargetExecutor(
                 )
             }.orEmpty()
             own.firstOrNull { it.id == activated.id }
-                ?: state.grantedActivatedAbilities.firstOrNull { it.entityId == source && it.ability.id == activated.id }?.ability
+                ?: state.activeActivatedGrants.firstOrNull { it.entityId == source && it.ability.id == activated.id }?.ability
                 ?: activated
         }
         val model = if (retainedAbility == null) targetCard

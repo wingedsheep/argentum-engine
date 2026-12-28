@@ -6,6 +6,7 @@
  * the format rules client-side because a Commander deck (singleton, exact-100) cannot be
  * validated correctly with just the `legalFormats` array bundled on each card.
  */
+import { type SupplementaryDecks, supplementaryDecks } from '@/types/supplementaryDecks'
 import { useEffect, useRef, useState } from 'react'
 
 export interface CardLike {
@@ -73,6 +74,7 @@ export function labelForFormat(formatUpper: string): string {
 
 export type DeckId = string
 export type DeckList = Record<string, number>
+export type LegalityDecks = Record<DeckId, SupplementaryDecks & { cards: DeckList }>
 
 /**
  * Calls `POST /api/decks/legal-formats` with the supplied decks and returns a stable map of
@@ -85,7 +87,7 @@ export type DeckList = Record<string, number>
  * Returns the *previous* response while a refetch is in flight to avoid badge flicker.
  */
 export function useDeckLegalFormats(
-  decks: Record<DeckId, DeckList>
+  decks: LegalityDecks
 ): Record<DeckId, string[]> {
   const [result, setResult] = useState<Record<DeckId, string[]>>({})
   const cacheRef = useRef<Record<DeckId, { hash: string; formats: string[] }>>({})
@@ -104,12 +106,15 @@ export function useDeckLegalFormats(
 
     const hashes: Record<DeckId, string> = {}
     const stale: Record<DeckId, DeckList> = {}
-    for (const id of ids) {
-      const list = decks[id] ?? {}
-      const hash = hashDeck(list)
+    const supplements: Record<DeckId, SupplementaryDecks> = {}
+    for (const [id, deck] of Object.entries(decks)) {
+      const hash = hashDeck(deck)
       hashes[id] = hash
       const cached = cacheRef.current[id]
-      if (!cached || cached.hash !== hash) stale[id] = list
+      if (!cached || cached.hash !== hash) {
+        stale[id] = deck.cards
+        if (deck.attractions?.length || deck.stickerSheets?.length) supplements[id] = supplementaryDecks(deck)
+      }
     }
 
     // If nothing is stale we can publish from cache and skip the network call entirely.
@@ -131,7 +136,7 @@ export function useDeckLegalFormats(
     fetch('/api/decks/legal-formats', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ decks: stale }),
+      body: JSON.stringify({ decks: stale, supplements }),
       signal: ctrl.signal,
     })
       .then((r) => (r.ok ? r.json() : null))
@@ -173,18 +178,19 @@ export function useDeckLegalFormats(
   return result
 }
 
-function hashDeck(deck: DeckList): string {
-  return Object.entries(deck)
+function hashDeck(deck: LegalityDecks[string]): string {
+  const cards = Object.entries(deck.cards)
     .filter(([, n]) => n > 0)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([n, c]) => `${n}=${c}`)
     .join('|')
+  return cards + JSON.stringify(supplementaryDecks(deck))
 }
 
-function hashAll(decks: Record<DeckId, DeckList>): string {
+function hashAll(decks: LegalityDecks): string {
   return Object.keys(decks)
     .sort()
-    .map((id) => `${id}#${hashDeck(decks[id] ?? {})}`)
+    .map((id) => `${id}#${hashDeck(decks[id]!)}`)
     .join(';')
 }
 

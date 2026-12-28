@@ -226,7 +226,11 @@ class FrozenBaselineTest : FunSpec({
          * Re-blessed 2026-12-26 for the creature type announced while casting a spell.
          * Removing only the 14 occurrences of ", chosenCreatureType=null" reproduces
          * f9286c46cc22b71b. Seat 1 still wins on turn 20 at life -8 / 16.
+         *
+         * Re-blessed 2026-12-27 for sticker kicker on CastSpell. Removing only the 14
+         * occurrences of ", stickerKicks=0" reproduces b0da1e5f584dacc8. Seat 1 still
+         * wins on turn 20 at life -8 / 16.
          */
-        private const val GOLDEN_HASH = "b0da1e5f584dacc8"
+        private const val GOLDEN_HASH = "a95989d8291b3507"
     }
 }

@@ -9,6 +9,8 @@
  * Decoupled from gameStore — runs offline. Persistence is via useDeckLibrary
  * (localStorage). Server validation reuses POST /api/decks/validate.
  */
+import { type SupplementaryDecks, supplementaryDecks } from '@/types/supplementaryDecks'
+import { SupplementPicker, SupplementButton } from './SupplementPicker'
 import { memo, startTransition, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import {
@@ -103,6 +105,7 @@ import {
   DECK_FORMATS,
   isPrimordialFormat,
   isSingletonFormat,
+  type LegalityDecks,
   useDeckLegalFormats,
 } from '@/utils/deckLegality'
 import {
@@ -221,6 +224,7 @@ interface DeckWorkingCopy {
   readonly coverCard: string | null
   readonly deckCards: Record<string, number>
   readonly sideboardCards: Record<string, number>
+  readonly supplements: SupplementaryDecks
   readonly companion: string | null
   readonly commanders: readonly string[]
   readonly pinnedPrintings: Record<string, PrintingRef>
@@ -370,6 +374,8 @@ export function DeckbuilderPage() {
   // The deck's companion (CR 702.139): one sideboard card with a companion ability, revealed before
   // the game and fetchable for {3} once. Marked from the sideboard panel; the server validates the
   // condition (and, in Commander, the colour identity) on the same /validate round trip.
+  const [supplements, setSupplements] = useState<SupplementaryDecks>(resume?.supplements ?? {})
+  const [supplementPicker, setSupplementPicker] = useState<string | null>(null)
   const [companion, setCompanion] = useState<string | null>(resume?.companion ?? null)
   // Only a companion still on the sideboard counts — removing the card un-marks it.
   const companionForSave: string | null = companion && (sideboardCards[companion] ?? 0) > 0 ? companion : null
@@ -436,6 +442,7 @@ export function DeckbuilderPage() {
       // stored record wholesale rather than merging, so the sideboard is destroyed.
       setSideboardCards(existing.sideboard ? { ...existing.sideboard } : {})
       setCompanion(existing.companion ?? null)
+      setSupplements(supplementaryDecks(existing))
       setActiveDeckId(existing.id)
       setPinnedPrintings(pinnedPrintingsFromEntries(existing.entries, existing))
       if (existing.format) {
@@ -507,6 +514,7 @@ export function DeckbuilderPage() {
         // stale board from the previously open deck would otherwise follow it.
         setSideboardCards(shared.sideboard ? { ...shared.sideboard } : {})
         setCompanion(shared.companion ?? null)
+        setSupplements(supplementaryDecks(shared))
         setActiveDeckId(null)
         setPinnedPrintings({ ...(shared.printings ?? {}), ...commanderPinsOf(shared) })
       })
@@ -583,6 +591,7 @@ export function DeckbuilderPage() {
       setDeckCards({ [card.name]: 1 })
       setSideboardCards({})
       setCompanion(null)
+      setSupplements({})
       setCommanders(asCommander ? [card.name] : [])
       setActiveDeckId(null)
       setPinnedPrintings(
@@ -850,6 +859,7 @@ export function DeckbuilderPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           deckList: deckListForValidation,
+          ...supplements,
           ...(activeFormat ? { format: activeFormat } : {}),
           // Threading commander through the validation payload lets the server apply the
           // commander rules (eligibility + color identity) live as the user designates one.
@@ -877,7 +887,7 @@ export function DeckbuilderPage() {
       window.clearTimeout(handle)
       ctrl.abort()
     }
-  }, [deckCards, activeFormat, isCommanderFormat, commander, secondCommander, companionForSave, sideboardCards])
+  }, [deckCards, activeFormat, isCommanderFormat, commander, secondCommander, companionForSave, sideboardCards, supplements])
 
   // Map card-name → set of violation codes produced by the latest validation pass. Used to
   // light up specific rows in the deck list (color identity, singleton, format-illegal copies)
@@ -928,6 +938,7 @@ export function DeckbuilderPage() {
   }, [setPrintingOverride, pinnedPrintings])
 
   const addCard = (card: CardSummary) => {
+    if (card.subtypes.some(t => t.toLowerCase() === 'attraction')) return setSupplementPicker(card.name)
     setDeckCards((prev) => {
       const current = prev[card.name] ?? 0
       const max = effectiveCopyCap(card, singletonFormat, primordialSlots)
@@ -976,6 +987,7 @@ export function DeckbuilderPage() {
   // Sideboard add/remove. The 4-of cap (CR 100.2a) applies to deck + sideboard *combined*, so a
   // card already maxed in the main deck can't also be added to the sideboard.
   const addToSideboard = useCallback((card: CardSummary) => {
+    if (card.subtypes.some(t => t.toLowerCase() === 'attraction')) return setSupplementPicker(card.name)
     setSideboardCards((prev) => {
       const inSide = prev[card.name] ?? 0
       const inDeck = deckCards[card.name] ?? 0
@@ -1029,6 +1041,7 @@ export function DeckbuilderPage() {
     setDeckCards({})
     setSideboardCards({})
     setCompanion(null)
+    setSupplements({})
     setCommanders([])
     setActiveDeckId(null)
     setPinnedPrintings({})
@@ -1114,6 +1127,7 @@ export function DeckbuilderPage() {
       ...(secondPrintingForSave ? { secondCommanderPrinting: secondPrintingForSave } : {}),
       ...(entries ? { entries } : {}),
       ...(Object.keys(sideboardCards).length > 0 ? { sideboard: sideboardCards } : {}),
+      ...supplements,
       ...(companionForSave ? { companion: companionForSave } : {}),
       ...deckDetailsForSave(),
     })
@@ -1204,12 +1218,13 @@ export function DeckbuilderPage() {
       // Carried for the account save; the v2 share code has no field for them and drops them.
       ...(Object.keys(sideboardCards).length > 0 ? { sideboard: sideboardCards } : {}),
       // The share code carries the companion (not the rest of the sideboard); the account save both.
+      ...supplements,
       ...(companionForSave ? { companion: companionForSave } : {}),
       ...deckDetailsForSave(),
     }
   }, [
     isCommanderFormat, commander, secondCommander, deckCards, pinnedPrintings, deckName, activeFormat, sideboardCards,
-    deckDetailsForSave, companionForSave,
+    deckDetailsForSave, companionForSave, supplements,
   ])
 
   // Apply a SharedDeck into the builder (account load / deep link). Mirrors the share-URL decode
@@ -1237,6 +1252,7 @@ export function DeckbuilderPage() {
         // stale board from the previously open deck would otherwise follow it.
         setSideboardCards(shared.sideboard ? { ...shared.sideboard } : {})
         setCompanion(shared.companion ?? null)
+        setSupplements(supplementaryDecks(shared))
         setActiveDeckId(null)
         setPinnedPrintings({ ...(shared.printings ?? {}), ...commanderPinsOf(shared) })
       })
@@ -1290,6 +1306,7 @@ export function DeckbuilderPage() {
     setDeckCards(mergeCommanderIntoCards(deck.cards, ...commandersOf(deck)))
     setSideboardCards(deck.sideboard ? { ...deck.sideboard } : {})
     setCompanion(deck.companion ?? null)
+    setSupplements(supplementaryDecks(deck))
     setCommanders(commandersOf(deck))
     setActiveDeckId(deck.id)
     setPinnedPrintings(pinnedPrintingsFromEntries(deck.entries, deck))
@@ -1347,6 +1364,7 @@ export function DeckbuilderPage() {
       setSideboardCards(importedSideboard)
       // A `Companion` section names the deck's companion (CR 702.139); it rides on the sideboard.
       setCompanion(importedCompanion)
+      setSupplements({})
       // The commander designation rides along when the source list had a Commander
       // section (both, for a partner pair); otherwise reset so a stale value from the previous
       // deck doesn't leak.
@@ -1373,6 +1391,7 @@ export function DeckbuilderPage() {
     // would follow the example into a save and into a game.
     setSideboardCards({})
     setCompanion(null)
+    setSupplements({})
     setActiveDeckId(null)
     // Pre-fill pinned printings from the example. The commander's pin is keyed by name
     // alongside the rest — same shape `pinnedPrintingsFromEntries` produces on saved-deck
@@ -1468,7 +1487,7 @@ export function DeckbuilderPage() {
   // Flipping to cube mode is a tab switch, not an exit: the deck — saved or not — waits for the way back.
   const stashDeck = () =>
     stashWorkingCopy<DeckWorkingCopy>('deck', {
-      activeDeckId, deckName, deckNote, coverCard, deckCards, sideboardCards, companion, commanders, pinnedPrintings,
+      activeDeckId, deckName, deckNote, coverCard, deckCards, sideboardCards, companion, supplements, commanders, pinnedPrintings,
     })
 
   return (
@@ -1717,6 +1736,7 @@ export function DeckbuilderPage() {
               onMoveFromSideboard={removeFromSideboard}
             />
 
+            <SupplementButton value={supplements} onClick={() => setSupplementPicker('')} />
             {showSideboard && <SideboardPanel
               deckCards={deckCards}
               sideboardCards={sideboardCards}
@@ -1795,6 +1815,7 @@ export function DeckbuilderPage() {
             onMoveFromSideboard={removeFromSideboard}
           />
 
+          <SupplementButton value={supplements} onClick={() => setSupplementPicker('')} />
           {showSideboard && <SideboardPanel
             deckCards={deckCards}
             sideboardCards={sideboardCards}
@@ -1832,6 +1853,15 @@ export function DeckbuilderPage() {
           hasExisting={Object.keys(deckCards).length > 0}
           onCancel={() => setImportOpen(false)}
           onImport={handleImport}
+        />
+      )}
+
+      {supplementPicker !== null && (
+        <SupplementPicker
+          focus={supplementPicker}
+          value={supplements}
+          onChange={setSupplements}
+          onClose={() => setSupplementPicker(null)}
         />
       )}
 
@@ -2662,7 +2692,7 @@ function SavedDecksSummary({
 }) {
   const active = useMemo(() => decks.find((d) => d.id === activeDeckId) ?? null, [decks, activeDeckId])
   const legalityInput = useMemo(
-    () => (active ? { [active.id]: active.cards } : {}),
+    () => (active ? { [active.id]: { cards: active.cards, ...supplementaryDecks(active) } } : {}),
     [active]
   )
   const legalityMap = useDeckLegalFormats(legalityInput)
@@ -2761,9 +2791,9 @@ function SavedDecksBrowser({
   // card map so the count-based legality checks (e.g. exactly 100 for Commander) see the
   // full deck — saved-deck storage keeps it separate per `SavedDeck.commander`.
   const legalityInput = useMemo(() => {
-    const out: Record<string, Record<string, number>> = {}
+    const out: LegalityDecks = {}
     for (const d of decks) {
-      out[d.id] = mergeCommanderIntoCards(d.cards, d.commander ?? null)
+      out[d.id] = { cards: mergeCommanderIntoCards(d.cards, d.commander ?? null), ...supplementaryDecks(d) }
     }
     return out
   }, [decks])

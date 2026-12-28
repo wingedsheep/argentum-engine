@@ -432,6 +432,7 @@ class PredicateEvaluator(
             StatePredicate.IsMonstrous -> snapshot.wasMonstrous
             StatePredicate.IsEnchanted -> snapshot.wasEnchanted || snapshot.attachments.any { it.hasSubtype(Subtype.AURA) }
             StatePredicate.IsEquipped -> snapshot.wasEquipped || snapshot.attachments.any { it.hasSubtype(Subtype.EQUIPMENT) }
+            is StatePredicate.HasSticker -> snapshot.stickers.any { predicate.kind == null || it.kind == predicate.kind }
             is StatePredicate.HasCounter -> (snapshot.counters[predicate.counterType] ?: 0) >= predicate.minCount
             StatePredicate.HasAnyCounter -> snapshot.totalCounters > 0
             is StatePredicate.CanReceiveCounter -> AbilityFlag.CANT_RECEIVE_COUNTERS.name !in snapshot.keywords &&
@@ -1679,6 +1680,10 @@ class PredicateEvaluator(
             CardNumericProperty.COUNTERS ->
                 container.get<CountersComponent>()?.counters?.values?.sum() ?: 0
             CardNumericProperty.COLOR_COUNT -> colors.size
+            CardNumericProperty.STICKER_POWER ->
+                state.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.totalPower ?: 0
+            CardNumericProperty.STICKER_TOUGHNESS ->
+                state.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.totalToughness ?: 0
             CardNumericProperty.TOTAL_POWER_AND_TOUGHNESS -> {
                 if (entityId in state.getBattlefield() && "CREATURE" !in types) return false
                 val power = projectedValues?.power
@@ -2795,6 +2800,8 @@ class PredicateEvaluator(
             }
 
             // Counter state
+            is StatePredicate.HasSticker ->
+                container.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.has(predicate.kind) == true
             is StatePredicate.HasCounter -> {
                 val countersComponent = container.get<CountersComponent>()
                 countersComponent != null && countersComponent.getCount(predicate.counterType) >= predicate.minCount
@@ -2879,6 +2886,7 @@ class PredicateEvaluator(
             // compare its targetId to the candidate. False with no source or an unattached source.
             // Negated via StatePredicate.Not for "other than enchanted creature" edicts
             // (Sporogenic Infection).
+            StatePredicate.PhasedOutBySource -> state.wasPhasedOutBy(entityId, context?.sourceId)
             StatePredicate.IsAttachedToBySource -> {
                 val sourceId = context?.sourceId ?: return false
                 val attachedTo = state.getEntity(sourceId)?.get<AttachedToComponent>()?.targetId
@@ -2918,6 +2926,7 @@ class PredicateEvaluator(
             StatePredicate.IsSolved -> container.has<SolvedComponent>()
             // Renowned marker — set by BecomeRenownedExecutor when a renown trigger resolves
             // (CR 702.112b). Sticky until the permanent leaves the battlefield.
+            is StatePredicate.InSector -> state.sectorOf(entityId) == predicate.sector
             StatePredicate.IsRenowned -> container.has<RenownedComponent>()
             // Monstrous marker — set by BecomeMonstrousExecutor when a monstrosity ability
             // resolves (CR 701.37b). Sticky until the permanent leaves the battlefield; once it

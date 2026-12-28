@@ -60,6 +60,7 @@
  * half-built deck when the payload isn't usable. It also still reads legacy v1 (JSON, name-keyed)
  * codes so old links keep working.
  */
+import { type SupplementaryDecks, supplementaryDecks, parseSupplements } from '@/types/supplementaryDecks'
 import type { PrintingRef } from '@/types'
 
 /**
@@ -67,7 +68,7 @@ import type { PrintingRef } from '@/types'
  * (minus library bookkeeping like `id` / `updatedAt`), so it round-trips to/from both the
  * deckbuilder's working state and a saved deck with no lossy mapping.
  */
-export interface SharedDeck {
+export interface SharedDeck extends SupplementaryDecks {
   name: string
   /** Card name → copies. Excludes the commander (which lives in the command zone, CR 903.6a). */
   cards: Record<string, number>
@@ -266,12 +267,15 @@ export async function encodeSharedDeck(
       ].join(GS)
     : ''
 
+  const extras = supplementaryDecks(deck)
   const records = [
     [
       V2_TAG,
       sanitize(deck.name),
       sanitize(deck.format ?? ''),
-      ...(deck.companion ? [sanitize(deck.companion)] : []),
+      ...(Object.keys(extras).length
+        ? [sanitize(deck.companion ?? ''), JSON.stringify(extras)]
+        : deck.companion ? [sanitize(deck.companion)] : []),
     ].join(US),
     commanderRec,
     groups.join(GS),
@@ -380,6 +384,13 @@ function decodeV2(text: string, resolveName: ResolveName): SharedDeck | null {
   const out: SharedDeck = { name: meta[1] ?? '', cards }
   if (Object.keys(printings).length > 0) out.printings = printings
   if (meta[2]) out.format = meta[2]
+  if (meta[4]) {
+    try {
+      Object.assign(out, parseSupplements(meta[4]))
+    } catch {
+      return null
+    }
+  }
   if (meta[3]) {
     out.companion = meta[3]
     out.sideboard = { [meta[3]]: 1 }

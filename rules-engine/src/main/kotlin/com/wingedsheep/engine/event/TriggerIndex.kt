@@ -106,6 +106,7 @@ enum class TriggerCategory {
     KEYWORD_COST_PAID,
     EVOLVED,
     COIN_FLIPPED,
+    STICKER_PLACED,
     DIE_ROLLED,
     ENLISTED,
     EXERTED,
@@ -375,6 +376,7 @@ class TriggerIndex(
                 is SdkGameEvent.FoughtEvent -> FOUGHT_LIST
                 is SdkGameEvent.ExploitedEvent -> EXPLOITED_LIST
                 is SdkGameEvent.RandomChoiceEvent -> CHOOSE_TARGETS_LIST
+                is SdkGameEvent.StickerPlaced -> STICKER_PLACED_LIST
                 is SdkGameEvent.CoinFlippedEvent -> COIN_FLIPPED_LIST
                 is SdkGameEvent.DieRolledEvent -> DIE_ROLLED_LIST
                 is SdkGameEvent.TrainedEvent -> TRAINED_LIST
@@ -501,6 +503,7 @@ class TriggerIndex(
             is com.wingedsheep.engine.core.PermanentConnivedEvent -> CONNIVED_LIST
             is com.wingedsheep.engine.core.CreatureFoughtEvent -> FOUGHT_LIST
             is com.wingedsheep.engine.core.ExploitedEvent -> EXPLOITED_LIST
+            is com.wingedsheep.engine.core.StickerPlacedEvent -> STICKER_PLACED_LIST
             is com.wingedsheep.engine.core.CoinFlipEvent -> COIN_FLIPPED_LIST
             is com.wingedsheep.engine.core.DieRolledEvent -> DIE_ROLLED_LIST
             is com.wingedsheep.engine.core.DiceRolledEvent -> DIE_ROLLED_LIST
@@ -675,6 +678,7 @@ class TriggerIndex(
         private val CONNIVED_LIST = listOf(TriggerCategory.CONNIVED)
         private val FOUGHT_LIST = listOf(TriggerCategory.FOUGHT)
         private val EXPLOITED_LIST = listOf(TriggerCategory.EXPLOITED)
+        private val STICKER_PLACED_LIST = listOf(TriggerCategory.STICKER_PLACED)
         private val COIN_FLIPPED_LIST = listOf(TriggerCategory.COIN_FLIPPED)
         private val DIE_ROLLED_LIST = listOf(TriggerCategory.DIE_ROLLED)
         private val TRAINED_LIST = listOf(TriggerCategory.TRAINED)

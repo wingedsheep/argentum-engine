@@ -42,6 +42,7 @@ import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.engine.state.components.identity.RevealedToComponent
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CardNamePool
@@ -50,6 +51,8 @@ import com.wingedsheep.sdk.scripting.ChoiceType
 import com.wingedsheep.sdk.scripting.EntersAsCopy
 import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.EntersWithDevour
+import com.wingedsheep.sdk.scripting.EntersWithDynamicCounters
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.OnEnterRun
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.references.Player
@@ -284,10 +287,23 @@ object PermanentEntryReplacements {
     )
 
     /** [cardDef]'s "as this enters, …", in the words of [entrantId] entering as it. */
-    fun onEnterRunEffectFor(cardDef: CardDefinition?, state: GameState, entrantId: EntityId): OnEnterRun? =
-        cardDef.entryReplacements(state, entrantId)
-            .filterIsInstance<OnEnterRun>()
+    fun onEnterRunEffectFor(cardDef: CardDefinition?, state: GameState, entrantId: EntityId): OnEnterRun? {
+        val replacements = cardDef.entryReplacements(state, entrantId)
+        val onEnter = replacements.filterIsInstance<OnEnterRun>()
             .firstOrNull { it.appliesTo is com.wingedsheep.sdk.scripting.EventPattern.ZoneChangeEvent }
+        // A modifier of an as-enters roll can require player input. Run this instruction
+        // in the same resumable entry context as any other as-enters choice.
+        val rolled = replacements.filterIsInstance<EntersWithDynamicCounters>()
+            .filter { !it.otherOnly && it.rollSides != null }
+        if (rolled.isEmpty()) return onEnter
+        return OnEnterRun(Effects.Pipeline {
+            for (entry in rolled) {
+                val total = rollDiceResult(entry.count, requireNotNull(entry.rollSides))
+                run(Effects.AddDynamicCounters(entry.counterType, total.amount, EffectTarget.Self))
+            }
+            if (onEnter != null) run(onEnter.effect)
+        })
+    }
 
     /**
      * Run a permanent's own [OnEnterRun] — the generic "as ~ enters, run [effect]"

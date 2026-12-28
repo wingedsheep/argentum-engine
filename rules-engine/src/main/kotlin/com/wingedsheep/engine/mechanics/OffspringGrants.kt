@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.event.GrantedKeywordAbility
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
@@ -10,7 +11,6 @@ import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.liveStaticAbilities
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
@@ -48,7 +48,7 @@ object OffspringGrants {
         return buildList {
             for (granterId in state.controlledBattlefield(casterId)) {
                 val granter = state.getEntity(granterId) ?: continue
-                if (granter.has<FaceDownComponent>() || projected.hasLostAllAbilities(granterId)) continue
+                if (granter.hasHiddenText || projected.hasLostAllAbilities(granterId)) continue
                 val def = granter.get<CardComponent>()?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: continue
                 for (ability in def.liveStaticAbilities(state, granterId)) {
                     when (ability) {

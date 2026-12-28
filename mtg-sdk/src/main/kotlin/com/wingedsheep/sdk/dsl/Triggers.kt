@@ -165,8 +165,10 @@ class ObjectTriggerSubject internal constructor(
     // ---- Zone changes ------------------------------------------------------------------------
 
     /** "enters" (the battlefield). [from] restricts the zone it came from — "enters from exile". */
-    fun enters(from: Zone? = null): TriggerSpec =
-        spec(ZoneChangeEvent(filter = filterOrAny, from = from, to = Zone.BATTLEFIELD))
+    fun enters(from: Zone? = null, excludeFrom: Set<Zone> = emptySet()): TriggerSpec {
+        require(from == null || excludeFrom.isEmpty()) { "use either from or excludeFrom" }
+        return spec(ZoneChangeEvent(filter = filterOrAny, from = from, to = Zone.BATTLEFIELD, excludeFrom = excludeFrom))
+    }
 
     /**
      * "enters attacking" — the subject is put onto the battlefield attacking (CR 508.4), e.g. a
@@ -247,7 +249,7 @@ class ObjectTriggerSubject internal constructor(
             "a battlefield zone change is enters()/leaves()/dies()"
         }
         require(from != null || to != null) { "changesZone() needs a from or a to zone" }
-        return spec(ZoneChangeEvent(filter = filterOrAny, from = from, to = to, excludeTo = excludeTo, excludeFrom = excludeFrom))
+        return spec(ZoneChangeEvent(filter = filterOrAny, from = from, to = to, excludeTo = excludeTo, excludeFrom = setOfNotNull(excludeFrom)))
     }
 
     // ---- Combat ------------------------------------------------------------------------------
@@ -1005,7 +1007,7 @@ class BatchTriggerSubject internal constructor(
     /** Reordering cards within a library is not putting cards into it. */
     fun putIntoLibrary(): TriggerSpec {
         noOther("putIntoLibrary")
-        return spec(ZoneChangeEvent(filter = filter.nontoken(), to = Zone.LIBRARY, excludeFrom = Zone.LIBRARY, batch = true))
+        return spec(ZoneChangeEvent(filter = filter.nontoken(), to = Zone.LIBRARY, excludeFrom = setOf(Zone.LIBRARY), batch = true))
     }
 
     /**
@@ -1042,6 +1044,28 @@ class BatchTriggerSubject internal constructor(
  * `Player.TriggeringPlayer`.
  */
 class PlayerTriggerSubject internal constructor(private val player: Player) {
+    fun placesSticker(
+        kind: com.wingedsheep.sdk.model.StickerKind? = null,
+        onCreature: Boolean = false,
+        onSelf: Boolean = false,
+        excludeKind: com.wingedsheep.sdk.model.StickerKind? = null,
+    ): TriggerSpec = spec(
+        EventPattern.StickerPlaced(player, kind, onCreature, excludeKind),
+        if (onSelf) TriggerBinding.SELF else TriggerBinding.ANY,
+    )
+
+
+    private fun attraction(kind: com.wingedsheep.sdk.scripting.VariantEventKind, binding: TriggerBinding = TriggerBinding.ANY): TriggerSpec {
+        only("Attraction", Player.You)
+        return spec(EventPattern.Variant(kind), binding)
+    }
+
+    fun opensAttraction() = attraction(com.wingedsheep.sdk.scripting.VariantEventKind.OPEN)
+    fun visitsAttraction() = attraction(com.wingedsheep.sdk.scripting.VariantEventKind.VISIT)
+    fun visitsThisAttraction() = attraction(com.wingedsheep.sdk.scripting.VariantEventKind.VISIT, TriggerBinding.SELF)
+    fun claimsPrize() = attraction(com.wingedsheep.sdk.scripting.VariantEventKind.PRIZE)
+    fun rollsToVisit(result: Int? = null) = spec(EventPattern.DieRolledEvent(player, result, result, visitRoll = true))
+
     fun makesRandomChoice(): TriggerSpec = spec(EventPattern.RandomChoiceEvent(player))
 
     /** A coin flip, optionally only one won or lost. A heads-or-tails flip is neither, so it matches only `won = null`. */
@@ -1053,9 +1077,9 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
      * to the face the die displays before modifiers — `naturalResult = 20` is "whenever you roll a
      * natural 20" (Critical Hit).
      */
-    fun rollsDie(minimumResult: Int? = null, maximumResult: Int? = null, naturalResult: Int? = null, highestNatural: Boolean = false): TriggerSpec {
+    fun rollsDie(minimumResult: Int? = null, maximumResult: Int? = null, naturalResult: Int? = null, highestNatural: Boolean = false, ordinalThisTurn: Int? = null): TriggerSpec {
         only("rollsDie", Player.You, Player.EachOpponent, Player.Each, Player.Any)
-        return spec(EventPattern.DieRolledEvent(player, minimumResult, maximumResult, naturalResult = naturalResult, highestNatural = highestNatural))
+        return spec(EventPattern.DieRolledEvent(player, minimumResult, maximumResult, naturalResult = naturalResult, highestNatural = highestNatural, ordinalThisTurn = ordinalThisTurn))
     }
 
     /**

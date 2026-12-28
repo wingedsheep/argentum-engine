@@ -1603,6 +1603,10 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     summary:
       'Search the full implemented card pool, click to add a copy, right-click or shift-click to remove one. Decks save to this browser, or to your account when signed in.',
     body: [
+      { kind: 'h', text: 'Attractions and sticker sheets' },
+      { kind: 'p', text: 'Above the sideboard, open Attractions & sticker sheets. You can bring either or both with a constructed deck. Choose at least ten distinct names for each collection you use. Neither counts toward the main deck or sideboard.' },
+      { kind: 'p', text: 'Choose the lit numbers for each Attraction. Opening one puts the top card of your shuffled Attraction deck onto the battlefield. During your first main phase, roll to visit the Attractions whose lights match. Three of your selected sticker sheets are drawn at random for each game.' },
+      { kind: 'p', text: 'Open Stickers beside the battlefield to see a player’s revealed sheets. Crossed-out stickers are already in use. Names and art are free. Ability and power/toughness stickers usually cost tickets. Stickers stay on cards in public zones and become available again when a card enters a hand or library.' },
       { kind: 'h', text: 'Finding cards' },
       { kind: 'ul', items: [
         'The search box takes plain names or the full query language.',

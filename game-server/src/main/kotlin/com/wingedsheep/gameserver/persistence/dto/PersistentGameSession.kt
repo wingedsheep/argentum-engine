@@ -1,5 +1,6 @@
 package com.wingedsheep.gameserver.persistence.dto
 
+import com.wingedsheep.gameserver.deck.SupplementaryDecks
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.view.ClientEvent
 import com.wingedsheep.sdk.core.Zone
@@ -26,6 +27,7 @@ data class PersistentGameSession(
     val playerInfos: List<PersistentPlayerInfo>,
     val lobbyId: String?,
     val sideboards: Map<String, List<String>> = emptyMap(),  // playerId.value -> sideboard card names
+    val supplementaryDecks: Map<String, SupplementaryDecks> = emptyMap(),
     val seatNames: Map<String, PersistentSeatNames> = emptyMap(),  // playerId.value -> that seat's card names
     val isScenario: Boolean = false,  // GameSession.isScenario — no replay, no stats
 )

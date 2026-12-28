@@ -43,6 +43,15 @@ object ObjectNames {
      * - anything else — [projectedName] when a continuous effect renamed it, else the card's own.
      */
     fun of(container: ComponentContainer, projectedName: String? = null): String? {
+        val stickers = container.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()
+        if (stickers != null) {
+            // The battlefield projection already inserted these words at their own timestamps.
+            return projectedName ?: stickers.nameOf(unstickered(container))
+        }
+        return unstickered(container, projectedName)
+    }
+
+    internal fun unstickered(container: ComponentContainer, projectedName: String? = null): String? {
         val card = container.get<CardComponent>() ?: return null
         val spell = container.get<SpellOnStackComponent>()
         if (container.isFaceDownObject) return null

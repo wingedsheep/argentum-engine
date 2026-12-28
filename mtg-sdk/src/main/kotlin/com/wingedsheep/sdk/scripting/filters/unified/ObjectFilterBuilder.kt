@@ -1036,6 +1036,9 @@ interface ObjectFilterBuilder<out Self> {
      */
     fun notAttachedToBySource() = withStatePredicate(StatePredicate.Not(StatePredicate.IsAttachedToBySource))
 
+    /** Must not be held phased out by the effect's source — see [StatePredicate.PhasedOutBySource]. */
+    fun notPhasedOutBySource() = withStatePredicate(StatePredicate.Not(StatePredicate.PhasedOutBySource))
+
     /**
      * Must BE the permanent the effect's source is attached to (its enchanted/equipped
      * permanent). Source-relative — scopes a static ability on an Aura/Equipment to just its
@@ -1195,6 +1198,8 @@ interface ObjectFilterBuilder<out Self> {
     /** Must have the renowned designation (CR 702.112b) — see [StatePredicate.IsRenowned]. */
     fun renowned() = withStatePredicate(StatePredicate.IsRenowned)
 
+    fun inSector(sector: com.wingedsheep.sdk.core.Sector) = withStatePredicate(StatePredicate.InSector(sector))
+
     /** Must have the monstrous designation (CR 701.37b) — see [StatePredicate.IsMonstrous]. */
     fun monstrous() = withStatePredicate(StatePredicate.IsMonstrous)
 
@@ -1241,6 +1246,10 @@ interface ObjectFilterBuilder<out Self> {
      */
     fun withCounter(counterType: CounterType, atLeast: Int = 1) =
         withStatePredicate(StatePredicate.HasCounter(counterType, atLeast))
+
+    /** Must have a sticker on it, of [kind] when given. */
+    fun withSticker(kind: com.wingedsheep.sdk.model.StickerKind? = null) =
+        withStatePredicate(StatePredicate.HasSticker(kind))
 
     /** Must not have a counter of the specified type. Other counter types are allowed. */
     fun withoutCounter(counterType: CounterType) =

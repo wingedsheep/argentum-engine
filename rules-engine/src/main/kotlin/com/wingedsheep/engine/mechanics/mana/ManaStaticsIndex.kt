@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.mana
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.mechanics.commandZoneActivatedGrants
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
@@ -12,7 +13,6 @@ import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.chosenColor
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
 import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.engine.state.components.identity.withTextChangesOf
@@ -217,7 +217,7 @@ class ManaStaticsIndex private constructor(
                 val card = container.get<CardComponent>() ?: continue
                 val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
                 val attachedTo = container.get<AttachedToComponent>()?.targetId
-                val faceDown = container.has<FaceDownComponent>()
+                val faceDown = container.hasHiddenText
 
                 // Bucket 1 — mana-ability grants (battlefield group, enchanted/equipped permanent,
                 // self), unwrapping a conditional grant while its condition holds. Face-down

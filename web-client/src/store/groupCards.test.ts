@@ -64,6 +64,9 @@ describe('groupCards — token quantity aggregation (display layer)', () => {
     ['summoning sickness', { hasSummoningSickness: true }],
     ['a granted keyword', { keywords: ['FLYING'] }],
     ['transformed', { isTransformed: true }],
+    ['a sector', { activeEffects: [{ effectId: 'sector', name: 'Alpha sector' }] }],
+    ['a stored die', { activeEffects: [{ effectId: 'stored_dice', name: 'Stored dice', description: '4' }] }],
+    ['a sticker', { activeEffects: [{ effectId: 'sticker_0_1', name: 'Name sticker', description: 'Eldrazi' }] }],
     // Both legend badges change what the card looks like and whether the legend rule bites, so a
     // badged permanent must never hide inside a stack of unbadged twins.
     ['a stripped Legendary supertype', { nonLegendaryCopy: true }],
@@ -112,6 +115,12 @@ describe('groupCards — token quantity aggregation (display layer)', () => {
     ])
     expect(groups).toHaveLength(2)
     expect(groups.every((g) => g.count === 1)).toBe(true)
+  })
+
+  it('keeps creatures in the same sector together and apart from those in another', () => {
+    const inSector = (id: string, name: string) => token({ id, activeEffects: [{ effectId: 'sector', name }] })
+    const groups = groupCards([inSector('a', 'Alpha'), inSector('b', 'Beta'), inSector('c', 'Alpha')])
+    expect(groups.map(g => g.cardIds)).toEqual([[entityId('a'), entityId('c')], [entityId('b')]])
   })
 
   it('keeps distinct token kinds in separate groups', () => {

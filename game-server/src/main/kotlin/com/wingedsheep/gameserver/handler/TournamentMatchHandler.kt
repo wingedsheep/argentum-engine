@@ -825,6 +825,7 @@ class TournamentMatchHandler(
                 BoosterGenerator.withCardArt(lobby.sideboardFor(match.player1Id, submittedDeck1), deckPrintings1), pins1,
             ),
             draftSetup = lobby.draftSetupFor(match.player1Id, submittedDeck1),
+            supplementary = lobby.supplementaryFor(match.player1Id),
             companion = matchCompanion(lobby, match.player1Id, submittedDeck1),
         )
         gameSession.addPlayer(
@@ -833,6 +834,7 @@ class TournamentMatchHandler(
                 BoosterGenerator.withCardArt(lobby.sideboardFor(player2Id, submittedDeck2), deckPrintings2), pins2,
             ),
             draftSetup = lobby.draftSetupFor(player2Id, submittedDeck2),
+            supplementary = lobby.supplementaryFor(player2Id),
             companion = matchCompanion(lobby, player2Id, submittedDeck2),
         )
         // CR 103.1: in games 2+ of a match the loser of the previous game chose who goes first.

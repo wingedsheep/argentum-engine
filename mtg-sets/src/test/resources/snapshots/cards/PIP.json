@@ -6526,13 +6526,11 @@
                             },
                             "resultCounts": {
                                 "diceCount0": [
-                                    2,
-                                    4,
-                                    6
-                                ],
-                                "diceCount1": [
                                     6
                                 ]
+                            },
+                            "parityCounts": {
+                                "diceCount1": "EVEN"
                             }
                         },
                         {
@@ -6541,7 +6539,7 @@
                             "tapped": true,
                             "dynamicCount": {
                                 "type": "VariableReference",
-                                "variableName": "diceCount0"
+                                "variableName": "diceCount1"
                             },
                             "imageUri": "https://cards.scryfall.io/normal/front/1/d/1d74d012-66ca-4a0c-9e90-e31e96730d4d.jpg?1783912040"
                         },
@@ -6553,7 +6551,7 @@
                                     "type": "Compare",
                                     "left": {
                                         "type": "VariableReference",
-                                        "variableName": "diceCount1"
+                                        "variableName": "diceCount0"
                                     },
                                     "operator": "EQ",
                                     "right": {

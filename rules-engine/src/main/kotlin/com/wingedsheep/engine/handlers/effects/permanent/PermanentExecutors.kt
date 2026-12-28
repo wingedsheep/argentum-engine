@@ -146,6 +146,7 @@ class PermanentExecutors(
     private val staticAbilityHandler = StaticAbilityHandler(cardRegistry)
 
     override fun executors(): List<EffectExecutor<*>> = listOf(
+        PutStickerExecutor(recursion, amountEvaluator),
         // counters
         com.wingedsheep.engine.handlers.effects.permanent.counters.AddCountersWithLimitExecutor(amountEvaluator),
         AddCountersExecutor(predicateEvaluator = zones.predicateEvaluator),

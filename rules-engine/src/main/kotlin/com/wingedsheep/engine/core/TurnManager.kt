@@ -9,6 +9,8 @@ import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.engine.state.components.player.PendingExtraTurn
 import com.wingedsheep.engine.replacement.ActiveReplacements
 import com.wingedsheep.engine.handlers.DecisionHandler
+import com.wingedsheep.engine.handlers.effects.AttractionService
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.mechanics.combat.CombatManager
@@ -168,6 +170,10 @@ class TurnManager(
             spellsCastThisTurn = 0,
             playerSpellsCastThisTurn = emptyMap(),
             spellsCastThisTurnByPlayer = emptyMap(),
+            dieResultsThisTurn = emptyMap(),
+            planarRollsThisTurn = emptyMap(),
+            usedDieModifiers = emptySet(),
+            attractionsVisitedThisTurn = emptyMap(),
             pendingSpellCopies = emptyList(),
             pendingNextSpellRiders = emptyList(),
             // "Next spell this turn has affinity" riders are turn-scoped — an unused grant (you
@@ -190,6 +196,7 @@ class TurnManager(
             spellCostModifiers = state.spellCostModifiers.filter { it.duration != Duration.EndOfTurn },
             spellWarpedThisTurn = false,
             damageCantBePreventedThisTurn = false,
+            restrictBlockingToSectorThisTurn = false,
             untargetableThroughTurn = state.untargetableThroughTurn.filterValues { it >= newTurnNumber },
             untapStepSkippedThisTurn = false,
             isExtraTurn = false,
@@ -590,7 +597,7 @@ class TurnManager(
         // Firebending (END_OF_COMBAT) mana is preserved and handled by CombatManager.endCombat;
         // KEPT_UNTIL_END_OF_TURN mana is preserved until end-of-turn cleanup.
         val events = mutableListOf<GameEvent>()
-        val advanced = advanceStepFromEndedStep(endMainPhase(cleanupPhaseManager.emptyManaPools(state, events)))
+        val advanced = advanceStepFromEndedStep(releaseAnchoredPhases(cleanupPhaseManager.emptyManaPools(state, events)))
         return if (events.isEmpty()) advanced else advanced.copy(events = events + advanced.events)
     }
 
@@ -602,16 +609,18 @@ class TurnManager(
      * created first; one creation keeps its own order. Only [advanceStep] calls this — a resume
      * re-entering an anchor step is not a main phase ending again.
      */
-    private fun endMainPhase(state: GameState): GameState {
-        if (state.step != Step.PRECOMBAT_MAIN && state.step != Step.POSTCOMBAT_MAIN) return state
+    private fun releaseAnchoredPhases(state: GameState): GameState {
+        val combat = state.step == Step.END_COMBAT
+        if (!combat && state.step != Step.PRECOMBAT_MAIN && state.step != Step.POSTCOMBAT_MAIN) return state
         val activePlayer = state.activePlayerId ?: return state
         if (skipsTurnPart(state, state.step, activePlayer)) return state
         val player = state.getEntity(activePlayer) ?: return state
-        val ended = (player.get<MainPhasesEndedThisTurnComponent>()?.count ?: 0) + 1
+        if (combat && !player.has<AnchoredAdditionalPhasesComponent>()) return state
+        val ended = if (combat) null else (player.get<MainPhasesEndedThisTurnComponent>()?.count ?: 0) + 1
         val held = player.get<AnchoredAdditionalPhasesComponent>()?.entries.orEmpty()
         val (released, kept) = held.partition { it.mainPhaseOrdinal == ended }
         return state.updateEntity(activePlayer) { container ->
-            var c = container.with(MainPhasesEndedThisTurnComponent(ended))
+            var c = if (ended == null) container else container.with(MainPhasesEndedThisTurnComponent(ended))
             c = if (kept.isEmpty()) c.without<AnchoredAdditionalPhasesComponent>()
                 else c.with(AnchoredAdditionalPhasesComponent(kept))
             if (released.isNotEmpty()) {
@@ -1046,6 +1055,17 @@ class TurnManager(
                 newState = sagaLoreResult.newState
                 events.addAll(sagaLoreResult.events)
                 newState = newState.withPriority(activePlayer)
+                // Keep the other active players' rolls in the continuation if a modifier asks for a choice.
+                val rolls = newState.sharedTurnTeam(activePlayer)
+                    .filter { AttractionService.controlled(newState, it).isNotEmpty() }
+                    .map { Effects.RollToVisit(EffectTarget.SpecificEntity(it)) }
+                if (rolls.isNotEmpty()) {
+                    val roll = effectExecutor(newState, rolls.singleOrNull() ?: Effects.Composite(rolls), EffectContext(null, activePlayer))
+                        .toExecutionResult()
+                    events.addAll(roll.events)
+                    if (roll.outcome !is Outcome.Done) return roll.copy(events = events)
+                    newState = roll.state
+                }
             }
 
             Step.POSTCOMBAT_MAIN -> {

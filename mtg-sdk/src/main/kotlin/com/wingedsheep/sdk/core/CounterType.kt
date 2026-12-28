@@ -570,6 +570,9 @@ value class CounterType(val name: String) {
         /** Ticket counters are kept on a player and can be proliferated (CR 122.1). */
         val TICKET = CounterType("TICKET")
 
+        /** Marks an Attraction already linked to a spell by Myra the Magnificent. */
+        val MIDWAY = CounterType("MIDWAY")
+
         /** Player counters whose inherent precombat-main trigger processes radiation. */
         val RAD = CounterType("RAD")
 
@@ -1312,6 +1315,7 @@ value class CounterType(val name: String) {
             SKEWER,
             ENERGY,
             TICKET,
+            MIDWAY,
             RAD,
             EXPERIENCE,
             ICE,

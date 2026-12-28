@@ -107,6 +107,22 @@ enum class LifeChangeCause {
 sealed interface EventPattern : TextReplaceable<EventPattern> {
     val description: String
 
+    /**
+     * [player] put a sticker on something: of [kind] when given, never of [excludeKind], and only on
+     * a creature with [onCreature].
+     */
+    @Serializable
+    @SerialName("StickerPlaced")
+    data class StickerPlaced(
+        val player: Player,
+        val kind: com.wingedsheep.sdk.model.StickerKind? = null,
+        val onCreature: Boolean = false,
+        val excludeKind: com.wingedsheep.sdk.model.StickerKind? = null,
+    ) : EventPattern {
+        override val description: String get() = "Whenever ${player.description} put a sticker" +
+            (kind?.let { " (${it.label})" } ?: "") + (if (onCreature) " on a creature" else "")
+    }
+
     @Serializable
     @SerialName("VariantEvent")
     data class Variant(val kind: VariantEventKind) : EventPattern {
@@ -236,8 +252,9 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         val movedByOpponentEffect: Boolean = false,
         /** Require the departing battlefield object to match a record on this source. */
         val recordedAs: String? = null,
-        /** A zone to omit from an otherwise unrestricted origin, e.g. non-battlefield cards. */
-        val excludeFrom: Zone? = null,
+        /** Origins to omit from an otherwise unrestricted change, including entry from no zone. */
+        @Serializable(with = ExcludedZoneSerializer::class)
+        val excludeFrom: Set<Zone> = emptySet(),
         /** One trigger for cards entering the same destination in a simultaneous instruction. */
         val batch: Boolean = false,
     ) : EventPattern {
@@ -263,7 +280,10 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
                     Zone.SIDEBOARD -> append("be put into a sideboard")
                     Zone.ANTE -> append("be anted")
                 }
-                if (excludeFrom != null) append(" from anywhere other than ${excludeFrom.displayName}")
+                if (excludeFrom.isNotEmpty()) {
+                    append(" from anywhere other than ")
+                    append(excludeFrom.joinToString(" or ") { it.displayName })
+                }
                 if (from != null && to != Zone.GRAVEYARD) {
                     append(" from ${from.displayName}")
                 }
@@ -4125,11 +4145,14 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
          */
         val naturalResult: Int? = null,
         val highestNatural: Boolean = false,
+        val ordinalThisTurn: Int? = null,
+        val visitRoll: Boolean = false,
     ) : EventPattern {
         init {
             require(player in setOf(Player.You, Player.EachOpponent, Player.Each, Player.Any)) {
                 "Die-roll triggers require you, an opponent, or any player"
             }
+            require(ordinalThisTurn == null || (!batch && ordinalThisTurn > 0))
             require(naturalResult == null || naturalResult >= 1) { "A die's natural result is at least 1" }
             require(minimumResult == null || maximumResult == null || minimumResult <= maximumResult) {
                 "A die-result interval must not be inverted"
@@ -4139,6 +4162,8 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
             }
         }
         override val description: String = when {
+            visitRoll -> "${player.description} rolls to visit Attractions"
+            ordinalThisTurn != null -> "${player.description} rolls die number $ordinalThisTurn this turn"
             batch -> "${player.description} rolls one or more dice"
             highestNatural -> "${player.description} rolls the highest natural result"
             naturalResult != null -> "${player.description} rolls a natural $naturalResult"

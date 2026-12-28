@@ -98,6 +98,10 @@ data class Deck(
      * [CompanionEligibility.conditionError]'s question, asked by the server's deck validator.
      */
     val companion: String? = null,
+    /** Separate from the library and sideboard. Printing pins select the lit numbers. */
+    val attractions: List<CardEntry> = emptyList(),
+    /** Numbers of the sticker sheets registered before the game. */
+    val stickerSheets: List<Int> = emptyList(),
 ) {
     /**
      * The deck's designated commanders, in designation order: none, [commander] alone, or

@@ -417,19 +417,24 @@ data class BecomeMonstrousEffect(
  * allowance lapses at end of turn and if the permanent leaves the battlefield (it's a new object).
  *
  * @property target The planeswalker whose loyalty abilities may be activated more often
- * @property times The total number of loyalty activations allowed this turn
+ * @property times The total number of loyalty activations allowed this turn, or the additional
+ * uses granted for the resolving ability when [additionalUsesOfThisAbility] is set.
  */
 @SerialName("AllowLoyaltyActivationsThisTurn")
 @Serializable
 data class AllowLoyaltyActivationsThisTurnEffect(
     val target: EffectTarget = EffectTarget.Self,
-    val times: Int = 2
+    val times: Int = 2,
+    val additionalUsesOfThisAbility: Boolean = false
 ) : Effect {
     init {
-        require(times >= 2) { "AllowLoyaltyActivationsThisTurnEffect.times must be at least 2, was $times" }
+        require(times >= if (additionalUsesOfThisAbility) 1 else 2)
+        require(!additionalUsesOfThisAbility || target == EffectTarget.Self)
     }
 
-    override val description: String =
+    override val description: String = if (additionalUsesOfThisAbility)
+        "you may activate this loyalty ability $times more ${if (times == 1) "time" else "times"} this turn"
+    else
         "you may activate loyalty abilities of ${target.description} ${timesWord(times)} this turn rather than only once"
 
     private fun timesWord(n: Int): String = if (n == 2) "twice" else "$n times"
@@ -647,9 +652,11 @@ data class AttachToChosenHostEffect(
 @Serializable
 data class EnchantPutOntoBattlefieldEffect(
     val from: String,
-    val filter: GameObjectFilter = GameObjectFilter.Creature
+    val filter: GameObjectFilter = GameObjectFilter.Creature,
+    /** If true, the Aura keeps its existing enchant ability and may later move to another host. */
+    val keepRestriction: Boolean = false,
 ) : Effect {
-    override val description: String =
+    override val description: String = if (keepRestriction) "attach this Aura to that ${filter.description.lowercase()}" else
         "this Aura loses its enchant ability and gains \"enchant ${filter.description.lowercase()} put onto the " +
             "battlefield with this Aura,\" then attach it to that ${filter.description.lowercase()}"
 
@@ -691,13 +698,15 @@ data class EnchantPutOntoBattlefieldEffect(
 @Serializable
 data class BecomeAuraEffect(
     val enchant: GameObjectFilter,
-    val attachTo: EffectTarget,
+    val attachTo: EffectTarget? = null,
     /** A reversible change to an Aura enchantment, losing the ability that made the change. */
     val endCost: com.wingedsheep.sdk.core.ManaCost? = null
 ) : Effect {
     override val description: String = buildString {
         val host = enchant.description.lowercase()
-        append("It becomes an Aura with enchant $host. Attach it to ")
+        append("It becomes an Aura with enchant $host")
+        if (attachTo == null) return@buildString
+        append(". Attach it to ")
         // A pipeline object is the one the same ability just made ("that creature"), not a target.
         append(if (attachTo is EffectTarget.PipelineTarget) "that $host" else attachTo.description)
         if (endCost != null) append(". You may pay $endCost to end this effect")

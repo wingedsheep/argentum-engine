@@ -391,6 +391,7 @@ class ActivationStaticsTest : RulesTest({
         rule("706.2", "roll an extra die, ignore the lowest") {
             you.controls(static(RollAdditionalDice()))
             you.does(Effects.RollDice(sides = 20))
+            if (decision is ChooseOptionDecision) chooseOption(0)
             val dice = driver.events.filterIsInstance<DieRolledEvent>()
             dice.map { it.ignored } shouldContainExactlyInAnyOrder listOf(false, true)
             dice.single { !it.ignored }.result shouldBe dice.maxOf { it.result }
@@ -411,6 +412,7 @@ class ActivationStaticsTest : RulesTest({
         }
         rule("706.6", "roll three dice, ignore all but the highest") {
             you.does(Effects.RollDice(count = Amount.Fixed(3), sides = 20, keepHighestOnly = true, storeTotalAs = "total") then Effects.GainLife(Amount.VariableReference("total")))
+            repeat(2) { if (decision is ChooseOptionDecision) chooseOption(0) }
             val dice = driver.events.filterIsInstance<DieRolledEvent>()
             dice.size shouldBe 3
             dice.single { !it.ignored }.result shouldBe dice.maxOf { it.result }

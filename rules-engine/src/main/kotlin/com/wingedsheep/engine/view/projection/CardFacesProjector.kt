@@ -140,7 +140,7 @@ internal class CardFacesProjector(
         // this card's oracle: one copied off another planeswalker (Nicol Bolas, Dragon-God) shows the
         // donor's oracle line, an authored grant the ability's own description.
         val granted = (
-            state.grantedActivatedAbilities
+            state.activeActivatedGrants
                 .filter { it.entityId == entityId && !GrantDurationGate.activatedGrantLost(state.projectedState, it) }
                 .map { it.abilityIn(state) } +
                 grantedAbilityUtils.getStaticGrantedAbilitiesWithGranter(entityId, state).map { it.ability }

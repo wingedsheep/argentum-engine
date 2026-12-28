@@ -1,6 +1,7 @@
 /**
  * Shared types for store slices.
  */
+import type { SupplementaryDecks } from '@/types/supplementaryDecks'
 import type { DraftSelections } from '@/types'
 import type { StateCreator } from 'zustand'
 import type { ServerRestartState } from './serverRestart'
@@ -1239,6 +1240,7 @@ export type GameStore = {
     companion?: string | null,
     /** The printings picked for the deck and its commanders, card name → printing. */
     printings?: Readonly<Record<string, PrintingRef>>,
+    supplements?: SupplementaryDecks,
   ) => void
   unsubmitLobbyDeck: () => void
 
@@ -1261,6 +1263,7 @@ export type GameStore = {
     deckFormat?: string | null,
     /** The printings picked for the deck and its commanders, card name → printing. */
     printings?: Readonly<Record<string, PrintingRef>>,
+    supplements?: SupplementaryDecks,
   ) => void
   setQuickGameLobbyReady: (ready: boolean) => void
   setQuickGameLobbySetCode: (setCodes: readonly string[]) => void

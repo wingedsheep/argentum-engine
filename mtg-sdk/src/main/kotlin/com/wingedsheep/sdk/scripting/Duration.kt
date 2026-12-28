@@ -41,6 +41,13 @@ sealed interface Duration {
         override val description = "until end of turn"
     }
 
+    /** A floating effect that also ends early on the final, kept result of any player's die. */
+    @Serializable
+    @SerialName("EndOfTurnOrDieResult")
+    data class EndOfTurnOrDieResult(val result: Int) : Duration {
+        override val description = "until end of turn or until any player rolls a $result, whichever comes first"
+    }
+
     /**
      * Effect lasts until the beginning of your next turn.
      * Example: Teferi's Protection

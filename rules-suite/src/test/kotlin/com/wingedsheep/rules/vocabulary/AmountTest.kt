@@ -216,6 +216,11 @@ class AmountTest : RulesTest({
             its(Its.CounterCount(CounterType.PLUS_ONE_PLUS_ONE), bear) shouldBe 2
             its(Its.CounterCount(null), bear.withCounters(CounterType.SHIELD, 1)) shouldBe 3
         }
+        fact("all supertypes, types and subtypes on one object count, including noncreature subtypes") {
+            val treasure = you.controls(creature(1, 1, type = "Legendary Artifact Creature — Treasure Dog"))
+            its(Its.TypeLineCount, treasure) shouldBe 5
+            its(Its.SubtypeCount, treasure) shouldBe 2
+        }
         fact("its attachments") {
             val bear = you.controls(creature(1, 1))
             you.resolves(aura(), bear)

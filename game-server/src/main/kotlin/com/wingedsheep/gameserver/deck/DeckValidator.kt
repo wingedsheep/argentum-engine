@@ -74,13 +74,15 @@ class DeckValidator @Autowired constructor(
         cardEntries: List<DeckEntryDTO>? = null,
         commanderPrinting: PrintingRef? = null,
         playingForAnte: Boolean = false,
+        supplementary: SupplementaryDecks = SupplementaryDecks(),
     ): DeckValidationResult = runValidation(
-        deckList = deckList,
+        deckList = if (cardEntries.isNullOrEmpty()) deckList else cardEntries.groupingBy { it.name }.eachCount(),
         format = format,
         commanders = emptyList(),
         commanderAware = false,
         cardEntries = cardEntries,
         commanderPrintings = emptyMap(),
+        supplementary = supplementary,
         playingForAnte = playingForAnte,
     )
 
@@ -114,6 +116,7 @@ class DeckValidator @Autowired constructor(
                 .mapNotNull { name -> deck.commanderPrintingOf(name)?.let { name to it } }
                 .toMap(),
             companion = deck.companion,
+            supplementary = SupplementaryDecks(deck.attractions, deck.stickerSheets),
             sideboard = deck.sideboard.map { it.name },
             playingForAnte = playingForAnte,
         )
@@ -162,6 +165,7 @@ class DeckValidator @Autowired constructor(
         commanderPrintings: Map<String, PrintingRef> = emptyMap(),
         companion: String? = null,
         sideboard: List<String> = emptyList(),
+        supplementary: SupplementaryDecks = SupplementaryDecks(),
         playingForAnte: Boolean = false,
     ): DeckValidationResult {
         val errors = mutableListOf<DeckValidationIssue>()
@@ -263,6 +267,7 @@ class DeckValidator @Autowired constructor(
             }
         }
 
+        errors += supplementary.issues(cardRegistry, countsByBaseName.keys + sideboard + commanders, format)
         for (name in countsByBaseName.keys + sideboard + commanders) {
             val card = cardRegistry.getCard(name) ?: continue
             if (card.typeLine.cardTypes.any { it.isSupplementary }) {

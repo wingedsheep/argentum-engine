@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.mechanics.includes
 import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
@@ -10,7 +11,6 @@ import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CompositeStaticAbility
@@ -50,7 +50,7 @@ internal object CombatStaticScan {
         val battlefield = state.getBattlefield()
         for (holder in projected.staticAbilityHolders(state, registry)) {
             val container = state.getEntity(holder) ?: continue
-            if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(holder)) continue
+            if (container.hasHiddenText || projected.hasLostAllAbilities(holder)) continue
             val card = container.get<CardComponent>() ?: continue
             val definition = registry.getCard(card.cardDefinitionId) ?: continue
             val controller = projected.getController(holder) ?: continue

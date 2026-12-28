@@ -298,6 +298,12 @@ internal class CastValidator(
             val life = action.optionalCostPayments.sumOf { costCalculator.optionalModifier(state, it)?.optionalLifePayment ?: 0 }
             if (!state.canPayLife(action.playerId, life, LifePaymentPurpose.CAST_SPELL)) return "Cannot pay optional life cost"
         }
+        if (action.stickerKicks != 0) {
+            if (action.stickerKicks !in 1..com.wingedsheep.engine.mechanics.StickerKicker.instances(state, action.playerId) ||
+                com.wingedsheep.engine.mechanics.BestowCasts.selected(action) ||
+                !action.castFaceDown && !castTypeLine(action, cardComponent, cardDef, source).isCreature
+            ) return "Sticker kicker is not available for this spell"
+        }
         if (action.castFaceDown) return validateFaceDownCast(state, action, cardDef, duringResolution)
         // A land is played, never cast (CR 305.1 / 305.9). Judged on the face being cast, so the spell side of
         // a land card (an Adventure, a modal double-faced card) still is castable.
@@ -561,7 +567,7 @@ internal class CastValidator(
         // only under that permission; morph's {3} is itself an alternative cost (CR 118.9a).
         if (permittedFaceDown && zoneResolver.hasPlayWithoutPayingCost(state, action.playerId, action.cardId)) return null
         if (action.useWithoutPayingManaCost) return "A face-down spell can't be cast without paying its mana cost"
-        return castCostPayer.validateManaPayment(state, action, costCalculator.calculateFaceDownCost(state, action.playerId))
+        return castCostPayer.validateManaPayment(state, action, costCalculator.withStickerKicks(action.stickerKicks).calculateFaceDownCost(state, action.playerId))
     }
 
     /** The type line of the face this action casts: the chosen face, a transformed cast's back, or the card's own. */

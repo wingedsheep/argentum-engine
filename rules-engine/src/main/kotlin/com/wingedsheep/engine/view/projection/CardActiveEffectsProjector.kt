@@ -2,6 +2,7 @@ package com.wingedsheep.engine.view.projection
 
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.sdk.scripting.ProtectionScope
+import com.wingedsheep.engine.state.components.identity.FaceDownModeComponent
 import com.wingedsheep.engine.state.components.identity.TextBoxExchangeComponent
 import com.wingedsheep.sdk.scripting.MustAttackDefender
 import com.wingedsheep.engine.handlers.PredicateContext
@@ -68,9 +69,44 @@ internal class CardActiveEffectsProjector(
         projectedState: ProjectedState? = null
     ): List<ClientCardEffect> {
         val effects = mutableListOf<ClientCardEffect>()
+        state.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.placed?.forEach { item ->
+            effects += ClientCardEffect(
+                effectId = "sticker_${item.sheetIndex}_${item.slot}",
+                name = "${item.kind.label.replaceFirstChar { it.uppercase() }} sticker",
+                description = "${item.sticker.text} · Sheet ${item.number}",
+                icon = "counter",
+            )
+        }
+        state.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.battlefield.StoredDiceComponent>()
+            ?.takeIf { state.isCurrentObject(it.source) && it.results.isNotEmpty() }?.let { stored ->
+                effects += ClientCardEffect(
+                    effectId = "stored_dice",
+                    name = "Stored rolls",
+                    description = stored.results.joinToString { "d${it.sides} → ${it.value}" },
+                    icon = "counter"
+                )
+            }
         effects += graveyardAttachmentBadges(state, entityId)
         effects += graveyardAbilityLossBadges(state, entityId)
         effects += textReplacementBadges(state, entityId)
+        state.getEntity(entityId)?.get<FaceDownModeComponent>()?.notedName?.let { name ->
+            effects += ClientCardEffect(
+                effectId = "noted_card_name",
+                name = "Noted spell",
+                description = "Noted the name $name as this permanent entered.",
+                icon = "text-change"
+            )
+        }
+        state.sectorOf(entityId)?.let { sector ->
+            val restriction = if (state.restrictBlockingToSectorThisTurn)
+                " Only creatures in this sector can block it this turn." else ""
+            effects += ClientCardEffect(
+                effectId = "sector",
+                name = sector.label,
+                description = "Assigned to ${sector.label} sector.$restriction",
+                icon = "counter"
+            )
+        }
         effects += outgoingDamageDoublerBadges(state, entityId)
         if (state.floatingEffects.isNotEmpty()) {
             effects += floatingEffectBadges(state, entityId, projectedState)
@@ -255,7 +291,7 @@ internal class CardActiveEffectsProjector(
             ClientCardEffect(
                 effectId = "text_box_exchanged",
                 name = "Text Swapped",
-                description = "Has ${exchange.textOf.name}'s rules text: $text",
+                description = "Has ${exchange.textOf.name.ifBlank { "a face-down permanent" }}'s rules text: $text",
                 icon = "text-change"
             )
         )
@@ -1243,7 +1279,9 @@ internal class CardActiveEffectsProjector(
                 grant("copy_act_${ability.id.value}", ability.description)
             }
         }
-        for (granted in state.grantedTriggeredAbilities) {
+        val triggers = if (state.stickerSheets.isEmpty()) state.grantedTriggeredAbilities
+            else state.grantedTriggeredAbilities + state.stickerGrants.triggered
+        for (granted in triggers) {
             if (granted.entityId != entityId) continue
             if (!com.wingedsheep.engine.mechanics.durations.GrantDurationGate.triggeredGrantLive(state, granted)) continue
             grant("granted_trig_${granted.ability.id.value}", granted.ability.description)
@@ -1253,7 +1291,7 @@ internal class CardActiveEffectsProjector(
             if (state.projectedState.abilityGrantLost(entityId, granted.timestamp)) continue
             grant("granted_state_trig_${granted.ability.id.value}", granted.ability.description)
         }
-        for (granted in state.grantedActivatedAbilities) {
+        for (granted in state.activeActivatedGrants) {
             if (granted.entityId != entityId) continue
             if (com.wingedsheep.engine.mechanics.durations.GrantDurationGate.activatedGrantLost(state.projectedState, granted)) continue
             if (state.projectedState.graveyardGrantLost(entityId, granted.timestamp)) continue

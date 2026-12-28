@@ -28,7 +28,10 @@ import com.wingedsheep.sdk.scripting.KeywordAbility
  */
 class MorphCastEnumerator : ActionEnumerator {
 
-    override fun enumerate(context: EnumerationContext): List<LegalAction> {
+    override fun enumerate(context: EnumerationContext): List<LegalAction> =
+        com.wingedsheep.engine.mechanics.StickerKicker.offers(context, ::enumeratePriced)
+
+    private fun enumeratePriced(context: EnumerationContext): List<LegalAction> {
         // A spent spell-per-turn limit (Rule of Law) or a hand-play ban (Memory Vessel) covers
         // face-down casts too; an offer the validator refuses would also hold up auto-pass.
         if (context.cantCastSpells || context.cantPlayCardsFromHand) return emptyList()
@@ -88,6 +91,8 @@ class MorphCastEnumerator : ActionEnumerator {
                 )
             )
 
+            // Face-up sticker kicker options come from the ordinary spell enumerator.
+            if (context.costCalculator.stickerKicks > 0) continue
             // A land with morph (Zoetic Cavern) is played, never cast, face up: no greyed-out "Cast" for it.
             if (cardComponent.typeLine.isLand) continue
             // At instant speed the face-up cast needs its own permission: a colorless face-down spell

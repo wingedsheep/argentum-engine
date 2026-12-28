@@ -1713,6 +1713,13 @@ object TargetPolarityAnalyzer {
             if (leaves.any { it is BecomeArtifactEffect && it.loseAllAbilities && binds(it.target) }) {
                 return TargetPolarity.FLEXIBLE
             }
+            // A Vehicle that keeps its text and gains crew can put an otherwise idle permanent
+            // into combat. The same slot supplies its size and receives the crew ability.
+            if (isOwnSide(requirement) && leaves.any {
+                    it is BecomeArtifactEffect && !it.loseAllAbilities &&
+                        Subtype.VEHICLE.value in it.subtypes.orEmpty() && binds(it.target)
+                } && leaves.any { it is GrantKeywordEffect && it.keyword.startsWith("CREW_") && binds(it.target) }
+            ) return TargetPolarity.BENEFICIAL
         }
         for (copy in leaves.filterIsInstance<EachPermanentBecomesCopyOfTargetEffect>()) {
             if (isOwnSide(requirement) && binds(copy.target) && copy.affected == EffectTarget.Self &&
@@ -2137,7 +2144,13 @@ object TargetPolarityAnalyzer {
             val slot = slotOf(leaf.target, requirements) ?: return null
             return slot.takeIf { (requirements[slot] as? TargetObject)?.filter?.zone == Zone.GRAVEYARD }
         }
-        if (leaf !is MoveToZoneEffect || leaf.faceDown != null) return null
+        if (leaf !is MoveToZoneEffect) return null
+        // A face-down body normally loses the value of the card it covers. When its own
+        // trigger can use the noted name, the best spell is still the best recursion target.
+        if (leaf.faceDown != null && (leaf.destination != Zone.BATTLEFIELD ||
+                leaf.controllerOverride != EffectTarget.Controller || leaf.entersWith?.noteNameAs == null ||
+                leaf.entersWith?.faceDownTriggers.isNullOrEmpty())
+        ) return null
         if (leaf.destination != Zone.HAND && leaf.destination != Zone.BATTLEFIELD && leaf.destination != Zone.LIBRARY) return null
         val slot = slotOf(leaf.target, requirements) ?: return null
         val filter = (requirements[slot] as? TargetObject)?.filter
@@ -2430,6 +2443,13 @@ object TargetPolarityAnalyzer {
      * permanents either side may hold (Switcheroo's "two target creatures") is flexible on both.
      */
     private fun exchangeSlots(leaf: Effect, requirements: List<TargetRequirement>): List<Pair<Int, TargetPolarity>>? {
+        // A text exchange can take an opposing creature's abilities or pass on a
+        // drawback. Neither creature's owner fixes which way the swap helps.
+        if (leaf is com.wingedsheep.sdk.scripting.effects.ExchangeTextBoxesEffect) {
+            return listOf(leaf.first, leaf.second).mapNotNull { target ->
+                slotOf(target, requirements)?.let { it to TargetPolarity.FLEXIBLE }
+            }
+        }
         if (leaf !is ExchangeControlEffect) return null
         if (leaf.exchangeCollections) {
             return requirements.indices.filter { requirements[it] is TargetPlayer }.map { it to TargetPolarity.FLEXIBLE }
@@ -3810,7 +3830,7 @@ object TargetPolarityAnalyzer {
             is MutualDamageEffect -> leaf.target2 to TargetPolarity.HARMFUL
             is PhaseOutEffect -> leaf.target to when {
                 leaf.collectionName != null -> null
-                leaf.cantPhaseIn != null -> TargetPolarity.HARMFUL
+                leaf.cantPhaseIn != null || leaf.untilVisitRollAtMost != null -> TargetPolarity.HARMFUL
                 leaf.target == EffectTarget.Self || leaf.target == EffectTarget.EnchantedCreature ->
                     TargetPolarity.BENEFICIAL
                 else -> TargetPolarity.FLEXIBLE
@@ -3891,7 +3911,7 @@ object TargetPolarityAnalyzer {
             // Turning into an Aura puts the same benefits or costs on the chosen host as casting it.
             is BecomeAuraEffect -> source?.let { attachmentPolarity(it, definitions) }
                 ?.takeIf { it != TargetPolarity.UNKNOWN }
-                ?.let { leaf.attachTo to it } ?: return emptyList()
+                ?.let { (leaf.attachTo ?: return emptyList()) to it } ?: return emptyList()
             // Equip, fortify, reconfigure: "attach this permanent to target creature" does to that
             // creature whatever this Equipment does to the creature it equips — the same reading an
             // Aura's enchant target gets. When that can't be read (no source card, see
@@ -3992,6 +4012,9 @@ object TargetPolarityAnalyzer {
                 if (leaf.ability is SuppressTargetingKeywordForGroup) return listOf(leaf.target to TargetPolarity.BENEFICIAL)
                 val shielded = pinnedTargetLockSlot(leaf.ability)
                 when {
+                    // The grantor can keep a good result for us or discard an opponent's best roll.
+                    (leaf.ability as? com.wingedsheep.sdk.scripting.RollAdditionalDice)?.nextRollChosenByGrantor == true ->
+                        leaf.target to TargetPolarity.FLEXIBLE
                     leaf.ability is AdditionalSourceTriggers ||
                     leaf.ability is com.wingedsheep.sdk.scripting.CanBlockAnyNumber -> leaf.target to TargetPolarity.BENEFICIAL
                     leaf.ability is com.wingedsheep.sdk.scripting.AssignCombatDamageAsUnblocked ->

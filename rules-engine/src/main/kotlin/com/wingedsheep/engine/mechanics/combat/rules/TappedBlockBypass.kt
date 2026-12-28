@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat.rules
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -7,7 +8,6 @@ import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CanBlockAsThoughUntapped
 
@@ -50,7 +50,7 @@ object TappedBlockBypass {
         val projected = state.projectedState
         for (permanentId in projected.staticAbilityHolders(state, cardRegistry)) {
             val permanent = state.getEntity(permanentId) ?: continue
-            if (permanent.has<FaceDownComponent>()) continue
+            if (permanent.hasHiddenText) continue
             if (projected.hasLostAllAbilities(permanentId)) continue
             val permCard = permanent.get<CardComponent>() ?: continue
             val abilities = cardRegistry.getCard(permCard.cardDefinitionId)?.staticAbilities

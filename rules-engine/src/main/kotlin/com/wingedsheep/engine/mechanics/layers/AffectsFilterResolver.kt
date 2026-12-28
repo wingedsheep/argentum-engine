@@ -654,6 +654,7 @@ internal class AffectsFilterResolver(
         // by a filter the bare Scope.AttachedTo can't carry (Animate Artifact's "as long as enchanted
         // artifact isn't a creature"), and its mirror "an Aura/Equipment attached to this". Resolved
         // with the rest of the filter. Fails closed with no source in scope.
+        StatePredicate.PhasedOutBySource -> state.wasPhasedOutBy(entityId, sourceId)
         StatePredicate.IsAttachedToBySource -> sourceId != null && state.getEntity(sourceId)
             ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
             ?.targetId == entityId
@@ -924,6 +925,7 @@ internal class AffectsFilterResolver(
         // not a layer modification, so it reads off base state and is stable for the whole
         // projection pass. That is what lets "as long as this creature is renowned, it has menace"
         // (Goblin Glory Chaser) be a plain conditional static.
+        is StatePredicate.InSector -> state.sectorOf(entityId) == predicate.sector
         StatePredicate.IsRenowned ->
             container.has<com.wingedsheep.engine.state.components.battlefield.RenownedComponent>()
         // Monstrous (CR 701.37b) — component-backed like renowned, which is what lets "as long as
@@ -971,6 +973,8 @@ internal class AffectsFilterResolver(
             val counters = container.get<CountersComponent>()
             counters != null && counters.counters.values.any { it > 0 }
         }
+        is StatePredicate.HasSticker ->
+            container.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.has(predicate.kind) == true
         is StatePredicate.HasCounter -> {
             val counters = container.get<CountersComponent>()
             counters != null && counters.getCount(predicate.counterType) >= predicate.minCount

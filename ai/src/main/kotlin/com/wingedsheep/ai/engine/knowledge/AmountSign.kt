@@ -153,6 +153,7 @@ internal enum class AmountSign {
          */
         private fun contextSign(key: ContextPropertyKey): AmountSign = when (key) {
             ContextPropertyKey.TRIGGERING_ATTACKERS_TOTAL_POWER -> UNKNOWN
+            ContextPropertyKey.MOST_MATCHING_STORED_DICE,
             ContextPropertyKey.MAX_NOTED_EXILE_MANA_VALUE,
             ContextPropertyKey.TRIGGER_DIE_RESULT, ContextPropertyKey.TRIGGER_HIGHEST_DIE_RESULT,
             ContextPropertyKey.TRIGGER_DAMAGE_AMOUNT, ContextPropertyKey.TRIGGER_RECIPIENT_TOUGHNESS,

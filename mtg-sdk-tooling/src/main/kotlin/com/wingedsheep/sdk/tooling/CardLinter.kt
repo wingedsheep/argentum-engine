@@ -960,6 +960,7 @@ object CardLinter {
         put("ChooseOnePerCategory" to "storeAs", write(Space.COLLECTION))
         // Permanents proliferate gave a counter to (Ripples of Potential).
         put("Proliferate" to "storeAs", write(Space.COLLECTION))
+        put("PutSticker" to "storeVowelsAs", write(Space.NUMBER))
         put("StoreNumber" to "name", write(Space.NUMBER))
         put("FlipCoins" to "storeHeadsAs", write(Space.NUMBER))
         put("FlipCoinsUntilLoss" to "storeWinsAs", write(Space.NUMBER))
@@ -970,6 +971,7 @@ object CardLinter {
         put("RollDice" to "storeHighestPlayersAs", write(Space.COLLECTION))
         put("SecretNumberChoice" to "storeHighestPlayers", write(Space.COLLECTION))
         put("RollDice" to "storeTotalAs", write(Space.NUMBER))
+        put("RollDice" to "storeDistinctAs", write(Space.NUMBER))
         put("PlayerGuessesConditionEffect" to "storeGuessedRightAs", write(Space.NUMBER))
         put("ForEachCapturedController" to "countVariable", write(Space.NUMBER))
         put("DrawUpTo" to "storeNotDrawnAs", write(Space.NUMBER))
@@ -1080,7 +1082,8 @@ object CardLinter {
         when {
             type == "RollDice" ->
                 (obj["storeResultsAs"] as? JsonArray).orEmpty().map { Kind.WRITE to (Space.NUMBER to it.jsonPrimitive.content) } +
-                    (obj["resultCounts"] as? JsonObject)?.keys.orEmpty().map { Kind.WRITE to (Space.NUMBER to it) }
+                    (obj["resultCounts"] as? JsonObject)?.keys.orEmpty().map { Kind.WRITE to (Space.NUMBER to it) } +
+                    (obj["parityCounts"] as? JsonObject)?.keys.orEmpty().map { Kind.WRITE to (Space.NUMBER to it) }
             type == "SecretWordChoice" ->
                 (obj["storeChoosers"] as? JsonObject)?.keys.orEmpty().map { Kind.WRITE to (Space.COLLECTION to it) }
             type == "Vote" ->
@@ -1539,6 +1542,7 @@ object CardLinter {
         label: String,
         state: LintState,
         collectionParent: Scope? = null,
+        notedName: String? = null,
     ) {
         val obj = element as? JsonObject ?: return
         val reqs = JsonArray(
@@ -1560,6 +1564,8 @@ object CardLinter {
                 multiSlotRequirementIds(reqs), collectionParent,
             )
         }
+        // A face-down entry's noted name is bound as each of its granted abilities triggers.
+        notedName?.let { scope.writes.add(Access(state.pos++, Space.CHOSEN, it, null, "noteNameAs")) }
         // Choosing an exiled card during announcement writes the same binding read by
         // the defined X and the eventual effect.
         if (obj["xExiledCardChoices"]?.takeIf { it !is JsonNull } != null) {
@@ -1660,7 +1666,14 @@ object CardLinter {
                     )
                 }
                 visitNode(element, scope, state)
-                element.values.forEach { walk(it, scope, state) }
+                val note = (element["noteNameAs"] as? JsonPrimitive)?.contentOrNull
+                for ((field, value) in element) {
+                    if (note != null && field == "faceDownTriggers" && value is JsonArray) {
+                        value.forEach { walkAbilityScope(it, "face-down ability of ${scope.label}", state, notedName = note) }
+                    } else {
+                        walk(value, scope, state)
+                    }
+                }
             }
             is JsonArray -> element.forEach { walk(it, scope, state) }
             else -> {}

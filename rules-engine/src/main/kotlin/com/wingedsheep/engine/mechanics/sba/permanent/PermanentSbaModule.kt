@@ -21,6 +21,7 @@ class PermanentSbaModule(
         PlaneswalkerLoyaltyCheck(zones),
         BattleDefenseCheck(zones),
         BattleProtectorCheck(zones),
+        SectorAssignmentCheck(),
         LegendRuleCheck(decisionHandler, cardRegistry, predicateEvaluator = zones.predicateEvaluator),
         WorldRuleCheck(zones),
         CounterAnnihilationCheck(),
