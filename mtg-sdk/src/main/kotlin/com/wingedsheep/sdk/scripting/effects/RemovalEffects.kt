@@ -498,8 +498,13 @@ data class EntersWithCharacteristics(
         val types = if (addedSubtypes.isEmpty()) addedSubtypes else addedSubtypes.mapTo(linkedSetOf(), replacer::replaceSubtype)
         val overrides = overrideColors?.replaceColorWords(replacer)
         val gate = onlyIf?.applyTextReplacement(replacer)
-        return if (colors == addedColors && overrides == overrideColors && types == addedSubtypes && gate == onlyIf) this
-        else copy(addedColors = colors, overrideColors = overrides, addedSubtypes = types, onlyIf = gate)
+        val triggers = faceDownTriggers.applyTextReplacement(replacer)
+        return if (colors == addedColors && overrides == overrideColors && types == addedSubtypes &&
+            gate == onlyIf && triggers == faceDownTriggers
+        ) this else copy(
+            addedColors = colors, overrideColors = overrides, addedSubtypes = types,
+            onlyIf = gate, faceDownTriggers = triggers,
+        )
     }
 
     companion object {

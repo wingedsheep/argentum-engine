@@ -611,12 +611,7 @@ class TriggerMatcher(
             }
             is EventPattern.RandomChoiceEvent -> event is com.wingedsheep.engine.core.PlayerActionTakenEvent &&
                 event.randomChoice && matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId)
-            is EventPattern.StickerPlaced ->
-                event is com.wingedsheep.engine.core.StickerPlacedEvent &&
-                    matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId) &&
-                    (binding != TriggerBinding.SELF || event.recipient == sourceId) &&
-                    (trigger.kind == null || trigger.kind == event.kind) &&
-                    (!trigger.onCreature || event.onCreature) && trigger.excludeKind != event.kind
+            is EventPattern.StickerPlaced -> matchesStickerPlaced(trigger, binding, event, sourceId, controllerId, state)
             is EventPattern.CoinFlippedEvent ->
                 event is com.wingedsheep.engine.core.CoinFlipEvent && !event.ignored &&
                     (trigger.won == null || if (trigger.won == true) event.won else event.lost) &&
@@ -1325,6 +1320,20 @@ class TriggerMatcher(
             PredicateContext(controllerId = controllerId, sourceId = sourceId)
         )
     }
+
+    private fun matchesStickerPlaced(
+        trigger: EventPattern.StickerPlaced,
+        binding: TriggerBinding,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState,
+    ): Boolean =
+        event is com.wingedsheep.engine.core.StickerPlacedEvent &&
+            matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId) &&
+            (binding != TriggerBinding.SELF || event.recipient == sourceId) &&
+            (trigger.kind == null || trigger.kind == event.kind) &&
+            (!trigger.onCreature || event.onCreature) && trigger.excludeKind != event.kind
 
     private fun matchesDieRolledEvent(
         trigger: EventPattern.DieRolledEvent,

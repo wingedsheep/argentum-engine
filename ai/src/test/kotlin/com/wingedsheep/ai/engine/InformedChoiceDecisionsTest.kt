@@ -118,11 +118,11 @@ class InformedChoiceDecisionsTest : FunSpec({
     }
 
     test("naming a card reaches an opponent's split card through one of its halves") {
-        // Only the halves are offered, never "+1 Cheap // Zzz Dear". The pool opens with names that
+        // Only the halves are offered, never "!1 Cheap // Zzz Dear". The pool opens with names that
         // aren't registered cards themselves, which must not send the AI through every option.
-        val split = card("+1 Cheap // Zzz Dear") {
+        val split = card("!1 Cheap // Zzz Dear") {
             layout = CardLayout.SPLIT
-            face("+1 Cheap") { manaCost = "{R}"; typeLine = "Sorcery"; spell { effect = Effects.DrawCards(1) } }
+            face("!1 Cheap") { manaCost = "{R}"; typeLine = "Sorcery"; spell { effect = Effects.DrawCards(1) } }
             face("Zzz Dear") { manaCost = "{6}{R}"; typeLine = "Sorcery"; spell { effect = Effects.DrawCards(3) } }
         }
         val splitRegistry = CardRegistry().apply { register(TestCards.all + split) }
@@ -137,7 +137,7 @@ class InformedChoiceDecisionsTest : FunSpec({
         val weave = d.putCardInHand(p1, "Lammastide Weave")
         d.castSpell(p1, weave, listOf(d.player2))
         val decision = d.passUntilDecision(p1, ChooseOptionDecision::class.java)
-        decision.options.first() shouldBe "+1 Cheap"
+        decision.options.first() shouldBe "!1 Cheap"
 
         val answer = AIPlayer.create(splitRegistry, p1, AiProfile.PRODUCTION_CHOICES)
             .respondToDecision(d.state, decision) as OptionChosenResponse

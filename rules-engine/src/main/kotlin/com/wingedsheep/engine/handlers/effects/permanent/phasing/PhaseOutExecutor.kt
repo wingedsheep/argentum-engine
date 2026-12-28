@@ -2,11 +2,11 @@ package com.wingedsheep.engine.handlers.effects.permanent.phasing
 
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.GameEvent
+import com.wingedsheep.engine.core.PhasedOutEvent
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.PhaseInLock
-import com.wingedsheep.engine.core.PhasedOutEvent
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.effects.PhaseOutEffect
 import kotlin.reflect.KClass
@@ -15,7 +15,7 @@ import kotlin.reflect.KClass
  * Executor for [PhaseOutEffect] (Rule 702.26).
  *
  * Marks the target permanent — and, by indirect phasing (Rule 702.26g), everything
- * attached to it — with [PhasedOutComponent]. The phased-out permanents are then
+ * attached to it — with [com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent]. The phased-out permanents are then
  * hidden by [GameState.getBattlefield], so they stop existing for projection, combat,
  * targeting, triggers, and state-based actions until `BeginningPhaseManager` phases
  * them back in before their controller's next untap step.

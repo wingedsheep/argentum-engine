@@ -384,7 +384,13 @@ function decodeV2(text: string, resolveName: ResolveName): SharedDeck | null {
   const out: SharedDeck = { name: meta[1] ?? '', cards }
   if (Object.keys(printings).length > 0) out.printings = printings
   if (meta[2]) out.format = meta[2]
-  if (meta[4]) Object.assign(out, parseSupplements(meta[4]))
+  if (meta[4]) {
+    try {
+      Object.assign(out, parseSupplements(meta[4]))
+    } catch {
+      return null
+    }
+  }
   if (meta[3]) {
     out.companion = meta[3]
     out.sideboard = { [meta[3]]: 1 }

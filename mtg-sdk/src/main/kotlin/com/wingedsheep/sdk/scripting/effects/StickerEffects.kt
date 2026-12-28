@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.StickerKind
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -28,6 +29,14 @@ data class PutStickerEffect(
     val slot: Int? = null,
     val position: Int? = null,
 ) : Effect {
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newFilter = filter.applyTextReplacement(replacer)
+        val newLimit = freeUpTo?.applyTextReplacement(replacer)
+        val newEffect = whenPlaced?.applyTextReplacement(replacer)
+        return if (newFilter === filter && newLimit === freeUpTo && newEffect === whenPlaced) this
+        else copy(filter = newFilter, freeUpTo = newLimit, whenPlaced = newEffect)
+    }
+
     override val description: String get() {
         val type = kind?.let { "${it.label} " }.orEmpty()
         val article = if (kind == StickerKind.ART || kind == StickerKind.ABILITY) "an" else "a"

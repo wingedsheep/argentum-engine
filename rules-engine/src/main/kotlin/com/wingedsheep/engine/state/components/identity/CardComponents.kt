@@ -13,11 +13,14 @@ import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.model.CreatureStats
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.Effect
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /**
  * Core identity of a card - links to its definition.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class CardComponent(
     val cardDefinitionId: String,
@@ -45,6 +48,7 @@ data class CardComponent(
      * `CardEntityFactory` (tokens, scenario builders).
      */
     val printingSetCode: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     val attractionLights: Set<Int> = emptySet(),
     /**
      * Precomputed from the card definition: does this card have at least one intrinsic
@@ -128,6 +132,7 @@ data class CardComponent(
     /** Rules text added by copy effects; copied and restored with the identity, not a layer-six grant. */
     val copyTriggeredAbilities: List<com.wingedsheep.sdk.scripting.TriggeredAbility> = emptyList(),
     /** An intrinsic "if this would leave the battlefield, exile it instead" ability. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     val exileOnLeave: Boolean = false,
     /**
      * Activated abilities added by a copy exception (Gigantoplasm's "{X}: … X/X"). Copiable like

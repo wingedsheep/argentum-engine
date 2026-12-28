@@ -303,6 +303,15 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
         state.barredFromMonarchThisTurn shouldBe emptySet()
         state.notedExileManaValues shouldBe emptyMap()
         state.specialActionsThisTurn shouldBe emptyMap()
+        state.dieResultsThisTurn shouldBe emptyMap()
+        state.planarRollsThisTurn shouldBe emptyMap()
+        state.usedDieModifiers shouldBe emptySet()
+        state.attractionDecks shouldBe emptyMap()
+        state.attractionsVisitedThisTurn shouldBe emptyMap()
+        state.phasingHistory shouldBe emptyList()
+        state.sectors shouldBe emptyMap()
+        state.restrictBlockingToSectorThisTurn shouldBe false
+        state.stickerSheets shouldBe emptyMap()
     }
 
     private fun assertCurrentRoundTrip(state: GameState) {

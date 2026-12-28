@@ -150,6 +150,8 @@ internal enum class CombatReach {
                 // attacker of the group kept out of every block — the same blocks denied, from the
                 // attacking side, and as worthless once blockers are declared.
                 is CantBeBlockedGroupEffect -> reach += BLOCK_DENIAL
+                // Each attacker excludes blockers assigned to either of the other sectors.
+                com.wingedsheep.sdk.scripting.effects.RestrictBlockingToSameSectorEffect -> reach += BLOCK_DENIAL
                 // "Target creature can't be blocked this turn except by artifact creatures and/or red
                 // creatures" (Firefright Mage): every blocker outside the filter denied that attacker.
                 is GrantCantBeBlockedExceptByEffect -> reach += BLOCK_DENIAL

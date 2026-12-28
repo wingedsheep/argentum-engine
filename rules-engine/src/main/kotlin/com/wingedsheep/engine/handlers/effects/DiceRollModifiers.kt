@@ -4,7 +4,7 @@ import com.wingedsheep.engine.core.DieChange
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ModifyDieRoll
@@ -43,7 +43,7 @@ internal data class DiceRollModifiers(
             for (id in projected.getBattlefieldControlledBy(player)) {
                 if (id in entering || projected.hasLostAllAbilities(id)) continue
                 val entity = state.getEntity(id) ?: continue
-                if (entity.has<FaceDownComponent>()) continue
+                if (entity.hasHiddenText) continue
                 val card = entity.get<CardComponent>()?.let { cards.getCard(it.cardDefinitionId) } ?: continue
                 RoomFaceStatics.activeStaticAbilities(state, id, entity, card).forEach { read(id, it) }
             }

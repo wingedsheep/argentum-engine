@@ -24,6 +24,7 @@ class CounterTypeTest : DescribeSpec({
         }
 
         it("spells the kinds added since in the same shape") {
+            CounterType.MIDWAY.printed shouldBe "midway"
             CounterType.BLOODLINE.printed shouldBe "bloodline"
             CounterType.INCARNATION.printed shouldBe "incarnation"
             CounterType.FORESHADOW.printed shouldBe "foreshadow"
@@ -187,7 +188,7 @@ class CounterTypeTest : DescribeSpec({
     private companion object {
         /** Kinds named after `object Counters` was retired, so they have no legacy constant. */
         val NEW_KINDS = setOf(CounterType.PLOT, CounterType.PETAL, CounterType.SOOT, CounterType.DESPAIR, CounterType.INCARNATION, CounterType.FORESHADOW, CounterType.BLOODLINE, CounterType.INVITATION, CounterType.IMPOSTOR, CounterType.DEVOTION,
-            CounterType.EXPOSURE, CounterType.ERUPTION,
+            CounterType.EXPOSURE, CounterType.ERUPTION, CounterType.MIDWAY,
             CounterType.CAGE, CounterType.FETCH, CounterType.FURY, CounterType.SLUMBER, CounterType.SPITE, CounterType.STRIFE,
             CounterType.THEFT, CounterType.TRAINING, CounterType.MINE, CounterType.MIRE, CounterType.COLLECTION,
             CounterType.REPRIEVE, CounterType.BOUNTY, CounterType.HIT, CounterType.CORPSE, CounterType.BRICK,

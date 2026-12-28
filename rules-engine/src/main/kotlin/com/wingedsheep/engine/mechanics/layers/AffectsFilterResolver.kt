@@ -654,10 +654,7 @@ internal class AffectsFilterResolver(
         // by a filter the bare Scope.AttachedTo can't carry (Animate Artifact's "as long as enchanted
         // artifact isn't a creature"), and its mirror "an Aura/Equipment attached to this". Resolved
         // with the rest of the filter. Fails closed with no source in scope.
-        StatePredicate.PhasedOutBySource -> state.phasingHistory.any { (source, target) ->
-            source.entityId == sourceId && target.entityId == entityId &&
-                state.isCurrentObject(source) && state.isCurrentObject(target)
-        }
+        StatePredicate.PhasedOutBySource -> state.wasPhasedOutBy(entityId, sourceId)
         StatePredicate.IsAttachedToBySource -> sourceId != null && state.getEntity(sourceId)
             ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
             ?.targetId == entityId

@@ -1,1 +1,1 @@
-- The AI chooses sectors, handles dice and sticker decisions, and recognizes Attraction openings and prizes in Unfinity decks.
+- The AI chooses sectors, handles dice and sticker decisions, and recognizes how Unfinity cards reward die rolls, opening Attractions and placing stickers.

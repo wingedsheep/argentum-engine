@@ -30,12 +30,16 @@ internal class StickerGrants(
         /** Cast permissions function before a permanent enters, including on cards
          * stickered directly in the graveyard. Preserve any cheaper printed option. */
         fun castingPermissions(
-            card: com.wingedsheep.engine.state.ComponentContainer,
+            state: GameState, cardId: EntityId,
             definition: com.wingedsheep.sdk.model.CardDefinition,
         ): List<com.wingedsheep.sdk.scripting.MayCastSelfFromZones> = buildList {
-            definition.script.staticAbilities.filterIsInstanceTo(this)
+            val projected = state.projectedState
+            // Losing abilities in the graveyard removes the printed permission and
+            // any earlier grant, but a later ability sticker can add it anew.
+            if (!projected.hasLostAbilitiesInGraveyard(cardId)) definition.script.staticAbilities.filterIsInstanceTo(this)
+            val card = state.getEntity(cardId) ?: return@buildList
             for (item in card.get<StickersComponent>()?.placed.orEmpty()) {
-                if (item.kind != StickerKind.ABILITY) continue
+                if (item.kind != StickerKind.ABILITY || projected.graveyardGrantLost(cardId, item.timestamp)) continue
                 StickerAbilities.get(item.number, item.slot).script.staticAbilities.filterIsInstanceTo(this)
             }
         }

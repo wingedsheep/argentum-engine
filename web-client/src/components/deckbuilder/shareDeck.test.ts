@@ -158,6 +158,14 @@ describe('shareDeck codec', () => {
     })
   })
 
+  it('rejects a malformed supplementary-deck header without throwing', async () => {
+    for (const field of ['{', '{"attractions":[{}]}', '{"stickerSheets":["1"]}']) {
+      const meta = ['2', 'Test', '', '', field].join('\x1f')
+      const code = await encodeAsV2([meta, '', '', 'Forest\x1f20'])
+      expect(await decodeSharedDeck(code, resolveName)).toBeNull()
+    }
+  })
+
   it('returns null for malformed / non-share input', async () => {
     expect(await decodeSharedDeck('', resolveName)).toBeNull()
     expect(await decodeSharedDeck('not-base64-!!!', resolveName)).toBeNull()

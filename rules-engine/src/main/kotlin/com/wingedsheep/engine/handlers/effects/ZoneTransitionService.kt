@@ -439,14 +439,7 @@ class ZoneTransitionService(
         } else {
             ZoneChangeRedirectResult(destinationZone)
         }
-        // An Astrotorium back follows the physical card, even when its types change.
-        // The junkyard is a face-up pile in the command zone, never part of the deck.
-        val physicalCard = container.get<com.wingedsheep.engine.state.components.identity.CopyOfComponent>()
-            ?.originalCardComponent ?: cardComponent
-        val redirectResult = if (physicalCard.attractionLights.isNotEmpty() && !container.has<TokenComponent>() &&
-            redirect.destinationZone != Zone.BATTLEFIELD && redirect.destinationZone != Zone.EXILE &&
-            redirect.destinationZone != Zone.COMMAND
-        ) redirect.copy(destinationZone = Zone.COMMAND) else redirect
+        val redirectResult = redirectAttractionToJunkyard(container, cardComponent, redirect)
         val actualDestZone = redirectResult.destinationZone
         // The redirect's own entry counters join the mover's, so counter replacements see one event.
         @Suppress("NAME_SHADOWING")
@@ -1198,6 +1191,21 @@ class ZoneTransitionService(
      * so an animated or type-changed one counts (Anzrag's Rampage), and by the kinds of counter it
      * had (Churning Reservoir).
      */
+    private fun redirectAttractionToJunkyard(
+        container: ComponentContainer,
+        cardComponent: CardComponent,
+        redirect: ZoneChangeRedirectResult,
+    ): ZoneChangeRedirectResult {
+        // An Astrotorium back follows the physical card, even when its types change.
+        // The junkyard is a face-up pile in the command zone, never part of the deck.
+        val physicalCard = container.get<com.wingedsheep.engine.state.components.identity.CopyOfComponent>()
+            ?.originalCardComponent ?: cardComponent
+        return if (physicalCard.attractionLights.isNotEmpty() && !container.has<TokenComponent>() &&
+            redirect.destinationZone != Zone.BATTLEFIELD && redirect.destinationZone != Zone.EXILE &&
+            redirect.destinationZone != Zone.COMMAND
+        ) redirect.copy(destinationZone = Zone.COMMAND) else redirect
+    }
+
     private fun recordPermanentPutIntoGraveyard(
         state: GameState,
         controllerId: EntityId,

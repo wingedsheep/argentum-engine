@@ -50,7 +50,7 @@ internal object DieChoices {
                 ability.adjustment == DieAdjustment.SHIFT && !frame.effect.planar &&
                     (cost !is CostAtom.PayLife || life > 2) && frame.dice[i].result + option.delta == 6
             }.coerceAtLeast(0)
-            DiceStep.DRAW, DiceStep.FINISH -> 0
+            DiceStep.DRAW, DiceStep.ORDER, DiceStep.FINISH -> 0
         }
     }
 }

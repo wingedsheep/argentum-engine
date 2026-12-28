@@ -2886,10 +2886,7 @@ class PredicateEvaluator(
             // compare its targetId to the candidate. False with no source or an unattached source.
             // Negated via StatePredicate.Not for "other than enchanted creature" edicts
             // (Sporogenic Infection).
-            StatePredicate.PhasedOutBySource -> state.phasingHistory.any { (source, target) ->
-                source.entityId == context?.sourceId && target.entityId == entityId &&
-                    state.isCurrentObject(source) && state.isCurrentObject(target)
-            }
+            StatePredicate.PhasedOutBySource -> state.wasPhasedOutBy(entityId, context?.sourceId)
             StatePredicate.IsAttachedToBySource -> {
                 val sourceId = context?.sourceId ?: return false
                 val attachedTo = state.getEntity(sourceId)?.get<AttachedToComponent>()?.targetId

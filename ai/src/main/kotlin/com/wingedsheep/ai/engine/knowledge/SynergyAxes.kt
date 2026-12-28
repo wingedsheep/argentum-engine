@@ -4,6 +4,18 @@ import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.GrantStickerKicker
+import com.wingedsheep.sdk.scripting.ModifyDieRoll
+import com.wingedsheep.sdk.scripting.RollAdditionalDice
+import com.wingedsheep.sdk.scripting.ShareStickerAbilities
+import com.wingedsheep.sdk.scripting.VariantEventKind
+import com.wingedsheep.sdk.scripting.conditions.Exists
+import com.wingedsheep.sdk.scripting.effects.ChooseActionEffect
+import com.wingedsheep.sdk.scripting.effects.ModalEffect
+import com.wingedsheep.sdk.scripting.effects.PutStickerEffect
+import com.wingedsheep.sdk.scripting.effects.RollDiceEffect
+import com.wingedsheep.sdk.scripting.effects.VariantDeckEffect
+import com.wingedsheep.sdk.scripting.values.CardNumericProperty
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CardDefinition
@@ -159,6 +171,15 @@ enum class SynergyAxis {
      * "whenever a player kicks a spell" (Saproling Infestation) — dead with no kicker card to cast.
      */
     KICKER,
+
+    /** Rolling dice, including the recurring visit roll supplied by an open Attraction. */
+    DICE,
+
+    /** Opening Attractions supplies permanents to visit and rewards that scale with visits. */
+    ATTRACTIONS,
+
+    /** Placing stickers supplies placement triggers and permanents with stickers. */
+    STICKERS,
 }
 
 /**
@@ -357,7 +378,11 @@ object SynergyAxes {
             // you control": the count is the wide board the deck's creatures and creature tokens
             // build, so it cashes in what the creatures-enter axis feeds. A count of only creature
             // tokens cashes in the token makers.
-            scripts.forEach { addAll(OwnCreatureCountWalk().visit(it)) }
+            scripts.forEach { addAll(OwnResourceWalk().visit(it)) }
+            // Sticker counts can define printed power (Roxi), outside the card's ability script.
+            if (card.creatureStats?.isDynamic == true && SynergyAxis.STICKERS in OwnResourceWalk().visit(card.creatureStats)) {
+                add(SynergyAxis.STICKERS)
+            }
             // The processor cost spends an opponent's exiled card: with none there, the ability
             // can't be activated and the spell can't be cast.
             // So does an as-enters processor (Ulamog's Despoiler): with nothing to put back, it
@@ -522,14 +547,15 @@ object SynergyAxes {
     }
 
     /**
-     * A reflective walk for an amount counting the creatures we control — `creaturesYouControl()`,
+     * Read our board and turn history, including roll modifiers and sticker grants.
+     * An amount counting creatures we control — `creaturesYouControl()`,
      * or a battlefield count over plain creatures (or creature tokens) we control, "other" ones
      * included, untapped ones too. A count narrowed further (a creature type — [CreatureTypeSynergy]'s
      * reading — power, tapped) asks for something the plain axis doesn't feed, and a count on the small side of a
      * comparison ("if you control no creatures", "if an opponent controls more creatures than you")
      * rewards a *narrow* board, so both stay out.
      */
-    private class OwnCreatureCountWalk {
+    private class OwnResourceWalk {
         private val seen = java.util.IdentityHashMap<Any, Unit>()
 
         fun visit(node: Any?): Set<SynergyAxis> {
@@ -546,13 +572,34 @@ object SynergyAxes {
                     ComparisonOperator.LT, ComparisonOperator.LTE -> visit(node.right)
                     ComparisonOperator.EQ, ComparisonOperator.NEQ -> emptySet()
                 }
+                // A result stored by the card's own roll is local. A turn count can be
+                // supplied by any of our cards, including earlier rolls or visits.
+                is DynamicAmount.TurnTracking -> if (node.player == Player.You) return when (node.tracker) {
+                    TurnTracker.DICE_ROLLED -> setOf(SynergyAxis.DICE)
+                    TurnTracker.ATTRACTIONS_VISITED -> setOf(SynergyAxis.ATTRACTIONS)
+                    else -> emptySet()
+                }
+                is RollDiceEffect -> if (node.visitAttractions && rollsForUs(node)) return setOf(SynergyAxis.ATTRACTIONS)
+                is ModifyDieRoll -> return setOf(SynergyAxis.DICE)
+                is RollAdditionalDice -> if (!node.planarOnly) return setOf(SynergyAxis.DICE)
+                // The Equipment hands on only its own stickers. Other sticker grants
+                // share abilities from all permanents we control.
+                is ShareStickerAbilities -> if (!node.equippedCreature) return setOf(SynergyAxis.STICKERS)
+                is Exists -> if (!node.negate && node.zone == Zone.BATTLEFIELD && ownedBy(node.player, node.filter)) {
+                    boardReward(node.filter)?.let { return setOf(it) }
+                }
                 // Per-player folds rebind Player.You to each player they range over.
                 is DynamicAmount.GreatestAmongPlayers -> if (node.players != Player.You) return emptySet()
                 is DynamicAmount.LeastAmongPlayers -> if (node.players != Player.You) return emptySet()
-                is DynamicAmount.AggregateBattlefield ->
-                    if (node.aggregation == Aggregation.COUNT && node.counterType == null &&
-                        ownedBy(node.player, node.filter)
-                    ) return countAxis(node.filter)
+                is DynamicAmount.Aggregate -> if (ownedBy(node.player, node.filter)) {
+                    if (node.property == CardNumericProperty.STICKER_POWER ||
+                        node.property == CardNumericProperty.STICKER_TOUGHNESS
+                    ) return setOf(SynergyAxis.STICKERS)
+                    if (node.aggregation == Aggregation.COUNT) {
+                        boardReward(node.filter)?.let { return setOf(it) }
+                        if (node is DynamicAmount.AggregateBattlefield && node.counterType == null) return countAxis(node.filter)
+                    }
+                }
                 // "For each creature token you control, create a token that's a copy of it" (Rhys the
                 // Redeemed; Second Harvest over every token): a fold over our own tokens pays off once per
                 // token the deck has made. Only the token-only group counts here — a fold over every
@@ -583,6 +630,13 @@ object SynergyAxes {
             Player.You -> filter.controllerPredicate == null || filter.controllerPredicate == ControllerPredicate.ControlledByYou
             Player.Each -> filter.controllerPredicate == ControllerPredicate.ControlledByYou
             else -> false
+        }
+
+        private fun boardReward(filter: GameObjectFilter): SynergyAxis? = when {
+            filter.statePredicates.any { it is StatePredicate.HasSticker } -> SynergyAxis.STICKERS
+            filter.cardPredicates.any { it is CardPredicate.HasSubtype && it.subtype.value == "Attraction" } ->
+                SynergyAxis.ATTRACTIONS
+            else -> null
         }
 
         private fun countAxis(filter: GameObjectFilter): Set<SynergyAxis> {
@@ -678,6 +732,19 @@ object SynergyAxes {
     }
 
     private fun otherRewards(pattern: EventPattern): Set<SynergyAxis> = when (pattern) {
+        is EventPattern.DieRolledEvent -> when (pattern.player) {
+            Player.You, Player.Any, Player.Each ->
+                setOf(if (pattern.visitRoll) SynergyAxis.ATTRACTIONS else SynergyAxis.DICE)
+            else -> emptySet()
+        }
+        is EventPattern.Variant -> when (pattern.kind) {
+            VariantEventKind.OPEN, VariantEventKind.VISIT, VariantEventKind.PRIZE -> setOf(SynergyAxis.ATTRACTIONS)
+            else -> emptySet()
+        }
+        is EventPattern.StickerPlaced -> when (pattern.player) {
+            Player.You, Player.Any, Player.Each -> setOf(SynergyAxis.STICKERS)
+            else -> emptySet()
+        }
         is EventPattern.ZoneChangeEvent -> when {
             opponents(pattern.filter) -> emptySet()
             // "Whenever an enchanted creature dies" cashes in the deck's Auras ([CardAsks.attachmentAsk]),
@@ -821,6 +888,10 @@ object SynergyAxes {
     // ── Feeds ──────────────────────────────────────────────────────────────────
 
     private fun feedsOf(script: CardScript, creatureSource: Boolean): Set<SynergyAxis> = buildSet {
+        if (GrantStickerKicker in script.staticAbilities) add(SynergyAxis.STICKERS)
+        if (script.activatedAbilities.any { it.rollForX != null } ||
+            script.replacementEffects.any { it is EntersWithDynamicCounters && it.rollSides != null }
+        ) add(SynergyAxis.DICE)
         script.spellEffect?.let { addAll(effectFeeds(it, creatureSource, script.targetRequirements)) }
         // "Return the exiled cards to their owner's graveyard" (Gravegouger) puts back what the card
         // itself took from a graveyard, whoever's it was: it stocks nobody's.
@@ -988,6 +1059,12 @@ object SynergyAxes {
                 addAll(effectFeeds(leaf.body, creatureSource, requirements))
                 continue
             }
+            // Choosing a sector (Space Beleren) can supply counters from any sector we
+            // choose. A choice made by an opponent cannot be relied on to feed our deck.
+            if (leaf is ChooseActionEffect && EffectWalker.choosesOwnBranch(leaf)) {
+                leaf.choices.forEach { addAll(effectFeeds(it.effect, creatureSource, requirements)) }
+                continue
+            }
             // A global trigger produces the same resources when its event happens, including
             // discards from a combat-damage loot. The event is a condition, not a new resource.
             if (leaf is CreateGlobalTriggeredAbilityEffect) {
@@ -1078,6 +1155,26 @@ object SynergyAxes {
     private fun isCreatureSlot(requirement: TargetRequirement?): Boolean =
         (requirement as? TargetObject)?.let { CardPredicate.IsCreature in it.filter.baseFilter.cardPredicates } ?: false
 
+    private fun rollsForUs(effect: RollDiceEffect): Boolean = when (val player = effect.player) {
+        EffectTarget.Controller -> true
+        is EffectTarget.PlayerRef -> player.player == Player.You || player.player == Player.Each
+        else -> false
+    }
+
+    private fun rollAndStickerFeeds(leaf: Effect): Set<SynergyAxis> = when (leaf) {
+        // Opening, visiting, and placing stickers can be separate modes of one spell.
+        is ModalEffect -> leaf.modes.flatMapTo(mutableSetOf()) { mode ->
+            EffectWalker.leaves(mode.effect).flatMap(::rollAndStickerFeeds)
+        }
+        is RollDiceEffect -> if (rollsForUs(leaf)) setOf(SynergyAxis.DICE) else emptySet()
+        is VariantDeckEffect -> if (leaf.operation == VariantDeckEffect.Operation.OPEN_ATTRACTION) {
+            // Each precombat main phase with an Attraction brings a die roll (CR 505.5).
+            setOf(SynergyAxis.ATTRACTIONS, SynergyAxis.DICE)
+        } else emptySet()
+        is PutStickerEffect -> setOf(SynergyAxis.STICKERS)
+        else -> emptySet()
+    }
+
     private fun leafFeeds(leaf: Any): Set<SynergyAxis> = when (leaf) {
         // A creature token is a body that enters and a body to sacrifice.
         // A token created with devour (Dragon Broodmother) also enters with +1/+1 counters, like a
@@ -1147,6 +1244,7 @@ object SynergyAxes {
                 emptySet()
             }
         }
+        is Effect -> rollAndStickerFeeds(leaf)
         else -> emptySet()
     }
 

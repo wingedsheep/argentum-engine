@@ -20,7 +20,7 @@ data class RollGroup(
 data class RolledDie(val natural: Int, val result: Int, val ignored: Boolean = false)
 
 @Serializable
-enum class DiceStep { STORED, DRAW, IGNORE, REROLL, ADJUST, FINISH }
+enum class DiceStep { STORED, DRAW, ORDER, IGNORE, REROLL, ADJUST, FINISH }
 
 @Serializable
 data class DieChange(val source: EntityId, val ability: ModifyDieRoll, val used: Set<Int> = emptySet())
@@ -49,7 +49,9 @@ data class DiceRollContinuation(
     val activationOnStack: EntityId? = null,
     val step: DiceStep = DiceStep.DRAW,
     val dice: List<RolledDie> = emptyList(),
-    val ignoring: List<EntityId> = emptyList(),
+    /** A null chooser means ignore the lowest. The roller breaks ties (CR 706.6). */
+    val ignoring: List<EntityId?> = emptyList(),
+    val unordered: List<EntityId?> = emptyList(),
     val changes: List<DieChange> = emptyList(),
     val selected: Set<Int> = emptySet(),
     val reroller: Int? = null,

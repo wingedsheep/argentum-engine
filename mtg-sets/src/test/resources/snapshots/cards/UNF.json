@@ -774,7 +774,8 @@
                                     "action": {
                                         "type": "Sacrifice",
                                         "filter": "permanent Balloon"
-                                    }
+                                    },
+                                    "successCriterion": "SuccessCriterion.PermanentsSacrificed"
                                 },
                                 "then": {
                                     "type": "GrantKeyword",

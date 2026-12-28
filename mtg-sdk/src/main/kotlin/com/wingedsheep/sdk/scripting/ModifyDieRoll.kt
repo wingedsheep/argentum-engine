@@ -1,6 +1,7 @@
 package com.wingedsheep.sdk.scripting
 
 import com.wingedsheep.sdk.scripting.costs.CostAtom
+import com.wingedsheep.sdk.scripting.text.TextReplacer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -25,6 +26,11 @@ data class ModifyDieRoll(
         require(cost == null || atom is CostAtom.Mana || atom is CostAtom.PayLife ||
             atom is CostAtom.RemoveCounters && atom.self && atom.counterType != null)
         require(sides == null || sides > 0)
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val updated = cost?.applyTextReplacement(replacer)
+        return if (updated === cost) this else copy(cost = updated)
     }
 
     override val description: String = buildString {

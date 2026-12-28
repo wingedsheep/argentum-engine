@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.model.AttractionFace
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.Mode
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val BalloonStand = card("Balloon Stand") {
@@ -31,7 +32,8 @@ val BalloonStand = card("Balloon Stand") {
                     val creature = target(TargetFilter.Creature)
                     effect = Effects.IfYouDo(
                         Effects.SacrificeOwn(GameObjectFilter.Permanent.withSubtype("Balloon")),
-                        Effects.GrantKeyword(Keyword.FLYING, creature)
+                        Effects.GrantKeyword(Keyword.FLYING, creature),
+                        successCriterion = SuccessCriterion.PermanentsSacrificed
                     )
                 }
             )

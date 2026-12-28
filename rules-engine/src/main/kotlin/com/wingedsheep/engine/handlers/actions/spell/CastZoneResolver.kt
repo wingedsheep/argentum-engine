@@ -194,8 +194,6 @@ class CastZoneResolver(
         // A card exiled face down has no characteristics (CR 406.3a): its own cast permission is
         // gone with them, whatever the hidden card says — mirrors the enumerator gate.
         if (container.has<FaceDownComponent>()) return null
-        // So is a graveyard card's, under "Cards in graveyards lose all abilities" (Yixlid Jailer).
-        if (state.projectedState.hasLostAbilitiesInGraveyard(cardId)) return null
         val cardComponent = container.get<CardComponent>() ?: return null
         val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId) ?: return null
 
@@ -203,7 +201,7 @@ class CastZoneResolver(
         // AND its optional condition (e.g. Undead Sprinter's "a non-Zombie creature died this turn")
         // holds — mirroring the enumerator gate so the authorization can't outlive the permission.
         return com.wingedsheep.engine.mechanics.StickerGrants
-            .castingPermissions(container, cardDef)
+            .castingPermissions(state, cardId, cardDef)
             .firstOrNull { ability ->
                 val inNamedZone = ability.zones.any { zone ->
                     if (zone == Zone.GRAVEYARD) GraveyardPlay.contains(state, playerId, cardId)

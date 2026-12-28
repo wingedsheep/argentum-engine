@@ -14,6 +14,8 @@ import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.StoredDiceComponent
 import com.wingedsheep.engine.state.components.battlefield.StoredDie
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.model.EntityId
@@ -76,7 +78,11 @@ class RollDiceExecutor(
             val group = frame.groups.first()
             val player = group.player
             val source = frame.context.sourceId
-            val name = source?.let { state.getEntity(it)?.get<CardComponent>()?.name }
+            fun publicName(id: EntityId): String? {
+                val entity = state.getEntity(id) ?: return null
+                return if (entity.has<FaceDownComponent>()) "Face-down permanent" else entity.get<CardComponent>()?.name
+            }
+            val name = source?.let(::publicName)
             val kept = frame.dice.indices.filterNot { frame.dice[it].ignored }
             fun label(i: Int): String {
                 val face = if (!effect.planar) frame.dice[i].result.toString() else when (frame.dice[i].natural) {
@@ -113,25 +119,62 @@ class RollDiceExecutor(
                         frame.context.simultaneousEntrants + setOfNotNull(source) else emptySet()
                     val modifiers = DiceRollModifiers.gather(state, cards, player, group.sides, effect.planar, entering)
                     state = modifiers.state
-                    val dice = List(group.count + modifiers.lowest + modifiers.ignoring.size) {
+                    cursor = frame.copy(
+                        step = DiceStep.ORDER, changes = modifiers.changes,
+                        unordered = modifiers.ignoring + List(modifiers.lowest) { null }
+                    )
+                }
+                DiceStep.ORDER -> {
+                    // Competing replacements wrap the roll (CR 616.1). Order their ignore
+                    // instructions before rolling, from innermost to outermost.
+                    val distinct = frame.unordered.distinct()
+                    if (distinct.size > 1) {
+                        return ask("Which extra die instruction should resolve next after rolling?", distinct.map { chooser ->
+                            val title = when (chooser) {
+                                null -> "Ignore the lowest roll"
+                                player -> "You choose a roll to ignore"
+                                else -> {
+                                    val who = state.getEntity(chooser)?.get<PlayerComponent>()?.name ?: "Another player"
+                                    "$who chooses a roll to ignore"
+                                }
+                            }
+                            DieChoice(title, change = frame.unordered.indexOf(chooser))
+                        })
+                    }
+                    val extra = frame.ignoring + frame.unordered
+                    val dice = List(group.count + extra.size) {
                         val (face, next) = state.nextRandom { nextInt(group.sides) }
                         state = next
                         RolledDie(face + 1, face + 1 + frame.modifier)
                     }
-                    val ignore = if (effect.keepHighestOnly) group.count + modifiers.lowest - 1
-                        else modifiers.lowest + effect.ignoreLowest
-                    val lowest = dice.indices.sortedBy { dice[it].natural }.take(ignore).toSet()
+                    val printed = if (effect.keepHighestOnly) group.count - 1 else effect.ignoreLowest
                     cursor = frame.copy(
-                        step = DiceStep.IGNORE, ignoring = modifiers.ignoring, changes = modifiers.changes,
-                        dice = dice.mapIndexed { i, die -> if (i in lowest) die.copy(ignored = true) else die }
+                        step = DiceStep.IGNORE, unordered = emptyList(), dice = dice,
+                        ignoring = extra + List(printed.coerceIn(0, group.count)) { null }
                     )
                 }
                 DiceStep.IGNORE -> {
-                    if (frame.ignoring.isNotEmpty() && kept.isNotEmpty()) {
-                        return ask("Choose a roll to ignore", kept.map { DieChoice("Ignore ${label(it)}", it) },
-                            frame.ignoring.first())
+                    if (frame.ignoring.isEmpty() || kept.isEmpty()) {
+                        cursor = frame.copy(step = DiceStep.REROLL, ignoring = emptyList())
+                        continue
                     }
-                    cursor = frame.copy(step = DiceStep.REROLL)
+                    val chooser = frame.ignoring.first()
+                    if (chooser != null) {
+                        return ask("Choose a roll to ignore", kept.map { DieChoice("Ignore ${label(it)}", it) }, chooser)
+                    }
+                    // Ignore the forced portion in one pass. Choosing between tied dice
+                    // can affect the order of the kept results, even with equal faces.
+                    val amount = frame.ignoring.takeWhile { it == null }.size.coerceAtMost(kept.size)
+                    val cutoff = kept.map { frame.dice[it].natural }.sorted()[amount - 1]
+                    val tied = kept.filter { frame.dice[it].natural == cutoff }
+                    val below = kept.filter { frame.dice[it].natural < cutoff }
+                    val forced = if (below.size + tied.size == amount) below + tied else below
+                    if (forced.isEmpty()) {
+                        return ask("Choose a lowest roll to ignore", tied.map { DieChoice("Ignore ${label(it)}", it) })
+                    }
+                    val dice = frame.dice.toMutableList()
+                    for (i in forced) dice[i] = dice[i].copy(ignored = true)
+                    cursor = frame.copy(dice = dice, ignoring = frame.ignoring.drop(forced.size))
                 }
                 DiceStep.REROLL, DiceStep.ADJUST -> {
                     val reroll = frame.step == DiceStep.REROLL
@@ -144,7 +187,7 @@ class RollDiceExecutor(
                         if (reroll != (change.ability.adjustment == DieAdjustment.REROLL)) continue
                         if (frame.reroller != null && frame.reroller != index) continue
                         if (!canPay(state, player, change)) continue
-                        val title = state.getEntity(change.source)?.get<CardComponent>()?.name ?: "Ability"
+                        val title = publicName(change.source) ?: "Ability"
                         val cost = change.ability.cost?.let { " (${it.description})" }.orEmpty()
                         for (i in kept) {
                             if (i in change.used) continue
@@ -273,6 +316,11 @@ class RollDiceExecutor(
                 RollGroup(player, indexes.size, sides, indexes)
             }
             return run(state, next.copy(groups = groups, step = DiceStep.DRAW, selected = emptySet()))
+        }
+        if (frame.step == DiceStep.ORDER) {
+            val remaining = frame.unordered.toMutableList()
+            val chooser = remaining.removeAt(requireNotNull(choice.change))
+            return run(state, next.copy(unordered = remaining, ignoring = frame.ignoring + chooser))
         }
         val dice = frame.dice.toMutableList()
         if (frame.step == DiceStep.IGNORE && i != null) {

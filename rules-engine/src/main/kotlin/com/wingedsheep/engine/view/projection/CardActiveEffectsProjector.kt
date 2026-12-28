@@ -1279,7 +1279,9 @@ internal class CardActiveEffectsProjector(
                 grant("copy_act_${ability.id.value}", ability.description)
             }
         }
-        for (granted in state.grantedTriggeredAbilities) {
+        val triggers = if (state.stickerSheets.isEmpty()) state.grantedTriggeredAbilities
+            else state.grantedTriggeredAbilities + state.stickerGrants.triggered
+        for (granted in triggers) {
             if (granted.entityId != entityId) continue
             if (!com.wingedsheep.engine.mechanics.durations.GrantDurationGate.triggeredGrantLive(state, granted)) continue
             grant("granted_trig_${granted.ability.id.value}", granted.ability.description)

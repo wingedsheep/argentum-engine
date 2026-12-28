@@ -107,6 +107,30 @@ class ChanceAndChoiceTriggersTest : RulesTest({
             resolve()
             you.life shouldBe 57
         }
+        rule("603.7c", "a repeatable visit trigger loses track of a card that leaves and reenters exile") {
+            val ride = you.controls(attraction())
+            val spell = you.holds(creature(1, 1))
+            you.does(ride) { watched ->
+                Effects.Pipeline {
+                    val exiled = moveTracked(gather(Zone.HAND), CardDestination.ToZone(Zone.EXILE))
+                    run(Effects.CreateDelayedTrigger(
+                        trigger = Triggers.you.visitsThisAttraction(),
+                        watchedTarget = watched, expiry = DelayedTriggerExpiry.Never, carry = listOf(exiled),
+                        effect = Effects.If(Conditions.CollectionContainsMatch(exiled), Effects.GainLife(10))
+                    ))
+                }
+            }
+            spell.zone shouldBe Zone.EXILE
+            you.does(Effects.RollToVisit())
+            resolve()
+            you.life shouldBe 31
+            you.does(spell) { Effects.Move(it, Zone.GRAVEYARD) }
+            you.does(spell) { Effects.Exile(it) }
+            spell.zone shouldBe Zone.EXILE
+            you.does(Effects.RollToVisit())
+            resolve()
+            you.life shouldBe 33
+        }
         fact("one mandatory target plus up to one more for each visit, all different") {
             val spell = instant {
                 targets(TargetFilter.Creature, minCount = 1, unlimited = true, dynamicMaxCount = DynamicAmounts.attractionsVisitedThisTurn() + 1)
@@ -324,6 +348,49 @@ class ChanceAndChoiceTriggersTest : RulesTest({
             opponent.does(Effects.RollDice())
             decision shouldBe null
         }
+        rule("706.6", "the roller chooses between tied lowest rolls before storing the remaining results in order") {
+            driver.replaceState(state.copy(rng = GameRng.seeded(88))) // 1, 5, 1
+            you.does(Effects.RollDice(
+                count = Amount.Fixed(3), ignoreLowest = 1, storeResultsAs = listOf("first", "second")
+            ) then Effects.GainLife(DynamicAmounts.storedNumber("first")))
+            (decision as ChooseOptionDecision).options shouldBe listOf("Ignore #1 (1)", "Ignore #3 (1)")
+            chooseOption("#3")
+            resolve()
+            you.life shouldBe 21
+            state.dieResultsThisTurn[you.id] shouldBe listOf(1, 5)
+        }
+        rule("616.1", "the roller can let the grantor choose before ignoring the lowest extra die") {
+            you.controls(static(RollAdditionalDice()))
+            opponent.does(you) { roller ->
+                Effects.GrantStaticAbility(RollAdditionalDice(nextRollChosenByGrantor = true), roller, gainsAbility = false)
+            }
+            you.does(Effects.RollDice(sides = 1))
+            decision?.playerId shouldBe you.id
+            chooseOption("chooses a roll to ignore")
+            decision?.playerId shouldBe opponent.id
+            (decision as ChooseOptionDecision).options.size shouldBe 3
+            chooseOption("#2")
+            decision?.playerId shouldBe you.id
+            (decision as ChooseOptionDecision).options shouldBe listOf("Ignore #1 (1)", "Ignore #3 (1)")
+            chooseOption("#3")
+            resolve()
+            driver.events.filterIsInstance<DieRolledEvent>().map { it.ignored } shouldBe listOf(false, true, true)
+        }
+        fact("a face-down creature can gain a roll modifier by exchanging text, without revealing its identity") {
+            val hidden = you.controls(creature(1, 1))
+            you.does(hidden) { Effects.TurnFaceDown(it) }
+            val donor = opponent.controls(creature(2, 2) {
+                staticAbility { ability = ModifyDieRoll(DieAdjustment.SHIFT) }
+            })
+            you.does(hidden, donor) { a, b -> Effects.ExchangeTextBoxes(a, b) }
+            you.does(Effects.RollDice(sides = 1))
+            (decision as ChooseOptionDecision).options[1].startsWith("Face-down permanent") shouldBe true
+            chooseOption("+1")
+            resolve()
+            state.dieResultsThisTurn[you.id] shouldBe listOf(2)
+            opponent.does(Effects.RollDice(sides = 1))
+            decision shouldBe null
+        }
         rule("706.2b", "reroll any subset for one payment before adjusting a kept die") {
             you.controls(static(ModifyDieRoll(DieAdjustment.REROLL, Costs.Mana("{1}"), onceEachTurn = true)))
             you.controls(static(ModifyDieRoll(DieAdjustment.SHIFT, Costs.PayLife(1), onceEachTurn = true)))
@@ -446,6 +513,7 @@ class ChanceAndChoiceTriggersTest : RulesTest({
             you.controls(enchantment { countsEach(Triggers.you.rollsDie(ordinalThisTurn = 3)) })
             opponent.does(Effects.RollDice())
             you.does(Effects.RollDice(Amount.Fixed(3), ignoreLowest = 1))
+            if (decision is ChooseOptionDecision) chooseOption(0)
             resolve()
             you.counters(CounterType.ENERGY) shouldBe 0
             you.does(Effects.RollDice(Amount.Fixed(2)) then Effects.GainLife(DynamicAmounts.diceRolledThisTurn()))
@@ -456,6 +524,7 @@ class ChanceAndChoiceTriggersTest : RulesTest({
         fact("distinct results count repeated kept numbers just once") {
             you.does(Effects.RollDice(Amount.Fixed(6), sides = 3, ignoreLowest = 2, storeDistinctAs = "distinct") then
                 Effects.GainLife(DynamicAmounts.storedNumber("distinct")))
+            repeat(2) { if (decision is ChooseOptionDecision) chooseOption(0) }
             val kept = driver.events.filterIsInstance<DieRolledEvent>().filterNot { it.ignored }
             you.life shouldBe 20 + kept.map { it.result }.distinct().size
         }

@@ -76,7 +76,7 @@ class DeckValidator @Autowired constructor(
         playingForAnte: Boolean = false,
         supplementary: SupplementaryDecks = SupplementaryDecks(),
     ): DeckValidationResult = runValidation(
-        deckList = deckList,
+        deckList = if (cardEntries.isNullOrEmpty()) deckList else cardEntries.groupingBy { it.name }.eachCount(),
         format = format,
         commanders = emptyList(),
         commanderAware = false,

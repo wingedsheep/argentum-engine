@@ -38,7 +38,13 @@ internal object StickerKicker {
                     val face = cast.faceIndex?.let { context.cardRegistry.getCard(card.cardDefinitionId)?.cardFaces?.getOrNull(it) }
                     if (!cast.castFaceDown && !(face?.typeLine ?: card.typeLine).isCreature) continue
                     val label = if (count == 1) "Sticker kicker" else "Sticker kicker ×$count"
-                    add(offer.copy(action = cast.copy(stickerKicks = count), description = "${offer.description} ($label)"))
+                    // The face-down and alternate-cost menus expose a single base option.
+                    // Route each additional kicker price through the client's kicker list.
+                    add(offer.copy(
+                        action = cast.copy(stickerKicks = count),
+                        actionType = "CastWithKicker",
+                        description = "${offer.description} ($label)",
+                    ))
                 }
             }
         }

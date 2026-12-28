@@ -34,7 +34,7 @@ val MyraTheMagnificent = card("Myra the Magnificent") {
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{X}"), Costs.Tap)
         target(TargetFilter.InstantOrSorceryInYourGraveyard.manaValueEqualsX())
-        val midway = CounterType.of("midway")
+        val midway = CounterType.MIDWAY
         effect = Effects.Pipeline {
             val exiled = moveTracked(gather(CardSource.ChosenTargets), CardDestination.ToZone(Zone.EXILE))
             val available = gather(GameObjectFilter.Permanent.youControl().withSubtype("Attraction").withoutCounter(midway))

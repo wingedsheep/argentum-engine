@@ -254,18 +254,24 @@ data class GameState(
     val playerSpellsCastThisTurn: Map<EntityId, Int> = emptyMap(),
 
     /** Final results in order, excluding ignored dice. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val dieResultsThisTurn: Map<EntityId, List<Int>> = emptyMap(),
 
     /** Symbolic rolls count for die ordinals but can never match a numeric result. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val planarRollsThisTurn: Map<EntityId, Int> = emptyMap(),
     /** Once-per-turn die adjustments are used by the permanent, including after a control change. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val usedDieModifiers: Set<ObjectRef> = emptySet(),
 
     /** Face-down supplementary decks, top first. Cards get entity ids as they are opened. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val attractionDecks: Map<EntityId, List<com.wingedsheep.sdk.model.CardEntry>> = emptyMap(),
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val attractionsVisitedThisTurn: Map<EntityId, Int> = emptyMap(),
 
     /** Each source and target is a battlefield object. Neither history follows a blink. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val phasingHistory: List<Pair<ObjectRef, ObjectRef>> = emptyList(),
 
     /** Per-player spell records cast this turn, for conditional evasion and "first of type" triggers */
@@ -394,7 +400,9 @@ data class GameState(
      */
     val damageCantBePreventedThisTurn: Boolean = false,
     /** Space sculptor (CR 702.158b) follows the permanent through changes of controller and type. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val sectors: Map<EntityId, SectorDesignation> = emptyMap(),
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val restrictBlockingToSectorThisTurn: Boolean = false,
     /**
      * The kinds of targeting ruled out for players and permanents, each with the last turn it covers
@@ -1090,6 +1098,12 @@ data class GameState(
         }
         return if (kept.isEmpty()) this else copy(grantedStaticAbilities = grantedStaticAbilities + kept)
     }
+
+    fun wasPhasedOutBy(entityId: EntityId, sourceId: EntityId?): Boolean =
+        sourceId != null && phasingHistory.any { (source, target) ->
+            source.entityId == sourceId && target.entityId == entityId &&
+                isCurrentObject(source) && isCurrentObject(target)
+        }
 
     fun sectorOf(entityId: EntityId): com.wingedsheep.sdk.core.Sector? =
         sectors[entityId]?.takeIf { isCurrentObject(it.permanent) }?.sector

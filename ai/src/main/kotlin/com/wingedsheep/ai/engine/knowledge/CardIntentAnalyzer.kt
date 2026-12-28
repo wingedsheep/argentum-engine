@@ -3098,8 +3098,8 @@ object CardIntentAnalyzer {
      * control with the least toughness" — a gather of **our own** creatures, narrowed or picked,
      * then a stat-raising counter on what is left: the lasting [IntentTag.PUMP] a targeted +1/+1
      * counter on our creature reads as in [counterTags], spelled as a pipeline because the pick is
-     * made on resolution. Our own permanents only, and outside a loop over players, where "you"
-     * would be each player in turn.
+     * made on resolution. When our choice determines the affected sector, we can
+     * put the boost where it helps our creatures even if other creatures share it.
      */
     private fun ownBoardCounterTags(root: Effect): Set<IntentTag> {
         val leaves = readingLeaves(root)
@@ -3111,7 +3111,9 @@ object CardIntentAnalyzer {
             val filter = when (val source = leaf.source) {
                 is CardSource.ControlledPermanents -> source.filter.takeIf { source.player == Player.You }
                 is CardSource.BattlefieldMatching -> source.filter.takeIf {
-                    source.player == Player.Each && it.controllerPredicate == ControllerPredicate.ControlledByYou
+                    source.player == Player.Each && (it.controllerPredicate == ControllerPredicate.ControlledByYou ||
+                        (root is ChooseActionEffect && EffectWalker.choosesOwnBranch(root) &&
+                            !opponentsOnly(it.controllerPredicate) && it.statePredicates.any { p -> p is StatePredicate.InSector }))
                 }
                 else -> null
             }
@@ -4769,6 +4771,8 @@ object CardIntentAnalyzer {
         // control" (Shrewd Negotiation, Switcheroo, Chromeshell Crab): their permanent is taken as
         // [GainControlEffect] takes it; ours, handed back, is the price — a steal, priced as removal.
         is ExchangeControlEffect -> setOf(IntentTag.REMOVAL)
+        // Offer a creature with little text to take an opposing threat's abilities away.
+        is com.wingedsheep.sdk.scripting.effects.ExchangeTextBoxesEffect -> setOf(IntentTag.NEUTRALIZE)
         is FightEffect -> setOf(IntentTag.REMOVAL, IntentTag.FIGHT)
         // "Each of those creatures deals damage equal to its toughness to the other" (Grim Contest):
         // removal by one of our creatures, priced like a fight but feeding no fight payoff.
@@ -4910,9 +4914,15 @@ object CardIntentAnalyzer {
         // opponent, like a cast ban's ([bansAnOpponent]).
         is HijackNextTurnEffect -> if (bansAnOpponent(effect.target)) setOf(IntentTag.TURN_CONTROL) else emptySet()
 
+        is com.wingedsheep.sdk.scripting.effects.RollDiceEffect -> when {
+            effect.visitAttractions -> setOf(IntentTag.ROLL_DICE, IntentTag.VISIT_ATTRACTIONS)
+            effect.planar -> setOf(IntentTag.ROLL_DICE, IntentTag.PLANAR_RULE)
+            else -> setOf(IntentTag.ROLL_DICE)
+        }
         is com.wingedsheep.sdk.scripting.effects.PutStickerEffect -> when (effect.kind) {
-            com.wingedsheep.sdk.model.StickerKind.NAME, com.wingedsheep.sdk.model.StickerKind.ART -> emptySet()
-            else -> setOf(IntentTag.COMBAT_ENHANCEMENT)
+            com.wingedsheep.sdk.model.StickerKind.NAME, com.wingedsheep.sdk.model.StickerKind.ART ->
+                setOf(IntentTag.PUT_STICKER)
+            else -> setOf(IntentTag.PUT_STICKER, IntentTag.COMBAT_ENHANCEMENT)
         }
         is AddCountersEffect -> counterTags(effect.counterType, effect.target)
         is AddDynamicCountersEffect -> counterTags(effect.counterType, effect.target)
@@ -5239,7 +5249,8 @@ object CardIntentAnalyzer {
         is GrantStaticAbilityEffect -> {
             val ability = effect.ability
             val grant = (ability as? ConditionalStaticAbility)?.ability ?: ability
-            if (grant is AttackTax) setOf(IntentTag.PROTECTION)
+            if (grant is com.wingedsheep.sdk.scripting.RollAdditionalDice) setOf(IntentTag.MODIFY_DICE)
+            else if (grant is AttackTax) setOf(IntentTag.PROTECTION)
             else if (grant is com.wingedsheep.sdk.scripting.CantEnterTheBattlefield) setOf(IntentTag.SYMMETRIC_RULE)
             else if ((grant is AdditionalManaOnSourceTap || grant is ReduceActivatedAbilityCost) &&
                 effect.target == EffectTarget.Controller
@@ -5359,7 +5370,8 @@ object CardIntentAnalyzer {
         is EachPermanentBecomesCopyOfTargetEffect -> setOf(IntentTag.PERMANENT_COPY)
         // "Creatures your opponents control can't block this turn" / "creatures you control can't be
         // blocked this turn": a turn of team-wide evasion, the same alpha-strike payoff.
-        is CantBlockGroupEffect, is CantBeBlockedGroupEffect -> setOf(IntentTag.EVASION_GRANT)
+        is CantBlockGroupEffect, is CantBeBlockedGroupEffect,
+        com.wingedsheep.sdk.scripting.effects.RestrictBlockingToSameSectorEffect -> setOf(IntentTag.EVASION_GRANT)
         // "Target creature can't block this turn" (Earthshaker Khenra, Gilded Cerodon): one blocker
         // taken out of the opponent's defence — the single-creature form of the team-wide evasion
         // above. "This creature can't block" on its own source is a drawback, not a payoff.
@@ -6892,6 +6904,8 @@ object CardIntentAnalyzer {
     internal fun staticTags(static: StaticAbility): Set<IntentTag> = tagsOf(static)
 
     private fun tagsOf(static: StaticAbility): Set<IntentTag> = when (static) {
+        is com.wingedsheep.sdk.scripting.ModifyDieRoll,
+        is com.wingedsheep.sdk.scripting.RollAdditionalDice -> setOf(IntentTag.MODIFY_DICE)
         // Only damage checks see these altered source colors. The rule applies on both sides.
         is com.wingedsheep.sdk.scripting.ColorlessDamageSources -> setOf(IntentTag.SYMMETRIC_RULE)
         is com.wingedsheep.sdk.scripting.SacrificePerManaSymbol ->
@@ -8342,7 +8356,7 @@ object CardIntentAnalyzer {
 
     private val EVASION_KEYWORDS = setOf(
         Keyword.FLYING, Keyword.MENACE, Keyword.FEAR, Keyword.INTIMIDATE, Keyword.SHADOW,
-        Keyword.SKULK, Keyword.TRAMPLE,
+        Keyword.SKULK, Keyword.TRAMPLE, Keyword.HORSEMANSHIP,
     ) + Keyword.LANDWALK
 
     private val EVASION_FLAGS = setOf(

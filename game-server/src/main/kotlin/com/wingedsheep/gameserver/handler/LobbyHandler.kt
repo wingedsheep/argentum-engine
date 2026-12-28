@@ -2852,6 +2852,22 @@ class LobbyHandler(
             lobby.deckFormat != deckFormatBefore ||
             lobby.rules != rulesBefore
         ) {
+            // A format switch can invalidate a seat even when every card in the library remains legal.
+            for ((playerId, seat) in lobby.players.toMap()) {
+                val fixed = seat.aiDeckSpec as? AiDeckSpec.Fixed
+                val supplements = fixed?.supplementary ?: seat.supplementary
+                if (supplements.attractions.isEmpty() && supplements.stickerSheets.isEmpty()) continue
+                val error = if (lobby.format != TournamentFormat.PREMADE_DECKS) {
+                    "Supplementary decks require a premade deck"
+                } else {
+                    supplements.issues(cardRegistry, emptyList(), lobby.deckFormat).firstOrNull()?.message ?: continue
+                }
+                if (fixed != null) seat.aiDeckSpec = AiDeckSpec.Auto
+                lobby.discardSubmittedDeck(playerId)
+                seat.identity.webSocketSession?.takeIf { it.isOpen }?.let {
+                    sender.sendError(it, ErrorCode.INVALID_DECK, error)
+                }
+            }
             resyncAiDecks(lobby)
         }
 

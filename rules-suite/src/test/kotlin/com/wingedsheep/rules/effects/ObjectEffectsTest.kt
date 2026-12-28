@@ -210,10 +210,14 @@ class ObjectEffectsTest : RulesTest({
         rule("123.7", "a sticker placed in a graveyard grants a permission there and its extra payment is required") {
             revealSheets(1)
             val card = you.hasInGraveyard(creature(1, 1, cost = "{1}"))
+            opponent.controls(static(LoseAllAbilities.cardsInGraveyards()))
             you.does(Effects.PutSticker(StickerKind.ABILITY, filter = Filter.Creature,
                 zone = Zone.GRAVEYARD, freeUpTo = DynamicAmounts.fixed(5)))
             choose(card)
             chooseOption("paying 2 life")
+            val newer = opponent.controls(static(LoseAllAbilities.cardsInGraveyards()))
+            illegal { you.casts(card) }
+            you.does(newer) { Effects.Destroy(it) }
             you.resolves(card)
             you.life shouldBe 18
             card.onBattlefield shouldBe true

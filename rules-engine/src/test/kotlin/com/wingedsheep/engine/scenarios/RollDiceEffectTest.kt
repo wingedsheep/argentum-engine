@@ -154,7 +154,8 @@ class RollDiceEffectTest : FunSpec({
         val d=setup(); d.registerCards(listOf(advantage))
         val players=listOf(d.activePlayer!!, d.getOpponent(d.activePlayer!!))
         for (owner in owners) d.putPermanentOnBattlefield(players[owner], advantage.name)
-        d.replaceState(d.state.copy(rng=GameRng.seeded(77)))
+        // Distinct faces on both d6 and d20. Ties require the roller's decision (CR 706.6).
+        d.replaceState(d.state.copy(rng=GameRng.seeded(1)))
         return d to players
     }
 

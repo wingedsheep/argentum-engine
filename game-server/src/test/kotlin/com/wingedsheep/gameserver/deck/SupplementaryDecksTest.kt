@@ -106,6 +106,9 @@ class SupplementaryDecksTest : FunSpec({
         val ride = deck.attractions.first()
         validator.validate(deck.copy(sideboard = listOf(ride))).errors.map { it.code } shouldContain "SUPPLEMENTARY_CARD"
         validator.validate(mapOf("Forest" to 59, ride.name to 1)).errors.map { it.code } shouldContain "SUPPLEMENTARY_CARD"
+        val entries = List(59) { DeckEntryDTO("Forest") } + attractions.first()
+        val rich = validator.validate(mapOf("Forest" to 60), cardEntries = entries)
+        rich.errors.map { it.code } shouldContain "SUPPLEMENTARY_CARD"
         fun codes(value: SupplementaryDecks) = value.issues(registry, emptyList()).map { it.code }
         codes(extra.copy(attractions = listOf(ride))) shouldContain "ATTRACTION_COUNT"
         codes(extra.copy(attractions = deck.attractions + ride.copy(printing = null))) shouldContain "DUPLICATE_ATTRACTION"

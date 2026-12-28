@@ -294,6 +294,7 @@ export enum Keyword {
   // Day/night transforming DFCs (Innistrad, CR 702.145)
   DAYBOUND = 'DAYBOUND',
   NIGHTBOUND = 'NIGHTBOUND',
+  SPACE_SCULPTOR = 'SPACE_SCULPTOR',
   // Equipment that makes its own bearer (Final Fantasy)
   JOB_SELECT = 'JOB_SELECT',
   FOR_MIRRODIN = 'FOR_MIRRODIN',
@@ -469,6 +470,7 @@ export const KeywordDisplayNames: Record<Keyword, string> = {
   [Keyword.RECONFIGURE]: 'Reconfigure',
   [Keyword.DAYBOUND]: 'Daybound',
   [Keyword.NIGHTBOUND]: 'Nightbound',
+  [Keyword.SPACE_SCULPTOR]: 'Space sculptor',
   [Keyword.JOB_SELECT]: 'Job select',
   [Keyword.FOR_MIRRODIN]: 'For Mirrodin!',
   [Keyword.COMPLEATED]: 'Compleated',
@@ -745,6 +747,7 @@ export enum CounterType {
   SKEWER = 'SKEWER',
   ENERGY = 'ENERGY',
   TICKET = 'TICKET',
+  MIDWAY = 'MIDWAY',
   RAD = 'RAD',
   EXPERIENCE = 'EXPERIENCE',
   ICE = 'ICE',
@@ -991,6 +994,7 @@ export const CounterTypeDisplayNames: Record<CounterType, string> = {
   [CounterType.SKEWER]: 'Skewer',
   [CounterType.ENERGY]: 'Energy',
   [CounterType.TICKET]: 'Ticket',
+  [CounterType.MIDWAY]: 'Midway',
   [CounterType.RAD]: 'Rad',
   [CounterType.EXPERIENCE]: 'Experience',
   [CounterType.ICE]: 'Ice',

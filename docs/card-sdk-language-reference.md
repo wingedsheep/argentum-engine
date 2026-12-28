@@ -26309,7 +26309,10 @@ no die observer, `resultCounts` tally or `DiceRolledEvent` result sees it. Which
 decided on natural results; an instruction's `modifier` is uniform across its dice, so it never
 changes that order. For Bamboozling Beeble, grant `RollAdditionalDice(nextRollChosenByGrantor = true)`
 to a player with `Effects.GrantStaticAbility`. Only the next roll uses it. The controller who granted
-it chooses which die to ignore.
+it chooses which die to ignore. When that choice competes with another replacement, the roller
+orders the ignore instructions before rolling (CR 616.1). The grantor sees all rolls still eligible
+at their turn to choose. The roller breaks ties for the lowest die (CR 706.6), which can change the
+order of results published to `storeResultsAs`.
 
 `ModifyDieRoll(adjustment, cost = null, onceEachTurn = false, sides = null)` lets the roller
 inspect the dice and choose a replacement before publishing any results (CR 706.2a–b). The engine

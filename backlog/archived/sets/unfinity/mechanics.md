@@ -172,11 +172,11 @@ Pick-a-Beeble
 
 ## Set themes
 
-### - [x] Stickers and tickets (49 cards)
+### - [x] Stickers and tickets (48 cards)
 
 Constructed decks can bring at least ten distinct sheets. Three are selected at random. Stickers are individually tracked across public zones and released in hidden zones (CR 123). Names, art, abilities and base stats share a placement prompt that checks ownership and ticket cost. Wicker Picker grants a separate optional sticker kicker.
 
-"Name Sticker" Goblin, A Good Day to Pie, Aerialephant, Ambassador Blorpityblorpboop, Baaallerina, Big Winner, Bioluminary, Blorbian Buddy, Carnival Carnivore, Chicken Troupe, Clandestine Chameleon, Command Performance, Costume Shop, Croakid Amphibonaut, Done for the Day, Fight the _____ Fight, Finishing Move, Glitterflitter, Goblin Airbrusher, Grabby Tabby, Last Voyage of the _____, Lineprancers, Make a _____ Splash, Minotaur de Force, Park Bleater, Pin Collection, Prize Wall, Proficient Pyrodancer, Robo-Piñata, Roxi, Publicist to the Stars, Sanguine Sipper, Scampire, Scared Stiff, Stiltstrider, Sword-Swallowing Seraph, Ticket Turbotubes, Ticketomaton, Tusk and Whiskers, Unlawful Entry, Wee Champion, Wicker Picker, Wizards of the _____, Wolf in _____ Clothing, _____ Balls of Fire, _____ Bird Gets the Worm, _____ Goblin, _____ _____ Rocketship, _____ _____ _____ Trespasser, _____-o-saurus
+A Good Day to Pie, Aerialephant, Ambassador Blorpityblorpboop, Baaallerina, Big Winner, Bioluminary, Blorbian Buddy, Carnival Carnivore, Chicken Troupe, Clandestine Chameleon, Command Performance, Costume Shop, Croakid Amphibonaut, Done for the Day, Fight the _____ Fight, Finishing Move, Glitterflitter, Goblin Airbrusher, Grabby Tabby, Last Voyage of the _____, Lineprancers, Make a _____ Splash, Minotaur de Force, Park Bleater, Pin Collection, Prize Wall, Proficient Pyrodancer, Robo-Piñata, Roxi, Publicist to the Stars, Sanguine Sipper, Scampire, Scared Stiff, Stiltstrider, Sword-Swallowing Seraph, Ticket Turbotubes, Ticketomaton, Tusk and Whiskers, Unlawful Entry, Wee Champion, Wicker Picker, Wizards of the _____, Wolf in _____ Clothing, _____ Balls of Fire, _____ Bird Gets the Worm, _____ Goblin, _____ _____ Rocketship, _____ _____ _____ Trespasser, _____-o-saurus
 
 ### - [x] Dice (36 cards)
 
