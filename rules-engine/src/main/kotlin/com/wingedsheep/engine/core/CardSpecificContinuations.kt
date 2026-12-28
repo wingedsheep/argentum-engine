@@ -637,6 +637,10 @@ data class BattleProtectorChoiceContinuation(
     val candidateIds: List<EntityId>
 ) : AnswerContinuation
 
+/** One creature awaiting its controller's sector designation (CR 704.5u). */
+@Serializable
+data class SectorChoiceContinuation(val creatureId: EntityId) : AnswerContinuation
+
 /**
  * Resume after a permanent's controller chooses the player its
  * [com.wingedsheep.sdk.scripting.AttachToPlayerAsTransforms] face is attached to as it transforms

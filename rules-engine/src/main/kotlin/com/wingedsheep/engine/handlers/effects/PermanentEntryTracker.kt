@@ -123,7 +123,7 @@ object PermanentEntryTracker {
         val stamped = state.updateEntity(entityId) { container ->
             container.with(BattlefieldEntryTimestampComponent(state.timestamp, simultaneousEntryGroup))
                 .with(TimestampComponent(state.timestamp))
-        }.tick().let { ticked ->
+        }.tick().renewStickerTimestamps(entityId).let { ticked ->
             val putter = putBy ?: resolvingController(ticked) ?: controllerId
             // "If a player would put a land onto the battlefield, that player instead puts it onto
             // the battlefield, then …" (Land Equilibrium) — queued here because every entry funnels

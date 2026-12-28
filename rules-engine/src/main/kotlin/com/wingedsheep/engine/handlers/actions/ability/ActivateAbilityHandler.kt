@@ -362,22 +362,18 @@ class ActivateAbilityHandler(
                 payment = payment,
             )
         }
-        // A roll paid during activation happens even if the ability is later countered.
-        val die = activation.ability.rollForX
-        if (die != null) {
-            val roll = com.wingedsheep.engine.handlers.effects.composite.RollDiceExecutor(
-                conditionEvaluator.amounts, cardRegistry
-            ).execute(
-                recorded,
-                com.wingedsheep.sdk.scripting.effects.RollDiceEffect(sides = die, storeTotalAs = "costRoll"),
-                com.wingedsheep.engine.handlers.EffectContext(sourceId = action.sourceId, controllerId = action.playerId)
-            )
-            return putOnStack(
-                state, roll.state, activation.copy(effectiveXValue = roll.updatedStoredNumbers.getValue("costRoll")),
-                effect, payment.copy(state = roll.state, events = payment.events + roll.events), paymentContext, selfGrantsAsTargeted
-            )
-        }
-        return putOnStack(state, recorded, activation, effect, payment, paymentContext, selfGrantsAsTargeted)
+        val placed = putOnStack(state, recorded, activation, effect, payment, paymentContext, selfGrantsAsTargeted)
+        // CR 602.2: the ability is on the stack while paying its cost. A roll may pause for
+        // replacements, so bind X to that stack object when the final result is known.
+        val die = activation.ability.rollForX ?: return placed
+        val roll = com.wingedsheep.engine.handlers.effects.composite.RollDiceExecutor(
+            conditionEvaluator.amounts, cardRegistry
+        ).rollActivationCost(
+            placed.state,
+            com.wingedsheep.engine.handlers.EffectContext(sourceId = action.sourceId, controllerId = action.playerId),
+            die, placed.state.stack.last()
+        )
+        return roll.copy(events = placed.events + roll.events).toExecutionResult()
     }
 
     private sealed interface Announcement {
@@ -516,7 +512,7 @@ class ActivateAbilityHandler(
             if (currentState.getEntity(action.sourceId) != null) {
                 currentState = currentState.updateEntity(action.sourceId) { c ->
                     val tracker = c.get<AbilityActivatedThisTurnComponent>() ?: AbilityActivatedThisTurnComponent()
-                    c.with(tracker.withLoyaltyActivated())
+                    c.with(tracker.withLoyaltyActivated(action.playerId, ability.id))
                 }
             }
         }

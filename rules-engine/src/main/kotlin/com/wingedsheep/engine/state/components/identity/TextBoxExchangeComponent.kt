@@ -3,6 +3,7 @@ package com.wingedsheep.engine.state.components.identity
 import com.wingedsheep.engine.handlers.effects.copy.withCopyIdentity
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.ObjectRef
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.state.Component
 import com.wingedsheep.engine.state.ComponentContainer
@@ -34,6 +35,10 @@ data class TextBoxExchangeComponent(
     val textOf: CardComponent,
     /** Full text of a graveyard card, rather than a one-time exchange of rules text. */
     val fromGraveyard: Boolean = false,
+    /** An exchange ends with this visit of its source. An indefinite exchange has no anchor. */
+    val anchor: ObjectRef? = null,
+    /** Earlier layers resurface when a later exchange expires, unless they expired first. */
+    val previous: TextBoxExchangeComponent? = null,
 ) : Component
 
 /**
@@ -55,6 +60,7 @@ fun CardComponent.withRulesTextOf(donor: CardComponent): CardComponent = copy(
     copyNumericKeywords = donor.copyNumericKeywords,
     copyStaticAbilities = donor.copyStaticAbilities,
     copyTriggeredAbilities = donor.copyTriggeredAbilities,
+    exileOnLeave = donor.exileOnLeave,
     copyActivatedAbilities = donor.copyActivatedAbilities,
     copyWardCosts = donor.copyWardCosts,
     manaSpendingGrants = donor.manaSpendingGrants,
@@ -67,11 +73,36 @@ fun ComponentContainer.ownCardUnderTextExchange(): CardComponent? = get<TextBoxE
  * Give this permanent [donor]'s rules text, keeping everything else its own. A permanent whose text
  * was already exchanged keeps its own identity and takes the new text.
  */
-fun ComponentContainer.exchangeRulesTextFor(donor: CardComponent, registry: CardRegistry): ComponentContainer {
+fun ComponentContainer.exchangeRulesTextFor(
+    donor: CardComponent, registry: CardRegistry, anchor: ObjectRef? = null,
+): ComponentContainer {
     val own = ownCardUnderTextExchange() ?: get<FlippedComponent>()?.unflippedCard ?: get<CardComponent>() ?: return this
+    val earlier = get<TextBoxExchangeComponent>()?.takeIf { anchor != null && !it.fromGraveyard }
     return without<TextBoxExchangeComponent>()
-        .with(TextBoxExchangeComponent(ownCard = own, textOf = donor))
+        .with(TextBoxExchangeComponent(ownCard = own, textOf = donor, anchor = anchor, previous = earlier))
         .withCopyIdentity(own, registry)
+}
+
+/** A text change in layer three can give a face-down permanent abilities, without revealing it. */
+internal val ComponentContainer.hasHiddenText: Boolean
+    get() = has<FaceDownComponent>() && !has<TextBoxExchangeComponent>()
+
+/** Read only a face-down permanent's public characteristics when exchanging text. */
+internal fun ComponentContainer.publicRulesText(): CardComponent? {
+    if (!has<FaceDownComponent>()) return get<CardComponent>()
+    // A second exchange may pass on donated text, never the name or art of the card underneath.
+    val visible = copiableCardComponent() ?: return null
+    val exchange = get<TextBoxExchangeComponent>() ?: return visible
+    return visible.withRulesTextOf(exchange.textOf)
+}
+
+/** Forget dead anchors even under another exchange. A later blink can't resurrect an old layer. */
+internal fun TextBoxExchangeComponent.liveLayers(state: GameState): TextBoxExchangeComponent? {
+    val lower = previous?.liveLayers(state)
+    if (anchor != null && (state.objectRef(anchor.entityId) != anchor || anchor.entityId !in state.getBattlefield())) {
+        return lower
+    }
+    return if (lower === previous) this else copy(previous = lower)
 }
 
 /** End the exchange: the permanent has its own rules text again. No-op when nothing was exchanged. */
@@ -93,5 +124,8 @@ fun <R> GameState.withTextBoxExchangeSuspended(
 ): Pair<GameState, R>? {
     val exchange = getEntity(entityId)?.get<TextBoxExchangeComponent>() ?: return change(this)
     val (changed, result) = change(updateEntity(entityId) { it.revertTextBoxExchange(registry) }) ?: return null
-    return changed.updateEntity(entityId) { it.exchangeRulesTextFor(exchange.textOf, registry) } to result
+    return changed.updateEntity(entityId) {
+        val current = it.get<FlippedComponent>()?.unflippedCard ?: it.get<CardComponent>() ?: return@updateEntity it
+        it.with(exchange.copy(ownCard = current)).withCopyIdentity(current, registry)
+    } to result
 }

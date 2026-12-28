@@ -54,6 +54,12 @@ object ReplayFingerprint {
             // The resolver, not the raw component: a 2HG team's life lives on one member (CR 810.9a).
             val life = if (state.getEntity(playerId)?.get<LifeTotalComponent>() != null) state.lifeTotal(playerId) else 0
             sb.append(playerId.value).append('=').append(life).append(',')
+            // Supplementary zones live outside state.zones. Include their order, since opening
+            // a different face or revealing other sheets need not change entity counts.
+            state.attractionDecks[playerId]?.forEach { card ->
+                sb.append(card.name).append('#').append(card.printing?.collectorNumber).append(',')
+            }
+            state.stickerSheets[playerId]?.let { sb.append(it) }
         }
 
         return digest(sb.toString())

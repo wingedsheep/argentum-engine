@@ -66,6 +66,28 @@ class EquipmentAndVehicleKeywordsTest : RulesTest({
     }
 
     keyword(Keyword.CREW) {
+        rule("702.122a", "a temporary Vehicle keeps its supertype and crew does not restore its old subtypes") {
+            val pilot = you.controls(creature(2, 2))
+            val vehicle = you.controls(creature(1, 1, Keyword.FLYING, cost = "{2}{W}", type = "Legendary Creature — Bird"))
+            you.does(vehicle) {
+                val value = DynamicAmounts.manaValueOf(it as EffectTarget.SingleEntity)
+                Effects.BecomeArtifact(
+                    it, subtypes = setOf("Vehicle"), colors = null,
+                    loseAllAbilities = false, duration = Duration.EndOfTurn
+                ) then Effects.SetBasePowerAndToughness(value, value, it) then Effects.GrantCrew(2, it)
+            }
+            vehicle.isCreature shouldBe false
+            vehicle.types shouldContain "LEGENDARY"
+            vehicle.has(Keyword.FLYING) shouldBe true
+            you.takes { CrewVehicle(it, vehicle.id, listOf(pilot.id)) }
+            resolve()
+            vehicle.isCreature shouldBe true
+            vehicle.subtypes shouldBe setOf("Vehicle")
+            vehicle.stats shouldBe (3 to 3)
+            advanceToNextTurn()
+            vehicle.stats shouldBe (1 to 1)
+            vehicle.subtypes shouldBe setOf("Bird")
+        }
         rule("702.122a", "a temporary crew grant lets a smaller pilot crew the Vehicle this turn") {
             val vehicle = you.controls(creature(4, 4, type = "Artifact — Vehicle") { keywordAbility(KeywordAbility.crew(3)) })
             val pilot = you.controls(creature(1, 1))

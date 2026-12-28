@@ -25,6 +25,7 @@ class StateBasedContinuationResumer(
         resumer(GameLossSourceChoiceContinuation::class, ::resumeGameLossSourceChoice),
         resumer(GameLossReplacementContinuation::class, ::resumeGameLossReplacement),
         resumer(BattleProtectorChoiceContinuation::class, ::resumeBattleProtectorChoice),
+        resumer(SectorChoiceContinuation::class, ::resumeSectorChoice),
         resumer(TransformAttachToPlayerContinuation::class, ::resumeTransformAttachToPlayer),
         resumer(TransformCopyContinuation::class, ::resumeTransformCopy),
     )
@@ -116,6 +117,23 @@ class StateBasedContinuationResumer(
         }
         val newState = ProtectorAssignment.assign(state, continuation.battleId, protectorId)
         return checkForMore(newState, emptyList())
+    }
+
+    private fun resumeSectorChoice(
+        state: GameState,
+        continuation: SectorChoiceContinuation,
+        response: DecisionResponse,
+        checkForMore: CheckForMore
+    ): ExecutionResult {
+        val index = (response as? OptionChosenResponse)?.optionIndex
+            ?: return ExecutionResult.error(state, "Expected a sector choice")
+        val sector = com.wingedsheep.sdk.core.Sector.entries.getOrNull(index)
+            ?: return ExecutionResult.error(state, "Invalid sector choice")
+        val creature = continuation.creatureId
+        val ref = state.objectRef(creature)
+            ?: return ExecutionResult.error(state, "The creature no longer exists")
+        val assignment = com.wingedsheep.engine.state.SectorDesignation(ref, sector)
+        return checkForMore(state.copy(sectors = state.sectors + (creature to assignment)), emptyList())
     }
 
     private fun resumeLegendRule(

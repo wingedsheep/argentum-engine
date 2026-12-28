@@ -102,7 +102,10 @@ class CastFromZoneEnumerator(
     private val predicateEvaluator: PredicateEvaluator
 ) : ActionEnumerator {
 
-    override fun enumerate(context: EnumerationContext): List<LegalAction> = offerEachCostLeg(context, enumerateRoutes(context))
+    override fun enumerate(context: EnumerationContext): List<LegalAction> =
+        com.wingedsheep.engine.mechanics.StickerKicker.offers(context, ::enumeratePriced)
+
+    private fun enumeratePriced(context: EnumerationContext): List<LegalAction> = offerEachCostLeg(context, enumerateRoutes(context))
 
     /**
      * A spell with an either/or additional cost (Eaten Alive's "sacrifice a creature or pay {3}{B}")
@@ -1663,8 +1666,8 @@ class CastFromZoneEnumerator(
                 // creature died this turn") currently holds in the casting player's context. A
                 // permission restricted to one casting ability (`castUsing`, "using its bestow
                 // ability") is offered by that ability's own enumerator, never as an ordinary cast.
-                val zoneCastAbility = cardDef.script.staticAbilities
-                    .filterIsInstance<MayCastSelfFromZones>()
+                val zoneCastAbility = com.wingedsheep.engine.mechanics.StickerGrants
+                    .castingPermissions(container, cardDef)
                     .firstOrNull { ability ->
                         zone in ability.zones && ability.castUsing == null && (ability.condition == null ||
                             context.conditionEvaluator.evaluate(

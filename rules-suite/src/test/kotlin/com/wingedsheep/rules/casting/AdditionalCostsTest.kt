@@ -27,6 +27,46 @@ class AdditionalCostsTest : RulesTest({
         fun card(text: KeywordAbility) = sorcery("{1}", text = { keywordAbility(text) }) {
             effect = Effects.If(Conditions.WasKicked, gainLife(4), gainLife(2))
         }
+        rule("702.33h", "a face-down cast can pay each granted sticker kicker once") {
+            you.controls(static(GrantStickerKicker))
+            val morph = creature(1, 1, cost = "{6}") { keywordAbility(KeywordAbility.morph("{1}")) }
+            illegal { you.casts(morph, paying = "{5}") { copy(castFaceDown = true, stickerKicks = 2) } }
+            you.resolves(morph, paying = "{4}") { copy(castFaceDown = true, stickerKicks = 1) }
+            you.counters(CounterType.TICKET) shouldBe 1
+        }
+        rule("702.33h", "two sticker kickers count as kicked to observers and remain separate from a printed kicker") {
+            driver.replaceState(state.copy(stickerSheets = mapOf(you.id to listOf(1))))
+            repeat(2) { you.controls(static(GrantStickerKicker)) }
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.you.casts(requires = setOf(com.wingedsheep.sdk.scripting.events.SpellCastPredicate.WasKicked))
+                    effect = gainLife(1)
+                }
+            })
+            val spell = creature(2, 2, name = "Blue Bear") {
+                keywordAbility(KeywordAbility.kicker("{3}"))
+                triggeredAbility {
+                    trigger = Triggers.self.enters()
+                    interveningIf = Conditions.WasKicked
+                    effect = gainLife(4)
+                }
+            }
+            illegal { you.casts(spell, paying = "{3}", with = { copy(stickerKicks = 3) }) }
+            val bear = you.casts(spell, paying = "{2}", with = { copy(stickerKicks = 2) })
+            chooseOption("Eldrazi")
+            chooseOption("Eldrazi Blue Bear")
+            chooseOption("Haste")
+            resolve()
+            bear.name shouldBe "Eldrazi Blue Bear"
+            (bear has Keyword.HASTE) shouldBe true
+            you.counters(CounterType.TICKET) shouldBe 0
+            you.life shouldBe 21
+            you.casts(spell, paying = "{4}", with = { copy(declaredCostSlot = ChoiceSlot.KICKED, stickerKicks = 1) })
+            chooseOption("Skip sticker")
+            resolve()
+            you.counters(CounterType.TICKET) shouldBe 1
+            you.life shouldBe 26
+        }
         rule("702.33a", "changes the spell only if it was kicked") {
             you.resolves(card(KeywordAbility.kicker("{2}")))
             you.life shouldBe 22

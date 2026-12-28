@@ -76,7 +76,7 @@ class RandomDeckGenerator(
         // corpus entries but are never cards a player owns, so they can't go in a deck. Nor can a
         // conspiracy (CR 315.3).
         val availableSpells = cardPool.filter { card ->
-            !card.isLand && !card.meldResult && card.script.conspiracy == null && cardMatchesColors(card, colors)
+            !card.isLand && !card.meldResult && card.script.conspiracy == null && card.metadata.attractionFaces.isEmpty() && cardMatchesColors(card, colors)
         }
 
         // Step 3: Select spells with good mana curve

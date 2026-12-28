@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.actions.ability
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.handlers.costs.CostAtomAmounts
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
@@ -38,7 +39,6 @@ import com.wingedsheep.engine.state.components.battlefield.GainedEnchantRestrict
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.EmblemOwnedActivatedAbilityComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.engine.state.components.player.CantActivateLoyaltyAbilitiesComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
@@ -322,7 +322,7 @@ internal class ActivationValidator(
         // object on the battlefield, not to the hidden card — so they stay activatable
         // (Etrata, Deadly Fugitive: "Face-down creatures you control have '{2}{U}{B}: Turn this
         // creature face up …'"). Same own-vs-granted split as the lost-all-abilities check below.
-        if (container.has<FaceDownComponent>()) {
+        if (container.hasHiddenText) {
             val isOwnAbility =
                 com.wingedsheep.engine.state.components.identity.ownActivatedAbilitiesAsPrinted(cardComponent, cardDef, classLevel).any { it.id == action.abilityId } ||
                     action.abilityId.value.startsWith("class_level_up_")
@@ -496,7 +496,7 @@ internal class ActivationValidator(
         val tracker = container.get<AbilityActivatedThisTurnComponent>()
         if (tracker != null && tracker.loyaltyActivationCount > 0) {
             val allowance = castPermissionUtils.getLoyaltyAllowance(state, action.playerId, action.sourceId)
-            if (tracker.hasReachedLoyaltyLimit(allowance)) {
+            if (tracker.hasReachedLoyaltyLimit(allowance, action.playerId, action.abilityId)) {
                 val maxActivations = tracker.effectiveLoyaltyLimit(allowance)
                 return if (maxActivations > 1) {
                     "Loyalty abilities can only be activated $maxActivations times per planeswalker each turn"

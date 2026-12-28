@@ -105,7 +105,10 @@ class CastSpellEnumerator(
 
     }
 
-    override fun enumerate(context: EnumerationContext): List<LegalAction> {
+    override fun enumerate(context: EnumerationContext): List<LegalAction> =
+        com.wingedsheep.engine.mechanics.StickerKicker.offers(context, ::enumeratePriced)
+
+    private fun enumeratePriced(context: EnumerationContext): List<LegalAction> {
         val result = mutableListOf<LegalAction>()
         val state = context.state
         val playerId = context.playerId

@@ -23,6 +23,11 @@ object GraveyardOrdering {
      * [result]'s events stands in; state-based deaths and combat damage have none.
      */
     fun finish(result: EffectResult, sourceId: EntityId? = null): EffectResult {
+        // A meld or merge may have split into several public cards (CR 123.5c). The
+        // owner decides which one retains the stickers before order or trigger choices.
+        if (result.state.stickerSheets.isNotEmpty() && result.outcome is Outcome.Done) {
+            StickerSeparation.ask(result, sourceId)?.let { return it }
+        }
         if (result.outcome !is Outcome.Done || !result.events.any { it is ZoneChangeEvent && it.toZone == Zone.GRAVEYARD && !it.graveyardOrderFinalized }) return result
         if (!result.state.preserveGraveyardOrder) return result
         val events = result.events.map { if (it is ZoneChangeEvent && it.toZone == Zone.GRAVEYARD) it.copy(graveyardOrderFinalized = true) else it }

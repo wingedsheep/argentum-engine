@@ -32,6 +32,7 @@ object ProtectionKeywords {
         ProtectionScope.EachOpponent -> setOf(Keyword.PROTECTION_FROM_EACH_OPPONENT.name)
         ProtectionScope.Spells,
         ProtectionScope.ColoredSpells,
+        ProtectionScope.NoncreaturePermanents, ProtectionScope.MultipleCreatureTypes,
         ProtectionScope.PermanentsCastThisTurn,
         ProtectionScope.RingBearers,
         ProtectionScope.ActivatedAbilities,

@@ -103,7 +103,7 @@ object ActivatedAbilityPresence {
         // Crew read off projected keywords covers both printed (gone with lost abilities) and granted.
         if (countsTapless && onBattlefield) total += CrewRequirement.count(state, projected, registry, entityId)
 
-        total += state.grantedActivatedAbilities.count {
+        total += state.activeActivatedGrants.count {
             it.entityId == entityId && counted(it.ability) && !GrantDurationGate.activatedGrantLost(projected, it) &&
                 !projected.graveyardGrantLost(entityId, it.timestamp)
         }

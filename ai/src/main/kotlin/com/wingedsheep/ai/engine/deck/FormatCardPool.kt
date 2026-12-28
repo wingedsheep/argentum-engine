@@ -52,7 +52,7 @@ class FormatCardPool(
             // A meld result is format-legal on Scryfall (the meld *parts* are the legal card) but
             // is never a card you own — building it into a deck just deals a permanent that can't
             // be cast. A conspiracy starts in the command zone, never in a deck (CR 315.3).
-            .filterNot { it.meldResult || it.script.conspiracy != null }
+            .filterNot { it.meldResult || it.script.conspiracy != null || it.metadata.attractionFaces.isNotEmpty() }
     }
 
     /**

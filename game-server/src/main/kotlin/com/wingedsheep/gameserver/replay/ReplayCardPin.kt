@@ -50,6 +50,7 @@ object ReplayCardPin {
             val entries = deck.cards +
                 deck.cardEntries.map { it.name } +
                 deck.sideboard.map { it.name } +
+                deck.attractions.map { it.name } +
                 deck.commanders +
                 player.commanderCardNames
             for (entry in entries) {

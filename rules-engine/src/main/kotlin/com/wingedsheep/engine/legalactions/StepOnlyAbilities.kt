@@ -53,7 +53,7 @@ internal object StepOnlyAbilities {
         // Every permanent: another player's may let anyone activate it, or grant yours an ability.
         return state.getBattlefield().holdOne() ||
             OWN_ZONES.any { state.getZone(playerId, it).holdOne() } ||
-            state.grantedActivatedAbilities.any { LegalityKernel.usableOnlyIn(it.ability, step) } ||
+            state.activeActivatedGrants.any { LegalityKernel.usableOnlyIn(it.ability, step) } ||
             state.projectedState.liveStaticGrants.any { grantsOne(it.ability) } ||
             state.emblems.any { id ->
                 val emblem = state.getEntity(id) ?: return@any false

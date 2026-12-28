@@ -149,6 +149,7 @@ object MutateCasts {
             if (onTop) updated = updated.without<FaceDownComponent>()
             if (definition != null) withFaceIntrinsicComponents(updated, definition) else updated
         }
+        newState = StickerSeparation.combine(newState, hostId, spellId).renewStickerTimestamps(hostId)
         val spellName = spell.get<CardComponent>()?.name ?: "Unknown"
         return newState to MutatedEvent(hostId, spellId, controllerId, spellName,
             com.wingedsheep.engine.state.nameVisibleToAll(state, hostId, hostNow.name), onTop)

@@ -2,6 +2,7 @@ package com.wingedsheep.mtg.sets.definitions.pip.cards
 
 import com.wingedsheep.sdk.dsl.*
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.Parity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TimingRule
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
@@ -21,10 +22,11 @@ val LuckBobblehead = card("Luck Bobblehead") {
         description = "Roll a six-sided die for each Bobblehead you control. Create a tapped Treasure for each even result. Exactly seven sixes wins the game."
         cost = Costs.Composite(Costs.Mana("{1}"), Costs.Tap)
         effect = Effects.Pipeline {
-            val (evens, sixes) = rollDice(
+            val (sixes, evens) = rollDice(
                 count = DynamicAmounts.battlefield(Player.You, GameObjectFilter.Any.withSubtype("Bobblehead")).count(),
                 sides = 6,
-                resultSets = listOf(setOf(2, 4, 6), setOf(6)),
+                resultSets = listOf(setOf(6)),
+                parities = listOf(Parity.EVEN),
             )
             run(Effects.CreateTreasure(
                 evens.amount,

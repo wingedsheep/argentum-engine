@@ -124,7 +124,7 @@ internal class CastCostTotaller(
             action.declaredCostTimes, action.declaredSecondCostTimes, action.additionalCostPayment?.replicatePayments.orEmpty()
         )?.withXAs(action.xValue ?: 0)
         var minimumMana = 0
-        val pricing = calc.withDeclaredMana(declaredMana) { minimumMana = it }
+        val pricing = calc.withStickerKicks(action.stickerKicks).withDeclaredMana(declaredMana) { minimumMana = it }
         var effectiveCost = baseCost(
             state, action, cardDef, cardComponent, playForFree, castingFromCommandZone, pricing
         ) ?: return null

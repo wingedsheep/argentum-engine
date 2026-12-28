@@ -1034,6 +1034,8 @@ interface ObjectFilterBuilder<out Self> {
      * creature). "Other than enchanted creature" exclusions on Aura/Equipment edicts — e.g.
      * Sporogenic Infection's "sacrifices a creature of their choice other than enchanted creature".
      */
+    fun notPhasedOutBySource() = withStatePredicate(StatePredicate.Not(StatePredicate.PhasedOutBySource))
+
     fun notAttachedToBySource() = withStatePredicate(StatePredicate.Not(StatePredicate.IsAttachedToBySource))
 
     /**
@@ -1195,6 +1197,8 @@ interface ObjectFilterBuilder<out Self> {
     /** Must have the renowned designation (CR 702.112b) — see [StatePredicate.IsRenowned]. */
     fun renowned() = withStatePredicate(StatePredicate.IsRenowned)
 
+    fun inSector(sector: com.wingedsheep.sdk.core.Sector) = withStatePredicate(StatePredicate.InSector(sector))
+
     /** Must have the monstrous designation (CR 701.37b) — see [StatePredicate.IsMonstrous]. */
     fun monstrous() = withStatePredicate(StatePredicate.IsMonstrous)
 
@@ -1241,6 +1245,9 @@ interface ObjectFilterBuilder<out Self> {
      */
     fun withCounter(counterType: CounterType, atLeast: Int = 1) =
         withStatePredicate(StatePredicate.HasCounter(counterType, atLeast))
+
+    fun withSticker(kind: com.wingedsheep.sdk.model.StickerKind? = null) =
+        withStatePredicate(StatePredicate.HasSticker(kind))
 
     /** Must not have a counter of the specified type. Other counter types are allowed. */
     fun withoutCounter(counterType: CounterType) =

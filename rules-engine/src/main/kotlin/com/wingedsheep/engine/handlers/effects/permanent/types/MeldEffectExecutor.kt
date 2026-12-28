@@ -110,7 +110,8 @@ class MeldEffectExecutor(
         }
         events.addAll(moved.events)
         val (entered, entryEvents) = EntersWithReplacements.applyOnEntry(
-            moved.state, sourceId, owner, cardRegistry,
+            com.wingedsheep.engine.mechanics.StickerSeparation.combine(moved.state, sourceId, partnerId).renewStickerTimestamps(sourceId),
+            sourceId, owner, cardRegistry,
             predicateEvaluator = zones.predicateEvaluator, preEntryZone = ZoneKey(owner, Zone.EXILE)
         )
         events.addAll(entryEvents)

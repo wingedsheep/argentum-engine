@@ -1,5 +1,6 @@
 package com.wingedsheep.gameserver.lobby
 
+import com.wingedsheep.gameserver.deck.SupplementaryDecks
 import com.wingedsheep.ai.engine.deck.Wishboard
 import com.wingedsheep.engine.limited.SideboardDerivation
 import com.wingedsheep.gameserver.cube.CubeSetConfig
@@ -249,6 +250,7 @@ data class LobbyPlayerState(
      * [submittedSideboard] (the game session adds it there when the derived sideboard lacks it).
      */
     var companion: String? = null,
+    var supplementary: SupplementaryDecks = SupplementaryDecks(),
     /**
      * The printings picked for a brought deck and its commanders, card name → printing. Art only;
      * empty in Limited, where cards play in the printing they were opened as.
@@ -1957,6 +1959,7 @@ class TournamentLobby(
         companion: String? = null,
         printings: Map<String, com.wingedsheep.sdk.model.PrintingRef> = emptyMap(),
         draftSelections: DraftSelections = DraftSelections(),
+        supplementary: SupplementaryDecks = SupplementaryDecks(),
     ): DeckSubmissionResult {
         val isPremade = format == TournamentFormat.PREMADE_DECKS
         // PREMADE_DECKS: players pick their deck while WAITING_FOR_PLAYERS, before the host starts.
@@ -2027,6 +2030,7 @@ class TournamentLobby(
             commander = commander,
             secondCommander = secondCommander.takeIf { commander != null },
             companion = companion,
+            supplementary = if (isPremade) supplementary else SupplementaryDecks(),
             printings = if (isPremade) printings else emptyMap(),
         )
 
@@ -2074,6 +2078,7 @@ class TournamentLobby(
             commander = null,
             secondCommander = null,
             companion = null,
+            supplementary = SupplementaryDecks(),
             printings = emptyMap(),
         )
         playersReadyForNextRound.remove(playerId)
@@ -2148,6 +2153,9 @@ class TournamentLobby(
      */
     /** The companion [playerId] revealed with their submitted deck, if any (CR 702.139). */
     fun getSubmittedCompanion(playerId: EntityId): String? = players[playerId]?.companion
+
+    fun supplementaryFor(playerId: EntityId): SupplementaryDecks =
+        players[playerId]?.supplementary ?: SupplementaryDecks()
 
     fun getSubmittedSideboard(playerId: EntityId): Map<String, Int> {
         return players[playerId]?.submittedSideboard ?: emptyMap()
@@ -2347,6 +2355,9 @@ class TournamentLobby(
      * membership in the cube and the 4-of cap survive (see [limitedCopyCap]).
      */
     private fun validateDeck(pool: List<CardDefinition>, deckList: Map<String, Int>, choices: DraftSelections): String? {
+        if (pool.any { it.metadata.attractionFaces.isNotEmpty() && (deckList[it.name] ?: 0) > 0 }) {
+            return "Attractions belong in a separate deck"
+        }
         if (deckList.values.any { it < 0 }) return "Card counts cannot be negative"
         choices.validate(pool, deckList)?.let { return it }
         val minimum = choices.deckMinimum(pool)

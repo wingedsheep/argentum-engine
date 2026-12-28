@@ -1,5 +1,6 @@
 package com.wingedsheep.gameserver.ai
 
+import com.wingedsheep.gameserver.deck.SupplementaryDecks
 import com.wingedsheep.ai.AiPlayerController
 import com.wingedsheep.ai.jev.JevAiPlayerController
 import com.wingedsheep.ai.engine.EngineAiPlayerController
@@ -367,6 +368,7 @@ class AiGameManager(
         sideboard: Map<String, Int> = emptyMap(),
         /** The printings the host picked for the AI's deck and commander, card name → printing. */
         printings: Map<String, com.wingedsheep.sdk.model.PrintingRef> = emptyMap(),
+        supplementary: SupplementaryDecks = SupplementaryDecks(),
     ): PlayerSession {
         require(isEnabled) { "AI is not enabled. Set game.ai.enabled=true." }
 
@@ -399,6 +401,7 @@ class AiGameManager(
             commanderCardNames = listOfNotNull(commanderCardName),
             sideboard = generated.sideboard,
             commanderPrintings = printings,
+            supplementary = supplementary,
         )
 
         // Give the AI knowledge of its deck composition

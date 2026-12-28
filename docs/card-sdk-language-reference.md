@@ -2042,7 +2042,7 @@ serialized shape; the facade for each is:
 | `AddManaEqualToManaCostEffect` | `Effects.AddManaEqualToManaCost(of)` |
 | `AddNotedManaEffect` | `Effects.AddNotedMana` |
 | `AddSubtypeEffect` | `Effects.AddSubtype` |
-| `AllowLoyaltyActivationsThisTurnEffect` | `Effects.AllowLoyaltyActivationsThisTurn` |
+| `AllowLoyaltyActivationsThisTurnEffect` | `Effects.AllowLoyaltyActivationsThisTurn`, `Effects.AdditionalUsesOfThisLoyaltyAbility` |
 | `AnyPlayerMayPayEffect` | `Effects.AnyPlayerMayPay(cost, consequence, eligiblePlayers, storePayerAs?, otherwise?, prompt?)` / `UnlessAnyPlayerPays(cost, effect, eligiblePlayers, consequenceDescription?)` / `AnyPlayerMayChoose(prompt, consequence, otherwise, eligiblePlayers, storePayerAs)` |
 | `AttachEquipmentEffect` | `Effects.AttachEquipment` |
 | `AttachToChosenHostEffect` | `Effects.AttachToChosenHost`, `Effects.AttachAllToChosenHost` |
@@ -2750,6 +2750,11 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   counters and "whenever a creature enters" triggers all see it. The change is a permanent floating effect on that
   object, gone when it leaves (CR 400.7); a later effect that sets P/T wins by timestamp, counters apply on top.
   Ignored for non-battlefield destinations; an Aura entering through the attach prompt doesn't take it.
+  **Face-down text.** With `faceDown = FaceDownMode.HIDDEN`, set `faceDownTriggers` and
+  `faceDownExileOnLeave` on `EntersWithCharacteristics` for abilities defined by the effect
+  that puts a card face down. Copies inherit these abilities. Use `.notingNameAs(slot)`
+  for a `ChosenSlot` to give only the original permanent's triggers the noted card name.
+  The trigger can use `copyCardNamed(slot)` even if the permanent has since left.
   **Adding a subtype and optional color.** `EntersWithCharacteristics.adding(Subtype.ZOMBIE, Color.BLACK)`
   gives **Ever After**, **Grimoire of the Dead** and **Grave Betrayal** the same black Zombie entry.
   Omit the color to add only a type, as on **Ashiok, Nightmare Weaver**. Text changes on the source
@@ -4423,13 +4428,15 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   "If you don't or can't make an exchange, sacrifice this creature" (**Gilded Drake**) is that same gate's `otherwise`:
   `IfYouDo(ExchangeControl(EffectTarget.Self, t), then = Effects.Nothing, otherwise = SacrificeTarget(EffectTarget.Self), successCriterion = SuccessCriterion.ControlChanged)`
   on a trigger with `resolvesWithIllegalTargets = true` (§ triggered abilities).
-- `ExchangeTextBoxesEffect(first, second)` (facade `Effects.ExchangeTextBoxes(first, second)`) — exchange the
+- `ExchangeTextBoxesEffect(first, second, duration)` (facade `Effects.ExchangeTextBoxes(first, second, duration)`) — exchange the
   text boxes of two permanents (CR 612.5, 701.12h): each one's rules text — abilities, keywords, oracle text —
   becomes the other's previous rules text; names, mana costs, colors, types and power/toughness stay put.
-  Indefinite: the side that leaves the battlefield is a new object with its own text (CR 400.7), the other keeps
+  The duration defaults to `Duration.Permanent`. The side that leaves the battlefield is a new object with its own text (CR 400.7), the other keeps
   what it got. Not a copiable value (CR 707.2) — a copy of an exchanged permanent copies its own text, and a copy
   effect applied later keeps the exchanged text on top. Nothing happens unless both resolve to different
-  face-up permanents on the battlefield (face-down sides aren't supported yet — offer only `faceUp()` creatures).
+  permanents on the battlefield. A face-down creature gives only its public text.
+  `Duration.WhileSourceOnBattlefield()` ends both changes when the source leaves. If the source
+  has already left when the ability resolves, the exchange never starts.
   Deadpool, Trading Card's "As Deadpool enters, you may exchange his text box and another creature's" is the
   `then` of an `EntersWithChoice(CREATURE_ON_BATTLEFIELD, …)`: `ExchangeTextBoxes(EffectTarget.Self,
   EffectTarget.ChosenCreature)`.
@@ -4948,6 +4955,9 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   Both legal actions and validation read the same projected filter/controller query; a `ConditionalStaticAbility`
   condition is re-evaluated against the source each time, and removal of the granting ability removes its permission
   immediately. Loyalty costs and activation bans still apply.
+- `Effects.AdditionalUsesOfThisLoyaltyAbility(times = 2)` grants the resolving ability's controller
+  extra activations of this particular loyalty ability until end of turn (Comet, Stellar Pup).
+  Additional grants stack. The permission applies only to this battlefield object.
 - `AllowLoyaltyActivationsThisTurnEffect(target = Self, times = 2)` — the *count* half of CR 606.3, relaxed for
   one permanent: "you may activate loyalty abilities of [target] twice this turn rather than only once". Facade:
   `Effects.AllowLoyaltyActivationsThisTurn(times = 2, target = Self)`. A resolution-time one-shot that raises the
@@ -8213,8 +8223,10 @@ Every `TargetRequirement` carries count semantics (defaults shown):
   legal-target count, and a trigger with too few legal targets is removed from the stack. The legal
   action flags the shape (`xConstrainsTargetCount` plus `xConstrainsTargetCountExactly`, per
   requirement `xConstrainsCount` / `xConstrainsCountExactly`) so the client and the AI require exactly
-  the chosen X picks. `CardLinter` rejects a `dynamicMaxCount` that is neither exact, `optional` nor
-  `unlimited` ("one to X targets" — printed nowhere), and a `dynamicMinCount` without a cap or beside
+  the chosen X picks. For one mandatory target and up to N others, use one group with
+  `minCount = 1, unlimited = true, dynamicMaxCount = n + 1` (Black Hole). The dynamic cap
+  overrides the unbounded maximum and the single group prevents duplicate targets.
+  `CardLinter` rejects an unqualified dynamic cap and a dynamic floor without a cap or beside
   `optional`/`unlimited`.
 
   **A count read off the cast's own declaration.** A multikicker / replicate count (or any other
@@ -17288,6 +17300,18 @@ copy of it (CR 707.10e). The activated-ability analogue of the spell-level `cant
 
 ## 11. Keywords
 
+### Space sculptor
+
+`keywords(Keyword.SPACE_SCULPTOR)` assigns unassigned creatures to sectors as a
+state-based action (CR 704.5u). Each controller chooses in turn order, starting
+with players who do not control a permanent with space sculptor. Sector
+designations survive changes of control, do not copy, and end when neither a
+permanent with the keyword nor an ability from one remains (CR 702.158b).
+Use `GameObjectFilter.Creature.inSector(Sector.ALPHA)` and the other
+`Sector.entries` inside `Effects.ChooseAction` for a sector chosen on resolution.
+`Effects.RestrictBlockingToSameSector()` applies for the turn, checking current
+designations at blocker declaration.
+
 > **Where set-mechanic helpers live.** The `card { … }` keyword helpers below for *set-specific*
 > mechanics — `mayBeginGameOnBattlefield()`, `flurry { }`, `mobilize(…)`, `firebending(n)`, `sneak(cost)`, `webSlinging(cost)`, `mayhem(cost)`, `madness(cost)`, `decayed()`,
 > `vividEtb { }` / `vividCostReduction()`, `convergeEntersWithCounters(counterType?)`,
@@ -21680,6 +21704,9 @@ read is available to other snapshot-backed entity references once their captured
   `EntityProperty(entity, EntityNumericProperty.ColorCount)`. Read from projected state for
   battlefield permanents (honors layer-5 color-changing — a creature turned colorless counts 0).
   Powers "for each color of [it]" amounts, e.g. Dragonfire Blade's equip cost reduction.
+- `DynamicAmounts.propertyOf(entity, EntityNumericProperty.TypeLineCount)` counts an object's
+  current supertypes, card types and subtypes. A legendary artifact creature with two subtypes
+  counts as five. Token status does not add a type.
 - `DynamicAmounts.coloredManaSymbolsOf(entity, vararg colors)` — the number of mana symbols of
   `colors` in **that one entity's printed mana cost**. Desugars to
   `EntityProperty(entity, EntityNumericProperty.ColoredManaSymbolCount(colors))`. Namor the
@@ -24873,6 +24900,48 @@ are their printed spellings (`CounterType.printed`). Text converts back only thr
 
 Counter effects live in §4 (`AddCounters`, `RemoveCounters`, `Proliferate`, `MoveAllLastKnownCounters`, etc.).
 
+### Tickets and stickers
+
+`CounterType.TICKET` counts the tickets a player can spend (CR 107.17a). Use the
+ordinary player-counter effects for earning tickets. A sticker itself is a separate
+marker (CR 123). Its sheet copy and slot identify it even if a Limited deck
+contains two identical sheets. `StickerSheets.all` holds the numbered SUNF sheets
+and `StickerAbilities` supplies the effects of each ability slot.
+
+```kotlin
+triggeredAbility {
+    trigger = Triggers.self.enters()
+    effect = Effects.AddCounters(CounterType.TICKET, 2, EffectTarget.Controller) then
+        Effects.PutSticker()
+}
+```
+
+- `Effects.PutSticker()` offers an untargeted choice of a nonland permanent the player
+  owns. Specify `filter` and `zone` to narrow the choice, or `recipient` for a fixed
+  object. Ownership is still checked. Specify `StickerKind.NAME`, `ART`, `ABILITY` or
+  `POWER_TOUGHNESS` to restrict the sticker. A `freeUpTo` amount waives the ticket
+  cost only for stickers within that limit.
+- `storeVowelsAs` stores the number of distinct vowels on the chosen name sticker,
+  including Y. `whenPlaced` runs only after placement. Use a reflexive trigger there
+  for targets chosen on “when you do,” or another `PutSticker` for “up to two.”
+- `Triggers.you.placesSticker` accepts `kind`, `excludeKind`, `onCreature` and
+  `onSelf`. `GameObjectFilter.Permanent.withSticker()` matches any stickered permanent.
+  Pass a kind for a narrower check.
+- `EntityNumericProperty.NameStickers` counts matching names by length or initial.
+  `countLetter` counts occurrences instead. `DynamicAmounts.battlefield(Player.You)`
+  exposes `sumStickerPower()` and `sumStickerToughness()` for printed sticker values.
+- `ShareStickerAbilities()` borrows abilities from stickers on other owned permanents
+  and cards in the controller's graveyard. `equippedCreature = true` instead grants
+  the Equipment's ability stickers to its current bearer. `GrantStickerKicker` adds an
+  independent {1} kicker to each creature spell the player casts (CR 702.33h).
+  A sticker kick counts for other spells' observers. Only a printed kicker payment
+  enables the spell's own linked kicker abilities.
+
+Stickers remain on the card between public zones, including the stack. Moving
+into a hidden zone frees the slots again. The controller positions a name
+sticker between words. Text changes apply in layer 3, abilities in layer 6,
+and power/toughness stickers in layer 7b. Copies do not inherit these markers.
+
 ---
 
 ## 17. Zones & movement
@@ -26143,6 +26212,31 @@ choice the controller voted for. `CollectionSlot(IterationSpace.VOTED_DIFFERENTL
 opponents who voted for a choice the controller skipped. Each opponent appears at most once in
 each group and can appear in both (**Erestor of the Council**).
 
+### Attractions
+
+Give a physical Attraction the artifact subtype and a metadata `attractionFaces` map. Each key is
+the collector number of one printing. Its `AttractionFace` pairs the lit numbers with the art.
+Put these cards in `Deck.attractions`, separate from the library and sideboard. Setup shuffles
+the deck and the client sees only the number remaining. The command zone holds spent Attractions
+in the junkyard. Exile and a return from exile keep the physical printing.
+
+* `Effects.OpenAttraction()` puts the next card onto the battlefield. An empty deck does nothing.
+  `Triggers.you.opensAttraction()` observes actual openings, distinct from other entries.
+* `Effects.RollToVisit()` makes a visit roll. The turn engine also does this after lore counters
+  on entering the precombat main phase for each active player who controls an Attraction.
+  Use `Triggers.you.rollsToVisit(result)` to see the roll, even when nothing was visited.
+* `Triggers.you.visitsThisAttraction()` is the printed Visit ability. `Triggers.you.visitsAttraction()`
+  watches each matching Attraction, and `DynamicAmounts.attractionsVisitedThisTurn()` counts
+  all visits this turn, including repeats. For a delayed ability, pass the selected permanent
+  as `watchedTarget` and explicitly carry any collections needed on later visits.
+* `Effects.ClaimPrize()` records the event for `Triggers.you.claimsPrize()`. Compose the rewards,
+  sacrifice and opening separately, in printed order.
+* `Duration.EndOfTurnOrDieResult(1)` ends on any player's qualifying die. For Ferris Wheel,
+  `Effects.PhaseOut(target, untilVisitRollAtMost = 3)` instead watches that player's visit rolls.
+  `TargetFilter.Creature.notPhasedOutBySource()` checks the history of those specific objects.
+* `ExtraPhaseAnchor.FirstCombat` inserts a combat after the first combat that actually happens.
+  The beginning-of-combat instructions belong on the inserted phase.
+
 ### Numerical dice
 
 An activated ability with `rollForX = 8` rolls a d8 as a cost. The result becomes X for the
@@ -26151,7 +26245,10 @@ for the greatest kept result, including ties between the controller and an oppon
 
 `rollTwoAndChoose(sides, first, second) { chosen, other -> … }` in an effect pipeline rolls one
 batch and labels both possible assignments with their values. The two amounts are the kept dice,
-published in order through `RollDice(storeResultsAs = …)`. Choice labels can interpolate a pipeline
+published in order through `RollDice(storeResultsAs = …)`. Use `storeDistinctAs` for the number of
+different results in one instruction. `DynamicAmounts.diceRolledThisTurn()` counts kept dice per
+player across instructions. `Triggers.you.rollsDie(ordinalThisTurn = 3)` matches just the third
+kept die, including when it is part of a batch. Choice labels can interpolate a pipeline
 number with `{number:key}`. Use `ignoreLowest` on a roll for instructions that discard low dice.
 `Triggers.you.rollsDie(highestNatural = true)` compares the natural face with the size of that die.
 `EntersWithDynamicCounters(count = …, rollSides = 6)` rolls that many dice on entry and uses their
@@ -26161,9 +26258,10 @@ sum before applying counter placement replacements.
 resultCounts = emptyMap(), modifier = Fixed(0), storeTotalAs = null)` rolls equally likely outcomes
 from 1 through `sides`, advancing the immutable game RNG. Count is evaluated once at resolution. `resultCounts` maps numeric pipeline
 keys to sets of matching results; every key is written (including zero), scoped to this batch.
-Cards use `Effects.Pipeline { val (evens, sixes) = rollDice(count, sides = 6,
-resultSets = listOf(setOf(2, 4, 6), setOf(6))); ... }`: `rollDice` returns fresh `NumberSlot`s
-in result-set order. Luck Bobblehead creates tapped Treasures from `evens.amount` and tests
+Use `Effects.Pipeline { val (sixes, evens) = rollDice(count, sides = 6,
+resultSets = listOf(setOf(6)), parities = listOf(Parity.EVEN)) }` for sixes and even results.
+`rollDice` returns fresh `NumberSlot`s for exact sets first, then parities. Test odd or even
+on the final result, which can be zero, negative, or larger than the highest face. Luck Bobblehead creates tapped Treasures from `evens.amount` and tests
 `sixes.amount == 7`, without spelling pipeline keys.
 
 **Modified results.** `modifier` is the instruction's own adjustment, evaluated once at resolution
@@ -26198,18 +26296,32 @@ however many dice that instruction rolled — Feywild Trickster, Brazen Dwarf. T
 highest, so "if any of those results was 10 or higher" is
 `Conditions.CompareAmounts(DynamicAmounts.triggerHighestDieResult(), ComparisonOperator.GTE, 10)`
 (Farideh, Devil's Chosen). A batch trigger takes no result interval.
-No new die decision is needed; server results appear in the game log.
+The game log shows the final values, including the natural face when a result changes.
+`DynamicAmounts.diceRolledThisTurn(result = 6)` counts each kept 6 regardless of die size.
 
 `RollAdditionalDice(extraDice = 1)` is the static die-roll replacement (CR 614.1a): whenever its
 controller would roll one or more dice, they roll that many plus `extraDice` and ignore that many of
 the lowest — Pixie Guide and Barbarian Class, "If you would roll one or more dice, instead roll that
 many dice plus one and ignore the lowest roll". It replaces the *instruction*, not each die, and
-instances **add** (`DiceRollModifiers.extraDice` sums them over the roller's permanents). An ignored
+instances **add** (`DiceRollModifiers.gather` sums them over the roller's permanents). An ignored
 roll never happened (CR 706.6): its `DieRolledEvent` carries `ignored = true` so the log shows it, but
 no die observer, `resultCounts` tally or `DiceRolledEvent` result sees it. Which roll is lowest is
 decided on natural results; an instruction's `modifier` is uniform across its dice, so it never
-changes that order. Rerolls and result modifiers coming from other permanents are not part of this
-primitive's current surface.
+changes that order. For Bamboozling Beeble, grant `RollAdditionalDice(nextRollChosenByGrantor = true)`
+to a player with `Effects.GrantStaticAbility`. Only the next roll uses it. The controller who granted
+it chooses which die to ignore.
+
+`ModifyDieRoll(adjustment, cost = null, onceEachTurn = false, sides = null)` lets the roller
+inspect the dice and choose a replacement before publishing any results (CR 706.2a–b). The engine
+offers `DieAdjustment.REROLL` first. Select any nonempty subset and pay once. Then choose the order of
+`SHIFT` (add or subtract one per die) and `EXCHANGE` (swap one result with the source's base power
+or toughness). Use `sides = 6` to require a six-sided die. An exchange can yield a result outside
+the printed range. The final values feed all triggers, visit checks, pipeline numbers and cost rolls.
+
+`Effects.RollDice(count = DynamicAmounts.fixed(5), storeOnSource = true)` notes the kind and value of
+every kept die on this permanent (CR 706.8). `Effects.RerollStoredDice()` lets its controller reroll
+any subset, one batch per kind of die. `DynamicAmounts.mostMatchingStoredDice()` counts the largest
+group with the same value. The notes belong to this battlefield visit.
 
 ### Radiation player counters
 

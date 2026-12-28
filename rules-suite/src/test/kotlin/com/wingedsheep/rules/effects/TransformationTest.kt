@@ -134,6 +134,32 @@ class TransformationTest : RulesTest({
             decision shouldBe null
             (you.pool.red to you.pool.green) shouldBe (2 to 2)
         }
+        rule("123.5c", "either part of a meld can keep the stickers from both cards") {
+            driver.replaceState(state.copy(stickerSheets = mapOf(you.id to listOf(1))))
+            register(creature(9, 9, name = "Whole") { meldOf("Left Half", "Right Half") })
+            val right = you.controls(creature(1, 1, name = "Right Half"))
+            val left = you.controls(creature(1, 1, name = "Left Half") {
+                activatedAbility { cost = Costs.Free; effect = Effects.Meld(Filter.Creature.named("Right Half"), into = "Whole") }
+            })
+            you.does(right) { Effects.PutSticker(StickerKind.ABILITY, it, freeUpTo = DynamicAmounts.fixed(2)) }
+            chooseOption("Haste")
+            you.does(left) { Effects.PutSticker(StickerKind.POWER_TOUGHNESS, it, freeUpTo = DynamicAmounts.fixed(3)) }
+            chooseOption("5/3")
+            you.activates(left)
+            resolve()
+            (left has Keyword.HASTE) shouldBe true
+            left.stats shouldBe (5 to 3)
+            you.does(left) { Effects.Destroy(it) }
+            choose(right)
+            resolve()
+            for (piece in listOf(right, left)) {
+                you.does(piece) { Effects.Move(it, Zone.BATTLEFIELD, fromZone = Zone.GRAVEYARD) }
+            }
+            (right has Keyword.HASTE) shouldBe true
+            right.stats shouldBe (5 to 3)
+            (left has Keyword.HASTE) shouldBe false
+            left.stats shouldBe (1 to 1)
+        }
         rule("701.42a", "a pair of cards you own and control melds into one permanent") {
             register(creature(9, 9, name = "Whole") { meldOf("Left Half", "Right Half") })
             val right = you.controls(creature(1, 1, name = "Right Half"))

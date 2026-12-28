@@ -289,6 +289,10 @@ data class CastSpell(
      * client action that carries it, as for [ActivateAbility.opponentTargetChooserId].
      */
     val opponentTargetChooserId: EntityId? = null,
+    /** Number of independent sticker kickers being paid. Never turns on a printed kicker payoff. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val stickerKicks: Int = 0,
 ) : GameAction
 
 /**

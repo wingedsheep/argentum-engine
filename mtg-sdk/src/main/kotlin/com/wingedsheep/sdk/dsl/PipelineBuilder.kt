@@ -189,6 +189,9 @@ fun GameObjectFilter.ofChosenCardTypeFromVariable(slot: ChosenSlot): GameObjectF
 /** Match cards whose name equals the name captured in [slot] (cross-namespace handle overload). */
 fun GameObjectFilter.namedFromVariable(slot: ChosenSlot): GameObjectFilter = namedFromVariable(slot.key)
 
+/** Remember the entering card's name for this face-down permanent's triggers. */
+fun EntersWithCharacteristics.notingNameAs(slot: ChosenSlot): EntersWithCharacteristics = copy(noteNameAs = slot.key)
+
 /**
  * Match cards whose name is **not** the name captured in [slot] — "a nonland card with a different
  * name than that spell" (Tibalt's Trickery). Nothing captured matches every card.
@@ -1961,7 +1964,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     }
 
     /**
-     * Roll one batch and return a numeric handle for each matching result set, in input order.
+     * Roll once. Return handles for [resultSets] in input order, then for [parities].
+     * Test parity on final values, including those outside the die's natural range.
      * All slots are fresh, so separate rolls cannot accidentally share a tally.
      */
     fun rollDice(
@@ -1969,9 +1973,14 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         sides: Int = 6,
         player: EffectTarget = EffectTarget.Controller,
         resultSets: List<Set<Int>> = emptyList(),
+        parities: List<com.wingedsheep.sdk.scripting.Parity> = emptyList(),
     ): List<NumberSlot> {
-        val slots = resultSets.map { NumberSlot(slotKey("diceCount", nextIndex(), null)) }
-        steps += Effects.RollDice(count, sides, player, slots.zip(resultSets).associate { (slot, results) -> slot.key to results })
+        val slots = List(resultSets.size + parities.size) { NumberSlot(slotKey("diceCount", nextIndex(), null)) }
+        steps += Effects.RollDice(
+            count, sides, player,
+            resultCounts = resultSets.indices.associate { slots[it].key to resultSets[it] },
+            parityCounts = parities.indices.associate { slots[it + resultSets.size].key to parities[it] }
+        )
         return slots
     }
 

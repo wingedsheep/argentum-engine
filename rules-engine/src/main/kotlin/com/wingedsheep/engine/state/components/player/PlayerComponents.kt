@@ -650,9 +650,9 @@ data class AnchoredAdditionalPhasesComponent(
     val entries: List<AnchoredPhase> = emptyList()
 ) : Component
 
-/** One held extra phase: [phase] goes into the queue as the [mainPhaseOrdinal]th main phase of the turn ends. */
+/** Release after the specified main phase, or after the first combat when no main phase is specified. */
 @Serializable
-data class AnchoredPhase(val mainPhaseOrdinal: Int, val phase: QueuedPhase)
+data class AnchoredPhase(val mainPhaseOrdinal: Int?, val phase: QueuedPhase)
 
 /**
  * How many main phases (precombat or postcombat, natural or inserted — CR 505.1a) have ended on the

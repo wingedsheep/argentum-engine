@@ -449,6 +449,12 @@ enum class IntentTag {
     /** Gives up an ongoing scheme. */
     ABANDON_SCHEME,
 
+    /** Puts the top card of the supplementary Attraction deck onto the battlefield. */
+    OPEN_ATTRACTION,
+
+    /** Claims the prize of an Attraction. The associated rewards have their own tags. */
+    CLAIM_PRIZE,
+
     /** The recipient is chosen or fixed by another effect. Do not credit us with the reward. */
     GRANT_DESIGNATION,
 

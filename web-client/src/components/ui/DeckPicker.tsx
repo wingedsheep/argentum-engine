@@ -20,6 +20,7 @@
  *   GET  /api/decks/examples   — the starter decks shown in the Examples tab
  *   POST /api/decks/validate   — authoritative validation pass when a list is non-empty
  */
+import { type SupplementaryDecks, supplementaryDecks } from '@/types/supplementaryDecks'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PrintingRef } from '@/types'
 import type { AvailableSet } from '@/types/messages'
@@ -36,6 +37,7 @@ import { useCardIndex } from '@/store/useCardIndex'
 import {
   autoBuiltDeckSize,
   labelForFormat,
+  type LegalityDecks,
   useDeckLegalFormats,
 } from '@/utils/deckLegality'
 import {
@@ -80,6 +82,7 @@ export interface DeckPickerProps {
     deckFormat?: string | null,
     /** The printings the chosen deck pins, card name → printing, its commanders' included. */
     printings?: Readonly<Record<string, PrintingRef>>,
+    supplements?: SupplementaryDecks,
   ) => void
   onValidityChange?: (isValid: boolean) => void
   /** Set selection for quick-game Random decks. Empty means the server chooses a set. */
@@ -467,6 +470,9 @@ export function DeckPicker({
 
   // The companion (CR 702.139): a saved deck's marked one, or a pasted list's `Companion` section —
   // kept only while it is still on the sideboard it rides on.
+  const supplements = useMemo(() =>
+    supplementaryDecks(tab === 'saved' ? decks.find(d => d.id === selectedSavedId) : undefined),
+  [tab, decks, selectedSavedId])
   const currentCompanion: string | null = useMemo(() => {
     const named = tab === 'saved'
       ? decks.find((d) => d.id === selectedSavedId)?.companion
@@ -518,11 +524,11 @@ export function DeckPicker({
     if (tab !== 'random' && Object.keys(currentDeck).length === 0) return
     onDeckChange(
       deckListForServer, currentCommander, currentSideboard, currentSecondCommander, currentCompanion, currentFormat,
-      currentPrintings,
+      currentPrintings, supplements,
     )
   }, [
     tab, currentDeck, deckListForServer, currentCommander, currentSecondCommander, currentSideboard, currentCompanion,
-    currentFormat, currentPrintings, onDeckChange,
+    currentFormat, currentPrintings, supplements, onDeckChange,
   ])
 
   // Server-side validation when the deck is non-empty.
@@ -544,6 +550,7 @@ export function DeckPicker({
         ...(currentCommander ? { commander: currentCommander } : {}),
         ...(currentCommander && currentSecondCommander ? { secondCommander: currentSecondCommander } : {}),
         // A companion is checked against the deck on the same pass (CR 702.139).
+        ...supplements,
         ...(currentCompanion ? { companion: currentCompanion, sideboard: currentSideboard } : {}),
       }),
       signal: ctrl.signal,
@@ -565,7 +572,7 @@ export function DeckPicker({
       ctrl.abort()
     }
   }, [
-    currentDeck, deckListForServer, currentCommander, currentSecondCommander, currentCompanion, currentSideboard,
+    currentDeck, deckListForServer, currentCommander, currentSecondCommander, currentCompanion, currentSideboard, supplements,
     onValidityChange, format,
   ])
 
@@ -593,6 +600,7 @@ export function DeckPicker({
       name: pendingName.trim(),
       cards: currentDeck,
       ...(Object.keys(currentSideboard).length > 0 ? { sideboard: currentSideboard } : {}),
+      ...supplements,
       ...(currentCompanion ? { companion: currentCompanion } : {}),
       ...pendingDetails,
     })
@@ -608,9 +616,9 @@ export function DeckPicker({
   // count-based format checks (e.g. exactly 100 for Commander) see the full deck — saved
   // decks keep the commander out of `cards` per `SavedDeck.commander`.
   const legalityInput = useMemo(() => {
-    const out: Record<string, Record<string, number>> = {}
+    const out: LegalityDecks = {}
     for (const d of decks) {
-      out[d.id] = mergeCommanderIntoCards(d.cards, ...commandersOf(d))
+      out[d.id] = { cards: mergeCommanderIntoCards(d.cards, ...commandersOf(d)), ...supplementaryDecks(d) }
     }
     return out
   }, [decks])

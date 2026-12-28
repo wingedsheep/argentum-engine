@@ -221,7 +221,7 @@ internal class CastRecords(
                     ?: transformedFace?.name ?: cardComponent.name
             ),
             // "The first kicked spell you cast each turn" (Vine Gecko) counts history by this.
-            declaredCostSlot = action.declaredCostSlot,
+            declaredCostSlot = if (action.stickerKicks > 0) com.wingedsheep.sdk.scripting.ChoiceSlot.KICKED else action.declaredCostSlot,
         )
         val existing = newState.spellsCastThisTurnByPlayer[action.playerId] ?: emptyList()
         newState = newState.copy(

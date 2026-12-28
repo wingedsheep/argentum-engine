@@ -56,6 +56,8 @@ sealed interface ClientMessage {
          * it isn't listed there. The deck validator checks its condition.
          */
         val companion: String? = null,
+        val attractions: List<DeckEntryDTO> = emptyList(),
+        val stickerSheets: List<Int> = emptyList(),
     ) : ClientMessage
 
     /**
@@ -76,6 +78,8 @@ sealed interface ClientMessage {
          * it isn't listed there. The deck validator checks its condition.
          */
         val companion: String? = null,
+        val attractions: List<DeckEntryDTO> = emptyList(),
+        val stickerSheets: List<Int> = emptyList(),
     ) : ClientMessage
 
     /**
@@ -184,6 +188,8 @@ sealed interface ClientMessage {
          * it isn't listed there. The deck validator checks its condition.
          */
         val companion: String? = null,
+        val attractions: List<DeckEntryDTO> = emptyList(),
+        val stickerSheets: List<Int> = emptyList(),
         val draftSelections: DraftSelections? = null,
     ) : ClientMessage
 
@@ -743,6 +749,8 @@ sealed interface ClientMessage {
          * it isn't listed there. The deck validator checks its condition.
          */
         val companion: String? = null,
+        val attractions: List<DeckEntryDTO> = emptyList(),
+        val stickerSheets: List<Int> = emptyList(),
         /**
          * The format the deck was built for — a saved deck's or an example's — as a
          * [com.wingedsheep.sdk.core.DeckFormat] name. A client claim: kept only when the deck is

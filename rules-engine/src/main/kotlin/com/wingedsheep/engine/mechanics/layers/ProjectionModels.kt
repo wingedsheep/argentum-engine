@@ -380,7 +380,12 @@ sealed interface Modification : TextReplaceable<Modification> {
      * facade's `setName` lowers to this.
      */
     @Serializable
-    data class SetName(val name: String?, val addNonlegendaryCreatureNames: Boolean = false) : Modification {
+    data class SetName(
+        val name: String?,
+        val addNonlegendaryCreatureNames: Boolean = false,
+        /** Insert after this many words rather than replacing the name (name stickers). */
+        val insertAfter: Int? = null,
+    ) : Modification {
         override val layer get() = Layer.TEXT
     }
 
@@ -1131,7 +1136,7 @@ sealed interface Modification : TextReplaceable<Modification> {
     // --- Layer 7: Power/toughness ---
 
     @Serializable
-    data class SetPowerToughness(val power: Int, val toughness: Int) : Modification {
+    data class SetPowerToughness(val power: Int, val toughness: Int, val creaturesOnly: Boolean = false) : Modification {
         override val layer get() = Layer.POWER_TOUGHNESS
         override val sublayer get() = Sublayer.SET_VALUES
     }

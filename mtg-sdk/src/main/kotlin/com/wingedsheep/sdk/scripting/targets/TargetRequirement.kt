@@ -801,6 +801,8 @@ data class TargetObject(
                 if (distributeByController) "eligible controller" else "eligible owner"
             onePerCardType -> "up to one $target $noun of each card type"
             onePerColor -> "up to one $target $noun of each color"
+            unlimited && minCount > 0 && dynamicMaxCount != null ->
+                "${numberToWord(minCount)} to ${dynamicMaxCount.description} $target $plural"
             unlimited && minCount > 0 -> "${numberToWord(minCount)} or more $target $plural"
             unlimited -> "any number of $target $plural"
             // "for each opponent, up to one target creature that player controls"

@@ -2938,7 +2938,9 @@ data class ChooseSpellCastThisTurnEffect(
 @Serializable
 data class StoreCardNameEffect(
     val from: String,
-    val storeAs: String = "chosenCardName"
+    val storeAs: String = "chosenCardName",
+    /** A name already noted when a card entered face down, bound when the ability triggers. */
+    val notedName: String? = null,
 ) : Effect {
     override val description: String = "Note the name of that card"
 }

@@ -1,3 +1,4 @@
+import type { SupplementaryDecks } from '@/types/supplementaryDecks'
 import { ErrorCode, GameOverReason, ZoneType } from './enums'
 import { EntityId } from './entities'
 import { DecisionResponse, GameAction } from './actions'
@@ -2816,7 +2817,7 @@ export interface DraftSelections {
   readonly exiled?: Readonly<Record<string, readonly string[]>>
 }
 
-export interface SubmitSealedDeckMessage {
+export interface SubmitSealedDeckMessage extends SupplementaryDecks {
   readonly draftSelections?: DraftSelections | null
   readonly type: 'submitSealedDeck'
   readonly deckList: Record<string, number>
@@ -3012,6 +3013,7 @@ export function createSubmitSealedDeckMessage(
   secondCommanderPrinting?: PrintingRef,
   companion?: string | null,
   draftSelections?: DraftSelections,
+  supplements?: SupplementaryDecks,
 ): SubmitSealedDeckMessage {
   return {
     type: 'submitSealedDeck',
@@ -3024,6 +3026,7 @@ export function createSubmitSealedDeckMessage(
     ...(commander && secondCommander && secondCommanderPrinting ? { secondCommanderPrinting } : {}),
     ...(sideboard && Object.keys(sideboard).length > 0 ? { sideboard } : {}),
     ...(companion ? { companion } : {}),
+    ...supplements,
   }
 }
 
@@ -3765,14 +3768,14 @@ export interface QuickGameLobbyStateMessage {
 export type AiDeckSpec =
   | { readonly type: 'auto' }
   | { readonly type: 'sets'; readonly setCodes: readonly string[] }
-  | {
+  | (SupplementaryDecks & {
       readonly type: 'deck'
       readonly deckList: Record<string, number>
       readonly label?: string
       readonly commander?: string | null
       /** The printings picked for the deck and its commander, card name → printing. */
       readonly printings?: Readonly<Record<string, PrintingRef>>
-    }
+    })
 
 /**
  * The lobby-broadcast summary of an [AiDeckSpec]. The decklist behind a `deck` choice never rides
@@ -3991,7 +3994,7 @@ export interface LeaveQuickGameLobbyMessage {
   readonly type: 'leaveQuickGameLobby'
 }
 
-export interface SubmitQuickGameLobbyDeckMessage {
+export interface SubmitQuickGameLobbyDeckMessage extends SupplementaryDecks {
   readonly type: 'submitQuickGameLobbyDeck'
   readonly deckList: Record<string, number>
   /** Designated commander card name for commander-shape lobby formats. */
@@ -4127,6 +4130,7 @@ export function createSubmitQuickGameLobbyDeckMessage(
   secondCommanderPrinting?: PrintingRef,
   companion?: string | null,
   deckFormat?: string | null,
+  supplements?: SupplementaryDecks,
 ): SubmitQuickGameLobbyDeckMessage {
   return {
     type: 'submitQuickGameLobbyDeck',
@@ -4138,6 +4142,7 @@ export function createSubmitQuickGameLobbyDeckMessage(
     ...(commander && secondCommander && secondCommanderPrinting ? { secondCommanderPrinting } : {}),
     ...(sideboard && Object.keys(sideboard).length > 0 ? { sideboard } : {}),
     ...(companion ? { companion } : {}),
+    ...supplements,
     ...(deckFormat ? { deckFormat: deckFormat.toUpperCase() } : {}),
   }
 }

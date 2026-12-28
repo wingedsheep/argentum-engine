@@ -1800,6 +1800,11 @@ class TriggerDetector(
                 if (watchedEntityId != null) event is UntappedEvent && event.entityId == watchedEntityId &&
                     isWatchedObject(watchedEntityId, watchedObject, state)
                 else matcher.matchesTrigger(specEvent, spec.binding, event, sourceId, controllerId, state)
+            is EventPattern.Variant ->
+                if (watchedEntityId != null) {
+                    isWatchedObject(watchedEntityId, watchedObject, state) &&
+                        matcher.matchesTrigger(specEvent, TriggerBinding.SELF, event, watchedEntityId, controllerId, state)
+                } else matcher.matchesTrigger(specEvent, spec.binding, event, sourceId, controllerId, state)
             // In "whenever that creature attacks", SELF refers to the watched permanent. Keep
             // the delayed trigger's actual source and controller for the stack object (CR 603.7).
             is EventPattern.AttackEvent ->

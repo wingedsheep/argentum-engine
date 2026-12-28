@@ -202,8 +202,8 @@ class CastZoneResolver(
         // A permission applies if the card is currently in one of its named zones for this player
         // AND its optional condition (e.g. Undead Sprinter's "a non-Zombie creature died this turn")
         // holds — mirroring the enumerator gate so the authorization can't outlive the permission.
-        return cardDef.script.staticAbilities
-            .filterIsInstance<MayCastSelfFromZones>()
+        return com.wingedsheep.engine.mechanics.StickerGrants
+            .castingPermissions(container, cardDef)
             .firstOrNull { ability ->
                 val inNamedZone = ability.zones.any { zone ->
                     if (zone == Zone.GRAVEYARD) GraveyardPlay.contains(state, playerId, cardId)

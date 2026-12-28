@@ -3188,8 +3188,8 @@ class ManaSolver private constructor(
      * took ([GrantDurationGate.activatedGrantLive]).
      */
     internal fun runtimeGrantedManaAbilities(state: GameState): Map<EntityId, List<ActivatedAbility>> {
-        if (state.grantedActivatedAbilities.isEmpty()) return emptyMap()
-        return state.grantedActivatedAbilities
+        if (state.activeActivatedGrants.isEmpty()) return emptyMap()
+        return state.activeActivatedGrants
             .asSequence()
             .filter { it.ability.isManaAbility }
             .filter { GrantDurationGate.activatedGrantLive(state, it) }

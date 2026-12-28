@@ -1,5 +1,6 @@
 package com.wingedsheep.gameserver.scenario
 
+import com.wingedsheep.gameserver.protocol.DeckEntryDTO
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
 import com.wingedsheep.engine.state.components.identity.CommanderRegistryComponent
 import com.wingedsheep.sdk.core.Phase
@@ -156,6 +157,9 @@ data class PlayerConfig(
      * companion, waiting outside the game for the {3} special action.
      */
     val companion: String? = null,
+    /** Remaining Attraction deck in top-first order and the sticker sheets already revealed. */
+    val attractions: List<DeckEntryDTO>? = null,
+    val stickerSheets: List<Int>? = null,
     /**
      * Start this player in a dungeon (CR 309): the dungeon card in their command zone with the
      * venture marker on [DungeonConfig.room]. Nothing triggers — the board is staged as if the

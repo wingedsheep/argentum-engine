@@ -23,6 +23,7 @@ fun GameSession.toPersistent(
         gameState = getStateForPersistence(),
         deckLists = getDeckListsForPersistence().mapKeys { it.key.value },
         sideboards = getSideboardsForPersistence().mapKeys { it.key.value },
+        supplementaryDecks = getSupplementaryDecksForPersistence().mapKeys { it.key.value },
         lastProcessedMessageId = getLastMessageIdsForPersistence().mapKeys { it.key.value },
         gameLogs = getLogsForPersistence().mapKeys { it.key.value },
         seatNames = getSeatNamesForPersistence().mapKeys { it.key.value },
@@ -81,6 +82,7 @@ fun restoreGameSession(
         logs = logs,
         lastIds = lastMessageIds,
         sideboardLists = sideboards,
+        submittedSupplements = persistent.supplementaryDecks.mapKeys { EntityId(it.key) },
         seatNames = persistent.seatNames.mapKeys { EntityId(it.key) },
     )
 

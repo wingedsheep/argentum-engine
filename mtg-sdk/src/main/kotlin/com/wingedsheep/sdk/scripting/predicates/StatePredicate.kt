@@ -1337,6 +1337,17 @@ sealed interface StatePredicate : TextReplaceable<StatePredicate> {
             else "with $minCount or more ${counterType.printed} counters"
     }
 
+    @Serializable
+    @SerialName("HasSticker")
+    data class HasSticker(val kind: com.wingedsheep.sdk.model.StickerKind? = null) : Entity {
+        override val description: String get() = when (kind) {
+            null -> "with a sticker"
+            com.wingedsheep.sdk.model.StickerKind.ART, com.wingedsheep.sdk.model.StickerKind.ABILITY ->
+                "with an ${kind.label} sticker"
+            else -> "with a ${kind.label} sticker"
+        }
+    }
+
     /**
      * [counterType] counters can be put on it: no "can't have counters put on it" effect, all-kinds
      * (Solemnity) or for that kind (Blightbeetle), applies. A cost that puts a counter on something
@@ -1753,6 +1764,13 @@ sealed interface StatePredicate : TextReplaceable<StatePredicate> {
         override val description: String = "renowned"
     }
 
+    /** Sector is a designation of the permanent, independent of its characteristics (CR 702.158b). */
+    @SerialName("InSector")
+    @Serializable
+    data class InSector(val sector: com.wingedsheep.sdk.core.Sector) : Entity {
+        override val description: String get() = "in ${sector.label} sector"
+    }
+
     // =============================================================================
     // Monstrous (Entity)
     // =============================================================================
@@ -2035,6 +2053,12 @@ sealed interface StatePredicate : TextReplaceable<StatePredicate> {
      * filters (Sporogenic Infection: "target player sacrifices a creature of their choice other
      * than enchanted creature").
      */
+    @SerialName("PhasedOutBySource")
+    @Serializable
+    data object PhasedOutBySource : Entity {
+        override val description = "phased out with this source"
+    }
+
     @SerialName("IsAttachedToBySource")
     @Serializable
     data object IsAttachedToBySource : Entity {

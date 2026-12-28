@@ -179,7 +179,8 @@ class CastSpellHandler(
     private val conditionEvaluator: ConditionEvaluator,
     private val manaAbilitySideEffectExecutor: com.wingedsheep.engine.mechanics.mana.ManaAbilitySideEffectExecutor,
     private val legality: LegalityKernel,
-    private val targetFinder: TargetFinder
+    private val targetFinder: TargetFinder,
+    private val effectExecutors: com.wingedsheep.engine.handlers.effects.EffectExecutorRegistry,
 ) : ActionHandler<CastSpell> {
     override val actionType: KClass<CastSpell> = CastSpell::class
     private val predicateEvaluator = conditionEvaluator.predicates
@@ -1071,7 +1072,9 @@ class CastSpellHandler(
         if (synthesizedTriggers.isNotEmpty()) {
             currentState = currentState.copy(pendingTriggers = currentState.pendingTriggers + synthesizedTriggers)
         }
-        return ExecutionResult.success(currentState.withPriority(action.playerId), afterRiders.events)
+        val complete = ExecutionResult.success(currentState.withPriority(action.playerId), afterRiders.events)
+        return if (action.stickerKicks == 0) complete
+            else com.wingedsheep.engine.mechanics.StickerKicker.applyCost(complete, action, effectExecutors)
     }
 
     /**
@@ -2044,7 +2047,8 @@ class CastSpellHandler(
                 services.conditionEvaluator,
                 services.manaAbilitySideEffectExecutor,
                 services.legalityKernel,
-                services.targetFinder
+                services.targetFinder,
+                services.effectExecutorRegistry,
             )
         }
     }

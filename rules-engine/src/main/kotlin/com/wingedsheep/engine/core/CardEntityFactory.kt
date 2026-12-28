@@ -42,6 +42,9 @@ object CardEntityFactory {
         // printing's art onto the per-entity CardComponent. When no override resolves, we
         // fall back to the canonical CardDefinition metadata — the legacy behaviour.
         val printing = printingRef?.let { printingRegistry?.getPrinting(it) }
+        val attraction = cardDef.metadata.attractionFaces.let { faces ->
+            faces[printingRef?.collectorNumber] ?: faces[cardDef.metadata.collectorNumber]
+        }
 
         // Use Name#SetCode-CollectorNumber as the definition ID when available, so that
         // cards with the same name but different art variants (basic lands across sets)
@@ -71,7 +74,8 @@ object CardEntityFactory {
                 colors = cardDef.colors,
                 ownerId = ownerId,
                 spellEffect = cardDef.spellEffect,
-                imageUri = printing?.imageUri ?: cardDef.metadata.imageUri,
+                imageUri = attraction?.imageUri ?: printing?.imageUri ?: cardDef.metadata.imageUri,
+                attractionLights = attraction?.lights.orEmpty(),
                 backFaceImageUri = printing?.backFaceImageUri
                     ?: cardDef.backFace?.metadata?.imageUri
                     // Modal DFC backs aren't a separate CardDefinition; their art rides on the face.

@@ -159,7 +159,7 @@ internal class ActivatedAbilityResolver(
             ?.firstOrNull { it.id == abilityId && !lost(it) }
             ?.let { return ActivatedAbilityLookup.CopyException(asItReads(it)) }
 
-        state.grantedActivatedAbilities
+        state.activeActivatedGrants
             .firstOrNull {
                 it.entityId == sourceId && it.ability.id == abilityId &&
                     !GrantDurationGate.activatedGrantLost(state.projectedState, it) &&

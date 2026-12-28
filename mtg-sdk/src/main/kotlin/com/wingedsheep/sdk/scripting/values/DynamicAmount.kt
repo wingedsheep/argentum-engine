@@ -27,6 +27,8 @@ import com.wingedsheep.sdk.scripting.text.replaceColorWords
  */
 @Serializable
 enum class TurnTracker {
+    DICE_ROLLED,
+    ATTRACTIONS_VISITED,
     /** Count of all creatures (including tokens) that died under a player's control this turn. */
     CREATURES_DIED,
     /**
@@ -445,6 +447,8 @@ enum class TurnTracker {
     LIBRARY_SEARCHES;
 
     fun descriptionFor(player: Player): String = when (this) {
+        DICE_ROLLED -> "dice rolled by ${player.description} this turn"
+        ATTRACTIONS_VISITED -> "Attractions visited by ${player.description} this turn"
         CREATURES_DIED -> "the number of creatures that died under ${player.possessive} control this turn"
         NONTOKEN_CREATURES_DIED -> "the number of nontoken creatures that died under ${player.possessive} control this turn"
         CREATURES_LEFT_BATTLEFIELD -> "the number of creatures that left the battlefield under ${player.possessive} control this turn"
@@ -549,6 +553,7 @@ enum class TurnTracker {
 enum class ContextPropertyKey(val description: String) {
     /** The final result of the individual die roll that caused this trigger. */
     TRIGGER_DIE_RESULT("the die roll's result"),
+    MOST_MATCHING_STORED_DICE("the greatest number of stored results with the same value"),
     /**
      * The highest final result among the dice of the roll that caused a one-or-more-dice trigger
      * (`DieRolledEvent(batch = true)`) — "if any of those results was 10 or higher" compares it.
@@ -2223,8 +2228,15 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
      */
     @SerialName("TurnTracking")
     @Serializable
-    data class TurnTracking(val player: Player, val tracker: TurnTracker) : DynamicAmount {
-        override val description: String = tracker.descriptionFor(player)
+    data class TurnTracking(
+        val player: Player,
+        val tracker: TurnTracker,
+        /** Match the final result, regardless of the die's number of sides. */
+        val dieResult: Int? = null
+    ) : DynamicAmount {
+        init { require(dieResult == null || tracker == TurnTracker.DICE_ROLLED) }
+        override val description: String = tracker.descriptionFor(player) +
+            (dieResult?.let { " with result $it" } ?: "")
     }
 
     /**

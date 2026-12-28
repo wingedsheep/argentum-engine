@@ -357,6 +357,8 @@ object AiCardRating {
         IntentTag.PLANAR_RULE to "Changes how a plane or the planar die works",
         IntentTag.CHAOS to "Triggers a plane’s chaos ability",
         IntentTag.SCHEME_MOTION to "Sets additional schemes in motion",
+        IntentTag.OPEN_ATTRACTION to "Opens an Attraction",
+        IntentTag.CLAIM_PRIZE to "Claims an Attraction prize",
         IntentTag.ABANDON_SCHEME to "Gives up an ongoing scheme",
         IntentTag.TAKE_INITIATIVE to "Takes the initiative",
         IntentTag.GRANT_DESIGNATION to "Gives a player the monarchy or initiative",

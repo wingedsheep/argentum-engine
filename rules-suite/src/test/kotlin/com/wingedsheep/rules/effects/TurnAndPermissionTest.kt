@@ -60,6 +60,19 @@ class TurnAndPermissionTest : RulesTest({
             stepsLeft().filter { it == Step.BEGIN_COMBAT || it == Step.POSTCOMBAT_MAIN } shouldBe
                 listOf(Step.POSTCOMBAT_MAIN, Step.BEGIN_COMBAT, Step.BEGIN_COMBAT, Step.POSTCOMBAT_MAIN)
         }
+        rule("500.8", "an extra combat anchored to the first combat waits for it, then the anchor expires") {
+            val extra = Effects.AddCombatPhaseAfter(ExtraPhaseAnchor.FirstCombat, Effects.GainLife(3))
+            you.does(extra)
+            advanceTo(Step.BEGIN_COMBAT)
+            resolve()
+            you.life shouldBe 20
+            advanceTo(Step.END_COMBAT)
+            advanceTo(Step.BEGIN_COMBAT)
+            resolve()
+            you.life shouldBe 23
+            you.does(extra)
+            stepsLeft().count { it == Step.BEGIN_COMBAT } shouldBe 1
+        }
         rule("500.8", "an additional main phase after combat") {
             you.does(Effects.AddMainPhaseAfter(ExtraPhaseAnchor.MainPhaseOfTurn(1)))
             stepsLeft().count { it == Step.POSTCOMBAT_MAIN } shouldBe 2
@@ -280,6 +293,18 @@ class TurnAndPermissionTest : RulesTest({
             you.does(Effects.ExtraLoyaltyActivations(2))
             repeat(2) { you.activates(jace); resolve() }
             illegal { you.activates(jace) }
+        }
+        fact("additional uses of one loyalty ability do not unlock another") {
+            val walker = you.controls(planeswalker(5) {
+                loyaltyAbility(0) { effect = Effects.AdditionalUsesOfThisLoyaltyAbility(2) }
+                loyaltyAbility(+1) { effect = gainLife() }
+            })
+            you.activates(walker, index = 0)
+            resolve()
+            illegal { you.activates(walker, index = 1) }
+            you.activates(walker, index = 0)
+            resolve()
+            illegal { you.activates(walker, index = 1) }
         }
         fact("more often, for just one planeswalker") {
             val jace = you.controls(walker())

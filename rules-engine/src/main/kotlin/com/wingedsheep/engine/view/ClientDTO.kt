@@ -277,6 +277,7 @@ data class ClientCard(
 
     /** Subtypes for display and filtering (e.g., "Human", "Warrior", "Forest") */
     val subtypes: Set<String>,
+    val attractionLights: Set<Int> = emptySet(),
 
     /** Card colors */
     val colors: Set<Color>,
@@ -952,6 +953,17 @@ data class ClientZone(
     val positions: List<Int>? = null
 )
 
+/** Chosen sheets are revealed to the whole table (CR 123.2c). Slot positions
+ * distinguish duplicates and do not expose the identity of any hidden object. */
+@Serializable
+data class ClientStickerSheet(
+    val number: Int,
+    val name: String,
+    val imageUri: String,
+    val labels: List<String>,
+    val used: Set<Int>,
+)
+
 /**
  * Player information for client display.
  */
@@ -959,6 +971,9 @@ data class ClientZone(
 data class ClientPlayer(
     val playerId: EntityId,
     val draftNotes: List<String> = emptyList(),
+    val stickerSheets: List<ClientStickerSheet> = emptyList(),
+    /** Public size only. The order and identities in a supplementary deck are hidden. */
+    val attractionDeckSize: Int? = null,
     val name: String,
     val life: Int,
     val poisonCounters: Int,

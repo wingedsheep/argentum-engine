@@ -45,6 +45,7 @@ data class CardComponent(
      * `CardEntityFactory` (tokens, scenario builders).
      */
     val printingSetCode: String? = null,
+    val attractionLights: Set<Int> = emptySet(),
     /**
      * Precomputed from the card definition: does this card have at least one intrinsic
      * activated ability that isn't a mana ability (and isn't a loyalty ability)? Used by
@@ -126,6 +127,8 @@ data class CardComponent(
     val copyStaticAbilities: List<com.wingedsheep.sdk.scripting.StaticAbility> = emptyList(),
     /** Rules text added by copy effects; copied and restored with the identity, not a layer-six grant. */
     val copyTriggeredAbilities: List<com.wingedsheep.sdk.scripting.TriggeredAbility> = emptyList(),
+    /** An intrinsic "if this would leave the battlefield, exile it instead" ability. */
+    val exileOnLeave: Boolean = false,
     /**
      * Activated abilities added by a copy exception (Gigantoplasm's "{X}: … X/X"). Copiable like
      * [copyTriggeredAbilities]; read through [ownActivatedAbilities] alongside the definition's own.

@@ -292,6 +292,7 @@ internal class EffectApplicator(
 
             when (val mod = effect.modification) {
                 is Modification.SetPowerToughness -> {
+                    if (mod.creaturesOnly && "CREATURE" !in values.types) continue
                     values.power = mod.power
                     values.toughness = mod.toughness
                 }
@@ -358,8 +359,13 @@ internal class EffectApplicator(
                     } else {
                         val name = mod.name ?: state.getEntity(effect.sourceId)?.chosenCardName()
                         if (name != null) {
-                            values.name = name
-                            values.hasNonlegendaryCreatureNames = false
+                            if (mod.insertAfter == null) {
+                                values.name = name
+                                values.hasNonlegendaryCreatureNames = false
+                            } else {
+                                val base = values.name ?: state.getEntity(entityId)?.let { com.wingedsheep.engine.mechanics.ObjectNames.unstickered(it) }
+                                values.name = com.wingedsheep.engine.state.components.identity.insertName(base, name, mod.insertAfter)
+                            }
                         }
                     }
                 }

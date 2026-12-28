@@ -40,6 +40,7 @@ class ContinuationHandler(
         val chainResumer = ChainSpellContinuationResumer(services)
         registerModule(chainResumer)
         registerAutoResumerModule(chainResumer)
+        registerModule(com.wingedsheep.engine.handlers.continuations.DiceRollResumer(services))
         registerModule(CreatureTypeChoiceContinuationResumer(services))
         registerModule(VoteContinuationResumer())
         registerModule(TextReplacementContinuationResumer(services))

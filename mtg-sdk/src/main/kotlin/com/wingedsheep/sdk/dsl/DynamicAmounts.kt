@@ -234,6 +234,8 @@ object DynamicAmounts {
     fun triggerDiscardCount(): DynamicAmount = DynamicAmount.ContextProperty(ContextPropertyKey.TRIGGER_DISCARD_COUNT)
 
     /** The final result of the die roll that triggered this ability. */
+    fun mostMatchingStoredDice(): DynamicAmount = DynamicAmount.ContextProperty(ContextPropertyKey.MOST_MATCHING_STORED_DICE)
+
     fun triggerDieResult(): DynamicAmount = DynamicAmount.ContextProperty(ContextPropertyKey.TRIGGER_DIE_RESULT)
 
     /** Highest result of the roll behind a one-or-more-dice trigger (`Triggers.you.rollsDice()`). */
@@ -362,6 +364,10 @@ object DynamicAmounts {
         fun minToughness(): DynamicAmount = aggregate(Aggregation.MIN, CardNumericProperty.TOUGHNESS)
 
         fun sumPower(): DynamicAmount = aggregate(Aggregation.SUM, CardNumericProperty.POWER)
+
+        fun sumStickerPower(): DynamicAmount = aggregate(Aggregation.SUM, CardNumericProperty.STICKER_POWER)
+
+        fun sumStickerToughness(): DynamicAmount = aggregate(Aggregation.SUM, CardNumericProperty.STICKER_TOUGHNESS)
 
         fun sumToughness(): DynamicAmount = aggregate(Aggregation.SUM, CardNumericProperty.TOUGHNESS)
 
@@ -1111,6 +1117,12 @@ object DynamicAmounts {
     /** The number of different bending kinds [player] has performed this turn (Avatar). */
     fun distinctBendsThisTurn(player: Player = Player.You): DynamicAmount =
         DynamicAmount.TurnTracking(player, TurnTracker.DISTINCT_BENDS)
+
+    fun attractionsVisitedThisTurn(player: Player = Player.You): DynamicAmount =
+        DynamicAmount.TurnTracking(player, TurnTracker.ATTRACTIONS_VISITED)
+
+    fun diceRolledThisTurn(player: Player = Player.You, result: Int? = null): DynamicAmount =
+        DynamicAmount.TurnTracking(player, TurnTracker.DICE_ROLLED, dieResult = result)
 
     /**
      * Artifacts put into a graveyard from the battlefield this turn. Defaults to [Player.Each] —

@@ -1,5 +1,6 @@
 package com.wingedsheep.gameserver.controller
 
+import com.wingedsheep.gameserver.deck.SupplementaryDecks
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.registry.PrintingRegistry
 import com.wingedsheep.gameserver.deck.DeckValidationResult
@@ -183,6 +184,8 @@ class DecksController(
          * identity in Commander, and its copy count with the deck's.
          */
         val companion: String? = null,
+        val attractions: List<DeckEntryDTO>? = null,
+        val stickerSheets: List<Int>? = null,
         /**
          * Validate for a game played for ante (CR 407): ante cards are then allowed (CR 407.3).
          * Absent or false, any ante card in the deck or sideboard is a REQUIRES_ANTE error.
@@ -219,14 +222,12 @@ class DecksController(
 
     @PostMapping("/validate")
     fun validate(@RequestBody request: ValidateRequest): DeckValidationResult {
-        // Route through the Deck overload only when the caller has supplied a commander —
-        // an absent field means the (legacy) Map-based validation path, which doesn't enforce
-        // commander rules. When [cardEntries] is also present, [DeckRequestConverter] folds
-        // the rich entries into the Deck so pinned printings are validated.
-        // Primordial's copy caps and 10-card limit count the sideboard, so a Primordial deck with
-        // one takes the structured path too.
-        val setBasedSideboard = request.format?.isSetBased == true && !request.sideboard.isNullOrEmpty()
-        if (request.commander != null || !request.companion.isNullOrBlank() || setBasedSideboard) {
+        DeckRequestConverter.countError(request.deckList, request.sideboard.orEmpty(), request.cardEntries)?.let { return it }
+        // Commanders, companions and sideboards use the structured form. Other decks keep
+        // the count-based path, including decks carrying supplements alone.
+        if (request.commander != null || !request.companion.isNullOrBlank() ||
+            !request.sideboard.isNullOrEmpty()
+        ) {
             val deck = DeckRequestConverter.toDeck(
                 deckList = request.deckList,
                 cardEntries = request.cardEntries,
@@ -236,6 +237,8 @@ class DecksController(
                 secondCommanderPrinting = request.secondCommanderPrinting,
                 sideboard = request.sideboard.orEmpty(),
                 companion = request.companion,
+                attractions = request.attractions.orEmpty(),
+                stickerSheets = request.stickerSheets.orEmpty(),
             )
             return deckValidator.validate(deck, request.format, playingForAnte = request.playingForAnte == true)
         }
@@ -244,6 +247,7 @@ class DecksController(
             format = request.format,
             cardEntries = request.cardEntries,
             commanderPrinting = request.commanderPrinting,
+            supplementary = SupplementaryDecks.from(request.attractions.orEmpty(), request.stickerSheets.orEmpty()),
             playingForAnte = request.playingForAnte == true,
         )
     }
@@ -262,17 +266,25 @@ class DecksController(
     @PostMapping("/legal-formats")
     fun legalFormats(@RequestBody request: LegalFormatsRequest): Map<String, List<String>> {
         if (request.decks.isEmpty()) return emptyMap()
-        return request.decks.mapValues { (_, deckList) ->
+        return request.decks.mapValues { (id, deckList) ->
+            val extras = request.supplements?.get(id)
+            val supplementary = SupplementaryDecks.from(extras?.attractions.orEmpty(), extras?.stickerSheets.orEmpty())
             DeckFormat.entries
                 .asSequence()
-                .filter { format -> deckValidator.validate(deckList, format).valid }
+                .filter { format -> deckValidator.validate(deckList, format, supplementary = supplementary).valid }
                 .map { it.name }
                 .toList()
         }
     }
 
     data class LegalFormatsRequest(
-        val decks: Map<String, Map<String, Int>> = emptyMap()
+        val decks: Map<String, Map<String, Int>> = emptyMap(),
+        val supplements: Map<String, DeckSupplements>? = null,
+    )
+
+    data class DeckSupplements(
+        val attractions: List<DeckEntryDTO>? = null,
+        val stickerSheets: List<Int>? = null,
     )
 
     @GetMapping("/formats")

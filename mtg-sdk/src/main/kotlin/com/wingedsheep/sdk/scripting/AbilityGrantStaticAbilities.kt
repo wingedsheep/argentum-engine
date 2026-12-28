@@ -307,3 +307,16 @@ data class HasAbilitiesOfChosenLinkedExiledCard(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility = this
 }
+
+
+/** Use the abilities printed on the indicated ability stickers, independently of whether
+ * the original bearer has lost them. A source never borrows its own stickers a second time. */
+@Serializable
+@SerialName("ShareStickerAbilities")
+data class ShareStickerAbilities(val equippedCreature: Boolean = false) : StaticAbility {
+    override val description: String get() = if (equippedCreature)
+        "Equipped creature has all abilities of ability stickers on this Equipment"
+    else "This creature has all abilities of ability stickers on other permanents you own and cards in your graveyard"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility = this
+}

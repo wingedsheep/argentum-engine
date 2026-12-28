@@ -17,6 +17,7 @@
  * v1 envelopes load forward into v2 with `entries === undefined` and `commanderPrinting`
  * absent — no data loss, no shape coercion. The next save persists as v2.
  */
+import { type SupplementaryDecks, supplementaryDecks } from '@/types/supplementaryDecks'
 import { create } from 'zustand'
 import type { DeckEntry, PrintingRef } from '@/types'
 
@@ -29,7 +30,7 @@ export interface SavedDeckEntry {
   printing?: PrintingRef
 }
 
-export interface SavedDeck {
+export interface SavedDeck extends SupplementaryDecks {
   id: string
   name: string
   cards: Record<string, number>
@@ -360,6 +361,7 @@ export const useDeckLibrary = create<DeckLibraryState>((set, get) => ({
       ...(input.sideboard !== undefined && Object.keys(input.sideboard).length > 0
         ? { sideboard: input.sideboard }
         : {}),
+      ...supplementaryDecks(input),
       ...(input.companion ? { companion: input.companion } : {}),
       ...(input.note?.trim() ? { note: input.note.trim().slice(0, DECK_NOTE_MAX_LENGTH) } : {}),
       ...(input.coverCard ? { coverCard: input.coverCard } : {}),

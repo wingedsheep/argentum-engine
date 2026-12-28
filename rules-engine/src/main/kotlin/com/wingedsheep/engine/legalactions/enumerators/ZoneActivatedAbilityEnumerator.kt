@@ -101,7 +101,7 @@ class ZoneActivatedAbilityEnumerator(
             // graveyard-activated ability at runtime (Cursecloth Wrappings granting embalm), and
             // that grant is keyed to the card entity, not to its definition — so a card whose
             // definition has no zone ability at all must still be considered.
-            val grantedZoneAbilities = state.grantedActivatedAbilities
+            val grantedZoneAbilities = state.activeActivatedGrants
                 .filter { it.entityId == entityId && it.ability.activateFromZone == zone }
                 .filterNot { state.projectedState.graveyardGrantLost(entityId, it.timestamp) }
                 .map { it.abilityIn(state) }

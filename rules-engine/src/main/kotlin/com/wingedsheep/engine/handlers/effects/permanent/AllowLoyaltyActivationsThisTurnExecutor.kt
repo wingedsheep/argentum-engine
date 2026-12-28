@@ -39,7 +39,11 @@ class AllowLoyaltyActivationsThisTurnExecutor : EffectExecutor<AllowLoyaltyActiv
 
         val newState = state.updateEntity(targetId) { container ->
             val tracker = container.get<AbilityActivatedThisTurnComponent>() ?: AbilityActivatedThisTurnComponent()
-            container.with(tracker.withLoyaltyActivationLimitAtLeast(effect.times))
+            val updated = if (effect.additionalUsesOfThisAbility) {
+                val ability = context.activatedAbilityId ?: return@updateEntity container
+                tracker.withAdditionalUses(context.controllerId, ability, effect.times)
+            } else tracker.withLoyaltyActivationLimitAtLeast(effect.times)
+            container.with(updated)
         }
         return EffectResult.success(newState)
     }

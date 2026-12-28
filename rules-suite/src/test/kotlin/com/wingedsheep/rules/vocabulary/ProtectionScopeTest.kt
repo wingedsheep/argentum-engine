@@ -51,6 +51,19 @@ class ProtectionScopeTest : RulesTest({
         from("multicolored", ProtectionScope.Multicolored, kill("{U}{G}"), kill("{U}"))
         from("colored spells", ProtectionScope.ColoredSpells, kill("{U}"), mage("{U}"))
         from("a card type", ProtectionScope.CardType("Creature"), mage(), kill("{0}"))
+        from("creatures with two or more creature types", ProtectionScope.MultipleCreatureTypes,
+            mage(type = "Creature — Elf Wizard"), mage())
+        rule("702.16b", "noncreature permanents exclude spells and creatures") {
+            val knight = opponent.controls(creature(1, 1) {
+                keywordAbility(KeywordAbility.Protection(ProtectionScope.NoncreaturePermanents))
+            })
+            val device = you.controls(artifact {
+                activatedAbility { cost = Costs.Free; effect = Effects.Destroy(target(TargetFilter.Creature)) }
+            })
+            illegal { you.activates(device, knight) }
+            shoots(mage(), knight)
+            knight.onBattlefield shouldBe false
+        }
         from("a creature type", ProtectionScope.Subtype("Wizard"), mage(), mage(type = "Creature — Elf"))
         from("creatures without a subtype", ProtectionScope.Subtype("Spirit", "Creature", negated = true),
             mage(), mage(type = "Creature — Spirit"))

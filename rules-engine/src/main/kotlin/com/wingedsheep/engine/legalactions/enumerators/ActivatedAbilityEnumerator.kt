@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.handlers.actions.ability.hasTapCost
 import com.wingedsheep.engine.state.components.battlefield.GainedEnchantRestrictionComponent
 import com.wingedsheep.sdk.scripting.ActivatedAbility
@@ -98,7 +99,7 @@ class ActivatedAbilityEnumerator(
             // not to the hidden card (Etrata, Deadly Fugitive grants face-down creatures you control
             // a turn-up ability). Handled below by folding face-down into the same own-vs-granted
             // split the lost-all-abilities case uses, so this is not an early `continue`.
-            val isFaceDown = container.has<FaceDownComponent>()
+            val isFaceDown = container.hasHiddenText
 
             // Activated abilities of permanents matching a PreventActivatedAbilities filter
             // (Cursed Totem etc.) can't be activated, including those granted by static effects;
@@ -126,7 +127,7 @@ class ActivatedAbilityEnumerator(
             // execute.
             val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId)
             // Include granted activated abilities alongside the card's own abilities (both temporary and static)
-            val grantedAbilities = state.grantedActivatedAbilities
+            val grantedAbilities = state.activeActivatedGrants
                 .filter { it.entityId == entityId && !GrantDurationGate.activatedGrantLost(projected, it) }
                 .map { it.abilityIn(state) }
             val staticGrants = context.castPermissionUtils.getStaticGrantedAbilitiesWithGranter(entityId, state)
@@ -197,7 +198,7 @@ class ActivatedAbilityEnumerator(
                     val tracker = container.get<AbilityActivatedThisTurnComponent>()
                     if (tracker != null && tracker.loyaltyActivationCount > 0) {
                         val allowance = context.castPermissionUtils.getLoyaltyAllowance(state, playerId, entityId)
-                        if (tracker.hasReachedLoyaltyLimit(allowance)) continue
+                        if (tracker.hasReachedLoyaltyLimit(allowance, playerId, ability.id)) continue
                     }
                     // Check loyalty cost payability for negative costs — as totalled, so Carth
                     // the Lion's [+1] surcharge lets a [−3] go with two loyalty.

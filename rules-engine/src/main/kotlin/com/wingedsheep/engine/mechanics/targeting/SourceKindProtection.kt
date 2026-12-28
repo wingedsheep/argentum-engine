@@ -28,6 +28,8 @@ import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 @Serializable
 enum class SourceKind(val phrase: String) {
     SPELL("spells"),
+    NONCREATURE_PERMANENT("noncreature permanents"),
+    MULTIPLE_CREATURE_TYPES("creatures with two or more creature types"),
     COLORED_SPELL("colored spells"),
     PERMANENT_CAST_THIS_TURN("permanents that were cast this turn"),
     RING_BEARER("Ring-bearers"),
@@ -39,6 +41,8 @@ enum class SourceKind(val phrase: String) {
     companion object {
         /** The source kind a [ProtectionScope] names, or null for a characteristic scope. */
         fun of(scope: ProtectionScope): SourceKind? = when (scope) {
+            ProtectionScope.NoncreaturePermanents -> NONCREATURE_PERMANENT
+            ProtectionScope.MultipleCreatureTypes -> MULTIPLE_CREATURE_TYPES
             ProtectionScope.Spells -> SPELL
             ProtectionScope.ColoredSpells -> COLORED_SPELL
             ProtectionScope.PermanentsCastThisTurn -> PERMANENT_CAST_THIS_TURN
@@ -213,7 +217,29 @@ object SourceKindProtection {
     }
 
     /** The object kinds — those that describe [sourceId] itself rather than a spell-or-ability. */
+    private val creatureTypes = com.wingedsheep.sdk.core.Subtype.ALL_CREATURE_TYPES.toHashSet()
+
+    internal fun permanentKind(state: GameState, id: EntityId, snapshot: EntitySnapshot? = null): SourceKind? {
+        val creature: Boolean
+        val subtypes: Set<String>
+        if (snapshot != null) {
+            if (snapshot.battlefieldEntryTimestamp == null) return null
+            creature = snapshot.typeLine?.cardTypes?.contains(CardType.CREATURE) == true
+            subtypes = snapshot.subtypes
+        } else {
+            if (id !in state.getBattlefield()) return null
+            creature = state.projectedState.isCreature(id)
+            subtypes = state.projectedState.getSubtypes(id)
+        }
+        return when {
+            !creature -> SourceKind.NONCREATURE_PERMANENT
+            subtypes.count { it in creatureTypes } >= 2 -> SourceKind.MULTIPLE_CREATURE_TYPES
+            else -> null
+        }
+    }
+
     private fun objectKinds(state: GameState, sourceId: EntityId): Set<SourceKind> = buildSet {
+        permanentKind(state, sourceId)?.let(::add)
         if (isPermanentCastThisTurn(state, sourceId)) add(SourceKind.PERMANENT_CAST_THIS_TURN)
         if (isRingBearer(state, sourceId)) add(SourceKind.RING_BEARER)
         manaValueKind(state, sourceId)?.let(::add)
@@ -221,6 +247,7 @@ object SourceKindProtection {
 
     /** A departed source can have ceased to exist or become a different object with the same id. */
     private fun objectKinds(state: GameState, snapshot: EntitySnapshot): Set<SourceKind> = buildSet {
+        permanentKind(state, snapshot.entityId, snapshot)?.let(::add)
         if (snapshot.wasCast && snapshot.enteredOnTurn == state.turnNumber) add(SourceKind.PERMANENT_CAST_THIS_TURN)
         if (snapshot.wasRingBearer) add(SourceKind.RING_BEARER)
         snapshot.manaValue?.let { add(SourceKind.parity(if (it % 2 == 0) Parity.EVEN else Parity.ODD)) }

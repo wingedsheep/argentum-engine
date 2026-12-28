@@ -30,6 +30,15 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-unf',
+    date: '2026-12-27',
+    kind: 'set',
+    setCode: 'UNF',
+    title: 'Unfinity is complete',
+    body: 'The format-legal, digitally playable cards from the Astrotorium are here. Choose Attractions and sticker sheets above the sideboard in the deckbuilder, then roll for visits and spend tickets on upgrades.',
+    tryIf: 'building a carnival of artifacts and making every die roll count',
+  },
+  {
     id: 'fast-priority',
     date: '2026-12-27',
     kind: 'feature',

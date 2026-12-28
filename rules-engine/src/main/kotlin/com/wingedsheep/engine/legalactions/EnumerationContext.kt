@@ -350,7 +350,7 @@ class EnumerationContext(
                 cardRegistry.getCard(spell.cardDefinitionId)
                     ?.let { grantedKeywordResolver.findGrant(state, playerId, it, null, cardId) } != null
             },
-            isKicked = isKicked, isDisturbCast = isDisturbCast, isFlashbackCast = isFlashbackCast,
+            isKicked = isKicked || costCalculator.stickerKicks > 0, isDisturbCast = isDisturbCast, isFlashbackCast = isFlashbackCast,
             spellCard = state.objectRef(cardId), isFromExile = isIn(Zone.EXILE), isFromHand = isIn(Zone.HAND),
             isFromGraveyard = cardId in state.getGraveyard(playerId), isFromAnyGraveyard = isIn(Zone.GRAVEYARD),
         )

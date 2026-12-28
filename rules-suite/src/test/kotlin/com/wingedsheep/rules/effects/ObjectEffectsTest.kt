@@ -27,6 +27,241 @@ class ObjectEffectsTest : RulesTest({
 
     val creatures = Filter.Creature
 
+    section("Stickers") {
+        fun Game.revealSheets(vararg numbers: Int) {
+            driver.replaceState(state.copy(stickerSheets = mapOf(you.id to numbers.toList())))
+        }
+
+        rule("123.5", "a name survives public moves and returns to its sheet on a hidden move") {
+            revealSheets(1)
+            val bear = you.controls(creature(2, 2, name = "Alpha Bear"))
+            you.does(bear) { Effects.PutSticker(StickerKind.NAME, it) }
+            chooseOption("Eldrazi")
+            chooseOption("Alpha Eldrazi Bear")
+            bear.name shouldBe "Alpha Eldrazi Bear"
+            matching(creatures.withSticker(StickerKind.NAME)) shouldBe setOf(bear)
+            count(DynamicAmounts.propertyOf(EffectTarget.Self, EntityNumericProperty.NameStickers(countLetter = "a")), bear) shouldBe 1
+            you.does(bear) { Effects.Destroy(it) }
+            you.does(bear) { Effects.Move(it, Zone.BATTLEFIELD, fromZone = Zone.GRAVEYARD) }
+            bear.name shouldBe "Alpha Eldrazi Bear"
+            you.does(bear) { Effects.ReturnToHand(it) }
+            bear.name shouldBe "Alpha Bear"
+            you.resolves(bear)
+            matching(creatures.withSticker()) shouldBe emptySet()
+            you.does(bear) { Effects.PutSticker(StickerKind.NAME, it) }
+            chooseOption("Eldrazi")
+            chooseOption("Eldrazi Alpha Bear")
+            bear.name shouldBe "Eldrazi Alpha Bear"
+        }
+
+        rule("123.3c", "each sheet copy can supply one printed slot and every payment spends tickets") {
+            revealSheets(1, 1)
+            val bear = you.controls(creature(2, 2))
+            you.does(Effects.AddCounters(CounterType.TICKET, 4, EffectTarget.Controller))
+            repeat(2) {
+                you.does(bear) { Effects.PutSticker(StickerKind.POWER_TOUGHNESS, it) }
+                chooseOption("1/4")
+            }
+            you.counters(CounterType.TICKET) shouldBe 0
+            bear.power shouldBe 1
+            bear.toughness shouldBe 4
+            count(DynamicAmounts.battlefield(Player.You).sumStickerToughness()) shouldBe 8
+            count(DynamicAmounts.battlefield(Player.You).sumStickerPower()) shouldBe 2
+            you.does(bear) { Effects.PutSticker(StickerKind.POWER_TOUGHNESS, it) }
+            decision shouldBe null
+        }
+
+        rule("613.7k", "turning a permanent face down renews its stickers in order") {
+            revealSheets(1)
+            val bear = you.controls(creature(2, 2))
+            for (stats in listOf("1/4", "5/3")) {
+                you.does(bear) { Effects.PutSticker(StickerKind.POWER_TOUGHNESS, it, freeUpTo = DynamicAmounts.fixed(3)) }
+                chooseOption(stats)
+            }
+            you.does(bear) { Effects.SetBasePowerAndToughness(3, 1, it) }
+            bear.stats shouldBe (3 to 1)
+            you.does(bear) { Effects.TurnFaceDown(it) }
+            bear.stats shouldBe (5 to 3)
+        }
+
+        rule("123.3b", "a free ability sticker still requires ownership and its cost must fit the limit") {
+            revealSheets(1)
+            val theirs = opponent.controls(creature(2, 2))
+            val ours = you.controls(creature(1, 1))
+            val observer = you.controls(creature(1, 1) { staticAbility { ability = ShareStickerAbilities() } })
+            for (obj in listOf(theirs, ours)) {
+                you.does(obj) { Effects.PutSticker(StickerKind.ABILITY, it, freeUpTo = DynamicAmounts.fixed(2)) }
+                if (obj == theirs) decision shouldBe null
+            }
+            chooseOption("Haste")
+            (theirs has Keyword.HASTE) shouldBe false
+            (ours has Keyword.HASTE) shouldBe true
+            (observer has Keyword.HASTE) shouldBe true
+            you.does(ours) { Effects.Destroy(it) }
+            (observer has Keyword.HASTE) shouldBe true
+            you.does(ours) { Effects.ReturnToHand(it) }
+            (observer has Keyword.HASTE) shouldBe false
+        }
+
+        rule("123.7", "the current bearer of an Equipment borrows its ability stickers") {
+            revealSheets(1)
+            val bearer = you.controls(creature(1, 1))
+            val next = you.controls(creature(1, 1))
+            val blade = you.resolves(permanent("Artifact — Equipment", cost = "{X}") {
+                triggeredAbility {
+                    trigger = Triggers.self.enters()
+                    effect = Effects.PutSticker(StickerKind.ABILITY, EffectTarget.Self, freeUpTo = DynamicAmounts.xValue())
+                }
+                staticAbility { ability = ShareStickerAbilities(equippedCreature = true) }
+                equipAbility("{0}")
+            }, x = 2)
+            chooseOption("Haste")
+            resolve()
+            you.activates(blade, bearer)
+            resolve()
+            (bearer has Keyword.HASTE) shouldBe true
+            you.activates(blade, next)
+            resolve()
+            (bearer has Keyword.HASTE) shouldBe false
+            (next has Keyword.HASTE) shouldBe true
+            you.does(blade) { Effects.RemoveAllAbilities(it) }
+            (next has Keyword.HASTE) shouldBe false
+        }
+
+        rule("123.7", "a borrowed activated ability can be used separately from the original") {
+            revealSheets(39)
+            val bear = you.controls(creature(1, 1))
+            val borrower = you.controls(creature(1, 1) { staticAbility { ability = ShareStickerAbilities() } })
+            you.does(bear) { Effects.PutSticker(StickerKind.ABILITY, it, freeUpTo = DynamicAmounts.fixed(2)) }
+            chooseOption("gain 1 life")
+            for (source in listOf(bear, borrower)) {
+                you.activates(source)
+                resolve()
+                source.isTapped shouldBe true
+            }
+            you.life shouldBe 22
+        }
+
+        rule("303.4", "a permanent can gain enchant before returning a creature and attaching itself") {
+            val bear = you.hasInGraveyard(creature(2, 2))
+            val bond = you.resolves(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.self.enters()
+                    effect = Effects.BecomeAura(Filter.Creature) then Effects.Pipeline {
+                        val creatures = gather(Zone.GRAVEYARD, filter = Filter.Creature)
+                        move(creatures, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))
+                        run(Effects.EnchantPutOntoBattlefield(creatures, keepRestriction = true))
+                    }
+                }
+                triggeredAbility {
+                    trigger = Triggers.self.leaves()
+                    effect = Effects.SacrificeTarget(EffectTarget.EnchantedCreature)
+                }
+            })
+            bear.onBattlefield shouldBe true
+            you.does(bond) { Effects.Exile(it) }
+            bear.inGraveyard shouldBe true
+        }
+
+        rule("123.7", "a death ability from a sticker triggers off the departing object") {
+            revealSheets(21)
+            val bear = you.controls(creature(1, 1))
+            you.does(bear) { Effects.PutSticker(StickerKind.ABILITY, it, freeUpTo = DynamicAmounts.fixed(3)) }
+            chooseOption("seven")
+            you.does(bear) { Effects.Destroy(it) }
+            you.counters(CounterType.TICKET) shouldBe 7
+        }
+
+        rule("123.7", "borrowing follows the controller of the borrower") {
+            revealSheets(1)
+            val bear = you.controls(creature(1, 1))
+            val observer = you.controls(creature(1, 1) { staticAbility { ability = ShareStickerAbilities() } })
+            you.does(bear) { Effects.PutSticker(StickerKind.ABILITY, it, freeUpTo = DynamicAmounts.fixed(2)) }
+            chooseOption("Haste")
+            (observer has Keyword.HASTE) shouldBe true
+            opponent.does(observer) { Effects.GainControl(it) }
+            (observer has Keyword.HASTE) shouldBe false
+        }
+
+        rule("123.6e", "distinct vowels of the sticker bound targets after the controller chooses a position") {
+            revealSheets(1)
+            val bear = you.controls(creature(2, 2, name = "Blue Bear"))
+            val others = List(3) { opponent.controls(creature(1, 1)) }
+            you.does(bear) { recipient ->
+                Effects.PutSticker(StickerKind.NAME, recipient, storeVowelsAs = "vowels",
+                    whenPlaced = Effects.ReflexiveTrigger(Effects.Nothing, optional = false) {
+                        val chosen = targets(TargetFilter.Creature, optional = true,
+                            dynamicMaxCount = DynamicAmounts.storedNumber("vowels"))
+                        effect = Effects.ForEachTargetOf(chosen,
+                            Effects.ModifyStats(-1, -1, EffectTarget.IterationEntity))
+                    })
+            }
+            chooseOption("Tightrope")
+            chooseOption("Blue Tightrope Bear")
+            resolve()
+            val requirement = pending<ChooseTargetsDecision>().targetRequirements.single()
+            requirement.minTargets shouldBe 0
+            requirement.maxTargets shouldBe 3
+            chooseTargets(others[0], others[2])
+            resolve()
+            others.map { it.inGraveyard } shouldBe listOf(true, false, true)
+        }
+
+        rule("123.7", "a sticker placed in a graveyard grants a permission there and its extra payment is required") {
+            revealSheets(1)
+            val card = you.hasInGraveyard(creature(1, 1, cost = "{1}"))
+            you.does(Effects.PutSticker(StickerKind.ABILITY, filter = Filter.Creature,
+                zone = Zone.GRAVEYARD, freeUpTo = DynamicAmounts.fixed(5)))
+            choose(card)
+            chooseOption("paying 2 life")
+            you.resolves(card)
+            you.life shouldBe 18
+            card.onBattlefield shouldBe true
+        }
+
+        rule("123.3", "an art sticker triggers the matching placement abilities, and declining does not") {
+            revealSheets(1)
+            val bear = you.controls(creature(2, 2) {
+                triggeredAbility {
+                    trigger = Triggers.you.placesSticker(StickerKind.ART, onSelf = true)
+                    effect = Effects.GainLife(1)
+                }
+                triggeredAbility {
+                    trigger = Triggers.you.placesSticker(onCreature = true)
+                    effect = Effects.GainLife(2)
+                }
+            })
+            you.does(bear) { Effects.PutSticker(StickerKind.ART, it) }
+            chooseOption("Skip sticker")
+            resolve()
+            you.life shouldBe 20
+            you.does(Effects.PutSticker(StickerKind.ART))
+            choose(bear)
+            chooseOption("Art 1")
+            resolve()
+            you.life shouldBe 23
+        }
+
+        fact("spells contribute their generic mana symbols, including X on the stack") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.you.casts()
+                    effect = Effects.GainLife(DynamicAmounts.propertyOf(
+                        EffectTarget.TriggeringEntity, EntityNumericProperty.GenericManaSymbols
+                    ))
+                }
+            })
+            you.resolves(creature(1, 1, cost = "{X}{2}{G}"), x = 3)
+            you.life shouldBe 25
+        }
+
+        fact("colorless mana reserved for noncreature spells cannot pay for a creature") {
+            you.does(Effects.AddColorlessMana(2, ManaRestriction.NoncreatureSpellsOnly))
+            illegal { you.casts(creature(1, 1, cost = "{2}"), paying = "") }
+            you.resolves(artifact("{2}"), paying = "")
+        }
+    }
+
     section("Control") {
         val teams = Format.TwoHeadedGiant()
         fun Game.teammateTakes(attacker: Obj, take: (Seat) -> Unit) {
@@ -472,6 +707,38 @@ class ObjectEffectsTest : RulesTest({
             giant.stats shouldBe (2 to 2)
             you.does(giant) { Effects.TurnFaceUp(it) }
             giant.stats shouldBe (5 to 5)
+        }
+        fact("face-down text can cast a noted spell, and the card is exiled on departure") {
+            val spell = you.hasInGraveyard(instant("{3}") { effect = Effects.GainLife(2) })
+            val key = ChosenSlot("original")
+            you.does(spell) {
+                val recast = grantedTriggeredAbility {
+                    trigger = Triggers.self.dealsDamage(Recipient.AnyPlayer)
+                    effect = Effects.Pipeline {
+                        run(Effects.CastFromCollectionWithoutPayingCost(copyCardNamed(key)))
+                    }
+                }
+                Effects.Move(
+                    it, Zone.BATTLEFIELD, fromZone = Zone.GRAVEYARD, faceDown = FaceDownMode.HIDDEN,
+                    entersWith = EntersWithCharacteristics(
+                        power = 3, toughness = 3, faceDownTriggers = listOf(recast),
+                        faceDownExileOnLeave = true,
+                    ).notingNameAs(key),
+                )
+            }
+            spell.stats shouldBe (3 to 3)
+            you.does(spell) { Effects.DealDamage(1, EffectTarget.PlayerRef(Player.EachOpponent), damageSource = it) }
+            resolve()
+            you.life shouldBe 22
+            you.does(spell) { Effects.CreateTokenCopyOfTarget(it) }
+            val copy = you.tokens.single()
+            copy.stats shouldBe (3 to 3)
+            you.does(copy) { Effects.DealDamage(1, EffectTarget.PlayerRef(Player.EachOpponent), damageSource = it) }
+            resolve()
+            // The copy has the trigger, but not the name the original noted.
+            you.life shouldBe 22
+            you.does(spell) { Effects.ReturnToHand(it) }
+            spell.zone shouldBe Zone.EXILE
         }
         rule("701.27a", "transforming shows the other face") {
             val wolf = you.controls(CardDefinition.doubleFacedCreature(creature(1, 1, cost = "{1}"), creature(4, 4, cost = "")))

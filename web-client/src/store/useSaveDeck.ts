@@ -7,6 +7,7 @@
  * tournament/draft save, and the lobby deck picker all route through here instead of each deciding
  * for themselves (the old tournament path always wrote to localStorage, even when signed in).
  */
+import { supplementaryDecks } from '@/types/supplementaryDecks'
 import { useCallback } from 'react'
 import type { PrintingRef } from '@/types'
 import { upsertDeckByName } from '@/api/account'
@@ -37,6 +38,7 @@ export function savedDeckToShared(input: SaveDeckInput): SharedDeck {
     ...(input.sideboard && Object.keys(input.sideboard).length > 0
       ? { sideboard: input.sideboard }
       : {}),
+    ...supplementaryDecks(input),
     ...(input.companion ? { companion: input.companion } : {}),
     ...(input.note ? { note: input.note } : {}),
     ...(input.coverCard ? { coverCard: input.coverCard } : {}),

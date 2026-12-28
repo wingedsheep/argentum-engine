@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.event
 
+import com.wingedsheep.engine.state.components.identity.triggersWithNotes
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
@@ -69,6 +71,7 @@ class TriggerAbilityResolver(
          * attachments — a departed permanent's, frozen on its exit snapshot ([LookBackGrants]).
          */
         attachmentGrants: List<TriggeredAbility>? = null,
+        stickerGrants: List<TriggeredAbility>? = null,
         /**
          * The triggered abilities other permanents' battlefield-wide statics granted it, to use
          * instead of matching it against [statics]' providers — a departed permanent's, frozen on
@@ -213,6 +216,13 @@ class TriggerAbilityResolver(
             (allGranted ?: ArrayList<TriggeredAbility>().also { allGranted = it }).addAll(abilities)
         }
         grant(grantedAbilities)
+        if (stickerGrants != null) {
+            grant(stickerGrants)
+        } else if (state.stickerSheets.isNotEmpty()) {
+            grant(state.stickerGrants.triggered.filter {
+                it.entityId == entityId && GrantDurationGate.triggeredGrantLive(state, it, strippedAt)
+            }.map { it.ability })
+        }
         grant(staticGrantedAbilities)
         grant(attachedGrantedAbilities)
         grant(selfGrantedAbilities)
@@ -234,8 +244,12 @@ class TriggerAbilityResolver(
         grant(ingestAbilities)
         grant(grantedOffspringAbilities)
         grant(blitzAbilities)
-        val copyAbilities = if (!ownAbilities) emptyList()
-            else state.getEntity(entityId)?.get<CardComponent>()?.copyTriggeredAbilities.orEmpty()
+        val copyAbilities = when {
+            ownAbilities -> card?.copyTriggeredAbilities.orEmpty()
+            strippedAt == null && container?.hasHiddenText == true ->
+                container.get<FaceDownModeComponent>()?.triggersWithNotes().orEmpty()
+            else -> emptyList()
+        }
         val intrinsic = (if (copyAbilities.isEmpty()) base else base + copyAbilities).applyTextReplacement(textReplacement)
         return allGranted?.let { intrinsic + it } ?: intrinsic
     }
@@ -243,7 +257,7 @@ class TriggerAbilityResolver(
     /** See the `ownAbilities` parameter of [getTriggeredAbilities]. */
     internal fun hasOwnAbilities(state: GameState, entityId: EntityId): Boolean =
         !state.projectedState.hasLostAllAbilities(entityId) &&
-            state.getEntity(entityId)?.has<FaceDownComponent>() != true
+            state.getEntity(entityId)?.hasHiddenText != true
 
     /**
      * Grant suspend's two exile triggers ([com.wingedsheep.sdk.scripting.Suspend.exileAbilities]:
@@ -489,7 +503,8 @@ class TriggerAbilityResolver(
         // Being face down takes the printed abilities, never a gained one, whenever it was gained.
         val strippedAt = lastKnown?.abilitiesStrippedAt ?: Long.MIN_VALUE.takeIf { lastKnown?.wasFaceDown == true }
         if (lastKnown != null && strippedAt != null) {
-            return getResolvedGrants(event.entityId, state, strippedAt, lastKnown.textChanges) +
+            return lastKnown.copyTriggeredAbilities + lastKnown.stickerTriggers +
+                getResolvedGrants(event.entityId, state, strippedAt, lastKnown.textChanges) +
                 (lastKnown.lookBackGrants?.groupGrantedTriggers
                     ?: getStaticGrantedFromProviders(event.entityId, state, statics.triggerGrantProviders, strippedAt)) +
                 lastKnown.lookBackGrants?.attachmentGrantedTriggers.orEmpty()
@@ -502,6 +517,7 @@ class TriggerAbilityResolver(
             // have been there as the permanent left, and one that left with it is gone.
             // This is the object that left; the state of whatever came back under its id says nothing.
             ownAbilities = true,
+            stickerGrants = event.lastKnown?.stickerTriggers,
             attachmentGrants = event.lastKnown?.let { it.lookBackGrants?.attachmentGrantedTriggers.orEmpty() },
             // The lord grants it had as it left, not those of whatever is on the battlefield now:
             // a granter dying alongside it still granted them (CR 603.10a).
@@ -561,7 +577,7 @@ class TriggerAbilityResolver(
         // from the card definition otherwise.
         if (projected.hasLostAllAbilities(entityId)) {
             // None of its own left.
-        } else if (targetContainer.has<FaceDownComponent>()) {
+        } else if (targetContainer.hasHiddenText) {
             targetContainer.get<FaceDownModeComponent>()?.mode?.faceDownWard?.let {
                 result.add(createWardTriggeredAbility(it, "facedown"))
             }

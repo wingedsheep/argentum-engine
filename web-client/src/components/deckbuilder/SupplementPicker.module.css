@@ -1,0 +1,77 @@
+.open {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  flex: none;
+  padding: 10px 14px;
+  border: 0;
+  border-top: 1px solid #ffffff18;
+  background: var(--bg-surface-4);
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.open:hover, .open span { color: #f2b45c; }
+
+.dialog {
+  color-scheme: dark;
+  width: min(950px, 96vw);
+  max-width: 100vw;
+  height: min(840px, 94dvh);
+  max-height: 100dvh;
+  margin: auto;
+  padding: clamp(12px, 2vw, 24px);
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+  border: 1px solid #ffffff26;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.dialog[open] { display: flex; flex-direction: column; gap: 12px; }
+.dialog::backdrop { background: var(--bg-overlay-dark); }
+.dialog header, .tabs, .tools { display: flex; align-items: center; gap: 8px; }
+.dialog header { justify-content: space-between; }
+.dialog h2 { font-size: clamp(1rem, 3vw, 1.35rem); margin: 0; }
+.dialog p { color: var(--text-secondary); font-size: 0.86rem; margin: 0; }
+.dialog button, .dialog input, .dialog select {
+  color: inherit;
+  background: var(--bg-surface-5);
+  border: 1px solid #ffffff20;
+  border-radius: 8px;
+  padding: 8px;
+  min-height: 38px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.dialog button:disabled { opacity: 0.5; cursor: default; }
+.dialog button:not(:disabled):hover { border-color: #f2b45c; }
+.dialog .done, .dialog button[aria-pressed='true'] { background: #372c20; color: #ffd690; border-color: #f2b45c; }
+.dialog .done { padding-inline: 20px; }
+.tabs button, .tools input { flex: 1; min-width: 0; }
+.tools input { cursor: text; }
+.grid {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(160px, 46%), 1fr));
+  gap: 10px;
+  align-content: start;
+}
+
+.grid article { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.grid article > button:not(.art) { flex: 1; font-weight: 600; }
+.grid select { text-align: center; }
+.grid .art { padding: 0; aspect-ratio: 5/7; overflow: hidden; flex: none; }
+.art img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.dialog .preview { position: absolute; inset: 0; background: var(--bg-overlay-dark); cursor: zoom-out; }
+.preview img { height: 100%; width: 100%; object-fit: contain; }
+
+@media (max-width: 540px), (max-height: 550px) {
+  .dialog { width: 100vw; height: 100dvh; border-radius: 0; }
+  .dialog[open] { gap: 7px; }
+  .dialog button, .dialog select { font-size: 0.78rem; }
+}

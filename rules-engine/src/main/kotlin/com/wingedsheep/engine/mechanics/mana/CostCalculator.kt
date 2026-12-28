@@ -98,18 +98,23 @@ class CostCalculator(
     private val declaredMana: ManaCost? = null,
     /** A cast with further costs to price applies the minimum itself when the total is known. */
     private val deferMinimum: ((Int) -> Unit)? = null,
+    internal val stickerKicks: Int = 0,
 ) {
     /** Immutable pricing context, used by both declaration variants and the cast totaller. */
     fun withOptionalPayments(payments: List<com.wingedsheep.engine.core.CostModifierPayment>): CostCalculator =
-        if (payments == optionalCostPayments) this else CostCalculator(cardRegistry, predicateEvaluator, payments, costLeg, declaredMana, deferMinimum)
+        if (payments == optionalCostPayments) this else CostCalculator(cardRegistry, predicateEvaluator, payments, costLeg, declaredMana, deferMinimum, stickerKicks)
 
     /** The same pricing for one way of paying a spell's either/or additional costs ([costLeg]). */
     fun withCostLeg(leg: Int?): CostCalculator =
-        if (leg == costLeg) this else CostCalculator(cardRegistry, predicateEvaluator, optionalCostPayments, leg, declaredMana, deferMinimum)
+        if (leg == costLeg) this else CostCalculator(cardRegistry, predicateEvaluator, optionalCostPayments, leg, declaredMana, deferMinimum, stickerKicks)
+
+    internal fun withStickerKicks(count: Int): CostCalculator =
+        if (count == stickerKicks) this
+        else CostCalculator(cardRegistry, predicateEvaluator, optionalCostPayments, costLeg, declaredMana, deferMinimum, count)
 
     internal fun withDeclaredMana(mana: ManaCost?, deferMinimum: ((Int) -> Unit)? = null): CostCalculator =
         if (mana == declaredMana && deferMinimum == this.deferMinimum) this
-        else CostCalculator(cardRegistry, predicateEvaluator, optionalCostPayments, costLeg, mana, deferMinimum)
+        else CostCalculator(cardRegistry, predicateEvaluator, optionalCostPayments, costLeg, mana, deferMinimum, stickerKicks)
 
     /**
      * [price] left open for the costs and discounts a cast announces later. A minimum on the total
@@ -340,7 +345,7 @@ class CostCalculator(
         // cost, so it is part of the total the reductions take generic mana off (CR 601.2f).
         val withLeg = if (costLeg == null) baseCost else baseCost + legSurcharge(cardDef)
         val withDeclaration = if (declaredMana == null) withLeg else withLeg + declaredMana
-        var effectiveCost = increaseGenericCost(withDeclaration, totalIncrease)
+        var effectiveCost = increaseGenericCost(withDeclaration, totalIncrease + stickerKicks)
         if (coloredIncreaseSymbols.isNotEmpty()) {
             effectiveCost = increaseColoredCost(effectiveCost, coloredIncreaseSymbols)
         }
@@ -769,7 +774,9 @@ class CostCalculator(
                 // "The first kicked spell ..." — the priced cast must declare the optional cost,
                 // and only earlier casts that declared it count (CR 601.2b announces it).
                 val declared = gating.declaredCost
-                if (declared != null && declaredCostSlot != declared) return false
+                if (declared != null && declaredCostSlot != declared &&
+                    !(declared == ChoiceSlot.KICKED && stickerKicks > 0)
+                ) return false
                 val records = state.spellsCastThisTurnByPlayer[casterId] ?: emptyList()
                 val priorMatching = records.count {
                     (declared == null || it.declaredCostSlot == declared) && predicateEvaluator.matchesFilter(it, filter)
@@ -2630,7 +2637,7 @@ class CostCalculator(
      * spell: a face-down spell is a creature spell (CR 708.4).
      */
     fun calculateFaceDownCost(state: GameState, casterId: EntityId): ManaCost {
-        val baseMorphCost = ManaCost.parse("{3}")
+        val baseMorphCost = ManaCost.parse("{3}").increaseGeneric(stickerKicks)
         var totalReduction = 0
         var minimumMana = 0
 

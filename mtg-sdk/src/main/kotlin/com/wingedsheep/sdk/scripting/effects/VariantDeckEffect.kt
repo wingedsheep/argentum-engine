@@ -19,6 +19,8 @@ data class VariantDeckEffect(
 
     @Serializable
     enum class Operation(val text: String) {
+        OPEN_ATTRACTION("Open an Attraction"),
+        CLAIM_PRIZE("Claim the prize"),
         RECORD_MODE("Record the player's choice"),
         ROLL("Roll the planar die"),
         PLANESWALK("Planeswalk"),

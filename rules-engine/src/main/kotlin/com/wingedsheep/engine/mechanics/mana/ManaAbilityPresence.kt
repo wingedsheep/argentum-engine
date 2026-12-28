@@ -69,7 +69,7 @@ object ManaAbilityPresence {
                 if (RoomFaceStatics.activeStaticAbilities(state, entityId, container, definition).any(::isTriggeredManaAbility)) return true
             }
         }
-        if (state.grantedActivatedAbilities.any {
+        if (state.activeActivatedGrants.any {
                 it.entityId == entityId && it.ability.isManaAbility && it.ability.activateFromZone == Zone.BATTLEFIELD &&
                     !GrantDurationGate.activatedGrantLost(projected, it)
             }) return true

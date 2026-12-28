@@ -1,5 +1,6 @@
 package com.wingedsheep.gameserver.session
 
+import com.wingedsheep.gameserver.deck.SupplementaryDecks
 import com.wingedsheep.engine.state.components.player.DraftNotesComponent
 import com.wingedsheep.sdk.model.DraftSetup
 import com.wingedsheep.gameserver.lobby.CommanderVariant
@@ -217,6 +218,7 @@ class GameSession(
      */
     private val draftSetups = mutableMapOf<EntityId, DraftSetup>()
     private val sideboards = mutableMapOf<EntityId, List<String>>()
+    private val supplementaryDecks = mutableMapOf<EntityId, SupplementaryDecks>()
     /**
      * Per-player commander card names for commander-shape formats — one, or two for a partner pair
      * (CR 702.124). Absent = no commander.
@@ -502,6 +504,7 @@ class GameSession(
         companion: String? = null,
         commanderPrintings: Map<String, PrintingRef> = emptyMap(),
         draftSetup: DraftSetup = DraftSetup(),
+        supplementary: SupplementaryDecks = SupplementaryDecks(),
     ): EntityId {
         require(!isFull) { "Game session is full" }
 
@@ -511,7 +514,7 @@ class GameSession(
 
         // Convert deck list map to flat list of card names
         val cards = deckList.flatMap { (cardName, count) ->
-            List(count) { cardName }
+            List(count.coerceAtLeast(0)) { cardName }
         }
         deckLists[playerId] = cards
         // A companion is a sideboard card (CR 702.139a); a deck whose sideboard doesn't list it
@@ -520,7 +523,8 @@ class GameSession(
         val effectiveSideboard = if (companionName == null || sideboard.keys.any { it.substringBeforeLast('#') == companionName }) sideboard
         else sideboard + (companionName to 1)
         draftSetups[playerId] = draftSetup
-        sideboards[playerId] = effectiveSideboard.flatMap { (cardName, count) -> List(count) { cardName } }
+        supplementaryDecks[playerId] = supplementary
+        sideboards[playerId] = effectiveSideboard.flatMap { (cardName, count) -> List(count.coerceAtLeast(0)) { cardName } }
         if (companionName != null) companions[playerId] = companionName else companions.remove(playerId)
         if (commanderCardNames.isNotEmpty()) {
             this.commanderCardNames[playerId] = commanderCardNames
@@ -551,6 +555,7 @@ class GameSession(
             deckLists.remove(playerId)
             draftSetups.remove(playerId)
             sideboards.remove(playerId)
+            supplementaryDecks.remove(playerId)
             companions.remove(playerId)
         }
     }
@@ -768,6 +773,8 @@ class GameSession(
                     cardEntries = deckLists[playerId]!!.map(::cardEntryFromIdentifier),
                     sideboard = sideboards[playerId].orEmpty().map(::cardEntryFromIdentifier),
                     companion = companions[playerId],
+                    attractions = supplementaryDecks[playerId]?.attractions.orEmpty(),
+                    stickerSheets = supplementaryDecks[playerId]?.stickerSheets.orEmpty(),
                     commander = commanders.getOrNull(0),
                     commanderPrinting = commanders.getOrNull(0)?.let(printings::get),
                     secondCommander = commanders.getOrNull(1),
@@ -2364,6 +2371,8 @@ class GameSession(
      */
     internal fun getSideboardsForPersistence(): Map<EntityId, List<String>> = sideboards.toMap()
 
+    internal fun getSupplementaryDecksForPersistence(): Map<EntityId, SupplementaryDecks> = supplementaryDecks.toMap()
+
     /**
      * Get the game logs for persistence.
      */
@@ -2394,6 +2403,7 @@ class GameSession(
         logs: Map<EntityId, MutableList<ClientEvent>>,
         lastIds: Map<EntityId, String>,
         sideboardLists: Map<EntityId, List<String>> = emptyMap(),
+        submittedSupplements: Map<EntityId, SupplementaryDecks> = emptyMap(),
         seatNames: Map<EntityId, PersistentSeatNames> = emptyMap(),
     ) {
         synchronized(stateLock) {
@@ -2402,6 +2412,8 @@ class GameSession(
             deckLists.putAll(decks)
             sideboards.clear()
             sideboards.putAll(sideboardLists)
+            supplementaryDecks.clear()
+            supplementaryDecks.putAll(submittedSupplements)
             gameLogs.clear()
             gameLogs.putAll(logs)
             lastProcessedMessageId.clear()

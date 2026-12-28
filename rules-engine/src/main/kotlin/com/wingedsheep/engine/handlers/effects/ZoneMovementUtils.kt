@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.mechanics.layers.Layer
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.engine.state.components.identity.PlayerComponent
@@ -1170,6 +1171,17 @@ object ZoneMovementUtils {
         // opponent's Mind Rot, a cycling cost, and the cleanup-step hand-size discard alike.
         if (madnessDiscardExile(state, entityId, container, fromZone, toZone, predicateEvaluator = predicateEvaluator) != null) {
             return ZoneChangeRedirectResult(Zone.EXILE)
+        }
+
+        // An intrinsic replacement can be copied or lost. A one-shot unearth rider below cannot.
+        if (fromZone == Zone.BATTLEFIELD && toZone != Zone.EXILE) {
+            val intrinsic = if (container.hasHiddenText) {
+                container.get<com.wingedsheep.engine.state.components.identity.FaceDownModeComponent>()
+                    ?.characteristics?.faceDownExileOnLeave
+            } else container.get<CardComponent>()?.exileOnLeave
+            if (intrinsic == true && !battlefieldSourceState.projectedState.hasLostAllAbilities(entityId)) {
+                return ZoneChangeRedirectResult(Zone.EXILE)
+            }
         }
 
         // Check if the entity itself has ExileOnLeaveBattlefieldComponent

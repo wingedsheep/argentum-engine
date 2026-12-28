@@ -44,6 +44,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
+from card_coverage import CARD_DSL_RE, PRINTING_NAME_RE, eligible_for_coverage, unescape_kotlin  # noqa: E402
 from card_exclusions import load_exclusions  # noqa: E402
 from set_dirs import definitions_roots, dir_for_codes, set_dir_paths  # noqa: E402
 
@@ -55,8 +56,6 @@ REQUEST_TIMEOUT_SEC = 30
 REFRESH_WINDOW_DAYS = 30
 DUMP_SCHEMA_VERSION = 1
 
-CARD_DSL_RE = re.compile(r'\b(?:card|basicLand)\(\s*"([^"]+)"')
-PRINTING_NAME_RE = re.compile(r'\bname\s*=\s*"([^"]+)"')
 ABILITY_WORD_RE = re.compile(r"^([A-Z][A-Za-z'\-]*(?: [a-z'\-]+){0,3}) —", re.MULTILINE)
 
 # `con` is a DOS device name and can't be a directory on Windows; Conflux lives in `conflux/`.
@@ -278,7 +277,7 @@ def scan_implemented(cards_dir: Path | None) -> set[str]:
         text = kt.read_text(encoding="utf-8", errors="replace")
         names.update(CARD_DSL_RE.findall(text))
         names.update(PRINTING_NAME_RE.findall(text))
-    return {front_face(n) for n in names}
+    return {front_face(unescape_kotlin(n)) for n in names}
 
 
 # --------------------------------------------------------------------------- scaffold
@@ -639,7 +638,7 @@ def main(argv: list[str]) -> int:
     printings = load_dump(set_meta, refresh=args.refresh)
     if not printings:
         sys.exit(f"bootstrap-set: Scryfall returned no cards for set '{code}'")
-    cards = SetCards(printings)
+    cards = SetCards([row for row in printings if eligible_for_coverage(code, row)])
 
     slug = args.slug or re.sub(r"[^a-z0-9]+", "-", set_meta["name"].lower()).strip("-")
     dir_name = args.dir_name or RESERVED_DIR_NAMES.get(code, code)

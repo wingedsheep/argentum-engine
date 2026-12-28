@@ -42,13 +42,15 @@ class EnchantPutOntoBattlefieldExecutor(
     ): EffectResult {
         val auraId = context.sourceId ?: return EffectResult.success(state)
         val battlefield = state.getBattlefield()
-        if (auraId !in battlefield) return EffectResult.success(state)
+        if (auraId !in battlefield || context.isUnavailableBattlefieldSource(
+                com.wingedsheep.sdk.scripting.targets.EffectTarget.Self, state
+            )) return EffectResult.success(state)
 
         val hosts = context.pipeline.storedCollections[effect.from].orEmpty()
             .filter { it in battlefield && it != auraId }
             .distinct()
         val refs = hosts.mapNotNull { state.objectRef(it) }.toSet()
-        val rebound = state.updateEntity(auraId) {
+        val rebound = if (effect.keepRestriction) state else state.updateEntity(auraId) {
             it.with(GainedEnchantRestrictionComponent(filter = effect.filter, hosts = refs))
         }
 

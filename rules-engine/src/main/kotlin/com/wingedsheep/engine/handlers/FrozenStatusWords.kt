@@ -39,7 +39,8 @@ val FROZEN_STATUS_WORDS: Set<StatePredicate> = setOf(
     StatePredicate.IsSaddled,
     StatePredicate.WasCastForWarp,
     StatePredicate.CouldNotHaveAttackedThisTurn,
-) + listOf(DamageType.Any, DamageType.Combat, DamageType.NonCombat).map(StatePredicate::WasDealtDamageThisTurn) +
+) + com.wingedsheep.sdk.core.Sector.entries.map(StatePredicate::InSector) +
+    listOf(DamageType.Any, DamageType.Combat, DamageType.NonCombat).map(StatePredicate::WasDealtDamageThisTurn) +
     listOf(false, true).flatMap { thisTurnOnly ->
         listOf(false, true).flatMap { combatOnly ->
             DamageRecipientKind.entries.map { StatePredicate.HasDealtDamage(thisTurnOnly, combatOnly, it) }

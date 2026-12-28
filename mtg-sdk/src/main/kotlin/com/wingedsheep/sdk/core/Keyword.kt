@@ -630,6 +630,9 @@ enum class Keyword(val displayName: String) {
      */
     DAYBOUND("Daybound"),
 
+    /** Space sculptor (CR 702.158) assigns sectors to creatures as a state-based action. */
+    SPACE_SCULPTOR("Space sculptor"),
+
     /**
      * Nightbound (CR 702.145). Found on the **back** faces of the same transforming double-faced
      * cards; represents two static abilities: "As it becomes day, if this permanent is back face up,

@@ -3810,7 +3810,7 @@ object TargetPolarityAnalyzer {
             is MutualDamageEffect -> leaf.target2 to TargetPolarity.HARMFUL
             is PhaseOutEffect -> leaf.target to when {
                 leaf.collectionName != null -> null
-                leaf.cantPhaseIn != null -> TargetPolarity.HARMFUL
+                leaf.cantPhaseIn != null || leaf.untilVisitRollAtMost != null -> TargetPolarity.HARMFUL
                 leaf.target == EffectTarget.Self || leaf.target == EffectTarget.EnchantedCreature ->
                     TargetPolarity.BENEFICIAL
                 else -> TargetPolarity.FLEXIBLE
@@ -3891,7 +3891,7 @@ object TargetPolarityAnalyzer {
             // Turning into an Aura puts the same benefits or costs on the chosen host as casting it.
             is BecomeAuraEffect -> source?.let { attachmentPolarity(it, definitions) }
                 ?.takeIf { it != TargetPolarity.UNKNOWN }
-                ?.let { leaf.attachTo to it } ?: return emptyList()
+                ?.let { (leaf.attachTo ?: return emptyList()) to it } ?: return emptyList()
             // Equip, fortify, reconfigure: "attach this permanent to target creature" does to that
             // creature whatever this Equipment does to the creature it equips — the same reading an
             // Aura's enchant target gets. When that can't be read (no source card, see

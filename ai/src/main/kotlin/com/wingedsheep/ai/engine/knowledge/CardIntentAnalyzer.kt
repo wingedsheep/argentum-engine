@@ -4910,6 +4910,10 @@ object CardIntentAnalyzer {
         // opponent, like a cast ban's ([bansAnOpponent]).
         is HijackNextTurnEffect -> if (bansAnOpponent(effect.target)) setOf(IntentTag.TURN_CONTROL) else emptySet()
 
+        is com.wingedsheep.sdk.scripting.effects.PutStickerEffect -> when (effect.kind) {
+            com.wingedsheep.sdk.model.StickerKind.NAME, com.wingedsheep.sdk.model.StickerKind.ART -> emptySet()
+            else -> setOf(IntentTag.COMBAT_ENHANCEMENT)
+        }
         is AddCountersEffect -> counterTags(effect.counterType, effect.target)
         is AddDynamicCountersEffect -> counterTags(effect.counterType, effect.target)
         // "Put up to X +1/+0 counters on it, total can't exceed seven" (Clockwork Beast): the cap only bounds the count.
@@ -5050,6 +5054,8 @@ object CardIntentAnalyzer {
         // Moving to an unknown plane has no guaranteed payoff. Read the operation without
         // assigning draft value for a supplementary deck that does not exist in Limited.
         is VariantDeckEffect -> setOf(when (effect.operation) {
+            DeckOperation.OPEN_ATTRACTION -> IntentTag.OPEN_ATTRACTION
+            DeckOperation.CLAIM_PRIZE -> IntentTag.CLAIM_PRIZE
             DeckOperation.PLANESWALK, DeckOperation.MERGE, DeckOperation.ADD_PLANE -> IntentTag.PLANESWALK
             DeckOperation.CHAOS, DeckOperation.NEXT_CHAOS -> IntentTag.CHAOS
             DeckOperation.REPEAT, DeckOperation.TRIPLE -> IntentTag.SCHEME_MOTION
@@ -7033,6 +7039,8 @@ object CardIntentAnalyzer {
         // -1/-1 for each card in your hand" (Grim Strider, Geralf's Masterpiece) is its drawback; an
         // Aura's "-X/-X for each …" (Exotic Curse) answers what it enchants, its "-X/-0" blunts it;
         // "creatures your opponents control get -1/-1 for each …" (Toxrill) is a sweeper.
+        is com.wingedsheep.sdk.scripting.ShareStickerAbilities,
+        com.wingedsheep.sdk.scripting.GrantStickerKicker -> setOf(IntentTag.COMBAT_ENHANCEMENT)
         is GrantDynamicStats -> {
             val toughness = AmountSign.of(static.toughnessBonus)
             val penalty = isStatPenalty(static)

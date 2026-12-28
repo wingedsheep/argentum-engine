@@ -415,7 +415,7 @@ class ZoneTransitionService(
         }
 
         // 3. Check zone change redirect (unless skipped)
-        val redirectResult = if (!options.skipZoneChangeRedirect) {
+        val redirect = if (!options.skipZoneChangeRedirect) {
             ZoneMovementUtils.checkZoneChangeRedirect(
                 state, entityId, fromZone, destinationZone,
                 // Cards entering in one instruction enter simultaneously: a permanent another of
@@ -439,6 +439,14 @@ class ZoneTransitionService(
         } else {
             ZoneChangeRedirectResult(destinationZone)
         }
+        // An Astrotorium back follows the physical card, even when its types change.
+        // The junkyard is a face-up pile in the command zone, never part of the deck.
+        val physicalCard = container.get<com.wingedsheep.engine.state.components.identity.CopyOfComponent>()
+            ?.originalCardComponent ?: cardComponent
+        val redirectResult = if (physicalCard.attractionLights.isNotEmpty() && !container.has<TokenComponent>() &&
+            redirect.destinationZone != Zone.BATTLEFIELD && redirect.destinationZone != Zone.EXILE &&
+            redirect.destinationZone != Zone.COMMAND
+        ) redirect.copy(destinationZone = Zone.COMMAND) else redirect
         val actualDestZone = redirectResult.destinationZone
         // The redirect's own entry counters join the mover's, so counter replacements see one event.
         @Suppress("NAME_SHADOWING")
@@ -981,6 +989,10 @@ class ZoneTransitionService(
             if (actualDestZone == Zone.EXILE) redirectResult.linkSourceId?.let { source ->
                 newState = ZoneMovementUtils.linkExiledToSource(newState, partnerId, source)
             }
+        }
+
+        if (partnerIds.isNotEmpty() && !actualDestZone.isHidden && !lastKnownSnapshot?.stickers.isNullOrEmpty()) {
+            newState = com.wingedsheep.engine.mechanics.StickerSeparation.mark(newState, entityId, partnerIds)
         }
 
         // 8a2. Void: track that a nonland permanent left the battlefield this turn.
@@ -2165,7 +2177,10 @@ class ZoneTransitionService(
                     updated = updated.with(options.morphData)
                 }
                 if (options.faceDownMode != null) {
-                    updated = updated.with(FaceDownModeComponent(options.faceDownMode, options.entersWith))
+                    updated = updated.with(FaceDownModeComponent(
+                        options.faceDownMode, options.entersWith,
+                        notedName = options.entersWith?.noteNameAs?.let { cardComponent.name },
+                    ))
                 }
             }
 
@@ -2662,6 +2677,7 @@ private fun filterSnapshotOf(
 ): com.wingedsheep.engine.state.components.stack.EntitySnapshot =
     com.wingedsheep.engine.state.components.stack.EntitySnapshot(
         entityId = lki.entityId,
+        stickers = lki.stickers,
         power = lki.power,
         toughness = lki.toughness,
         subtypes = lki.subtypes,

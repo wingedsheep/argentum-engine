@@ -242,7 +242,7 @@ object LandManaColorInspector {
             ?.filterTo(abilities) { IntrinsicManaAbilities.printedManaAbility(it, projected, entityId) }
 
         abilities.addAll(projected.selfGrantedManaAbilities(entityId))
-        state.grantedActivatedAbilities
+        state.activeActivatedGrants
             .filter {
                 it.entityId == entityId && it.ability.isManaAbility && !GrantDurationGate.activatedGrantLost(projected, it)
             }

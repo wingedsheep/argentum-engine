@@ -1741,6 +1741,8 @@ object ClientEventTransformer {
 
             is DieRolledEvent -> ClientEvent.DieRolled(event.playerId, event.sides, event.result, event.sourceId, event.sourceName, event.playerId == viewingPlayerId, event.ignored, event.natural)
 
+            // Public sticker labels and available sheets are carried on the game view.
+            is StickerPlacedEvent -> null
             is CoinFlipEvent -> ClientEvent.CoinFlipped(
                 playerId = event.playerId,
                 heads = event.heads,
@@ -2132,6 +2134,9 @@ is PermanentsSacrificedEvent -> {
             is VariantDeckEvent -> {
                 val player = playerName(state, event.playerId)
                 val text = when (event.kind) {
+                    VariantEventKind.OPEN -> "$player opens ${event.cardName}"
+                    VariantEventKind.VISIT -> "$player visits ${event.cardName}"
+                    VariantEventKind.PRIZE -> "$player claims the prize of ${event.cardName}"
                     VariantEventKind.ARRIVE -> "$player planeswalks to ${event.cardName}"
                     VariantEventKind.ENCOUNTER -> "$player encounters ${event.cardName}"
                     VariantEventKind.MOTION -> "$player sets ${event.cardName} in motion"

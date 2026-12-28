@@ -16,6 +16,7 @@
  * Table to Free-for-All without backing out to the home screen, because the axis rows are the same
  * rows on both kinds and `axisChoices.ts` knows which ones need the lobby recreating.
  */
+import type { SupplementaryDecks } from '@/types/supplementaryDecks'
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useGameStore } from '@/store/gameStore'
 import type { LobbyState } from '@/store/slices/types'
@@ -991,6 +992,7 @@ function QuickGameDeckPicker({
   const pendingCommanderRef = useRef<string | null>(null)
   const pendingSecondCommanderRef = useRef<string | null>(null)
   const pendingSideboardRef = useRef<Record<string, number>>({})
+  const pendingSupplementsRef = useRef<SupplementaryDecks>({})
   const pendingCompanionRef = useRef<string | null>(null)
   const pendingFormatRef = useRef<string | null>(null)
   const pendingPrintingsRef = useRef<Readonly<Record<string, PrintingRef>>>({})
@@ -1006,13 +1008,14 @@ function QuickGameDeckPicker({
       companion?: string | null,
       deckFormat?: string | null,
       printings: Readonly<Record<string, PrintingRef>> = {},
+      supplements: SupplementaryDecks = {},
     ) => {
       // The commanders, the sideboard, the companion and the chosen art ride in the dedupe key, so
       // swapping any of them on otherwise-identical deck contents still resubmits — editing only
       // the sideboard is a real change.
       const board = sideboard ?? {}
       const key =
-        `${serializeDeck(deckList)}|${commander ?? ''}+${secondCommander ?? ''}|${serializeDeck(board)}|${companion ?? ''}|${deckFormat ?? ''}|${serializePrintings(printings)}`
+        `${serializeDeck(deckList)}|${commander ?? ''}+${secondCommander ?? ''}|${serializeDeck(board)}|${companion ?? ''}|${deckFormat ?? ''}|${serializePrintings(printings)}|${JSON.stringify(supplements)}`
       if (key === lastSubmittedKeyRef.current) return
       pendingDeckRef.current = deckList
       pendingCommanderRef.current = commander ?? null
@@ -1020,6 +1023,7 @@ function QuickGameDeckPicker({
       pendingSideboardRef.current = board
       pendingCompanionRef.current = companion ?? null
       pendingFormatRef.current = deckFormat ?? null
+      pendingSupplementsRef.current = supplements
       pendingPrintingsRef.current = printings
       if (debounceRef.current !== null) window.clearTimeout(debounceRef.current)
       onSubmitPendingChange(true)
@@ -1034,10 +1038,10 @@ function QuickGameDeckPicker({
         const pendingFormat = pendingFormatRef.current
         const pendingPrintings = pendingPrintingsRef.current
         const pendingKey =
-          `${serializeDeck(pending)}|${pendingCmdr ?? ''}+${pendingSecond ?? ''}|${serializeDeck(pendingSide)}|${pendingCompanion ?? ''}|${pendingFormat ?? ''}|${serializePrintings(pendingPrintings)}`
+          `${serializeDeck(pending)}|${pendingCmdr ?? ''}+${pendingSecond ?? ''}|${serializeDeck(pendingSide)}|${pendingCompanion ?? ''}|${pendingFormat ?? ''}|${serializePrintings(pendingPrintings)}|${JSON.stringify(pendingSupplementsRef.current)}`
         if (pendingKey === lastSubmittedKeyRef.current) return
         lastSubmittedKeyRef.current = pendingKey
-        submitDeck(pending, pendingCmdr, pendingSide, pendingSecond, pendingCompanion, pendingFormat, pendingPrintings)
+        submitDeck(pending, pendingCmdr, pendingSide, pendingSecond, pendingCompanion, pendingFormat, pendingPrintings, pendingSupplementsRef.current)
       }, 250)
     },
     [submitDeck, onSubmitPendingChange],
@@ -1055,14 +1059,14 @@ function QuickGameDeckPicker({
       const pendingFormat = pendingFormatRef.current
       const pendingPrintings = pendingPrintingsRef.current
       const pendingKey = pending
-        ? `${serializeDeck(pending)}|${pendingCmdr ?? ''}+${pendingSecond ?? ''}|${serializeDeck(pendingSide)}|${pendingCompanion ?? ''}|${pendingFormat ?? ''}|${serializePrintings(pendingPrintings)}`
+        ? `${serializeDeck(pending)}|${pendingCmdr ?? ''}+${pendingSecond ?? ''}|${serializeDeck(pendingSide)}|${pendingCompanion ?? ''}|${pendingFormat ?? ''}|${serializePrintings(pendingPrintings)}|${JSON.stringify(pendingSupplementsRef.current)}`
         : null
       if (pending && pendingKey !== lastSubmittedKeyRef.current) {
         // Recorded like any other submission, so a remount (StrictMode's, or the picker's) that
         // re-emits the same deck doesn't send it again — once the game has started, that second
         // send lands on a lobby that no longer exists.
         lastSubmittedKeyRef.current = pendingKey
-        submitDeck(pending, pendingCmdr, pendingSide, pendingSecond, pendingCompanion, pendingFormat, pendingPrintings)
+        submitDeck(pending, pendingCmdr, pendingSide, pendingSecond, pendingCompanion, pendingFormat, pendingPrintings, pendingSupplementsRef.current)
       }
     }
   }, [submitDeck])
@@ -1172,6 +1176,7 @@ function PremadeDeckPickerPanel({
   const [pendingCommander, setPendingCommander] = useState<string | null>(null)
   const [pendingSecondCommander, setPendingSecondCommander] = useState<string | null>(null)
   const [pendingSideboard, setPendingSideboard] = useState<Record<string, number>>({})
+  const [pendingSupplements, setPendingSupplements] = useState<SupplementaryDecks>({})
   const [pendingCompanion, setPendingCompanion] = useState<string | null>(null)
   const [pendingPrintings, setPendingPrintings] = useState<Readonly<Record<string, PrintingRef>>>({})
   const [isValid, setIsValid] = useState(false)
@@ -1186,8 +1191,10 @@ function PremadeDeckPickerPanel({
       companion?: string | null,
       _deckFormat?: string | null,
       printings: Readonly<Record<string, PrintingRef>> = {},
+      supplements: SupplementaryDecks = {},
     ) => {
       setPendingDeck(deck)
+      setPendingSupplements(supplements)
       setPendingPrintings(printings)
       setPendingCompanion(companion ?? null)
       setPendingCommander(commander ?? null)
@@ -1216,11 +1223,11 @@ function PremadeDeckPickerPanel({
       pendingSideboard,
       isCommanderShape ? pendingSecondCommander : null,
       pendingCompanion,
-      pendingPrintings,
+      pendingPrintings, pendingSupplements,
     )
   }, [
     autoSubmit, hasSubmitted, canSubmit, submitLobbyDeck, pendingDeck, isCommanderShape, pendingCommander,
-    pendingSecondCommander, pendingSideboard, pendingCompanion, pendingPrintings,
+    pendingSecondCommander, pendingSideboard, pendingCompanion, pendingPrintings, pendingSupplements,
   ])
 
   if (hasSubmitted) {
@@ -1263,7 +1270,7 @@ function PremadeDeckPickerPanel({
             pendingSideboard,
             isCommanderShape ? pendingSecondCommander : null,
             pendingCompanion,
-            pendingPrintings,
+            pendingPrintings, pendingSupplements,
           )}
           disabled={!canSubmit}
           title={

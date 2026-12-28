@@ -6,6 +6,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.TextBoxExchangeComponent
+import com.wingedsheep.engine.state.components.identity.liveLayers
 import com.wingedsheep.engine.state.components.identity.revertTextBoxExchange
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.model.EntityId
@@ -15,8 +16,17 @@ internal object GraveyardText {
     fun refresh(state: GameState, registry: CardRegistry): GameState {
         var result = state
         for (id in state.getBattlefield()) {
-            if (!mayChange(state, id)) continue
-            val controller = state.projectedState.getController(id) ?: continue
+            val current = state.getEntity(id)?.get<TextBoxExchangeComponent>()
+            if (current?.anchor != null) {
+                val live = current.liveLayers(state)
+                if (live === current) continue
+                result = result.updateEntity(id) { entity ->
+                    if (live == null) entity.revertTextBoxExchange(registry)
+                    else entity.with(live.copy(ownCard = current.ownCard)).withCopyIdentity(current.ownCard, registry)
+                }
+            }
+            if (!mayChange(result, id)) continue
+            val controller = result.projectedState.getController(id) ?: continue
             result = apply(result, id, controller, registry)
         }
         return result

@@ -2222,9 +2222,12 @@ data class RollAdditionalDice(
     val extraDice: Int = 1,
     /** A planar-only replacement ignores chosen dice, never numeric results. */
     val planarOnly: Boolean = false,
+    /** A floating player grant. Its controller chooses a roll to ignore, then the grant expires. */
+    val nextRollChosenByGrantor: Boolean = false,
 ) : StaticAbility {
     override val description: String =
-        if (planarOnly) "If you would roll one or more planar dice, roll $extraDice more and ignore $extraDice"
+        if (nextRollChosenByGrantor) "The next time this player rolls dice this turn, roll $extraDice more and you choose $extraDice to ignore"
+        else if (planarOnly) "If you would roll one or more planar dice, roll $extraDice more and ignore $extraDice"
         else if (extraDice == 1) "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll"
         else "If you would roll one or more dice, instead roll that many dice plus $extraDice and ignore the $extraDice lowest rolls"
 }

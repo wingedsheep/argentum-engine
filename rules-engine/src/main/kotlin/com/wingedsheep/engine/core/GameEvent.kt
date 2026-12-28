@@ -35,6 +35,7 @@ data class VariantDeckEvent(
     val cardName: String? = null,
     /** Schemes already face up at this step of a multi-scheme instruction (CR 701.32c). */
     val faceUpSchemes: List<EntityId>? = null,
+    val rollOrdinal: Int? = null,
 ) : GameEvent
 
 /** A turn occurrence was replaced before it began; it consumes no turn number. */
@@ -2927,6 +2928,16 @@ data class GiftGivenEvent(
  *   loses (CR 705.2): both [won] and [lost] are then false.
  */
 @Serializable
+@SerialName("StickerPlacedEvent")
+data class StickerPlacedEvent(
+    val playerId: EntityId,
+    val recipient: EntityId,
+    val kind: com.wingedsheep.sdk.model.StickerKind,
+    val text: String,
+    val onCreature: Boolean,
+) : GameEvent
+
+@Serializable
 @SerialName("CoinFlipEvent")
 data class CoinFlipEvent(
     val playerId: EntityId,
@@ -3176,6 +3187,8 @@ data class DieRolledEvent(
     val sourceName: String = "Ability",
     val ignored: Boolean = false,
     val natural: Int = result,
+    val ordinalThisTurn: Int = 0,
+    val visitedAttractions: List<EntityId>? = null,
 ) : GameEvent
 
 /**

@@ -81,6 +81,10 @@ data class PhasedOutComponent(
 /** A window during which a [PhasedOutComponent]'s permanent can't phase in. */
 @Serializable
 sealed interface PhaseInLock {
+    @Serializable
+    @SerialName("UntilVisitRoll")
+    data class UntilVisitRoll(override val controllerId: EntityId, val atMost: Int) : PhaseInLock
+
     /** The player whose effect created the lock. */
     val controllerId: EntityId
 
@@ -871,7 +875,10 @@ data class AbilityActivatedThisTurnComponent(
      * Not additive — a second grant of "twice" still means twice — and it lives on this
      * turn-scoped tracker, so it lapses at cleanup and when the permanent changes zones.
      */
-    val loyaltyActivationLimit: Int = 1
+    val loyaltyActivationLimit: Int = 1,
+    /** Extra activations of one ability for one player. Each grant is additive. */
+    val remainingLoyaltyUses: Map<EntityId, Map<AbilityId, Int>> = emptyMap(),
+    val restrictedLoyaltyUsesSpent: Int = 0
 ) : Component {
     fun withAnyActivated(): AbilityActivatedThisTurnComponent =
         if (anyActivated) this else copy(anyActivated = true)
@@ -887,8 +894,21 @@ data class AbilityActivatedThisTurnComponent(
     /** Number of times [abilityId] has been activated this turn. */
     fun activationCount(abilityId: AbilityId): Int = activationCounts[abilityId] ?: 0
 
-    fun withLoyaltyActivated(): AbilityActivatedThisTurnComponent =
-        copy(loyaltyActivationCount = loyaltyActivationCount + 1)
+    private fun remainingUses(player: EntityId, ability: AbilityId): Int =
+        remainingLoyaltyUses[player]?.get(ability) ?: 0
+
+    fun withAdditionalUses(player: EntityId, ability: AbilityId, extra: Int): AbilityActivatedThisTurnComponent {
+        val uses = remainingLoyaltyUses[player].orEmpty() + (ability to remainingUses(player, ability) + extra)
+        return copy(remainingLoyaltyUses = remainingLoyaltyUses + (player to uses))
+    }
+
+    fun withLoyaltyActivated(player: EntityId, ability: AbilityId): AbilityActivatedThisTurnComponent {
+        val updated = copy(loyaltyActivationCount = loyaltyActivationCount + 1)
+        // Spend ability-specific permissions first, preserving the general allowance.
+        return if (remainingUses(player, ability) == 0) updated else updated
+            .withAdditionalUses(player, ability, -1)
+            .copy(restrictedLoyaltyUsesSpent = restrictedLoyaltyUsesSpent + 1)
+    }
 
     /** Raise this permanent's per-turn loyalty allowance to at least [limit] (never lowers it). */
     fun withLoyaltyActivationLimitAtLeast(limit: Int): AbilityActivatedThisTurnComponent =
@@ -904,8 +924,9 @@ data class AbilityActivatedThisTurnComponent(
         maxOf(allowance.maximum, loyaltyActivationLimit) + allowance.additional
 
     /** @return true if the loyalty activation limit has been reached under [allowance]. */
-    fun hasReachedLoyaltyLimit(allowance: LoyaltyAllowance): Boolean =
-        loyaltyActivationCount >= effectiveLoyaltyLimit(allowance)
+    fun hasReachedLoyaltyLimit(allowance: LoyaltyAllowance, player: EntityId, ability: AbilityId): Boolean =
+        loyaltyActivationCount - restrictedLoyaltyUsesSpent >= effectiveLoyaltyLimit(allowance) &&
+            remainingUses(player, ability) == 0
 }
 
 /**

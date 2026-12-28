@@ -696,6 +696,7 @@ fun defaultBlockEvasionRules(
 ): List<BlockEvasionRule> = listOf(
     UnblockableRule(),
     FlyingRule(predicateEvaluator),
+    SectorRule(),
     HorsemanshipRule(),
     ShadowRule(predicateEvaluator),
     SkulkRule(),
@@ -722,3 +723,13 @@ fun defaultBlockEvasionRules(
     CantBeBlockedByCreaturesWithLessPowerRule(predicateEvaluator),
     RingBearerCantBeBlockedByGreaterPowerRule()
 )
+
+/** A restriction on the declaration, not an ability of an attacking creature (CR 702.158e). */
+private class SectorRule : BlockEvasionRule {
+    override fun check(ctx: BlockCheckContext): String? {
+        if (!ctx.state.restrictBlockingToSectorThisTurn) return null
+        val sector = ctx.state.sectorOf(ctx.attackerId) ?: return null
+        if (sector == ctx.state.sectorOf(ctx.blockerId)) return null
+        return "${ctx.publicName(ctx.blockerId)} cannot block ${ctx.publicName(ctx.attackerId)} outside ${sector.label} sector"
+    }
+}

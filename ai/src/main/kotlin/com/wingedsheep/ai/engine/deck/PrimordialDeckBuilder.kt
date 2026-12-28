@@ -62,7 +62,7 @@ internal class PrimordialDeckBuilder(
     private fun slotsIn(pool: PrimordialFormat.Pool): Map<CardDefinition, Slot> {
         val bySlot = LinkedHashMap<String, Pair<CardDefinition, Slot>>()
         fun offer(card: CardDefinition?, slot: Slot) {
-            if (card == null || card.typeLine.isBasicLand || card.meldResult || card.script.conspiracy != null) return
+            if (card == null || card.typeLine.isBasicLand || card.meldResult || card.script.conspiracy != null || card.metadata.attractionFaces.isNotEmpty()) return
             if (PrimordialFormat.isBanned(card.name)) return
             val held = bySlot[card.name]
             if (held == null || slot.ordinal > held.second.ordinal) bySlot[card.name] = card to slot

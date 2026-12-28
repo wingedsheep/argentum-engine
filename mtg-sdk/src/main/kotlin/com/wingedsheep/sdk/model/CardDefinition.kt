@@ -16,6 +16,10 @@ data class Ruling(
     val text: String
 )
 
+/** Each Attraction printing has its own lights, shown on that printing's art. */
+@Serializable
+data class AttractionFace(val lights: Set<Int>, val imageUri: String)
+
 /**
  * Metadata from Scryfall for web client features like booster drafts.
  * Contains information useful for display, pricing, and card organization.
@@ -32,6 +36,8 @@ data class ScryfallMetadata(
      * follow continuous type-changing effects without making the client infer game rules.
      */
     val imageUriByCreatureSubtype: Map<String, String> = emptyMap(),
+    /** Faces indexed by collector number. */
+    val attractionFaces: Map<String, AttractionFace> = emptyMap(),
     val scryfallId: String? = null,
     val releaseDate: String? = null,
     val rulings: List<Ruling> = emptyList(),

@@ -1,6 +1,8 @@
 package com.wingedsheep.ai.engine.rollout
 
 import com.wingedsheep.ai.engine.CombatDamagePlanner
+import com.wingedsheep.ai.engine.DieChoices
+import com.wingedsheep.ai.engine.StickerChoices
 import com.wingedsheep.ai.engine.TargetSelection
 import com.wingedsheep.ai.engine.TrivialDecisions
 import com.wingedsheep.ai.engine.cardTypePayment
@@ -179,7 +181,7 @@ class FastDecisionResponder(private val intents: IntentCatalog = IntentCatalog.N
 
             is SplitPilesDecision -> PilesSplitResponse(decision.id, splitEvenly(decision))
 
-            is ChooseOptionDecision -> OptionChosenResponse(decision.id, 0)
+            is ChooseOptionDecision -> OptionChosenResponse(decision.id, DieChoices.choose(state, decision, playerId) ?: StickerChoices.choose(state, decision) ?: 0)
 
             is ChooseReplacementDecision -> ReplacementChosenResponse(
                 decision.id,

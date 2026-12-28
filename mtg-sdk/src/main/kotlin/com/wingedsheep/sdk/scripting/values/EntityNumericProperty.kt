@@ -282,6 +282,38 @@ sealed interface EntityNumericProperty : TextReplaceable<EntityNumericProperty> 
         override val description: String = "the number of its subtypes"
     }
 
+    /** All of the object's supertypes, card types, and subtypes, counted once apiece. */
+    /** Count matching name stickers, or occurrences of a letter on them. A space
+     * or a hyphen is never a letter, including in a multiword sticker. */
+    @SerialName("NameStickers")
+    @Serializable
+    data class NameStickers(
+        val minLetters: Int = 0,
+        val maxLetters: Int? = null,
+        val initial: String? = null,
+        val countLetter: String? = null,
+    ) : EntityNumericProperty {
+        override val description: String = when {
+            countLetter != null -> "the number of $countLetter's in its name stickers"
+            initial != null -> "the number of its name stickers beginning with $initial"
+            maxLetters != null -> "the number of its name stickers with $maxLetters or fewer letters"
+            minLetters > 0 -> "the number of its name stickers with $minLetters or more letters"
+            else -> "the number of its name stickers"
+        }
+    }
+
+    @SerialName("GenericManaSymbols")
+    @Serializable
+    data object GenericManaSymbols : EntityNumericProperty {
+        override val description: String = "the amount of generic mana in its mana cost"
+    }
+
+    @SerialName("TypeLineCount")
+    @Serializable
+    data object TypeLineCount : EntityNumericProperty {
+        override val description: String = "the number of its supertypes, card types, and subtypes"
+    }
+
     /** Count a permanent's accumulated notes independently of its own subtype line. */
     @SerialName("NotedCreatureTypeCount")
     @Serializable

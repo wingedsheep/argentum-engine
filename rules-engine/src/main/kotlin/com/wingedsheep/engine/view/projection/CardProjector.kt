@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.view.projection
 
+import com.wingedsheep.engine.state.components.identity.publicRulesText
 import com.wingedsheep.engine.core.ConspiracyComponent
 import com.wingedsheep.engine.mechanics.targeting.ColorProtection
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
@@ -137,6 +138,7 @@ internal class CardProjector(
         val container = state.getEntity(entityId) ?: return false
         // A noted creature type can be a secret of the player who chose it.
         return !container.has<FaceDownComponent>() && !container.has<NotedCreatureTypesComponent>() &&
+            !container.has<com.wingedsheep.engine.state.components.battlefield.StoredDiceComponent>() &&
             !container.has<NotedOpponentComponent>() &&
             !container.has<SpellOnStackComponent>()
     }
@@ -517,7 +519,7 @@ internal class CardProjector(
             cardTypes = faceDownTypeLine.cardTypes.mapTo(linkedSetOf()) { it.name },
             subtypes = faceDownTypeLine.subtypes.mapTo(linkedSetOf()) { it.value },
             colors = faceDownColors,
-            oracleText = "",
+            oracleText = if (onBattlefield) container.publicRulesText()?.oracleText.orEmpty() else "",
             power = characteristics.power,
             toughness = characteristics.toughness,
             basePower = if (faceDownTypeLine.isCreature) faceDownCard?.baseStats?.basePower ?: 2 else null,
@@ -627,7 +629,9 @@ internal class CardProjector(
             // already prefer the projected value over the base CardComponent. A non-permanent
             // cast face (Omen/Adventure/split half) on the stack still wins, since it has no
             // battlefield projection entry to overwrite.
-            name = castFace?.name ?: frame.projectedValues?.name ?: cardComponent.name,
+            name = frame.projectedValues?.name
+                ?: container.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.nameOf(castFace?.name ?: cardComponent.name)
+                ?: castFace?.name ?: cardComponent.name,
             // A split card waiting to be cast shows its halves' costs apart, as printed: only one is
             // paid at a time. A Room in play shows what its unlocked doors give it.
             manaCost = castFace?.manaCost?.toString()
@@ -638,6 +642,7 @@ internal class CardProjector(
             typeLine = typeLine.text,
             cardTypes = typeLine.cardTypes.map { it.name }.toSet(),
             subtypes = typeLine.subtypes.toSet(),
+            attractionLights = cardComponent.attractionLights,
             colors = if (castFace != null) castFace.manaCost.colors else characteristics.colors,
             grantedColors = grantedColors(state, attachments),
             oracleText = castFace?.oracleText ?: cardComponent.oracleText,

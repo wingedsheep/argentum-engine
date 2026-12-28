@@ -6,8 +6,9 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.engine.state.components.identity.publicRulesText
+import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.engine.state.components.identity.exchangeRulesTextFor
 import com.wingedsheep.sdk.scripting.effects.ExchangeTextBoxesEffect
 import kotlin.reflect.KClass
@@ -19,10 +20,7 @@ import kotlin.reflect.KClass
  * Nothing is exchanged (CR 701.12a) unless both sides resolve to two different permanents on the
  * battlefield — a declined or empty choice, a side that left first.
  *
- * Not supported: a face-down side. By the rules (CR 708.2a) it has no text to give and would take
- * the other's, but face-down status here hides the [CardComponent] the exchange rewrites, so the
- * exchange is refused rather than half-done. Cards offering the choice filter face-down
- * permanents out (`GameObjectFilter.faceUp()`), so no player picks one and sees nothing happen.
+ * The two text changes have separate recipients but share their duration anchor.
  */
 class ExchangeTextBoxesExecutor(private val cardRegistry: CardRegistry) : EffectExecutor<ExchangeTextBoxesEffect> {
 
@@ -40,13 +38,19 @@ class ExchangeTextBoxesExecutor(private val cardRegistry: CardRegistry) : Effect
         if (firstId !in battlefield || secondId !in battlefield) return EffectResult.success(state)
         val first = state.getEntity(firstId) ?: return EffectResult.success(state)
         val second = state.getEntity(secondId) ?: return EffectResult.success(state)
-        if (first.has<FaceDownComponent>() || second.has<FaceDownComponent>()) return EffectResult.success(state)
-        val firstText = first.get<CardComponent>() ?: return EffectResult.success(state)
-        val secondText = second.get<CardComponent>() ?: return EffectResult.success(state)
+        val anchor = if (effect.duration is Duration.WhileSourceOnBattlefield) {
+            val id = context.sourceId ?: return EffectResult.success(state)
+            if (id !in battlefield || context.isUnavailableBattlefieldSource(EffectTarget.Self, state) ||
+                !context.objectReferences.isCurrent(context.objectReferences.source, state)
+            ) return EffectResult.success(state)
+            state.objectRef(id) ?: return EffectResult.success(state)
+        } else null
+        val firstText = first.publicRulesText() ?: return EffectResult.success(state)
+        val secondText = second.publicRulesText() ?: return EffectResult.success(state)
 
         val newState = state
-            .updateEntity(firstId) { it.exchangeRulesTextFor(secondText, cardRegistry) }
-            .updateEntity(secondId) { it.exchangeRulesTextFor(firstText, cardRegistry) }
+            .updateEntity(firstId) { it.exchangeRulesTextFor(secondText, cardRegistry, anchor) }
+            .updateEntity(secondId) { it.exchangeRulesTextFor(firstText, cardRegistry, anchor) }
         return EffectResult.success(newState, listOf(TextBoxesExchangedEvent(firstId, secondId)))
     }
 }

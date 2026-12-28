@@ -62,7 +62,7 @@ internal object ProjectionReuse {
     fun projectionOf(state: GameState): ProjectedState {
         val entities = state.entities as? EntityMap ?: return StateProjector().project(state)
         val last = entities.lastProjection
-        val projection = if (last != null && last.readsOnlyPermanents && state.variants == null && stillHolds(last.baseState, state)) {
+        val projection = if (last != null && last.readsOnlyPermanents && state.stickerSheets.isEmpty() && state.variants == null && stillHolds(last.baseState, state)) {
             last.carriedTo(state).also { if (verify) check(it, StateProjector().project(state)) }
         } else {
             StateProjector().project(state)

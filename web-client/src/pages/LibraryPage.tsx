@@ -37,7 +37,8 @@ import { mergeCommanderIntoCards } from '@/store/deckLibrary'
 import { type UnifiedCube, cubeToShared, useUnifiedCubes } from '@/store/useUnifiedCubes'
 import { type UnifiedDeck, useUnifiedDecks } from '@/store/useUnifiedDecks'
 import { useSaveDeck } from '@/store/useSaveDeck'
-import { labelForFormat, useDeckLegalFormats } from '@/utils/deckLegality'
+import { supplementaryDecks } from '@/types/supplementaryDecks'
+import { type LegalityDecks, labelForFormat, useDeckLegalFormats } from '@/utils/deckLegality'
 import styles from '@/components/library/Library.module.css'
 
 export type LibraryTab = 'decks' | 'cubes'
@@ -695,8 +696,10 @@ function DeckShelf({
   // Server-authoritative legality for every deck, batched into one request and keyed on the library
   // rather than the filtered rows, so typing in the search box never re-asks.
   const legalityInput = useMemo(() => {
-    const out: Record<string, Record<string, number>> = {}
-    for (const deck of library.decks) out[deck.id] = mergeCommanderIntoCards(deck.cards, deck.commander ?? null)
+    const out: LegalityDecks = {}
+    for (const deck of library.decks) {
+      out[deck.id] = { cards: mergeCommanderIntoCards(deck.cards, deck.commander ?? null), ...supplementaryDecks(deck) }
+    }
     return out
   }, [library.decks])
   const legality = useDeckLegalFormats(legalityInput)

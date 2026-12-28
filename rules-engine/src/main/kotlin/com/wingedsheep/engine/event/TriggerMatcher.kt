@@ -611,6 +611,12 @@ class TriggerMatcher(
             }
             is EventPattern.RandomChoiceEvent -> event is com.wingedsheep.engine.core.PlayerActionTakenEvent &&
                 event.randomChoice && matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId)
+            is EventPattern.StickerPlaced ->
+                event is com.wingedsheep.engine.core.StickerPlacedEvent &&
+                    matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId) &&
+                    (binding != TriggerBinding.SELF || event.recipient == sourceId) &&
+                    (trigger.kind == null || trigger.kind == event.kind) &&
+                    (!trigger.onCreature || event.onCreature) && trigger.excludeKind != event.kind
             is EventPattern.CoinFlippedEvent ->
                 event is com.wingedsheep.engine.core.CoinFlipEvent && !event.ignored &&
                     (trigger.won == null || if (trigger.won == true) event.won else event.lost) &&
@@ -1329,7 +1335,8 @@ class TriggerMatcher(
     ): Boolean {
         // A planar roll is a roll of one die, with no numerical result (CR 901.9d).
         if (event is VariantDeckEvent && event.kind == VariantEventKind.ROLL) {
-            return trigger.minimumResult == null && trigger.maximumResult == null &&
+            return !trigger.visitRoll && trigger.minimumResult == null && trigger.maximumResult == null &&
+                (trigger.ordinalThisTurn == null || event.rollOrdinal == trigger.ordinalThisTurn) &&
                 !trigger.highestNatural && trigger.naturalResult == null &&
                 matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId)
         }
@@ -1341,6 +1348,8 @@ class TriggerMatcher(
                 matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId) &&
                 (trigger.minimumResult?.let { event.result >= it } ?: true) &&
                 (trigger.maximumResult?.let { event.result <= it } ?: true) &&
+                (!trigger.visitRoll || event.visitedAttractions != null) &&
+                (trigger.ordinalThisTurn == null || event.ordinalThisTurn == trigger.ordinalThisTurn) &&
                 (!trigger.highestNatural || event.natural == event.sides) &&
                 (trigger.naturalResult?.let { event.natural == it } ?: true)
         }
@@ -1965,7 +1974,7 @@ class TriggerMatcher(
         // Match zones
         if (trigger.from != null && event.fromZone != trigger.from) return false
         if (trigger.to != null && event.toZone != trigger.to) return false
-        if (trigger.excludeFrom != null && event.fromZone == trigger.excludeFrom) return false
+        if (event.fromZone in trigger.excludeFrom) return false
         if (trigger.excludeTo != null && event.toZone == trigger.excludeTo) return false
         // "if it wasn't sacrificed" (Urza's Miter, CR 701.21) — reject sacrifice deaths.
         if (trigger.excludeSacrifice && event.wasSacrificed) return false
@@ -3163,4 +3172,4 @@ internal fun battlefieldExitAtoms(trigger: EventPattern): List<EventPattern.Zone
 }
 
 private fun putsIntoHiddenZoneFromAnywhere(trigger: EventPattern.ZoneChangeEvent): Boolean =
-    trigger.from == null && trigger.excludeFrom != Zone.BATTLEFIELD && (trigger.to == Zone.LIBRARY || trigger.to == Zone.HAND)
+    trigger.from == null && Zone.BATTLEFIELD !in trigger.excludeFrom && (trigger.to == Zone.LIBRARY || trigger.to == Zone.HAND)

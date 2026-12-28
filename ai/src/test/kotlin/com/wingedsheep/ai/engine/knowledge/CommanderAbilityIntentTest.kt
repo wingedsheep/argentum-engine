@@ -19,6 +19,7 @@ class CommanderAbilityIntentTest : ScenarioTestBase() {
             ability("Chaotic Aether") shouldContain IntentTag.PLANAR_RULE
             ability("The Fertile Lands of Saulvinia") shouldContain IntentTag.CHAOS
             ability("Plots That Span Centuries") shouldContain IntentTag.SCHEME_MOTION
+            ability("Deadbeat Attendant") shouldContain IntentTag.OPEN_ATTRACTION
             ability("My Laughter Echoes") shouldContain IntentTag.ABANDON_SCHEME
             ability("The Cheetah Planet", 1) shouldContain IntentTag.COMBAT_ENHANCEMENT
         }

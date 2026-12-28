@@ -8,6 +8,8 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 enum class CardNumericProperty(val description: String, val pluralDescription: String = "${description}s") {
+    STICKER_POWER("power of stickers", "powers of stickers"),
+    STICKER_TOUGHNESS("toughness of stickers", "toughness values of stickers"),
     MANA_VALUE("mana value"),
     POWER("power"),
     TOUGHNESS("toughness", "toughness values"),

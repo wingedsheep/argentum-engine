@@ -36,6 +36,18 @@ const roundTrip = async (deck: SharedDeck): Promise<SharedDeck | null> =>
   decodeSharedDeck(await encodeSharedDeck(deck, resolvePrinting), resolveName)
 
 describe('shareDeck codec', () => {
+  it('keeps Attraction lights and sticker sheets separate from cards with or without a companion', async () => {
+    const deck: SharedDeck = {
+      name: 'Midway', cards: { Mountain: 20 },
+      attractions: [{ name: 'Costume Shop', printing: { setCode: 'UNF', collectorNumber: '206d' } }],
+      stickerSheets: [1, 4, 7, 10, 11, 12, 14, 18, 19, 20],
+    }
+    expect(await roundTrip(deck)).toEqual(deck)
+    const companion = 'Lutri, the Spellchaser'
+    const withCompanion = { ...deck, companion, sideboard: { [companion]: 1 } }
+    expect(await roundTrip(withCompanion)).toEqual(withCompanion)
+  })
+
   it('round-trips a plain deck via printing lookup', async () => {
     const deck: SharedDeck = {
       name: 'Mono-Red Aggro',

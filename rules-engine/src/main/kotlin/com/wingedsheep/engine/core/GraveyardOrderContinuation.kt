@@ -4,6 +4,14 @@ import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 import com.wingedsheep.sdk.model.EntityId
 import kotlinx.serialization.Serializable
 
+/** CR 123.5c. The component cards have arrived, but their events wait for this decision. */
+@Serializable
+data class RetainStickersContinuation(
+    val host: EntityId,
+    val events: List<GameEvent>,
+    val sourceId: EntityId?,
+) : AnswerContinuation
+
 /** The moves have happened; publish their events only after all owners order their new cards. */
 @Serializable
 data class GraveyardOrderContinuation(

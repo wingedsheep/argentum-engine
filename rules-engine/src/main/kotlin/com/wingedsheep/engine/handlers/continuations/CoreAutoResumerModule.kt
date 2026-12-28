@@ -364,6 +364,11 @@ class CoreAutoResumerModule(
             )
         },
 
+        autoResumer(AnnounceStickerKickedSpell::class) { state, continuation, events, checkForMore ->
+            val cast = com.wingedsheep.engine.mechanics.StickerKicker.announce(state, continuation)
+            checkForMore(state, events + cast)
+        },
+
         // The action half of a `ReflexiveTriggerEffect` completed after pausing for its own
         // decision (e.g. "sacrifice a creature" needing target selection) — emit the reflexive
         // trigger event now instead of resolving it inline (CR 603.12).

@@ -342,6 +342,13 @@ sealed interface ExtraPhaseAnchor {
         override val description: String get() = "after this phase"
     }
 
+    /** Hold the insertion until the first combat that actually happens ends. */
+    @SerialName("FirstCombat")
+    @Serializable
+    data object FirstCombat : ExtraPhaseAnchor {
+        override val description: String get() = "after the first combat phase this turn"
+    }
+
     /**
      * "After the [ordinal]th main phase this turn" — World at War: "After the second main phase this
      * turn, there's an additional combat phase followed by an additional main phase." The phases are

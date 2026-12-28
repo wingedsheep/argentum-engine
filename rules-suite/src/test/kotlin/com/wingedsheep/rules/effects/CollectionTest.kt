@@ -1089,6 +1089,29 @@ class CollectionTest : RulesTest({
     }
 
     section("Doing it again for each") {
+        fact("choosing the whole order before counting earlier selections") {
+            val last = you.controls(creature(1, 1))
+            val first = you.controls(creature(1, 1))
+            val middle = you.controls(creature(1, 1))
+            you.does(Effects.Pipeline {
+                val creatures = gather(Filter.Creature.youControl())
+                val ordered = forEachInCollectionAccumulating(creatures) { prior ->
+                    chooseExactly(1, from = exclude(creatures, prior))
+                }
+                forEachInCollectionAccumulating(ordered) { prior ->
+                    run(Effects.ModifyStats(prior.count, prior.count, EffectTarget.IterationEntity))
+                    storeEntity()
+                }
+            })
+            choose(first)
+            choose(middle)
+            if (decision != null) choose(last)
+            first.stats shouldBe (1 to 1)
+            middle.stats shouldBe (2 to 2)
+            last.stats shouldBe (3 to 3)
+            advanceToNextTurn()
+            last.stats shouldBe (1 to 1)
+        }
         rule("608.2c", "target") {
             val pair = List(2) { opponent.controls(creature(1, 1)) }
             you.resolves(instant {

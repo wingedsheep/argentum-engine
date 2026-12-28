@@ -304,6 +304,18 @@ class ProjectedState(
         }
     }
 
+    /** Both cast enumerators and validation share this count for the current projection. */
+    internal val stickerKickerGrants by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        buildMap<EntityId, Int> {
+            for (id in baseState.getBattlefield()) {
+                val count = getStaticAbilities(id).count { it == com.wingedsheep.sdk.scripting.GrantStickerKicker }
+                if (count == 0) continue
+                val seat = getController(id) ?: continue
+                put(seat, (get(seat) ?: 0) + count)
+            }
+        }
+    }
+
     /** Additional nonmana costs read at announcement (CR 601.2f, 602.2b). */
     internal val symbolTaxes by lazy(LazyThreadSafetyMode.PUBLICATION) {
         buildList<com.wingedsheep.sdk.scripting.SacrificePerManaSymbol> {
@@ -430,15 +442,24 @@ class ProjectedState(
      * graveyard card under a newer "Cards in graveyards lose all abilities" has none.
      */
     fun offBattlefieldGrantedKeywords(state: GameState, entityId: EntityId): Set<String> {
-        if (offBattlefieldKeywordRules.isEmpty() || projectedValues.containsKey(entityId)) return emptySet()
+        if ((offBattlefieldKeywordRules.isEmpty() && state.stickerSheets.isEmpty()) ||
+            projectedValues.containsKey(entityId)
+        ) return emptySet()
         val container = state.getEntity(entityId) ?: return emptySet()
         val ownerId = container.get<CardComponent>()?.ownerId ?: return emptySet()
         if (entityId in state.getBattlefield() || container.isCopyOfSpell()) return emptySet()
-        return offBattlefieldKeywordRules
+        val granted = offBattlefieldKeywordRules
             .filter {
                 it.ownerId == ownerId && it.eligible(state, entityId) && !graveyardGrantFromLost(entityId, it.sourceId)
             }
             .mapTo(linkedSetOf()) { it.keyword }
+        for (item in container.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.placed.orEmpty()) {
+            if (item.kind != com.wingedsheep.sdk.model.StickerKind.ABILITY || graveyardGrantLost(entityId, item.timestamp)) continue
+            val script = com.wingedsheep.sdk.dsl.StickerAbilities.get(item.number, item.slot)
+            script.keywords.mapTo(granted) { it.name }
+            script.script.staticAbilities.filterIsInstance<com.wingedsheep.sdk.scripting.GrantKeyword>().mapTo(granted) { it.keyword }
+        }
+        return granted
     }
 
     fun getBaseState(): GameState = baseState
@@ -517,7 +538,9 @@ class ProjectedState(
         }
 
     private fun creatureStatOutsideBattlefield(entityId: EntityId, power: Boolean): Int? {
-        if (creatureStatBonus(entityId, power) == 0) return null
+        if (creatureStatBonus(entityId, power) == 0 && (baseState.stickerSheets.isEmpty() ||
+                baseState.getEntity(entityId)?.has<com.wingedsheep.engine.state.components.identity.StickersComponent>() != true)
+        ) return null
         // The same calculation as target predicates, including characteristic-defining abilities,
         // ability loss in graveyards and counters carried into another zone.
         return outsideAmounts?.offBattlefieldStat(baseState, entityId, power, this)
@@ -870,7 +893,8 @@ class ProjectedState(
      * statics asks this, never the raw store.
      */
     val liveStaticGrants: List<GrantedStaticAbility> by lazy(LazyThreadSafetyMode.NONE) {
-        val grants = baseState.grantedStaticAbilities
+        val grants = if (baseState.stickerSheets.isEmpty()) baseState.grantedStaticAbilities
+            else baseState.grantedStaticAbilities + baseState.stickerGrants.statics
         if (grants.isEmpty()) grants else grants.filter { grant ->
             if (grant.startsAfterTurn != null &&
                 (baseState.turnNumber <= grant.startsAfterTurn || !baseState.isActiveTurnFor(grant.entityId))

@@ -43,6 +43,7 @@ class LibraryAndZoneContinuationResumer(
 
     override fun resumers(): List<ContinuationResumer<*>> = listOf(
         resumer(GraveyardOrderContinuation::class, ::resumeGraveyardOrder),
+        resumer(RetainStickersContinuation::class, ::resumeStickerRetention),
         resumer(PlanarBottomOrderContinuation::class, ::resumePlanarBottomOrder),
         resumer(ReturnFromGraveyardContinuation::class, ::resumeReturnFromGraveyard),
         resumer(MoveCollectionOrderContinuation::class, ::resumeMoveCollectionOrder),
@@ -88,6 +89,17 @@ class LibraryAndZoneContinuationResumer(
         return checkForMore(
             com.wingedsheep.engine.mechanics.variants.VariantDeckService.orderBottom(state, names), emptyList()
         )
+    }
+
+    private fun resumeStickerRetention(state: GameState, continuation: RetainStickersContinuation,
+        response: DecisionResponse, checkForMore: CheckForMore): ExecutionResult {
+        val retained = (response as? CardsSelectedResponse)?.selectedCards?.singleOrNull()
+        val next = com.wingedsheep.engine.mechanics.StickerSeparation.retain(state, continuation.host, retained)
+            ?: return ExecutionResult.error(state, "Choose one part of the permanent to keep its stickers")
+        val result = com.wingedsheep.engine.mechanics.GraveyardOrdering.finish(
+            ExecutionResult.success(next, continuation.events), continuation.sourceId
+        )
+        return if (result.outcome is Outcome.Done) checkForMore(result.state, result.events) else result
     }
 
     fun resumeGraveyardOrder(state: GameState, continuation: GraveyardOrderContinuation,

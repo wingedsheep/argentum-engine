@@ -657,6 +657,26 @@ and both decks exactly as dealt — a Random pool and the AI's generated deck ar
 game arrives as an ordinary `gameCreated`; a replay that can't start answers with an `INVALID_ACTION` error and
 can be tried again. Each replay records its own recipe, so Play Again chains.
 
+## 3f. Supplementary decks (WebSocket / REST)
+
+`GET /api/unfinity` lists `attractions` with a name and `faces` (collector number, numbered lights,
+image URI), and `stickerSheets` with a number, name and image URI. A face's collector number pins
+its rules as well as its image.
+
+A constructed deck may include either or both optional fields below alongside its sideboard.
+`CreateGame`, `JoinGame`, `SubmitQuickGameLobbyDeck`, premade `SubmitSealedDeck`, the fixed AI deck
+spec and `POST /api/decks/validate` accept the same fields. `POST /api/decks/legal-formats` takes
+them in a separate `supplements` map keyed by the same deck IDs as `decks`.
+
+- `attractions` is an array of at least ten different Attraction names, each in the usual
+  `{"name":"Balloon Stand","printing":{"setCode":"UNF","collectorNumber":"200d"}}` entry shape.
+  Omitting `printing` selects the default face. Attractions cannot be in the main deck or sideboard.
+- `stickerSheets` lists at least ten different sheet numbers. The game selects three at random.
+
+An empty list has the same effect as omitting the field. Both lists are independent of deck size.
+The server retains the original lists for replay and reshuffles for a rematch. A scenario seat instead
+supplies its remaining Attractions in draw order and up to three already revealed sheet numbers.
+
 ## 4. Scenario Builder Payload (REST / HTTP)
 
 The Scenario Builder lets any player construct an arbitrary board state and play it. It is a

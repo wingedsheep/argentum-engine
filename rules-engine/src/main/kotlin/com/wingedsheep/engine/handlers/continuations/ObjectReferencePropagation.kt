@@ -90,6 +90,7 @@ internal fun AnswerContinuation.objectReferences(): ObjectReferenceEnvironment? 
     is SelectFromCollectionContinuation -> objectReferences
     is MoveCollectionOrderContinuation -> objectReferences
     is SelectTargetPipelineContinuation -> objectReferences
+    is DiceRollContinuation -> context.objectReferences
     is ChooseOptionPipelineContinuation -> objectReferences
     is NoteCreatureTypePipelineContinuation -> objectReferences
     is ChoosePileContinuation -> objectReferences
@@ -231,6 +232,7 @@ internal fun AnswerContinuation.withObjectReferences(refs: ObjectReferenceEnviro
     is SelectFromCollectionContinuation -> copy(objectReferences = refs)
     is MoveCollectionOrderContinuation -> copy(objectReferences = refs)
     is SelectTargetPipelineContinuation -> copy(objectReferences = refs)
+    is DiceRollContinuation -> copy(context = context.copy(objectReferences = refs))
     is ChooseOptionPipelineContinuation -> copy(objectReferences = refs)
     is NoteCreatureTypePipelineContinuation -> copy(objectReferences = refs)
     is ChoosePileContinuation -> copy(objectReferences = refs)

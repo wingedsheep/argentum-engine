@@ -30,7 +30,7 @@ object ReplayFile {
     const val MAX_JSON_BYTES = 32 * 1024 * 1024
 
     const val MAX_PLAYERS = 8
-    const val MAX_CARDS_PER_DECK = 500
+    const val MAX_CARDS_PER_DECK = com.wingedsheep.gameserver.protocol.DeckRequestConverter.MAX_CARDS
     const val MAX_PINNED_CARDS = 4_000
 
     fun fileName(gameId: String): String = "argentum-replay-$gameId.json"
@@ -77,6 +77,9 @@ object ReplayFile {
         for (player in players) {
             val deck = player.deck
             val size = maxOf(deck.cards.size, deck.cardEntries.size) + deck.sideboard.size
+            if (deck.attractions.size + deck.stickerSheets.size > MAX_CARDS_PER_DECK) {
+                throw ReplayFileException("Too many supplementary cards for ${player.name}.")
+            }
             if (size > MAX_CARDS_PER_DECK) {
                 throw ReplayFileException("Deck for ${player.name} has $size cards; at most $MAX_CARDS_PER_DECK are supported.")
             }

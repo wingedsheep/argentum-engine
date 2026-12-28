@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.times
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.Parity
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val AttemptedMurder = card("Attempted Murder") {
@@ -20,7 +21,7 @@ val AttemptedMurder = card("Attempted Murder") {
         val t = target(TargetFilter.Creature)
         effect = Effects.RollDice(
             count = DynamicAmounts.xValue(),
-            resultCounts = mapOf("odd" to setOf(1, 3, 5), "even" to setOf(2, 4, 6))
+            parityCounts = mapOf("odd" to Parity.ODD, "even" to Parity.EVEN)
         ) then
             Effects.AddDynamicCounters(CounterType.MINUS_ONE_MINUS_ONE, DynamicAmounts.storedNumber("even") * 2, t) then
             Effects.CreateToken(

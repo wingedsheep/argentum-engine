@@ -6,7 +6,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.PhaseInLock
-import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
+import com.wingedsheep.engine.core.PhasedOutEvent
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.effects.PhaseOutEffect
 import kotlin.reflect.KClass
@@ -43,7 +43,7 @@ class PhaseOutExecutor : EffectExecutor<PhaseOutEffect> {
         // A window during which the permanent and its indirectly phased attachments (which phase
         // back in with it) can't phase in.
         val lock = when (val window = effect.cantPhaseIn) {
-            null -> null
+            null -> effect.untilVisitRollAtMost?.let { PhaseInLock.UntilVisitRoll(context.controllerId, it) }
             // "It can't phase in for as long as you control [source]". A source already gone has
             // nothing to lock against, so the permanent phases out normally.
             is Duration.WhileYouControlSource -> context.sourceId
@@ -57,7 +57,17 @@ class PhaseOutExecutor : EffectExecutor<PhaseOutEffect> {
         }
 
         val events = mutableListOf<GameEvent>()
-        val result = Phasing.phaseOut(state, toPhaseOut, events, phaseInLock = lock)
+        var result = Phasing.phaseOut(state, toPhaseOut, events, phaseInLock = lock)
+        val source = context.sourceId?.takeUnless { context.sourceReferenceLost }?.let(state::objectRef)
+        if (source != null) {
+            val remembered = state.phasingHistory.filter { (from, to) ->
+                state.isCurrentObject(from) && state.isCurrentObject(to)
+            }
+            val added = events.filterIsInstance<PhasedOutEvent>()
+                .filter { it.entityId in toPhaseOut }
+                .mapNotNull { event -> state.objectRef(event.entityId)?.let { source to it } }
+            result = result.copy(phasingHistory = (remembered + added).distinct())
+        }
         return EffectResult.success(result, events)
     }
 }

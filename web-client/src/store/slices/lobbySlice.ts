@@ -1,6 +1,7 @@
 /**
  * Lobby slice - handles tournament lobbies, spectating, and lobby management.
  */
+import type { SupplementaryDecks } from '@/types/supplementaryDecks'
 import type { DraftSelections } from '@/types'
 import type {
   SliceCreator,
@@ -92,6 +93,7 @@ export interface LobbySliceActions {
     companion?: string | null,
     /** The printings picked for the deck and its commanders, card name → printing. */
     printings?: Readonly<Record<string, PrintingRef>>,
+    supplements?: SupplementaryDecks,
   ) => void
   /** Unsubmit (and re-edit) a previously submitted lobby deck. */
   unsubmitLobbyDeck: () => void
@@ -201,7 +203,7 @@ export const createLobbySlice: SliceCreator<LobbySlice> = (set, get) => ({
     set({ spectatingState: state })
   },
 
-  submitLobbyDeck: (deckList, commander, sideboard, secondCommander, companion, printings = {}) => {
+  submitLobbyDeck: (deckList, commander, sideboard, secondCommander, companion, printings = {}, supplements) => {
     trackEvent('premade_deck_submitted', {
       deck_size: Object.values(deckList).reduce((a, b) => a + b, 0),
       has_commander: !!commander,
@@ -216,6 +218,8 @@ export const createLobbySlice: SliceCreator<LobbySlice> = (set, get) => ({
         secondCommander,
         secondCommander ? printings[secondCommander] : undefined,
         companion,
+        undefined, // draft selections
+        supplements,
       ),
     )
   },

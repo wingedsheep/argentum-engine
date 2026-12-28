@@ -1278,6 +1278,8 @@ object AiReadingAudit {
         IntentTag.PLANAR_RULE -> "changes how a plane or the planar die works"
         IntentTag.CHAOS -> "triggers a plane’s chaos ability"
         IntentTag.SCHEME_MOTION -> "sets additional schemes in motion"
+        IntentTag.OPEN_ATTRACTION -> "opens an Attraction"
+        IntentTag.CLAIM_PRIZE -> "claims an Attraction prize"
         IntentTag.ABANDON_SCHEME -> "gives up an ongoing scheme"
         IntentTag.TAKE_INITIATIVE -> "takes the initiative"
         IntentTag.GRANT_DESIGNATION -> "gives a player the monarchy or initiative"
