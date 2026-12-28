@@ -294,6 +294,30 @@ class PermanentFlagsTest : RulesTest({
             other.stats shouldBe (2 to 2)
             you.resolves(aura(), other).onBattlefield shouldBe true
         }
+        rule("701.3b", "be equipped, although an Aura can move onto it") {
+            val host = you.controls(bear)
+            val other = you.controls(flagged(AbilityFlag.CANT_BE_EQUIPPED))
+            val aura = you.resolves(aura {
+                staticAbility { ability = ModifyStats(1, 1, Filters.EnchantedCreature) }
+                activatedAbility { cost = Costs.Mana("{1}"); val it = target(TargetFilter.Creature); effect = Effects.AttachEquipment(it) }
+            }, host)
+            you.activates(aura, other, paying = "{1}")
+            resolve()
+            aura.onBattlefield shouldBe true
+            (host.stats to other.stats) shouldBe ((2 to 2) to (3 to 3))
+        }
+        rule("701.3b", "be enchanted by an Aura moving onto it, which stays where it is") {
+            val host = you.controls(bear)
+            val other = you.controls(flagged(AbilityFlag.CANT_BE_ENCHANTED))
+            val aura = you.resolves(aura {
+                staticAbility { ability = ModifyStats(1, 1, Filters.EnchantedCreature) }
+                activatedAbility { cost = Costs.Mana("{1}"); val it = target(TargetFilter.Creature); effect = Effects.AttachEquipment(it) }
+            }, host)
+            you.activates(aura, other, paying = "{1}")
+            resolve()
+            aura.onBattlefield shouldBe true
+            (host.stats to other.stats) shouldBe ((3 to 3) to (2 to 2))
+        }
         rule("301.5e", "be chosen as a host for entering Equipment, which enters unattached") {
             val host = you.controls(flagged(AbilityFlag.CANT_BE_EQUIPPED))
             val sword = you.hasInGraveyard(equipment { staticAbility { ability = ModifyStats(1, 1, Filters.EquippedCreature) } })
