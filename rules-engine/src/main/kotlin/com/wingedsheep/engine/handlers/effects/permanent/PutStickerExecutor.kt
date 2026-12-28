@@ -39,7 +39,8 @@ class PutStickerExecutor(
         val limit = effect.freeUpTo?.let { amounts.evaluate(state, it, context) }
         val tickets = if (state.projectedState.canRemoveCounters(owner, CounterType.TICKET))
             PlayerCounterPayment.available(state, owner, CounterType.TICKET) else 0
-        val used = state.entities.values.asSequence()
+        // A sticker on a card in a game this subgame interrupted is still on that card.
+        val used = generateSequence(state) { it.mainGame }.flatMap { it.entities.values }
             .filter { it.get<CardComponent>()?.ownerId == owner }
             .flatMap { it.get<StickersComponent>()?.placed.orEmpty() }
             .map { it.sheetIndex to it.slot }.toSet()

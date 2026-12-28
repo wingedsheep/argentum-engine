@@ -41,6 +41,13 @@ data class SpellOnStackComponent(
      * declared. Carried onto the resolving permanent's cast-choices bag by `StackResolver`.
      */
     val declaredCostSlot: ChoiceSlot? = null,
+    /**
+     * How many granted sticker kickers were paid. They make the spell kicked for everything that looks
+     * at it (CR 702.33h) without setting [declaredCostSlot], which would turn on its own kicker's text.
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val stickerKicks: Int = 0,
     /** Explicit branches of named additional-cost choices; retained independently of payment. */
     val additionalCostChoices: Map<ChoiceSlot, Int> = emptyMap(),
     val wasBlightPaid: Boolean = false,  // For BlightOrPay additional cost — true if blight path was taken

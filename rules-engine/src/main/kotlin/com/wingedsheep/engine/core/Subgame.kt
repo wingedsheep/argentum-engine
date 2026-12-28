@@ -86,6 +86,12 @@ class Subgames(
         var parked = randomized
         var sub = newGame.emptyGame(parked, newGame.turnOrderFrom(parked, players.toSet(), starting))
 
+        // Supplementary decks go along and are shuffled; face-up Attractions stay behind (CR 730.2a).
+        // The revealed sticker sheets are shared: a sticker on a main-game card stays on it.
+        sub = newGame.shuffleAttractionDecks(sub, parked.attractionDecks.filterKeys { it in players })
+            .copy(stickerSheets = parked.stickerSheets)
+        parked = parked.copy(attractionDecks = emptyMap())
+
         val idMap = mutableMapOf<EntityId, EntityId>()
         for (owner in players) {
             // The library's cards leave the main game for the subgame's library; the zone stays,
@@ -171,6 +177,7 @@ class Subgames(
         val subCards = newGame.cardsInGame(sub, players.toSet())
         for (owner in players) {
             val owned = subCards.filter { it.owner == owner }
+            val attractions = sub.attractionDecks[owner].orEmpty().toMutableList()
             val toLibrary = mutableListOf<Triple<EntityId, ComponentContainer, Zone>>()
             for (card in owned) {
                 // A card the subgame brought in from outside the game is no longer outside it.
@@ -182,10 +189,14 @@ class Subgames(
                     main = main.withEntity(card.id, original)
                         .addToZone(ZoneKey(owner, if (inCommandZone) Zone.COMMAND else Zone.LIBRARY), card.id)
                 } else {
-                    toLibrary += Triple(card.id, newGame.printedCard(card.container, owner), Zone.LIBRARY)
+                    // Attractions go back to their own deck, not the library (CR 730.5a).
+                    val attraction = newGame.attractionEntry(card)
+                    if (attraction != null) attractions += attraction
+                    else toLibrary += Triple(card.id, newGame.printedCard(card.container, owner), Zone.LIBRARY)
                 }
             }
             main = newGame.placeUnderFreshIds(main, owner, toLibrary).first
+            main = newGame.shuffleAttractionDecks(main, mapOf(owner to attractions))
 
             // A vanguard goes back to the main game's command zone (CR 729.5b).
             for (id in sub.getZone(ZoneKey(owner, Zone.COMMAND))) {

@@ -57,6 +57,7 @@ class SectorAssignmentCheck : StateBasedActionCheck {
                     context = DecisionContext(
                         sourceId = creature,
                         sourceName = name,
+                        subjectEntityId = creature,
                         phase = DecisionPhase.STATE_BASED
                     ),
                     options = Sector.entries.map { it.label }

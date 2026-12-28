@@ -13,6 +13,13 @@ enum class DieAdjustment(val text: String) {
     EXCHANGE("exchange one result with this creature’s base power or toughness"),
 }
 
+/**
+ * After its controller rolls dice, they may make [adjustment] to the roll, paying [cost] if there
+ * is one. Applies before the roll's results are final, so "whenever you roll" sees only the outcome.
+ *
+ * @property onceEachTurn The permission is used up for the turn once taken.
+ * @property sides Only rolls of dice with this many sides, or any roll when null.
+ */
 @Serializable
 @SerialName("ModifyDieRoll")
 data class ModifyDieRoll(

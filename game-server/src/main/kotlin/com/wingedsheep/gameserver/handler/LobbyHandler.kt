@@ -1832,7 +1832,7 @@ class LobbyHandler(
             for ((playerId, playerState) in aiPlayers) {
                 try {
                     val built = buildAiPoolDeck(
-                        lobby, playerState.cardPool.filter { it.script.conspiracy == null && it.metadata.attractionFaces.isEmpty() }, skipLlmDeckbuilding
+                        lobby, playerState.cardPool.filter { it.script.conspiracy == null && !it.isAttraction }, skipLlmDeckbuilding
                     )
                     val submitted = built.submissionList
                     val result = lobby.submitDeck(

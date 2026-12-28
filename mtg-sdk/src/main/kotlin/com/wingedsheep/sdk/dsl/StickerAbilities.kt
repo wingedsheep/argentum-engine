@@ -43,14 +43,8 @@ object StickerAbilities {
                 keywords(Keyword.PERSIST)
             },
             40 to card("SUNF 4 1") {
-                triggeredAbility {
-                    trigger = Triggers.a(GameObjectFilter.Creature.youControl()).attacks(setOf(AttackPredicate.Alone))
-                    effect = Effects.ModifyStats(1, 1, EffectTarget.TriggeringEntity)
-                }
-                triggeredAbility {
-                    trigger = Triggers.a(GameObjectFilter.Creature.youControl()).attacks(setOf(AttackPredicate.Alone))
-                    effect = Effects.ModifyStats(1, 1, EffectTarget.TriggeringEntity)
-                }
+                staticAbility { ability = GrantKeyword(Keyword.EXALTED, Filters.Self) }
+                staticAbility { ability = GrantKeyword(Keyword.EXALTED, Filters.Self) }
             },
             41 to card("SUNF 4 2") {
                 keywords(Keyword.SHADOW)
@@ -58,7 +52,7 @@ object StickerAbilities {
             50 to card("SUNF 5 1") {
                 triggeredAbility {
                     trigger = Triggers.you.casts()
-                    val amount = DynamicAmounts.propertyOf(EffectTarget.TriggeringEntity, EntityNumericProperty.GenericManaSymbols)
+                    val amount = DynamicAmounts.propertyOf(EffectTarget.TriggeringEntity, EntityNumericProperty.GenericManaAmount)
                     effect = Effects.ModifyStats(amount, amount, EffectTarget.Self)
                 }
             },
@@ -98,7 +92,7 @@ object StickerAbilities {
                 keywords(Keyword.INFECT)
             },
             90 to card("SUNF 9 1") {
-                staticAbility { ability = GrantKeyword("BUSHIDO_2", Filters.Self) }
+                staticAbility { ability = GrantKeyword(Bushido.grantedKeyword(2), Filters.Self) }
             },
             91 to card("SUNF 9 2") {
                 keywords(Keyword.DOUBLE_STRIKE)
@@ -230,14 +224,8 @@ object StickerAbilities {
                 }
             },
             220 to card("SUNF 22 1") {
-                triggeredAbility {
-                    trigger = Triggers.you.casts(GameObjectFilter.Noncreature)
-                    effect = Effects.ModifyStats(1, 1, EffectTarget.Self)
-                }
-                triggeredAbility {
-                    trigger = Triggers.you.casts(GameObjectFilter.Noncreature)
-                    effect = Effects.ModifyStats(1, 1, EffectTarget.Self)
-                }
+                prowess()
+                prowess()
             },
             221 to card("SUNF 22 2") {
                 activatedAbility {
@@ -305,7 +293,8 @@ object StickerAbilities {
             281 to card("SUNF 28 2") {
                 triggeredAbility {
                     trigger = Triggers.a(GameObjectFilter.Creature.youControl()).enters()
-                    effect = Effects.BecomeCreature(power = 13, toughness = 13, creatureTypes = setOf("Eldrazi"))
+                    effect = Effects.BecomeCreature(power = 13, toughness = 13) then
+                        Effects.AddSubtype("Eldrazi", EffectTarget.Self, Duration.EndOfTurn)
                 }
             },
             290 to card("SUNF 29 1") {

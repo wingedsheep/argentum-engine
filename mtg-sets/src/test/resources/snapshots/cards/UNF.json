@@ -1605,10 +1605,7 @@
                             "type": "GrantTriggeredAbility",
                             "ability": {
                                 "id": "Captain Rex Nebula:1",
-                                "trigger": {
-                                    "type": "DealsDamageEvent",
-                                    "batch": true
-                                },
+                                "trigger": "DealsDamageEvent",
                                 "effect": {
                                     "type": "Composite",
                                     "effects": [
@@ -5454,14 +5451,28 @@
                     }
                 },
                 "effect": {
-                    "type": "ForceBlock",
-                    "target": {
-                        "type": "BoundVariable",
-                        "name": "t0"
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "EntityMatches",
+                            "entity": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            },
+                            "filter": "creature"
+                        }
                     },
-                    "attacker": {
-                        "type": "BoundVariable",
-                        "name": "t1"
+                    "then": {
+                        "type": "ForceBlock",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "attacker": {
+                            "type": "BoundVariable",
+                            "name": "t1"
+                        }
                     }
                 },
                 "targetRequirements": [
@@ -9266,7 +9277,7 @@
                         {
                             "type": "AddCounters",
                             "counterType": "TICKET",
-                            "count": 1,
+                            "count": 2,
                             "target": "Controller"
                         },
                         "PutSticker"
@@ -9434,7 +9445,14 @@
                                         {
                                             "type": "EntityMatches",
                                             "entity": "TriggeringEntity",
-                                            "filter": "creature"
+                                            "filter": {
+                                                "cardPredicates": [
+                                                    "IsCreature"
+                                                ],
+                                                "statePredicates": [
+                                                    "IsOnBattlefield"
+                                                ]
+                                            }
                                         },
                                         {
                                             "type": "Compare",

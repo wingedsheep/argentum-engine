@@ -1681,9 +1681,9 @@ class PredicateEvaluator(
                 container.get<CountersComponent>()?.counters?.values?.sum() ?: 0
             CardNumericProperty.COLOR_COUNT -> colors.size
             CardNumericProperty.STICKER_POWER ->
-                state.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.placed?.sumOf { it.sticker.power } ?: 0
+                state.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.totalPower ?: 0
             CardNumericProperty.STICKER_TOUGHNESS ->
-                state.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.placed?.sumOf { it.sticker.toughness } ?: 0
+                state.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.totalToughness ?: 0
             CardNumericProperty.TOTAL_POWER_AND_TOUGHNESS -> {
                 if (entityId in state.getBattlefield() && "CREATURE" !in types) return false
                 val power = projectedValues?.power

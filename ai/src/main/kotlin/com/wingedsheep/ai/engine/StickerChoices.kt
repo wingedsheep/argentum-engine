@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.ChooseActionContinuation
 import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.Suspension
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.StickersComponent
 import com.wingedsheep.sdk.model.Sticker
 import com.wingedsheep.sdk.model.StickerKind
@@ -37,21 +38,28 @@ internal object StickerChoices {
         val sheets = state.stickerSheets[decision.playerId] ?: return null
         val recipient = first.recipient?.let { frame.context.resolveTarget(it, state) } ?: return null
         val projected = state.projectedState
-        val power = projected.getPower(recipient) ?: 0
-        val toughness = projected.getToughness(recipient) ?: 0
+        // A spell or a graveyard card isn't projected, but will have its printed stats.
+        val printed = state.getEntity(recipient)?.get<CardComponent>()?.baseStats
+        val power = projected.getPower(recipient) ?: printed?.basePower ?: 0
+        val toughness = projected.getToughness(recipient) ?: printed?.baseToughness ?: 0
+        val usesStats = printed != null || projected.isCreature(recipient)
         return frame.choices.indices.maxByOrNull { i ->
             val choice = frame.choices[i].effect as? PutStickerEffect ?: return@maxByOrNull 0
             val number = sheets.getOrNull(choice.sheetIndex ?: -1) ?: return@maxByOrNull 0
             val sticker = StickerSheets.all.getValue(number).stickers[requireNotNull(choice.slot)]
-            score(sticker, power, toughness, choice.storeVowelsAs != null)
+            score(sticker, power, toughness, choice.storeVowelsAs != null, usesStats)
         }
     }
 
-    internal fun score(sticker: Sticker, power: Int, toughness: Int, vowels: Boolean): Int =
+    /** Skipping scores 0, so a sticker that would do nothing for its recipient scores less. */
+    internal fun score(
+        sticker: Sticker, power: Int, toughness: Int, vowels: Boolean, usesStats: Boolean = true,
+    ): Int =
         when (sticker.kind) {
             StickerKind.NAME -> if (vowels) 1 + sticker.text.uppercase().filter { it in "AEIOUY" }.toSet().size else 1
             StickerKind.ART -> 1
             StickerKind.ABILITY -> 2 + sticker.cost
-            StickerKind.POWER_TOUGHNESS -> (sticker.power - power) * 2 + sticker.toughness - toughness
+            // Tickets are better kept than spent on the stats of something that never fights.
+            StickerKind.POWER_TOUGHNESS -> if (!usesStats) -1 else (sticker.power - power) * 2 + sticker.toughness - toughness
         }
 }

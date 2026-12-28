@@ -67,6 +67,19 @@ class AdditionalCostsTest : RulesTest({
             you.counters(CounterType.TICKET) shouldBe 1
             you.life shouldBe 26
         }
+        rule("702.33d", "an effect asking whether that spell was kicked sees a sticker kicker") {
+            you.controls(static(GrantStickerKicker))
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.you.casts()
+                    effect = Effects.If(Conditions.CastChoiceMade(ChoiceSlot.KICKED, EffectTarget.TriggeringEntity), gainLife(1))
+                }
+            })
+            you.resolves(creature(1, 1))
+            you.life shouldBe 20
+            you.resolves(creature(1, 1), paying = "{1}") { copy(stickerKicks = 1) }
+            you.life shouldBe 21
+        }
         rule("702.33a", "changes the spell only if it was kicked") {
             you.resolves(card(KeywordAbility.kicker("{2}")))
             you.life shouldBe 22

@@ -175,6 +175,7 @@ internal fun captureDeparture(
         damageDealtByPlayers = lastKnownDamageDealtByPlayers,
         damageSources = lastKnownDamageSources,
         wasFaceDown = lastKnownWasFaceDown,
+        hadExchangedText = container.has<com.wingedsheep.engine.state.components.identity.TextBoxExchangeComponent>(),
         wasTurnedFaceUpThisTurn = container.has<TurnedFaceUpThisTurnComponent>(),
         wasBlitzed = container.has<BlitzedComponent>(),
         enteredOnTurn = state.turnNumber.takeIf {

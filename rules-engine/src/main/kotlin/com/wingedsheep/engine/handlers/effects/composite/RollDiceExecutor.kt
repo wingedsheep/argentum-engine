@@ -238,7 +238,8 @@ class RollDiceExecutor(
                             state = AttractionService.recordVisit(state, player, visited)
                             events += AttractionService.visitEvents(state, player, visited)
                         }
-                        val expired = AttractionService.expireAfterRoll(state, player, die.result, effect.visitAttractions)
+                        val expired = AttractionService.expireAfterRoll(
+                            state, player, die.result, effect.visitAttractions, cards, amounts.predicates)
                         state = expired.state
                         events += expired.events
                     }

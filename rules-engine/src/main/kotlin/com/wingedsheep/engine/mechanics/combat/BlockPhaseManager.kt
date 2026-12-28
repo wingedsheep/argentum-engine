@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.mechanics.mana.pickOptions
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
@@ -20,7 +21,6 @@ import com.wingedsheep.engine.state.components.combat.BlockedComponent
 import com.wingedsheep.engine.state.components.combat.BlockersDeclaredThisCombatComponent
 import com.wingedsheep.engine.state.components.combat.BlockingComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.player.BlockerCountLimitThisCombatComponent
 import com.wingedsheep.engine.mechanics.combat.rules.BlockCheckContext
 import com.wingedsheep.engine.mechanics.combat.rules.BlockEvasionRule
@@ -1067,7 +1067,7 @@ internal class BlockPhaseManager(
             val attackerCard = attackerContainer.get<CardComponent>() ?: continue
             // A face-down attacker has no printed abilities (CR 708.2a), but a face-up host's
             // group clause still covers it.
-            val cardDef = if (attackerContainer.has<FaceDownComponent>() ||
+            val cardDef = if (attackerContainer.hasHiddenText ||
                 state.projectedState.hasLostAllAbilities(attackerId)) null
                 else cardRegistry.getCard(attackerCard.cardDefinitionId)
 
@@ -1134,7 +1134,7 @@ internal class BlockPhaseManager(
             val attackerCard = attackerContainer.get<CardComponent>() ?: continue
             // A face-down attacker has no printed abilities (CR 708.2a), but a face-up host's
             // group clause still covers it.
-            val cardDef = if (attackerContainer.has<FaceDownComponent>() ||
+            val cardDef = if (attackerContainer.hasHiddenText ||
                 state.projectedState.hasLostAllAbilities(attackerId)) null
                 else cardRegistry.getCard(attackerCard.cardDefinitionId)
 
@@ -1211,7 +1211,7 @@ internal class BlockPhaseManager(
         val counts = mutableMapOf<EntityId, Int>()
         for (hostId in state.getBattlefield()) {
             val container = state.getEntity(hostId) ?: continue
-            if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(hostId)) continue
+            if (container.hasHiddenText || projected.hasLostAllAbilities(hostId)) continue
             val cardId = container.get<CardComponent>()?.cardDefinitionId ?: continue
             for (ability in cardRegistry.getCard(cardId)?.staticAbilities.orEmpty().withTextChangesOf(state, hostId)) {
                 val unwrapped = if (ability is ConditionalStaticAbility) ability.ability else ability
@@ -1551,7 +1551,7 @@ internal class BlockPhaseManager(
 
         for (holder in battlefield) {
             val container = state.getEntity(holder) ?: continue
-            if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(holder)) continue
+            if (container.hasHiddenText || projected.hasLostAllAbilities(holder)) continue
             val cardName = container.get<CardComponent>()?.cardDefinitionId ?: continue
             cardRegistry.getCard(cardName)?.staticAbilities.orEmpty().withTextChangesOf(state, holder).forEach { apply(holder, it) }
         }
@@ -1637,7 +1637,7 @@ internal class BlockPhaseManager(
         val container = state.getEntity(blockerId) ?: return null
         // A face-down creature has no printed abilities (CR 708.2a); one that lost all abilities
         // no longer has this one either (CR 604.2).
-        if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(blockerId)) return null
+        if (container.hasHiddenText || projected.hasLostAllAbilities(blockerId)) return null
         val cardComponent = container.get<CardComponent>() ?: return null
         val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId) ?: return null
 

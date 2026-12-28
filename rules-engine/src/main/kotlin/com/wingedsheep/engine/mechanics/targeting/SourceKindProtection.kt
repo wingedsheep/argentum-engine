@@ -216,9 +216,12 @@ object SourceKindProtection {
         return if (xUnchosen) null else manaValueKind(state, sourceId, announcedX)
     }
 
-    /** The object kinds — those that describe [sourceId] itself rather than a spell-or-ability. */
     private val creatureTypes = com.wingedsheep.sdk.core.Subtype.ALL_CREATURE_TYPES.toHashSet()
 
+    /**
+     * The kind a permanent is by its card types alone: noncreature, or a creature with two or more
+     * creature types. Null for anything else, including objects that aren't permanents.
+     */
     internal fun permanentKind(state: GameState, id: EntityId, snapshot: EntitySnapshot? = null): SourceKind? {
         val creature: Boolean
         val subtypes: Set<String>
@@ -238,6 +241,7 @@ object SourceKindProtection {
         }
     }
 
+    /** The object kinds — those that describe [sourceId] itself rather than a spell-or-ability. */
     private fun objectKinds(state: GameState, sourceId: EntityId): Set<SourceKind> = buildSet {
         permanentKind(state, sourceId)?.let(::add)
         if (isPermanentCastThisTurn(state, sourceId)) add(SourceKind.PERMANENT_CAST_THIS_TURN)

@@ -267,8 +267,9 @@ data class GameState(
     /** Face-down supplementary decks, top first. Cards get entity ids as they are opened. */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val attractionDecks: Map<EntityId, List<com.wingedsheep.sdk.model.CardEntry>> = emptyMap(),
+    /** The Attractions each player has visited: one visited twice in a turn is still one Attraction. */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-    val attractionsVisitedThisTurn: Map<EntityId, Int> = emptyMap(),
+    val attractionsVisitedThisTurn: Map<EntityId, Set<ObjectRef>> = emptyMap(),
 
     /** Each source and target is a battlefield object. Neither history follows a blink. */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)

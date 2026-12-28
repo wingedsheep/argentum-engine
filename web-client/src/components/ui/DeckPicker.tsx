@@ -244,9 +244,12 @@ export function DeckPicker({
   const [selectedSavedId, setSelectedSavedId] = useState<string | null>(null)
   const [selectedExampleId, setSelectedExampleId] = useState<string | null>(null)
   const [pendingName, setPendingName] = useState('')
-  // Note and cover riding along with whatever was opened into Paste (a saved deck being edited, or a
-  // starter's tip), so re-saving it there doesn't strip them. A save replaces the deck wholesale.
-  const [pendingDetails, setPendingDetails] = useState<Pick<SavedDeck, 'note' | 'coverCard' | 'coverImageUri'>>({})
+  // Note, cover and supplementary decks riding along with whatever was opened into Paste (a saved deck
+  // being edited, or a starter's tip), so re-saving it there doesn't strip them. A save replaces the
+  // deck wholesale, and the pasted text has no room for any of these.
+  const [pendingDetails, setPendingDetails] = useState<
+    Pick<SavedDeck, 'note' | 'coverCard' | 'coverImageUri'> & SupplementaryDecks
+  >({})
   const cards = useCardIndex()
   const [examples, setExamples] = useState<ExampleDeck[]>([])
   const [validation, setValidation] = useState<ValidationResult | null>(null)
@@ -468,11 +471,14 @@ export function DeckPicker({
     return {}
   }, [tab, decks, selectedSavedId, parsedPaste])
 
+  // Attractions and sticker sheets: a saved deck's, or those of the deck being edited in Paste.
+  const supplements = useMemo(() =>
+    supplementaryDecks(
+      tab === 'saved' ? decks.find(d => d.id === selectedSavedId) : tab === 'paste' ? pendingDetails : undefined,
+    ),
+  [tab, decks, selectedSavedId, pendingDetails])
   // The companion (CR 702.139): a saved deck's marked one, or a pasted list's `Companion` section —
   // kept only while it is still on the sideboard it rides on.
-  const supplements = useMemo(() =>
-    supplementaryDecks(tab === 'saved' ? decks.find(d => d.id === selectedSavedId) : undefined),
-  [tab, decks, selectedSavedId])
   const currentCompanion: string | null = useMemo(() => {
     const named = tab === 'saved'
       ? decks.find((d) => d.id === selectedSavedId)?.companion
@@ -585,6 +591,12 @@ export function DeckPicker({
     [parsedPaste],
   )
 
+  // The textarea can't show these, so say they are still coming along.
+  const pasteSupplementText = [
+    supplements.attractions && `${supplements.attractions.length} Attractions`,
+    supplements.stickerSheets && `${supplements.stickerSheets.length} sticker sheets`,
+  ].filter(Boolean).join(' and ')
+
   const handleCustomizeExample = (ex: ExampleDeck) => {
     setPasteText(formatDeckText(ex.cards))
     setPasteCommanders(commandersOf(ex))
@@ -600,9 +612,9 @@ export function DeckPicker({
       name: pendingName.trim(),
       cards: currentDeck,
       ...(Object.keys(currentSideboard).length > 0 ? { sideboard: currentSideboard } : {}),
-      ...supplements,
       ...(currentCompanion ? { companion: currentCompanion } : {}),
       ...pendingDetails,
+      ...supplements,
     })
     reloadDecks()
     setSelectedSavedId(id)
@@ -684,6 +696,7 @@ export function DeckPicker({
                 ...(d.note ? { note: d.note } : {}),
                 ...(d.coverCard ? { coverCard: d.coverCard } : {}),
                 ...(d.coverImageUri ? { coverImageUri: d.coverImageUri } : {}),
+                ...supplementaryDecks(d),
               })
               setTab('paste')
             }}
@@ -723,6 +736,19 @@ export function DeckPicker({
                 ? ` Sideboard: ${pasteSideboardCount} card${pasteSideboardCount === 1 ? '' : 's'}.`
                 : ''}
             </p>
+            {pasteSupplementText && (
+              <p className={styles.helperText}>
+                This deck also brings {pasteSupplementText}.{' '}
+                <button
+                  type="button"
+                  className={styles.inlineButton}
+                  disabled={disabled}
+                  onClick={() => setPendingDetails(({ attractions: _a, stickerSheets: _s, ...rest }) => rest)}
+                >
+                  Leave them out
+                </button>
+              </p>
+            )}
             <div className={styles.actionsRow}>
               <input
                 value={pendingName}

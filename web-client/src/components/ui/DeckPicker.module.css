@@ -148,6 +148,20 @@
   color: var(--text-muted);
 }
 
+.inlineButton {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.inlineButton:disabled {
+  cursor: not-allowed;
+}
+
 /* Wraps the shared <DeckSummary/> so it gets the same divider the inline summary used to have. */
 .summaryWrapper {
   padding-top: var(--space-2);

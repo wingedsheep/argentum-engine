@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.mana
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.SpendManaAsColor
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
@@ -9,7 +10,6 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.model.EntityId
@@ -47,7 +47,7 @@ object ManaSpendingRules {
             if (grants.isEmpty()) continue
             val controllerId = projected.getController(id) ?: continue
             if (grants.none { it.permission.players.reaches(state, payerId, controllerId) }) continue
-            if (entity.has<FaceDownComponent>() || projected.hasLostAllAbilities(id)) continue
+            if (entity.hasHiddenText || projected.hasLostAllAbilities(id)) continue
             val context = EffectContext(sourceId = id, controllerId = controllerId)
             val text = TextChanges.of(state, id)
             for (grant in grants) {

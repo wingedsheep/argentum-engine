@@ -28,7 +28,9 @@ import com.wingedsheep.engine.state.components.player.PlayerTurnsTakenComponent
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.model.CardEntry
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.model.PrintingRef
 
 /**
  * The steps shared by every game that begins from cards already in play rather than from deck
@@ -122,6 +124,7 @@ internal class NewGameProcedure(private val cardRegistry: CardRegistry) {
                 imageUri = printed.imageUri,
                 backFaceImageUri = printed.backFaceImageUri,
                 printingSetCode = printed.printingSetCode,
+                attractionLights = printed.attractionLights,
             ))
         }
         // Commander tax counts casts in this game only (CR 903.8).
@@ -132,6 +135,30 @@ internal class NewGameProcedure(private val cardRegistry: CardRegistry) {
             ?.let { commander.colorIdentity.orEmpty() - it.colorIdentity }.orEmpty()
         val card = designated.get<CardComponent>()
         return if (chosen.isEmpty() || card == null) designated else designated.with(card.copy(colors = chosen))
+    }
+
+    /** This card as an entry of its owner's Attraction deck, or null when it has no Astrotorium back. */
+    fun attractionEntry(card: GameCard): CardEntry? {
+        val printed = printedCard(card.container, card.owner).get<CardComponent>() ?: return null
+        val definition = cardRegistry.getCard(printed.cardDefinitionId)?.takeIf { it.isAttraction } ?: return null
+        val number = definition.metadata.attractionFaces.entries
+            .firstOrNull { it.value.lights == printed.attractionLights && it.value.imageUri == printed.imageUri }?.key
+        val setCode = definition.setCode
+        return CardEntry(definition.name, if (number == null || setCode == null) null else PrintingRef(setCode, number))
+    }
+
+    /**
+     * Give each player their shuffled Attraction deck (CR 103.3a). It lives in the command zone and
+     * never joins their library (CR 718.2).
+     */
+    fun shuffleAttractionDecks(state: GameState, decks: Map<EntityId, List<CardEntry>>): GameState {
+        var current = state
+        for ((player, deck) in decks) {
+            if (deck.isEmpty()) continue
+            val (order, shuffled) = current.nextRandom { shuffle(deck) }
+            current = shuffled.copy(attractionDecks = shuffled.attractionDecks + (player to order))
+        }
+        return current
     }
 
     /**

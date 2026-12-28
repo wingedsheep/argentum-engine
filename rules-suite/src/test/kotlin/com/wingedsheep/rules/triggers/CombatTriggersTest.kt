@@ -213,6 +213,22 @@ class CombatTriggersTest : RulesTest({
             attack(it)
             combatDamage()
         }
+        for ((words, text) in listOf<Pair<String, CardBuilder.() -> Unit>>(
+            "as a cost" to {
+                activatedAbility { cost = Costs.SacrificeSelf; val any = target(Targets.Any); effect = Effects.DealDamage(1, any) }
+            },
+            "by the same effect" to {
+                activatedAbility {
+                    cost = Costs.Free
+                    val any = target(Targets.Any)
+                    effect = Effects.SacrificeTarget(EffectTarget.Self) then Effects.DealDamage(1, any)
+                }
+            },
+        )) itself("not damage it deals after being sacrificed $words", Triggers.self.dealsDamage(), times = 0, text = text) {
+            you.activates(it, opponent)
+            resolve()
+            opponent.life shouldBe 19
+        }
         fact("a trampler losing its last counter triggers once for all damage it dealt before dying") {
             val attacker = you.controls(creature(2, 0, Keyword.TRAMPLE) {
                 replacementEffect(PreventDamageByRemovingCounter())

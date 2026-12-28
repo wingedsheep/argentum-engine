@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.actions.ability.CrewRequirement
 import com.wingedsheep.engine.handlers.actions.ability.hasTapCost
@@ -12,7 +13,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.engine.state.components.battlefield.GainedEnchantRestrictionComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.RoomComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceId
 import com.wingedsheep.engine.state.components.identity.ownActivatedAbilitiesAsPrinted
@@ -50,7 +50,7 @@ object ActivatedAbilityPresence {
         val container = state.getEntity(entityId) ?: return 0
         val card = container.get<CardComponent>() ?: return 0
         val onBattlefield = entityId in state.getBattlefield()
-        val faceDown = container.has<FaceDownComponent>()
+        val faceDown = container.hasHiddenText
         val removedInGraveyard = !onBattlefield && projected.hasLostAbilitiesInGraveyard(entityId)
         val removed = removedInGraveyard || (onBattlefield && projected.hasLostAllAbilities(entityId))
         // "Except mana abilities" (Blood Sun) strips everything but the mana abilities.

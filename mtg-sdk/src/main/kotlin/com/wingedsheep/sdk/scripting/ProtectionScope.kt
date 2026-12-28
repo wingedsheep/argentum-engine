@@ -281,10 +281,12 @@ sealed interface ProtectionScope : TextReplaceable<ProtectionScope> {
     @Serializable
     data object PermanentsCastThisTurn : ProtectionScope
 
+    /** From permanents that aren't creatures — a battlefield source, by its current types. */
     @SerialName("ProtectionScope.NoncreaturePermanents")
     @Serializable
     data object NoncreaturePermanents : ProtectionScope
 
+    /** From each creature source that has two or more creature types. */
     @SerialName("ProtectionScope.MultipleCreatureTypes")
     @Serializable
     data object MultipleCreatureTypes : ProtectionScope

@@ -58,7 +58,7 @@ fun buildHeuristicSealedDeck(
     resolveCard: (String) -> CardDefinition? = { null },
 ): Map<String, Int> {
     // Conspiracies and Attractions are separate from the main deck (CR 315.3, 718.2).
-    val (separate, cards) = pool.partition { it.script.conspiracy != null || it.metadata.attractionFaces.isNotEmpty() }
+    val (separate, cards) = pool.partition { it.script.conspiracy != null || it.isAttraction }
     val separateNames = separate.mapTo(mutableSetOf()) { it.name }
     val sanitizedLocked = locked.filter { (name, count) -> count > 0 && name !in separateNames }
     if (sanitizedLocked.isNotEmpty()) {

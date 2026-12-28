@@ -1034,9 +1034,10 @@ interface ObjectFilterBuilder<out Self> {
      * creature). "Other than enchanted creature" exclusions on Aura/Equipment edicts — e.g.
      * Sporogenic Infection's "sacrifices a creature of their choice other than enchanted creature".
      */
-    fun notPhasedOutBySource() = withStatePredicate(StatePredicate.Not(StatePredicate.PhasedOutBySource))
-
     fun notAttachedToBySource() = withStatePredicate(StatePredicate.Not(StatePredicate.IsAttachedToBySource))
+
+    /** Must not be held phased out by the effect's source — see [StatePredicate.PhasedOutBySource]. */
+    fun notPhasedOutBySource() = withStatePredicate(StatePredicate.Not(StatePredicate.PhasedOutBySource))
 
     /**
      * Must BE the permanent the effect's source is attached to (its enchanted/equipped
@@ -1246,6 +1247,7 @@ interface ObjectFilterBuilder<out Self> {
     fun withCounter(counterType: CounterType, atLeast: Int = 1) =
         withStatePredicate(StatePredicate.HasCounter(counterType, atLeast))
 
+    /** Must have a sticker on it, of [kind] when given. */
     fun withSticker(kind: com.wingedsheep.sdk.model.StickerKind? = null) =
         withStatePredicate(StatePredicate.HasSticker(kind))
 

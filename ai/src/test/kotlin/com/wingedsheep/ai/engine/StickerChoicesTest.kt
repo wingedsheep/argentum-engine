@@ -28,4 +28,10 @@ class StickerChoicesTest : FunSpec({
         (StickerChoices.score(stats, 4, 4, false) < 0) shouldBe true
         (StickerChoices.score(stats, 1, 1, false) > 0) shouldBe true
     }
+
+    test("skip a power and toughness sticker on something that never fights") {
+        val stats = Sticker(StickerKind.POWER_TOUGHNESS, "5/3", cost = 3, power = 5, toughness = 3)
+        (StickerChoices.score(stats, 0, 0, vowels = false, usesStats = false) < 0) shouldBe true
+        (StickerChoices.score(Sticker(StickerKind.ART, "Art 1"), 0, 0, vowels = false, usesStats = false) > 0) shouldBe true
+    }
 })

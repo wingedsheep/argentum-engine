@@ -282,7 +282,6 @@ sealed interface EntityNumericProperty : TextReplaceable<EntityNumericProperty> 
         override val description: String = "the number of its subtypes"
     }
 
-    /** All of the object's supertypes, card types, and subtypes, counted once apiece. */
     /** Count matching name stickers, or occurrences of a letter on them. A space
      * or a hyphen is never a letter, including in a multiword sticker. */
     @SerialName("NameStickers")
@@ -302,12 +301,17 @@ sealed interface EntityNumericProperty : TextReplaceable<EntityNumericProperty> 
         }
     }
 
-    @SerialName("GenericManaSymbols")
+    /**
+     * The generic mana in its mana cost (CR 107.4b): 3 for `{3}{G}`, plus the chosen X of a spell on
+     * the stack. A sum rather than a count of symbols, and 0 for a face-down object, which has no cost.
+     */
+    @SerialName("GenericManaAmount")
     @Serializable
-    data object GenericManaSymbols : EntityNumericProperty {
+    data object GenericManaAmount : EntityNumericProperty {
         override val description: String = "the amount of generic mana in its mana cost"
     }
 
+    /** All of the object's supertypes, card types, and subtypes, counted once apiece. */
     @SerialName("TypeLineCount")
     @Serializable
     data object TypeLineCount : EntityNumericProperty {

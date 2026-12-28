@@ -640,9 +640,9 @@ class BeginningPhaseManager(
         // so an "untap each solved Case" filter is answered exactly rather than falling open.
         StatePredicate.IsSolved ->
             container.has<com.wingedsheep.engine.state.components.battlefield.SolvedComponent>()
+        is StatePredicate.InSector -> state.sectorOf(entityId) == predicate.sector
         // Renowned (CR 702.112b) is the same shape as solved — sticky per-entity state that
         // survives the turn boundary — so "untap each renowned creature" is answered exactly.
-        is StatePredicate.InSector -> state.sectorOf(entityId) == predicate.sector
         StatePredicate.IsRenowned ->
             container.has<com.wingedsheep.engine.state.components.battlefield.RenownedComponent>()
         // Monstrous (CR 701.37b) — sticky per-entity state like renowned.

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.event
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.mechanics.forEachConspiracyTriggeredGrant
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.ConditionEvaluator
@@ -12,7 +13,6 @@ import com.wingedsheep.engine.state.components.battlefield.SuppressesWardForGrou
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.EmblemStaticAbilityComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.sdk.model.EntityId
@@ -223,7 +223,7 @@ class BattlefieldStaticsIndex private constructor(
         ) {
             val container = state.getEntity(permanentId) ?: return
             val projected = state.projectedState
-            if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(permanentId)) return
+            if (container.hasHiddenText || projected.hasLostAllAbilities(permanentId)) return
             val card = container.get<CardComponent>() ?: return
             val sourceControllerId = projected.getController(permanentId) ?: return
             val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: return

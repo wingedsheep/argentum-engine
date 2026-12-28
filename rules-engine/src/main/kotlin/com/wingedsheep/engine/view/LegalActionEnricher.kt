@@ -82,7 +82,7 @@ class LegalActionEnricher(
             } else state.getEntity(gameAction.cardId)?.get<CardComponent>()?.let { card ->
                 spellPaymentContextFor(card, caster = gameAction.playerId, subtypes = spellSubtypesOf(state, gameAction.playerId, card),
                     colors = state.projectedState.colorSetOf(gameAction.cardId),
-                    isKicked = gameAction.declaredCostSlot == ChoiceSlot.KICKED,
+                    isKicked = gameAction.declaredCostSlot == ChoiceSlot.KICKED || gameAction.stickerKicks > 0,
                     spellCard = state.objectRef(gameAction.cardId),
                     isOwnCommander = state.getEntity(gameAction.cardId)
                         ?.get<com.wingedsheep.engine.state.components.identity.CommanderComponent>()?.ownerId == gameAction.playerId,

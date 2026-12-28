@@ -246,12 +246,55 @@ class ObjectEffectsTest : RulesTest({
             you.life shouldBe 23
         }
 
+        rule("123.7", "a sticker that prints a keyword twice grants two instances") {
+            revealSheets(4, 22)
+            val bear = you.controls(creature(1, 1))
+            for (keyword in listOf("Exalted", "Prowess")) {
+                you.does(bear) { Effects.PutSticker(StickerKind.ABILITY, it, freeUpTo = DynamicAmounts.fixed(2)) }
+                chooseOption(keyword)
+            }
+            you.resolves(artifact())
+            bear.stats shouldBe (3 to 3)
+            attack(bear)
+            resolve()
+            bear.stats shouldBe (5 to 5)
+        }
+
+        fact("a sticker that makes a permanent a 13/13 Eldrazi creature keeps its other types") {
+            revealSheets(28)
+            val bear = you.controls(creature(2, 2, type = "Creature — Elk"))
+            you.does(bear) { Effects.PutSticker(StickerKind.ABILITY, it, freeUpTo = DynamicAmounts.fixed(5)) }
+            chooseOption("13/13")
+            you.resolves(creature(1, 1))
+            bear.stats shouldBe (13 to 13)
+            matching(creatures.withSubtype("Eldrazi")) shouldBe setOf(bear)
+            matching(creatures.withSubtype("Elk")) shouldBe setOf(bear)
+            advanceToNextTurn()
+            bear.stats shouldBe (2 to 2)
+            matching(creatures.withSubtype("Eldrazi")) shouldBe emptySet()
+        }
+
+        fact("a face-down spell has no mana cost to count generic mana in") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.you.casts()
+                    effect = Effects.GainLife(DynamicAmounts.propertyOf(
+                        EffectTarget.TriggeringEntity, EntityNumericProperty.GenericManaAmount
+                    ))
+                }
+            })
+            you.resolves(creature(1, 1, cost = "{6}") { keywordAbility(KeywordAbility.morph("{1}")) }, paying = "{3}") {
+                copy(castFaceDown = true)
+            }
+            you.life shouldBe 20
+        }
+
         fact("spells contribute their generic mana symbols, including X on the stack") {
             you.controls(enchantment {
                 triggeredAbility {
                     trigger = Triggers.you.casts()
                     effect = Effects.GainLife(DynamicAmounts.propertyOf(
-                        EffectTarget.TriggeringEntity, EntityNumericProperty.GenericManaSymbols
+                        EffectTarget.TriggeringEntity, EntityNumericProperty.GenericManaAmount
                     ))
                 }
             })
@@ -263,6 +306,12 @@ class ObjectEffectsTest : RulesTest({
             you.does(Effects.AddColorlessMana(2, ManaRestriction.NoncreatureSpellsOnly))
             illegal { you.casts(creature(1, 1, cost = "{2}"), paying = "") }
             you.resolves(artifact("{2}"), paying = "")
+        }
+
+        fact("nor for the cost of an activated ability") {
+            val source = you.controls(artifact { activatedAbility { cost = Costs.Mana("{2}"); effect = Effects.GainLife(1) } })
+            you.does(Effects.AddColorlessMana(2, ManaRestriction.NoncreatureSpellsOnly))
+            illegal { you.activates(source) }
         }
     }
 

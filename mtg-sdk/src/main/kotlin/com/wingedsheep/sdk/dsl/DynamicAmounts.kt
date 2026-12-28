@@ -220,11 +220,11 @@ object DynamicAmounts {
     fun triggerRecipientToughness(): DynamicAmount =
         DynamicAmount.ContextProperty(ContextPropertyKey.TRIGGER_RECIPIENT_TOUGHNESS)
 
-    /** The life gained by the triggering event. */
     /** The current (possibly modified) life gain being replaced. */
     fun replacementLifeGainAmount(): DynamicAmount =
         DynamicAmount.VariableReference(com.wingedsheep.sdk.scripting.ReplaceLifeGainWith.AMOUNT)
 
+    /** The life gained by the triggering event. */
     fun triggerLifeGained(): DynamicAmount = DynamicAmount.ContextProperty(ContextPropertyKey.TRIGGER_LIFE_GAINED)
 
     /** The life lost by the triggering event. */
@@ -233,9 +233,10 @@ object DynamicAmounts {
     /** The number of cards discarded by the triggering event. */
     fun triggerDiscardCount(): DynamicAmount = DynamicAmount.ContextProperty(ContextPropertyKey.TRIGGER_DISCARD_COUNT)
 
-    /** The final result of the die roll that triggered this ability. */
+    /** The most stored dice on the resolving source that share one result. */
     fun mostMatchingStoredDice(): DynamicAmount = DynamicAmount.ContextProperty(ContextPropertyKey.MOST_MATCHING_STORED_DICE)
 
+    /** The final result of the die roll that triggered this ability. */
     fun triggerDieResult(): DynamicAmount = DynamicAmount.ContextProperty(ContextPropertyKey.TRIGGER_DIE_RESULT)
 
     /** Highest result of the roll behind a one-or-more-dice trigger (`Triggers.you.rollsDice()`). */

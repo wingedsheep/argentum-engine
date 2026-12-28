@@ -477,6 +477,8 @@ data class CardDefinition(
 
     val isCreature: Boolean get() = typeLine.isCreature || creatureOutsideBattlefield != null
     val isLand: Boolean get() = typeLine.isLand
+    /** Has an Astrotorium back, so it belongs in an Attraction deck and never in a main deck (CR 718.1). */
+    val isAttraction: Boolean get() = metadata.attractionFaces.isNotEmpty()
     val isSorcery: Boolean get() = typeLine.isSorcery
     val isInstant: Boolean get() = typeLine.isInstant
     val isEnchantment: Boolean get() = typeLine.isEnchantment

@@ -1185,12 +1185,7 @@ class ZoneTransitionService(
     // Stages of [move], kept out of its body so it stays below HotSpot's 8000-byte limit for JIT
     // compilation (see MethodSizeTest).
 
-    /**
-     * Counts a permanent put into a graveyard from the battlefield under its last-known controller:
-     * as a permanent (Ashen Reaper), as an artifact if its last-known projected type line says so,
-     * so an animated or type-changed one counts (Anzrag's Rampage), and by the kinds of counter it
-     * had (Churning Reservoir).
-     */
+    /** An Attraction bound for anywhere but exile or the command zone goes to its owner's junkyard. */
     private fun redirectAttractionToJunkyard(
         container: ComponentContainer,
         cardComponent: CardComponent,
@@ -1206,6 +1201,12 @@ class ZoneTransitionService(
         ) redirect.copy(destinationZone = Zone.COMMAND) else redirect
     }
 
+    /**
+     * Counts a permanent put into a graveyard from the battlefield under its last-known controller:
+     * as a permanent (Ashen Reaper), as an artifact if its last-known projected type line says so,
+     * so an animated or type-changed one counts (Anzrag's Rampage), and by the kinds of counter it
+     * had (Churning Reservoir).
+     */
     private fun recordPermanentPutIntoGraveyard(
         state: GameState,
         controllerId: EntityId,

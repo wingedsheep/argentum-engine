@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.unf.cards
 
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -30,7 +31,11 @@ val Lineprancers = card("Lineprancers") {
         cost = Costs.Mana("{3}{G}")
         val blocker = target(TargetFilter.Creature.youDontControl())
         val attacker = target(TargetFilter.OtherCreatureYouControl.withSticker(StickerKind.POWER_TOUGHNESS))
-        effect = Effects.ForceBlock(blocker, attacker)
+        // With only one target still legal the ability has no effect at all (2022-10-07 ruling).
+        effect = Effects.If(
+            Conditions.TargetMatchesFilter(GameObjectFilter.Creature, attacker),
+            Effects.ForceBlock(blocker, attacker)
+        )
     }
 
     metadata {

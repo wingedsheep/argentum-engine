@@ -43,12 +43,14 @@ internal object DieChoices {
                 i !in frame.selected && if (frame.effect.planar) frame.dice[i].natural > 2
                     else frame.dice[i].natural <= group.sides / 2
             }.coerceAtLeast(0)
+            // Pay only to reach the best face of the die.
             DiceStep.ADJUST -> options.indexOfFirst { option ->
                 val i = option.die ?: return@indexOfFirst false
                 val ability = frame.changes[requireNotNull(option.change)].ability
                 val cost = (ability.cost as? AbilityCost.Atom)?.atom
                 ability.adjustment == DieAdjustment.SHIFT && !frame.effect.planar &&
-                    (cost !is CostAtom.PayLife || life > 2) && frame.dice[i].result + option.delta == 6
+                    (cost !is CostAtom.PayLife || life > 2) && option.delta > 0 &&
+                    frame.dice[i].result + option.delta == group.sides
             }.coerceAtLeast(0)
             DiceStep.DRAW, DiceStep.ORDER, DiceStep.FINISH -> 0
         }

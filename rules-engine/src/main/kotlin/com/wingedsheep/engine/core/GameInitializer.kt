@@ -497,7 +497,7 @@ class GameInitializer(
             for ((entry, cardId) in entries.zip(idOrder)) {
                 val (cardEntry, zone) = entry
                 val cardDef = cardRegistry.requireCard(cardEntry.name)
-                require(cardDef.metadata.attractionFaces.isEmpty()) {
+                require(!cardDef.isAttraction) {
                     "${cardDef.name} belongs in an Attraction deck, not the $zone"
                 }
                 definitionsInGame[cardDef.name] = cardDef

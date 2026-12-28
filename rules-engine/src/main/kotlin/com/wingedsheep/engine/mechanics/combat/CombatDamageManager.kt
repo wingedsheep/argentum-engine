@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.core.GameLimits
 import com.wingedsheep.engine.core.*
@@ -195,7 +196,7 @@ internal class CombatDamageManager(
     ): List<EntityId> {
         val attacker = state.getEntity(attackerId) ?: return emptyList()
         // CR 708.2a: a face-down permanent has no abilities, so it can't divide freely.
-        if (attacker.has<FaceDownComponent>()) return emptyList()
+        if (attacker.hasHiddenText) return emptyList()
         val cardDef = state.functioningCardDefinition(attackerId, cardRegistry) ?: return emptyList()
         if (cardDef.staticAbilities.none { it is DivideCombatDamageFreely }) return emptyList()
 
@@ -346,7 +347,7 @@ internal class CombatDamageManager(
             val attackerContainer = state.getEntity(attackerId) ?: continue
             val attackerCard = attackerContainer.get<CardComponent>() ?: continue
             // CR 708.2a: a face-down permanent has no abilities.
-            if (attackerContainer.has<FaceDownComponent>()) continue
+            if (attackerContainer.hasHiddenText) continue
             // A creature whose blockers all left combat is still blocked (CR 509.1h).
             if (!CombatStatusQueries.isUnblockedAttacker(state, attackerId, attackerContainer, projected::getController)) continue
             if (attackerContainer.get<DamageAssignmentComponent>() != null) continue
@@ -1454,7 +1455,7 @@ internal class CombatDamageManager(
     private fun getToxicAmount(state: GameState, projected: ProjectedState, sourceId: EntityId): Int {
         if (sourceId !in state.getBattlefield()) return 0
         val sourceContainer = state.getEntity(sourceId) ?: return 0
-        if (sourceContainer.has<FaceDownComponent>()) return 0
+        if (sourceContainer.hasHiddenText) return 0
 
         return projected.getKeywords(sourceId).sumOf { parseToxic(it) }
     }

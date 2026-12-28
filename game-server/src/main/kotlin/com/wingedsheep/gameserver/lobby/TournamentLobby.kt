@@ -2355,7 +2355,7 @@ class TournamentLobby(
      * membership in the cube and the 4-of cap survive (see [limitedCopyCap]).
      */
     private fun validateDeck(pool: List<CardDefinition>, deckList: Map<String, Int>, choices: DraftSelections): String? {
-        if (pool.any { it.metadata.attractionFaces.isNotEmpty() && (deckList[it.name] ?: 0) > 0 }) {
+        if (pool.any { it.isAttraction && (deckList[it.name] ?: 0) > 0 }) {
             return "Attractions belong in a separate deck"
         }
         if (deckList.values.any { it < 0 }) return "Card counts cannot be negative"

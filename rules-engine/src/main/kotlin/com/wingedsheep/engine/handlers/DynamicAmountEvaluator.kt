@@ -1035,7 +1035,7 @@ class DynamicAmountEvaluator(
                 is EntityNumericProperty.TimesMutated -> snapshot.timesMutated?.let { return it }
                 is EntityNumericProperty.NameStickers ->
                     return com.wingedsheep.engine.state.components.identity.StickersComponent(snapshot.stickers).countNames(property)
-                EntityNumericProperty.GenericManaSymbols -> return snapshot.genericManaSymbols
+                EntityNumericProperty.GenericManaAmount -> return snapshot.genericManaAmount
                 EntityNumericProperty.TypeLineCount -> snapshot.typeLine?.let {
                     return it.supertypes.size + it.cardTypes.size + it.subtypes.size
                 }
@@ -1121,7 +1121,7 @@ class DynamicAmountEvaluator(
                 .sumTracked<com.wingedsheep.engine.state.components.player.CreaturesDiedThisTurnComponent>(state) { it.count }
             // Player.Each sums every seat, which is the game-wide "artifacts that were put
             // into graveyards from the battlefield this turn" (Anzrag's Rampage).
-            TurnTracker.ATTRACTIONS_VISITED -> playerIds.sumOf { state.attractionsVisitedThisTurn[it] ?: 0 }
+            TurnTracker.ATTRACTIONS_VISITED -> playerIds.sumOf { state.attractionsVisitedThisTurn[it].orEmpty().size }
             TurnTracker.DICE_ROLLED -> playerIds.sumOf { player ->
                 val results = state.dieResultsThisTurn[player].orEmpty()
                 amount.dieResult?.let { result -> results.count { it == result } }
@@ -1956,9 +1956,9 @@ class DynamicAmountEvaluator(
             CardNumericProperty.COLOR_COUNT ->
                 resolveColorCount(state, entityId, useProjected = projected != null, explicitProjected = projected)
             CardNumericProperty.STICKER_POWER ->
-                state.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.placed?.sumOf { it.sticker.power } ?: 0
+                state.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.totalPower ?: 0
             CardNumericProperty.STICKER_TOUGHNESS ->
-                state.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.placed?.sumOf { it.sticker.toughness } ?: 0
+                state.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.totalToughness ?: 0
             CardNumericProperty.TOTAL_POWER_AND_TOUGHNESS ->
                 resolveCardNumericProperty(state, projected, entityId, CardNumericProperty.POWER, cdaProjection) +
                     resolveCardNumericProperty(state, projected, entityId, CardNumericProperty.TOUGHNESS, cdaProjection)
@@ -2119,7 +2119,7 @@ class DynamicAmountEvaluator(
 
             is EntityNumericProperty.NameStickers ->
                 state.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.countNames(property) ?: 0
-            EntityNumericProperty.GenericManaSymbols -> com.wingedsheep.engine.state.components.stack.genericManaSymbols(state, entityId)
+            EntityNumericProperty.GenericManaAmount -> com.wingedsheep.engine.state.components.stack.genericManaAmount(state, entityId)
             EntityNumericProperty.TypeLineCount -> {
                 if (useProjected && entityId in state.getBattlefield()) {
                     val current = resolveProjection(state, explicitProjected)

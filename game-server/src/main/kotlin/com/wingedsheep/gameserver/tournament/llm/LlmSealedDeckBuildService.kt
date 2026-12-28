@@ -48,7 +48,7 @@ class LlmSealedDeckBuildService(
     ): Map<String, Int> {
         val ai = gameProperties.ai
         // Conspiracies and Attractions are separate from the main deck (CR 315.3, 718.2).
-        val playable = pool.filter { it.script.conspiracy == null && it.metadata.attractionFaces.isEmpty() }
+        val playable = pool.filter { it.script.conspiracy == null && !it.isAttraction }
         // An explicit per-tournament "LLM" choice (useLlm) overrides the server's
         // `skip-llm-deckbuilding` convenience flag — that flag only governs casual vs-AI play.
         val canLlm = useLlm && ai.enabled && ai.effectiveApiKey.isNotBlank()

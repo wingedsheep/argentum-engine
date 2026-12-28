@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.event
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.registry.CardRegistry
@@ -12,7 +13,6 @@ import com.wingedsheep.engine.state.ObjectRef
 import com.wingedsheep.sdk.scripting.AbilityId
 import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
 import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.sdk.scripting.EventPattern
@@ -84,7 +84,7 @@ class StateTriggerPoller(
             // Fold in unlocked Room-face state triggers (CR 709.5) so a locked door's state
             // trigger stays inert until its door is unlocked (Promising Stairs).
             // A face-down permanent has no printed ability (CR 708.2), only what it was granted.
-            val definedHere = if (container.has<FaceDownComponent>()) emptyList()
+            val definedHere = if (container.hasHiddenText) emptyList()
                 else RoomFaceStatics.activeStateTriggeredAbilities(container, cardDef)
             val grantedHere = if (state.grantedStateTriggeredAbilities.isEmpty()) emptyList()
                 else state.grantedStateTriggeredAbilities.filter { it.entityId == permanentId }

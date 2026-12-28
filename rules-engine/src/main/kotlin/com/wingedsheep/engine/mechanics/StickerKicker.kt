@@ -7,6 +7,7 @@ import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
@@ -57,7 +58,10 @@ internal object StickerKicker {
         val continuation = AnnounceStickerKickedSpell(event, action.stickerKicks)
         val price = Effects.AddCounters(CounterType.TICKET, 1, EffectTarget.Controller) then
             Effects.PutSticker(recipient = EffectTarget.SpecificEntity(action.cardId), zone = Zone.STACK)
-        val result = executors.execute(cast.state.pushContinuation(continuation),
+        val kicked = cast.state.updateEntity(action.cardId) { spell ->
+            spell.get<SpellOnStackComponent>()?.let { spell.with(it.copy(stickerKicks = action.stickerKicks)) } ?: spell
+        }
+        val result = executors.execute(kicked.pushContinuation(continuation),
             List(action.stickerKicks) { price }.reduce { a, b -> a then b },
             EffectContext(sourceId = action.cardId, controllerId = action.playerId))
         val events = cast.events.filterNot { it === event } + result.events

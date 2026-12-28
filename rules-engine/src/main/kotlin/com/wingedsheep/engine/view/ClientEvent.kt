@@ -1256,11 +1256,11 @@ object ClientEventTransformer {
         }
     }
 
-    /** A player's display name, for log lines that name players in a multiplayer game. */
     /** The name every player may read for a player or a permanent. */
     private fun objectName(state: GameState?, id: EntityId): String? =
         playerName(state, id) ?: state?.let { faceDownDisplayName(it, id) ?: it.getEntity(id)?.get<CardComponent>()?.name }
 
+    /** A player's display name, for log lines that name players in a multiplayer game. */
     private fun playerName(state: GameState?, playerId: EntityId): String? =
         state?.getEntity(playerId)?.get<com.wingedsheep.engine.state.components.identity.PlayerComponent>()?.name
 
@@ -1741,8 +1741,11 @@ object ClientEventTransformer {
 
             is DieRolledEvent -> ClientEvent.DieRolled(event.playerId, event.sides, event.result, event.sourceId, event.sourceName, event.playerId == viewingPlayerId, event.ignored, event.natural)
 
-            // Public sticker labels and available sheets are carried on the game view.
-            is StickerPlacedEvent -> null
+            is StickerPlacedEvent -> ClientEvent.VariantDeck(
+                event.playerId, event.recipient,
+                "${playerName(state, event.playerId)} puts a sticker (${event.text}) on " +
+                    (objectName(state, event.recipient) ?: "an object")
+            )
             is CoinFlipEvent -> ClientEvent.CoinFlipped(
                 playerId = event.playerId,
                 heads = event.heads,

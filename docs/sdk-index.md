@@ -1235,7 +1235,7 @@ Families:
 - `EntityNumericProperty.DevouredCount(filter: GameObjectFilter?)` — How many permanents the entity devoured as it entered (CR 702.82b) — Marrow Chomper's "you gain 2 life for each creature it devoured".
 - `EntityNumericProperty.EnlistmentsThisCombat` — Paid enlist instances for this rules object during the current combat.
 - `EntityNumericProperty.ExcessMarkedDamage` — The excess damage (CR 120.4a) currently marked on this entity: `max(0, marked − toughness)`, read from post-damage state.
-- `EntityNumericProperty.GenericManaSymbols`
+- `EntityNumericProperty.GenericManaAmount` — The generic mana in its mana cost (CR 107.4b): 3 for `{3}{G}`, plus the chosen X of a spell on the stack.
 - `EntityNumericProperty.KeywordValue(keyword: Keyword)` — The total N across this entity's instances of a numeric keyword ("bushido N", "toxic N") — Takeno, Samurai General's "for each point of bushido it has".
 - `EntityNumericProperty.ManaSpent` — Total mana actually paid from the pool to cast a spell on the stack.
 - `EntityNumericProperty.ManaValue`
@@ -1248,7 +1248,7 @@ Families:
 - `EntityNumericProperty.TimesAttackedThisTurn` — How many times this creature has been declared as an attacker this turn (CR 508.1) — "gets +1/+0 for each time it has attacked this turn" (Moraug, Fury of Akoum).
 - `EntityNumericProperty.TimesMutated` — How many times this permanent has mutated — the number of mutating creature spells that have merged with it (CR 702.140c), whether each went over or under.
 - `EntityNumericProperty.Toughness`
-- `EntityNumericProperty.TypeLineCount`
+- `EntityNumericProperty.TypeLineCount` — All of the object's supertypes, card types, and subtypes, counted once apiece.
 - `EntityNumericProperty.ValueChosenAsEntered` — The number the entity's controller chose as it entered the battlefield — Nameless Race's "the life paid as it entered", read back by its characteristic-defining power and toughness.
 
 ## EventPattern
@@ -1362,7 +1362,7 @@ Families:
 - `EventPattern.SpellOrAbilityOnStackEvent` — When a spell or ability is put onto the stack.
 - `EventPattern.StateConditionMetEvent` — Synthetic "trigger" event used to wrap a StateTriggeredAbility's effect into a TriggeredAbility when the engine enqueues a state trigger onto the stack (CR 603.8).
 - `EventPattern.StepEvent(step: Step, player: Player, firstUpkeepOfGame: Boolean)` — At the beginning of a step.
-- `EventPattern.StickerPlaced(player: Player, kind: StickerKind?, onCreature: Boolean, excludeKind: StickerKind?)`
+- `EventPattern.StickerPlaced(player: Player, kind: StickerKind?, onCreature: Boolean, excludeKind: StickerKind?)` — player put a sticker on something: of kind when given, never of excludeKind, and only on a creature with onCreature.
 - `EventPattern.SurveilEvent(player: Player)` — When a player would surveil a number of cards (CR 701.25).
 - `EventPattern.SurveiledEvent(player: Player, firstTimeEachTurn: Boolean)` — Whenever a player surveils (CR 701.25).
 - `EventPattern.TapEvent(filter: GameObjectFilter?, batch: Boolean, tapper: Player?, reason: TapReason?, exceptReason: TapReason?, firstTimeEachTurn: Boolean)` — When a permanent becomes tapped.
@@ -1517,7 +1517,7 @@ Families:
 - `ManaRestriction.ColorlessSpellsOrAbilitiesOnly(allowSpells: Boolean, allowAbilities: Boolean, permanentSourcesOnly: Boolean)` — "Spend this mana only to cast colorless spells or activate abilities of colorless sources." The colorless counterpart of CardTypeSpellsOrAbilitiesOnly, with the same three axes: - allowSpells — a s…
 - `ManaRestriction.CommanderSpellsOnly` — A commander's designation follows the card across zones.
 - `ManaRestriction.CostsContainingSymbolOnly(symbol: ManaSymbol)` — "Spend this mana only on costs that contain symbol" — {X} (Rosheen, Roaring Prophet) or {C} (Cultivator Drone's "pay a cost that contains {C}").
-- `ManaRestriction.CreatureSpellsOnly`
+- `ManaRestriction.CreatureSpellsOnly` — "Spend this mana only to cast creature spells."
 - `ManaRestriction.CumulativeUpkeepOnly` — "Spend this mana only to pay cumulative upkeep costs" (Adarkar Unicorn).
 - `ManaRestriction.DisturbCostOnly` — "Spend this mana only to pay a disturb cost." Satisfied only by casting a spell for its disturb alternative cost (CR 702.146a — cast transformed from the graveyard).
 - `ManaRestriction.EquipAbilityActivationOnly` — "Spend this mana only to activate equip abilities." Satisfied only by paying the cost of an **equip** ability (CR 702.6a — "Cost: Attach this permanent to target creature you control.
@@ -1661,9 +1661,9 @@ Families:
 - `ProtectionScope.ManaValueParity(parity: Parity)` — From each mana value of a parity — "protection from each mana value of the chosen quality" (Lavabrink Venturer, with one conditional grant per choice).
 - `ProtectionScope.Monocolored` — From monocolored — matches a source with exactly one color (CR 105.2a), the twin of Multicolored, so neither a colorless nor a multicolored source has the quality.
 - `ProtectionScope.Multicolored` — From multicolored — matches a source with two or more colors (CR 105.2b: a multicolored object has two or more colors).
-- `ProtectionScope.MultipleCreatureTypes`
+- `ProtectionScope.MultipleCreatureTypes` — From each creature source that has two or more creature types.
 - `ProtectionScope.NonColor(color: Color)` — The complement of a single color — "from nongreen".
-- `ProtectionScope.NoncreaturePermanents`
+- `ProtectionScope.NoncreaturePermanents` — From permanents that aren't creatures — a battlefield source, by its current types.
 - `ProtectionScope.PermanentsCastThisTurn` — From permanents that were cast this turn — a battlefield source that entered this turn by resolving as a cast spell (not a copy, a token, or a permanent put onto the battlefield), and hasn't left s…
 - `ProtectionScope.RingBearers` — From Ring-bearers — a battlefield source that is its controller's Ring-bearer (CR 701.54).
 - `ProtectionScope.Spells` — From spells — the quality of *being a spell* (CR 702.16a: the quality "can be any characteristic value or information").
@@ -1884,13 +1884,13 @@ Families:
 - `StatePredicate.HasManaAbility` — The object has a mana ability, whether or not it can be activated.
 - `StatePredicate.HasMorphAbility` — Has a morph ability (has MorphDataComponent)
 - `StatePredicate.HasSingleTarget` — A spell or ability on the stack with exactly one chosen target — the "with a single target" qualifier (Hydroelectric Specimen's "target instant or sorcery spell with a single target").
-- `StatePredicate.HasSticker(kind: StickerKind?)`
+- `StatePredicate.HasSticker(kind: StickerKind?)` — Has a sticker on it (CR 123), of kind when given.
 - `StatePredicate.HasTargets` — A spell or ability on the stack that has at least one target ("with one or more targets", Wyll's Reversal).
 - `StatePredicate.InSameBandAsSource` — In the same combat band as the effect's source — i.e. the source creature itself, or a creature sharing the source's band id (CR 702.22).
 - `StatePredicate.InSector(sector: Sector)` — Sector is a designation of the permanent, independent of its characteristics (CR 702.158b).
 - `StatePredicate.InStoredCollection(key: String)` — Membership in the cards carried into a reflexive trigger's targeting context.
 - `StatePredicate.InZone(zone: Zone)` — The object is in zone *right now* — a zone-agnostic, current-location test.
-- `StatePredicate.IsAttachedToBySource`
+- `StatePredicate.IsAttachedToBySource` — The candidate permanent is the permanent the effect's source is attached to — i.e. the creature/permanent enchanted or equipped by the source (read from the source's `AttachedToComponent`).
 - `StatePredicate.IsAttachedToSource` — The candidate is an Aura/Equipment currently *attached to* the effect's source permanent — the mirror of IsAttachedToBySource.
 - `StatePredicate.IsAttacking`
 - `StatePredicate.IsAttackingABattle` — Attacking a **battle** rather than a player or planeswalker (Rampaging Geoderm: "If it's attacking a battle, put a +1/+1 counter on it instead").
@@ -1943,7 +1943,7 @@ Families:
 - `StatePredicate.Not(predicate: StatePredicate)`
 - `StatePredicate.NotTargetedByAbilityFromSameNamedSource` — The candidate object (a spell or permanent) is **not** currently the target of an ability on the stack whose source is *another* permanent sharing the effect source's name.
 - `StatePredicate.Or(predicates: List<StatePredicate>)`
-- `StatePredicate.PhasedOutBySource` — The candidate permanent is the permanent the effect's source is attached to — i.e. the creature/permanent enchanted or equipped by the source (read from the source's `AttachedToComponent`).
+- `StatePredicate.PhasedOutBySource` — The candidate phased out because the effect's source made it phase out, and is held out by it.
 - `StatePredicate.PutIntoGraveyardFromBattlefieldThisTurn` — This card is currently in a graveyard *and* was put there from the battlefield during the current turn.
 - `StatePredicate.PutIntoGraveyardFromLibraryThisTurn` — Like PutIntoGraveyardThisTurn but with a library origin, including revealing cards then putting them into the graveyard, which MilledThisTurn specifically excludes.
 - `StatePredicate.PutIntoGraveyardThisCombat` — This card is currently in a graveyard *and* was put there during the current combat phase (CR 506.1: beginning of combat through end of combat step), from any zone — Storrev, Devkarin Lich's "targe…
@@ -2126,7 +2126,7 @@ Families:
 - `MayPlayLandsFromGraveyard` — You may play lands from your graveyard.
 - `MayPlayPermanentsFromGraveyard` — During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard.
 - `ModifyDevotion(amount: Int)` — "Your devotion to each color and each combination of colors is increased by amount" (Altar of the Pantheon).
-- `ModifyDieRoll(adjustment: DieAdjustment, cost: AbilityCost?, onceEachTurn: Boolean, sides: Int?)`
+- `ModifyDieRoll(adjustment: DieAdjustment, cost: AbilityCost?, onceEachTurn: Boolean, sides: Int?)` — After its controller rolls dice, they may make adjustment to the roll, paying cost if there is one.
 - `ModifyMaximumHandSize(player: Player, amount: DynamicAmount)` — Raise or lower the maximum hand size of a scoped set of players by a dynamic amount while the holder is on the battlefield and has the ability — "Each opponent's maximum hand size is reduced by sev…
 - `ModifySpecialActionCost(action: SpecialActionKind, modification: CostModification, firstEachTurn: Boolean)` — Static ability that modifies the cost of a **special action** (CR 116.2) — plotting a card, unlocking a door, foretelling a card.
 - `ModifySpellCost(target: SpellCostTarget, modification: CostModification, gating: CostGating, optionalLifePayment: Int?, castUsing: Keyword?, optionalCost: ChoiceSlot?)` — Unified static ability that modifies spell or morph-activation costs.

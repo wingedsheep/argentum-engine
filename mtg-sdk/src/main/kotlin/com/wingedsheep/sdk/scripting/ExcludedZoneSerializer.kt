@@ -8,8 +8,9 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonNull
 
-/** Keep the original scalar JSON form for single-zone exclusions in existing scripts and replays. */
+/** Keep the original nullable-scalar JSON form for exclusions in existing scripts, saves and replays. */
 internal object ExcludedZoneSerializer : KSerializer<Set<Zone>> {
     private val zones = SetSerializer(Zone.serializer())
     override val descriptor = zones.descriptor
@@ -22,6 +23,7 @@ internal object ExcludedZoneSerializer : KSerializer<Set<Zone>> {
     override fun deserialize(decoder: Decoder): Set<Zone> {
         if (decoder !is JsonDecoder) return zones.deserialize(decoder)
         val value = decoder.decodeJsonElement()
+        if (value is JsonNull) return emptySet()
         return decoder.json.decodeFromJsonElement(zones, if (value is JsonArray) value else JsonArray(listOf(value)))
     }
 }

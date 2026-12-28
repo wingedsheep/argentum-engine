@@ -90,7 +90,9 @@ data object BeginFirstTurnContinuation : AutomaticContinuation
  * happened in the old game applies to the new one: life totals, counters, effects, designations and
  * turn history all start fresh. Cards outside the game (the sideboard) stay there, and an exempted
  * card stays in exile (CR 728.5). A commander goes back to its command zone (CR 103.2c) unless it
- * was exempted, and remains its deck's commander (CR 728.5a). A player who already left the game is
+ * was exempted, and remains its deck's commander (CR 728.5a). An Attraction goes back to its owner's
+ * Attraction deck instead, which is shuffled (CR 718.2), and the sticker sheets chosen for the game
+ * stay available, with every sticker back on them. A player who already left the game is
  * not part of the new one.
  *
  * Every card in the new game is given a new entity id, minted in a shuffled order exactly as at
@@ -128,8 +130,13 @@ class GameRestarter(
             .filterNot { it.container.has<ConspiracyComponent>() }
             .groupBy { it.owner }
         val idMap = mutableMapOf<EntityId, EntityId>()
+        val attractions = involved.associateWith { state.attractionDecks[it].orEmpty() }.toMutableMap()
         for ((owner, cards) in cardsByOwner) {
-            val placed = cards.map { card ->
+            val placed = cards.mapNotNull { card ->
+                if (card.id !in exemptInExile) newGame.attractionEntry(card)?.let {
+                    attractions[owner] = attractions.getValue(owner) + it
+                    return@mapNotNull null
+                }
                 val zone = when {
                     card.id in exemptInExile -> Zone.EXILE
                     card.container.has<CommanderComponent>() -> Zone.COMMAND
@@ -141,6 +148,9 @@ class GameRestarter(
             fresh = next
             idMap += ids
         }
+
+        fresh = newGame.shuffleAttractionDecks(fresh, attractions)
+            .copy(stickerSheets = state.stickerSheets.filterKeys { it in involved })
 
         for (playerId in state.turnOrder) {
             val old = state.getEntity(playerId) ?: continue

@@ -107,6 +107,10 @@ enum class LifeChangeCause {
 sealed interface EventPattern : TextReplaceable<EventPattern> {
     val description: String
 
+    /**
+     * [player] put a sticker on something: of [kind] when given, never of [excludeKind], and only on
+     * a creature with [onCreature].
+     */
     @Serializable
     @SerialName("StickerPlaced")
     data class StickerPlaced(

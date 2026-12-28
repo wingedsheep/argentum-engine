@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.mechanics.mana.pickOptions
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
@@ -21,7 +22,6 @@ import com.wingedsheep.engine.state.components.stack.captureEntitySnapshots
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
@@ -403,7 +403,7 @@ internal class AttackPhaseManager(
      */
     private fun canExertAsItAttacks(state: GameState, projected: ProjectedState, attackerId: EntityId): Boolean {
         val container = state.getEntity(attackerId) ?: return false
-        if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(attackerId)) return false
+        if (container.hasHiddenText || projected.hasLostAllAbilities(attackerId)) return false
         val cardDef = container.get<CardComponent>()?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: return false
         val exertedThisTurn = container.has<ExertedThisTurnComponent>()
         return cardDef.staticAbilities.any {

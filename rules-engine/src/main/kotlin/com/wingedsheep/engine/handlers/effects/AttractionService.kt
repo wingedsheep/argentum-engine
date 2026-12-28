@@ -8,6 +8,9 @@ import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.engine.core.CardEntityFactory
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.VariantDeckEvent
+import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.handlers.effects.permanent.phasing.PhaseInLocks
+import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -42,12 +45,16 @@ object AttractionService {
 
     fun recordVisit(state: GameState, player: EntityId, visited: List<EntityId>): GameState {
         if (visited.isEmpty()) return state
-        val counts = state.attractionsVisitedThisTurn
-        return state.copy(attractionsVisitedThisTurn = counts + (player to (counts.getOrDefault(player, 0) + visited.size)))
+        val before = state.attractionsVisitedThisTurn
+        val now = before[player].orEmpty() + visited.mapNotNull(state::objectRef)
+        return state.copy(attractionsVisitedThisTurn = before + (player to now))
     }
 
     /** Durations expire on the result itself, before responses or another roll. */
-    fun expireAfterRoll(state: GameState, player: EntityId, result: Int, visitRoll: Boolean): EffectResult {
+    fun expireAfterRoll(
+        state: GameState, player: EntityId, result: Int, visitRoll: Boolean,
+        cards: CardRegistry, predicates: PredicateEvaluator,
+    ): EffectResult {
         var current = state
         val events = mutableListOf<GameEvent>()
         fun ends(duration: Duration) = duration is Duration.EndOfTurnOrDieResult && duration.result == result
@@ -55,10 +62,18 @@ object AttractionService {
             current = state.copy(floatingEffects = state.floatingEffects.filterNot { ends(it.duration) })
         }
         if (visitRoll) {
+            val phaseInForbidden by lazy(LazyThreadSafetyMode.NONE) { PhaseInLocks.locked(state, cards, predicates) }
             for (id in current.allBattlefieldEntities()) {
                 val card = current.getEntity(id) ?: continue
-                val lock = card.get<PhasedOutComponent>()?.phaseInLock as? PhaseInLock.UntilVisitRoll ?: continue
+                val phasedOut = card.get<PhasedOutComponent>() ?: continue
+                val lock = phasedOut.phaseInLock as? PhaseInLock.UntilVisitRoll ?: continue
                 if (lock.controllerId != player || result > lock.atMost) continue
+                // Its wait is over, but nothing phases in under a static that forbids it: it is left to
+                // phase in at an untap step like any other permanent.
+                if (phaseInForbidden) {
+                    current = current.updateEntity(id) { it.with(phasedOut.copy(phaseInLock = null)) }
+                    continue
+                }
                 current = current.updateEntity(id) { it.without<PhasedOutComponent>() }
                 events += PhasedInEvent(id, card.get<CardComponent>()?.name ?: "Permanent")
             }

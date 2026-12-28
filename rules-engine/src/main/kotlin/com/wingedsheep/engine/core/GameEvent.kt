@@ -2905,6 +2905,27 @@ data class GiftGivenEvent(
 ) : GameEvent
 
 // =============================================================================
+// Sticker Events
+// =============================================================================
+
+/**
+ * A player put a sticker on something they own (CR 123).
+ *
+ * @property recipient The object it was put on
+ * @property text The sticker's own text, public like everything printed on it
+ * @property onCreature Whether the recipient was a creature at that moment
+ */
+@Serializable
+@SerialName("StickerPlacedEvent")
+data class StickerPlacedEvent(
+    val playerId: EntityId,
+    val recipient: EntityId,
+    val kind: com.wingedsheep.sdk.model.StickerKind,
+    val text: String,
+    val onCreature: Boolean,
+) : GameEvent
+
+// =============================================================================
 // Coin Flip Events
 // =============================================================================
 
@@ -2927,16 +2948,6 @@ data class GiftGivenEvent(
  * @property hasWinner False for a flip that cares only about heads or tails, which nobody wins or
  *   loses (CR 705.2): both [won] and [lost] are then false.
  */
-@Serializable
-@SerialName("StickerPlacedEvent")
-data class StickerPlacedEvent(
-    val playerId: EntityId,
-    val recipient: EntityId,
-    val kind: com.wingedsheep.sdk.model.StickerKind,
-    val text: String,
-    val onCreature: Boolean,
-) : GameEvent
-
 @Serializable
 @SerialName("CoinFlipEvent")
 data class CoinFlipEvent(

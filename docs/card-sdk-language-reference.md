@@ -26227,7 +26227,7 @@ in the junkyard. Exile and a return from exile keep the physical printing.
   Use `Triggers.you.rollsToVisit(result)` to see the roll, even when nothing was visited.
 * `Triggers.you.visitsThisAttraction()` is the printed Visit ability. `Triggers.you.visitsAttraction()`
   watches each matching Attraction, and `DynamicAmounts.attractionsVisitedThisTurn()` counts
-  all visits this turn, including repeats. For a delayed ability, pass the selected permanent
+  the Attractions you've visited this turn, each once however often you visited it. For a delayed ability, pass the selected permanent
   as `watchedTarget` and explicitly carry any collections needed on later visits.
 * `Effects.ClaimPrize()` records the event for `Triggers.you.claimsPrize()`. Compose the rewards,
   sacrifice and opening separately, in printed order.

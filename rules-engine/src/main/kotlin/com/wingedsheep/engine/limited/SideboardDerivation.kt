@@ -49,7 +49,7 @@ object SideboardDerivation {
      */
     fun fromPool(pool: List<CardDefinition>, maindeck: Map<String, Int>): Map<String, Int> {
         val poolCounts = pool
-            .filter { it.metadata.attractionFaces.isEmpty() }
+            .filter { !it.isAttraction }
             .map { it.name }
             .filterNot(::isSuppliedBasic)
             .groupingBy { it }

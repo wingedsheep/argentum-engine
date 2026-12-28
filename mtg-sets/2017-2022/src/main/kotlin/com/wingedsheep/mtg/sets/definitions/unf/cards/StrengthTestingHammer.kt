@@ -25,7 +25,7 @@ val StrengthTestingHammer = card("Strength-Testing Hammer") {
             val result = rollDiceResult()
             run(Effects.ModifyStats(result.amount, DynamicAmounts.fixed(0), attacker))
             ifThen(Conditions.All(
-                Conditions.EntityMatches(attacker, GameObjectFilter.Creature),
+                Conditions.EntityMatches(attacker, GameObjectFilter.Creature.onBattlefield()),
                 Conditions.CompareAmounts(
                     DynamicAmounts.powerOf(attacker),
                     ComparisonOperator.GTE,

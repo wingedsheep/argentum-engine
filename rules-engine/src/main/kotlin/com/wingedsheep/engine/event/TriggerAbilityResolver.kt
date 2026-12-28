@@ -401,7 +401,7 @@ class TriggerAbilityResolver(
         val granters = mutableListOf<EntityId>()
         for (attachmentId in attachments) {
             val container = state.getEntity(attachmentId) ?: continue
-            if (container.has<FaceDownComponent>()) continue
+            if (container.hasHiddenText) continue
             val cardDefId = container.get<CardComponent>()?.cardDefinitionId ?: continue
             val cardDef = cardRegistry.getCard(cardDefId) ?: continue
             val classLevel = container.get<ClassLevelComponent>()?.currentLevel
@@ -447,7 +447,7 @@ class TriggerAbilityResolver(
         ownText: TextReplacer?,
     ): List<TriggeredAbility> {
         val container = state.getEntity(entityId) ?: return emptyList()
-        if (container.has<FaceDownComponent>()) return emptyList()
+        if (container.hasHiddenText) return emptyList()
         val card = container.get<CardComponent>() ?: return emptyList()
         val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: return emptyList()
         val classLevel = container.get<ClassLevelComponent>()?.currentLevel
@@ -501,7 +501,7 @@ class TriggerAbilityResolver(
     ): List<TriggeredAbility> {
         val lastKnown = event.lastKnown
         // Being face down takes the printed abilities, never a gained one, whenever it was gained.
-        val strippedAt = lastKnown?.abilitiesStrippedAt ?: Long.MIN_VALUE.takeIf { lastKnown?.wasFaceDown == true }
+        val strippedAt = lastKnown?.abilitiesStrippedAt ?: Long.MIN_VALUE.takeIf { lastKnown?.hadHiddenText == true }
         if (lastKnown != null && strippedAt != null) {
             return lastKnown.copyTriggeredAbilities + lastKnown.stickerTriggers +
                 getResolvedGrants(event.entityId, state, strippedAt, lastKnown.textChanges) +
@@ -648,7 +648,7 @@ class TriggerAbilityResolver(
             val container = state.getEntity(permanentId) ?: continue
 
             val card = container.get<CardComponent>() ?: continue
-            if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(permanentId)) continue
+            if (container.hasHiddenText || projected.hasLostAllAbilities(permanentId)) continue
             if (projected.abilityGrantFromLost(entityId, permanentId, isManaAbility = false)) continue
 
             val sourceDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue

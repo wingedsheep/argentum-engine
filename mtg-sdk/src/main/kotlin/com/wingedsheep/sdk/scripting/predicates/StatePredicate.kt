@@ -1337,6 +1337,7 @@ sealed interface StatePredicate : TextReplaceable<StatePredicate> {
             else "with $minCount or more ${counterType.printed} counters"
     }
 
+    /** Has a sticker on it (CR 123), of [kind] when given. Stickers aren't counters, so [HasCounter] never sees them. */
     @Serializable
     @SerialName("HasSticker")
     data class HasSticker(val kind: com.wingedsheep.sdk.model.StickerKind? = null) : Entity {
@@ -2053,16 +2054,20 @@ sealed interface StatePredicate : TextReplaceable<StatePredicate> {
      * filters (Sporogenic Infection: "target player sacrifices a creature of their choice other
      * than enchanted creature").
      */
-    @SerialName("PhasedOutBySource")
-    @Serializable
-    data object PhasedOutBySource : Entity {
-        override val description = "phased out with this source"
-    }
-
     @SerialName("IsAttachedToBySource")
     @Serializable
     data object IsAttachedToBySource : Entity {
         override val description: String = "that the source is attached to"
+    }
+
+    /**
+     * The candidate phased out because the effect's source made it phase out, and is held out by it.
+     * Source-relative; false with no source context.
+     */
+    @SerialName("PhasedOutBySource")
+    @Serializable
+    data object PhasedOutBySource : Entity {
+        override val description = "phased out with this source"
     }
 
     /**

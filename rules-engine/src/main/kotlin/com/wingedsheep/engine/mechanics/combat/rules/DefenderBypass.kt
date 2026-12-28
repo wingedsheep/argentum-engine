@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat.rules
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.mechanics.matchesStaticGroup
@@ -9,7 +10,6 @@ import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.combat.CanAttackDespiteDefenderThisTurnComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CanAttackDespiteDefender
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
@@ -85,7 +85,7 @@ object DefenderBypass {
         }
         for (permanentId in state.getBattlefield()) {
             val permanent = state.getEntity(permanentId) ?: continue
-            if (permanent.has<FaceDownComponent>()) continue
+            if (permanent.hasHiddenText) continue
             val permCard = permanent.get<CardComponent>() ?: continue
             val abilities = state.functioningCardDefinition(permanentId, cardRegistry)?.staticAbilities
                 ?.withTextChangesOf(state, permanentId) ?: continue

@@ -21,6 +21,10 @@ data class StickersComponent(
     /** The parts of a separated permanent, until the owner chooses one to keep the stickers. */
     val pendingParts: List<com.wingedsheep.sdk.model.EntityId> = emptyList(),
 ) : Component {
+    /** The totals printed on every power and toughness sticker here, not just the latest that applies. */
+    val totalPower: Int get() = placed.sumOf { it.sticker.power }
+    val totalToughness: Int get() = placed.sumOf { it.sticker.toughness }
+
     fun has(kind: StickerKind?) = placed.any { kind == null || it.kind == kind }
 
     fun countNames(rule: com.wingedsheep.sdk.scripting.values.EntityNumericProperty.NameStickers): Int {

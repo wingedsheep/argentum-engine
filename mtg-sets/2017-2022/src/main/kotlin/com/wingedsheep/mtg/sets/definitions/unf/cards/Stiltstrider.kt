@@ -21,7 +21,7 @@ val Stiltstrider = card("Stiltstrider") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        effect = Effects.AddCounters(CounterType.TICKET, 1, EffectTarget.Controller) then
+        effect = Effects.AddCounters(CounterType.TICKET, 2, EffectTarget.Controller) then
             Effects.PutSticker()
     }
 

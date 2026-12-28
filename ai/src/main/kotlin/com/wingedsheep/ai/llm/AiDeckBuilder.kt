@@ -34,7 +34,7 @@ class AiDeckBuilder(
     private val setCodes: List<String>
 ) {
     /** Conspiracies and Attractions are separate from the main deck (CR 315.3, 718.2). */
-    private val cardPool = cardPool.filter { it.script.conspiracy == null && it.metadata.attractionFaces.isEmpty() }
+    private val cardPool = cardPool.filter { it.script.conspiracy == null && !it.isAttraction }
 
     fun build(): AiDeckResult {
         val archetype = pickArchetype()

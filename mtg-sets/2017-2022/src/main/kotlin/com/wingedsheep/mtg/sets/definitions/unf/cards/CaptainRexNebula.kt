@@ -27,7 +27,7 @@ val CaptainRexNebula = card("Captain Rex Nebula") {
         val permanent = target(TargetFilter.NonlandPermanent.youControl())
         val value = DynamicAmounts.manaValueOf(permanent)
         val crash = grantedTriggeredAbility {
-            trigger = Triggers.self.dealsDamage(batch = true)
+            trigger = Triggers.self.dealsDamage()
             val recipient = target(Targets.Any)
             val result = DynamicAmounts.storedNumber("roll")
             effect = Effects.RollDice(storeTotalAs = "roll") then

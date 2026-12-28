@@ -28,7 +28,7 @@ data class SupplementaryDecks(
     ): List<DeckValidationIssue> = buildList {
         for (name in ordinaryCards.distinct()) {
             val card = registry.getCard(name.substringBeforeLast('#')) ?: continue
-            if (card.metadata.attractionFaces.isNotEmpty()) {
+            if (card.isAttraction) {
                 add(DeckValidationIssue("SUPPLEMENTARY_CARD", "${card.name} belongs in an Attraction deck", name))
             }
         }

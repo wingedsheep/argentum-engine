@@ -1,12 +1,12 @@
 package com.wingedsheep.engine.mechanics.combat
 
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
 import com.wingedsheep.sdk.model.EntityId
@@ -44,7 +44,7 @@ object OpponentsMustAttackYouRequirement {
         return players.filter { player ->
             projected.getBattlefieldControlledBy(player).any { permId ->
                 val container = state.getEntity(permId) ?: return@any false
-                if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(permId)) return@any false
+                if (container.hasHiddenText || projected.hasLostAllAbilities(permId)) return@any false
                 val cardDef = container.get<CardComponent>()
                     ?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: return@any false
                 RoomFaceStatics.activeStaticAbilities(state, permId, container, cardDef).any {

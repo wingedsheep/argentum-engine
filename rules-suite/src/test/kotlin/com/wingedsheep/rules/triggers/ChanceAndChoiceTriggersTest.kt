@@ -83,9 +83,24 @@ class ChanceAndChoiceTriggersTest : RulesTest({
             you.life shouldBe 21
             you.does(Effects.RollToVisit())
             resolve()
-            you.life shouldBe 23
+            you.life shouldBe 22
             advanceToNextTurn()
             state.attractionsVisitedThisTurn shouldBe emptyMap()
+        }
+        fact("an Attraction visited again counts once, but one that left and returned is a new one") {
+            val ride = you.controls(attraction())
+            fun visit() {
+                you.does(Effects.RollToVisit())
+                resolve()
+            }
+            visit()
+            you.life shouldBe 21
+            visit()
+            you.life shouldBe 22
+            you.does(ride) { Effects.Exile(it) }
+            you.does(ride) { Effects.Move(it, Zone.BATTLEFIELD, fromZone = Zone.EXILE) }
+            visit()
+            you.life shouldBe 24
         }
         fact("a delayed ability watches only the selected Attraction and repeats across visits") {
             val first = you.controls(attraction())
@@ -101,11 +116,11 @@ class ChanceAndChoiceTriggersTest : RulesTest({
             you.life shouldBe 34
             you.does(Effects.RollToVisit())
             resolve()
-            you.life shouldBe 52
+            you.life shouldBe 48
             you.does(first) { Effects.Destroy(it) }
             you.does(Effects.RollToVisit())
             resolve()
-            you.life shouldBe 57
+            you.life shouldBe 50
         }
         rule("603.7c", "a repeatable visit trigger loses track of a card that leaves and reenters exile") {
             val ride = you.controls(attraction())
@@ -129,7 +144,7 @@ class ChanceAndChoiceTriggersTest : RulesTest({
             spell.zone shouldBe Zone.EXILE
             you.does(Effects.RollToVisit())
             resolve()
-            you.life shouldBe 33
+            you.life shouldBe 32
         }
         fact("one mandatory target plus up to one more for each visit, all different") {
             val spell = instant {
@@ -191,13 +206,31 @@ class ChanceAndChoiceTriggersTest : RulesTest({
             state.phasingHistory.any { it.first.entityId == ride.id && it.second.entityId == bear.id } shouldBe true
             illegal { you.activates(ride, bear) }
         }
+        rule("702.26c", "a visit roll that ends phasing doesn't get past an effect that stops permanents phasing in") {
+            val ride = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.PhaseOut(target(TargetFilter.Creature), untilVisitRollAtMost = 6)
+                }
+            })
+            val bear = opponent.controls(creature(2, 2))
+            val stopper = you.controls(static(CantPhaseIn))
+            you.activates(ride, bear)
+            resolve()
+            you.does(Effects.RollToVisit())
+            opponent.battlefield.map { it.id } shouldNotContain bear.id
+            you.does(stopper) { Effects.Destroy(it) }
+            opponent.battlefield.map { it.id } shouldNotContain bear.id
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            opponent.battlefield.map { it.id } shouldContain bear.id
+        }
         rule("505.5", "the controller rolls before precombat main priority even if three Attractions share their lights") {
             repeat(3) { you.controls(attraction()) }
             advanceTo(Step.PRECOMBAT_MAIN, opponent)
             you.life shouldBe 20
             advanceTo(Step.PRECOMBAT_MAIN, you)
             resolve()
-            state.attractionsVisitedThisTurn[you.id] shouldBe 3
+            state.attractionsVisitedThisTurn.getValue(you.id).size shouldBe 3
             you.life shouldBe 29
             driver.events.filterIsInstance<DieRolledEvent>().count { it.visitedAttractions != null } shouldBe 1
         }

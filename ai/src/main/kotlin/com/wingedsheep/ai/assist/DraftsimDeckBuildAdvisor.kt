@@ -39,7 +39,7 @@ object DraftsimDeckBuildAdvisor : DeckBuildAdvisor {
      */
     internal fun buildDeck(request: DeckBuildRequest, synergy: Boolean): DeckBuildResult {
         // Conspiracies and Attractions are separate from the main deck (CR 315.3, 718.2).
-        val cards = request.pool.filter { it.script.conspiracy == null && it.metadata.attractionFaces.isEmpty() }
+        val cards = request.pool.filter { it.script.conspiracy == null && !it.isAttraction }
         val rated = DraftsimData.tablesFor(request.setCodes).withFallbackRatings(cards)
         val builder = DraftsimDeckBuilder(if (synergy) rated.withSynergyAxes(cards) else rated)
         val pool = cards.mapIndexed { i, def -> DraftsimPoolCard(def.toScorerCard(), "pool-$i") }

@@ -123,7 +123,7 @@ export function CommandZone({
                 Attractions {player.attractionDeckSize ?? 0}
                 <br />Junkyard {discarded.length}
               </button>
-              <dialog ref={junkyard} style={{
+              <dialog ref={junkyard} aria-label={`${player.name} junkyard`} style={{
                 background: '#161d28', color: '#eef2f8', border: '1px solid #485468', borderRadius: 12,
                 maxWidth: 'min(580px, 92vw)', padding: 20, margin: 'auto',
               }}>
