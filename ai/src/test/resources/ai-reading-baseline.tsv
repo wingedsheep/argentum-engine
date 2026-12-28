@@ -4,9 +4,12 @@
 # ai/build/reports/ai-reading-audit/cards.tsv). No totals here on purpose: a totals line would be
 # a merge conflict between every two re-blesses. See docs/ai/reading-audit.md, "The ratchet".
 
+"Lifetime" Pass Holder
+"Name Sticker" Goblin
 +2 Mace
 70,000 Light-Years from Home
 A Good Day to Die
+A Good Day to Pie
 A Killer Among Us
 A Little Chat
 A Premonition of Your Demise
@@ -278,6 +281,7 @@ Aerial Predation
 Aerial Responder
 Aerial Surveyor
 Aerial Volley
+Aerialephant
 Aerid Konstrari
 Aerie Auxiliary
 Aerie Bowmasters
@@ -704,6 +708,7 @@ Amateur Hero
 Amazing Acrobatics
 Amazing Alliance
 Amazing Spider-Girl
+Ambassador Blorpityblorpboop
 Ambassador K'Ehleyr
 Ambassador Laquatus
 Ambassador Oak
@@ -1579,6 +1584,7 @@ Atog
 Atogatog
 Atomic Microsizer	polarity: mixed(GrantKeywordEffect+SetBaseStatsEffect)
 Atomize
+Atomwheel Acrobats
 Atraxa's Fall
 Atraxa's Skitterfang
 Atraxa, Grand Unifier
@@ -1874,6 +1880,7 @@ Azusa's Many Journeys
 Azusa, Lost but Seeking
 B'Elanna Torres, Scrapper
 Ba Sing Se
+Baaallerina
 Baba Lysaga, Night Witch
 Baboon Spirit
 Back for More
@@ -1960,6 +1967,7 @@ Ballista Charger
 Ballista Squad
 Ballista Watcher
 Balloon Peddler
+Balloon Stand
 Ballot Broker
 Ballroom
 Ballroom Brawlers
@@ -1986,6 +1994,7 @@ Balustrade Spy
 Balustrade Wurm
 Bamboo Grove Archer
 Bamboozle
+Bamboozling Beeble
 Band Together
 Bandage
 Bandit's Haul
@@ -2464,6 +2473,7 @@ Big Game Hunter
 Big Play
 Big Score
 Big Wheel
+Big Winner
 Bigfin Bouncer
 Bigger on the Inside
 Bighorner Rancher
@@ -2498,6 +2508,7 @@ Bioessence Hydra
 Biogenic Ooze
 Biogenic Upgrade
 Biolume Egg
+Bioluminary
 Biomancer's Familiar	intent: AdaptAsThoughNoCountersEffect
 Biomantic Mastery
 Biomass Mutation	timing: ForEach>SetBaseStatsEffect
@@ -2560,6 +2571,7 @@ Black Cat
 Black Cat, Cunning Thief
 Black Dragon
 Black Dragon Gate
+Black Hole
 Black Knight
 Black Lotus
 Black Mage's Rod
@@ -3235,6 +3247,7 @@ Boulder Salvo
 Boulderborn Dragon
 Boulderbranch Golem
 Boulderfall
+Bounce Chamber
 Bounce Off
 Bouncer's Beatdown
 Bouncing Beebles
@@ -3621,6 +3634,7 @@ Bumi, Eclectic Earthbender
 Bumi, King of Three Trials	polarity: EmitScriedEventEffect; polarity: Pipeline(TopOfLibrary→library)
 Bumi, Unleashed
 Bump in the Night
+Bumper Cars
 Buoyancy
 Burakos, Party Leader
 Burden of Greed
@@ -3953,6 +3967,7 @@ Captain Marvel, Shooting Star
 Captain Michael Burnham
 Captain N'ghathrod
 Captain Pike, Fullness of Time
+Captain Rex Nebula
 Captain Ripley Vance
 Captain Sisay
 Captain Storm, Cosmium Raider
@@ -4010,6 +4025,7 @@ Carnassid
 Carnelian Orb of Dragonkind
 Carnifex Demon
 Carnival // Carnage
+Carnival Carnivore
 Carnival Hellsteed
 Carnival of Souls
 Carnivorous Canopy
@@ -4254,6 +4270,7 @@ Centaur Rootcaster
 Centaur Safeguard
 Centaur Veteran
 Centaur Vinecrasher
+Centaur of Attention
 Centaur's Herald
 Center Soul
 Central Elevator // Promising Stairs
@@ -4429,7 +4446,7 @@ Chant of the Skifsang
 Chaos Channeler
 Chaos Charm
 Chaos Defiler
-Chaos Dragon	intent: ForEach>GrantStaticAbilityEffect; intent: RollDiceEffect
+Chaos Dragon
 Chaos Harlequin
 Chaos Imps
 Chaos Is My Plaything
@@ -4525,6 +4542,7 @@ Chemister's Insight
 Chemister's Trick
 Cherished Hatchling
 Chevill, Bane of Monsters	intent: AddCountersEffect; polarity: AddCountersEffect
+Chicken Troupe
 Chief Engineer
 Chief Kyle, Transporter Tech
 Chief Magistrate of Mercadia
@@ -4696,6 +4714,7 @@ Circling Vultures
 Circu, Dimir Lobotomist
 Circuit Mender
 Circuitous Route
+Circuits Act
 Circular Logic
 Cirith Ungol Patrol
 Citadel Castellan
@@ -4746,6 +4765,7 @@ Clamorous Ironclad
 Clan Crafter
 Clan Defiance
 Clan Guildmage
+Clandestine Chameleon
 Clandestine Meddler	polarity: SuspectEffect
 Clara Oswald
 Clarion Cathars
@@ -4914,6 +4934,7 @@ Cloudthresher
 Clout of the Dominus
 Cloven Casting
 Clown Car
+Clown Extruder
 Clowning Around
 Clutch of Currents
 Clutch of Undeath
@@ -5073,13 +5094,16 @@ Combustion Technique
 Come Back Wrong
 Comet Crawler
 Comet Storm
+Comet, Stellar Pup
 Comeuppance
 Comforting Counsel
+Coming Attraction
 Coming In Hot
 Command Beacon
 Command Bridge
 Command Chair
 Command Decision
+Command Performance
 Command Subadjunct
 Command Tower
 Command of Unsummoning
@@ -5129,6 +5153,7 @@ Compel Brutality
 Compelled Duel
 Compelling Argument
 Compelling Deterrence
+Complaints Clerk
 Compleat Devotion
 Compleated Huntmaster
 Complete Disregard
@@ -5153,6 +5178,7 @@ Concentrate
 Concentrated Fire
 Concerted Defense
 Concerted Effort
+Concession Stand
 Conch Horn
 Conciliator's Duelist
 Conclave Cavalier
@@ -5438,6 +5464,7 @@ Cosmotronic Wave
 Cost of Brilliance
 Costly Plunder
 Costume Closet
+Costume Shop
 Council Guardian
 Council of Advisors
 Council of Echoes
@@ -5646,6 +5673,7 @@ Crippling Fatigue
 Crippling Fear
 Crisis of Conscience
 Critical Hit
+Croakid Amphibonaut
 Croaking Counterpart
 Crocanura
 Crocodile of the Crossing
@@ -6321,6 +6349,7 @@ Dead Weight
 Dead of Winter
 Dead-Iron Sledge
 Deadapult
+Deadbeat Attendant
 Deadbridge Chant
 Deadbridge Goliath
 Deadbridge Shaman
@@ -6496,6 +6525,7 @@ Decree of Silence
 Dedicated Commons
 Dedicated Martyr
 Deduce
+Dee Kay, Finder of the Lost
 Deekah, Fractal Theorist
 Deem Inferior
 Deem Worthy
@@ -7018,6 +7048,7 @@ Discontinuity
 Discordant Dirge
 Discordant Piper
 Discordant Spirit
+Discourtesy Clerk
 Discover the Impossible
 Discovery // Dispersal
 Discreet Retreat
@@ -7228,6 +7259,7 @@ Donatello, Mutant Mechanic
 Donatello, Rad Scientist
 Donatello, Turtle Techie
 Donatello, Way with Machines
+Done for the Day
 Dong Zhou, the Tyrant
 Donna Noble
 Doom Blade
@@ -7299,6 +7331,7 @@ Dovin, Architect of Law
 Dovin, Grand Arbiter
 Dovin, Hand of Control
 Down // Dirty
+Down for Repairs
 Down in the Valley
 Down, Down to Goblin-town
 Downdraft
@@ -7320,6 +7353,7 @@ Draco
 Dracogenesis
 Draconautics Engineer
 Draconian Cylix
+Draconian Gate-Bot
 Draconic Destiny
 Draconic Disciple
 Draconic Intervention
@@ -7603,6 +7637,7 @@ Dromosaur
 Droning Bureaucrats
 Drooling Groodion
 Drooling Ogre
+Drop Tower
 Drop of Honey
 Dropkick Bomber	polarity: GrantTriggeredAbilityEffect
 Dross Crocodile
@@ -7983,6 +8018,7 @@ Edifice of Authority
 Edric, Spymaster of Trest
 Eel Umbra
 Eel-Hounds
+Eelectrocute
 Eerie Gravestone
 Eerie Interference
 Eerie Interlude
@@ -8274,6 +8310,7 @@ Emberwilde Augur
 Emberwilde Caliph
 Emberwilde Captain
 Emberwilde Djinn
+Embiggen
 Emblazoned Golem
 Emblem of the Warmind
 Embodiment of Agonies
@@ -8813,6 +8850,7 @@ Excavation Explosion
 Excavation Mole
 Excavation Technique
 Excavator
+Exchange of Words
 Excise
 Excise the Imperfect
 Exclude
@@ -9418,6 +9456,7 @@ Ferocity of the Wilds
 Feroz's Ban
 Feroz, Ulgrotha's Warden
 Ferrafor, Young Yew	polarity: CreateTokenEffect
+Ferris Wheel
 Ferropede
 Ferrous Lake
 Ferrovore
@@ -9520,6 +9559,7 @@ Fight Rigging	intent: Pipeline(TopOfLibrary→exile|library)
 Fight as One
 Fight for the Throne
 Fight or Flight
+Fight the _____ Fight
 Fight to the Death
 Fight with Fire
 Fighter Class
@@ -9568,6 +9608,7 @@ Find // Finality
 Find the Path
 Finest Hour
 Finishing Blow
+Finishing Move
 Finneas, Ace Archer
 Firbolg Flutist
 Firdoch Core
@@ -9959,6 +10000,7 @@ Flying Drone
 Flying Men
 Flying Octobot
 Flywheel Racer
+Foam Weapons Kiosk
 Focus Fire
 Focus the Mind
 Fodder Cannon
@@ -10136,6 +10178,7 @@ Fortress Cyclops
 Fortress Kin-Guard
 Fortuitous Find
 Fortunate Few
+Fortune Teller
 Fortune Teller's Talent
 Fortune Thief
 Fortune's Favor
@@ -10192,7 +10235,7 @@ Fractalize
 Fracture
 Fractured Identity
 Fractured Loyalty	intent: GiveControlToTargetPlayerEffect; polarity: Aura>GiveControlToTargetPlayerEffect
-Fractured Powerstone	intent: RollDiceEffect
+Fractured Powerstone
 Fractured Sanity
 Fracturing Gust
 Fragmentize
@@ -11162,6 +11205,7 @@ Glister Bairn
 Glitch Ghost Surveyor
 Glitch Interpreter
 Glitterfang
+Glitterflitter
 Glittering Frost
 Glittering Lion
 Glittering Lynx
@@ -11272,6 +11316,7 @@ Goatnap
 Goatnapper
 Gobbling Ooze
 Gobhobbler Rats
+Goblin Airbrusher
 Goblin Anarchomancer
 Goblin Archaeologist
 Goblin Arsonist
@@ -11604,6 +11649,7 @@ Graaz, Unstoppable Juggernaut
 Grab the Prize
 Grab the Reins
 Grabby Giant
+Grabby Tabby
 Graceblade Artisan
 Graceful Adept
 Graceful Antelope
@@ -12200,6 +12246,7 @@ Hall Monitor
 Hall of Echoes
 Hall of Gemstone
 Hall of Heliod's Generosity
+Hall of Mirrors
 Hall of Oracles
 Hall of Storm Giants	intent: GrantStaticAbilityEffect
 Hall of Tagsin
@@ -12396,6 +12443,7 @@ Haunted Dead
 Haunted Fengraf
 Haunted Guardian
 Haunted Hellride
+Haunted House
 Haunted Library
 Haunted Mire
 Haunted One
@@ -13714,6 +13762,7 @@ Infinite Reflection
 Infinity Formula
 Infirmary Healer
 Inflame
+Information Booth
 Information Dealer
 Informed Inkwright
 Infuriate
@@ -14921,6 +14970,7 @@ Kibo, Uktabi Prince
 Kick in the Door
 Kickoff Celebrations
 Kid Loki
+Kiddie Coaster
 Kiki-Jiki, Mirror Breaker
 Kiku's Shadow
 Kiku, Night's Flower
@@ -15449,7 +15499,7 @@ Lady Spider, Maybelle Reilly
 Lady Sun
 Lady Zhurong, Warrior Queen
 Lady of Laughter
-Lae'zel's Acrobatics	intent: Pipeline(BattlefieldMatching→battlefield|exile)
+Lae'zel's Acrobatics
 Lae'zel, Vlaakith's Champion
 Laelia, the Blade Reforged
 Lagac Lizard
@@ -15540,6 +15590,7 @@ Last One Standing
 Last Rites
 Last Stand
 Last Thoughts
+Last Voyage of the _____
 Last Word
 Last-Ditch Effort
 Lasting Tarfire
@@ -15975,7 +16026,9 @@ Limits of Solidarity
 Lin Sivvi, Defiant Hero
 Lindblum, Industrial Regency
 Linden, the Steadfast Queen
+Line Cutter
 Linebreaker Baloth
+Lineprancers
 Linessa, Zephyr Mage
 Lingering Death
 Lingering Mirage
@@ -16484,6 +16537,7 @@ Maestros Diabolist
 Maestros Initiate
 Maestros Theater
 Maga, Traitor to Mortals
+Magar of the Magic Strings
 Magda, Brazen Outlaw
 Magda, the Hoardmaster
 Mage Duel
@@ -16605,6 +16659,7 @@ Make Your Move
 Make Your Own Luck
 Make a Stand
 Make a Wish
+Make a _____ Splash
 Make an Example
 Makeshift Battalion
 Makeshift Binding
@@ -17247,6 +17302,7 @@ Merrow Witsniper
 Merry Bards
 Merry, Esquire of Rohan
 Merry, Warden of Isengard
+Merry-Go-Round
 Merseine
 Mesa Cavalier
 Mesa Enchantress
@@ -17522,6 +17578,7 @@ Minotaur Skullcleaver
 Minotaur Sureshot
 Minotaur Tactician
 Minotaur Warrior
+Minotaur de Force
 Minotaur, Roxxon CEO
 Minsc & Boo, Timeless Heroes
 Minsc, Beloved Ranger
@@ -17877,6 +17934,7 @@ Mondronen Shaman
 Mongoose Lizard
 Mongrel Pack
 Monica Rambeau
+Monitor Monitor
 Monk Class
 Monk Gyatso	intent: EmitBendEventEffect; intent: GrantMayPlayFromExileEffect; intent: Pipeline(Entity→exile)
 Monk Idealist
@@ -18048,6 +18106,7 @@ Mother Bear
 Mother of Runes
 Mothrider Patrol
 Mothrider Samurai
+Motion Sickness
 Motivated Muralist
 Motivated Pony
 Mount Doom
@@ -18089,7 +18148,7 @@ Mox Sapphire
 Mox Tantalite
 Moxite Refinery
 Mr. Foxglove
-Mr. House, President and CEO	intent: RollDiceEffect
+Mr. House, President and CEO
 Mr. Orfeo, the Boulder
 Mr. Spock, Science Officer
 Ms. Bumbleflower
@@ -18259,6 +18318,7 @@ Myr Sire
 Myr Superion
 Myr Turbine
 Myr Welder
+Myra the Magnificent
 Myrel, Shield of Argive
 Myriad Construct
 Myriad Landscape
@@ -18710,6 +18770,7 @@ Night Market Lookout
 Night Nurse, Healer of Heroes
 Night Revelers
 Night Scythe
+Night Shift of the Living Dead
 Night Soil
 Night Terrors
 Night of Souls' Betrayal
@@ -19355,6 +19416,7 @@ One with the Machine
 One with the Multiverse
 One with the Stars	polarity: Aura>TransformPermanent
 One, Borg Evolved
+One-Clown Band
 One-Eyed Scarecrow
 Oneirophage
 Ongoing Investigation
@@ -19759,6 +19821,7 @@ Painted Bluffs
 Painter's Servant
 Painter's Studio // Defaced Gallery
 Painwracker Oni
+Pair o' Dice Lost
 Paired Tactician
 Pako, Arcane Retriever
 Palace Familiar
@@ -19876,6 +19939,7 @@ Parhelion Patrol
 Pariah
 Pariah's Shield
 Parish-Blade Trainee
+Park Bleater
 Park Heights Maverick
 Park Heights Pegasus
 Parker Luck
@@ -20119,6 +20183,7 @@ Petrified Plating
 Petrified Wood-Kin
 Petrify
 Petrifying Meddler
+Petting Zookeeper
 Petty Larceny
 Pewter Golem
 Phabine, Boss's Confidant
@@ -20289,6 +20354,7 @@ Picard, Steadfast Captain
 Pick Up the Pace
 Pick Your Poison
 Pick the Brain
+Pick-a-Beeble
 Picklock Prankster
 Picnic Ruiner
 Pictures of Spider-Man
@@ -20330,6 +20396,7 @@ Pillardrop Rescuer
 Pillardrop Warden
 Pillarfield Ox
 Pillory of the Sleepless
+Pin Collection
 Pin to the Earth
 Pincer Spider
 Pincher Beetles
@@ -20812,6 +20879,7 @@ Prince of Thralls
 Princess Lucrezia
 Princess Yue
 Printlifter Ooze
+Priority Boarding
 Prishe's Wanderings
 Prism Array
 Prism Ring
@@ -20849,6 +20917,7 @@ Private Eye
 Private Research
 Privileged Position
 Prize Pig
+Prize Wall
 Prized Amalgam
 Prized Elephant
 Prized Griffin
@@ -20883,6 +20952,7 @@ Professor Zei, Anthropologist
 Professor of Symbology
 Professor of Zoomancy
 Professor's Warning
+Proficient Pyrodancer
 Profit // Loss
 Profound Journey
 Proft's Eidetic Memory
@@ -21255,6 +21325,7 @@ Questing Druid
 Questing Phelddagrif
 Queza, Augur of Agonies
 Quick Draw
+Quick Fixer
 Quick Sliver
 Quick Study
 Quick-Draw Dagger
@@ -21335,6 +21406,7 @@ Racers' Ring
 Racers' Scoreboard
 Rack and Ruin
 Rackling
+Rad Rascal
 Radagast of Rhosgobel
 Radagast the Brown
 Radagast, Wizard of Wilds
@@ -22209,6 +22281,7 @@ Resolute Reinforcements
 Resolute Rider
 Resolute Strike
 Resolute Survivors
+Resolute Veggiesaur
 Resolute Watchdog
 Resonance Technician
 Resonating Lute
@@ -22429,6 +22502,7 @@ Riddlemaster Sphinx
 Riddles in the Dark
 Riddlesmith
 Ride Down	timing: GrantKeywordToAttackersBlockedByEffect
+Ride Guide
 Ride the Avalanche
 Ride the Shoopuf
 Ride's End
@@ -22695,6 +22769,7 @@ Robber of the Rich
 Robe of Mirrors
 Robe of Stars
 Robe of the Archmagi
+Robo-Piñata
 Robobrain War Mind
 Robot Domination
 Robotics Mastery
@@ -22763,6 +22838,7 @@ Rok-Tahk, Budding Scientist
 Roku's Mastery
 Role Reversal
 Roll-Roll-Roll-Roll
+Roller Coaster
 Rollick of Abandon
 Rolling Earthquake
 Rolling Hamsphere
@@ -22907,6 +22983,7 @@ Rowdy Research
 Rowdy Snowballers
 Rowen
 Roxanne, Starfall Savant
+Roxi, Publicist to the Stars
 Roxxon Brutes
 Royal Assassin
 Royal Decree
@@ -23374,6 +23451,7 @@ Sanguine Indulgence
 Sanguine Praetor
 Sanguine Sacrament
 Sanguine Savior
+Sanguine Sipper
 Sanguine Spy
 Sanguine Statuette
 Sanguine Syphoner
@@ -23562,6 +23640,7 @@ Scalestorm Summoner
 Scalpelexis
 Scampering Scorcher
 Scampering Surveyor
+Scampire
 Scandalmonger
 Scapegoat
 Scapeshift
@@ -23575,6 +23654,7 @@ Scare Tactics
 Scarecrone
 Scarecrow
 Scarecrow Guide
+Scared Stiff
 Scaretiller
 Scarland Thrinax
 Scarlet Spider, Ben Reilly
@@ -23899,6 +23979,7 @@ Season of Weaving
 Season of the Bold
 Season of the Burrow
 Season of the Witch
+Seasoned Buttoneer
 Seasoned Consultant
 Seasoned Cryomancer
 Seasoned Dungeoneer
@@ -25278,6 +25359,7 @@ Slick Sequence
 Slickshot Lockpicker
 Slickshot Show-Off
 Slickshot Vault-Buster
+Slight Malfunction
 Slime Against Humanity
 Slime Molding
 Slimebind
@@ -25665,6 +25747,7 @@ Soul Stair Expedition
 Soul Strings
 Soul Summons
 Soul Swallower
+Soul Swindler
 Soul Tithe
 Soul Transfer
 Soul Warden
@@ -25747,6 +25830,7 @@ Sower of Temptation
 Sowing Mycospawn
 Sowing Salt
 Sozin's Comet
+Space Beleren
 Space Marine Devastator
 Space Marine Scout
 Space-Time Anomaly
@@ -26036,9 +26120,11 @@ Spinewoods Paladin
 Spinner of Souls
 Spinneret Sliver
 Spinneret and Spiderling
+Spinnerette, Arachnobat
 Spinning Darkness
 Spinning Wheel
 Spinning Wheel Kick	polarity: ForEachEffect; polarity: StoreNumberEffect
+Spinny Ride
 Spiny Starfish
 Spiral into Solitude
 Spiraling Duelist
@@ -26265,6 +26351,7 @@ Squirrel Mob
 Squirrel Nest
 Squirrel Sanctuary
 Squirrel Sovereign
+Squirrel Squatters
 Squirrel Wrangler
 Squirrelanoids
 Sram's Expertise
@@ -26369,6 +26456,7 @@ Starke of Rath
 Starlight
 Starlight Invoker
 Starlight Snare
+Starlight Spectacular
 Starling, Aerial Ally
 Starlit Angel
 Starlit Mantle
@@ -26490,6 +26578,7 @@ Stensia Masquerade
 Stensia Uprising
 Stensian Sanguinist
 Step Between Worlds
+Step Right Up
 Step Through
 Steppe Glider
 Steppe Lynx
@@ -26519,6 +26608,7 @@ Still Life
 Stillmoon Cavalier
 Stillness in Motion
 Stilt-Man, Towering Terror
+Stiltstrider
 Stiltzkin, Moogle Merchant	polarity: DrawCardsEffect
 Stimulus Package
 Sting, Bilbo's Sword	polarity: AddDynamicCountersEffect; polarity: AttachEquipmentEffect
@@ -26730,6 +26820,7 @@ Storrev, Devkarin Lich
 Storvald, Frost Giant Jarl
 Story Circle
 Story Seeker
+Storybook Ride
 Storyteller Pixie
 Storyweave	polarity: AddCountersEffect
 Strafe
@@ -26791,6 +26882,7 @@ Strength of the Coalition
 Strength of the Harvest
 Strength of the Pack
 Strength of the Tajuru
+Strength-Testing Hammer
 Stress Dream
 Strict Proctor
 Stridehangar Automaton
@@ -27290,6 +27382,7 @@ Swiftwater Cliffs
 Swiftwing Assailant
 Swimmer in Nightmares
 Swindler's Scheme
+Swinging Ship
 Swirl the Mists
 Swirling Sandstorm
 Swirling Spriggan
@@ -27322,6 +27415,7 @@ Sword of the Meek
 Sword of the Paruns
 Sword of the Squeak
 Sword-Point Diplomacy
+Sword-Swallowing Seraph
 Swords to Plowshares
 Swordsman's Steel
 Swordsman, Sharp Scoundrel
@@ -28274,6 +28368,7 @@ The Modern Age
 The Moment
 The Monumental Facade	intent: AddCountersEffect; polarity: AddCountersEffect
 The Moonbase
+The Most Dangerous Gamer
 The Motherlode, Excavator	polarity: AddDynamicCountersEffect
 The Mountain-king's Return
 The Mouth of Sauron
@@ -28340,6 +28435,7 @@ The Sixth Doctor
 The Skullspore Nexus
 The Soul Stone
 The Sound of Drums
+The Space Family Goblinson
 The Spear of Bashenga
 The Speed Demon
 The Spirit Oasis
@@ -28778,6 +28874,7 @@ Ticked Off
 Ticket Booth // Tunnel of Hate
 Ticket Tortoise
 Ticket Turbotubes
+Ticketomaton
 Ticking Gnomes
 Tidal Barracuda
 Tidal Bore
@@ -29261,6 +29358,7 @@ Trapmaker's Snare
 Trapped in the Screen
 Trapped in the Tower
 Traproot Kami
+Trash Bin
 Trash for Treasure
 Trash the Town
 Traumatic Critique
@@ -29532,6 +29630,7 @@ Tunnel Rats
 Tunnel Surveyor
 Tunnel Tipster
 Tunnel Vision
+Tunnel of Love
 Tunneler Wurm
 Tunneling Geopede
 Tura Kennerüd, Skyknight
@@ -29577,6 +29676,7 @@ Turtle-Seals
 Turtles Forever
 Turtles in Time
 Turtleshell Changeling
+Tusk and Whiskers
 Tusked Colossodon
 Tuskeri Firewalker
 Tuskguard Captain
@@ -29945,6 +30045,7 @@ Universal Solvent
 Universal Surveillance
 University Campus
 Unknown Shores
+Unlawful Entry
 Unleash Fury
 Unleash Shell
 Unleash the Flux
@@ -30343,6 +30444,7 @@ Vedalken Orrery
 Vedalken Outlander
 Vedalken Plotter
 Vedalken Shackles
+Vedalken Squirrel-Whacker
 Vega, the Watcher
 Vegetation Abomination
 Veil of Assimilation
@@ -31446,6 +31548,7 @@ Wedding Invitation
 Wedding Ring	polarity: CreateTokenCopyOfTargetEffect
 Wedding Security
 Wedgelight Rammer
+Wee Champion
 Wee Dragonauts
 Weed Strangle
 Weed-Pruner Poplar
@@ -31617,6 +31720,7 @@ Wicked Reward
 Wicked Slumber
 Wicked Visitor
 Wicked Wolf
+Wicker Picker
 Wicker Warcrawler
 Wicker Witch
 Wickerbough Elder
@@ -31929,6 +32033,7 @@ Wizard's Rockets
 Wizard's Spellbook
 Wizard's Staff
 Wizards of Thay
+Wizards of the _____
 Wizards' School
 Wizened Cenn
 Wizened Mentor
@@ -31946,6 +32051,7 @@ Wojek Siren
 Wolf Cove Villager
 Wolf Pack
 Wolf Strike
+Wolf in _____ Clothing
 Wolf of Devil's Breach
 Wolf's Quarry
 Wolf-Skull Shaman
@@ -32168,6 +32274,7 @@ Xenagos, the Reveler
 Xenic Poltergeist
 Xenobotanist
 Xenograft
+Xenosquirrels
 Xerex Strobe-Knight
 Xiahou Dun, the One-Eyed
 Xindi Surveyors
@@ -32510,6 +32617,12 @@ Zurgo, Thunder's Decree
 Zuri, Warrior of Wakanda
 Zurzoth, Chaos Rider
 Zygon Infiltrator
+_____ Balls of Fire
+_____ Bird Gets the Worm
+_____ Goblin
+_____ _____ Rocketship
+_____ _____ _____ Trespasser
+_____-o-saurus
 Éomer of the Riddermark
 Éomer, King of Rohan
 Éomer, Marshal of Rohan
