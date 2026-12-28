@@ -21378,7 +21378,8 @@ both spellings, and the ability its bare-noun line grants says "Regenerate this 
   stopped matching still counts; a source that hit twice (double strike, or combat then a ping) counts once.
   The frozen record holds controller, creature-ness, card types, legendary-ness, subtypes and name, so the
   filter may use `youControl()`/`opponentControls()`, `Creature`, `legendary()`, `withSubtype(...)`,
-  `named(...)` and `or` unions; anything else fails closed. Summed over several players. Facades
+  `named(...)`, `sourceItself()` ("by this creature", even once it has left the battlefield) and `or` unions;
+  anything else fails closed. Summed over several players. Facades
   `Conditions.PlayerWasDealtDamageThisTurnBy(sourceFilter, atLeast, player)` — "if you've been dealt damage
   by two or more creatures this turn" (Inferno Trap: `PlayerWasDealtDamageThisTurnBy(Creature, atLeast = 2)`;
   your own creatures count) — and the combat-only

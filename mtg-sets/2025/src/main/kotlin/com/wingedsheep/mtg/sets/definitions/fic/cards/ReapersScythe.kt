@@ -31,7 +31,7 @@ val ReapersScythe = card("Reaper's Scythe") {
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.END)
         effect = Effects.AddDynamicCounters(
-            CounterType.SOUL, DynamicAmounts.countPlayersWith(Player.Each, Conditions.PlayerLostLifeThisTurn(Player.Candidate)), EffectTarget.Self
+            CounterType.SOUL, DynamicAmounts.countPlayersWith(Player.Each, Conditions.PlayerLostLifeThisTurn(Player.You)), EffectTarget.Self
         )
     }
 

@@ -8020,7 +8020,7 @@
                                     "type": "Compare",
                                     "left": {
                                         "type": "TurnTracking",
-                                        "player": "Candidate",
+                                        "player": "You",
                                         "tracker": "CARDS_DRAWN"
                                     },
                                     "operator": "GTE",
@@ -8041,7 +8041,7 @@
                                     "type": "Compare",
                                     "left": {
                                         "type": "TurnTracking",
-                                        "player": "Candidate",
+                                        "player": "You",
                                         "tracker": "LANDS_ENTERED_UNDER_CONTROL"
                                     },
                                     "operator": "GTE",

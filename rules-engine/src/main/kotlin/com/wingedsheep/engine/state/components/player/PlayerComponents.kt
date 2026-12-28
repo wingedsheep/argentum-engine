@@ -2752,11 +2752,19 @@ data class DamageReceivedSourcesThisTurnComponent(
      * How many distinct source objects matched [filter] when they dealt this player damage — combat
      * damage only when [combatOnly] — "you" being [youId]. A source recorded twice with different
      * snapshots (it changed between first-strike and regular damage) is one source, matching if
-     * either snapshot does.
+     * either snapshot does. [askingId] is the permanent whose ability asks ("by this creature"), and
+     * [asking] the object it was then.
      */
-    fun countMatching(filter: GameObjectFilter, youId: EntityId, combatOnly: Boolean, state: com.wingedsheep.engine.state.GameState): Int =
+    fun countMatching(
+        filter: GameObjectFilter,
+        youId: EntityId,
+        combatOnly: Boolean,
+        state: com.wingedsheep.engine.state.GameState,
+        askingId: EntityId? = null,
+        asking: com.wingedsheep.engine.state.ObjectRef? = null,
+    ): Int =
         (if (combatOnly) combatSources else combatSources + noncombatSources)
-            .filter { it.matches(filter, youId, state) }.distinctBy { it.sourceId ?: it }.size
+            .filter { it.matches(filter, youId, state, askingId, asking) }.distinctBy { it.sourceId ?: it }.size
 }
 
 

@@ -36,7 +36,7 @@ val EstinienVarlineau = card("Estinien Varlineau") {
             Player.EachOpponent,
             Conditions.PlayerWasDealtCombatDamageThisTurnBy(
                 GameObjectFilter.Any.sourceItself() or GameObjectFilter.Any.withSubtype("Dragon"),
-                player = Player.Candidate
+                player = Player.You
             )
         )
         effect = Effects.DrawCards(opponentsHit) then
