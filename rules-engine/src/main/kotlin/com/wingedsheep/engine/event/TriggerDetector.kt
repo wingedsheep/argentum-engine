@@ -3931,7 +3931,8 @@ class TriggerDetector(
     /**
      * Whether what [event] moved matches [filter], for a trigger that says "permanents" or
      * "creatures": a permanent as it last existed on the battlefield (CR 603.10a), so an animated
-     * land was a creature and a token that has ceased to exist still answers; anything else as a card.
+     * land was a creature and a token that has ceased to exist still answers. Anything else, and
+     * whatever that information doesn't hold, is read as a card.
      */
     private fun matchesAsItWas(
         state: GameState,
@@ -3939,11 +3940,12 @@ class TriggerDetector(
         filter: GameObjectFilter,
         context: PredicateContext
     ): Boolean {
-        val lastKnown = event.lastKnown?.takeIf { event.isBattlefieldDeparture }
-            ?: return matchesAsCard(state, event.entityId, filter, context, includeTokens = true)
-        return predicateEvaluator.matchesSnapshot(
-            state, lastKnown, filter.copy(controllerPredicate = null), context, Zone.BATTLEFIELD
-        )
+        val asItWas = event.lastKnown?.takeIf { event.isBattlefieldDeparture }?.let {
+            predicateEvaluator.matchesSnapshotOrNull(
+                state, it, filter.copy(controllerPredicate = null), context, Zone.BATTLEFIELD
+            )
+        }
+        return asItWas ?: matchesAsCard(state, event.entityId, filter, context, includeTokens = true)
     }
 
     /**
