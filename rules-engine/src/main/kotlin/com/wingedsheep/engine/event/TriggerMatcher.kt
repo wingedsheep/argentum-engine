@@ -2557,7 +2557,8 @@ class TriggerMatcher(
             Player.EachAttackedPlayer -> com.wingedsheep.engine.mechanics.combat.CombatDefenders.attackedPlayersInApnapOrder(state).any { state.isActiveTurnFor(it) }
             Player.You -> state.isActiveTurnFor(controllerId)
             Player.Each -> true
-            Player.EachOpponent -> !state.isActiveTurnFor(controllerId)
+            // A teammate's own turn (Team vs. Team, CR 808.4) is not an opponent's.
+            Player.EachOpponent -> state.activePlayerId?.let { state.areOpponents(it, controllerId) } ?: true
             // A shared team turn (CR 805) is your turn too, so it is not "another player's" step.
             Player.EachOtherPlayer -> !state.isActiveTurnFor(controllerId)
             Player.EachTeammate -> state.getTeammates(controllerId).any { state.isActiveTurnFor(it) }

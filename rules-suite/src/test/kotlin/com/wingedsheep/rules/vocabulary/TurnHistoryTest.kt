@@ -142,6 +142,11 @@ class TurnHistoryTest : RulesTest({
         tallies("creatures of your opponents exiled", TurnTracker.OPPONENT_CREATURES_EXILED to 1) {
             you.does(opponent.controls(bear)) { Effects.Exile(it) }
         }
+        tallies("creatures of your opponents exiled, by what they were on the battlefield", TurnTracker.OPPONENT_CREATURES_EXILED to 1) {
+            val lands = List(2) { opponent.controls(land()) }
+            you.does(lands[0]) { Effects.BecomeCreature(it, 2, 2) }
+            for (land in lands) you.does(land) { Effects.Exile(it) }
+        }
         tallies("lands tapped for mana", TurnTracker.LANDS_TAPPED_FOR_MANA to 1) {
             you.activates(you.controls(land { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddColorlessMana(1) } }))
         }

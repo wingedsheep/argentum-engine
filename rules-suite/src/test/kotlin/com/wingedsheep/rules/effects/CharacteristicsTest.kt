@@ -1302,6 +1302,24 @@ class CharacteristicsTest : RulesTest({
             resolve()
             elves.map { it.stats } shouldBe listOf(2 to 3, 2 to 3)
         }
+        fact("everything of the enchanted creature's type, by the types they have now, and always that creature") {
+            fun crown(host: Obj) {
+                val aura = you.resolves(aura {
+                    activatedAbility { cost = Costs.Free; effect = Effects.GrantToEnchantedCreatureTypeGroup(1, 1) }
+                }, host)
+                you.activates(aura)
+                resolve()
+            }
+            val typeless = you.controls(creature(2, 2, type = "Creature"))
+            val shifter = you.controls(creature(2, 2, Keyword.CHANGELING, type = "Creature — Shapeshifter"))
+            val bear = you.controls(creature(2, 2))
+            val formerBear = you.controls(creature(2, 2))
+            you.does(formerBear) { Effects.SetCreatureSubtypes(setOf("Elf"), it) }
+            crown(typeless)
+            listOf(typeless, shifter, bear, formerBear).map { it.stats } shouldBe listOf(3 to 3, 2 to 2, 2 to 2, 2 to 2)
+            crown(bear)
+            listOf(typeless, shifter, bear, formerBear).map { it.stats } shouldBe listOf(3 to 3, 3 to 3, 3 to 3, 2 to 2)
+        }
         rule("611.2b", "an activated or static one, for as long as you control something, and not again after") {
             val rock = you.controls(artifact())
             val spy = you.controls(creature(2, 1) {

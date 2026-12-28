@@ -51,6 +51,38 @@ class ObjectTriggersTest : RulesTest({
             you.does(Effects.DestroyAll(creatures))
         }
         fires("cards are milled", Triggers.oneOrMore(Filter.Land).putIntoYourGraveyard(fromLibrary = true)) { you.does(Patterns.Library.mill(3)) }
+        // A batch trigger asks its whole filter, of what each object is where the event has it.
+        fires("cheap creatures enter, not expensive ones", Triggers.oneOrMore(creatures.manaValueAtMost(3)).enter()) {
+            for (cost in listOf("{3}", "{4}")) you.does(you.hasInGraveyard(creature(2, 2, cost = cost))) { Effects.PutOntoBattlefield(it) }
+        }
+        fires("Elves enter, a changeling among them", Triggers.oneOrMore(creatures.withSubtype("Elf")).enter()) {
+            for (card in listOf(creature(1, 1, Keyword.CHANGELING), bear)) you.does(you.hasInGraveyard(card)) { Effects.PutOntoBattlefield(it) }
+        }
+        fires("creatures enter, a land that is one here among them", Triggers.oneOrMore(creatures).enter()) {
+            you.controls(static(AnimateLandGroup(Group(Filter.Land), 1, 1)))
+            you.does(you.hasInGraveyard(land())) { Effects.PutOntoBattlefield(it) }
+        }
+        fires("artifact or creature cards leave your graveyard, not an enchantment card",
+            Triggers.oneOrMore(Filter.Artifact or creatures).leaveYourGraveyard(), times = 2) {
+            for (card in listOf(artifact(), bear, enchantment())) you.does(you.hasInGraveyard(card)) { Effects.Exile(it) }
+        }
+        fires("a creature card leaves your graveyard, whatever it is on the battlefield", Triggers.oneOrMore(creatures).leaveYourGraveyard()) {
+            you.controls(static(AnimateLandGroup(Group(Filter.Land), 1, 1)))
+            for (card in listOf(bear, land())) you.does(you.hasInGraveyard(card)) { Effects.PutOntoBattlefield(it) }
+        }
+        fires("artifact or creature cards are put into your graveyard, not an enchantment card",
+            Triggers.oneOrMore(Filter.Artifact or creatures).putIntoYourGraveyard(), times = 2) {
+            for (card in listOf(artifact(), bear, enchantment())) you.does(you.controls(card)) { Effects.Destroy(it) }
+        }
+        fires("creatures are exiled, a land that was one among them",
+            Triggers.oneOrMore(creatures.youControl()).putIntoExile(setOf(Zone.BATTLEFIELD), includeTokens = true)) {
+            val lands = List(2) { you.controls(land()) }
+            you.does(lands[0]) { Effects.BecomeCreature(it, 2, 2) }
+            for (land in lands) you.does(land) { Effects.Exile(it) }
+        }
+        fires("artifacts leave the battlefield, not creatures", Triggers.oneOrMore(Filter.Artifact).leave()) {
+            for (card in listOf(artifact(), bear)) you.does(you.controls(card)) { Effects.ReturnToHand(it) }
+        }
         fires("you sacrifice a permanent", Triggers.you.sacrifices(creatures)) {
             you.controls(bear)
             you.does(Effects.Sacrifice(creatures, 1, EffectTarget.Controller))
