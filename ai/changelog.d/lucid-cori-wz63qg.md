@@ -1,0 +1,1 @@
+- #5503 The AI chooses sectors, handles dice and sticker decisions, and recognizes how Unfinity cards reward die rolls, opening Attractions and placing stickers. It adjusts a die only to reach its best face, and keeps its tickets rather than spend them on the power and toughness of something that never fights.
