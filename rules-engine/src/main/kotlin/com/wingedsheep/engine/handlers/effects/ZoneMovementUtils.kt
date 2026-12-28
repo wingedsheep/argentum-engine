@@ -20,6 +20,7 @@ import com.wingedsheep.engine.core.PermanentsSacrificedEvent
 import com.wingedsheep.engine.core.GameEvent as EngineGameEvent
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.handlers.predicates.matchesFilterTree
 import com.wingedsheep.engine.handlers.predicates.isAura
 import com.wingedsheep.engine.replacement.PendingReplacementRider
 import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
@@ -1221,7 +1222,7 @@ object ZoneMovementUtils {
                 val event = effect.appliesTo as? com.wingedsheep.sdk.scripting.EventPattern.ZoneChangeEvent ?: continue
                 if (event.to != null && event.to != toZone) continue
                 if (event.from != null && event.from != fromZone) continue
-                if (!matchesZoneChangeFilter(state, entityId, container, event.filter, chooserId.value, battlefieldSourceState, sourceId, enteringIsCreature)) continue
+                if (!matchesZoneChangeFilter(state, entityId, container, event.filter, chooserId.value, predicateEvaluator, battlefieldSourceState, sourceId, enteringIsCreature)) continue
                 if (!causeSatisfied(state, entityId, container, effect.requiredCause)) continue
                 val ref = state.objectRef(entityId) ?: continue
                 val instead = insteadPhrase(effect)
@@ -1306,7 +1307,7 @@ object ZoneMovementUtils {
                         if (event.from != null && event.from != fromZone) continue
 
                         // Check filter against the entity being moved
-                        if (!matchesZoneChangeFilter(state, entityId, container, event.filter, sourceControllerId, battlefieldSourceState, permanentId, enteringIsCreature)) continue
+                        if (!matchesZoneChangeFilter(state, entityId, container, event.filter, sourceControllerId, predicateEvaluator, battlefieldSourceState, permanentId, enteringIsCreature)) continue
 
                         // Honour any cause qualifier (e.g. "only when discarded by an opponent's
                         // spell or ability") the same way the self-replacement path above does.
@@ -1334,7 +1335,7 @@ object ZoneMovementUtils {
 
                         if (event.to != null && event.to != toZone) continue
                         if (event.from != null && event.from != fromZone) continue
-                        if (!effect.selfOnly && !matchesZoneChangeFilter(state, entityId, container, event.filter, sourceControllerId, battlefieldSourceState, permanentId, enteringIsCreature)) continue
+                        if (!effect.selfOnly && !matchesZoneChangeFilter(state, entityId, container, event.filter, sourceControllerId, predicateEvaluator, battlefieldSourceState, permanentId, enteringIsCreature)) continue
 
                         // Match found — redirect AND return additional effect. When the replacement
                         // links its exiled cards to the source (The Darkness Crystal), carry the
@@ -1371,7 +1372,7 @@ object ZoneMovementUtils {
                 if (event.from != null && event.from != fromZone) continue
                 if (!effect.selfOnly && !matchesZoneChangeFilter(
                         state, entityId, container, event.filter, grant.controllerId,
-                        battlefieldSourceState, grant.entityId, enteringIsCreature,
+                        predicateEvaluator, battlefieldSourceState, grant.entityId, enteringIsCreature,
                     )) continue
                 val redirect = ZoneChangeRedirectResult(
                     effect.newDestination, effect.additionalEffect, grant.controllerId,
@@ -1391,7 +1392,7 @@ object ZoneMovementUtils {
 
             if (event.to != null && event.to != toZone) continue
             if (event.from != null && event.from != fromZone) continue
-            if (!matchesZoneChangeFilter(state, entityId, container, event.filter, grant.controllerId, battlefieldSourceState, enteringIsCreature = enteringIsCreature)) continue
+            if (!matchesZoneChangeFilter(state, entityId, container, event.filter, grant.controllerId, predicateEvaluator, battlefieldSourceState, enteringIsCreature = enteringIsCreature)) continue
             if (!causeSatisfied(state, entityId, container, effect.requiredCause)) continue
 
             val redirect = ZoneChangeRedirectResult(
@@ -1523,12 +1524,28 @@ object ZoneMovementUtils {
         container: ComponentContainer,
         filter: GameObjectFilter,
         sourceControllerId: EntityId,
+        predicateEvaluator: PredicateEvaluator,
         sourceState: GameState = state,
         sourceId: EntityId? = null,
         enteringIsCreature: Lazy<Boolean>? = null
-    ): Boolean {
-        if (filter == GameObjectFilter.Any) return true
+    ): Boolean = filter == GameObjectFilter.Any || filter.matchesFilterTree { node ->
+        matchesZoneChangeNode(
+            state, entityId, container, node, sourceControllerId, predicateEvaluator, sourceState, sourceId, enteringIsCreature
+        )
+    }
 
+    /** One node of [matchesZoneChangeFilter]'s filter tree; its `anyOf` branches are the caller's. */
+    private fun matchesZoneChangeNode(
+        state: GameState,
+        entityId: EntityId,
+        container: ComponentContainer,
+        filter: GameObjectFilter,
+        sourceControllerId: EntityId,
+        predicateEvaluator: PredicateEvaluator,
+        sourceState: GameState,
+        sourceId: EntityId?,
+        enteringIsCreature: Lazy<Boolean>?
+    ): Boolean {
         val cardComponent = container.get<CardComponent>() ?: return false
         val onBattlefield = when (entityId) {
             in sourceState.getBattlefield() -> sourceState.projectedState
@@ -1591,36 +1608,38 @@ object ZoneMovementUtils {
             if (record == null || !record.matchesAny(predicate.sourceFilter, sourceControllerId, sourceState, sourceId)) return false
         }
 
-        // Check card predicates
-        for (predicate in filter.cardPredicates) {
-            val matches = when (predicate) {
-                CardPredicate.IsCreature -> isCreature
-                // A copy of a spell isn't a card either (CR 108.2), and only a card is "nontoken" here.
-                CardPredicate.IsNontoken -> !container.has<TokenComponent>() && !container.isCopyOfSpell()
-                CardPredicate.IsToken -> container.has<TokenComponent>()
-                CardPredicate.IsLand -> hasType("LAND", cardComponent.typeLine.isLand)
-                CardPredicate.IsArtifact -> hasType("ARTIFACT", cardComponent.typeLine.isArtifact)
-                CardPredicate.IsEnchantment -> hasType("ENCHANTMENT", cardComponent.typeLine.isEnchantment)
-                CardPredicate.IsNonland -> !hasType("LAND", cardComponent.typeLine.isLand)
-                CardPredicate.IsNoncreature -> !isCreature
-                CardPredicate.IsNonenchantment -> !hasType("ENCHANTMENT", cardComponent.typeLine.isEnchantment)
-                CardPredicate.IsNonartifact -> !hasType("ARTIFACT", cardComponent.typeLine.isArtifact)
-                CardPredicate.IsPermanent -> cardComponent.typeLine.isPermanent
-                CardPredicate.IsLegendary -> cardComponent.typeLine.isLegendary
-                CardPredicate.IsSnow -> cardComponent.typeLine.isSnow
-                CardPredicate.IsNonlegendary -> !cardComponent.typeLine.isLegendary
-                CardPredicate.IsDoubleFaced -> cardComponent.isDoubleFaced
-                // "A card that has a cycling ability" (Abandoned Sarcophagus) — printed cycling or
-                // typecycling, unless the permanent has no abilities on the battlefield — it lost
-                // them, or it is face down (ruling: a permanent that lost cycling goes to the
-                // graveyard).
-                CardPredicate.HasCycling -> cardComponent.hasCycling &&
-                    onBattlefield?.hasLostAllAbilities(entityId) != true &&
-                    onBattlefield?.isFaceDown(entityId) != true
-                else -> true // For unhandled predicates, don't filter out
-            }
-            if (!matches) return false
+        // Check card predicates. The few this site knows more about than the shared evaluator — an
+        // entrant's types, what is a card at all, a cycling ability it lost — are answered here; the
+        // evaluator answers every other one, so no predicate is ever silently dropped.
+        val judgedIn = if (entityId in sourceState.getBattlefield()) sourceState else state
+        val context = PredicateContext(controllerId = sourceControllerId, sourceId = sourceId)
+        fun matchesCard(predicate: CardPredicate): Boolean = when (predicate) {
+            CardPredicate.IsCreature -> isCreature
+            // A copy of a spell isn't a card either (CR 108.2), and only a card is "nontoken" here.
+            CardPredicate.IsNontoken -> !container.has<TokenComponent>() && !container.isCopyOfSpell()
+            CardPredicate.IsToken -> container.has<TokenComponent>()
+            CardPredicate.IsLand -> hasType("LAND", cardComponent.typeLine.isLand)
+            CardPredicate.IsArtifact -> hasType("ARTIFACT", cardComponent.typeLine.isArtifact)
+            CardPredicate.IsEnchantment -> hasType("ENCHANTMENT", cardComponent.typeLine.isEnchantment)
+            CardPredicate.IsNonland -> !hasType("LAND", cardComponent.typeLine.isLand)
+            CardPredicate.IsNoncreature -> !isCreature
+            CardPredicate.IsNonenchantment -> !hasType("ENCHANTMENT", cardComponent.typeLine.isEnchantment)
+            CardPredicate.IsNonartifact -> !hasType("ARTIFACT", cardComponent.typeLine.isArtifact)
+            CardPredicate.IsPermanent -> cardComponent.typeLine.isPermanent
+            CardPredicate.IsDoubleFaced -> cardComponent.isDoubleFaced
+            // "A card that has a cycling ability" (Abandoned Sarcophagus) — printed cycling or
+            // typecycling, unless the permanent has no abilities on the battlefield — it lost
+            // them, or it is face down (ruling: a permanent that lost cycling goes to the
+            // graveyard).
+            CardPredicate.HasCycling -> cardComponent.hasCycling &&
+                onBattlefield?.hasLostAllAbilities(entityId) != true &&
+                onBattlefield?.isFaceDown(entityId) != true
+            is CardPredicate.Or -> predicate.predicates.any(::matchesCard)
+            is CardPredicate.And -> predicate.predicates.all(::matchesCard)
+            is CardPredicate.Not -> !matchesCard(predicate.predicate)
+            else -> predicateEvaluator.matchesCardPredicate(judgedIn, judgedIn.projectedState, entityId, predicate, context)
         }
+        if (!filter.cardPredicates.all(::matchesCard)) return false
 
         // Check controller/owner predicate
         val controllerPredicate = filter.controllerPredicate ?: return true

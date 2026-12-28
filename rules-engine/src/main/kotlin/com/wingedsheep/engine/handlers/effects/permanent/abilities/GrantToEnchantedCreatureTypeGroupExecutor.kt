@@ -13,7 +13,7 @@ import com.wingedsheep.engine.mechanics.layers.addFloatingEffect
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.GrantToEnchantedCreatureTypeGroupEffect
 import kotlin.reflect.KClass
@@ -23,7 +23,8 @@ import kotlin.reflect.KClass
  *
  * Resolves the enchanted creature from the source aura's AttachedToComponent,
  * determines its creature subtypes, and applies stat/keyword effects to all
- * creatures on the battlefield that share at least one creature type.
+ * creatures on the battlefield that share at least one creature type — and to the enchanted creature
+ * itself, whatever types it has.
  *
  * Used by the Crown cycle from Onslaught.
  */
@@ -45,16 +46,12 @@ class GrantToEnchantedCreatureTypeGroupExecutor : EffectExecutor<GrantToEnchante
         val enchantedCreatureId = sourceContainer.get<AttachedToComponent>()?.targetId
             ?: return EffectResult.success(state)
 
-        // Get the enchanted creature's subtypes
-        val enchantedContainer = state.getEntity(enchantedCreatureId)
-            ?: return EffectResult.success(state)
-        val enchantedCard = enchantedContainer.get<CardComponent>()
-            ?: return EffectResult.success(state)
-        val enchantedSubtypes = enchantedCard.typeLine.subtypes.map { it.value }.toSet()
-
-        if (enchantedSubtypes.isEmpty()) {
-            return EffectResult.success(state)
-        }
+        // Creature types as they are now: changeling, a type an effect gave or took, none face down.
+        val projected = state.projectedState
+        val allCreatureTypes = Subtype.ALL_CREATURE_TYPES.toSet()
+        fun creatureTypes(id: EntityId): Set<String> =
+            projected.subtypesOf(state, id).filterTo(mutableSetOf()) { it in allCreatureTypes }
+        val enchantedTypes = creatureTypes(enchantedCreatureId)
 
         // Find all creatures on battlefield sharing at least one creature type
         val events = mutableListOf<EngineGameEvent>()
@@ -66,12 +63,8 @@ class GrantToEnchantedCreatureTypeGroupExecutor : EffectExecutor<GrantToEnchante
             val container = state.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
 
-            // Must be a creature (or face-down permanent)
-            if (!cardComponent.typeLine.isCreature && !container.has<FaceDownComponent>()) continue
-
-            // Check if this creature shares at least one subtype with the enchanted creature
-            val creatureSubtypes = cardComponent.typeLine.subtypes.map { it.value }.toSet()
-            if (creatureSubtypes.intersect(enchantedSubtypes).isEmpty()) continue
+            if (!projected.isCreature(entityId)) continue
+            if (entityId != enchantedCreatureId && creatureTypes(entityId).none { it in enchantedTypes }) continue
 
             affectedEntities.add(entityId)
 

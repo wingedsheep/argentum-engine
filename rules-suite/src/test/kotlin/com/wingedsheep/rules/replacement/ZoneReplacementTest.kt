@@ -75,6 +75,30 @@ class ZoneReplacementTest : RulesTest({
                 listOf(control.zone, redirect.zone) shouldBe listOf(Zone.GRAVEYARD, Zone.GRAVEYARD)
             }
         }
+        // Each filter names some cards: they are exiled, and the others go to the graveyard.
+        val instantCard = instant { effect = gainLife() }
+        for ((words, filter, cards) in listOf(
+            Triple("instant or sorcery cards", Filter.InstantOrSorcery, instantCard to creature(2, 2)),
+            Triple("black or red ones", Filter.Any.withAnyColor(Color.BLACK, Color.RED), creature(2, 2, cost = "{R}") to creature(2, 2, cost = "{G}")),
+            Triple("Warlocks", Filter.Permanent.withSubtype("Warlock"), creature(1, 1, type = "Creature — Warlock") to creature(2, 2)),
+            Triple("artifacts or enchantments", Filter.Artifact or Filter.Enchantment, artifact() to creature(2, 2)),
+        )) {
+            fact("only $words are exiled instead") {
+                you.controls(replacing(RedirectZoneChange(Zone.EXILE, EventPattern.ZoneChangeEvent(filter = filter, to = Zone.GRAVEYARD))))
+                val (named, other) = listOf(cards.first, cards.second).map { you.holds(it) }
+                you.does(Patterns.Hand.discardHand())
+                (named.zone to other.zone) shouldBe (Zone.EXILE to Zone.GRAVEYARD)
+            }
+        }
+        fact("a dying Warlock is what it is on the battlefield: made one, or no longer one") {
+            you.controls(replacing(RedirectZoneChange(Zone.EXILE, dying.copy(filter = Filter.Permanent.withSubtype("Warlock").youControl()))))
+            val made = you.controls(creature(2, 2))
+            val unmade = you.controls(creature(2, 2, type = "Creature — Warlock"))
+            you.does(made) { Effects.SetCreatureSubtypes(setOf("Warlock"), it) }
+            you.does(unmade) { Effects.SetCreatureSubtypes(setOf("Bear"), it) }
+            you.does(Effects.DestroyAll(Filter.Creature))
+            (made.zone to unmade.zone) shouldBe (Zone.EXILE to Zone.GRAVEYARD)
+        }
         fact("the affected controller chooses between hand and exile, and neither move is a death") {
             you.controls(replacing(RedirectZoneChange(
                 Zone.HAND, dying.copy(filter = Filter.Creature.youControl().enchanted())

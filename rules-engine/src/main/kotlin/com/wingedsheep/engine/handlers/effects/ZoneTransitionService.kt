@@ -1075,8 +1075,9 @@ class ZoneTransitionService(
         }
 
         // 8b2. Track creatures exiled from battlefield for opponent's tracking
-        // Used by Vren, the Relentless: "creatures exiled under your opponents' control this turn"
-        if (leavingBattlefield && actualDestZone == Zone.EXILE && cardComponent.typeLine.isCreature) {
+        // Used by Vren, the Relentless: "creatures exiled under your opponents' control this turn".
+        // Last-known projected type line, like 8b1: an animated land counts.
+        if (leavingBattlefield && actualDestZone == Zone.EXILE && (lastKnownTypeLine ?: cardComponent.typeLine).isCreature) {
             newState = recordOpponentCreatureExiled(newState, controllerId)
         }
 

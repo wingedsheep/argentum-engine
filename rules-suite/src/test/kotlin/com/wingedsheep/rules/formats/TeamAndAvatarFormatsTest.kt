@@ -184,6 +184,12 @@ class TeamAndAvatarFormatsTest : RulesTest({
             illegal { attack(bear, defender = ally) }
             attack(bear, defender = seats[2])
         }
+        fact("each opponent's upkeep is not a teammate's", players = 4, format = Format.TeamVsTeam()) {
+            you.controls(enchantment { countsEach(Triggers.anOpponent.beginningOf(Step.UPKEEP)) })
+            repeat(4) { advanceToNextTurn() }
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 2
+        }
     }
 
     section("Momir Basic") {

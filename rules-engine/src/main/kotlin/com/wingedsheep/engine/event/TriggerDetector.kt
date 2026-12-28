@@ -3634,24 +3634,10 @@ class TriggerDetector(
                 // to the payoff via TRIGGER_CAPTURED_COLLECTION (a single trigger event fires once
                 // for the whole batch, CR 603.2c) so an effect can act on exactly them — e.g. Hedge
                 // Shredder's "put them onto the battlefield tapped".
-                val matchingIds = ownerEvents.filter { event ->
-                    if (trigger.filter == GameObjectFilter.Any) return@filter true
-                    val cardComponent = state.getEntity(event.entityId)?.get<CardComponent>()
-                        ?: return@filter false
-                    trigger.filter.cardPredicates.all { predicate ->
-                        when (predicate) {
-                            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsCreature ->
-                                cardComponent.typeLine.isCreature
-                            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsLand ->
-                                cardComponent.typeLine.isLand
-                            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNonland ->
-                                !cardComponent.typeLine.isLand
-                            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasSubtype ->
-                                cardComponent.typeLine.hasSubtype(predicate.subtype)
-                            else -> true
-                        }
-                    }
-                }.map { it.entityId }
+                val context = PredicateContext(controllerId = controllerId, sourceId = entry.entityId)
+                val matchingIds = ownerEvents
+                    .filter { event -> matchesAsCard(state, event.entityId, trigger.filter, context, includeTokens = true) }
+                    .map { it.entityId }
 
                 if (matchingIds.isNotEmpty()) {
                     triggers.add(
@@ -3703,12 +3689,13 @@ class TriggerDetector(
                 }
 
                 // Which of the moved cards match the filter
+                val context = PredicateContext(controllerId = controllerId, sourceId = entry.entityId)
                 val matchingIds = ownerEvents
-                    .filter { event -> cardMatchesGraveyardBatchFilter(state, event.entityId, trigger.filter) }
+                    .filter { event -> matchesAsCard(state, event.entityId, trigger.filter, context) }
                     .map { it.entityId }
                 val hasMatch = matchingIds.isNotEmpty()
                 if (hasMatch && trigger.firstTimeEachTurn &&
-                    matchedGraveyardEarlierThisTurn(state, controllerId, ownerEvents, trigger.filter)
+                    matchedGraveyardEarlierThisTurn(state, controllerId, ownerEvents, trigger.filter, context)
                 ) continue
 
                 if (hasMatch) {
@@ -3764,9 +3751,8 @@ class TriggerDetector(
 
                 val controllerId = entry.controllerId
                 val ownerEvents = fromGravByOwner[controllerId] ?: continue
-                val matching = ownerEvents.filter { event ->
-                    cardMatchesGraveyardBatchFilter(state, event.entityId, trigger.filter)
-                }
+                val context = PredicateContext(controllerId = controllerId, sourceId = entry.entityId)
+                val matching = ownerEvents.filter { event -> matchesAsCard(state, event.entityId, trigger.filter, context) }
                 if (matching.isNotEmpty()) {
                     triggers.add(
                         PendingTrigger(
@@ -3815,6 +3801,7 @@ class TriggerDetector(
             val trigger = ability.trigger as? EventPattern.CardsPutIntoExileEvent ?: return
             val watchesDepartures = Zone.BATTLEFIELD in trigger.exiledByYourEffectFrom
             if (departure != null && !watchesDepartures) return
+            val context = PredicateContext(controllerId = controller, sourceId = id)
             val matching = exiled.filter { event ->
                 event.fromZone in trigger.fromZones &&
                     (event.fromZone !in trigger.fromYourZones || event.ownerId == controller) &&
@@ -3822,7 +3809,8 @@ class TriggerDetector(
                     (event.fromZone != Zone.BATTLEFIELD || event.isBattlefieldDeparture) &&
                     exileBatchOwnershipMatches(state, event, trigger.filter, controller) &&
                     ((trigger.includeTokens && trigger.filter == GameObjectFilter.Any) ||
-                        cardMatchesGraveyardBatchFilter(state, event.entityId, trigger.filter, trigger.includeTokens))
+                        (if (trigger.includeTokens) matchesAsItWas(state, event, trigger.filter, context)
+                        else matchesAsCard(state, event.entityId, trigger.filter, context)))
             }
             if (matching.isEmpty()) return
 
@@ -3872,8 +3860,7 @@ class TriggerDetector(
      * (CR 603.10) for a battlefield exit and from ownership for every other zone — a card in a
      * graveyard, hand or library has no controller, and "creature cards in **your** graveyard" is a
      * statement about whose graveyard it is. Predicates the exile batch can't meaningfully answer
-     * (the target-relative ones, which have no target at detection time) fall through as matching,
-     * the same way [cardMatchesGraveyardBatchFilter] treats card predicates it doesn't model.
+     * (the target-relative ones, which have no target at detection time) fall through as matching.
      */
     private fun exileBatchOwnershipMatches(
         state: GameState,
@@ -3894,11 +3881,6 @@ class TriggerDetector(
     }
 
     /**
-     * Whether the card now identified by [entityId] (which may have moved to a new zone)
-     * matches [filter] for graveyard batching triggers. Card-characteristic predicates are
-     * evaluated against the card's base [CardComponent]; [GameObjectFilter.Any] always matches.
-     */
-    /**
      * "For the first time each turn": did a card matching [filter] reach [ownerId]'s graveyard this
      * turn *before* the current batch? The owner's [CardsPutIntoGraveyardThisTurnComponent] already
      * lists this batch's arrivals (the move recorded them), so they are taken off the tail once per
@@ -3908,7 +3890,8 @@ class TriggerDetector(
         state: GameState,
         ownerId: EntityId,
         batch: List<ZoneChangeEvent>,
-        filter: GameObjectFilter
+        filter: GameObjectFilter,
+        context: PredicateContext
     ): Boolean {
         val arrivals = state.getEntity(ownerId)?.get<CardsPutIntoGraveyardThisTurnComponent>()?.cardIds
             ?: return false
@@ -3917,54 +3900,52 @@ class TriggerDetector(
             val at = earlier.lastIndexOf(event.entityId)
             if (at >= 0) earlier.removeAt(at)
         }
-        return earlier.any { cardMatchesGraveyardBatchFilter(state, it, filter) }
+        return earlier.any { matchesAsCard(state, it, filter, context) }
     }
 
-    private fun cardMatchesGraveyardBatchFilter(
+    /**
+     * Whether the *card* [entityId] matches [filter], for a trigger that says "cards": its own
+     * characteristics, wherever it is by now. A card that left a graveyard for the battlefield is
+     * asked what it was in the graveyard, not what continuous effects make of the permanent. Whose
+     * zone it moved through is the caller's question, so the filter's controller is not asked again.
+     *
+     * Tokens aren't cards (CR 111.6), so a token put into a graveyard never satisfies a "one or
+     * more [permanent] cards are put into your graveyard" trigger — even though it momentarily
+     * occupies the graveyard zone before CR 704.5s/111.7 sweeps it away (which is also why it can
+     * still be present here at trigger-detection time) — unless [includeTokens] says so.
+     */
+    private fun matchesAsCard(
         state: GameState,
         entityId: EntityId,
         filter: GameObjectFilter,
+        context: PredicateContext,
         includeTokens: Boolean = false
     ): Boolean {
-        // Tokens aren't cards (CR 111.6), so a token put into a graveyard never satisfies a
-        // "one or more [permanent] cards are put into your graveyard" trigger — even though it
-        // momentarily occupies the graveyard zone before CR 704.5s/111.7 sweeps it away (which
-        // is also why it can still be present here at trigger-detection time). [includeTokens]
-        // is the opposite reading, for a trigger whose printed noun is permanents rather than
-        // cards ("one or more creatures you control … are put into exile").
         val entity = state.getEntity(entityId) ?: return false
         if (!includeTokens && (entity.has<TokenComponent>() || entity.isCopyOfSpell())) return false
-        if (filter == GameObjectFilter.Any) return true
-        val cardComponent = entity.get<CardComponent>() ?: return false
-        return filter.cardPredicates.all { predicate ->
-            when (predicate) {
-                is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsCreature ->
-                    cardComponent.typeLine.isCreature
-                is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsArtifact ->
-                    cardComponent.typeLine.isArtifact
-                is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsEnchantment ->
-                    cardComponent.typeLine.isEnchantment
-                is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsLand ->
-                    cardComponent.typeLine.isLand
-                is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsPlaneswalker ->
-                    com.wingedsheep.sdk.core.CardType.PLANESWALKER in cardComponent.typeLine.cardTypes
-                is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsBattle ->
-                    cardComponent.typeLine.isBattle
-                is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsKindred ->
-                    cardComponent.typeLine.isKindred
-                is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsPermanent ->
-                    cardComponent.typeLine.isPermanent
-                is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNonland ->
-                    !cardComponent.typeLine.isLand
-                is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNoncreature ->
-                    !cardComponent.typeLine.isCreature
-                is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNonartifact ->
-                    !cardComponent.typeLine.isArtifact
-                is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasSubtype ->
-                    cardComponent.typeLine.hasSubtype(predicate.subtype)
-                else -> true
-            }
+        // Off the battlefield there is nothing projected but what an effect gives cards there.
+        val projected = if (entityId in state.getBattlefield()) ProjectedState(state, emptyMap()) else state.projectedState
+        return predicateEvaluator.matches(state, projected, entityId, filter.copy(controllerPredicate = null), context)
+    }
+
+    /**
+     * Whether what [event] moved matches [filter], for a trigger that says "permanents" or
+     * "creatures": a permanent as it last existed on the battlefield (CR 603.10a), so an animated
+     * land was a creature and a token that has ceased to exist still answers. Anything else, and
+     * whatever that information doesn't hold, is read as a card.
+     */
+    private fun matchesAsItWas(
+        state: GameState,
+        event: ZoneChangeEvent,
+        filter: GameObjectFilter,
+        context: PredicateContext
+    ): Boolean {
+        val asItWas = event.lastKnown?.takeIf { event.isBattlefieldDeparture }?.let {
+            predicateEvaluator.matchesSnapshotOrNull(
+                state, it, filter.copy(controllerPredicate = null), context, Zone.BATTLEFIELD
+            )
         }
+        return asItWas ?: matchesAsCard(state, event.entityId, filter, context, includeTokens = true)
     }
 
     /**
@@ -5100,17 +5081,7 @@ class TriggerDetector(
                 val hasMatch = controllerLeaves.any { event ->
                     if (trigger.excludeSelf && event.entityId == sourceId) return@any false
                     if (!trigger.includeDeaths && event.toZone == Zone.GRAVEYARD) return@any false
-                    val typeLine = event.lastKnown?.typeLine
-                        ?: state.getEntity(event.entityId)?.get<CardComponent>()?.typeLine
-                        ?: return@any false
-                    trigger.filter.cardPredicates.all { predicate ->
-                        when (predicate) {
-                            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsCreature -> typeLine.isCreature
-                            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsPermanent -> typeLine.isPermanent
-                            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasSubtype -> typeLine.hasSubtype(predicate.subtype)
-                            else -> true
-                        }
-                    }
+                    matchesAsItWas(state, event, trigger.filter, PredicateContext(controllerId = controllerId, sourceId = sourceId))
                 }
 
                 if (hasMatch) {
@@ -5350,8 +5321,6 @@ class TriggerDetector(
         // Collect all permanents that entered the battlefield this batch, with their controller.
         data class EnterInfo(
             val entityId: EntityId,
-            val cardComponent: CardComponent,
-            val isToken: Boolean,
             val controllerId: EntityId,
             val created: Boolean,
             val entryGroup: String?,
@@ -5364,42 +5333,17 @@ class TriggerDetector(
         for ((eventIndex, event) in events.withIndex()) {
             if (event is ZoneChangeEvent && event.toZone == Zone.BATTLEFIELD) {
                 val entity = state.getEntity(event.entityId)
-                val card = entity?.get<CardComponent>() ?: event.lastKnown?.copiableCard ?: continue
+                if (entity?.has<CardComponent>() != true && event.lastKnown?.copiableCard == null) continue
                 val isToken = event.lastKnown?.wasToken ?: (entity?.has<TokenComponent>() == true)
                 val controllerId = event.lastKnown?.controllerId
                     ?: entity?.get<ControllerComponent>()?.playerId ?: event.ownerId
                 enters.add(EnterInfo(
-                    event.entityId, card, isToken, controllerId, isToken && event.fromZone == null,
+                    event.entityId, controllerId, isToken && event.fromZone == null,
                     event.simultaneousEntryGroup, eventIndex, event
                 ))
             }
         }
         if (enters.isEmpty()) return
-
-        fun matchesCardPredicates(info: EnterInfo, filter: GameObjectFilter): Boolean =
-            filter.cardPredicates.all { predicate ->
-                when (predicate) {
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsCreature -> info.cardComponent.typeLine.isCreature
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNoncreature -> !info.cardComponent.typeLine.isCreature
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsLand -> info.cardComponent.typeLine.isLand
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNonland -> !info.cardComponent.typeLine.isLand
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNonartifact -> !info.cardComponent.typeLine.isArtifact
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsPermanent -> info.cardComponent.typeLine.isPermanent
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasSubtype -> info.cardComponent.typeLine.hasSubtype(predicate.subtype)
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasAnyOfSubtypes ->
-                        predicate.subtypes.any { info.cardComponent.typeLine.hasSubtype(it) }
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsArtifact -> info.cardComponent.typeLine.isArtifact
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsEnchantment -> info.cardComponent.typeLine.isEnchantment
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsToken -> info.isToken
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNontoken -> !info.isToken
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsDoubleFaced ->
-                        info.cardComponent.isDoubleFaced
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.BasePowerEquals,
-                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.BaseToughnessEquals ->
-                        predicateEvaluator.matchesCardPredicate(state, state.projectedState, info.entityId, predicate)
-                    else -> true
-                }
-            }
 
         val live = index.getEntitiesForCategory(TriggerCategory.PERMANENTS_ENTERED_BATCH)
         val observers = entriesAsOfAny(state, enters.map { it.event }, live).map { it to null } +
@@ -5448,17 +5392,11 @@ class TriggerDetector(
                         ConditionalSelfGrants.hadAt(
                             info.event, entry.entityId, ability, entry.cardComponent.cardDefinitionId, cardRegistry
                         ) &&
-                        if (trigger.createdOnly) {
-                            info.created && matchesEntrant(
-                                state, info.event, trigger.filter,
-                                PredicateContext(controllerId = observerId, sourceId = entry.entityId)
-                            )
-                        } else if (info.event.lastKnown != null) {
-                            matchesEntrant(
-                                state, info.event, trigger.filter,
-                                PredicateContext(controllerId = observerId, sourceId = entry.entityId)
-                            )
-                        } else matchesCardPredicates(info, trigger.filter)
+                        (!trigger.createdOnly || info.created) &&
+                        matchesEntrant(
+                            state, info.event, trigger.filter,
+                            PredicateContext(controllerId = observerId, sourceId = entry.entityId)
+                        )
                 }
 
                 if (matching.isEmpty()) continue
