@@ -178,12 +178,11 @@ describe('turnQueueHintFor', () => {
 })
 
 describe('useGhostCards', () => {
-  it('shows one land in another graveyard with both face offers while a play is available', () => {
+  it.each([PLAYER, entityId('p2')])('only shows a playable graveyard land for owner %s', owner => {
     const card = { id: CARD, name: 'Riverglide Pathway', backFaceName: 'Lavaglide Pathway' }
     const gameState = {
       zones: [
-        { zoneId: graveyard(PLAYER), cardIds: [] },
-        { zoneId: graveyard(entityId('p2')), cardIds: [CARD] },
+        { zoneId: graveyard(owner), cardIds: [CARD] },
       ],
       cards: { [CARD]: card },
     }

@@ -62,6 +62,9 @@ function resolveTapForPower(info: LegalActionInfo, ctx: ActionContext): void {
  * was handled (caller should not submit directly).
  */
 export function resolveAction(actionInfo: LegalActionInfo, ctx: ActionContext): boolean {
+  // The server also sends disabled offers so the menu can explain unavailable plays.
+  if (actionInfo.isAffordable === false) return false
+
   // Tap-for-power (Crew / Saddle) is standalone — not part of the pipeline
   if (isTapForPowerAction(actionInfo)) {
     resolveTapForPower(actionInfo, ctx)
@@ -76,7 +79,7 @@ export function resolveAction(actionInfo: LegalActionInfo, ctx: ActionContext): 
 
 /**
  * Returns true if the action requires interaction (selection UI) before it can
- * be submitted. Used by canAutoExecute / handleDoubleClick.
+ * be submitted. Used by handleDoubleClick.
  */
 export function needsInteraction(actionInfo: LegalActionInfo): boolean {
   if (isTapForPowerAction(actionInfo)) return true

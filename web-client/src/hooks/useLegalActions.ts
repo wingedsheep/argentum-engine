@@ -139,7 +139,7 @@ export function useCardActions(cardId: EntityId | null): LegalActionInfo[] {
  */
 export function useCanPlayLand(): boolean {
   const actions = useCategorizedActions()
-  return actions.landPlays.length > 0
+  return actions.landPlays.some((offer) => offer.isAffordable !== false)
 }
 
 /**
@@ -147,7 +147,7 @@ export function useCanPlayLand(): boolean {
  */
 export function useCanCastSpell(): boolean {
   const actions = useCategorizedActions()
-  return actions.spellCasts.length > 0
+  return actions.spellCasts.some((offer) => offer.isAffordable !== false)
 }
 
 /**

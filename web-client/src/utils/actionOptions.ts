@@ -302,6 +302,30 @@ export function keywordAlternativeCostFor(cardInfo: ClientCard): KeywordAlternat
 }
 
 /**
+ * Dragging and double-clicking should ask the same question as the action menu.
+ * A lone offer can still be disabled, have a warning, or be the only affordable
+ * side of a choice (e.g. evoke instead of the printed cost).
+ */
+export function requiresActionMenu(info: LegalActionInfo, card?: ClientCard | null): boolean {
+  if (info.isAffordable === false || info.inertReason != null) return true
+  const action = info.action
+  switch (action.type) {
+    case 'CastSpell':
+      return action.useFlashSacrifice === true || (card != null && keywordAlternativeCostFor(card) != null)
+    case 'PlayLand':
+      return action.asBackFace === true
+    case 'CycleCard':
+    case 'TypecycleCard':
+    case 'PlotCard':
+    case 'ForetellCard':
+    case 'SuspendCardFromHand':
+      return true
+    default:
+      return false
+  }
+}
+
+/**
  * Build all potential action options for a card from server-sent legal actions.
  * The server sends ALL potential actions with isAffordable flags.
  */

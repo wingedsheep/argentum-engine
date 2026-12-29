@@ -3,6 +3,7 @@ import { useGameStore } from '@/store/gameStore'
 import type { EntityId, GameAction, LegalActionInfo } from '@/types'
 import { resolveAction, needsInteraction } from './interaction/actionResolvers'
 import { useOpenCardMenuOnTap } from './useOpenCardMenuOnTap'
+import { requiresActionMenu } from '@/utils/actionOptions'
 import { isActionOnCard } from './useLegalActions'
 import type { ActionContext } from './interaction/actionResolvers'
 
@@ -141,16 +142,6 @@ export function useInteraction() {
   )
 
   /**
-   * Check if an action can be auto-executed (no special requirements).
-   */
-  const canAutoExecute = useCallback(
-    (actionInfo: LegalActionInfo): boolean => {
-      return !needsInteraction(actionInfo)
-    },
-    []
-  )
-
-  /**
    * Handle a card being double-clicked.
    * Auto-executes simple actions, shows action menu for complex ones.
    */
@@ -171,24 +162,8 @@ export function useInteraction() {
       if (actions.length === 1) {
         const actionInfo = actions[0]!
 
-        // For cycling lands where play land is unavailable, always show action menu
-        // so the player sees the grayed-out "Play land" option alongside "Cycle"
-        if (actionInfo.action.type === 'CycleCard' || actionInfo.action.type === 'TypecycleCard') {
-          const gameState = useGameStore.getState().gameState
-          const card = gameState?.cards[cardId]
-          if (card?.cardTypes.includes('LAND')) {
-            selectCard(cardId)
-            return
-          }
-        }
-
-        // Flashing this in means sacrificing it at the next cleanup. Show the menu, whose label says so.
-        if (actionInfo.action.type === 'CastSpell' && actionInfo.action.useFlashSacrifice === true) {
-          selectCard(cardId)
-          return
-        }
-
-        if (canAutoExecute(actionInfo) && actionInfo.inertReason == null) {
+        const card = useGameStore.getState().gameState?.cards[cardId]
+        if (!requiresActionMenu(actionInfo, card) && !needsInteraction(actionInfo)) {
           // Auto-execute simple action
           submitAction(actionInfo.action, actionInfo.interactionEpoch)
           selectCard(null)
@@ -199,7 +174,7 @@ export function useInteraction() {
       // Multiple actions or complex action - open the action menu
       selectCard(cardId)
     },
-    [getCardActions, canAutoExecute, submitAction, selectCard]
+    [getCardActions, submitAction, selectCard]
   )
 
   /**
@@ -242,7 +217,7 @@ export function useInteraction() {
  */
 export function useHasAction(actionType: string): boolean {
   const legalActions = useGameStore((state) => state.legalActions)
-  return legalActions.some((a) => a.action.type === actionType)
+  return legalActions.some((a) => a.action.type === actionType && a.isAffordable !== false)
 }
 
 /**

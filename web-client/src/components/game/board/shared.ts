@@ -13,7 +13,7 @@ import {
 } from './battlefieldLayout'
 import type { ResponsiveSizes, BadgeSizes } from '../../../hooks/useResponsive'
 import { getScryfallFallbackUrl } from '../../../utils/cardImages'
-import { keywordAlternativeCostFor } from '../../../utils/actionOptions'
+import { requiresActionMenu } from '../../../utils/actionOptions'
 import type { ClientCard, LegalActionInfo } from '../../../types'
 import { CounterType, CounterTypeDisplayNames } from '../../../types'
 import { Color } from '../../../types/enums'
@@ -384,32 +384,9 @@ export function shouldShowCastModal(
   cardLegalActions: LegalActionInfo[],
   cardInfo?: ClientCard | null
 ): boolean {
-  if (cardLegalActions.length === 0) return false
-  // More than one legal action, or multiple casting variants (morph + normal cast, etc.).
   if (cardLegalActions.length > 1) return true
-  if (hasMultipleCastingOptions(cardLegalActions)) return true
-  // Impending / evoke / bestow / mutate: the printed cost and the keyword cost are both real prices for this card,
-  // so any cast of it is a choice between two buttons — whichever one the server could afford.
-  if (
-    cardInfo &&
-    keywordAlternativeCostFor(cardInfo) &&
-    cardLegalActions.some((a) => a.action.type === 'CastSpell')
-  ) {
-    return true
-  }
-  // A lone alternative play mode still implies a second (possibly-unaffordable) option the
-  // menu surfaces as a grayed-out button: "Play land" for lands, "Cast" for everything else.
-  // A modal DFC's back-face land play counts too: dragging out Pinnacle Monk you can't afford
-  // must not silently put Mystic Peak onto the battlefield — the menu shows both faces first.
-  return cardLegalActions.some(
-    (a) =>
-      (a.action.type === 'PlayLand' && a.action.asBackFace === true) ||
-      a.action.type === 'CycleCard' ||
-      a.action.type === 'TypecycleCard' ||
-      a.action.type === 'PlotCard' ||
-      a.action.type === 'ForetellCard' ||
-      a.action.type === 'SuspendCardFromHand'
-  )
+  const only = cardLegalActions[0]
+  return only != null && requiresActionMenu(only, cardInfo)
 }
 
 /**

@@ -113,6 +113,11 @@ function evokeCast(): LegalActionInfo {
 }
 
 describe('shouldShowCastModal', () => {
+  it('shows a disabled land or spell instead of submitting it on drag', () => {
+    expect(shouldShowCastModal([{ ...playLand(), isAffordable: false }])).toBe(true)
+    expect(shouldShowCastModal([castSpell({ affordable: false })])).toBe(true)
+  })
+
   it('does not open the menu when there are no legal actions', () => {
     expect(shouldShowCastModal([])).toBe(false)
   })
