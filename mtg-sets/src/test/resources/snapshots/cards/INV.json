@@ -932,6 +932,13 @@
             "type": "Composite",
             "effects": [
                 {
+                    "type": "CantBeRegenerated",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
                     "type": "MoveToZone",
                     "target": {
                         "type": "BoundVariable",

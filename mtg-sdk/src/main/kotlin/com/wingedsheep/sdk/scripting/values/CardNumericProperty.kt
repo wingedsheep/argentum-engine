@@ -32,7 +32,12 @@ enum class CardNumericProperty(val description: String, val pluralDescription: S
      * [com.wingedsheep.sdk.scripting.predicates.CardPredicate.CompareNumericProperty]; a fixed cap
      * stays [com.wingedsheep.sdk.scripting.predicates.CardPredicate.TotalPowerAndToughnessAtMost].
      */
-    TOTAL_POWER_AND_TOUGHNESS("total power and toughness", "totals of power and toughness")
+    TOTAL_POWER_AND_TOUGHNESS("total power and toughness", "totals of power and toughness"),
+    /**
+     * The object's power minus its toughness, compared with 0 to relate the two: "whose power and
+     * toughness aren't equal" (Gilt-Leaf Winnower) is `NEQ` 0.
+     */
+    POWER_MINUS_TOUGHNESS("power minus toughness", "differences of power and toughness")
 }
 
 /**

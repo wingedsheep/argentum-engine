@@ -21,7 +21,7 @@ val JayasImmolatingInferno = card("Jaya's Immolating Inferno") {
     oracleText = "(You may cast a legendary sorcery only if you control a legendary creature or planeswalker.)\nJaya's Immolating Inferno deals X damage to each of up to three targets."
 
     spell {
-        target = AnyTarget(count = 3, minCount = 1)
+        target = AnyTarget(count = 3, minCount = 0)
         effect = Effects.ForEachTarget(
         Effects.DealXDamage(EffectTarget.ContextTarget(0))
     )

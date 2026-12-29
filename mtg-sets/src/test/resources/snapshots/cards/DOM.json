@@ -683,38 +683,29 @@
                     ]
                 },
                 "effect": {
-                    "type": "Gated",
-                    "gate": {
-                        "type": "Gate.WhenCondition",
-                        "condition": {
-                            "type": "Compare",
-                            "left": {
-                                "type": "EntityProperty",
-                                "entity": {
-                                    "type": "BoundVariable",
-                                    "name": "t0"
-                                },
-                                "numericProperty": "Power"
-                            },
-                            "operator": "LTE",
-                            "right": "XValue"
-                        }
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
                     },
-                    "then": {
-                        "type": "MoveToZone",
-                        "target": {
-                            "type": "BoundVariable",
-                            "name": "t0"
-                        },
-                        "destination": "Graveyard",
-                        "byDestruction": true
-                    }
+                    "destination": "Graveyard",
+                    "byDestruction": true
                 },
                 "targetRequirements": [
                     {
                         "type": "TargetObject",
                         "filter": {
-                            "baseFilter": "creature"
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    {
+                                        "type": "CompareNumericProperty",
+                                        "property": "POWER",
+                                        "operator": "LTE",
+                                        "amount": "XValue"
+                                    }
+                                ]
+                            }
                         },
                         "id": "t0"
                     }
@@ -3391,7 +3382,7 @@
         },
         "targetRequirements": [
             {
-                "type": "TargetOpponent",
+                "type": "TargetPlayer",
                 "id": "t0"
             }
         ]
@@ -6019,7 +6010,11 @@
     "oracleText": "Enchant permanent\nYou control enchanted permanent.\nEnchanted permanent is legendary.",
     "script": {
         "staticAbilities": [
-            "ControlEnchantedPermanent"
+            "ControlEnchantedPermanent",
+            {
+                "type": "GrantSupertype",
+                "supertype": "LEGENDARY"
+            }
         ],
         "auraTarget": {
             "type": "TargetObject",
@@ -6174,8 +6169,15 @@
                     "change": -8
                 },
                 "effect": {
-                    "type": "Composite",
-                    "effects": []
+                    "type": "CreatePermanentEmblem",
+                    "ownedStaticAbilities": [
+                        {
+                            "type": "MayCastFromGraveyard",
+                            "filter": "instant|sorcery",
+                            "exileCastThisWay": "INSTEAD_OF_GRAVEYARD"
+                        }
+                    ],
+                    "emblemDescription": "You may cast instant and sorcery spells from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead."
                 },
                 "timing": "SorcerySpeed",
                 "isPlaneswalkerAbility": true,
@@ -6236,7 +6238,7 @@
             {
                 "type": "AnyTarget",
                 "count": 3,
-                "minCount": 1
+                "minCount": 0
             }
         ]
     },

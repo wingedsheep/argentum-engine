@@ -146,6 +146,13 @@ class GraveyardHateReadingAiTest : ScenarioTestBase() {
             }
         }
 
+        test("cards chosen from target player's graveyard as the spell resolves read either way too") {
+            val rite = cardRegistry.getCard("Rite of Renewal")!!
+            intents.effectTargetPolarities(rite.script.spellEffect!!, rite.script.targetRequirements) shouldBe
+                listOf(TargetPolarity.BENEFICIAL, TargetPolarity.FLEXIBLE)
+            AiReadingAudit.read(rite).readFully shouldBe true
+        }
+
         test("Learn from the Past shuffles our own milled graveyard back, not the opponent's") {
             val game = scenario()
                 .withPlayers()

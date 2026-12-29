@@ -30,6 +30,10 @@ const BASE_PILE_COUNT = 3
 // Concede button so the top pile doesn't render under it.
 const OPPONENT_TOP_RESERVED = 52
 const MIN_PILE_WIDTH = 24
+// When not even the smallest piles leave that room (a phone on its side), the column moves down to
+// just under the button instead, and its piles may get this small to still fit.
+const CONCEDE_BOTTOM = 44
+const MIN_PILE_WIDTH_UNDER_CONCEDE = 20
 
 /**
  * Native tooltip for the Deck pile. When the top card is face up, lead with its name — that's
@@ -128,19 +132,18 @@ export function ZonePile({
   // viewports. Without this, the third pile (Exile) overflows and is clipped
   // by the opponentArea/playerArea overflow:hidden.
   const containerRef = useRef<HTMLDivElement | null>(null)
-  const [fit, setFit] = useState({ pileWidth: responsive.pileWidth, showLabels: true })
+  const [fit, setFit] = useState({ pileWidth: responsive.pileWidth, showLabels: true, marginTop: 0 })
 
   useLayoutEffect(() => {
     const el = containerRef.current
     const parent = el?.parentElement
     if (!parent) return
 
-    const reservedTop = reserveConcedeRoom ? OPPONENT_TOP_RESERVED : 0
     const reservedBottom = isOpponent ? 0 : responsive.sectionGap * 2
     const totalGap = responsive.cardGap * (pileCount - 1)
 
     const compute = (availableHeight: number) => {
-      const widthFor = (withLabels: boolean) => {
+      const widthFor = (withLabels: boolean, reservedTop = reserveConcedeRoom ? OPPONENT_TOP_RESERVED : 0) => {
         const labelOverhead = withLabels ? LABEL_HEIGHT * pileCount : 0
         const heightForPiles = Math.max(0, availableHeight - reservedTop - reservedBottom - totalGap - labelOverhead)
         return Math.floor(heightForPiles / pileCount / CARD_RATIO)
@@ -150,9 +153,12 @@ export function ZonePile({
       // clipped by the cell's overflow:hidden. Trading the labels for pile height keeps every
       // pile visible — counts, artwork, and tooltips still identify the zones.
       const showLabels = widthFor(true) >= MIN_PILE_WIDTH
-      const widthFromHeight = widthFor(showLabels)
-      const next = Math.max(MIN_PILE_WIDTH, Math.min(responsive.pileWidth, widthFromHeight))
-      setFit({ pileWidth: next, showLabels })
+      const crowded = reserveConcedeRoom && widthFor(showLabels) < MIN_PILE_WIDTH
+      const marginTop = crowded ? Math.max(0, CONCEDE_BOTTOM - Math.round(parent.getBoundingClientRect().top)) : 0
+      const minWidth = marginTop > 0 ? MIN_PILE_WIDTH_UNDER_CONCEDE : MIN_PILE_WIDTH
+      const widthFromHeight = crowded ? widthFor(showLabels, marginTop) : widthFor(showLabels)
+      const next = Math.max(minWidth, Math.min(responsive.pileWidth, widthFromHeight))
+      setFit({ pileWidth: next, showLabels, marginTop })
     }
 
     compute(parent.clientHeight)
@@ -206,7 +212,7 @@ export function ZonePile({
   // the center "to clear the buttons", but that intruded into row 3 and the
   // HUD visibly overlapped the deck/graveyard/exile.
   const verticalOffset = isOpponent
-    ? { alignSelf: 'flex-start' as const }
+    ? { alignSelf: 'flex-start' as const, marginTop: fit.marginTop }
     : { alignSelf: 'flex-end' as const, marginBottom: responsive.sectionGap * 2 }
 
   // The deck list is worth opening even on an empty library (you can still read what you played).

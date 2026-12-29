@@ -29,7 +29,7 @@ val AgentOfTheShadowThieves = card("Agent of the Shadow Thieves") {
         ability = GrantTriggeredAbility(
             ability = TriggeredAbility.create(
                 trigger = Triggers.self.attacks(setOf(AttackPredicate.DefenderIsPlayer)),
-                interveningIf = Conditions.CompareAmounts(DynamicAmounts.lifeTotal(Player.DefendingPlayer), ComparisonOperator.GTE, DynamicAmounts.greatestAmongPlayers(DynamicAmounts.lifeTotal(Player.Candidate), Player.EachOpponent)),
+                interveningIf = Conditions.CompareAmounts(DynamicAmounts.lifeTotal(Player.DefendingPlayer), ComparisonOperator.GTE, DynamicAmounts.greatestAmongPlayers(DynamicAmounts.lifeTotal(Player.You), Player.EachOpponent)),
                 effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.Self) then Effects.GrantKeyword(Keyword.DEATHTOUCH, EffectTarget.Self) then Effects.GrantKeyword(Keyword.INDESTRUCTIBLE, EffectTarget.Self)
             ),
             filter = GroupFilter(GameObjectFilter.Creature.commander().ownedByYou())

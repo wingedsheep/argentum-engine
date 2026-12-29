@@ -5,6 +5,7 @@
 package com.wingedsheep.mtg.sets.definitions.ori.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -32,7 +33,7 @@ val GiltLeafWinnower = card("Gilt-Leaf Winnower") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         optional = true
-        val t = target(TargetFilter.Creature)
+        val t = target(TargetFilter.Creature.notSubtype(Subtype.ELF).powerNotEqualToToughness())
         effect = Effects.Move(t, Zone.GRAVEYARD, byDestruction = true)
     }
     metadata {

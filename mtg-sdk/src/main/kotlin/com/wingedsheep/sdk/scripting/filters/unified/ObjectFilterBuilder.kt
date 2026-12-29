@@ -438,6 +438,11 @@ interface ObjectFilterBuilder<out Self> {
     /** Toughness strictly greater than power */
     fun toughnessGreaterThanPower() = withCardPredicate(CardPredicate.ToughnessGreaterThanPower)
 
+    /** "whose power and toughness aren't equal" (Gilt-Leaf Winnower). */
+    fun powerNotEqualToToughness() = compareNumericProperty(
+        CardNumericProperty.POWER_MINUS_TOUGHNESS, ComparisonOperator.NEQ, DynamicAmount.Fixed(0)
+    )
+
     /** Must be legendary */
     fun legendary() = withCardPredicate(CardPredicate.IsLegendary)
 

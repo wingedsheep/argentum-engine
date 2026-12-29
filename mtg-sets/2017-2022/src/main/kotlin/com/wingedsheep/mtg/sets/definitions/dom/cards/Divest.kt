@@ -23,7 +23,7 @@ val Divest = card("Divest") {
     oracleText = "Target player reveals their hand. You choose an artifact or creature card from it. That player discards that card."
 
     spell {
-        val t = target(Targets.Opponent)
+        val t = target(Targets.Player)
         effect = Effects.Pipeline {
             run(Effects.RevealHand(t))
             val hand = gather(CardSource.FromZone(Zone.HAND, t.asPlayer))

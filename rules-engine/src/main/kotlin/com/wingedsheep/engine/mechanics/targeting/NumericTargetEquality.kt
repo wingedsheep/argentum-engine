@@ -31,6 +31,11 @@ object NumericTargetEquality {
                 val toughness = value(state, id, CardNumericProperty.TOUGHNESS) ?: return null
                 power + toughness
             }
+            CardNumericProperty.POWER_MINUS_TOUGHNESS -> {
+                val power = value(state, id, CardNumericProperty.POWER) ?: return null
+                val toughness = value(state, id, CardNumericProperty.TOUGHNESS) ?: return null
+                power - toughness
+            }
         }
     }
 

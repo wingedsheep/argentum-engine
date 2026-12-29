@@ -27,7 +27,7 @@ val KedissEmberclawFamiliar = card("Kediss, Emberclaw Familiar") {
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Permanent.commander().youControl()).dealsCombatDamage(Recipient.Opponent)
         effect = Effects.Pipeline {
-            val others = filter(Player.EachOpponent, Conditions.Not(Conditions.candidateIs(Player.TriggeringPlayer)))
+            val others = filter(Player.EachOpponent, Conditions.Not(Conditions.TriggeringPlayerIs(Player.You)))
             run(Effects.ForEachInCollection(others,
                 Effects.DealDamage(DynamicAmounts.triggerDamageAmount(), EffectTarget.IterationEntity, damageSource = EffectTarget.TriggeringEntity),
             ))

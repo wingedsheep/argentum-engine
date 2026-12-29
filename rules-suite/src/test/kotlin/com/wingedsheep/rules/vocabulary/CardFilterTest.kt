@@ -144,6 +144,13 @@ class CardFilterTest : RulesTest({
         describes("total power and toughness 4 or less", Is.TotalPowerAndToughnessAtMost(4), "bear", "elf")
         describes("a property compared with an amount", Is.CompareNumericProperty(
             CardNumericProperty.POWER, ComparisonOperator.GT, DynamicAmounts.fixed(3)), "golem")
+        fact("power and toughness that aren't equal, as they are now") {
+            val lopsided = you.controls(creature(1, 3))
+            you.controls(creature(2, 2))
+            val grown = you.controls(creature(4, 4) { staticAbility { ability = ModifyStats(1, 0, GroupFilter.source()) } })
+            val card = you.holds(creature(3, 1))
+            matching(Filter.Creature.powerNotEqualToToughness()) shouldBe setOf(lopsided, grown, card)
+        }
         fact("base power and toughness ignore bonuses") {
             val grown = you.controls(creature(1, 1)).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
             val plain = you.controls(creature(2, 2))

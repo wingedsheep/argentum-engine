@@ -18,10 +18,16 @@ export interface ReadState {
  */
 export const FIRST_VISIT_UNREAD_DAYS = 30
 
-export function initialReadState(today: Date): ReadState {
+/** The most entries that start out unread on a first visit, however busy that month was. */
+export const FIRST_VISIT_UNREAD_MAX = 5
+
+/** [entries] are newest first, as the feed lists them. */
+export function initialReadState(today: Date, entries: readonly Announcement[]): ReadState {
   const cutoff = new Date(today)
   cutoff.setUTCDate(cutoff.getUTCDate() - FIRST_VISIT_UNREAD_DAYS)
-  return { readThrough: isoDay(cutoff), read: [] }
+  const readThrough = isoDay(cutoff)
+  const recent = entries.filter((e) => e.date > readThrough)
+  return { readThrough, read: recent.slice(FIRST_VISIT_UNREAD_MAX).map((e) => e.id) }
 }
 
 export function isRead(state: ReadState, entry: Announcement): boolean {

@@ -5495,6 +5495,7 @@
         "targetRequirements": [
             {
                 "type": "TargetObject",
+                "optional": true,
                 "filter": {
                     "baseFilter": "creature|artifact"
                 },

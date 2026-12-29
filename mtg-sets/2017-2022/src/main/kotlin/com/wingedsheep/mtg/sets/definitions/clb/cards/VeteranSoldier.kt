@@ -28,7 +28,7 @@ val VeteranSoldier = card("Veteran Soldier") {
         ability = GrantTriggeredAbility(
             ability = TriggeredAbility.create(
                 trigger = Triggers.self.attacks(setOf(AttackPredicate.DefenderIsPlayer)),
-                interveningIf = Conditions.CompareAmounts(DynamicAmounts.lifeTotal(Player.DefendingPlayer), ComparisonOperator.GTE, DynamicAmounts.greatestAmongPlayers(DynamicAmounts.lifeTotal(Player.Candidate), Player.EachOpponent)),
+                interveningIf = Conditions.CompareAmounts(DynamicAmounts.lifeTotal(Player.DefendingPlayer), ComparisonOperator.GTE, DynamicAmounts.greatestAmongPlayers(DynamicAmounts.lifeTotal(Player.You), Player.EachOpponent)),
                 effect = Effects.ForEachPlayer(Player.EachOpponent, Effects.CreateToken(
             power = 1, toughness = 1, count = 1,
             creatureTypes = setOf("Soldier"),

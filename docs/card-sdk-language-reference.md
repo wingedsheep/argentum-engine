@@ -9095,8 +9095,10 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
 - `.powerGreaterThanEntity(ref)` — power strictly greater than a referenced entity's projected power. Used by
   Éowyn, Fearless Knight ("exile target creature an opponent controls with greater power") — combine
   with `EffectTarget.Self` to express "greater power than the ability's source".
+- `.powerNotEqualToToughness()` — "whose power and toughness aren't equal" (Gilt-Leaf Winnower);
+  `compareNumericProperty(POWER_MINUS_TOUGHNESS, NEQ, 0)`, so `EQ` and the ordered comparisons are there too.
 - `.compareNumericProperty(property, operator, amount)` — compares a candidate's `CardNumericProperty`
-  (`POWER`, `TOUGHNESS`, `TOTAL_POWER_AND_TOUGHNESS`, `MANA_VALUE`, total `COUNTERS`, or `COLOR_COUNT`) with any
+  (`POWER`, `TOUGHNESS`, `TOTAL_POWER_AND_TOUGHNESS`, `POWER_MINUS_TOUGHNESS`, `MANA_VALUE`, total `COUNTERS`, or `COLOR_COUNT`) with any
   `DynamicAmount`, using any `ComparisonOperator`. "A creature card with the same total power and toughness"
   (Wild Pair) is `TOTAL_POWER_AND_TOUGHNESS`, `EQ`, `triggeringPower() + triggeringToughness()`; a fixed cap is
   `.totalPowerAndToughnessAtMost(n)`. Reads the supplied projection on both sides; a noncreature permanent has

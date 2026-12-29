@@ -4,6 +4,9 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.CastThisWayExile
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.MayCastFromGraveyard
 import com.wingedsheep.sdk.scripting.effects.ManaRestriction
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.references.Player
@@ -19,10 +22,6 @@ import com.wingedsheep.sdk.dsl.Effects
  * +1: Discard up to three cards, then draw that many cards.
  * −8: You get an emblem with "You may cast instant and sorcery spells from your graveyard.
  *     If a spell cast this way would be put into your graveyard, exile it instead."
- *
- * Note: The −8 emblem ability is not yet implemented — it requires engine support for graveyard
- * casting permission as a static emblem ability and a replacement effect to exile spells cast
- * from graveyard instead of returning them there.
  */
 val JayaBallard = card("Jaya Ballard") {
     manaCost = "{2}{R}{R}{R}"
@@ -48,14 +47,19 @@ val JayaBallard = card("Jaya Ballard") {
         }
     }
 
-    // −8: Emblem — not yet implemented (requires new engine mechanics)
-    // TODO: Implement graveyard casting emblem when engine supports:
-    //  - Static emblem abilities (not just triggered)
-    //  - Graveyard casting permission for instant/sorcery spells
-    //  - Replacement effect: exile instead of graveyard for spells cast this way
+    // −8: Emblem — cast instants and sorceries from your graveyard; they're exiled afterwards.
     loyaltyAbility(-8) {
         description = "\u22128: You get an emblem with \"You may cast instant and sorcery spells from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead.\""
-        effect = Effects.Nothing
+        effect = Effects.CreatePermanentEmblem(
+            ownedStaticAbilities = listOf(
+                MayCastFromGraveyard(
+                    filter = GameObjectFilter.InstantOrSorcery,
+                    exileCastThisWay = CastThisWayExile.INSTEAD_OF_GRAVEYARD
+                )
+            ),
+            emblemDescription = "You may cast instant and sorcery spells from your graveyard. " +
+                "If a spell cast this way would be put into your graveyard, exile it instead."
+        )
     }
 
     metadata {
