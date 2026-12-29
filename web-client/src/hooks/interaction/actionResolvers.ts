@@ -58,23 +58,21 @@ function resolveTapForPower(info: LegalActionInfo, ctx: ActionContext): void {
 // ---------------------------------------------------------------------------
 
 /**
- * Route an action through the appropriate handler. Returns true if the action
- * was handled (caller should not submit directly).
+ * Route an action through the appropriate handler, which submits it once every choice is made.
  */
-export function resolveAction(actionInfo: LegalActionInfo, ctx: ActionContext): boolean {
+export function resolveAction(actionInfo: LegalActionInfo, ctx: ActionContext): void {
   // The server also sends disabled offers so the menu can explain unavailable plays.
-  if (actionInfo.isAffordable === false) return false
+  if (actionInfo.isAffordable === false) return
 
   // Tap-for-power (Crew / Saddle) is standalone — not part of the pipeline
   if (isTapForPowerAction(actionInfo)) {
     resolveTapForPower(actionInfo, ctx)
-    return true
+    return
   }
   // Everything else goes through the pipeline coordinator.
   // computePhases inside startPipeline decides what UI phases are needed;
   // if none, startPipeline submits directly.
   ctx.startPipeline(actionInfo)
-  return true
 }
 
 /**

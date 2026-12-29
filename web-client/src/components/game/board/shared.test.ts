@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { attachmentStackLayout, hasMultipleCastingOptions, shouldShowCastModal } from './shared'
+import { attachmentStackLayout, shouldShowCastModal } from './shared'
 import type { ClientCard, LegalActionInfo } from '../../../types'
 import { entityId } from '../../../types'
 
@@ -217,23 +217,20 @@ describe('shouldShowCastModal', () => {
   })
 })
 
-describe('hasMultipleCastingOptions', () => {
+describe('shouldShowCastModal with several offers', () => {
   it.each(['CastWithEscape', 'CastWithFlashback', 'CastWithBlitz'])('opens the menu for two %s costs even when one is unaffordable', (actionType) => {
     const first = { ...castSpell(), actionType, description: '{R}' }
     const second = { ...castSpell({ affordable: false }), actionType, description: '{3}{R}' }
-    expect(hasMultipleCastingOptions([first, second])).toBe(true)
     expect(shouldShowCastModal([first, second])).toBe(true)
-    expect(hasMultipleCastingOptions([first])).toBe(false)
+    expect(shouldShowCastModal([first])).toBe(false)
   })
 
   it('counts a modal double-faced land\'s two land faces as two ways to play it', () => {
-    // Both actions are PlayLand, so a boolean "has a play-land action" would count them as one
-    // — and this helper's whole job is answering how many ways the card can be played (CR 712.12).
-    expect(hasMultipleCastingOptions([playLand(), playLandBackFace()])).toBe(true)
+    expect(shouldShowCastModal([playLand(), playLandBackFace()])).toBe(true)
   })
 
   it('an ordinary land is still a single way to play it', () => {
-    expect(hasMultipleCastingOptions([playLand()])).toBe(false)
+    expect(shouldShowCastModal([playLand()])).toBe(false)
   })
 
   it('opens the menu for multiple casting variants (morph + normal cast)', () => {
