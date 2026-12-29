@@ -1581,12 +1581,6 @@ export const styles: Record<string, React.CSSProperties> = {
     whiteSpace: 'nowrap',
     textAlign: 'left',
   } as React.CSSProperties,
-  effectAbilityMenuButtonDisabled: {
-    background: 'rgba(255, 255, 255, 0.06)',
-    border: '1px solid rgba(255, 255, 255, 0.2)',
-    color: 'rgba(255, 255, 255, 0.45)',
-    cursor: 'not-allowed',
-  } as React.CSSProperties,
   effectBadgeName: {
     fontWeight: 500,
     whiteSpace: 'nowrap',

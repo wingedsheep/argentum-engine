@@ -733,7 +733,8 @@ export function ActiveEffectsBadges({ effects }: { effects: readonly ClientPlaye
   const [menuFor, setMenuFor] = React.useState<string | null>(null)
   const actionsFor = (effect: ClientPlayerEffect): LegalActionInfo[] =>
     effect.sourceId
-      ? legalActions.filter((a) => a.action.type === 'ActivateAbility' && a.action.sourceId === effect.sourceId)
+      ? legalActions.filter((a) =>
+          a.action.type === 'ActivateAbility' && a.action.sourceId === effect.sourceId && a.isAffordable !== false)
       : []
 
   if (!effects || effects.length === 0) return null
@@ -752,8 +753,6 @@ export function ActiveEffectsBadges({ effects }: { effects: readonly ClientPlaye
         ) : (() => {
         const actions = actionsFor(effect)
         const activatable = actions.length > 0
-        // A lone ability the player can't pay for opens the menu, which shows it disabled.
-        const soleAction = actions.length === 1 && actions[0]!.isAffordable !== false ? actions[0]! : null
         return (
         <div
           key={effect.effectId}
@@ -761,14 +760,13 @@ export function ActiveEffectsBadges({ effects }: { effects: readonly ClientPlaye
             ...styles.effectBadge,
             padding: responsive.isMobile ? '2px 6px' : '4px 8px',
             fontSize: responsive.fontSize.small,
-            ...(activatable ? { cursor: 'pointer' } : {}),
-            ...(actions.some((a) => a.isAffordable !== false) ? styles.effectBadgeActivatable : {}),
+            ...(activatable ? styles.effectBadgeActivatable : {}),
           }}
           {...(activatable ? {
             role: 'button',
-            title: soleAction ? soleAction.description : 'Activate an ability',
+            title: actions.length === 1 ? actions[0]!.description : 'Activate an ability',
             onClick: () => {
-              if (soleAction) executeAction(soleAction)
+              if (actions.length === 1) executeAction(actions[0]!)
               else setMenuFor(menuFor === effect.effectId ? null : effect.effectId)
             },
           } : {})}
@@ -800,11 +798,7 @@ export function ActiveEffectsBadges({ effects }: { effects: readonly ClientPlaye
               {actions.map((actionInfo, i) => (
                 <button
                   key={i}
-                  disabled={actionInfo.isAffordable === false}
-                  style={{
-                    ...styles.effectAbilityMenuButton,
-                    ...(actionInfo.isAffordable === false ? styles.effectAbilityMenuButtonDisabled : {}),
-                  }}
+                  style={styles.effectAbilityMenuButton}
                   onClick={(e) => {
                     e.stopPropagation()
                     setMenuFor(null)
