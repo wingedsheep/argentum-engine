@@ -129,7 +129,7 @@ class ConnectionHandler(
 
         sessionRegistry.register(identity, session, playerSession)
 
-        logger.info("Player connected: ${identity.playerName} (${playerId.value}), token: ${identity.token}")
+        logger.info("Player connected: ${identity.playerName} (${playerId.value}), token: ${identity.token.take(8)}...")
         sender.send(session, ServerMessage.Connected(
             playerId.value,
             identity.token,
@@ -441,7 +441,7 @@ class ConnectionHandler(
         // If the identity's disconnect timer was cleared (e.g. by preRegisterIdentity replacing
         // the old identity), this timer is stale — skip to avoid removing a newer identity.
         if (preCheckIdentity != null && preCheckIdentity.disconnectExpiresAt == null) {
-            logger.info("Disconnect timeout for token $token — identity was replaced (no disconnectExpiresAt), skipping")
+            logger.info("Disconnect timeout for token ${token.take(8)}... — identity was replaced (no disconnectExpiresAt), skipping")
             return
         }
 
