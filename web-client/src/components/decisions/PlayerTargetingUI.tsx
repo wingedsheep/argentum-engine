@@ -13,7 +13,9 @@ export function PlayerTargetingUI({
   decision: ChooseTargetsDecision
 }) {
   const submitTargetsDecision = useGameStore((s) => s.submitTargetsDecision)
-  const emptyChoiceLabel = decision.targetRequirements[0]?.emptyChoiceLabel
+  const requirement = decision.targetRequirements[0]
+  const emptyChoiceLabel = requirement?.emptyChoiceLabel ??
+    (requirement?.minTargets === 0 ? 'Choose None' : undefined)
   const submitCancelDecision = useGameStore((s) => s.submitCancelDecision)
 
   const handleCancel = () => {

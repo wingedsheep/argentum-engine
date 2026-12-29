@@ -5,6 +5,11 @@ const ids = (s: string[]) => s as EntityId[]
 describe('server-approved selection groups', () => {
   const pool = ids(['a', 'b', 'c'])
   const groups = [ids(['a', 'b']), ids(['c'])]
+  it('keeps all compatible groups open after a shared first pick', () => {
+    const choices = [ids(['a', 'b']), ids(['a', 'c'])]
+    expect(compatibleSelectionPool(pool, choices, ids(['a']))).toEqual(pool)
+    expect(compatibleSelectionPool(pool, choices, ids(['a', 'c']))).toEqual(ids(['a', 'c']))
+  })
   it('narrows and restores the highlighted pool without reading characteristics', () => {
     expect(compatibleSelectionPool(pool, groups, ids(['a']))).toEqual(ids(['a', 'b']))
     expect(compatibleSelectionPool(pool, groups, ids(['c']))).toEqual(ids(['c']))

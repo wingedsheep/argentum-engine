@@ -1,7 +1,7 @@
 import type { EntityId } from '@/types'
 
 /**
- * Intersect the original pool with the server-approved group containing every current pick,
+ * Intersect the original pool with all server-approved groups containing every current pick,
  * dropping candidates an exclusive group already has a pick from and — for "up to one target … of
  * each color / card type" — candidates that couldn't claim a category the current picks leave free.
  */
@@ -20,8 +20,10 @@ export function compatibleSelectionPool(
         canClaimDistinct([...selected, id].map((pick) => distinctCategories[pick] ?? [])))
     : exclusive
   if (!groups || selected.length === 0) return eligible
-  const group = groups.find((ids) => selected.every((id) => ids.includes(id)))
-  return eligible.filter((id) => group?.includes(id))
+  // A multicolored first pick can belong to several groups. Keep their union
+  // until the picks narrow it down, without duplicating or reordering cards.
+  const compatible = groups.filter((ids) => selected.every((id) => ids.includes(id)))
+  return eligible.filter((id) => compatible.some((group) => group.includes(id)))
 }
 
 /**
