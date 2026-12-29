@@ -1962,6 +1962,9 @@ class DynamicAmountEvaluator(
             CardNumericProperty.TOTAL_POWER_AND_TOUGHNESS ->
                 resolveCardNumericProperty(state, projected, entityId, CardNumericProperty.POWER, cdaProjection) +
                     resolveCardNumericProperty(state, projected, entityId, CardNumericProperty.TOUGHNESS, cdaProjection)
+            CardNumericProperty.POWER_MINUS_TOUGHNESS ->
+                resolveCardNumericProperty(state, projected, entityId, CardNumericProperty.POWER, cdaProjection) -
+                    resolveCardNumericProperty(state, projected, entityId, CardNumericProperty.TOUGHNESS, cdaProjection)
         }
     }
 

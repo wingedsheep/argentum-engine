@@ -28,7 +28,7 @@ val WorkshopAssistant = card("Workshop Assistant") {
     toughness = 2
     triggeredAbility {
         trigger = Triggers.self.dies()
-        val t = target(TargetFilter.ArtifactInYourGraveyard)
+        val t = target(TargetFilter.ArtifactInYourGraveyard.other())
         effect = Effects.Move(t, Zone.HAND)
     }
     metadata {

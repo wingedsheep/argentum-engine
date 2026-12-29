@@ -7,7 +7,6 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.targets.TargetObject
 
 /**
  * Rhino's Rampage — {R/G}
@@ -27,15 +26,8 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  *    creature** into the pipeline number `excess` via `excessDamageVariable` — the same capture The
  *    Last Agni Kai uses. `excess` stays 0 when the fought creature is dealt only lethal/sub-lethal
  *    damage (or has died to another effect first).
- *  - The reflexive "When excess damage is dealt ... this way, destroy up to one target ..." is a
- *    [GatedEffect] with a [Gate.WhenCondition] on `excess >= 1` — a synchronous state test that
- *    reads the fight's stored number, so the destroy branch is entered **only** when excess damage
- *    was actually dealt (never otherwise; the artifact is not touched on a plain lethal/whiff). The
- *    "up to one target" optionality is a [Effects.May] wrapping a resolution-time
- *    [Effects.SelectTarget] + [Effects.Destroy]: gating outside the targeting means no artifact
- *    target is offered at all unless excess occurred, and the player may still decline to destroy
- *    anything ("up to one"). "noncreature artifact with mana value 3 or less" is
- *    `GameObjectFilter.Artifact.notCreature().manaValueAtMost(3)`.
+ *  - "When excess damage is dealt ... this way" is a reflexive trigger (CR 603.12), raised only when
+ *    `excess >= 1`: it goes on the stack with its own "up to one" target, so players can respond to it.
  */
 val RhinosRampage = card("Rhino's Rampage") {
     manaCost = "{R/G}"
@@ -58,18 +50,13 @@ val RhinosRampage = card("Rhino's Rampage") {
                     ComparisonOperator.GTE,
                     1,
                 ),
-                then = Effects.May(
-                    effect = Effects.Pipeline {
-                        val rampageArtifact = selectTarget(
-                            TargetObject(filter = TargetFilter(
-                                    GameObjectFilter.Artifact.notCreature().manaValueAtMost(3)
-                                ))
-                        )
-                        run(Effects.Destroy(rampageArtifact.asTarget))
-                    },
-                    descriptionOverride = "destroy up to one target noncreature artifact " +
-                        "with mana value 3 or less",
-                ),
+                then = Effects.ReflexiveTrigger(action = Effects.Nothing, optional = false) {
+                    val artifact = target(
+                        TargetFilter(GameObjectFilter.Artifact.notCreature().manaValueAtMost(3)),
+                        optional = true,
+                    )
+                    effect = Effects.Destroy(artifact)
+                },
                 descriptionOverride = "When excess damage is dealt to the creature an opponent " +
                     "controls this way, destroy up to one target noncreature artifact with " +
                     "mana value 3 or less.",

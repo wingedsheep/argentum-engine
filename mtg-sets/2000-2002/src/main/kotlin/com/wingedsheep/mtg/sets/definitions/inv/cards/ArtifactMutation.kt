@@ -19,11 +19,6 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * resolves correctly after [Effects.Destroy] (CR 608.2h — last-known information). Mirrors
  * [AuraMutation]. If the artifact is an illegal target on resolution the whole spell is countered
  * by the rules and no Saprolings are created.
- *
- * "It can't be regenerated" is currently not enforced for the single-target [Effects.Destroy]
- * facade (only the [Effects.DestroyAll] pipeline carries a `noRegenerate` flag). This matches the
- * existing precedent for single-target destroy-and-can't-regenerate spells in this set
- * (e.g. Plague Spores); artifact regeneration shields are rare in practice.
  */
 val ArtifactMutation = card("Artifact Mutation") {
     manaCost = "{R}{G}"
@@ -34,7 +29,7 @@ val ArtifactMutation = card("Artifact Mutation") {
 
     spell {
         val t = target(TargetFilter.Artifact)
-        effect = Effects.Destroy(t) then Effects.CreateToken(
+        effect = Effects.Destroy(t, noRegenerate = true) then Effects.CreateToken(
             count = DynamicAmounts.manaValueOf(t),
             power = 1,
             toughness = 1,

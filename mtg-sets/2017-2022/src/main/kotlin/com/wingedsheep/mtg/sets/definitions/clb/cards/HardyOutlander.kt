@@ -27,7 +27,7 @@ val HardyOutlander = card("Hardy Outlander") {
         ability = GrantTriggeredAbility(
             ability = grantedTriggeredAbility {
                 trigger = Triggers.self.attacks(setOf(AttackPredicate.DefenderIsPlayer))
-                interveningIf = Conditions.CompareAmounts(DynamicAmounts.lifeTotal(Player.DefendingPlayer), ComparisonOperator.GTE, DynamicAmounts.greatestAmongPlayers(DynamicAmounts.lifeTotal(Player.Candidate), Player.EachOpponent))
+                interveningIf = Conditions.CompareAmounts(DynamicAmounts.lifeTotal(Player.DefendingPlayer), ComparisonOperator.GTE, DynamicAmounts.greatestAmongPlayers(DynamicAmounts.lifeTotal(Player.You), Player.EachOpponent))
                 val chosen = target(TargetFilter.OtherCreatureYouControl)
                 effect = Effects.ModifyStats(DynamicAmounts.sourcePower(), DynamicAmounts.sourcePower(), chosen)
             },

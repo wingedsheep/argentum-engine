@@ -4,9 +4,11 @@
 
 package com.wingedsheep.mtg.sets.definitions.usg.cards
 
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 
@@ -22,7 +24,7 @@ val Befoul = card("Befoul") {
     typeLine = "Sorcery"
     oracleText = "Destroy target land or nonblack creature. It can't be regenerated."
     spell {
-        val t = target(TargetFilter.CreatureOrLandPermanent)
+        val t = target(TargetFilter(GameObjectFilter.Land or GameObjectFilter.Creature.notColor(Color.BLACK)))
         effect = Effects.Destroy(t, noRegenerate = true)
     }
     metadata {

@@ -9314,8 +9314,7 @@
                                         "type": "Not",
                                         "condition": {
                                             "type": "PlayerIs",
-                                            "subject": "Candidate",
-                                            "player": "TriggeringPlayer"
+                                            "player": "You"
                                         }
                                     }
                                 },

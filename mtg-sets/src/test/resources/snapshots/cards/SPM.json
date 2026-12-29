@@ -7382,45 +7382,43 @@
                         }
                     },
                     "then": {
-                        "type": "Gated",
-                        "gate": "Gate.MayDecide",
-                        "then": {
+                        "type": "ReflexiveTrigger",
+                        "action": {
                             "type": "Composite",
-                            "effects": [
-                                {
-                                    "type": "SelectTarget",
-                                    "requirement": {
-                                        "type": "TargetObject",
-                                        "filter": {
-                                            "baseFilter": {
-                                                "cardPredicates": [
-                                                    "IsArtifact",
-                                                    {
-                                                        "type": "Not",
-                                                        "predicate": "IsCreature"
-                                                    },
-                                                    {
-                                                        "type": "ManaValueAtMost",
-                                                        "max": 3
-                                                    }
-                                                ]
-                                            }
-                                        }
-                                    },
-                                    "storeAs": "target2"
-                                },
-                                {
-                                    "type": "MoveToZone",
-                                    "target": {
-                                        "type": "PipelineTarget",
-                                        "collectionName": "target2"
-                                    },
-                                    "destination": "Graveyard",
-                                    "byDestruction": true
-                                }
-                            ]
+                            "effects": []
                         },
-                        "descriptionOverride": "destroy up to one target noncreature artifact with mana value 3 or less"
+                        "optional": false,
+                        "reflexiveEffect": {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t2"
+                            },
+                            "destination": "Graveyard",
+                            "byDestruction": true
+                        },
+                        "reflexiveTargetRequirements": [
+                            {
+                                "type": "TargetObject",
+                                "optional": true,
+                                "filter": {
+                                    "baseFilter": {
+                                        "cardPredicates": [
+                                            "IsArtifact",
+                                            {
+                                                "type": "Not",
+                                                "predicate": "IsCreature"
+                                            },
+                                            {
+                                                "type": "ManaValueAtMost",
+                                                "max": 3
+                                            }
+                                        ]
+                                    }
+                                },
+                                "id": "t2"
+                            }
+                        ]
                     },
                     "descriptionOverride": "When excess damage is dealt to the creature an opponent controls this way, destroy up to one target noncreature artifact with mana value 3 or less."
                 }

@@ -28,7 +28,7 @@ val MyrRetriever = card("Myr Retriever") {
     toughness = 1
     triggeredAbility {
         trigger = Triggers.self.dies()
-        val t = target(TargetFilter.ArtifactInYourGraveyard)
+        val t = target(TargetFilter.ArtifactInYourGraveyard.other())
         effect = Effects.Move(t, Zone.HAND)
     }
     metadata {

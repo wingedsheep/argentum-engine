@@ -4541,7 +4541,24 @@
                 "targetRequirement": {
                     "type": "TargetObject",
                     "filter": {
-                        "baseFilter": "creature"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature",
+                                {
+                                    "type": "NotSubtype",
+                                    "subtype": "Elf"
+                                },
+                                {
+                                    "type": "CompareNumericProperty",
+                                    "property": "POWER_MINUS_TOUGHNESS",
+                                    "operator": "NEQ",
+                                    "amount": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    }
+                                }
+                            ]
+                        }
                     },
                     "id": "t0"
                 }

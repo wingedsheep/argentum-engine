@@ -282,6 +282,12 @@ internal class AffectsFilterResolver(
             is CardPredicate.TotalPowerAndToughnessAtMost, CardPredicate.ToughnessGreaterThanPower,
             CardPredicate.PowerGreaterThanBase, is CardPredicate.BasePowerEquals,
             is CardPredicate.BaseToughnessEquals -> true
+            is CardPredicate.CompareNumericProperty -> when (p.property) {
+                CardNumericProperty.POWER, CardNumericProperty.TOUGHNESS,
+                CardNumericProperty.TOTAL_POWER_AND_TOUGHNESS, CardNumericProperty.POWER_MINUS_TOUGHNESS -> true
+                CardNumericProperty.STICKER_POWER, CardNumericProperty.STICKER_TOUGHNESS, CardNumericProperty.MANA_VALUE,
+                CardNumericProperty.COUNTERS, CardNumericProperty.COLOR_COUNT -> false
+            }
             is CardPredicate.And -> p.predicates.any(::reads)
             is CardPredicate.Or -> p.predicates.any(::reads)
             is CardPredicate.Not -> reads(p.predicate)

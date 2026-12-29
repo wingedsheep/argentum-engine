@@ -1459,8 +1459,10 @@ object TargetPolarityAnalyzer {
             if (perSlot[slot].isEmpty()) perSlot[slot] += TargetPolarity.BENEFICIAL
         }
         // "Put the top card of target player's graveyard on top of their library" (Guiding Spirit): a
-        // redraw for us, or a dead draw for them. Either side, so the board decides.
-        for (slot in graveyardToLibraryTopSlots(leaves, requirements)) perSlot[slot] += TargetPolarity.FLEXIBLE
+        // redraw for us, or a dead draw for them. "Target player shuffles up to four target cards from
+        // their graveyard into their library" (Rite of Renewal): our cards recycled, or their graveyard
+        // emptied. Either side, so the board decides.
+        for (slot in graveyardToLibrarySlots(leaves, requirements)) perSlot[slot] += TargetPolarity.FLEXIBLE
         for (slot in measuredGainSlots(leaves, requirements)) {
             if (perSlot[slot].isEmpty()) {
                 perSlot[slot] += if (isOwnSide(requirements[slot])) TargetPolarity.BENEFICIAL else TargetPolarity.FLEXIBLE
@@ -2238,13 +2240,13 @@ object TargetPolarityAnalyzer {
         }
     }
 
-    /** The player slots a pipeline moves cards of the graveyard of onto the top of that same player's library. */
-    private fun graveyardToLibraryTopSlots(leaves: List<Effect>, requirements: List<TargetRequirement>): Set<Int> {
+    /** The player slots a pipeline moves cards of the graveyard of into that same player's library. */
+    private fun graveyardToLibrarySlots(leaves: List<Effect>, requirements: List<TargetRequirement>): Set<Int> {
         val (slotOfHand, graveyards) = heldCards(leaves, requirements)
         return leaves.mapNotNullTo(HashSet()) { leaf ->
             val move = (leaf as? MoveCollectionEffect)?.takeIf { it.from in graveyards } ?: return@mapNotNullTo null
             val to = move.destination as? CardDestination.ToZone ?: return@mapNotNullTo null
-            slotOfHand[move.from]?.takeIf { to.zone == Zone.LIBRARY && to.placement == ZonePlacement.Top }
+            slotOfHand[move.from]?.takeIf { to.zone == Zone.LIBRARY && playerSlotOf(to.player, requirements) == it }
         }
     }
 

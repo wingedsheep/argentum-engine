@@ -9,6 +9,8 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Mardu Siegebreaker — Tarkir: Dragonstorm #206
@@ -24,9 +26,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Modeling:
  * - The ETB exile is [Effects.MoveUntilSourceLeaves], which links the card to this creature. "Up to one
  *   other ... you control" is an optional target over [TargetFilter.OtherCreatureYouControl].
- * - The attack trigger gathers the linked-exiled card and creates a tapped + attacking token copy
- *   of it. The engine is a two-player approximation, so "for each opponent" yields the single
- *   opponent: one token attacking that opponent (defender resolved via the `attacking` flag).
+ * - The attack trigger visits each opponent, so there "you" is that opponent: `attackedPlayer` sends
+ *   the token copy of the linked-exiled card at them, `controller` keeps it yours.
  *   If the exiled pile is empty (the ETB target was declined, or a token was exiled and ceased to
  *   exist), the gather yields nothing and no copy is created — matching the printed rulings.
  * - "At the beginning of your next end step, sacrifice those tokens" is the token copy's
@@ -53,19 +54,24 @@ val MarduSiegebreaker = card("Mardu Siegebreaker") {
         effect = Effects.MoveUntilSourceLeaves(creature, Zone.EXILE)
     }
 
-    // Attacks: create a tapped, attacking token copy of the exiled card; sacrifice it at your next end step.
+    // Attacks: for each opponent, a tapped token copy of the exiled card attacking them; sacrifice them at your next end step.
     triggeredAbility {
         trigger = Triggers.self.attacks()
-        effect = Effects.Pipeline {
-            val exiledCard = gather(CardSource.FromLinkedExile())
-            run(Effects.CreateTokenCopyOfTarget(
-                target = exiledCard.asTarget,
-                tapped = true,
-                attacking = true,
-                sacrificeAtStep = Step.END,
-                sacrificeOnlyOnControllersTurn = true
-            ))
-        }
+        effect = Effects.ForEachPlayer(
+            Player.EachOpponent,
+            Effects.Pipeline {
+                val exiledCard = gather(CardSource.FromLinkedExile())
+                run(Effects.CreateTokenCopyOfTarget(
+                    target = exiledCard.asTarget,
+                    tapped = true,
+                    attacking = true,
+                    attackedPlayer = EffectTarget.PlayerRef(Player.You),
+                    controller = EffectTarget.PlayerRef(Player.ControllerOfSource),
+                    sacrificeAtStep = Step.END,
+                    sacrificeOnlyOnControllersTurn = true
+                ))
+            }
+        )
     }
 
     metadata {

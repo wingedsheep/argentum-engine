@@ -1684,13 +1684,13 @@ class PredicateEvaluator(
                 state.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.totalPower ?: 0
             CardNumericProperty.STICKER_TOUGHNESS ->
                 state.getEntity(entityId)?.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.totalToughness ?: 0
-            CardNumericProperty.TOTAL_POWER_AND_TOUGHNESS -> {
+            CardNumericProperty.TOTAL_POWER_AND_TOUGHNESS, CardNumericProperty.POWER_MINUS_TOUGHNESS -> {
                 if (entityId in state.getBattlefield() && "CREATURE" !in types) return false
                 val power = projectedValues?.power
                     ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected) ?: return false
                 val toughness = projectedValues?.toughness
                     ?: amounts.offBattlefieldStat(state, entityId, isPower = false, projected) ?: return false
-                power + toughness
+                if (predicate.property == CardNumericProperty.POWER_MINUS_TOUGHNESS) power - toughness else power + toughness
             }
         }
         if (predicate.amount == DynamicAmount.XValue) {

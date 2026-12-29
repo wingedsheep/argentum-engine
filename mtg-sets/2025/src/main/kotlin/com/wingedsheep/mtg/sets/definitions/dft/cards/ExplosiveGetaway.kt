@@ -28,7 +28,7 @@ val ExplosiveGetaway = card("Explosive Getaway") {
     typeLine = "Sorcery"
     oracleText = "Exile up to one target artifact or creature. Return it to the battlefield under its owner's control at the beginning of the next end step.\nExplosive Getaway deals 4 damage to each creature."
     spell {
-        val t = target(TargetFilter.CreatureOrArtifact)
+        val t = target(TargetFilter.CreatureOrArtifact, optional = true)
         effect = Effects.Exile(t) then
             Effects.CreateDelayedTrigger(step = Step.END, effect = Effects.Move(t, Zone.BATTLEFIELD)) then
             Effects.ForEachInGroup(GroupFilter(GameObjectFilter.Creature), Effects.DealDamage(4, EffectTarget.IterationEntity))

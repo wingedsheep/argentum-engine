@@ -1,6 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
-import com.wingedsheep.engine.core.YesNoDecision
+import com.wingedsheep.engine.core.ChooseTargetsDecision
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
@@ -24,7 +24,7 @@ import com.wingedsheep.engine.core.Outcome
  *
  * The reflexive artifact destruction is gated on the fight's *excess* damage (CR 120.4a), which the
  * fight captures into the `excess` pipeline number. Verified:
- *  - excess dealt → the controller may destroy an eligible artifact; the mv ≤ 3 filter excludes
+ *  - excess dealt → the controller may target an eligible artifact; the mv ≤ 3 filter excludes
  *    larger artifacts (the +1/+0 pump is what pushes a 2-power creature over lethal, so it is what
  *    produces the excess);
  *  - no excess (exactly-lethal / non-lethal fight) → the reflexive never fires, no decision, nothing
@@ -109,11 +109,13 @@ class RhinosRampageScenarioTest : FunSpec({
 
         // Pump (+1/+0 → 3 power) then fight: 3 damage to a 2/2 → lethal 2 → 1 excess → reflexive fires.
         driver.advanceToDecisionOrEmpty()
-        driver.pendingDecision.shouldBeInstanceOf<YesNoDecision>()
-        driver.submitYesNo(active, true)
+        // Only the mv-2 artifact is a legal target; the trigger waits on the stack for responses.
+        driver.pendingDecision.shouldBeInstanceOf<ChooseTargetsDecision>().legalTargets[0] shouldBe listOf(trinket)
+        driver.submitTargetSelection(active, listOf(trinket))
+        driver.stackSize shouldBe 1
+        driver.onBattlefield(trinket) shouldBe true
         driver.advanceToDecisionOrEmpty()
 
-        // Only the mv-2 artifact is a legal target (auto-selected) and is destroyed; mv-4 survives.
         driver.onBattlefield(trinket) shouldBe false
         driver.inGraveyard(opponent, trinket) shouldBe true
         driver.onBattlefield(engine) shouldBe true
@@ -159,8 +161,8 @@ class RhinosRampageScenarioTest : FunSpec({
 
         // 1 excess → the reflexive fires and offers the destroy, but the controller declines.
         driver.advanceToDecisionOrEmpty()
-        driver.pendingDecision.shouldBeInstanceOf<YesNoDecision>()
-        driver.submitYesNo(active, false)
+        driver.pendingDecision.shouldBeInstanceOf<ChooseTargetsDecision>()
+        driver.submitTargetSelection(active, emptyList())
         driver.advanceToDecisionOrEmpty()
 
         driver.onBattlefield(trinket) shouldBe true

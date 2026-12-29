@@ -3,6 +3,7 @@ package com.wingedsheep.mtg.sets.definitions.dom.cards
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.ControlEnchantedPermanent
+import com.wingedsheep.sdk.scripting.GrantSupertype
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 
@@ -13,9 +14,6 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  * Enchant permanent
  * You control enchanted permanent.
  * Enchanted permanent is legendary.
- *
- * Note: The "enchanted permanent is legendary" supertype addition is not yet implemented.
- * This only affects the legend rule and is a rare edge case.
  */
 val InBolassClutches = card("In Bolas's Clutches") {
     manaCost = "{4}{U}{U}"
@@ -27,6 +25,10 @@ val InBolassClutches = card("In Bolas's Clutches") {
 
     staticAbility {
         ability = ControlEnchantedPermanent
+    }
+
+    staticAbility {
+        ability = GrantSupertype("LEGENDARY")
     }
 
     metadata {

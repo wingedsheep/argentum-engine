@@ -3,14 +3,15 @@ package com.wingedsheep.mtg.sets.definitions.vow.cards
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardOrder
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.scripting.targets.TargetObject
 
 /**
  * Witness the Future — Innistrad: Crimson Vow #90
@@ -21,15 +22,8 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  * at the top four cards of your library, then put one of those cards into your hand and the rest
  * on the bottom of your library in a random order.
  *
- * First sentence: an optional `count = 4` [TargetObject] over [TargetFilter.CardInGraveyard], each
- * target shuffled into its owner's library ([ForEachTargetEffect] over
- * [Effects.ShuffleIntoLibrary], i.e. `ZonePlacement.Shuffled`). The shuffle rides the move rather
- * than being a separate [Effects.Composite] step, because "shuffles … from their graveyard into
- * their library" is one action per card and the library shuffled is the *card owner's* — Gaea's
- * Blessing's separate `ShuffleLibraryEffect()` shuffles the spell's controller's library instead,
- * which is wrong whenever the targets are an opponent's. Choosing zero targets is legal and simply
- * does nothing here; the printed "target player" is not modelled as a target requirement, since a
- * card target cannot be scoped to another target's graveyard.
+ * First sentence: Memory's Journey's shape. The cards are scoped to the targeted player's graveyard,
+ * and that player shuffles even when no card was chosen.
  *
  * Second sentence is [Patterns.Library.lookAtTopAndKeep] — look at four, one to hand, the
  * remainder to the bottom in [CardOrder.Random] order (the Memory Deluge recipe with different
@@ -44,14 +38,15 @@ val WitnessTheFuture = card("Witness the Future") {
         "into your hand and the rest on the bottom of your library in a random order."
 
     spell {
-        target = TargetObject(
+        val player = target(Targets.Player)
+        val cards = targets(
+            TargetFilter(GameObjectFilter.Any.ownedByTargetPlayer(), zone = Zone.GRAVEYARD),
             count = 4,
             optional = true,
-            filter = TargetFilter.CardInGraveyard
         )
-        effect = Effects.ForEachTarget(
-            Effects.ShuffleIntoLibrary(EffectTarget.ContextTarget(0))
-        ) then Patterns.Library.lookAtTopAndKeep(
+        effect = Effects.ForEachTargetOf(cards, Effects.Move(EffectTarget.IterationEntity, Zone.LIBRARY)) then
+            Effects.ShuffleLibrary(player) then
+            Patterns.Library.lookAtTopAndKeep(
             count = 4,
             keepCount = 1,
             keepDestination = CardDestination.ToZone(Zone.HAND),

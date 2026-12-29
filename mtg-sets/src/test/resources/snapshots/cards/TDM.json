@@ -10126,25 +10126,40 @@
                 "id": "Mardu Siegebreaker:2",
                 "trigger": "AttackEvent",
                 "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "GatherCards",
-                            "source": "FromLinkedExile",
-                            "storeAs": "gathered0"
-                        },
-                        {
-                            "type": "CreateTokenCopyOfTarget",
-                            "target": {
-                                "type": "PipelineTarget",
-                                "collectionName": "gathered0"
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "EachOpponent"
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": "FromLinkedExile",
+                                "storeAs": "gathered0"
                             },
-                            "tapped": true,
-                            "attacking": true,
-                            "sacrificeAtStep": "END",
-                            "sacrificeOnlyOnControllersTurn": true
-                        }
-                    ]
+                            {
+                                "type": "CreateTokenCopyOfTarget",
+                                "target": {
+                                    "type": "PipelineTarget",
+                                    "collectionName": "gathered0"
+                                },
+                                "tapped": true,
+                                "attacking": true,
+                                "sacrificeAtStep": "END",
+                                "sacrificeOnlyOnControllersTurn": true,
+                                "controller": {
+                                    "type": "PlayerRef",
+                                    "player": "ControllerOfSource"
+                                },
+                                "attackedPlayer": {
+                                    "type": "PlayerRef",
+                                    "player": "You"
+                                }
+                            }
+                        ]
+                    }
                 }
             }
         ]
@@ -12696,33 +12711,15 @@
             "type": "Composite",
             "effects": [
                 {
-                    "type": "GatherCards",
-                    "source": {
-                        "type": "FromZone",
-                        "zone": "Graveyard",
-                        "filter": "permanent"
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.TargetsOf",
+                        "group": "t0"
                     },
-                    "storeAs": "gathered0"
-                },
-                {
-                    "type": "SelectFromCollection",
-                    "from": "gathered0",
-                    "selection": {
-                        "type": "ChooseUpTo",
-                        "count": {
-                            "type": "Fixed",
-                            "amount": 2
-                        }
-                    },
-                    "storeSelected": "selected1",
-                    "selectedLabel": "Return to hand"
-                },
-                {
-                    "type": "MoveCollection",
-                    "from": "selected1",
-                    "destination": {
-                        "type": "ToZone",
-                        "zone": "Hand"
+                    "body": {
+                        "type": "MoveToZone",
+                        "target": "IterationEntity",
+                        "destination": "Hand"
                     }
                 },
                 {
@@ -12730,13 +12727,13 @@
                     "source": {
                         "type": "FromZone",
                         "zone": "Graveyard",
-                        "player": "Each"
+                        "player": "TargetPlayer"
                     },
-                    "storeAs": "gathered3"
+                    "storeAs": "gathered1"
                 },
                 {
                     "type": "SelectFromCollection",
-                    "from": "gathered3",
+                    "from": "gathered1",
                     "selection": {
                         "type": "ChooseUpTo",
                         "count": {
@@ -12744,20 +12741,43 @@
                             "amount": 4
                         }
                     },
-                    "storeSelected": "selected4",
+                    "storeSelected": "selected2",
                     "selectedLabel": "Shuffle into library"
                 },
                 {
                     "type": "MoveCollection",
-                    "from": "selected4",
+                    "from": "selected2",
                     "destination": {
                         "type": "ToZone",
                         "zone": "Library",
-                        "placement": "Shuffled"
+                        "player": "TargetPlayer"
+                    }
+                },
+                {
+                    "type": "ShuffleLibrary",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
                     }
                 }
             ]
         },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "count": 2,
+                "optional": true,
+                "filter": {
+                    "baseFilter": "permanent own:you",
+                    "zone": "Graveyard"
+                },
+                "id": "t0"
+            },
+            {
+                "type": "TargetPlayer",
+                "id": "t1"
+            }
+        ],
         "selfExileOnResolve": true
     },
     "metadata": {

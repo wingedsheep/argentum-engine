@@ -27,7 +27,7 @@ val SwordCoastSailor = card("Sword Coast Sailor") {
         ability = GrantTriggeredAbility(
             ability = TriggeredAbility.create(
                 trigger = Triggers.self.attacks(setOf(AttackPredicate.DefenderIsPlayer)),
-                interveningIf = Conditions.CompareAmounts(DynamicAmounts.lifeTotal(Player.DefendingPlayer), ComparisonOperator.GTE, DynamicAmounts.greatestAmongPlayers(DynamicAmounts.lifeTotal(Player.Candidate), Player.EachOpponent)),
+                interveningIf = Conditions.CompareAmounts(DynamicAmounts.lifeTotal(Player.DefendingPlayer), ComparisonOperator.GTE, DynamicAmounts.greatestAmongPlayers(DynamicAmounts.lifeTotal(Player.You), Player.EachOpponent)),
                 effect = Effects.GrantKeyword(AbilityFlag.CANT_BE_BLOCKED, EffectTarget.Self)
             ),
             filter = GroupFilter(GameObjectFilter.Creature.commander().ownedByYou())

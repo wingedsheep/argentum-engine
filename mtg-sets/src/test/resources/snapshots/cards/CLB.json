@@ -533,7 +533,7 @@
                             "players": "EachOpponent",
                             "inner": {
                                 "type": "LifeTotal",
-                                "player": "Candidate"
+                                "player": "You"
                             }
                         }
                     }
@@ -14113,7 +14113,7 @@
                             "players": "EachOpponent",
                             "inner": {
                                 "type": "LifeTotal",
-                                "player": "Candidate"
+                                "player": "You"
                             }
                         }
                     }
@@ -14678,7 +14678,7 @@
                             "players": "EachOpponent",
                             "inner": {
                                 "type": "LifeTotal",
-                                "player": "Candidate"
+                                "player": "You"
                             }
                         }
                     }
@@ -28111,7 +28111,7 @@
                             "players": "EachOpponent",
                             "inner": {
                                 "type": "LifeTotal",
-                                "player": "Candidate"
+                                "player": "You"
                             }
                         }
                     }
@@ -30369,7 +30369,7 @@
                             "players": "EachOpponent",
                             "inner": {
                                 "type": "LifeTotal",
-                                "player": "Candidate"
+                                "player": "You"
                             }
                         }
                     }

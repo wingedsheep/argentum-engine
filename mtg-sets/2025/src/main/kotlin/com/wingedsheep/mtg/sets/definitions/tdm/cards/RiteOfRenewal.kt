@@ -1,14 +1,14 @@
 package com.wingedsheep.mtg.sets.definitions.tdm.cards
 
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
-import com.wingedsheep.sdk.scripting.effects.CardSource
-import com.wingedsheep.sdk.scripting.effects.ZonePlacement
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Rite of Renewal
@@ -18,19 +18,8 @@ import com.wingedsheep.sdk.dsl.Effects
  * Target player shuffles up to four target cards from their graveyard into their library.
  * Exile Rite of Renewal.
  *
- * Modeling note — both "up to N target ..." selections are modeled with the resolution-time
- * Gather → Select → Move pipeline rather than cast-time target requirements. The engine slices
- * a cast's flat target list to requirements by each requirement's *maximum* count, so two
- * "up to N" target groups in one spell can't be disambiguated when an earlier group is only
- * partially filled (see `EffectContext.buildNamedTargets` / `TargetValidator`). The pipeline
- * handles "up to N" cleanly and is the established pattern for graveyard selection
- * (Thundertrap Trainer, The Bath Song). Graveyard cards can't have hexproof/shroud, so there
- * is no targeting-protection fidelity loss from resolving these as pipeline selections.
- *
- * The shuffle clause follows the Gaea's Blessing precedent in this codebase: each selected
- * card is shuffled into its owner's library (the correct net result of "target player shuffles
- * ... into their library"); the engine has no cross-target "owned by the separately targeted
- * player" scoping, so the redundant standalone player target is omitted.
+ * The four cards are picked as this resolves, not as targets: a cast lists its targets flat, so a card
+ * of your own could belong to either "up to" group. The graveyard is always the targeted player's.
  */
 val RiteOfRenewal = card("Rite of Renewal") {
     manaCost = "{3}{G}"
@@ -41,26 +30,14 @@ val RiteOfRenewal = card("Rite of Renewal") {
         "Exile Rite of Renewal."
 
     spell {
+        val returned = targets(TargetFilter.PermanentInYourGraveyard, count = 2, optional = true)
+        val player = target(Targets.Player)
         effect = Effects.Pipeline {
-            // Return up to two permanent cards from your graveyard to your hand.
-            val yourGraveyard = gather(
-                CardSource.FromZone(
-                    zone = Zone.GRAVEYARD,
-                    player = Player.You,
-                    filter = GameObjectFilter.Permanent
-                )
-            )
-            val toHandCards = chooseUpTo(2, from = yourGraveyard, selectedLabel = "Return to hand")
-            toHand(toHandCards)
-            // Shuffle up to four cards from graveyards into their owners' libraries.
-            val anyGraveyard = gather(
-                CardSource.FromZone(
-                    zone = Zone.GRAVEYARD,
-                    player = Player.Each
-                )
-            )
-            val toLibrary = chooseUpTo(4, from = anyGraveyard, selectedLabel = "Shuffle into library")
-            move(toLibrary, CardDestination.ToZone(Zone.LIBRARY, placement = ZonePlacement.Shuffled))
+            run(Effects.ForEachTargetOf(returned, Effects.Move(EffectTarget.IterationEntity, Zone.HAND)))
+            val graveyard = gather(Zone.GRAVEYARD, Player.TargetPlayer)
+            val shuffled = chooseUpTo(4, from = graveyard, selectedLabel = "Shuffle into library")
+            move(shuffled, CardDestination.ToZone(Zone.LIBRARY, player = Player.TargetPlayer))
+            run(Effects.ShuffleLibrary(player))
         }
         selfExile()
     }

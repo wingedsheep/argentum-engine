@@ -1,0 +1,1 @@
+- #0000 The AI now reads "target player shuffles cards from their graveyard into their library" chosen as the spell resolves (Rite of Renewal): it can aim it at itself to recycle cards or at an opponent to empty their graveyard.
