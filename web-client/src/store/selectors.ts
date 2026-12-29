@@ -1056,12 +1056,8 @@ export function useGhostCards(playerId: EntityId | null): readonly ClientCard[] 
           if (!gyCardIds.has(action.sourceId)) continue
           if (actionInfo.isAffordable === false) continue
           ghostCardIds.add(action.sourceId)
-        } else if (action.type === 'CastSpell' && actionInfo.sourceZone === 'GRAVEYARD') {
-          if (!gyCardIds.has(action.cardId)) continue
-          if (actionInfo.isAffordable === false) continue
-          ghostCardIds.add(action.cardId)
-        } else if (action.type === 'PlayLand' && actionInfo.sourceZone === 'GRAVEYARD') {
-          if (!gyCardIds.has(action.cardId)) continue
+        } else if ((action.type === 'CastSpell' || action.type === 'PlayLand') && actionInfo.sourceZone === 'GRAVEYARD') {
+          if (!gyCardIds.has(action.cardId) || actionInfo.isAffordable === false) continue
           ghostCardIds.add(action.cardId)
         }
       }

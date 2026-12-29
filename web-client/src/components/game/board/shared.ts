@@ -13,7 +13,7 @@ import {
 } from './battlefieldLayout'
 import type { ResponsiveSizes, BadgeSizes } from '../../../hooks/useResponsive'
 import { getScryfallFallbackUrl } from '../../../utils/cardImages'
-import { keywordAlternativeCostFor } from '../../../utils/actionOptions'
+import { requiresActionMenu } from '../../../utils/actionOptions'
 import type { ClientCard, LegalActionInfo } from '../../../types'
 import { CounterType, CounterTypeDisplayNames } from '../../../types'
 import { Color } from '../../../types/enums'
@@ -302,60 +302,6 @@ export function attachmentStackLayout(input: {
 }
 
 /**
- * Check if a card has multiple potential casting options.
- * Returns true if the card has more than one way to be used.
- * The server now sends all potential actions (including unaffordable ones),
- * so we can simply count distinct action types.
- *
- * @param cardLegalActions Legal actions for this specific card from the server
- */
-export function hasMultipleCastingOptions(cardLegalActions: LegalActionInfo[]): boolean {
-  // Count distinct casting method types
-  const hasNormalCast = cardLegalActions.some(
-    (a) => a.action.type === 'CastSpell' && a.actionType !== 'CastFaceDown' && a.actionType !== 'CastWithKicker' && a.actionType !== 'CastWithFlashback' && a.actionType !== 'CastWithEscape' && a.actionType !== 'CastWithWarp' && a.actionType !== 'CastWithDash' && a.actionType !== 'CastWithSurge' && a.actionType !== 'CastWithProwl' && a.actionType !== 'CastWithBlitz' && a.actionType !== 'CastWithDisturb'
-  )
-  const hasMorphCast = cardLegalActions.some((a) => a.actionType === 'CastFaceDown')
-  const hasKickerCast = cardLegalActions.some((a) => a.actionType === 'CastWithKicker')
-  const flashbackCastCount = cardLegalActions.filter((a) => a.actionType === 'CastWithFlashback').length
-  const escapeCastCount = cardLegalActions.filter((a) => a.actionType === 'CastWithEscape').length
-  const hasWarpCast = cardLegalActions.some((a) => a.actionType === 'CastWithWarp')
-  const hasDashCast = cardLegalActions.some((a) => a.actionType === 'CastWithDash')
-  const hasSurgeCast = cardLegalActions.some((a) => a.actionType === 'CastWithSurge')
-  const hasProwlCast = cardLegalActions.some((a) => a.actionType === 'CastWithProwl')
-  const blitzCastCount = cardLegalActions.filter((a) => a.actionType === 'CastWithBlitz').length
-  // Disturb (CR 702.146) casts the card's back face from the graveyard, so it is a distinct
-  // casting option from any normal cast of the same card.
-  const hasDisturbCast = cardLegalActions.some((a) => a.actionType === 'CastWithDisturb')
-  const hasCycling = cardLegalActions.some((a) => a.action.type === 'CycleCard')
-  const hasPlot = cardLegalActions.some((a) => a.action.type === 'PlotCard')
-  const hasForetell = cardLegalActions.some((a) => a.action.type === 'ForetellCard')
-  const hasSuspend = cardLegalActions.some((a) => a.action.type === 'SuspendCardFromHand')
-  // Counted rather than flagged: a modal double-faced land offers one PlayLand per land face
-  // (CR 712.12), and two faces are two options even though there is no cast among them.
-  const playLandCount = cardLegalActions.filter((a) => a.action.type === 'PlayLand').length
-
-  let options = 0
-  if (hasNormalCast) options++
-  if (hasMorphCast) options++
-  if (hasKickerCast) options++
-  options += flashbackCastCount
-  options += escapeCastCount
-  if (hasWarpCast) options++
-  if (hasDashCast) options++
-  if (hasSurgeCast) options++
-  if (hasProwlCast) options++
-  options += blitzCastCount
-  if (hasDisturbCast) options++
-  if (hasCycling) options++
-  if (hasPlot) options++
-  if (hasForetell) options++
-  if (hasSuspend) options++
-  options += playLandCount
-
-  return options > 1
-}
-
-/**
  * Decide whether dragging a card to play should open the action menu (so the player
  * deliberately picks a casting mode) rather than immediately firing the single available
  * action.
@@ -384,32 +330,9 @@ export function shouldShowCastModal(
   cardLegalActions: LegalActionInfo[],
   cardInfo?: ClientCard | null
 ): boolean {
-  if (cardLegalActions.length === 0) return false
-  // More than one legal action, or multiple casting variants (morph + normal cast, etc.).
   if (cardLegalActions.length > 1) return true
-  if (hasMultipleCastingOptions(cardLegalActions)) return true
-  // Impending / evoke / bestow / mutate: the printed cost and the keyword cost are both real prices for this card,
-  // so any cast of it is a choice between two buttons — whichever one the server could afford.
-  if (
-    cardInfo &&
-    keywordAlternativeCostFor(cardInfo) &&
-    cardLegalActions.some((a) => a.action.type === 'CastSpell')
-  ) {
-    return true
-  }
-  // A lone alternative play mode still implies a second (possibly-unaffordable) option the
-  // menu surfaces as a grayed-out button: "Play land" for lands, "Cast" for everything else.
-  // A modal DFC's back-face land play counts too: dragging out Pinnacle Monk you can't afford
-  // must not silently put Mystic Peak onto the battlefield — the menu shows both faces first.
-  return cardLegalActions.some(
-    (a) =>
-      (a.action.type === 'PlayLand' && a.action.asBackFace === true) ||
-      a.action.type === 'CycleCard' ||
-      a.action.type === 'TypecycleCard' ||
-      a.action.type === 'PlotCard' ||
-      a.action.type === 'ForetellCard' ||
-      a.action.type === 'SuspendCardFromHand'
-  )
+  const only = cardLegalActions[0]
+  return only != null && requiresActionMenu(only, cardInfo)
 }
 
 /**

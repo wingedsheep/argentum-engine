@@ -1,12 +1,11 @@
 import { compatibleSelectionPool } from '@/utils/selectionGroups'
 import { useState, useMemo } from 'react'
 import { useGameStore } from '@/store/gameStore.ts'
-import { ZoneType } from '@/types'
 import type { EntityId, ChooseTargetsDecision, ClientCard } from '@/types'
 import { calculateFittingCardWidth, type ResponsiveSizes } from '@/hooks/useResponsive.ts'
 import { ZoneSelectionUI, type ZoneCardInfo } from './ZoneSelectionUI'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
-import { derivePileAction, totalCapSum, totalCapsFor, wouldExceedTotalCaps } from '@/utils/targeting.ts'
+import { describePileZones, derivePileAction, totalCapSum, totalCapsFor, wouldExceedTotalCaps } from '@/utils/targeting.ts'
 import type { SelectionTotalCap } from '@/store/slices/types'
 import styles from './DecisionUI.module.css'
 
@@ -103,16 +102,16 @@ export function GraveyardTargetingUI({
     }))
   }, [currentCards])
 
-  // The list is homogenous-zone by construction (the caller's filter routes mixed-zone
-  // sets elsewhere), so we read the first card's zone to pick wording for everything.
-  const pileZoneType = graveyardCards[0]?.zone?.zoneType ?? ZoneType.GRAVEYARD
-  const pileNoun = pileZoneType === ZoneType.EXILE ? 'Exile' : pileZoneType === ZoneType.ANTE ? 'Ante' : 'Graveyard'
+  // One requirement can span graveyards, exile and ante. The title covers
+  // the whole choice, but each tab describes only the cards it contains.
+  const pileNoun = describePileZones(graveyardCards)
 
   // Get player names for tabs
   const getPlayerLabel = (ownerId: EntityId): string => {
-    if (ownerId === viewingPlayerId) return `Your ${pileNoun}`
+    const zone = describePileZones(cardsByOwner.get(ownerId) ?? [])
+    if (ownerId === viewingPlayerId) return `Your ${zone}`
     const player = gameState?.players.find((p) => p.playerId === ownerId)
-    return player ? `${player.name}'s ${pileNoun}` : `Opponent's ${pileNoun}`
+    return player ? `${player.name}'s ${zone}` : `Opponent's ${zone}`
   }
 
   const handleConfirm = (selectedCards: EntityId[]) => {
@@ -195,6 +194,13 @@ export function GraveyardTargetingUI({
     ? `All targets must come from the same ${pileNoun.toLowerCase()}. To choose from this one, first deselect what you picked from ${pickedOwnerId === viewingPlayerId ? 'yours' : getPlayerLabel(pickedOwnerId)}.`
     : undefined
 
+  // Back revises the preceding requirement. Only the first slot can cancel the cast.
+  const navigation = onBack
+    ? { onCancel: onBack, cancelText: '← Back' }
+    : decision.canCancel
+      ? { onCancel: () => submitCancelDecision(decision.id), cancelText: 'Cancel' }
+      : {}
+
   // If only one graveyard, use simple UI
   if (ownerIds.length <= 1) {
     return (
@@ -219,13 +225,7 @@ export function GraveyardTargetingUI({
         sortByType={true}
         useGlobalHover={true}
         {...(onViewBattlefield ? { onViewBattlefield } : {})}
-        // The secondary button is "← Back" mid-walk (revise an earlier requirement) and
-        // "Cancel" otherwise; a cancellable cast can still be cancelled from requirement 0.
-        {...(onBack
-          ? { onCancel: onBack, cancelText: '← Back' }
-          : decision.canCancel
-            ? { onCancel: () => submitCancelDecision(decision.id) }
-            : {})}
+        {...navigation}
       />
     )
   }
@@ -311,7 +311,7 @@ export function GraveyardTargetingUI({
         confirmText={isOptionalTarget ? optionalConfirmText : 'Confirm Target'}
         declineText={targetReq?.emptyChoiceLabel ?? (isOptionalTarget ? declineLabel : undefined)}
         confirmRequiresSelection={isOptionalTarget || !!targetReq?.emptyChoiceLabel}
-        {...(onBack ? { onBack } : {})}
+        {...navigation}
       />
     </div>
   )
@@ -339,7 +339,8 @@ function GraveyardCardSelection({
   confirmText,
   declineText,
   confirmRequiresSelection,
-  onBack,
+  onCancel,
+  cancelText,
 }: {
   cards: ZoneCardInfo[]
   selectedCards: EntityId[]
@@ -362,7 +363,8 @@ function GraveyardCardSelection({
   confirmText: string
   declineText?: string | undefined
   confirmRequiresSelection: boolean
-  onBack?: () => void
+  onCancel?: () => void
+  cancelText?: string
 }) {
   const [hoveredCardId, setHoveredCardId] = useState<EntityId | null>(null)
   const hoverCard = useGameStore((s) => s.hoverCard)
@@ -506,12 +508,12 @@ function GraveyardCardSelection({
 
       {/* Action buttons */}
       <div className={styles.optionButtonRow}>
-        {onBack && (
+        {onCancel && (
           <button
-            onClick={onBack}
+            onClick={onCancel}
             className={styles.viewBattlefieldButton}
           >
-            ← Back
+            {cancelText}
           </button>
         )}
         <button

@@ -733,7 +733,8 @@ export function ActiveEffectsBadges({ effects }: { effects: readonly ClientPlaye
   const [menuFor, setMenuFor] = React.useState<string | null>(null)
   const actionsFor = (effect: ClientPlayerEffect): LegalActionInfo[] =>
     effect.sourceId
-      ? legalActions.filter((a) => a.action.type === 'ActivateAbility' && a.action.sourceId === effect.sourceId)
+      ? legalActions.filter((a) =>
+          a.action.type === 'ActivateAbility' && a.action.sourceId === effect.sourceId && a.isAffordable !== false)
       : []
 
   if (!effects || effects.length === 0) return null

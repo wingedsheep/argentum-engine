@@ -114,7 +114,7 @@ export function LearnCoach() {
 
   const view = useMemo<CoachView | null>(() => {
     if (!gameState) return null
-    const types = new Set(legalActions.map((a) => a.actionType))
+    const types = new Set(legalActions.filter((a) => a.isAffordable !== false).map((a) => a.action.type))
     const selected = combatState?.mode === 'declareAttackers' ? combatState.selectedAttackers : []
     const mandatory = combatState?.mode === 'declareAttackers' ? combatState.mandatoryAttackers : []
     const cards = Object.values(gameState.cards)
