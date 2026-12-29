@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Announcement } from './announcements'
 import { ANNOUNCEMENTS } from './announcements'
-import { initialReadState, isRead, markAllRead, markRead, parseReadState } from './readState'
+import { FIRST_VISIT_UNREAD_MAX, initialReadState, isRead, markAllRead, markRead, parseReadState } from './readState'
 
 const entry = (id: string, date: string): Announcement => ({ id, date, kind: 'set', title: id, body: '' })
 
@@ -11,10 +11,16 @@ const newest = entry('newest', '2026-10-01')
 
 describe('whats-new read state', () => {
   it('starts a first-time visitor with only the last month unread', () => {
-    const state = initialReadState(new Date('2026-10-04T12:00:00Z'))
+    const state = initialReadState(new Date('2026-10-04T12:00:00Z'), [newest, recent, old])
     expect(isRead(state, old)).toBe(true)
     expect(isRead(state, recent)).toBe(false)
     expect(isRead(state, newest)).toBe(false)
+  })
+
+  it('keeps only the newest few unread after a busy month', () => {
+    const busy = Array.from({ length: 40 }, (_, i) => entry(`e${i}`, '2026-10-01'))
+    const state = initialReadState(new Date('2026-10-04T12:00:00Z'), busy)
+    expect(busy.filter((e) => !isRead(state, e))).toEqual(busy.slice(0, FIRST_VISIT_UNREAD_MAX))
   })
 
   it('marks one entry read without touching the others', () => {

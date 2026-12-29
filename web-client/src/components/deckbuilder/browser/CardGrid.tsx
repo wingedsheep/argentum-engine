@@ -191,19 +191,19 @@ const CardTile = memo(function CardTile({
       onMouseEnter={() => onHover(card)}
       onMouseLeave={onLeave}
     >
-      {visible ? (
+      {/* Under the image: what the tile shows while it loads, or when there is none. */}
+      <CardTextFallback card={card} />
+      {visible && (
         <img
           className={styles.cardImage}
           src={resolveImageUrl(card)}
-          alt={card.name}
+          alt=""
           loading="lazy"
           onError={(e) => {
-            // Fall back to the text tile if the image 404s.
+            // Uncover the text tile if the image 404s.
             ;(e.currentTarget as HTMLImageElement).style.display = 'none'
           }}
         />
-      ) : (
-        <CardTextFallback card={card} />
       )}
       {count > 0 && <span className={styles.cardCountBadge}>{count}</span>}
     </div>
@@ -211,11 +211,8 @@ const CardTile = memo(function CardTile({
 })
 
 function CardTextFallback({ card }: { card: CardSummary }) {
-  const typeLabel = [card.supertypes, card.cardTypes, card.subtypes]
-    .flat()
-    .filter(Boolean)
-    .map((t) => t[0]! + t.slice(1).toLowerCase())
-    .join(' ')
+  const words = (types: string[]) => types.filter(Boolean).map((t) => t[0]! + t.slice(1).toLowerCase()).join(' ')
+  const typeLabel = [words([card.supertypes, card.cardTypes].flat()), words(card.subtypes)].filter(Boolean).join(' — ')
   return (
     <div className={styles.cardTextFallback}>
       <span className={styles.cardFallbackName}>{card.name}</span>

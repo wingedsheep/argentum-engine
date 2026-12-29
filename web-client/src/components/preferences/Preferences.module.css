@@ -159,6 +159,8 @@
   color: #7f879a;
 }
 
+.stopGrid thead th:first-child { text-align: left; }
+
 .stopGrid tbody th {
   text-align: left;
   font-weight: 500;

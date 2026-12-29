@@ -44,7 +44,7 @@ function loadReadState(): ReadState {
   if (stored) return stored
   // Pinned on first sight, so the window doesn't slide forward a day at a time and quietly mark
   // things read that the visitor never opened.
-  const initial = initialReadState(new Date())
+  const initial = initialReadState(new Date(), ANNOUNCEMENTS)
   saveReadState(initial)
   return initial
 }
@@ -123,7 +123,7 @@ export function WhatsNew({ compact = false }: { compact?: boolean } = {}) {
         <span className={styles.bellLabel}>What&rsquo;s new</span>
         {unread.length > 0 && (
           <span className={styles.badge} aria-hidden>
-            {unread.length}
+            {unread.length > 99 ? '99+' : unread.length}
           </span>
         )}
       </button>
