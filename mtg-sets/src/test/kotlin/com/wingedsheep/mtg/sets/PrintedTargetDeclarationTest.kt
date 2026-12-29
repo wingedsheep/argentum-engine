@@ -79,10 +79,6 @@ class PrintedTargetDeclarationTest : FunSpec({
         // (CR 107.3a) and bounds the target, but the only sacrifice cost that yields an X before
         // targets are chosen (`CostAtom.VariablePermanents`) is "one or more", with no exactly-one form.
         "Sidisi, Regent of the Mire" to "needs an exactly-one sacrifice cost that announces X",
-        // Two "up to N" target groups in one spell. Cast-time targets are a flat, fixed-width
-        // positional list, so an under-filled optional group that isn't the last one shifts every
-        // later target into the wrong requirement.
-        "Rite of Renewal" to "needs per-requirement target grouping for two optional multi-target slots",
     )
 
     val cards = MtgSetCatalog.all.flatMap { set -> set.cards.map { set.code to it } }

@@ -2240,13 +2240,20 @@ object TargetPolarityAnalyzer {
         }
     }
 
-    /** The player slots a pipeline moves cards of the graveyard of into that same player's library. */
+    /**
+     * The player slots a pipeline moves cards of the graveyard of into that same player's library: on top,
+     * or some chosen ones shuffled in. The whole graveyard shuffled in is [refillSlots]'.
+     */
     private fun graveyardToLibrarySlots(leaves: List<Effect>, requirements: List<TargetRequirement>): Set<Int> {
         val (slotOfHand, graveyards) = heldCards(leaves, requirements)
+        val whole = leaves.filterIsInstance<GatherCardsEffect>().mapTo(HashSet()) { it.storeAs }
         return leaves.mapNotNullTo(HashSet()) { leaf ->
             val move = (leaf as? MoveCollectionEffect)?.takeIf { it.from in graveyards } ?: return@mapNotNullTo null
             val to = move.destination as? CardDestination.ToZone ?: return@mapNotNullTo null
-            slotOfHand[move.from]?.takeIf { to.zone == Zone.LIBRARY && playerSlotOf(to.player, requirements) == it }
+            slotOfHand[move.from]?.takeIf {
+                to.zone == Zone.LIBRARY && playerSlotOf(to.player, requirements) == it &&
+                    (to.placement == ZonePlacement.Top || move.from !in whole)
+            }
         }
     }
 

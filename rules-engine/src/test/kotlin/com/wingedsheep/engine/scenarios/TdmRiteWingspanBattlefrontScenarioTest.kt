@@ -1,19 +1,22 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.ActivateAbility
+import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.mechanics.layers.StateProjector
+import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.model.EntityId
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 
 /**
  * Scenario tests for three Tarkir: Dragonstorm cards:
- *  - Rite of Renewal (#153): return up to two permanent cards from your graveyard to hand,
- *    shuffle up to four cards from graveyards into their libraries, then exile itself.
+ *  - Rite of Renewal (#153): return up to two target permanent cards from your graveyard to hand,
+ *    target player shuffles up to four cards from their graveyard into their library, then exile itself.
  *  - Wingspan Stride (#66): Aura granting +1/+1 and flying with a {2}{U} self-bounce.
  *  - United Battlefront (#32): look at top seven, put up to two noncreature/nonland permanent
  *    cards with mana value 3 or less onto the battlefield, rest on the bottom at random.
@@ -24,6 +27,15 @@ class TdmRiteWingspanBattlefrontScenarioTest : ScenarioTestBase() {
 
     private val wingspanBounceId =
         cardRegistry.getCard("Wingspan Stride")!!.activatedAbilities.first().id
+
+    /** Casts Rite of Renewal returning [returned], with its own controller as the target player. */
+    private fun TestGame.castRite(returned: List<EntityId> = emptyList()) = execute(
+        CastSpell(
+            playerId = player1Id,
+            cardId = state.getHand(player1Id).single(),
+            targets = returned.map { ChosenTarget.Card(it, player1Id, Zone.GRAVEYARD) } + ChosenTarget.Player(player1Id),
+        )
+    )
 
     init {
         context("Rite of Renewal") {
@@ -41,22 +53,15 @@ class TdmRiteWingspanBattlefrontScenarioTest : ScenarioTestBase() {
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                     .build()
 
-                val cast = game.castSpell(1, "Rite of Renewal")
+                val glory = game.findCardsInGraveyard(1, "Glory Seeker").first()
+                val bears = game.findCardsInGraveyard(1, "Grizzly Bears").first()
+                val cast = game.castRite(listOf(glory, bears))
                 withClue("Casting Rite of Renewal should succeed: ${cast.error}") {
                     cast.error shouldBe null
                 }
                 game.resolveStack()
 
-                // First selection: up to two permanent cards from your graveyard to hand.
-                withClue("Should prompt to choose permanent cards to return to hand") {
-                    game.hasPendingDecision() shouldBe true
-                }
-                val glory = game.findCardsInGraveyard(1, "Glory Seeker").first()
-                val bears = game.findCardsInGraveyard(1, "Grizzly Bears").first()
-                game.selectCards(listOf(glory, bears))
-                game.resolveStack()
-
-                // Second selection: up to four cards from graveyards into their library.
+                // Up to four cards from the targeted player's graveyard into their library.
                 withClue("Should prompt to choose cards to shuffle into library") {
                     game.hasPendingDecision() shouldBe true
                 }
@@ -81,7 +86,7 @@ class TdmRiteWingspanBattlefrontScenarioTest : ScenarioTestBase() {
                 }
             }
 
-            test("both selections may be declined; the card still exiles itself") {
+            test("no cards need be returned or shuffled; the card still exiles itself") {
                 val game = scenario()
                     .withPlayers("Player", "Opponent")
                     .withCardInHand(1, "Rite of Renewal")
@@ -91,14 +96,7 @@ class TdmRiteWingspanBattlefrontScenarioTest : ScenarioTestBase() {
                     .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                     .build()
 
-                game.castSpell(1, "Rite of Renewal")
-                game.resolveStack()
-
-                // Decline the return-to-hand selection.
-                withClue("Should prompt to return permanent cards") {
-                    game.hasPendingDecision() shouldBe true
-                }
-                game.skipSelection()
+                game.castRite().error shouldBe null
                 game.resolveStack()
 
                 // Decline the shuffle selection.
