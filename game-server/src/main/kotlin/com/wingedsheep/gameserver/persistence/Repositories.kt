@@ -109,6 +109,13 @@ interface DmMessageRepository : CrudRepository<DmMessageRow, UUID> {
 interface GameReplayRepository : CrudRepository<GameReplayRow, Long> {
     fun findByGameId(gameId: String): GameReplayRow?
 
+    /**
+     * Just the status of a stored replay. The in-progress flush asks this every few seconds for every
+     * live game, so it must not load the row's large payload columns to find out.
+     */
+    @Query("SELECT status FROM game_replays WHERE game_id = :gameId")
+    fun findStatusByGameId(@Param("gameId") gameId: String): String?
+
     /** In-flight recordings to resume after a restart — a handful of rows at most. */
     fun findByStatus(status: String): List<GameReplayRow>
 

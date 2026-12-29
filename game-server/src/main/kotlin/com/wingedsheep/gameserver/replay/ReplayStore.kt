@@ -62,6 +62,10 @@ data class ReplaySummary(
 interface ReplayStore {
     fun save(record: StoredReplay)
     fun find(gameId: String): StoredReplay?
+
+    /** The status of [gameId]'s record, or null if there is none, without decoding the record. */
+    fun findStatus(gameId: String): ReplayStatus?
+
     fun findRecentForPlayer(playerId: String, limit: Int): List<ReplaySummary>
 
     /**
@@ -98,6 +102,8 @@ class InMemoryReplayStore : ReplayStore {
     }
 
     override fun find(gameId: String): StoredReplay? = records[gameId]
+
+    override fun findStatus(gameId: String): ReplayStatus? = records[gameId]?.status
 
     override fun findRecentForPlayer(playerId: String, limit: Int): List<ReplaySummary> =
         synchronized(records) {
@@ -139,12 +145,11 @@ class JdbcReplayStore(private val replays: GameReplayRepository) : ReplayStore {
      */
     override fun save(record: StoredReplay) {
         val replay = record.replay
-        val existing = replays.findByGameId(replay.gameId)
         // Pins live in their own write-once column, so they must not also ride along in the blob.
         val data = ReplayCodec.encode(replay.copy(pinnedCards = emptyList()))
         val endedAt = parseInstant(replay.endedAt) ?: Instant.now()
 
-        if (existing != null && existing.status == ReplayStatus.IN_PROGRESS.name && record.status == ReplayStatus.IN_PROGRESS) {
+        if (record.status == ReplayStatus.IN_PROGRESS && findStatus(replay.gameId) == ReplayStatus.IN_PROGRESS) {
             replays.updateRecording(
                 gameId = replay.gameId,
                 data = data,
@@ -161,6 +166,7 @@ class JdbcReplayStore(private val replays: GameReplayRepository) : ReplayStore {
             return
         }
 
+        val existing = replays.findByGameId(replay.gameId)
         replays.save(
             GameReplayRow(
                 id = existing?.id,
@@ -193,6 +199,9 @@ class JdbcReplayStore(private val replays: GameReplayRepository) : ReplayStore {
     }
 
     override fun find(gameId: String): StoredReplay? = replays.findByGameId(gameId)?.toStored()
+
+    override fun findStatus(gameId: String): ReplayStatus? =
+        replays.findStatusByGameId(gameId)?.let(::parseStatus)
 
     override fun findRecentForPlayer(playerId: String, limit: Int): List<ReplaySummary> =
         replays.findRecentForPlayer(playerId, limit).map { it.toSummary() }
@@ -228,11 +237,14 @@ class JdbcReplayStore(private val replays: GameReplayRepository) : ReplayStore {
             .getOrDefault(emptyList())
         return StoredReplay(
             replay = if (pins.isEmpty()) decoded else decoded.copy(pinnedCards = pins),
-            status = runCatching { ReplayStatus.valueOf(status) }.getOrDefault(ReplayStatus.FINISHED),
+            status = parseStatus(status),
             presentation = presentation?.let { runCatching { ReplayCodec.decodeText(it) }.getOrNull() },
             resumeFingerprint = resumeFingerprint,
         )
     }
+
+    private fun parseStatus(value: String): ReplayStatus =
+        runCatching { ReplayStatus.valueOf(value) }.getOrDefault(ReplayStatus.FINISHED)
 
     private fun parseInstant(value: String?): Instant? =
         value?.takeIf { it.isNotBlank() }?.let { runCatching { Instant.parse(it) }.getOrNull() }

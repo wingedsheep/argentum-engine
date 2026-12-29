@@ -146,7 +146,7 @@ class ZombieSessionSweeper(
                 identity.currentLobbyId == null
         }
         for (identity in disconnected) {
-            logger.info("Sweeping orphaned identity: ${identity.playerName} (${identity.token})")
+            logger.info("Sweeping orphaned identity: ${identity.playerName} (${identity.token.take(8)}...)")
             sessionRegistry.removeIdentity(identity.token)
         }
     }

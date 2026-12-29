@@ -28,7 +28,12 @@ sealed interface ClientMessage {
         val playerName: String,
         val token: String? = null,
         val authToken: String? = null,
-    ) : ClientMessage
+    ) : ClientMessage {
+        /** Incoming messages are logged, and both tokens are credentials: never print them whole. */
+        override fun toString(): String =
+            "Connect(playerName=$playerName, token=${token?.let { "${it.take(8)}..." }}, " +
+                "authToken=${authToken?.let { "<redacted>" }})"
+    }
 
     /**
      * Create a new game with a deck list.
