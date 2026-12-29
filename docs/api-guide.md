@@ -280,3 +280,14 @@ docker-compose up --build              # postgres + app (game-server.jar) + ngin
 
 `docker-compose.yml` wires Nginx in front of the app container — it serves the frontend bundle
 statically and reverse-proxies API and WebSocket traffic to the Spring Boot service.
+
+#### Running out of memory
+
+The backend container runs with a 3 GB heap; set `BACKEND_MAX_HEAP` (e.g. `2g`) in the deploy's `.env`
+for a smaller host. On an `OutOfMemoryError` the JVM writes a heap dump to the `backend_dumps` volume
+and exits, and Docker restarts it. Games in progress come back from Redis.
+
+The dump is `/dumps/java_pid1.hprof`, up to the size of the heap. The JVM never overwrites an existing
+dump, so the volume holds at most one: copy it off (`docker cp <backend>:/dumps/java_pid1.hprof .`) and
+delete it, or the next one isn't captured. It holds everything that was in memory, including players'
+tokens and email addresses, so treat it like a database backup.

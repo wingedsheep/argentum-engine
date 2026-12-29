@@ -40,6 +40,10 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      # Exit on OutOfMemoryError so `restart: always` brings the server back: without it the process
+      # lives on with dead connection threads and the site hangs. See "Running out of memory" in
+      # docs/api-guide.md for the heap dump this leaves in the backend_dumps volume.
+      - JDK_JAVA_OPTIONS=-Xmx${BACKEND_MAX_HEAP:-3g} -XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/dumps
       - CACHE_REDIS_ENABLED=${CACHE_REDIS_ENABLED:-true}
       - CACHE_REDIS_HOST=redis
       - CACHE_REDIS_PORT=6379
@@ -66,6 +70,8 @@ services:
       - GAME_AI_MODEL=${GAME_AI_MODEL:-qwen/qwen3.6-plus:free}
       - GAME_AI_DECKBUILDING_MODEL=${GAME_AI_DECKBUILDING_MODEL:-}
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+    volumes:
+      - backend_dumps:/dumps
     networks:
       - app_network
     labels:
@@ -100,4 +106,5 @@ networks:
 
 volumes:
   redis_data:
+  backend_dumps:
   postgres19_data:
