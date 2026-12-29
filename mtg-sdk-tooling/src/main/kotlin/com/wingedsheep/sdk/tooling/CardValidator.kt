@@ -408,6 +408,15 @@ sealed interface CardValidationError {
         override val message: String
     ) : CardValidationError
 
+    /**
+     * `Player.Candidate` where no player or object is under consideration, so it names nobody: a count
+     * reads 0 and a comparison with it is always the same.
+     */
+    data class UnboundCandidate(
+        override val cardName: String,
+        override val message: String
+    ) : CardValidationError
+
     /** A face that lists `Keyword.CASCADE` without the "when you cast this spell" trigger that cascades. */
     data class CascadeWithoutTrigger(
         override val cardName: String,

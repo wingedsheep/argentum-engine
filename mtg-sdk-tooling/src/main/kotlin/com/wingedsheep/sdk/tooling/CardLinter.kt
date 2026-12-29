@@ -133,6 +133,7 @@ object CardLinter {
         checkCascadeTrigger(card, findings)
         checkCompositeAbilityGrants(card.name, fullTree, findings)
         checkManaAbilityClassification(card.name, fullTree, findings)
+        checkUnboundCandidates(card.name, fullTree, bound = false, findings)
         return findings
     }
 
@@ -612,6 +613,40 @@ object CardLinter {
                 tree.values.forEach { checkCompositeAbilityGrants(cardName, it, findings) }
             }
             is JsonArray -> tree.forEach { checkCompositeAbilityGrants(cardName, it, findings) }
+            else -> {}
+        }
+    }
+
+    /**
+     * Flag `Player.Candidate` outside the places where the engine binds it: a target requirement's
+     * `restriction`, an object filter's card predicates (the object's controller), and the condition
+     * of a `PlayersCantCastSpells`. Anywhere else it resolves to no player at all. Loops and counts
+     * over players rebind `Player.You` instead, and that is the mix-up this catches: "no opponent has
+     * more life than that player" written as `greatestAmongPlayers(lifeTotal(Player.Candidate), …)`
+     * compares with 0 and always holds.
+     */
+    private fun checkUnboundCandidates(
+        cardName: String,
+        tree: JsonElement,
+        bound: Boolean,
+        findings: MutableList<CardValidationError>
+    ) {
+        when (tree) {
+            is JsonObject -> {
+                if (!bound && tree.typeName() == "Candidate") findings.add(
+                    CardValidationError.UnboundCandidate(
+                        cardName = cardName,
+                        message = "'$cardName' uses Player.Candidate where no candidate is being considered, so it " +
+                            "names no player. Inside a loop or count over players, the visited player is Player.You."
+                    )
+                )
+                for ((field, value) in tree) {
+                    val binds = field == "restriction" || field == "cardPredicates" ||
+                        (field == "condition" && tree.typeName() == "PlayersCantCastSpells")
+                    checkUnboundCandidates(cardName, value, bound || binds, findings)
+                }
+            }
+            is JsonArray -> tree.forEach { checkUnboundCandidates(cardName, it, bound, findings) }
             else -> {}
         }
     }
