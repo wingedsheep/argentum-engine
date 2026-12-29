@@ -130,7 +130,7 @@ class ReplayService(
      * session is being flushed for). Refusing the downgrade here makes the ordering irrelevant.
      */
     fun saveInProgress(replay: CompactReplay, resumeFingerprint: String?) {
-        if (store.find(replay.gameId)?.status == ReplayStatus.FINISHED) return
+        if (store.findStatus(replay.gameId) == ReplayStatus.FINISHED) return
         store.save(
             StoredReplay(
                 replay = replay,

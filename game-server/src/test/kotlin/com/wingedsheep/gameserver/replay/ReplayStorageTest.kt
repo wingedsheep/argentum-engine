@@ -1,6 +1,8 @@
 package com.wingedsheep.gameserver.replay
 
 import com.wingedsheep.gameserver.ScenarioTestBase
+import com.wingedsheep.gameserver.persistence.GameReplayRepository
+import com.wingedsheep.gameserver.persistence.GameReplayRow
 import com.wingedsheep.gameserver.repository.GameRepository
 import com.wingedsheep.gameserver.session.GameSession
 import com.wingedsheep.gameserver.session.PlayerSession
@@ -13,6 +15,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.springframework.web.socket.WebSocketSession
 import java.time.Instant
 
@@ -173,6 +176,22 @@ class ReplayStorageTest : ScenarioTestBase() {
             stored.replay.winnerName shouldBe "Alice"
             // ...and it is still the player's to watch, which an IN_PROGRESS row would not be.
             store.findRecentForPlayer("alice", 10).map { it.gameId } shouldContainExactly listOf("g-done")
+        }
+
+        test("flushing a game in progress never loads the stored replay back") {
+            val rows = mockk<GameReplayRepository>(relaxed = true) {
+                every { findStatusByGameId("g-live") } returns "IN_PROGRESS"
+            }
+            val service = ReplayService(JdbcReplayStore(rows), mockk(relaxed = true), mockk(relaxed = true))
+
+            service.saveInProgress(
+                replay("g-live", listOf("alice" to "Alice", "bob" to "Bob"), ""),
+                resumeFingerprint = "abc",
+            )
+
+            verify(exactly = 1) { rows.updateRecording("g-live", any(), "IN_PROGRESS", "abc", any(), any(), any()) }
+            verify(exactly = 0) { rows.findByGameId(any()) }
+            verify(exactly = 0) { rows.save(any<GameReplayRow>()) }
         }
 
         test("an in-progress record stranded by a crash is finalized on the first sweep") {
