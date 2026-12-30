@@ -1,0 +1,194 @@
+/* The commander choice beside a pasted list. The art carries it; everything else stays quiet. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* The one thing left to do before the deck can be played, in the gold of the button it unlocks. */
+.panel[data-attention] {
+  padding: var(--space-3);
+  border: 1px solid rgba(242, 180, 92, 0.45);
+  border-radius: var(--radius-xl);
+  background: rgba(242, 180, 92, 0.05);
+}
+
+.heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-tertiary);
+}
+
+.scroll {
+  max-height: 262px;
+  overflow-y: auto;
+  margin: 0 calc(-1 * var(--space-1));
+  padding: 2px var(--space-1);
+  scrollbar-width: thin;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 8px 4px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.option:hover:not(:disabled) { background: rgba(255, 255, 255, 0.07); }
+.option[aria-pressed='true'] { border-color: rgba(242, 180, 92, 0.6); background: rgba(242, 180, 92, 0.08); }
+.option:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.thumb {
+  flex: 0 0 56px;
+  height: 40px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06) center 25% / cover no-repeat;
+}
+
+.optionName {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.identity {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
+.groupLabel {
+  margin: var(--space-2) 0 var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-light);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.textButton {
+  align-self: flex-start;
+  padding: 6px 4px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: #a9c1ff;
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.textButton:hover:not(:disabled) { color: #cfdcff; text-decoration: underline; }
+.textButton:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.banner {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+  aspect-ratio: 16 / 9;
+  max-height: 180px;
+  width: 100%;
+  padding: var(--space-3);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background: var(--bg-surface-5) center 25% / cover no-repeat;
+  isolation: isolate;
+}
+
+/* Only as dark as the caption needs. */
+.banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(8, 9, 16, 0) 25%, rgba(8, 9, 16, 0.6) 65%, rgba(8, 9, 16, 0.92) 100%);
+}
+
+/* A second commander is the pair's other half, not a second headline. */
+.banner + .banner { aspect-ratio: auto; height: 84px; }
+.banner + .banner::after { background: linear-gradient(90deg, rgba(8, 9, 16, 0.85) 0%, rgba(8, 9, 16, 0.55) 60%, rgba(8, 9, 16, 0.25) 100%); }
+
+.bannerText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.bannerName {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  line-height: 1.2;
+  color: #fff;
+  text-wrap: balance;
+}
+
+.bannerMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.bannerAction {
+  flex-shrink: 0;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: var(--radius-lg);
+  background: rgba(8, 9, 16, 0.6);
+  color: #fff;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.bannerAction:hover:not(:disabled) { background: rgba(8, 9, 16, 0.85); border-color: rgba(255, 255, 255, 0.5); }
+.bannerAction:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.option:focus-visible,
+.textButton:focus-visible,
+.bannerAction:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 1px; }
+
+@media (max-width: 640px) {
+  .scroll { max-height: none; overflow: visible; }
+  .bannerAction, .textButton { min-height: 40px; }
+}

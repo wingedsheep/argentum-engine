@@ -142,6 +142,9 @@ export function AiDeckChooser({
     ) => {
       const total = Object.values(deckList).reduce((a, b) => a + b, 0)
       if (total === 0) return
+      // The server refuses a Commander deck that names no commander, and the picker is already
+      // asking for one: hold the list until it's answered rather than earn an error on every paste.
+      if (isCommanderShape && !commander) return
       const key = `${Object.entries(deckList).sort().map(([n, c]) => `${n}:${c}`).join('|')}|${commander ?? ''}|${serializePrintings(printings)}|${JSON.stringify(supplements)}`
       if (key === lastDeckKeyRef.current) return
       lastDeckKeyRef.current = key
@@ -154,7 +157,7 @@ export function AiDeckChooser({
         ...supplements,
       } satisfies AiDeckSpec)
     },
-    [onSpecChange],
+    [onSpecChange, isCommanderShape],
   )
 
   return (
@@ -217,17 +220,12 @@ export function AiDeckChooser({
 
       {source === 'deck' && (
         <div className={styles.aiDeckSection} data-testid="ai-deck-section">
-          <div className={styles.aiDeckSectionHeader}>
-            <span className={styles.aiDeckSectionTitle}>The AI opponent’s deck</span>
-            <span className={styles.aiDeckSectionHint}>
-              Checked against the lobby format when you pick it.
-            </span>
-          </div>
           <DeckPicker
             onDeckChange={handleDeckChange}
             availableSets={availableSets}
             disabled={disabled}
             format={format}
+            commanderRules={isCommanderShape}
             tabs={['saved', 'examples', 'paste']}
           />
         </div>
@@ -316,12 +314,14 @@ export function LobbyAiDeckModal({
   playerName,
   aiDeck,
   format,
+  commanderRules,
   onClose,
 }: {
   playerId: string
   playerName: string
   aiDeck: AiDeckSpecView | null
   format: string | null
+  commanderRules: boolean
   onClose: () => void
 }) {
   const setLobbyAiDeck = useGameStore((s) => s.setLobbyAiDeck)
@@ -338,6 +338,7 @@ export function LobbyAiDeckModal({
       <AiDeckChooser
         aiDeck={aiDeck}
         format={format}
+        commanderRules={commanderRules}
         onSpecChange={onSpecChange}
       />
     </DeckPickerModal>

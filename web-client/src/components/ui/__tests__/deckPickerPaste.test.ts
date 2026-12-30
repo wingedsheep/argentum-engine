@@ -93,4 +93,34 @@ describe('DeckPicker paste parsing', () => {
     expect(formatDeckText({ 'Lightning Bolt': 4 }, {})).toBe('4 Lightning Bolt')
     expect(formatDeckText({ 'Lightning Bolt': 4 })).toBe('4 Lightning Bolt')
   })
+
+  it('reports the commander a list designates, by header or marker, bare names included', () => {
+    expect(parseDeckText('Commander\n1 Krenko, Mob Boss\nDeck\n30 Mountain').commanders).toEqual(['Krenko, Mob Boss'])
+    expect(parseDeckText('1x Krenko, Mob Boss *CMDR*\n30 Mountain').commanders).toEqual(['Krenko, Mob Boss'])
+    expect(parseDeckText('Commander\nKrenko, Mob Boss\nDeck\n30 Mountain').commanders).toEqual(['Krenko, Mob Boss'])
+    expect(parseDeckText('1 Krenko, Mob Boss\n30 Mountain').commanders).toEqual([])
+  })
+
+  it('writes commanders back under their own header, so editing a saved deck keeps them', () => {
+    const cards = { Mountain: 30, 'Krenko, Mob Boss': 1 }
+    const again = parseDeckText(formatDeckText(cards, { Shock: 1 }, null, ['Krenko, Mob Boss']))
+    expect(again.commanders).toEqual(['Krenko, Mob Boss'])
+    expect(again.cards).toEqual(cards)
+    expect(again.sideboard).toEqual({ Shock: 1 })
+  })
+
+  it('resolves the commander an MTGO export leaves on the sideboard only when given a catalogue', () => {
+    const text = '99 Mountain\n\nSIDEBOARD:\n1 Krenko, Mob Boss'
+    const lookup = (name: string) => ({
+      supertypes: name === 'Krenko, Mob Boss' ? ['LEGENDARY'] : [], cardTypes: ['CREATURE'], subtypes: [],
+    })
+    const commander = parseDeckText(text, lookup)
+    expect(commander.commanders).toEqual(['Krenko, Mob Boss'])
+    expect(commander.cards).toEqual({ Mountain: 99, 'Krenko, Mob Boss': 1 })
+    expect(commander.sideboard).toEqual({})
+
+    const plain = parseDeckText(text)
+    expect(plain.commanders).toEqual([])
+    expect(plain.sideboard).toEqual({ 'Krenko, Mob Boss': 1 })
+  })
 })

@@ -15,7 +15,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { ManaSymbol } from '@/components/ui/ManaSymbols'
 import { rarityColor } from '@/components/draft/RarityBadge'
-import { COLOR_DOT } from '@/components/ui/DeckSummary'
+import { COLOR_DOT, COLOR_PIP_SYMBOL } from '@/components/ui/DeckSummary'
 import { labelForFormat } from '@/utils/deckLegality'
 import { getCdnArtCropUrl, getScryfallArtCropUrl } from '@/utils/cardImages'
 import { commandersOf, mergeCommanderIntoCards } from '@/store/deckLibrary'
@@ -268,14 +268,8 @@ export function heroArtUrl(hero: DeckTileCard | null): string | null {
   return getCdnArtCropUrl(hero.imageUri) ?? getScryfallArtCropUrl(hero.name)
 }
 
-/** Mana-pip symbol per colour key, matching the deckbuilder's colour token order. */
-export const COLOR_PIP_SYMBOL: Record<string, string> = {
-  WHITE: 'W',
-  BLUE: 'U',
-  BLACK: 'B',
-  RED: 'R',
-  GREEN: 'G',
-}
+/** Re-exported for the surfaces that build their own pips beside a tile. */
+export { COLOR_PIP_SYMBOL }
 
 // Rarity ranking for choosing a deck's "hero" card — the splashiest spell whose art
 // represents the deck in the gallery. Higher wins.

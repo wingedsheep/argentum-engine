@@ -5,7 +5,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  font-size: 0.75rem;
+  font-size: var(--deck-summary-size, 0.75rem);
 }
 
 .summaryRow {
@@ -16,6 +16,7 @@
 
 .statusOk { color: #6cc04a; font-weight: 600; }
 .statusPoints { font-weight: 600; }
+.statusMissing { color: #f2b45c; font-weight: 600; }
 .statusBad { color: #ff8888; font-weight: 600; }
 .statusEmpty { color: var(--text-muted); }
 
@@ -98,20 +99,14 @@
 
 .colorPips {
   display: flex;
-  gap: 4px;
+  gap: 8px;
 }
 
 .colorPip {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-}
-
-.colorDot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.4);
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
 }
 
 .curveContainer {
@@ -145,7 +140,7 @@
 
 .curveBarTrack {
   width: 100%;
-  height: 36px;
+  height: var(--deck-curve-height, 36px);
   display: flex;
   align-items: flex-end;
   background: rgba(255, 255, 255, 0.03);
