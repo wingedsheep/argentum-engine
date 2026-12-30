@@ -16,10 +16,13 @@ import { GameCard } from './GameCard'
 function StackToggle({
   expanded,
   count,
+  cardTop = 0,
   onToggle,
 }: {
   expanded: boolean
   count: number
+  /** Where the cards' top edge sits inside the positioned box; the chip hangs off that corner. */
+  cardTop?: number
   onToggle: () => void
 }) {
   return (
@@ -31,7 +34,7 @@ function StackToggle({
       title={expanded ? 'Group these cards back into a stack' : `Ungroup these ${count} cards`}
       style={{
         position: 'absolute',
-        top: -8,
+        top: cardTop - 8,
         left: -8,
         zIndex: 1000,
         height: 18,
@@ -104,6 +107,12 @@ function CardStackImpl({
     )
   }
 
+  // The group key guarantees every member shares the same tapped state, so the
+  // representative answers for the whole stack (O(1), avoids scanning a horde).
+  const hasAnyTapped = group.card.isTapped
+  // A tapped card lies sideways at the bottom of its full-height box, so its top edge is lower.
+  const cardTop = hasAnyTapped ? responsive.battlefieldCardHeight - responsive.battlefieldCardWidth : 0
+
   // Ungrouped: every member rendered as its own non-overlapping card so each is
   // fully clickable (overlapping peek layers only expose a thin strip of the cards
   // behind the front one). Rendered as siblings in the row itself rather than in a
@@ -123,7 +132,7 @@ function CardStackImpl({
               isOpponentCard={isOpponentCard}
             />
             {index === 0 && (
-              <StackToggle expanded count={group.count} onToggle={() => setStackExpanded(group.cardIds, false)} />
+              <StackToggle expanded count={group.count} cardTop={cardTop} onToggle={() => setStackExpanded(group.cardIds, false)} />
             )}
           </div>
         ))}
@@ -138,9 +147,6 @@ function CardStackImpl({
   // MAX_VISUAL_STACK_DEPTH) regardless of how many identical members the group
   // has — the count badge conveys the true size. rowStats reserves the same depth.
   const renderedCards = group.cards.slice(0, visibleStackDepth(group.count, maxLayers))
-  // The group key guarantees every member shares the same tapped state, so the
-  // representative answers for the whole stack (O(1), avoids scanning a horde).
-  const hasAnyTapped = group.card.isTapped
   const cardWidth = hasAnyTapped ? responsive.battlefieldCardHeight : responsive.battlefieldCardWidth
   const totalWidth = cardWidth + stackOffset * (renderedCards.length - 1)
   const stackHeight = responsive.battlefieldCardHeight  // Always use full height for consistent alignment
@@ -185,7 +191,7 @@ function CardStackImpl({
       ))}
       {/* Ungroup affordance — lets the player split the stack to click individual
           members (e.g. tap 8 of 8 tokens for waterbend, not just the front 4). */}
-      <StackToggle expanded={false} count={group.count} onToggle={() => setStackExpanded(group.cardIds, true)} />
+      <StackToggle expanded={false} count={group.count} cardTop={cardTop} onToggle={() => setStackExpanded(group.cardIds, true)} />
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
+import { SpectatorContext } from '@/contexts/SpectatorContext'
 import { useGameStore } from '@/store/gameStore.ts'
 import { useResponsive } from '@/hooks/useResponsive.ts'
 import { entityId, ZoneType, type ClientCard, type ClientGameState, type LegalActionInfo } from '@/types'
@@ -142,6 +143,69 @@ describe('portrait board choices', () => {
       expect(renderToStaticMarkup(<Portrait />)).toContain('data-learn="stack"')
     } finally {
       initial.decisionSelectionState = original
+    }
+  })
+})
+
+describe('watching someone else\'s stack', () => {
+  const reanimation = {
+    id: entityId('trigger'),
+    name: 'Gravedigger trigger',
+    typeLine: 'Triggered Ability',
+    cardTypes: ['Ability'],
+    subtypes: [],
+    keywords: [],
+    oracleText: 'Return target creature card from your graveyard to your hand.',
+    controllerId: entityId('p1'),
+    counters: {},
+    abilityIdentity: { cardDefinitionId: 'Gravedigger', abilityId: 'etb' },
+    targets: [{ type: 'Card', cardId: entityId('bears') }],
+  } as unknown as ClientCard
+  const bears = {
+    id: entityId('bears'),
+    name: 'Grizzly Bears',
+    zone: { zoneType: ZoneType.GRAVEYARD, ownerId: entityId('p1') },
+  } as unknown as ClientCard
+  const board = (): ClientGameState => {
+    const state = stackWith(reanimation)
+    return { ...state, cards: { ...state.cards, [bears.id]: bears } }
+  }
+
+  function Spectating() {
+    return (
+      <SpectatorContext.Provider
+        value={{ isSpectating: true, player1Id: 'p1', player2Id: 'p2', player1Name: 'Alice', player2Name: 'Bob' }}
+      >
+        <Harness />
+      </SpectatorContext.Provider>
+    )
+  }
+
+  it('offers yields to a player but not to a spectator', () => {
+    stage(board())
+    expect(renderToStaticMarkup(<Harness />)).toContain('Yield…')
+
+    const { spectatingState } = initial
+    try {
+      stage(null as unknown as ClientGameState)
+      Object.assign(initial, { spectatingState: { gameState: board() } })
+      expect(renderToStaticMarkup(<Spectating />)).not.toContain('Yield…')
+    } finally {
+      Object.assign(initial, { spectatingState })
+    }
+  })
+
+  it('names a graveyard target for a spectator by its owner', () => {
+    stage(board())
+    expect(renderToStaticMarkup(<Harness />)).toContain('Grizzly Bears (your graveyard)')
+
+    const { spectatingState } = initial
+    try {
+      stage(null as unknown as ClientGameState)
+      Object.assign(initial, { spectatingState: { gameState: board() } })
+      expect(renderToStaticMarkup(<Spectating />)).toMatch(/Grizzly Bears \(Alice(&#x27;|')s graveyard\)/)
+    } finally {
+      Object.assign(initial, { spectatingState })
     }
   })
 })

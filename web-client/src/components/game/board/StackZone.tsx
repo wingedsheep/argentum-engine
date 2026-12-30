@@ -1,7 +1,8 @@
 import type React from 'react'
 import { useState } from 'react'
+import { useIsSpectating } from '@/contexts/SpectatorContext'
 import { useGameStore } from '@/store/gameStore.ts'
-import { useStackCards, useHighlightableIds, selectGameState, selectTeamMap, identitySeatColor } from '@/store/selectors.ts'
+import { useStackCards, useHighlightableIds, useViewerEliminated, selectGameState, selectTeamMap, identitySeatColor } from '@/store/selectors.ts'
 import { CounterType, type EntityId } from '@/types'
 import type { ClientAbilityIdentity, ClientCard } from '@/types/gameState'
 import { getCardImageUrl, faceDownImageUrl } from '@/utils/cardImages.ts'
@@ -51,20 +52,25 @@ export function StackDisplay() {
     state.targetingState != null || state.decisionSelectionState != null || state.pendingDecision != null
     || state.pipelineState != null || state.tapForPowerSelectionState != null)
   const isActivatable = (cardId: EntityId) => !isChoosingSomething && highlightableIds.has(cardId)
-  const gameState = useGameStore((state) => state.gameState)
+  const gameState = useGameStore(selectGameState)
+  const isSpectating = useIsSpectating()
+  const viewerEliminated = useViewerEliminated()
   // Which collapsible piles the player has manually expanded (by groupId = first member's id).
   const [expandedGroups, setExpandedGroups] = useState<ReadonlySet<EntityId>>(() => new Set())
   // Yield menu (MTGO-style persistent yields — backlog §C), anchored to a stack ability. Opened by
   // right-click on any ability, its yield marker, or the "Yield" button under the top of the stack.
   const [yieldMenu, setYieldMenu] = useState<{ identity: ClientAbilityIdentity; sourceName: string; ownAbility: boolean; x: number; y: number } | null>(null)
   const activeYields = gameState?.activeYields
+  // Yields belong to a seat still in the game: a spectator, a replay viewer or an eliminated player
+  // is never asked about an ability, so there is nothing for them to yield to.
+  const canYieldTo = (card: ClientCard) => card.abilityIdentity != null && !isSpectating && !viewerEliminated
   const openYieldMenuAt = (card: ClientCard, x: number, y: number) => {
     if (!card.abilityIdentity) return
     const ownAbility = card.controllerId === gameState?.viewingPlayerId
     setYieldMenu({ identity: card.abilityIdentity, sourceName: card.name, ownAbility, x, y })
   }
   const openYieldMenu = (card: ClientCard, e: React.MouseEvent) => {
-    if (!card.abilityIdentity) return
+    if (!canYieldTo(card)) return
     e.preventDefault()
     openYieldMenuAt(card, e.clientX, e.clientY)
   }
@@ -702,7 +708,7 @@ export function StackDisplay() {
             {/* The visible way into yields (right-click still works on every ability). Offered for
                 the top ability only — the one you're being asked about right now — and only while you
                 hold priority over it, not behind a decision that covers the board. */}
-            {topCard?.abilityIdentity && !targetingState && !decisionSelectionState && !pendingDecision && (() => {
+            {topCard && canYieldTo(topCard) && !targetingState && !decisionSelectionState && !pendingDecision && (() => {
               const active = findYield(activeYields, topCard.abilityIdentity)
               return (
                 <button
@@ -873,7 +879,8 @@ export function StackDisplay() {
         ? zoneCardTargetLabels(
             topCard,
             gameState.cards,
-            gameState.viewingPlayerId,
+            // Nobody's graveyard is "yours" to a spectator, so every label names its owner.
+            isSpectating ? null : gameState.viewingPlayerId,
             (id) => gameState.players.find((p) => p.playerId === id)?.name ?? 'Unknown',
           )
         : []
