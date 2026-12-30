@@ -2048,11 +2048,12 @@ class StaticAbilityBuilder {
             "staticAbility { } requires `ability = <StaticAbility>`"
         }
 
-        // Wrap in conditional if condition is set
-        val gated = if (condition != null) {
-            ConditionalStaticAbility(baseAbility, condition!!)
-        } else {
-            baseAbility
+        val gate = condition
+        val gated = when {
+            gate == null -> baseAbility
+            // Cost calculation reads the modifier itself, so its condition goes inside it.
+            baseAbility is ModifySpellCost -> baseAbility.onlyIf(gate)
+            else -> ConditionalStaticAbility(baseAbility, gate)
         }
         require(activeZones.isNotEmpty()) { "staticAbility { } activeZones must name at least one zone" }
         val elsewhere = activeZones - Zone.BATTLEFIELD

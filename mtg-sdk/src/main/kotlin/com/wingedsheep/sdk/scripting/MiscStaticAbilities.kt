@@ -155,6 +155,9 @@ data class DesignationControlsEnchantedPermanent(
  * The engine checks the condition during state projection and only applies
  * the underlying ability's effect when the condition is true.
  *
+ * A [ModifySpellCost] is rejected: costs are priced from the modifiers themselves, so one in here
+ * would never apply. It carries its own condition — [ModifySpellCost.onlyIf].
+ *
  * @property ability The underlying static ability to apply when condition is met
  * @property condition The condition that must be true for the ability to apply
  */
@@ -164,6 +167,12 @@ data class ConditionalStaticAbility(
     val ability: StaticAbility,
     val condition: Condition
 ) : StaticAbility {
+    init {
+        require(ability !is ModifySpellCost) {
+            "A ModifySpellCost inside a ConditionalStaticAbility never applies; use ModifySpellCost.onlyIf(condition)"
+        }
+    }
+
     override val description: String = "${ability.description} ${condition.description}"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newAbility = ability.applyTextReplacement(replacer)

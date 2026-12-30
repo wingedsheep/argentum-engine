@@ -1890,28 +1890,28 @@
     "script": {
         "staticAbilities": [
             {
-                "type": "ConditionalStaticAbility",
-                "ability": {
-                    "type": "ModifySpellCost",
-                    "target": {
-                        "type": "YouCast",
-                        "filter": "artifact"
-                    },
-                    "modification": {
-                        "type": "ReduceGeneric",
-                        "amount": 1
-                    }
+                "type": "ModifySpellCost",
+                "target": {
+                    "type": "YouCast",
+                    "filter": "artifact"
                 },
-                "condition": {
-                    "type": "Compare",
-                    "left": {
-                        "type": "SpellsCastThisTurn",
-                        "filter": "artifact"
-                    },
-                    "operator": "EQ",
-                    "right": {
-                        "type": "Fixed",
-                        "amount": 0
+                "modification": {
+                    "type": "ReduceGeneric",
+                    "amount": 1
+                },
+                "gating": {
+                    "type": "OnlyIf",
+                    "condition": {
+                        "type": "Compare",
+                        "left": {
+                            "type": "SpellsCastThisTurn",
+                            "filter": "artifact"
+                        },
+                        "operator": "EQ",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 0
+                        }
                     }
                 }
             }

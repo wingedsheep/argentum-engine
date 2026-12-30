@@ -8,7 +8,6 @@ import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.CostModification
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.ModifySpellCost
@@ -40,20 +39,18 @@ val GranGran = card("Gran-Gran") {
     }
 
     staticAbility {
-        ability = ConditionalStaticAbility(
-            ability = ModifySpellCost(
-                target = SpellCostTarget.YouCast(GameObjectFilter.Noncreature),
-                modification = CostModification.ReduceGeneric(1),
+        ability = ModifySpellCost(
+            target = SpellCostTarget.YouCast(GameObjectFilter.Noncreature),
+            modification = CostModification.ReduceGeneric(1),
+        )
+        condition = Conditions.CompareAmounts(
+            DynamicAmounts.count(
+                Player.You,
+                Zone.GRAVEYARD,
+                GameObjectFilter.Any.withSubtype(Subtype.LESSON),
             ),
-            condition = Conditions.CompareAmounts(
-                DynamicAmounts.count(
-                    Player.You,
-                    Zone.GRAVEYARD,
-                    GameObjectFilter.Any.withSubtype(Subtype.LESSON),
-                ),
-                ComparisonOperator.GTE,
-                3,
-            ),
+            ComparisonOperator.GTE,
+            3,
         )
     }
 

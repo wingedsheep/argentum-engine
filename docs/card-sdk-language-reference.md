@@ -15265,6 +15265,9 @@ staticAbility {
     fixed conditional reduction pair it with `ReduceGeneric` (Mental Modulation:
     `ReduceGeneric(1)` gated by `OnlyIf(IsYourTurn)`; Lashwhip Predator / Arwen's Gift gate on a
     `Compare(...)`).
+    `staticAbility { ability = ModifySpellCost(…); condition = … }` builds this same gate
+    (`ModifySpellCost.onlyIf(condition)`): Octavia, Living Thesis; Shadow in the Warp. Wrapping the modifier in a
+    `ConditionalStaticAbility` by hand is rejected, because cost calculation would never see it.
 
 **Special-action cost statics — `ModifySpecialActionCost`**
 

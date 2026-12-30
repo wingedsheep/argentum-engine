@@ -501,6 +501,29 @@ class CostModificationTest : RulesTest({
             you.controls(land())
             you.resolves(artifact("{3}"), paying = "{1}")
         }
+        fact("only while the static ability's own condition holds") {
+            you.controls(artifact {
+                staticAbility {
+                    ability = ModifySpellCost(SpellCostTarget.YouCast(creatures), CostModification.ReduceGeneric(2))
+                    condition = Conditions.Not(Conditions.YouCastSpellsThisTurn(1, creatures))
+                }
+            })
+            you.resolves(creature(1, 1, cost = "{3}"), paying = "{1}")
+            illegal { you.casts(creature(1, 1, cost = "{3}"), paying = "{1}") }
+            you.resolves(creature(1, 1, cost = "{3}"), paying = "{3}")
+        }
+        fact("only while both the modifier's gate and the static ability's condition hold") {
+            you.controls(artifact {
+                staticAbility {
+                    ability = ModifySpellCost(SpellCostTarget.YouCast(creatures), CostModification.ReduceGeneric(2),
+                        CostGating.OnlyIf(Conditions.IsYourTurn))
+                    condition = Conditions.YouControl(Filter.Land)
+                }
+            })
+            you.resolves(creature(1, 1, cost = "{3}"), paying = "{3}")
+            you.controls(land())
+            you.resolves(creature(1, 1, cost = "{3}"), paying = "{1}")
+        }
         fact("a tax outside the caster's turn follows the caster across both turns") {
             opponent.controls(static(ModifySpellCost(
                 SpellCostTarget.AnyCaster(Filter.Any), CostModification.IncreaseGeneric(3),

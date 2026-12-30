@@ -1,6 +1,7 @@
 package com.wingedsheep.sdk.scripting
 
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.scripting.conditions.AllConditions
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
@@ -87,6 +88,30 @@ data class ModifySpellCost(
         /** The optional additional costs an [optionalCost] modifier can name, as Oracle text spells them. */
         val OPTIONAL_COST_NAMES: Map<ChoiceSlot, String> = mapOf(ChoiceSlot.BOUGHT_BACK to "Buyback")
     }
+
+    /**
+     * This modifier, applying only while [condition] holds: the condition goes into [gating], next to
+     * one already there. A [ConditionalStaticAbility] around the modifier would hide it — a cost is
+     * priced from the modifiers themselves, never from the layer system — so that wrapper rejects it.
+     */
+    fun onlyIf(condition: Condition): ModifySpellCost = copy(
+        gating = when (val existing = gating) {
+            CostGating.None -> CostGating.OnlyIf(condition)
+            is CostGating.OnlyIf -> {
+                // "You" in [condition] is the modifier's controller, so it can't share a slot with a
+                // condition read from the caster's seat.
+                require(!existing.conditionFromCaster) {
+                    "A condition cannot join a ModifySpellCost gate that is read from the caster"
+                }
+                val conditions = (existing.condition as? AllConditions)?.conditions ?: listOf(existing.condition)
+                CostGating.OnlyIf(AllConditions(conditions + condition))
+            }
+            // Holds a count, not a condition, so the two can't be merged into one slot.
+            is CostGating.NthOfTypePerTurn -> throw IllegalArgumentException(
+                "A condition cannot join a ModifySpellCost that already uses NthOfTypePerTurn gating"
+            )
+        }
+    )
 
     override val description: String = buildDescription()
 
