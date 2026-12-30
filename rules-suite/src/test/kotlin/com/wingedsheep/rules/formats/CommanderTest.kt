@@ -43,6 +43,20 @@ class CommanderTest : RulesTest({
             illegal { you.casts(chief, paying = "{1}{G}") }
             you.resolves(chief, paying = "{3}{G}")
         }
+        rule("601.2f", "its own conditional reduction applies when it is cast from there", format = Format.Commander(),
+            commander = creature(8, 8, cost = "{8}{U}{U}", type = "Legendary Creature — Elemental Octopus", name = "Thesis") {
+                staticAbility {
+                    ability = ModifySpellCost(SpellCostTarget.SelfCast, CostModification.ReduceGeneric(8))
+                    condition = Conditions.CardsInGraveyardMatchingAtLeast(8, Filter.InstantOrSorcery)
+                }
+            }) {
+            val thesis = commander()
+            repeat(7) { you.hasInGraveyard(instant { effect = gainLife() }) }
+            illegal { you.casts(thesis, paying = "{U}{U}") }
+            you.hasInGraveyard(instant { effect = gainLife() })
+            you.resolves(thesis, paying = "{U}{U}")
+            thesis.onBattlefield shouldBe true
+        }
         rule("702.51a", "convoke and delve pay for one no mana can be spent on", format = Format.Commander(),
             commander = creature(8, 8, Keyword.CONVOKE, Keyword.DELVE, cost = "{1}{B/G}", type = "Legendary Creature — Avatar") {
                 castManaSources = Filter.None

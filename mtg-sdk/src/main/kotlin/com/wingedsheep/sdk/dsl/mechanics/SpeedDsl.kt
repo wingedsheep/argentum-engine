@@ -5,7 +5,6 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.ActivationRestriction
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
-import com.wingedsheep.sdk.scripting.CostGating
 import com.wingedsheep.sdk.scripting.DoubleDamage
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.LifeLossFloor
@@ -62,7 +61,7 @@ fun CardBuilder.startYourEngines() {
  * | Declared as | Gate |
  * |---|---|
  * | `staticAbility { }` | [ConditionalStaticAbility] — re-evaluated every projection, so the ability appears and disappears with your speed |
- * | `staticAbility { ability = ModifySpellCost(…) }` | [CostGating.OnlyIf] folded into the modifier itself — cost calculation never reads the layer system, so a wrapper would hide it (Racers' Scoreboard's "Max speed — Spells you cast cost {1} less to cast") |
+ * | `staticAbility { ability = ModifySpellCost(…) }` | [ModifySpellCost.onlyIf] folds the gate into the modifier itself — cost calculation never reads the layer system, so a wrapper would hide it (Racers' Scoreboard's "Max speed — Spells you cast cost {1} less to cast") |
  * | `activatedAbility { }` | [ActivationRestriction.OnlyIfCondition] — the ability isn't a legal action below max speed |
  * | `triggeredAbility { }` | `triggerRestriction` (CR 603.2) — read when the trigger would fire, and not again; the ability's own `interveningIf`, if it prints one, keeps its separate CR 603.4 second check |
  * | `keywords(…)` | sugar for a gated [GrantKeyword] on the source, covering the common "Max speed — This creature has double strike" shape |
@@ -145,28 +144,8 @@ class MaxSpeedBuilder : AbilityDeclarations() {
 
     internal fun gatedStaticAbilities(): List<StaticAbility> = staticAbilities.map { ability ->
         when (ability) {
-            // A cost modifier never reaches the layer system: `CostCalculator` scans the raw
-            // static-ability list for `is ModifySpellCost`, so a ConditionalStaticAbility wrapper
-            // would hide it and the reduction would silently never apply. ModifySpellCost carries
-            // its own condition slot for exactly this — fold the gate into it.
-            is ModifySpellCost -> ability.copy(
-                gating = when (val existing = ability.gating) {
-                    CostGating.None -> CostGating.OnlyIf(MAX_SPEED_GATE)
-                    is CostGating.OnlyIf -> {
-                        // "You have max speed" is about the modifier's controller, so it can't share
-                        // a slot with a condition read from the caster's seat.
-                        require(!existing.conditionFromCaster) {
-                            "Max speed cannot gate a ModifySpellCost whose condition is read from the caster"
-                        }
-                        CostGating.OnlyIf(existing.condition and MAX_SPEED_GATE)
-                    }
-                    // NthOfTypePerTurn holds a count, not a condition, so the two gates can't be
-                    // merged into one slot. No card needs both; refuse rather than drop one.
-                    else -> throw IllegalArgumentException(
-                        "Max speed cannot gate a ModifySpellCost that already uses ${existing::class.simpleName} gating"
-                    )
-                }
-            )
+            // Cost calculation reads the modifier itself, so a wrapper would hide it.
+            is ModifySpellCost -> ability.onlyIf(MAX_SPEED_GATE)
             // Same trap as ModifySpellCost, one seam further out: the graveyard/exile cast paths
             // (`CastFromZoneEnumerator.enumerateIntrinsicZoneCast`, `CastZoneResolver
             // .findMayCastSelfFromZoneAbility`) scan the raw static list with

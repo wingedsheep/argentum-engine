@@ -9864,24 +9864,24 @@
         ],
         "staticAbilities": [
             {
-                "type": "ConditionalStaticAbility",
-                "ability": {
-                    "type": "ModifySpellCost",
-                    "target": {
-                        "type": "YouCast",
-                        "filter": "creature"
-                    },
-                    "modification": {
-                        "type": "ReduceGeneric",
-                        "amount": 2
-                    }
+                "type": "ModifySpellCost",
+                "target": {
+                    "type": "YouCast",
+                    "filter": "creature"
                 },
-                "condition": {
-                    "type": "Not",
+                "modification": {
+                    "type": "ReduceGeneric",
+                    "amount": 2
+                },
+                "gating": {
+                    "type": "OnlyIf",
                     "condition": {
-                        "type": "PlayerCastSpellsThisTurn",
-                        "filter": "creature",
-                        "atLeast": 1
+                        "type": "Not",
+                        "condition": {
+                            "type": "PlayerCastSpellsThisTurn",
+                            "filter": "creature",
+                            "atLeast": 1
+                        }
                     }
                 }
             }

@@ -4219,27 +4219,27 @@
         ],
         "staticAbilities": [
             {
-                "type": "ConditionalStaticAbility",
-                "ability": {
-                    "type": "ModifySpellCost",
-                    "target": "SelfCast",
-                    "modification": {
-                        "type": "ReduceGeneric",
-                        "amount": 8
-                    }
+                "type": "ModifySpellCost",
+                "target": "SelfCast",
+                "modification": {
+                    "type": "ReduceGeneric",
+                    "amount": 8
                 },
-                "condition": {
-                    "type": "Compare",
-                    "left": {
-                        "type": "AggregateZone",
-                        "player": "You",
-                        "zone": "Graveyard",
-                        "filter": "instant|sorcery"
-                    },
-                    "operator": "GTE",
-                    "right": {
-                        "type": "Fixed",
-                        "amount": 8
+                "gating": {
+                    "type": "OnlyIf",
+                    "condition": {
+                        "type": "Compare",
+                        "left": {
+                            "type": "AggregateZone",
+                            "player": "You",
+                            "zone": "Graveyard",
+                            "filter": "instant|sorcery"
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 8
+                        }
                     }
                 }
             }

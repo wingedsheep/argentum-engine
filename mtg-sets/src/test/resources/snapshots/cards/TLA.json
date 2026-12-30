@@ -9665,30 +9665,30 @@
         ],
         "staticAbilities": [
             {
-                "type": "ConditionalStaticAbility",
-                "ability": {
-                    "type": "ModifySpellCost",
-                    "target": {
-                        "type": "YouCast",
-                        "filter": "noncreature"
-                    },
-                    "modification": {
-                        "type": "ReduceGeneric",
-                        "amount": 1
-                    }
+                "type": "ModifySpellCost",
+                "target": {
+                    "type": "YouCast",
+                    "filter": "noncreature"
                 },
-                "condition": {
-                    "type": "Compare",
-                    "left": {
-                        "type": "AggregateZone",
-                        "player": "You",
-                        "zone": "Graveyard",
-                        "filter": "Lesson"
-                    },
-                    "operator": "GTE",
-                    "right": {
-                        "type": "Fixed",
-                        "amount": 3
+                "modification": {
+                    "type": "ReduceGeneric",
+                    "amount": 1
+                },
+                "gating": {
+                    "type": "OnlyIf",
+                    "condition": {
+                        "type": "Compare",
+                        "left": {
+                            "type": "AggregateZone",
+                            "player": "You",
+                            "zone": "Graveyard",
+                            "filter": "Lesson"
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 3
+                        }
                     }
                 }
             }
