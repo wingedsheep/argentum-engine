@@ -1,10 +1,8 @@
 # Conspire (Optional Additional Cost → Copy the Spell)
 
-**Status:** Specified, not yet implemented
-**Cards affected in Lorwyn Eclipsed:** 1 — `Raiding Schemes` (grants Conspire to your noncreature
-spells). Original Shadowmoor printed Conspire directly on several instants/sorceries; ECL only
-reprints the granter. The SDK keyword is added so granted Conspire has somewhere to point.
-**Priority:** Medium — blocks `Raiding Schemes`, but nothing else in the set.
+**Status:** Implemented. Raiding Schemes grants `Keyword.CONSPIRE` to noncreature spells.
+
+The notes below record the original design.
 
 ## Rules text (CR 702.78)
 

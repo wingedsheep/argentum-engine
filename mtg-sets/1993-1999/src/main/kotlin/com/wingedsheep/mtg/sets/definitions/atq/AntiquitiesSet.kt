@@ -14,10 +14,7 @@ import com.wingedsheep.sdk.model.Printing
  * Set Code: ATQ
  * Release Date: 1994-03-04
  *
- * Scaffolded as the canonical home for cards reprinted in later sets (e.g. Eighth
- * Edition), and since filled in: all 84 buildable cards are implemented, so the set is
- * draftable (not `incomplete`). The 85th, Bronze Tablet, needs the ante zone the engine
- * doesn't have and is listed in `coverage/card-exclusions.json` as never-to-implement.
+ * All 85 cards are implemented, including Bronze Tablet for ante games.
  */
 object AntiquitiesSet : MtgSet {
 

@@ -68,7 +68,8 @@ object TimeSpiralSet : MtgSet {
     }
 
     /**
-     * Time Spiral printed no token cards. Kher Keep's named token borrows the only real
+     * Time Spiral printed no token cards. Use the Remastered sheet where possible.
+     * Kher Keep's named token borrows the only real
      * "Kobolds of Kher Keep" token art (Dominaria United's), so it doesn't fall back to the
      * generic Kobold.
      */
@@ -80,6 +81,37 @@ object TimeSpiralSet : MtgSet {
             toughness = 1,
             colors = setOf(Color.RED),
         ),
+        // TTSR #14
+        TokenPrinting(
+            name = "Assembly-Worker",
+            imageUri = "https://cards.scryfall.io/normal/front/e/7/e72daa68-0680-431c-a616-b3693fd58813.jpg?1783927692",
+        ),
+        // TTSR #8
+        TokenPrinting(
+            name = "Goblin",
+            imageUri = "https://cards.scryfall.io/normal/front/2/3/234007e2-624f-42d0-af7f-9788f9f35fab.jpg?1783927695",
+        ),
+        // TTSR #1
+        TokenPrinting(
+            name = "Griffin",
+            imageUri = "https://cards.scryfall.io/normal/front/2/e/2e7a7388-3f80-41c0-a042-d6b8ef3cf291.jpg?1783927700",
+        ),
+        // TTSR #13
+        TokenPrinting(
+            name = "Saproling",
+            imageUri = "https://cards.scryfall.io/normal/front/e/d/ed58cd8c-b11a-4109-b789-0eb92eaf0184.jpg?1783927694",
+        ),
+        // TTSR #6
+        TokenPrinting(
+            name = "Spider",
+            imageUri = "https://cards.scryfall.io/normal/front/9/6/96e8f429-5a66-4bcd-8a1f-69f9b79c0f5b.jpg?1783927696",
+        ),
+        // TUMA #1
+        TokenPrinting(
+            name = "Citizen",
+            imageUri = "https://cards.scryfall.io/normal/front/1/6/165164e7-5693-4d65-b789-8ed8a222365b.jpg?1783933883",
+        ),
+        TokenPrinting("Camarid", "/images/tokens/art_crop/fem-camarid.jpeg"),
     )
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.tsp.cards"

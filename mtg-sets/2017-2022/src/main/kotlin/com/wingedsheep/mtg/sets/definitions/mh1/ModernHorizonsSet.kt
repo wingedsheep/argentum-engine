@@ -1,12 +1,14 @@
 package com.wingedsheep.mtg.sets.definitions.mh1
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.limited.BoosterStrategy
 import com.wingedsheep.sdk.limited.LandSlotBooster
 import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
+import com.wingedsheep.sdk.model.TokenPrinting
 
 /**
  * Modern Horizons
@@ -21,6 +23,10 @@ object ModernHorizonsSet : MtgSet {
 
     // MH1 prints only snow basics. Borrow ordinary basics for deck building, keeping snow in packs.
     override val basicLandsFallbackCode = "MH2"
+
+    // The printed token is titled "Golem". Keep its art under the engine's token name.
+    override val tokenArt: List<TokenPrinting> =
+        TokenArtData.forSet(code).filter { it.name == "Golem" }.map { it.copy(name = "Phyrexian Golem") }
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

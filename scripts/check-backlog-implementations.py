@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """
-Verify that every `- [ ]` entry in `backlog/sets/*/cards.md` is genuinely
+Verify that unchecked entries in active set and deck checklists are genuinely
 unimplemented, by cross-referencing card names against the corresponding
 `mtg-sets/.../<set>/cards/` Kotlin sources.
 
-A card counts as implemented if its display name matches either:
-  - a `card("Name") { ... }` DSL declaration (`CardDefinition`)
+Set checklists require a printing in that set. A preconstructed deck can also
+draw on other sets, including the associated expansion and its basic lands.
+
+A card counts as implemented if its display name matches:
+  - a `card` or `basicLand` DSL declaration (`CardDefinition`)
   - a `name = "Name",` field on a `Printing(...)` row (reprints)
 
 DFC / Adventure entries in the backlog use `Front // Back` — only the front
@@ -23,19 +26,21 @@ import argparse
 import re
 import sys
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
-from set_dirs import root_for_set
+from card_coverage import CARD_DSL_RE, PRINTING_NAME_RE, unescape_kotlin
+from set_dirs import dir_for_codes, set_dir_paths
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BACKLOG_GLOB = "backlog/sets/*/cards.md"
 DECKS_GLOB = "backlog/sets/*/decks/*.md"
 
-SET_CODE_RE = re.compile(r"^#\s+.*\(([A-Z]+)\)\s+-\s+Card Checklist", re.MULTILINE)
+SET_CODE_RE = re.compile(r"^#\s+.*\(([A-Z0-9]+)\)\s+-\s+Card Checklist", re.MULTILINE)
+# Tokens and intermediate effect results can also have a name field.
+PRINTING_RE = re.compile(r"\bPrinting\([^()]*?" + PRINTING_NAME_RE.pattern)
 UNCHECKED_LINE_RE = re.compile(r"^- \[ \] (.+)$")
 UNCHECKED_DECK_LINE_RE = re.compile(r"^- \[ \] (?:\d+\s+)?(.+)$")
-CARD_DSL_RE = re.compile(r'\bcard\(\s*"([^"]+)"')
-PRINTING_NAME_RE = re.compile(r'\bname\s*=\s*"([^"]+)"')
 
 
 @dataclass
@@ -84,19 +89,25 @@ def scan_deck(path: Path) -> tuple[str | None, list[tuple[int, str]]]:
     return set_code, unchecked
 
 
+@lru_cache(maxsize=None)
 def scan_implementations(cards_dir: Path) -> set[str]:
     names: set[str] = set()
-    if not cards_dir.is_dir():
-        return names
     for kt in cards_dir.glob("*.kt"):
         text = kt.read_text(encoding="utf-8")
-        names.update(CARD_DSL_RE.findall(text))
-        # `Printing(...)` rows use `name = "..."`; CardDefinitions also sometimes
-        # carry a `name = ` field. Both are safe to admit — false positives would
-        # require a quoted name field on something that isn't a card, which the
-        # codebase doesn't do.
-        names.update(PRINTING_NAME_RE.findall(text))
+        for pattern in (CARD_DSL_RE, PRINTING_RE):
+            names.update(front_face(unescape_kotlin(n)) for n in pattern.findall(text))
     return names
+
+
+@lru_cache(maxsize=1)
+def card_directories() -> dict[str, Path]:
+    paths = set_dir_paths()
+    return {code.upper(): paths[name] / "cards" for code, name in dir_for_codes().items()}
+
+
+@lru_cache(maxsize=1)
+def deck_card_names() -> set[str]:
+    return set().union(*(scan_implementations(path) for path in card_directories().values()))
 
 
 def build_report(backlog_path: Path, *, kind: str = "checklist") -> SetReport:
@@ -104,9 +115,10 @@ def build_report(backlog_path: Path, *, kind: str = "checklist") -> SetReport:
         set_code, unchecked = scan_deck(backlog_path)
     else:
         set_code, unchecked = scan_backlog(backlog_path)
-    set_dir = set_code.lower() if set_code else None
-    cards_dir = root_for_set(set_dir) / set_dir / "cards" if set_dir else None
+    cards_dir = card_directories().get(set_code) if set_code else None
     implemented = scan_implementations(cards_dir) if cards_dir else set()
+    if kind == "deck" and set_code and unchecked:
+        implemented = deck_card_names()
     drifters = [
         (line_no, raw)
         for line_no, raw in unchecked

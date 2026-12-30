@@ -2,7 +2,7 @@
 
 **Set Size:** 78 cards
 **Release Date:** December 17, 1993
-**Implemented:** 77 / 78
+**Implemented:** 78 / 78
 | Color | Count |
 |-------|-------|
 | White | 11 |
@@ -80,7 +80,7 @@
 - [x] Flying Carpet
 - [x] Jandor's Ring
 - [x] Jandor's Saddlebags
-- [ ] Jeweled Bird
+- [x] Jeweled Bird
 - [x] Pyramids
 - [x] Ring of Ma'rûf
 - [x] Sandals of Abdallah

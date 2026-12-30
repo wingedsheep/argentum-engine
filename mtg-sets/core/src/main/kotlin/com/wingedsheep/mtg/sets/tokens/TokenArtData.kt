@@ -65,13 +65,19 @@ object TokenArtData {
      * tokens, Bloomburrow Commander's Treasure is a Bloomburrow token. Those render with
      * engine-wide generic art unless the companion set claims the main set's printings.
      *
+     * Pass [names] when the products share just a subset of a sheet. In particular, importing
+     * every name for a single missing token can change the art of unrelated reprints.
+     *
      * Names the companion prints itself are dropped rather than shadowed: the wiring registers
      * `set.tokenArt` *ahead* of `forSet(set.code)`, so a token on both sheets would otherwise show
      * the donor's art on the companion's card.
      */
-    fun borrowedFrom(donor: String, setCode: String): List<TokenPrinting> {
+    fun borrowedFrom(donor: String, setCode: String, vararg names: String): List<TokenPrinting> {
         val own = forSet(setCode)
-        return forSet(donor).filterNot { borrowed -> own.any { it.matchesName(borrowed.name) } }
+        return forSet(donor).filter { borrowed ->
+            (names.isEmpty() || names.any(borrowed::matchesName)) &&
+                own.none { it.matchesName(borrowed.name) }
+        }
     }
 
     /** Set codes carrying synced token art. */

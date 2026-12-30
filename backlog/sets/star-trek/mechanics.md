@@ -1,9 +1,7 @@
 # Star Trek (TRK) — Mechanics
 
-Based on the 236 unique cards (449 printings) available in Scryfall on October 26, 2026.
-TRK releases November 13, 2026; this is a preview snapshot, not a claim that the set is complete.
-Scryfall currently marks every printing `booster: false`, so the generated checklist correctly
-places all 236 cards under Extras. Refresh the bootstrap as preview data and booster flags change.
+The [card checklist](cards.md) covers all 311 distinct names. The groups below describe the
+October 26, 2026 preview of 236 names across 449 printings.
 
 A checked box means the named mechanic or theme has existing SDK support, not that every ability
 on every listed card is implemented. An unchecked box identifies missing capability or unresolved
@@ -18,10 +16,7 @@ Rule numbers below were checked in the official September 25, 2026 Comprehensive
 from [Wizards' rules page](https://magic.wizards.com/en/rules). That edition predates TRK: new Trek
 mechanics are described from Scryfall's reminder text, with no invented rule numbers.
 
-Scaffold decisions: standalone expansion, no block; all five basics are printed, so no fallback;
-limited remains enabled by default, with `incomplete = true` keeping the set out of the default picker.
-The backlog was created alongside the beam me up engine support and its first cards (Open Communications,
-Scotty, Miracle Worker and Marooned).
+The set has its own booster recipe and prints all five basic lands.
 
 ## Mechanics and themes, largest card groups first
 
@@ -61,7 +56,7 @@ Cards: Captain James T. Kirk, Command Decision, Commander Raffi Musiker, Conside
 
 Create, count, strengthen or recur artifact creatures; the Borg army uses artifact-creature filters rather than merely checking the Borg subtype.
 
-**Engine support:** ✅ `GameObjectFilter.Creature.artifact()`, group statics, filtered triggers and token/zone-move effects. Assimilate itself is a separate gap below.
+**Engine support:** ✅ `GameObjectFilter.Creature.artifact()`, group statics, filtered triggers and token/zone-move effects. Assimilate is covered separately below.
 
 Cards: Adversary by Algorithm, Antagonist Incorporator, Assault Drone, Assembly Specialist, Borg Cube, Collective Drone, Command Subadjunct, Conquest Mission, Crystalline Entity, D-7 Battle Cruiser, Death Is Irrelevant, Hive Mind Coprocessor, Hologram Stalker, Locutus, the One Who Speaks, Lt. Cmdr. Geordi La Forge, Miles O'Brien, Transporter Ops, Organic Avulsion Unit, Overflow Submatrix, Primary Unimatrix Adjunct, Resistance Is Futile, Suurok-Class Science Vessel, U.S.S. Enterprise-A, Free Spirit, U.S.S. Enterprise-D, Galaxy-Class, U.S.S. Reliant, From Hell's Heart
 
@@ -161,11 +156,11 @@ Add lore counters on entry and after the draw step, trigger numbered chapters, t
 
 Cards: All Good Things..., Amok Time, In the Pale Moonlight, The City on the Edge of Forever, The Inner Light, The Wrath of Khan, Those Old Scientists, Year of Hell
 
-### - [ ] Face a dilemma (7 cards)
+### - [x] Face a dilemma (7 cards)
 
 Choosing one or more modes for a spell or ability constitutes facing a dilemma. Payoffs trigger on it or inspect the turn's dilemma history. Captain Benjamin Sisko also needs a per-turn count.
 
-**Engine support:** ❌ Missing a generic mode-choice event for spells AND activated/triggered abilities, plus per-turn history/count. Modal-spell cast predicates alone are insufficient.
+**Engine support:** ✅ `Triggers.you.facesADilemma()` and `DynamicAmounts.dilemmasFacedThisTurn()` expose the event and its turn count.
 
 Cards: Captain Benjamin Sisko, Elim Garak, Simple Tailor, Jett Reno, Problem Solver, Obsidian Order Operative, Seven of Nine, Tell Me What You See, The Caretaker
 
@@ -329,11 +324,11 @@ Allows blocking creatures with flying. CR 702.17.
 
 Cards: Mugato, Silicate Surveyor, The Traveler
 
-### - [ ] Assimilate (2 cards)
+### - [x] Assimilate (2 cards)
 
 Put the selected creature card onto the battlefield under your control with a +1/+1 counter; it becomes a Borg artifact creature and loses other creature types. Borg Cube also links the candidates to its own exile.
 
-**Engine support:** ❌ Partial: `Effects.Move`, entry counters, `AddCardType` and `SetCreatureSubtypes` cover pieces. No verified assimilation entry-characteristic rider exists; establish entry timing from the TRK rules update before treating a post-entry composition as correct.
+**Engine support:** ✅ Death Is Irrelevant uses `Effects.Assimilate` to apply the entry changes.
 
 Cards: Borg Cube, Death Is Irrelevant
 
@@ -401,11 +396,11 @@ Reveal the top card; put a land into hand, otherwise add a +1/+1 counter and opt
 
 Cards: Captain Kathryn Janeway
 
-### - [ ] Extra turn begun this game (1 card)
+### - [x] Extra turn begun this game (1 card)
 
 H.M.S. Bounty checks whether its controller has begun an extra turn this game, rather than merely creating or scheduling one.
 
-**Engine support:** ❌ Extra turns and the creature-type gate exist; missing game-long history of extra turns actually begun by each player.
+**Engine support:** ✅ H.M.S. Bounty checks `DynamicAmounts.extraTurnsBegunThisGame()`.
 
 Cards: H.M.S. Bounty, Unlikely Timeship
 
@@ -417,11 +412,11 @@ Two creatures each deal damage equal to their power to the other. CR 701.14.
 
 Cards: Amok Time
 
-### - [ ] First spell cast this game (1 card)
+### - [x] First spell cast this game (1 card)
 
 First Contact checks whether it is the first spell its controller has cast this game, rather than this turn.
 
-**Engine support:** ❌ Missing per-player game-long cast history/condition. `SpellsCastThisTurn` and nth-spell-per-turn events do not supply it.
+**Engine support:** ✅ First Contact checks `DynamicAmounts.spellsCastThisGame()`.
 
 Cards: First Contact
 
@@ -433,19 +428,19 @@ Create a Food artifact token with the standard life-gain sacrifice ability. CR 1
 
 Cards: Replicator
 
-### - [ ] Global phase-in prohibition (1 card)
+### - [x] Global phase-in prohibition (1 card)
 
 The City on the Edge of Forever phases out artifacts and creatures, then creates a Human token whose static ability prevents permanents from phasing in.
 
-**Engine support:** ❌ Ordinary `Effects.PhaseOut` exists, but there is no global phase-in prohibition. A source-bound phase-in lock does not model this token's static ability.
+**Engine support:** ✅ The Human token created by The City on the Edge of Forever has `CantPhaseIn`.
 
 Cards: The City on the Edge of Forever
 
-### - [ ] Heal (1 card)
+### - [x] Heal (1 card)
 
 Remove damage marked on a permanent. Dr. McCoy replaces destruction by removing its +1/+1 counters and healing the damage. CR 701.69.
 
-**Engine support:** ❌ Partial: `ReplaceDestructionWith` and `RemoveAllCountersOfType` exist; missing an immediate remove-marked-damage effect. `HealOtherDamage` is a damage replacement, and `RemoveDamageShield` is a future shield.
+**Engine support:** ✅ Dr. McCoy uses `Effects.HealDamage` to remove marked damage.
 
 Cards: Dr. McCoy, Surly Surgeon
 

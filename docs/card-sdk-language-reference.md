@@ -4254,9 +4254,10 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   **`MtgSet.tokenArt`**, a `List<TokenPrinting>`; the token executors resolve art in three layers:
 
   1. an explicit `imageUri` on the effect — a deliberate per-card override, always wins;
-  2. the `TokenPrinting` contributed by the set the *creating card was printed in*
-     (`TokenArtRegistry`, keyed off the entity's `Name#SET-CN` definition id), which is the set's own
-     hand-authored `tokenArt` first and then the bulk `TokenArtData` rows synced from Scryfall;
+  2. `TokenArtRegistry` checks the creating card's `printingSetCode` for a matching token identity,
+     then its original set from the `Name#SET-CN` definition id. If neither sheet matches the identity,
+     it checks by name alone in the same order. For example, a reprint sheet with only blue Thopters
+     still lets Whirler Rogue use the original set's colorless Thopters.
   3. the engine-wide generic fallback — `TokenArt.IMAGES` by creature type for creature tokens, or the
      canonical `PredefinedTokens.kt` printing for Treasure/Map/….
 
@@ -4278,9 +4279,9 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 
   `TokenPrinting` matches on `name`, plus `power` / `toughness` / `colors` when you pin them — only needed
   when one set prints two tokens sharing a name. Use the Scryfall **`normal`** URL — the whole token card,
-  the same form `just token-art-sync` writes, rendered by the client as-is. An `art_crop` URL still works
-  but takes the legacy path: the client recognises `/art_crop/` and draws the bare art inside a frame it
-  generates itself, so a token that has a real printed card comes out looking like a placeholder.
+  the same form `just token-art-sync` writes, rendered by the client as-is. For an illustration without
+  a printed frame, use an `/art_crop/` URL or save it under `web-client/public/images/tokens/art_crop/`.
+  The client frames the illustration and crops it to a portrait window.
 
   **Several arts for one token:** a set that printed the same token with different illustrations declares
   **one row per art** — nothing on the row changes, the plurality lives in the list. A batch of tokens

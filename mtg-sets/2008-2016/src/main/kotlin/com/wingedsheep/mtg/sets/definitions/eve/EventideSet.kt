@@ -1,11 +1,13 @@
 package com.wingedsheep.mtg.sets.definitions.eve
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
+import com.wingedsheep.sdk.limited.BoosterStrategy
+import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
-import com.wingedsheep.sdk.limited.BoosterStrategy
-import com.wingedsheep.sdk.limited.StandardBooster
+import com.wingedsheep.sdk.model.TokenPrinting
 
 /**
  * Eventide (2008)
@@ -33,6 +35,9 @@ object EventideSet : MtgSet {
      * Figures from mtg.wtf/pack/eve.
      */
     override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 11, mythicChance = 0.0)
+
+    override val tokenArt: List<TokenPrinting> =
+        TokenArtData.borrowedFrom("SHM", code, "Wolf")
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

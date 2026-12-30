@@ -1,11 +1,13 @@
 package com.wingedsheep.mtg.sets.definitions.exo
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.limited.BoosterStrategy
 import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
+import com.wingedsheep.sdk.model.TokenPrinting
 
 /**
  * Exodus (1998)
@@ -28,6 +30,16 @@ object ExodusSet : MtgSet {
 
     // The original packs have no mythic or basic land slot (mtg.wtf/pack/exo).
     override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 11, mythicChance = 0.0)
+
+    override val tokenArt: List<TokenPrinting> = listOf(
+        // Jackalope Herd
+        TokenPrinting(
+            name = "Beast",
+            imageUri = "https://cards.scryfall.io/art_crop/front/c/b/cb80105c-d2c0-4f8c-9302-5e6152a60f54.jpg?1783946505",
+        ),
+    ) +
+        TokenArtData.borrowedFrom("C14", code, "Pegasus") +
+        TokenArtData.borrowedFrom("BRO", code, "Thopter")
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

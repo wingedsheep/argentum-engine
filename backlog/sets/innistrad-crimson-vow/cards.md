@@ -1,8 +1,9 @@
 # Innistrad: Crimson Vow (VOW) - Card Checklist
 
-**Set Size:** 272 booster cards (excluding basic lands and tokens)
+**Set Size:** 272 distinct booster cards, including basic lands
 **Release Date:** November 19, 2021
-**Implemented:** 273 / 273
+**Implemented:** 272 / 272
+
 - [x] Abrade
 - [x] Adamant Will
 - [x] Aim for the Head
@@ -179,7 +180,6 @@
 - [x] Ollenbock Escort
 - [x] Overcharged Amalgam
 - [x] Packsong Pup
-- [x] Panicked Bystander
 - [x] Panicked Bystander
 - [x] Parasitic Grasp
 - [x] Parish-Blade Trainee
