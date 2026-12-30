@@ -8,6 +8,16 @@ class SearchQueryTest : StringSpec({
 
     fun matching(q: String, cards: List<SearchCard>) = cards.filter(SearchQuery.compile(q)::matches).map { it.name }
 
+    "a face name is searchable but does not select an alternate printing" {
+        val card = TestCard("Front", backFaceName = "Hidden Valley", printedNames = listOf("Hidden Grove"))
+        for (query in listOf("valley", "name:/^hidden.valley$/i", "!\"Hidden Valley\"", "hidden")) {
+            val compiled = SearchQuery.compile(query)
+            compiled.matches(card) shouldBe true
+            compiled.matchedPrintedName(card) shouldBe null
+        }
+        SearchQuery.compile("grove").matchedPrintedName(card) shouldBe "Hidden Grove"
+    }
+
     "explanation reads the query as a sentence" {
         SearchQuery.compile("bolt pow>=4").explanation shouldBe "name contains \"bolt\" and power ≥ 4"
         SearchQuery.compile("c<=rw").explanation shouldBe "playable using only white and red"

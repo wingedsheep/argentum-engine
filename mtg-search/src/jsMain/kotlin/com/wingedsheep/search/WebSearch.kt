@@ -98,6 +98,7 @@ private class JsSearchCard(o: dynamic) : SearchCard {
     override val keywords: List<String> = strings(o.keywords)
     override val legalFormats: List<String> = strings(o.legalFormats)
     override val isDoubleFaced: Boolean = o.isDoubleFaced == true
+    override val backFaceName: String? = o.backFaceName.unsafeCast<String?>()
     override val printingSetCodes: List<String> = strings(o.printingSetCodes)
     override val printedNames: List<String> =
         o.printedNamePrintings.unsafeCast<Array<dynamic>?>()?.map { it.name.unsafeCast<String>() } ?: emptyList()

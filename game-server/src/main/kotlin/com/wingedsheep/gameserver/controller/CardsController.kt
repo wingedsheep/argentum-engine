@@ -44,10 +44,8 @@ class CardsController(
 
     @GetMapping
     fun getCards(): List<CardSummaryDTO> =
-        cardRegistry.allCardNames()
-            .asSequence()
-            .filter { it !in TOKEN_NAMES }
-            .mapNotNull { cardRegistry.getCard(it) }
+        cardRegistry.primaryCards()
+            .filter { it.name !in TOKEN_NAMES }
             .map { it.toSummary() }
             .sortedBy { it.name }
             .toList()
@@ -120,7 +118,7 @@ class CardsController(
         // hint never triggers because the field is missing under the expected name.
         @get:JsonProperty("isDoubleFaced")
         override val isDoubleFaced: Boolean = false,
-        val backFaceName: String? = null,
+        override val backFaceName: String? = null,
         val backFaceImageUri: String? = null,
         /**
          * The card's printed layout (e.g. `NORMAL`, `SPLIT`, `ADVENTURE`). Lets the deckbuilder
@@ -225,7 +223,7 @@ class CardsController(
                 listOfNotNull(DeckFormat.PRIMORDIAL.name.takeIf { primordialCardPool.isLegal(name) }))
                 .distinct().sorted(),
             isDoubleFaced = isDoubleFaced,
-            backFaceName = backFace?.name,
+            backFaceName = backFace?.name ?: flipSide?.name,
             backFaceImageUri = latest?.backFaceImageUri ?: backFace?.metadata?.imageUri,
             layout = layout.name,
             isLandscape = isLandscapePrint,

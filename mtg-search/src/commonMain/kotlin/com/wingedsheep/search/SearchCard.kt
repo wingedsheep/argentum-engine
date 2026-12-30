@@ -33,6 +33,8 @@ interface SearchCard {
     val keywords: List<String>
     val legalFormats: List<String>
     val isDoubleFaced: Boolean
+    /** A second face can be searched by name without being a separate card or alternate printing. */
+    val backFaceName: String? get() = null
     /**
      * Every set this card has a printing in — the canonical [setCode] plus every reprint
      * registered in `PrintingRegistry`. Used by the `s:`/`set:` matcher so a query like
@@ -82,9 +84,10 @@ class SearchView(private val card: SearchCard) {
     private var costColorsCache: ManaCostMatch.CostColors? = null
     private var identityPipsCache: String? = null
 
-    /** The oracle name and every printed name, lowercased. */
+    /** Both face names and any alternate printed names, lowercased. */
     val names: Array<String>
-        get() = namesCache ?: (listOf(card.name) + card.printedNames).map { it.lowercase() }.toTypedArray().also { namesCache = it }
+        get() = namesCache ?: (listOfNotNull(card.name, card.backFaceName) + card.printedNames)
+            .map { it.lowercase() }.toTypedArray().also { namesCache = it }
 
     /** Rules text, lowercased; empty when there is none. */
     val oracleText: String

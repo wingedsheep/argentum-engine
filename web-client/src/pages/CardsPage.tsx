@@ -101,12 +101,16 @@ export function CardsPage() {
     else updateParams((p) => p.delete('card'))
   }, [location.state, navigate, updateParams])
 
-  const openCardSummary = openName ? index[openName] ?? null : null
-  const position = useMemo(() => {
+  // Older shared links can name a back face. Open the whole card and step from its grid position.
+  const openCardSummary = useMemo(() => {
     if (!openName) return null
-    const i = filtered.findIndex((c) => c.name === openName)
+    return index[openName] ?? catalog.find((card) => card.backFaceName === openName) ?? null
+  }, [catalog, index, openName])
+  const position = useMemo(() => {
+    if (!openCardSummary) return null
+    const i = filtered.findIndex((c) => c.name === openCardSummary.name)
     return i < 0 ? null : i
-  }, [filtered, openName])
+  }, [filtered, openCardSummary])
 
   // Stepping swaps the card in place (replace), so Back still closes the dialog in one go. A step past
   // the loaded page loads the next one, keeping the grid behind the dialog in step with it.

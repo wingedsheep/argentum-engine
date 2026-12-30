@@ -151,9 +151,9 @@ object Matchers {
         return if (atom.exact) { s -> s == needle } else { s -> s.containsText(needle) }
     }
 
-    /** The oracle name or any printed name passes [test]. */
+    /** Either face name or any alternate printed name passes [test]. */
     private fun anyName(c: SearchCard, test: (String) -> Boolean): Boolean {
-        if (test(c.name)) return true
+        if (test(c.name) || c.backFaceName?.let(test) == true) return true
         val printed = c.printedNames
         for (i in printed.indices) if (test(printed[i])) return true
         return false

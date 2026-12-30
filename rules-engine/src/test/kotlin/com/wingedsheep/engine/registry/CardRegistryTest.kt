@@ -55,6 +55,23 @@ class CardRegistryTest : FunSpec({
 
     fun power(card: CardDefinition?) = card?.creatureStats?.power
 
+    test("an independently registered card keeps its catalog entry even when a face shares its name") {
+        val card = bear("Front", 2).copy(backFace = land("Other"))
+        val standalone = bear("Other", 3)
+        val registry = CardRegistry().apply { register(card) }
+        registry.primaryCards().toList() shouldBe listOf(card)
+        registry.cardNamesIn(CardNamePool.LAND) shouldBe setOf("Other")
+
+        val overlay = CardRegistry(registry).apply { register(standalone) }
+        overlay.primaryCards().map { it.name }.toSet() shouldBe setOf("Front", "Other")
+        for (order in listOf(listOf(card, standalone), listOf(standalone, card))) {
+            registry.clear()
+            registry.register(order)
+            registry.primaryCards().toList() shouldContainExactlyInAnyOrder listOf(card, standalone)
+            registry.getCard("Other") shouldBe standalone
+        }
+    }
+
     test("an overlay shadows the parent by name and falls through for everything else") {
         val live = CardRegistry().apply { register(listOf(bear("Grizzly Bears", 5), forest())) }
         val overlay = CardRegistry(parent = live).apply { register(bear("Grizzly Bears", 2)) }

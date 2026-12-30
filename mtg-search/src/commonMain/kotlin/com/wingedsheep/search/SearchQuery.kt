@@ -73,7 +73,7 @@ class SearchQuery private constructor(
      */
     fun matchedPrintedName(card: SearchCard): String? {
         val test = nameTest ?: return null
-        if (card.printedNames.isEmpty() || test(card.name)) return null
+        if (card.printedNames.isEmpty() || test(card.name) || card.backFaceName?.let(test) == true) return null
         return card.printedNames.firstOrNull(test)
     }
 
