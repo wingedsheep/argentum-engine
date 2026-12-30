@@ -205,8 +205,9 @@ class ObjectTriggerSubject internal constructor(
         asCraftMaterial: Boolean = false,
         asEmergeSacrifice: Boolean = false,
         destroyedByOpponent: Boolean = false,
+        sacrificedOrDestroyed: Boolean = false,
     ): TriggerSpec {
-        require(to != Zone.GRAVEYARD || excludeTo != null || excludeSacrifice || asCraftMaterial || asEmergeSacrifice) {
+        require(to != Zone.GRAVEYARD || excludeTo != null || excludeSacrifice || sacrificedOrDestroyed || asCraftMaterial || asEmergeSacrifice) {
             "leaves(to = Zone.GRAVEYARD) is dies()"
         }
         return spec(
@@ -219,6 +220,7 @@ class ObjectTriggerSubject internal constructor(
                 requireCraftMaterial = asCraftMaterial,
                 requireEmergeSacrifice = asEmergeSacrifice,
                 destroyedByOpponent = destroyedByOpponent,
+                sacrificedOrDestroyed = sacrificedOrDestroyed,
             )
         )
     }

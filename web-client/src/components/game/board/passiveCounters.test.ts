@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PASSIVE_COUNTER_TYPES } from './shared'
+import { EXILE_MARKER_COUNTERS, PASSIVE_COUNTER_TYPES } from './shared'
 import { fallbackCounterPalette, passiveCounterBadgeStyle } from './styles'
 import { counterManaClass } from '../../../assets/icons/keywords'
 import { CounterType, CounterTypeDisplayNames } from '../../../types'
@@ -19,6 +19,11 @@ describe('passive counter badge wiring', () => {
 
   it.each(PASSIVE_COUNTER_TYPES)('%s has its own palette, not the grey fallback', (type) => {
     expect(passiveCounterBadgeStyle(type).backgroundColor).not.toBe(fallbackCounterPalette.bg)
+  })
+
+  it('shows discovery counters on cards in the exile grid', () => {
+    expect(EXILE_MARKER_COUNTERS).toContain(CounterType.DISCOVERY)
+    expect(CounterTypeDisplayNames[CounterType.DISCOVERY]).toBe('Discovery')
   })
 
   it('renders omen counters (Soulcipher Board)', () => {

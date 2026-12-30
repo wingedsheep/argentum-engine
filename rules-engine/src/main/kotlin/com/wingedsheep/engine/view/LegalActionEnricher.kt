@@ -7,6 +7,7 @@ import com.wingedsheep.engine.legalactions.*
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.mana.CostCalculator
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
+import com.wingedsheep.engine.mechanics.mana.ManaSpendingRules
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.mechanics.mana.buildAbilityPaymentContext
 import com.wingedsheep.engine.mechanics.mana.isSatisfiedBy
@@ -16,7 +17,6 @@ import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
-import com.wingedsheep.engine.state.components.player.RestrictedManaEntry
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ChoiceSlot
@@ -25,7 +25,6 @@ import com.wingedsheep.sdk.scripting.ChoiceSlot
  * Thin mapping layer from engine [LegalAction] to server [LegalActionInfo] DTO.
  *
  * Adds presentation-only data: mana source info for the pre-cast UI.
- * The client protocol (LegalActionInfo) remains unchanged.
  */
 class LegalActionEnricher(
     private val manaSolver: ManaSolver,
@@ -35,12 +34,19 @@ class LegalActionEnricher(
     fun enrich(actions: List<LegalAction>, state: GameState, playerId: EntityId): List<LegalActionInfo> {
         val manaSourceInfos = buildManaSourceInfos(state, playerId)
         val restrictedMana = state.getEntity(playerId)?.get<ManaPoolComponent>()?.restrictedMana ?: emptyList()
+        val unownedColors = ManaSpendingRules.grants(state, playerId)
+            .takeIf { grants -> grants.any { it.unownedOnly } }
+            ?.let { ManaSpendingRules.colors(it, includeUnowned = true).paymentColorSymbols() }
         return actions.map { action ->
+            val payment = if ((restrictedMana.isNotEmpty() || unownedColors != null) && shouldExposeManaSources(action))
+                paymentContext(state, action) else null
             toLegalActionInfo(
                 action,
                 manaSourceInfos,
-                eligibleRestrictedMana = if (restrictedMana.isEmpty() || !shouldExposeManaSources(action)) null
-                else buildEligibleRestrictedMana(state, action, restrictedMana),
+                manaPaymentColors = unownedColors?.takeIf { payment?.isUnownedPayment == true },
+                eligibleRestrictedMana = if (payment == null || restrictedMana.isEmpty()) null else restrictedMana
+                    .filter { it.restriction.isSatisfiedBy(payment) }
+                    .map { ClientRestrictedManaEntry(it.color?.symbol?.toString(), it.restriction.description) },
                 targetPriceCountedIds = targetPriceCountedIds(state, action),
             )
         }
@@ -61,18 +67,9 @@ class LegalActionEnricher(
         return costCalculator.targetPriceCountedIds(state, cardDef, cast.playerId)
     }
 
-    /**
-     * The subset of [restrictedMana] whose restriction is satisfied by this action's payment —
-     * the mana the client may count as spendable while it does its own cost math (convoke bar,
-     * waterbend/harmonize selectors). Returns null when the action isn't a cast/activation we can
-     * build a payment context for, so the client falls back to unrestricted mana only.
-     */
-    private fun buildEligibleRestrictedMana(
-        state: GameState,
-        action: LegalAction,
-        restrictedMana: List<RestrictedManaEntry>
-    ): List<ClientRestrictedManaEntry>? {
-        val paymentContext = when (val gameAction = action.action) {
+    /** The cast or activation being paid for, shared by restricted mana and scoped color grants. */
+    private fun paymentContext(state: GameState, action: LegalAction): SpellPaymentContext? =
+        when (val gameAction = action.action) {
             // CR 708.2 — a face-down cast is a nameless 2/2 creature spell, so it never carries
             // the printed card's characteristics into the restriction check.
             is CastSpell -> if (gameAction.castFaceDown) {
@@ -120,17 +117,13 @@ class LegalActionEnricher(
                 buildAbilityPaymentContext(card, state.projectedState, gameAction.sourceId, ability, gameAction.playerId)
             }
             else -> null
-        } ?: return null
-
-        return restrictedMana
-            .filter { it.restriction.isSatisfiedBy(paymentContext) }
-            .map { ClientRestrictedManaEntry(it.color?.symbol?.toString(), it.restriction.description) }
-    }
+        }
 
     private fun toLegalActionInfo(
         action: LegalAction,
         manaSourceInfos: List<ManaSourceInfo>?,
         eligibleRestrictedMana: List<ClientRestrictedManaEntry>?,
+        manaPaymentColors: Map<String, List<String>>?,
         targetPriceCountedIds: List<EntityId>? = null,
     ): LegalActionInfo {
         return LegalActionInfo(
@@ -193,6 +186,7 @@ class LegalActionEnricher(
             autoTapPreview = action.autoTapPreview,
             availableManaSources = if (shouldExposeManaSources(action)) manaSourceInfos else null,
             eligibleRestrictedMana = eligibleRestrictedMana,
+            manaPaymentColors = manaPaymentColors,
             sourceZone = action.sourceZone,
             castsTransformed = action.castsTransformed,
             tapForPower = action.tapForPower,

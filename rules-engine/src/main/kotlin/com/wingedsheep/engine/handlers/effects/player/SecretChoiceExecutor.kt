@@ -8,6 +8,7 @@ import com.wingedsheep.engine.handlers.continuations.exposeCollectionsToNextFram
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.handlers.recordGuessOrPile
 import com.wingedsheep.engine.state.components.battlefield.ChoiceValue
 import com.wingedsheep.engine.state.components.battlefield.numberChoice
 import com.wingedsheep.engine.state.components.battlefield.withCastChoice
@@ -213,8 +214,9 @@ object SecretChoiceLogic {
                     val guess = frame.numbers.filterKeys { it != original.controllerId }.values.singleOrNull()
                         ?: return ExecutionResult.success(state)
                     context = original.copy(xValue = guess)
+                    afterReveal = state.recordGuessOrPile(original)
                     original.sourceId?.takeIf { it in state.getBattlefield() }?.let { source ->
-                        afterReveal = state.updateEntity(source) { permanent ->
+                        afterReveal = afterReveal.updateEntity(source) { permanent ->
                             val slot = ChoiceSlot.REVEALED_NUMBERS
                             val mask = (permanent.numberChoice(slot) ?: 0) or (1 shl answer)
                             permanent.withCastChoice(slot, ChoiceValue.NumberChoice(mask))

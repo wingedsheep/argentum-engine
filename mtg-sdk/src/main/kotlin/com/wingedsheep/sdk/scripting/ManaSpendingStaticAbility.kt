@@ -25,7 +25,9 @@ data class SpendManaAsColor(
     val toColor: Color?,
     val players: Player = Player.You,
     /** Only [fromColor] may be spent as colored mana. The rest may pay generic or {C}. */
-    val otherManaOnlyAsColorless: Boolean = false
+    val otherManaOnlyAsColorless: Boolean = false,
+    /** Only to cast a spell the payer doesn't own or activate a permanent they control but don't own. */
+    val unownedOnly: Boolean = false
 ) : StaticAbility {
     init {
         require(!otherManaOnlyAsColorless || fromColor != null)
@@ -46,6 +48,7 @@ data class SpendManaAsColor(
         append(fromColor?.let { "${it.name.lowercase()} mana" } ?: "mana")
         append(" as though it were ")
         append(toColor?.let { "${it.name.lowercase()} mana" } ?: "mana of any color")
+        if (unownedOnly) append(" to cast spells you don't own or to activate abilities of permanents you control but don't own")
         append(".")
         if (otherManaOnlyAsColorless) append(" You may spend other mana only as though it were colorless mana.")
     }

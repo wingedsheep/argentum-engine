@@ -58,6 +58,11 @@ class AmountSignTest : FunSpec({
         AmountSign.of(DynamicAmount.VariableReference("x")) shouldBe AmountSign.UNKNOWN
     }
 
+    test("a group of attackers may have negative power even at its greatest") {
+        AmountSign.of(DynamicAmounts.triggeringAttackersTotalPower()) shouldBe AmountSign.UNKNOWN
+        AmountSign.of(DynamicAmounts.triggeringAttackersGreatestPower()) shouldBe AmountSign.UNKNOWN
+    }
+
     test("a trigger-context amount is a magnitude, so +X/+X off it is a gain") {
         // Hurska Sweet-Tooth: "target creature gets +X/+X …, where X is the amount of life you gained".
         AmountSign.of(DynamicAmount.ContextProperty(ContextPropertyKey.TRIGGER_LIFE_GAINED)) shouldBe AmountSign.GAIN

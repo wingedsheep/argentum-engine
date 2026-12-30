@@ -128,8 +128,8 @@ private fun ManaPool.matchFloating(
         network.add(origin, unitStart + i, unit.capacity, 0)
     }
     val assignments = mutableListOf<Triple<Int, Int, AllocationNetwork.Edge>>()
-    val permissions = spendingColors.withSubstitute(context?.substituteColor)
-    fun acceptsColor(unit: PoolUnits, color: Color) = unit.color !in spendingColors[null].orEmpty() &&
+    val permissions = colorsFor(context).withSubstitute(context?.substituteColor)
+    fun acceptsColor(unit: PoolUnits, color: Color) = unit.color !in permissions[null].orEmpty() &&
         (unit.color == color ||
         unit.color in permissions[color].orEmpty() || when (context?.spendAsAnyColor) {
             ManaSpentAsAnyColor.COLORLESS -> unit.color == null
@@ -137,10 +137,10 @@ private fun ManaPool.matchFloating(
             null -> false
         })
     fun accepts(unit: PoolUnits, pip: PoolPip): Boolean {
-        if (pip.isX) return unit.paysGeneric && (xColors.isEmpty() || unit.color in spendingColors.allowedForX(xColors))
+        if (pip.isX) return unit.paysGeneric && (xColors.isEmpty() || unit.color in permissions.allowedForX(xColors))
         return when (val symbol = pip.symbol) {
             is ManaSymbol.Colored -> acceptsColor(unit, symbol.color)
-            is ManaSymbol.Colorless -> unit.color == null || unit.color in spendingColors[null].orEmpty()
+            is ManaSymbol.Colorless -> unit.color == null || unit.color in permissions[null].orEmpty()
             is ManaSymbol.Hybrid, is ManaSymbol.HybridPhyrexian ->
                 acceptsColor(unit, symbol.color1) || acceptsColor(unit, symbol.color2)
             is ManaSymbol.Phyrexian -> acceptsColor(unit, symbol.color)

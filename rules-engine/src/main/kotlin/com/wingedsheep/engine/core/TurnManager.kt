@@ -174,6 +174,7 @@ class TurnManager(
             planarRollsThisTurn = emptyMap(),
             usedDieModifiers = emptySet(),
             attractionsVisitedThisTurn = emptyMap(),
+            guessesOrPilesThisTurn = emptySet(),
             pendingSpellCopies = emptyList(),
             pendingNextSpellRiders = emptyList(),
             // "Next spell this turn has affinity" riders are turn-scoped — an unused grant (you
