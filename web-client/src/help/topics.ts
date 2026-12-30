@@ -1454,6 +1454,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     summary:
       'Hover any card — hand, battlefield, stack, or the top of a graveyard or exile pile — and it opens full-size beside the pointer. On a touch screen, press and hold the card instead, or tap it and pick “View card”.',
     body: [
+      { kind: 'p', text: 'When choosing a card from your graveyard, hold to read it and lift to close the preview. Tap to select, or tap the same card again to deselect. For a single target you can tap a different card to switch before confirming.' },
       { kind: 'p', text: 'The preview shows what is true right now, not just what is printed: power and toughness broken into base, effects and damage, counters, granted types and abilities, who controls it, what protects it, and the ways you can currently play it. Hold the hover for a moment and the card’s rulings appear.' },
       { kind: 'p', text: 'The preview is read-only; nothing you do to it changes the game. Press F while a double-faced card is open to see its other face.' },
     ],

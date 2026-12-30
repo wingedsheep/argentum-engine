@@ -1,3 +1,4 @@
+import { useCardInspection } from '@/hooks/useCardInspection'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useGameStore } from '@/store/gameStore.ts'
@@ -61,7 +62,7 @@ export function AnteZone({
 }) {
   const playingForAnte = useGameStore((state) => selectGameState(state)?.playingForAnte ?? false)
   const cards = useZoneCards(ante(player.playerId))
-  const hoverCard = useGameStore((state) => state.hoverCard)
+  const inspect = useCardInspection()
   const validTargets = useGameStore((state) => state.targetingState?.validTargets)
   const stackCards = useStackCards()
   const responsive = useResponsiveContext()
@@ -117,8 +118,7 @@ export function AnteZone({
           cursor: cards.length > 0 ? 'pointer' : 'default',
         }}
         onClick={() => { if (cards.length > 0) setBrowsing(true) }}
-        onMouseEnter={(e) => { if (topCard) hoverCard(topCard.id, { x: e.clientX, y: e.clientY }) }}
-        onMouseLeave={() => hoverCard(null)}
+        {...inspect(topCard?.id)}
       >
         {topCard ? (
           <>
@@ -225,7 +225,7 @@ export function AnteZone({
 
 /** Full-screen browser over one player's ante — hover any card for the usual preview. */
 function AnteBrowser({ cards, ownerLabel, onClose }: { cards: readonly ClientCard[]; ownerLabel: string; onClose: () => void }) {
-  const hoverCard = useGameStore((state) => state.hoverCard)
+  const inspect = useCardInspection()
   const responsive = useResponsiveContext()
   const cardWidth = responsive.isMobile ? 120 : 160
   const cardHeight = Math.round(cardWidth * CARD_RATIO)
@@ -267,8 +267,7 @@ function AnteBrowser({ cards, ownerLabel, onClose }: { cards: readonly ClientCar
                 flexShrink: 0,
                 boxShadow: `0 0 0 1px ${ANTE_HUE}88, 0 4px 14px rgba(0, 0, 0, 0.5)`,
               }}
-              onMouseEnter={(e) => hoverCard(card.id, { x: e.clientX, y: e.clientY })}
-              onMouseLeave={() => hoverCard(null)}
+              {...inspect(card.id)}
             >
               <img
                 src={getCardImageUrl(card.name, card.imageUri, 'normal')}

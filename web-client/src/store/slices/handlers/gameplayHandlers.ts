@@ -414,6 +414,7 @@ function processStateUpdate(
     // the card would pop up again as a stray preview the moment that game came back.
     set({
       hoveredCardId: null,
+      isCardHeld: false,
       hoverPosition: null,
       selectedCardId: null,
       ...(suppressAnimations ? {} : { subgameTransition }),

@@ -31,6 +31,7 @@ import { findYield, yieldTags, YIELD_TONE } from '../yields'
  */
 export function StackDisplay() {
   const stackCards = useStackCards()
+  const [expandedFor, setExpandedFor] = useState<string | null>(null)
   const responsive = useResponsiveContext()
   const hoverCard = useGameStore((state) => state.hoverCard)
   const openCardMenuOnTap = useOpenCardMenuOnTap()
@@ -160,6 +161,24 @@ export function StackDisplay() {
     || (targetingState?.selectedTargets.includes(card.id) ?? false)
     || (decisionSelectionState?.validOptions.includes(card.id) ?? false)
     || (decisionSelectionState?.selectedOptions.includes(card.id) ?? false)
+
+  // The resolving spell's text can cover the very permanent the player must tap.
+  // Keep stack choices visible, and allow inspection during board-only decisions.
+  const foldFor = responsive.isMobile && responsive.viewportHeight > responsive.viewportWidth &&
+    decisionSelectionState && !stackCards.some(isTargetableOrSelectable)
+    ? decisionSelectionState.decisionId : null
+  const stackToggle = foldFor && (
+    <button type="button" aria-expanded={expandedFor === foldFor}
+      onClick={() => setExpandedFor(expandedFor === foldFor ? null : foldFor)}
+      style={{
+        position: 'fixed', top: 4, left: '50%', transform: 'translateX(-50%)', zIndex: 51,
+        minHeight: 40, paddingInline: 12, color: 'white', background: '#302044',
+        border: '1px solid #8864af', borderRadius: 10,
+      }}>
+      {expandedFor === foldFor ? 'Hide stack' : `Stack (${stackCards.length})`}
+    </button>
+  )
+  if (foldFor && expandedFor !== foldFor) return stackToggle
 
   // Offset between cards - shows a sliver of each card below
   const cardOffset = 25
@@ -603,6 +622,7 @@ export function StackDisplay() {
 
   return (
     <>
+    {stackToggle}
     <div data-learn="stack" style={{
       position: 'fixed',
       // Keep caster and recipient clear of the seat rail on short multiplayer boards.

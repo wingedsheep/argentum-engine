@@ -1,3 +1,4 @@
+import { CARD_DRAG_PX, useCardInspection } from '@/hooks/useCardInspection'
 import { distributeAccent } from '@/utils/divisionUnit.ts'
 import { CounterAllocationControls } from './CounterAllocationControls'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -9,7 +10,7 @@ import { isBattle } from '@/utils/combatTargets'
 import { getCardImageUrl, getScryfallFallbackUrl, faceDownImageUrl } from '@/utils/cardImages.ts'
 import { useInteraction } from '@/hooks/useInteraction.ts'
 import { useOpenCardMenuOnTap } from '@/hooks/useOpenCardMenuOnTap.ts'
-import { isGhostMouseEvent, noteTouchInteraction } from '@/utils/ghostMouse.ts'
+import { isGhostMouseEvent } from '@/utils/ghostMouse.ts'
 import { ManaCost, ManaSymbol } from '@/components/ui/ManaSymbols.tsx'
 import { HoverCardPreview } from '@/components/ui/HoverCardPreview.tsx'
 import {
@@ -289,7 +290,7 @@ function GameCardImpl({
     isInAttackerMode, isInBlockerMode, isValidAttacker, isSelectedAsAttacker, bandIndex, isBandDropTarget,
     isValidBlocker, isSelectedAsBlocker, isAttackingInBlockerMode, isMustBeBlocked, isBystanderAttacker,
     isValidAttackTargetCard, isAttackTargetWithAttackers, isTargetedByAttacker,
-    isBlockerDragActive, isDraggingThisBlocker, isDraggingThisAttacker,
+    isDraggingThisBlocker, isDraggingThisAttacker,
   } = useCardInteractionState({
     cardId: card.id,
     isCreature: card.cardTypes.includes('CREATURE'),
@@ -357,51 +358,11 @@ function GameCardImpl({
     useGameStore.getState().hoverCard(null)
   }, [])
 
-  // Long-press handler for mobile card preview
-  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const [longPressActive, setLongPressActive] = useState(false)
+  const inspect = useCardInspection()
 
   // Hover state for the copy-of badge — shows the *original* card preview
   // (e.g. Mockingbird) instead of the copied card's preview (e.g. Glory Seeker).
   const [copyBadgeHoverPos, setCopyBadgeHoverPos] = useState<{ x: number; y: number } | null>(null)
-
-  const handleTouchStartPreview = useCallback((_e: React.TouchEvent) => {
-    longPressTimer.current = setTimeout(() => {
-      setLongPressActive(true)
-      const store = useGameStore.getState()
-      openedPreview.current = true
-      store.hoverCard(card.id)
-      // Cancel any in-progress drag
-      store.stopDraggingCard()
-      store.stopDraggingBlocker()
-    }, 400)
-  }, [card.id])
-
-  // Also wired to touchcancel, not just touchend: a long press is exactly the gesture that makes a
-  // mobile browser take the touch away from us (native text selection / callout), and it delivers
-  // touchcancel instead of touchend when it does. Only listening for touchend left the preview
-  // stuck on screen with no way to dismiss it.
-  const handleTouchEndPreview = useCallback(() => {
-    if (longPressTimer.current) {
-      clearTimeout(longPressTimer.current)
-      longPressTimer.current = null
-    }
-    if (longPressActive) {
-      setLongPressActive(false)
-      openedPreview.current = false
-      useGameStore.getState().hoverCard(null)
-      // Mark as handled by drag to suppress click
-      handledByDrag.current = true
-    }
-  }, [longPressActive])
-
-  const handleTouchMovePreview = useCallback(() => {
-    // Cancel long-press if finger moves (user is scrolling/dragging)
-    if (longPressTimer.current) {
-      clearTimeout(longPressTimer.current)
-      longPressTimer.current = null
-    }
-  }, [])
 
   // Check if card has legal actions (is playable)
   const hasLegalActions = useHasLegalActions(card.id)
@@ -591,16 +552,13 @@ function GameCardImpl({
     }
   }, [showCastCostOverlay, faceDown, playableActions, card])
 
-  // Handle mouse/touch down - start dragging for attackers, blockers, or hand cards
-  const handlePointerDown = useCallback((e: React.MouseEvent | React.TouchEvent) => {
-    const clientX = 'touches' in e ? e.touches[0]!.clientX : e.clientX
-    const clientY = 'touches' in e ? e.touches[0]!.clientY : e.clientY
-
+  // A touch starts a drag only after movement. A tap goes through handleClick, so
+  // reading an attacker cannot select it or start drawing an attack arrow.
+  const startDrag = useCallback(({ clientX, clientY }: { clientX: number; clientY: number }) => {
     // Start dragging attacker to assign attack target (planeswalker or player)
     // Works for both already-selected and unselected valid attackers
     // (`isInAttackerMode` already implies a combatState.)
     if (isInAttackerMode && (isSelectedAsAttacker || isValidAttacker)) {
-      e.preventDefault()
       dragStartPos.current = { x: clientX, y: clientY }
       attackerWasSelected.current = isSelectedAsAttacker
       const store = useGameStore.getState()
@@ -612,17 +570,33 @@ function GameCardImpl({
     }
 
     if (isInBlockerMode && isValidBlocker) {
-      e.preventDefault()
       useGameStore.getState().startDraggingBlocker(card.id)
       return
     }
     // Start dragging card from hand
     if (canDragToPlay) {
-      e.preventDefault()
       dragStartPos.current = { x: clientX, y: clientY }
       useGameStore.getState().startDraggingCard(card.id)
     }
   }, [isInAttackerMode, isSelectedAsAttacker, isValidAttacker, isInBlockerMode, isValidBlocker, canDragToPlay, card.id])
+
+  const canDrag = !!canDragToPlay || (isInAttackerMode && (isSelectedAsAttacker || isValidAttacker)) ||
+    (isInBlockerMode && isValidBlocker)
+  const inspection = inspect(card.id, canDrag ? {
+    startDrag,
+    cancelDrag() {
+      const store = useGameStore.getState()
+      if (store.draggingCardId === card.id) store.stopDraggingCard()
+      if (store.draggingBlockerId === card.id) store.stopDraggingBlocker()
+      if (store.draggingAttackerId === card.id) {
+        store.stopDraggingAttacker()
+        if (!attackerWasSelected.current && store.combatState?.selectedAttackers.includes(card.id)) {
+          store.toggleAttacker(card.id)
+        }
+      }
+      dragStartPos.current = null
+    },
+  } : {})
 
   // Handle mouse/touch up - drop blocker on attacker
   const handlePointerUp = useCallback(() => {
@@ -643,10 +617,9 @@ function GameCardImpl({
 
     const handleGlobalPointerUp = (clientX: number, clientY: number) => {
       // Require minimum drag distance to prevent accidental casts
-      const MIN_DRAG_DISTANCE = 30
       const start = dragStartPos.current
       const draggedFarEnough = start != null &&
-        Math.hypot(clientX - start.x, clientY - start.y) >= MIN_DRAG_DISTANCE
+        Math.hypot(clientX - start.x, clientY - start.y) >= CARD_DRAG_PX
       dragStartPos.current = null
 
       // Check if dropped outside the hand area - if so, play the card
@@ -721,10 +694,10 @@ function GameCardImpl({
     }
   }, [isDraggingThisCard, card.id, playableAction, shouldShowCastModal, executeAction, handleCardClick, isInAttackerMode, isValidAttacker, isInBlockerMode, isValidBlocker, isSelectedAsBlocker])
 
-  // Global mouse/touch up handler to cancel blocker drag
+  // Only the dragged blocker listens for the drop. Other blockers must not submit it again.
   // For touch, we also detect drop target since touchend fires on the originating element
   useEffect(() => {
-    if (!isBlockerDragActive) return
+    if (!isDraggingThisBlocker) return
     // The dragged blocker, as of the drag starting — what a closure over the subscribed id held.
     const draggingBlockerId = useGameStore.getState().draggingBlockerId
     if (!draggingBlockerId) return
@@ -760,7 +733,7 @@ function GameCardImpl({
       window.removeEventListener('mouseup', handleGlobalMouseUp)
       window.removeEventListener('touchend', handleGlobalTouchEnd)
     }
-  }, [isBlockerDragActive, isInBlockerMode])
+  }, [isDraggingThisBlocker, isInBlockerMode])
 
   // Global mouse/touch up handler for attacker drag (planeswalker targeting)
   // Uses drag distance to distinguish click (toggle attacker off) from drag (assign target)
@@ -823,10 +796,9 @@ function GameCardImpl({
     }
 
     const handleGlobalPointerUp = (clientX: number, clientY: number) => {
-      const MIN_DRAG_DISTANCE = 30
       const start = dragStartPos.current
       const draggedFarEnough = start != null &&
-        Math.hypot(clientX - start.x, clientY - start.y) >= MIN_DRAG_DISTANCE
+        Math.hypot(clientX - start.x, clientY - start.y) >= CARD_DRAG_PX
       dragStartPos.current = null
       handledByDrag.current = true
 
@@ -853,10 +825,9 @@ function GameCardImpl({
     const handleTouchEnd = (e: TouchEvent) => {
       const touch = e.changedTouches[0]
       if (touch) {
-        const MIN_DRAG_DISTANCE = 30
         const start = dragStartPos.current
         const draggedFarEnough = start != null &&
-          Math.hypot(touch.clientX - start.x, touch.clientY - start.y) >= MIN_DRAG_DISTANCE
+          Math.hypot(touch.clientX - start.x, touch.clientY - start.y) >= CARD_DRAG_PX
         dragStartPos.current = null
         handledByDrag.current = true
 
@@ -1276,12 +1247,18 @@ function GameCardImpl({
       onDoubleClick={handleDoubleClickEvent}
       /* Mouse and touch both drive the drag handlers, so every mouse one has to ignore the
          compatibility sequence a tap fires after touchend — see utils/ghostMouse. */
-      onMouseDown={(e) => { if (!isGhostMouseEvent()) handlePointerDown(e) }}
+      data-card-surface=""
+      onMouseDown={(e) => {
+        if (isGhostMouseEvent()) return
+        handledByDrag.current = false
+        if (canDrag) e.preventDefault()
+        startDrag(e)
+      }}
       onMouseUp={() => { if (!isGhostMouseEvent()) handlePointerUp() }}
-      onTouchStart={(e) => { noteTouchInteraction(); handleTouchStartPreview(e); handlePointerDown(e) }}
-      onTouchEnd={() => { noteTouchInteraction(); handleTouchEndPreview(); handlePointerUp() }}
-      onTouchCancel={() => { noteTouchInteraction(); handleTouchEndPreview(); handlePointerUp() }}
-      onTouchMove={() => { noteTouchInteraction(); handleTouchMovePreview() }}
+      onTouchStart={(e) => {
+        handledByDrag.current = false
+        inspection.onTouchStart(e)
+      }}
       onPointerEnter={handleHoverEnter}
       onPointerMove={handleHoverMove}
       onPointerLeave={handleHoverLeave}
@@ -1312,7 +1289,7 @@ function GameCardImpl({
         // Phased-out permanents (Rule 702.26) are treated as though they don't exist —
         // desaturate so they read as "not really there" while still showing the board slot.
         ...(isPhasedOut ? { filter: 'grayscale(0.7)' } : {}),
-        userSelect: 'none',
+        touchAction: canDrag ? 'pinch-zoom' : 'manipulation',
         ...(voidEligible ? { outline: '1px solid rgba(140, 90, 220, 0.55)', outlineOffset: '2px' } : {}),
         ...(isBeheldPulsing ? { animation: 'beholdPulse 1.1s ease-in-out infinite alternate' } : {}),
         // Warp (CR 702.185): a breathing cosmic halo around a permanent cast for its warp cost. The

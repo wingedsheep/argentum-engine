@@ -1,0 +1,50 @@
+/* Limit native selection/callout suppression to the cards, including their badges and art.
+   Chat, deck lists, browser zoom and the stack's own yield menu stay available. */
+[data-card-surface],
+[data-card-surface] * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+[data-card-surface] img {
+  -webkit-user-drag: none;
+}
+
+.card-pick-overlay {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
+  padding-top: max(12px, env(safe-area-inset-top)) !important;
+}
+.card-pick-overlay > * { flex-shrink: 0; max-width: 100%; }
+
+.card-pick-hint {
+  font-size: 13px;
+  color: #c3ccda;
+  text-align: center;
+}
+
+.card-pick-actions {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 639px) {
+  .card-pick-actions {
+    width: min(100%, 380px);
+    gap: 8px !important;
+  }
+
+  .card-pick-actions button {
+    min-height: 44px;
+    padding-inline: 12px !important;
+    font-size: 14px !important;
+    flex: 1 1 40%;
+  }
+
+  .card-pick-actions .card-pick-view {
+    order: -1;
+    flex-basis: 100%;
+  }
+}

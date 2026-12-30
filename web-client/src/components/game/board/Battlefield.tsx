@@ -1,3 +1,4 @@
+import { useCardInspection } from '@/hooks/useCardInspection'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useBattlefieldCards, selectViewingPlayerId } from '@/store/selectors.ts'
@@ -584,7 +585,7 @@ function AttachmentsBrowser({
   linkedExile: readonly ClientCard[]
   onClose: () => void
 }) {
-  const hoverCard = useGameStore((state) => state.hoverCard)
+  const inspect = useCardInspection()
   // Both targeting flows: spell-cast pipeline (targetingState + addTarget/removeTarget)
   // and decision modal like ChooseTargetsDecision (decisionSelectionState + toggleDecisionSelection).
   const targetingState = useGameStore((state) => state.targetingState)
@@ -695,8 +696,7 @@ function AttachmentsBrowser({
           transition: 'border-color 120ms ease, box-shadow 120ms ease',
         }}
         onClick={() => { if (clickable) onCardClick(card.id) }}
-        onMouseEnter={(e) => hoverCard(card.id, { x: e.clientX, y: e.clientY })}
-        onMouseLeave={() => hoverCard(null)}
+        {...inspect(card.id)}
       >
         <img
           src={getCardImageUrl(face.name, face.imageUri, 'normal')}

@@ -1,6 +1,6 @@
+import { useCardInspection } from '@/hooks/useCardInspection'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useGameStore } from '@/store/gameStore.ts'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
 import { handleImageError, useResponsiveContext } from './shared'
 import type { GraveyardTarget } from './graveyardTargets'
@@ -37,7 +37,7 @@ export function GraveyardTargetCallout({
   pileRef: React.RefObject<HTMLElement | null>
   onOpen: () => void
 }) {
-  const hoverCard = useGameStore((state) => state.hoverCard)
+  const inspect = useCardInspection()
   const responsive = useResponsiveContext()
   const panelRef = useRef<HTMLDivElement>(null)
   const [placement, setPlacement] = useState<Placement | null>(null)
@@ -176,8 +176,7 @@ export function GraveyardTargetCallout({
               role="button"
               title={`${card.name} — targeted by ${sourceNames.join(', ')}. Click to view the graveyard.`}
               onClick={onOpen}
-              onMouseEnter={(e) => hoverCard(card.id, { x: e.clientX, y: e.clientY })}
-              onMouseLeave={() => hoverCard(null)}
+              {...inspect(card.id)}
               style={{
                 width: cardWidth,
                 height: cardHeight,
