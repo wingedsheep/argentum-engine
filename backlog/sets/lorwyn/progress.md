@@ -1,6 +1,7 @@
 # Lorwyn completion work
 
-This work tracks completion of Lorwyn and the engine capabilities its cards require. The initial completion PR #2235 was merged at 251/286 cards. Further work continues in draft PRs; the set is not yet complete.
+The [checklist](cards.md) covers all 286 names. Lorwyn no longer carries the incomplete flag.
+The remaining review tasks track behavior and verification separately from card coverage.
 
 ## Starting point
 
@@ -11,15 +12,15 @@ This work tracks completion of Lorwyn and the engine capabilities its cards requ
 
 ## Completion requirements
 
-- [ ] Implement every remaining card in `cards.md`, including required engine, server, and client behavior.
+- [x] Implement all 286 cards in `cards.md`.
 - [ ] Audit previously implemented cards, including the hideaway resolution and timing concerns in `mechanics.md`.
 - [ ] Verify canonical printings, complete Lorwyn reprint coverage, and all basic-land arts.
 - [ ] Run appropriate build, engine, scenario, serialization, and UI gates for each change.
 - [ ] Review all snapshot changes and classify Assay differential disagreements.
 - [ ] Run the complete `verify-set` workflow: field verification, script and token review, behavioral/self-play checks, and completion report.
-- [ ] Remove the set's incomplete flag only after the completion evidence supports it; archive the backlog after verification.
+- [ ] Archive the backlog after verification.
 
-## Work in progress
+## Historical progress by batch
 
 Eleven new cards are implemented: Bog Hoodlums, Nath's Elite, Fistful of Force, Spring Cleaning, Woodland Guidance, Sentry Oak, Springjack Knight, Whirlpool Whelm, Hoarder’s Greed, Gilt-Leaf Ambush, and Hunt Down. All compose existing primitives. Canonical-printing checks, fresh Scryfall fields, image HTTP 200 checks, and snapshot validation passed. Source completeness is now 251 / 286 (35 missing). Seven focused scenario tests for the three spells passed, covering clash win/loss, target preservation, temporary bonuses, destruction scope, graveyard targeting, untapping, and self-exile.
 
@@ -27,7 +28,7 @@ The differential audit also found and fixed seven existing Harbinger bugs: decli
 
 The earlier five-card batch's Assay audit agrees for 108 / 111 compared canonical cards; three equivalent static-ability folds remain (see `assay-review.md`). It declines 126 cards, including all five new clash cards, and two more cards fail to fold. Those results do not verify behavior for the uncovered cards.
 
-The earlier full builds failed only on expected new-card snapshot additions. Regeneration passed and the final `just build` for this batch passed (3m 27s, 128 tasks). No manual playthrough or end-to-end UI test has run. Champion research and required edge cases are recorded in `champion.md`; the mechanic is not implemented yet.
+The earlier full builds failed only on expected new-card snapshot additions. Regeneration passed and the final `just build` for this batch passed (3m 27s, 128 tasks). No manual playthrough or end-to-end UI test has run. Champion research and required edge cases are recorded in `champion.md`.
 
 The linked-exile source-visit prerequisite is now implemented. An old leaves trigger reads its
 original source visit's pile after a blink or token cleanup; leaving exile invalidates previous

@@ -6,86 +6,86 @@
 
 ## Commander
 
-- [ ] 1 Hazel of the Rootbloom
+- [x] 1 Hazel of the Rootbloom
 
 ## Creatures (29)
 
-- [ ] 1 Academy Manufactor
-- [ ] 1 Arasta of the Endless Web
-- [ ] 1 Beledros Witherbloom
-- [ ] 1 Chatterfang, Squirrel General
-- [ ] 1 Chittering Witch
-- [ ] 1 Deep Forest Hermit
-- [ ] 1 End-Raze Forerunners
-- [ ] 1 Gilded Goose
-- [ ] 1 Haywire Mite
-- [ ] 1 Hazel's Brewmaster
-- [ ] 1 Honored Dreyleader
+- [x] 1 Academy Manufactor
+- [x] 1 Arasta of the Endless Web
+- [x] 1 Beledros Witherbloom
+- [x] 1 Chatterfang, Squirrel General
+- [x] 1 Chittering Witch
+- [x] 1 Deep Forest Hermit
+- [x] 1 End-Raze Forerunners
+- [x] 1 Gilded Goose
+- [x] 1 Haywire Mite
+- [x] 1 Hazel's Brewmaster
+- [x] 1 Honored Dreyleader
 - [x] 1 Insatiable Frugivore
-- [ ] 1 Moonstone Eulogist
-- [ ] 1 Morbid Opportunist
-- [ ] 1 Nadier's Nightblade
-- [ ] 1 Nested Shambler
-- [ ] 1 Ogre Slumlord
-- [ ] 1 Plaguecrafter
-- [ ] 1 Poison-Tip Archer
-- [ ] 1 Prosperous Innkeeper
-- [ ] 1 Ravenous Squirrel
-- [ ] 1 Scurry of Squirrels
+- [x] 1 Moonstone Eulogist
+- [x] 1 Morbid Opportunist
+- [x] 1 Nadier's Nightblade
+- [x] 1 Nested Shambler
+- [x] 1 Ogre Slumlord
+- [x] 1 Plaguecrafter
+- [x] 1 Poison-Tip Archer
+- [x] 1 Prosperous Innkeeper
+- [x] 1 Ravenous Squirrel
+- [x] 1 Scurry of Squirrels
 - [x] 1 Skyfisher Spider
-- [ ] 1 Squirrel Sovereign
-- [ ] 1 The Odd Acorn Gang
+- [x] 1 Squirrel Sovereign
+- [x] 1 The Odd Acorn Gang
 - [x] 1 Tireless Provisioner
-- [ ] 1 Toski, Bearer of Secrets
-- [ ] 1 Woe Strider
-- [ ] 1 Zulaport Cutthroat
+- [x] 1 Toski, Bearer of Secrets
+- [x] 1 Woe Strider
+- [x] 1 Zulaport Cutthroat
 
 ## Planeswalkers (1)
 
-- [ ] 1 Garruk, Cursed Huntsman
+- [x] 1 Garruk, Cursed Huntsman
 
 ## Instants (8)
 
-- [ ] 1 Cache Grab
-- [ ] 1 Deadly Dispute
-- [ ] 1 Plumb the Forbidden
-- [ ] 1 Putrefy
-- [ ] 1 Saw in Half
-- [ ] 1 Second Harvest
-- [ ] 1 Tear Asunder
+- [x] 1 Cache Grab
+- [x] 1 Deadly Dispute
+- [x] 1 Plumb the Forbidden
+- [x] 1 Putrefy
+- [x] 1 Saw in Half
+- [x] 1 Second Harvest
+- [x] 1 Tear Asunder
 - [x] 1 Windgrace's Judgment
 
 ## Sorceries (7)
 
-- [ ] 1 Casualties of War
-- [ ] 1 Chatterstorm
+- [x] 1 Casualties of War
+- [x] 1 Chatterstorm
 - [x] 1 Decree of Pain
-- [ ] 1 Maelstrom Pulse
-- [ ] 1 Rootcast Apprenticeship
-- [ ] 1 Shamanic Revelation
-- [ ] 1 Swarmyard Massacre
+- [x] 1 Maelstrom Pulse
+- [x] 1 Rootcast Apprenticeship
+- [x] 1 Shamanic Revelation
+- [x] 1 Swarmyard Massacre
 
 ## Artifacts (9)
 
 - [x] 1 Arcane Signet
-- [ ] 1 Chitterspitter
-- [ ] 1 Golgari Signet
-- [ ] 1 Idol of Oblivion
-- [ ] 1 Maskwood Nexus
+- [x] 1 Chitterspitter
+- [x] 1 Golgari Signet
+- [x] 1 Idol of Oblivion
+- [x] 1 Maskwood Nexus
 - [x] 1 Skullclamp
 - [x] 1 Sol Ring
-- [ ] 1 Sword of the Squeak
-- [ ] 1 Talisman of Resilience
+- [x] 1 Sword of the Squeak
+- [x] 1 Talisman of Resilience
 
 ## Enchantments (7)
 
-- [ ] 1 Bastion of Remembrance
+- [x] 1 Bastion of Remembrance
 - [x] 1 Beastmaster Ascension
-- [ ] 1 Binding the Old Gods
-- [ ] 1 Gourmand's Talent
-- [ ] 1 Moldervine Reclamation
-- [ ] 1 Squirrel Nest
-- [ ] 1 Wolfwillow Haven
+- [x] 1 Binding the Old Gods
+- [x] 1 Gourmand's Talent
+- [x] 1 Moldervine Reclamation
+- [x] 1 Squirrel Nest
+- [x] 1 Wolfwillow Haven
 
 ## Lands (38)
 
@@ -94,23 +94,23 @@
 - [x] 1 Command Tower
 - [x] 1 Evolving Wilds
 - [x] 1 Exotic Orchard
-- [ ] 5 Forest
-- [ ] 4 Forest
-- [ ] 1 Golgari Rot Farm
-- [ ] 1 Grim Backwoods
-- [ ] 1 Haunted Mire
+- [x] 5 Forest
+- [x] 4 Forest
+- [x] 1 Golgari Rot Farm
+- [x] 1 Grim Backwoods
+- [x] 1 Haunted Mire
 - [x] 1 Jungle Hollow
 - [x] 1 Llanowar Wastes
-- [ ] 1 Necroblossom Snarl
-- [ ] 1 Oran-Rief, the Vastwood
+- [x] 1 Necroblossom Snarl
+- [x] 1 Oran-Rief, the Vastwood
 - [x] 1 Path of Ancestry
-- [ ] 4 Swamp
-- [ ] 4 Swamp
-- [ ] 1 Swarmyard
+- [x] 4 Swamp
+- [x] 4 Swamp
+- [x] 1 Swarmyard
 - [x] 1 Tainted Wood
 - [x] 1 Temple of Malady
 - [x] 1 Terramorphic Expanse
 - [x] 1 Tranquil Thicket
-- [ ] 1 Twilight Mire
-- [ ] 1 Viridescent Bog
+- [x] 1 Twilight Mire
+- [x] 1 Viridescent Bog
 - [x] 1 Woodland Cemetery

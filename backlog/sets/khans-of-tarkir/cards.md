@@ -1,8 +1,8 @@
 # Khans of Tarkir (KTK) - Card Checklist
 
-**Set Size:** 269 cards (249 unique card names + basic land variants)
+**Set Size:** 254 distinct cards
 **Release Date:** September 26, 2014
-**Implemented:** 249 / 249
+**Implemented:** 254 / 254
 
 | Color      | Count |
 |------------|-------|
@@ -13,7 +13,7 @@
 | Green      | 32    |
 | Multicolor | 56    |
 | Colorless  | 14    |
-| Land       | 21    |
+| Land       | 26    |
 
 ---
 
@@ -94,6 +94,7 @@
 - [x] Flooded Strand
 - [x] Flying Crane Technique
 - [x] Force Away
+- [x] Forest
 - [x] Frontier Bivouac
 - [x] Ghostfire Blade
 - [x] Glacial Stalker
@@ -115,6 +116,7 @@
 - [x] Icefeather Aven
 - [x] Icy Blast
 - [x] Incremental Growth
+- [x] Island
 - [x] Ivorytusk Fortress
 - [x] Jeering Instigator
 - [x] Jeskai Ascendancy
@@ -155,6 +157,7 @@
 - [x] Molting Snakeskin
 - [x] Monastery Flock
 - [x] Monastery Swiftspear
+- [x] Mountain
 - [x] Murderous Cut
 - [x] Mystic Monastery
 - [x] Mystic of the Hidden Way
@@ -165,6 +168,7 @@
 - [x] Opulent Palace
 - [x] Pearl Lake Ancient
 - [x] Pine Walker
+- [x] Plains
 - [x] Polluted Delta
 - [x] Ponyback Brigade
 - [x] Quiet Contemplation
@@ -221,6 +225,7 @@
 - [x] Summit Prowler
 - [x] Surrak Dragonclaw
 - [x] Suspension Field
+- [x] Swamp
 - [x] Swarm of Bloodflies
 - [x] Swift Kick
 - [x] Swiftwater Cliffs

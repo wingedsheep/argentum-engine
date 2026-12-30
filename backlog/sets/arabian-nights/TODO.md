@@ -15,14 +15,11 @@ Set scaffolding is done:
 
 Verify status anytime with: `scripts/card-status --set ARN` (and `--list --set ARN`).
 
-## Progress (as of 2026-06-05)
+## Progress
 
-**Implemented: 59 / 78** (`scripts/card-status --set ARN`). Full per-card status lives in
-`cards.md` — that file's `Implemented:` count is the source of truth; keep it in sync as boxes
-are checked. The triage buckets below are pruned to **remaining work only**; a card is removed
-from its bucket once it lands on a branch.
+The [checklist](cards.md) covers all 78 cards, including Shahrazad and Jeweled Bird.
 
-**In-flight engine-change branches** (each off `main`, pending its own PR):
+### Historical branch notes from June 5, 2026
 
 - `arn-state-trigger-no-lands` — state-triggered ability primitive (CR 603.8) +
   `BecomesUnblockedEvent` / `Triggers.AttacksAndIsntBlocked` (CR 509.7) + Dandân, Island
@@ -76,7 +73,7 @@ For each unchecked card in `cards.md`:
    Update `docs/card-sdk-language-reference.md` in the same PR (required for any SDK change).
 4. Check the box in `cards.md` and update the `Implemented:` count.
 
-## Provisional triage
+## Original triage from June 2026
 
 > ⚠️ First-pass guess from oracle text — **the `add-card` skill decides for real.**
 > A "Bucket B" card that turns out to compose cleanly belongs in the big PR; a "Bucket A"
@@ -113,7 +110,7 @@ Remaining:
 - **Untap-cost lock**: Magnetic Mountain (blue creatures don't untap unless {4} each).
 - **Cumulative counters dealing damage**: Cyclone.
 - **Card-from-outside-the-game**: Ring of Ma'rûf (wish-style).
-- **Ante**: Jeweled Bird — needs the ante mechanic (often unsupported / house-ruled).
+- **Ante** — Jeweled Bird uses the ante zone in games played for ante.
 - **Subgame**: Shahrazad — a full Magic subgame (CR 729). Done: `Effects.PlaySubgame`.
 - **Jihad** — multi-condition enchantment that references a chosen color/player. Implement
   it like any other card, faithfully to its oracle text.

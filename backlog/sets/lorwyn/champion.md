@@ -1,6 +1,6 @@
 # Champion implementation research
 
-Champion is required by Boggart Mob, Changeling Berserker, Changeling Hero, Changeling Titan, Mistbind Clique, Nova Chaser, Thoughtweft Trio, Wanderwine Prophets, and Wren’s Run Packmaster. This is an implementation worklist, not a completed capability.
+Champion is required by Boggart Mob, Changeling Berserker, Changeling Hero, Changeling Titan, Mistbind Clique, Nova Chaser, Thoughtweft Trio, Wanderwine Prophets, and Wren’s Run Packmaster. All nine cards now use `champion` or `championCreature`. The research below records the original implementation plan.
 
 ## Verified rules boundary
 

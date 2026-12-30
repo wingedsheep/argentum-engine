@@ -5,13 +5,13 @@
 **Implemented:** 286 / 286
 | Section    | Total | Done |
 |------------|-------|------|
-| White      | 49    | 43   |
-| Blue       | 49    | 41   |
-| Black      | 49    | 44   |
-| Red        | 49    | 42   |
-| Green      | 49    | 45   |
-| Multicolor | 8     | 7    |
-| Artifact   | 12    | 11   |
+| White      | 49    | 49   |
+| Blue       | 49    | 49   |
+| Black      | 49    | 49   |
+| Red        | 49    | 49   |
+| Green      | 49    | 49   |
+| Multicolor | 8     | 8    |
+| Artifact   | 12    | 12   |
 | Land       | 21    | 21   |
 
 > Verify status anytime with `scripts/card-status --set LRW` (and `--list`). That command's count is authoritative — keep this file's `Implemented:` line in sync (`just fix-backlog`) as boxes are checked. The set's mechanics are catalogued in [`mechanics.md`](mechanics.md).

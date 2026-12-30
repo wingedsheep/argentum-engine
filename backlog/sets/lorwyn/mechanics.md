@@ -128,11 +128,11 @@ Add every creature subtype or remove creature subtypes until end of turn, or set
 
 Cards: Amoeboid Changeling, Blades of Velis Vel, Ego Erasure, Lignify, Mirror Entity, Nameless Inversion, Runed Stalactite, Shields of Velis Vel, Wings of Velis Vel
 
-### - [ ] Champion (9 cards)
+### - [x] Champion (9 cards)
 
 An enter trigger sacrifices the source unless another qualifying permanent is exiled; a separate leave trigger returns its linked exiled card. Choosing a permanent does not target.
 
-**Engine support:** Incomplete: no champion DSL/catalog entry or champion card implementation was found. Compose the optional selection, sacrifice fallback and linked exile/return before adding new vocabulary. Mistbind Clique also needs the successful-champion event/rider, and leave-before-enter ordering needs verification.
+**Engine support:** Six cards use `champion` with a subtype such as `Subtype.GOBLIN` and three use `championCreature()`. The paired triggers link the exiled card to the source for its return.
 
 Cards: Boggart Mob, Changeling Berserker, Changeling Hero, Changeling Titan, Mistbind Clique, Nova Chaser, Thoughtweft Trio, Wanderwine Prophets, Wren's Run Packmaster
 
@@ -228,7 +228,7 @@ Cards: Burrenton Forge-Tender, Cairn Wanderer, Favor of the Mighty, Nath's Buffo
 
 On entry, look at four cards, exile one face down, and randomize the remainder onto the library bottom. A separate activated ability conditionally permits playing that card during resolution.
 
-**Engine support:** Incomplete card package: `KeywordAbility.hideaway(4)`, linked face-down exile and free-play atoms exist, but [Howltooth Hollow](../../../mtg-sets/2003-2007/src/main/kotlin/com/wingedsheep/mtg/sets/definitions/lrw/cards/HowltoothHollow.kt) currently puts the printed condition in `ActivationRestriction.OnlyIfCondition` and grants later play permissions. Verify resolution-time condition checks, immediate optional land/spell play and the continuing hideaway look permission for each controller; these semantics are not proved by the current implementation.
+**Engine support:** Open timing review. `KeywordAbility.hideaway(4)`, linked face-down exile and free-play atoms exist, but [Howltooth Hollow](../../../mtg-sets/2003-2007/src/main/kotlin/com/wingedsheep/mtg/sets/definitions/lrw/cards/HowltoothHollow.kt) currently puts the printed condition in `ActivationRestriction.OnlyIfCondition` and grants later play permissions. Verify resolution-time condition checks, immediate optional land/spell play and the continuing hideaway look permission for each controller; these semantics are not proved by the current implementation.
 
 Cards: Howltooth Hollow, Mosswort Bridge, Shelldock Isle, Spinerock Knoll, Windbrisk Heights
 
@@ -240,11 +240,11 @@ When the card enters a graveyard from any zone, trigger to shuffle that card int
 
 Cards: Dread, Guile, Hostility, Purity, Vigor
 
-### - [ ] Reveal a tribal card or pay extra mana (5 cards)
+### - [x] Reveal a tribal card or pay extra mana (5 cards)
 
 An additional casting cost requires either revealing a card of the tribe from hand or paying {3}.
 
-**Engine support:** Incomplete: `CostAtom.RevealFromHand` exists, but the five cards are unauthored and the documented `Costs.pay.RevealCard` consumer is morph only. Need a cast-time choice between reveal and extra mana, integrated with legal-action enumeration and authoritative payment; an enter trigger or resolution-time optional payment is too late.
+**Engine support:** All five cards use `Costs.additional.RevealFromHandOrPay` for the casting choice.
 
 Cards: Flamekin Bladewhirl, Goldmeadow Stalwart, Silvergill Adept, Squeaking Pie Sneak, Wren's Run Vanquisher
 
@@ -300,7 +300,7 @@ Cards: Vivid Crag, Vivid Creek, Vivid Grove, Vivid Marsh, Vivid Meadow
 
 Require a creature to block another, require all able creatures to block an attacker, or permit a blocker to block additional attackers. Requirements must be evaluated with restrictions.
 
-**Engine support:** Partial: [Lairwatch Giant](../../../mtg-sets/2003-2007/src/main/kotlin/com/wingedsheep/mtg/sets/definitions/lrw/cards/LairwatchGiant.kt) demonstrates extra blocking; Nath's Elite now uses `MustBeBlocked(allCreatures = true)`. Hunt Down uses `ForceBlock` with two spell targets. Its scenarios cover projected animated lands, impossible blocks, partially illegal targets, both creatures leaving and returning, and end-of-turn expiry. Multiple simultaneous requirements still need the broader mechanic audit before declaring every template supported.
+**Engine support:** Partial: [Lairwatch Giant](../../../mtg-sets/2003-2007/src/main/kotlin/com/wingedsheep/mtg/sets/definitions/lrw/cards/LairwatchGiant.kt) demonstrates extra blocking; Nath's Elite now uses `MustBeBlocked(quota = BlockerQuota.EVERY)`. Hunt Down uses `ForceBlock` with two spell targets. Its scenarios cover projected animated lands, impossible blocks, partially illegal targets, both creatures leaving and returning, and end-of-turn expiry. Multiple simultaneous requirements still need the broader mechanic audit before declaring every template supported.
 
 Cards: Hunt Down, Lairwatch Giant, Nath's Elite, Thoughtweft Trio
 
@@ -408,11 +408,11 @@ Count resolutions of a particular source ability, including copies; the bonus oc
 
 Cards: Ashling the Pilgrim, Inner-Flame Igniter, Soulbright Flamekin
 
-### - [ ] Counter-bound continuous effects (2 cards)
+### - [x] Counter-bound continuous effects (2 cards)
 
 Keep an effect active for as long as its affected permanent has the specified counter, including after the original spell has resolved.
 
-**Engine support:** Partial: `Duration.WhileAffectedHasCounter` exists and [Makeshift Mannequin](../../../mtg-sets/2003-2007/src/main/kotlin/com/wingedsheep/mtg/sets/definitions/lrw/cards/MakeshiftMannequin.kt) uses it for a granted trigger. Aquitect's Will needs the same lifetime on an additive land-type change, including normal Island mana abilities. Verify layer support instead of replacing the printed lifetime with permanent or end-of-turn duration.
+**Engine support:** Aquitect's Will and Makeshift Mannequin use `Duration.WhileAffectedHasCounter` for the lifetime of their effects.
 
 Cards: Aquitect's Will, Makeshift Mannequin
 
@@ -440,11 +440,11 @@ Continuously obtain each listed keyword found on a creature card in any graveyar
 
 Cards: Cairn Wanderer
 
-### - [ ] Damage history targeting (1 card)
+### - [x] Damage history targeting (1 card)
 
 Restrict a spell target to a player or permanent that was dealt damage during the current turn.
 
-**Engine support:** Gap to verify: Needle Drop remains unauthored. A shared player/permanent damage-history target predicate must be checked at both target selection and resolution; marked damage alone cannot represent the player half or damage subsequently removed.
+**Engine support:** Needle Drop uses `wasDealtDamageThisTurn()` to restrict its target.
 
 Cards: Needle Drop
 
@@ -456,11 +456,11 @@ A controller's attempted spell counter instead exiles the spell and permits play
 
 Cards: Guile
 
-### - [ ] Same-name spell history free cast (1 card)
+### - [x] Same-name spell history free cast (1 card)
 
 Optionally cast a card from hand during resolution only if a spell with that name was cast earlier this turn.
 
-**Engine support:** Gap to verify: generic spell-history counts and free-cast effects exist, but no name-history predicate/application for Twinning Glass was found. Need actual cast history, including countered spells and other players' casts.
+**Engine support:** Twinning Glass uses `sharesNameWithSpellCastThisTurn()` to identify eligible cards.
 
 Cards: Twinning Glass
 

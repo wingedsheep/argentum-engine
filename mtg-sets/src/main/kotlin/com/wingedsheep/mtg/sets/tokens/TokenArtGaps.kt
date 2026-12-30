@@ -97,7 +97,7 @@ fun main() {
 
     val target = Paths.get("backlog/token-art-gaps.md")
     Files.createDirectories(target.parent)
-    Files.writeString(target, markdown)
+    Files.writeString(target, markdown.trimEnd() + "\n")
 
     println("Token art gaps: ${gaps.size} distinct tokens across ${bySet.size} sets.")
     println()
