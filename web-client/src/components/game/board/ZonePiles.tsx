@@ -3,11 +3,11 @@ import React, { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef } f
 import { createPortal } from 'react-dom'
 import { useGameStore } from '@/store/gameStore.ts'
 import { useZoneCards, useStackCards, useZone, useCard, selectGameState, librarySlots, useOutsidePlayableKey, splitOutsidePlayable } from '@/store/selectors.ts'
-import { graveyard, exile, library, sideboard, CounterType, CounterTypeDisplayNames } from '@/types'
+import { graveyard, exile, library, sideboard, CounterTypeDisplayNames } from '@/types'
 import type { ClientCard, ClientDeckCard, ClientPlayer } from '@/types'
 import { CARD_BACK_IMAGE_URL } from '@/utils/cardImages.ts'
 import { getCardImageUrl, viewableFace } from '@/utils/cardImages.ts'
-import { useResponsiveContext, handleImageError, getStashCounters, getTimeCounters, getCounterCount } from './shared'
+import { useResponsiveContext, handleImageError, getStashCounters, getTimeCounters, getCounterCount, EXILE_MARKER_COUNTERS } from './shared'
 import { counterManaClass } from '@/assets/icons/keywords'
 import { styles, passiveCounterBadgeStyle } from './styles'
 import { collectGraveyardTargets, type GraveyardTarget } from './graveyardTargets'
@@ -21,8 +21,6 @@ const DeckBrowser = lazy(() => import('./DeckBrowser').then(({ DeckBrowser }) =>
 const EMPTY_DECK: readonly ClientDeckCard[] = []
 
 const CARD_RATIO = 1.4
-/** Counters that only mark a card in exile for some effect, badged in the exile browser. */
-const EXILE_MARKER_COUNTERS = [CounterType.BRAIN, CounterType.HATCHING, CounterType.STUDY, CounterType.HIT, CounterType.REFINE, CounterType.VOYAGE] as const
 const LABEL_HEIGHT = 14
 // Deck + Graveyard + Exile are always present; extra "Plotted", "Paradigm", and "Suspended"
 // piles appear only when the player has those cards in exile (see `pileCount` below).

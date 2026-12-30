@@ -511,6 +511,7 @@ object PermanentEntryReplacements {
             additionalSubtypes = effect.additionalSubtypes,
             additionalColors = effect.additionalColors,
             additionalKeywords = effect.additionalKeywords,
+            grantedUntilEndOfTurn = effect.grantedUntilEndOfTurn,
             exceptions = effect.exceptions,
             nameOverride = effect.nameOverride,
             powerOverride = effect.powerOverride,

@@ -52,7 +52,7 @@ class GrantMayPlayFromExileExecutor(private val registry: com.wingedsheep.engine
         context: EffectContext
     ): EffectResult {
         val controllerId = context.controllerId
-        val collection = context.pipeline.storedCollections[effect.from] ?: emptyList()
+        val collection = effect.from?.let { context.pipeline.storedCollections[it] }.orEmpty()
         if (collection.isEmpty() && effect.includeMatchingExiledCards == null) return EffectResult.success(state)
 
         effect.foretellCostReduction?.let { reduction ->

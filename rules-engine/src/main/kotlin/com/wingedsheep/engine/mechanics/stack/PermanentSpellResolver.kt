@@ -248,6 +248,11 @@ internal class PermanentSpellResolver(
             else com.wingedsheep.engine.mechanics.GraveyardText.apply(resolvingState, spellId, controllerId, cardRegistry)
         val cardComponent = if (state === resolvingState) resolvingCard else state.getEntity(spellId)?.get<CardComponent>()
         val ownerId = cardComponent?.ownerId ?: controllerId
+        // CR 400.4a, 608.3e. An entry copy can have nonpermanent types, for example
+        // a kindred instant with changeling selected from a graveyard.
+        if (!spellComponent.castFaceDown && cardComponent != null &&
+            (cardComponent.typeLine.isInstant || cardComponent.typeLine.isSorcery)
+        ) return putIntoGraveyardInsteadOfEntering(state, spellId, ownerId)
         val cardDef = cardComponent?.cardDefinitionId?.let { cardRegistry.getCard(it) }
         // A battlefield-entry replacement that sends it elsewhere instead — Hallowed Moonlight's
         // "if a creature would enter and it wasn't cast, exile it instead" catching a copy of a
@@ -377,6 +382,7 @@ internal class PermanentSpellResolver(
                     additionalSubtypes = entersAsCopy.additionalSubtypes,
                     additionalColors = entersAsCopy.additionalColors,
                     additionalKeywords = entersAsCopy.additionalKeywords,
+                    grantedUntilEndOfTurn = entersAsCopy.grantedUntilEndOfTurn,
                     exceptions = entersAsCopy.exceptions,
                     nameOverride = entersAsCopy.nameOverride,
                     powerOverride = entersAsCopy.powerOverride,

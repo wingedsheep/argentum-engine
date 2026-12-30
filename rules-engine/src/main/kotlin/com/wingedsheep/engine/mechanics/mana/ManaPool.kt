@@ -77,6 +77,8 @@ data class SpellPaymentContext(
     val abilitySourceCardTypes: Set<com.wingedsheep.sdk.core.CardType> = emptySet(),
     /** True when the source whose ability is being activated is a permanent on the battlefield. */
     val isAbilitySourceOnBattlefield: Boolean = false,
+    /** The payer controls the source, and someone else owns it. */
+    val controlsUnownedSource: Boolean = false,
     /**
      * True when the source whose ability is being activated is colorless (CR 105.2c), read off its
      * projected colors. Defaults to false, so a path that doesn't set it refuses the abilities half
@@ -259,6 +261,8 @@ data class SpellPaymentContext(
      * spend through rather than falling back to "not the thing I allow, so no".
      */
     val isSpellCast: Boolean get() = !isAbilityActivation && cardTypes.isNotEmpty()
+    internal val isUnownedPayment: Boolean get() = (isSpellCast && notOwnedByCaster) ||
+        (isAbilityActivation && isAbilitySourceOnBattlefield && controlsUnownedSource)
 }
 
 /** Contextless costs may spend tagged unrestricted mana, without admitting spell-only mana. */
@@ -372,9 +376,8 @@ fun ManaRestriction.isSatisfiedBy(context: SpellPaymentContext): Boolean = when 
  *  - `SpellCastPredicate.PaidWithManaFromSource` (Tecutlan / Barracks / Myriad Pools: "cast … using
  *    mana produced by this land").
  *
- * Counts are proportional approximations (mirroring the legacy Treasure counter): a mana unit from
- * a source with several subtypes contributes to each of them, so the per-subtype counts need not sum
- * to the total mana spent.
+ * Mana from a source with several subtypes contributes to each of them, so the per-subtype
+ * counts need not sum to the total mana spent.
  */
 @Serializable
 data class SpentManaProvenance(
@@ -490,6 +493,8 @@ data class ManaPool(
      * color -> the actual mana that may pay it (`null` = colorless), from [ManaSpendingRules].
      */
     val spendingColors: Map<Color?, Set<Color?>> = emptyMap(),
+    /** Payment-specific replacement for [spendingColors] when a scoped grant is active. */
+    val unownedSpendingColors: Map<Color?, Set<Color?>>? = null,
     /** Payment-local selection memory, never stored in the player component. */
     val dischargedObligations: Set<String> = emptySet()
 ) {
@@ -500,7 +505,7 @@ data class ManaPool(
      * mana to stand in for.
      */
     private fun substitutes(cost: ManaCost, context: SpellPaymentContext?): Boolean =
-        spendingColors.isNotEmpty() ||
+        colorsFor(context).isNotEmpty() ||
             ((context?.spendAsAnyColor == ManaSpentAsAnyColor.COLORLESS || context?.substituteColor != null) &&
                 cost.symbols.any { it.isColoredRequirement() })
 
@@ -1161,7 +1166,7 @@ data class ManaPool(
         allowMonoHybridGeneric: Boolean = false
     ): PartialPaymentResult {
         val symbols = cost.symbols.filter { it !is ManaSymbol.Generic && it !is ManaSymbol.X && it !is ManaSymbol.Snow }
-        val permissions = spendingColors.withSubstitute(context?.substituteColor)
+        val permissions = colorsFor(context).withSubstitute(context?.substituteColor)
         fun options(symbol: ManaSymbol): List<Color?> {
             // Colorless spent as though it were a color comes last: native colors first.
             val anyColorless = context?.spendAsAnyColor == ManaSpentAsAnyColor.COLORLESS
@@ -1176,7 +1181,7 @@ data class ManaPool(
                 is ManaSymbol.Hybrid, is ManaSymbol.HybridPhyrexian -> colors(symbol.color1, symbol.color2)
                 is ManaSymbol.MonocolorHybrid -> if (symbol.colorlessAlternative) colors(symbol.color) + listOf(null)
                     else colors(symbol.color)
-                is ManaSymbol.Colorless -> listOf(null) + spendingColors[null].orEmpty().filterNotNull()
+                is ManaSymbol.Colorless -> listOf(null) + permissions[null].orEmpty().filterNotNull()
                 else -> emptyList()
             }
         }
@@ -1209,7 +1214,7 @@ data class ManaPool(
         val strictPips = symbols.indices.filter { symbols[it] !is ManaSymbol.MonocolorHybrid }
             .sortedBy { choices[it].size }
         for (i in strictPips + symbols.indices.filter { symbols[it] is ManaSymbol.MonocolorHybrid }) augment(i, mutableSetOf())
-        var pool = copy(spendingColors = emptyMap())
+        var pool = copy(spendingColors = emptyMap(), unownedSpendingColors = null)
         var spent = EMPTY
         val unpaid = mutableListOf<ManaSymbol>()
         val generic = cost.genericAmount
@@ -1252,7 +1257,55 @@ data class ManaPool(
             unpaid.add(symbol)
         }
         unpaid.addAll(cost.symbols.filterIsInstance<ManaSymbol.X>())
-        return PartialPaymentResult(pool.copy(spendingColors = spendingColors), ManaCost(unpaid), spent)
+        return PartialPaymentResult(pool.copy(spendingColors = spendingColors, unownedSpendingColors = unownedSpendingColors), ManaCost(unpaid), spent)
+    }
+
+    /**
+     * Record a spell's floating payment after all pips, including X, have been spent.
+     * A tag still floating belongs to a later payment, even if a different source paid this one.
+     * Snow is counted separately by color, including snow mana with no source tag.
+     */
+    internal fun settleCastProvenance(before: ManaPool): Pair<ManaPool, SpentManaProvenance> {
+        val (remaining, ordinary) = if (before.manaUnits.isEmpty()) {
+            consumeProvenance(before.total - total)
+        } else {
+            consumeTaggedProvenance(before)
+        }
+        return remaining to (ordinary +
+            SpentManaProvenance.ofConsumedRestricted(before.restrictedMana, restrictedMana) +
+            SpentManaProvenance.ofFloatingSnow(before.snowMana, before.snowTotal, snowMana, snowTotal))
+    }
+
+    private fun consumeTaggedProvenance(before: ManaPool): Pair<ManaPool, SpentManaProvenance> {
+        if (before.total == total) return this to SpentManaProvenance()
+        val untaggedSpent = ((before.total - total) - (before.manaUnits.size - manaUnits.size)).coerceAtLeast(0)
+        val original = before.manaUnits.map { it.source }
+        val left = manaUnits.map { it.source }
+        // Only aggregate counts without a corresponding unit use the count-based fallback.
+        fun <K> settle(counts: Map<K, Int>, tagged: Map<K, Int>, retained: Map<K, Int>): Pair<Map<K, Int>, Map<K, Int>> {
+            val remaining = retained.toMutableMap()
+            val consumed = mutableMapOf<K, Int>()
+            for ((key, count) in tagged) {
+                val spent = count - (retained[key] ?: 0)
+                if (spent > 0) consumed[key] = spent
+            }
+            for ((key, count) in counts) {
+                val untagged = count - (tagged[key] ?: 0)
+                if (untagged <= 0) continue
+                val spent = minOf(untagged, untaggedSpent)
+                if (spent > 0) consumed.merge(key, spent, Int::plus)
+                if (untagged > spent) remaining.merge(key, untagged - spent, Int::plus)
+            }
+            return remaining to consumed
+        }
+        val initial = SpentManaProvenance.ofUnits(original)
+        val retained = SpentManaProvenance.ofUnits(left)
+        val (subtypes, spentSubtypes) = settle(manaBySubtype, initial.bySubtype, retained.bySubtype)
+        val (types, spentTypes) = settle(manaByCardType, initial.byCardType, retained.byCardType)
+        val (sources, spentSources) = settle(manaBySource, original.groupingBy { it.sourceId }.eachCount(),
+            left.groupingBy { it.sourceId }.eachCount())
+        return copy(manaBySubtype = subtypes, manaBySource = sources, manaByCardType = types) to
+            SpentManaProvenance(spentSubtypes, spentSources.keys, spentTypes)
     }
 
     /**

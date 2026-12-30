@@ -510,6 +510,25 @@ class PlayerStaticsTest : RulesTest({
             }
             you.life shouldBe 18
         }
+        rule("609.4b", "spend mana as any color only on someone else's spell or a borrowed permanent") {
+            you.controls(static(SpendManaAsColor(null, null, unownedOnly = true)))
+            val rock = artifact("{G}") {
+                activatedAbility { cost = Costs.Mana("{U}"); effect = gainLife() }
+                activatedAbility { cost = Costs.Mana("{C}"); effect = gainLife() }
+            }
+            val borrowed = opponent.hasInExile(rock)
+            you.does(borrowed) {
+                Effects.Pipeline { run(Effects.GrantMayPlayFromExile(gather(CardSource.ChosenTargets))) }
+            }
+            you.resolves(borrowed, paying = "{C}")
+            you.activates(borrowed, paying = "{R}")
+            resolve()
+            you.life shouldBe 21
+            illegal { you.activates(borrowed, index = 1, paying = "{R}") }
+            illegal { you.casts(rock, paying = "{R}") }
+            val own = you.controls(rock)
+            illegal { you.activates(own, paying = "{R}") }
+        }
         fact("mana abilities that cost life") {
             val forest = you.controls(land("Basic Land — Forest"))
             opponent.controls(static(ManaAbilitiesCostAdditionalLife(1, Group(Filter.Land))))

@@ -13,6 +13,7 @@ import com.wingedsheep.sdk.scripting.effects.BecomeAuraEffect
 import com.wingedsheep.sdk.scripting.Goaded
 import com.wingedsheep.sdk.scripting.conditions.AllConditions
 import com.wingedsheep.sdk.scripting.conditions.Exists
+import com.wingedsheep.sdk.scripting.conditions.AnyCondition
 import com.wingedsheep.sdk.scripting.conditions.PlayerIs
 import com.wingedsheep.sdk.scripting.effects.AddManaEffect
 import com.wingedsheep.sdk.scripting.effects.AddManaEqualToManaCostEffect
@@ -2307,6 +2308,16 @@ object TargetPolarityAnalyzer {
     private fun tokenGiftSlot(leaf: Effect, requirements: List<TargetRequirement>): Pair<Int, TargetPolarity>? {
         val slot = when (leaf) {
             is CreateTokenEffect -> leaf.controller?.takeIf { it.isSlot() }?.let { slotOf(it, requirements) }
+            // The recipient is a separate slot from the template. A restriction may leave only
+            // opposing recipients (Lucy MacLean), so simulation must be free to give the copy away.
+            is CreateTokenCopyOfTargetEffect -> {
+                val recipient = leaf.controller?.takeIf { it.isSlot() }?.let { slotOf(it, requirements) }
+                    ?: return null
+                if ((requirements[recipient] as? TargetPlayer)?.restriction != null) {
+                    return recipient to TargetPolarity.FLEXIBLE
+                }
+                recipient
+            }
             // A card put onto the battlefield under a target player's control is the same body on
             // their side: "Target opponent may choose one of the exiled cards and put it onto the
             // battlefield under their control" (Dubious Challenge), "search your library for a Forest
@@ -2349,6 +2360,31 @@ object TargetPolarityAnalyzer {
             if (victim != null && slotOf(victim.target, requirements) == slot &&
                 players is Player.BoundVariable && victim.target != EffectTarget.BoundVariable(players.name)
             ) return listOf(slot to TargetPolarity.FLEXIBLE)
+        }
+        // Offering another player control of one of our permanents is a cost of the
+        // accompanying benefit. The player may decline. Simulate the trade rather than
+        // filtering out every target on our side as a hostile takeover.
+        if (players is Player.InCollection) {
+            val offer = each.body as? GatedEffect
+            val take = offer?.then as? GainControlEffect
+            if (take != null && offer.gate is Gate.MayDecide && offer.otherwise == null) {
+                ownSideSlot(take.target, requirements)?.let { return listOf(it to TargetPolarity.FLEXIBLE) }
+            }
+        }
+        // "You and target opponent each draw" visits players in turn order. The opponent's
+        // draw is the price of our own draw and should never veto an activation (Irulan).
+        if (players == Player.ActivePlayerFirst) {
+            val gate = each.body as? GatedEffect
+            val draw = gate?.then as? DrawCardsEffect
+            val recipients = (gate?.gate as? Gate.WhenCondition)?.condition as? AnyCondition
+            if (draw?.target == EffectTarget.Controller && gate.otherwise == null && recipients != null) {
+                val playersToDraw = recipients.conditions.filterIsInstance<PlayerIs>()
+                    .filter { it.subject == Player.You && !it.opponentOf }.map { it.player }
+                if (Player.ControllerOfSource in playersToDraw) {
+                    return playersToDraw.mapNotNull { playerSlotOf(it, requirements) }
+                        .map { it to if (requirements[it] is TargetOpponent) TargetPolarity.FLEXIBLE else TargetPolarity.BENEFICIAL }
+                }
+            }
         }
         // Huddle Up stores the targeted players, then visits that same collection in turn order.
         // The payoff is for each player in the original declaration, regardless of pick order.
@@ -3638,8 +3674,8 @@ object TargetPolarityAnalyzer {
         // "Create a token that's a copy of target artifact" (Saheeli's Artistry, Cackling
         // Counterpart's any-side kin): the token is ours whichever side the original sits on, as a
         // copied spell is. A copy of our own permanent is [ownCopySlot]'s gift; one any side can
-        // fill is the best permanent on the board, which only the simulation sees. A token handed
-        // to another player ([CreateTokenCopyOfTargetEffect.controller]) stays unread.
+        // fill is the best permanent on the board, which only the simulation sees. A targeted recipient
+        // of the copy is read by [tokenGiftSlot].
         if (leaf is CreateTokenCopyOfTargetEffect && leaf.controller == null) {
             return listOf(leaf.target to TargetPolarity.FLEXIBLE)
         }

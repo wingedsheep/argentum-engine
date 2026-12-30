@@ -10015,7 +10015,8 @@
                                         "prompt": "Select creatures for the left pile; the rest form the right pile",
                                         "selectedLabel": "left",
                                         "remainderLabel": "right",
-                                        "useTargetingUI": true
+                                        "useTargetingUI": true,
+                                        "asPile": true
                                     }
                                 ]
                             },

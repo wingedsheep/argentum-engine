@@ -85,7 +85,7 @@ val ExposeTheCulprit = card("Expose the Culprit") {
                         prompt = "Exile any number of face-up creatures you control with disguise",
                         useTargetingUI = true
                     )
-                    val piled = moveTracked(chosen, CardDestination.ToZone(Zone.EXILE))
+                    val piled = moveTracked(chosen, CardDestination.ToZone(Zone.EXILE), asPile = true)
                     move(
                         piled,
                         CardDestination.ToZone(Zone.BATTLEFIELD),

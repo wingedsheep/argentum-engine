@@ -34,11 +34,10 @@ val DeadpoolTradingCard = card("Deadpool, Trading Card") {
         "At the beginning of your upkeep, you lose 3 life.\n" +
         "{3}, Sacrifice this creature: Each other player draws a card."
 
-    // Face-down creatures aren't offered: the engine can't exchange text with one yet.
     replacementEffect(
         EntersWithChoice(
             ChoiceType.CREATURE_ON_BATTLEFIELD,
-            permanentFilter = GameObjectFilter.Creature.faceUp(),
+            permanentFilter = GameObjectFilter.Creature,
             mayChooseNothing = true,
             then = Effects.ExchangeTextBoxes(EffectTarget.Self, EffectTarget.ChosenCreature),
         )

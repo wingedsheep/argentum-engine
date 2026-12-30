@@ -418,7 +418,7 @@ sealed interface Gate {
      * spending one inside it, so declining costs nothing.
      *
      * @property abilityId The ability whose budget this gate reads. Budgets are tracked per
-     *   (source permanent, ability) — CR 603.2h scopes the rider to "*its source's controller*" for
+     *   (controller, source object, ability) — CR 603.2h scopes the rider to "*its source's controller*" for
      *   *that* ability, and the Nykthos Paragon ruling spells it out: two copies of the permanent
      *   each get their own use. The id is carried explicitly rather than read off `EffectContext`
      *   because `EffectContext.abilityIdentity` is definition-scoped and null for synthesized

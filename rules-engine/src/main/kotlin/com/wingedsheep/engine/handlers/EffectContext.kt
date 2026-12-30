@@ -916,3 +916,9 @@ data class EffectContext(
 }
 
 internal const val RESOLUTION_CHOSEN_OPPONENT = "resolution.chosenOpponent"
+
+/** Multiple players and pipeline stages of a single resolution share the same key. */
+internal fun GameState.recordGuessOrPile(context: EffectContext): GameState {
+    val key = context.objectReferences.resolutionKey ?: return this
+    return if (key in guessesOrPilesThisTurn) this else copy(guessesOrPilesThisTurn = guessesOrPilesThisTurn + key)
+}

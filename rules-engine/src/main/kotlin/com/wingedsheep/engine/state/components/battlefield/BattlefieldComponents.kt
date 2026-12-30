@@ -1035,24 +1035,17 @@ data class TriggeredAbilityFiredThisTurnComponent(
 }
 
 /**
- * Tracks which triggered abilities have already **applied their effect** this turn, for the printed
- * rider "Do this only once each turn" ([com.wingedsheep.sdk.scripting.TriggeredAbility.effectOncePerTurn]).
- *
- * Distinct from [TriggeredAbilityFiredThisTurnComponent] on purpose: that one records that an
- * ability *triggered* (a trigger cap — the ability stops triggering), this one records that an
- * ability's *effect* was applied (an effect cap — the ability keeps triggering, but at most one
- * instance per turn does anything). Written by the `Gate.OnceEachTurn` branch of
- * `GatedEffectExecutor`, atomically with the gate check, so two instances resolving back to back
- * can never both pass. Cleared at end of turn by `CleanupPhaseManager`.
+ * Stored on the player who took the action (CR 603.2h). Pending triggers still share that
+ * player's use after the source leaves, even when a new permanent occupies the same card slot.
  */
 @Serializable
 data class TriggeredAbilityEffectAppliedThisTurnComponent(
-    val abilityIds: Set<AbilityId> = emptySet()
+    val uses: Set<Pair<ObjectRef, AbilityId>> = emptySet()
 ) : Component {
-    fun withApplied(abilityId: AbilityId): TriggeredAbilityEffectAppliedThisTurnComponent =
-        copy(abilityIds = abilityIds + abilityId)
+    fun withApplied(source: ObjectRef, abilityId: AbilityId): TriggeredAbilityEffectAppliedThisTurnComponent =
+        copy(uses = uses + (source to abilityId))
 
-    fun hasApplied(abilityId: AbilityId): Boolean = abilityId in abilityIds
+    fun hasApplied(source: ObjectRef, abilityId: AbilityId): Boolean = (source to abilityId) in uses
 }
 
 /**

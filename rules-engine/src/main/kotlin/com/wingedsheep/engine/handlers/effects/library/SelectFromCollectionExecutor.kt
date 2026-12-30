@@ -5,6 +5,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PipelineState
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.handlers.recordGuessOrPile
 import com.wingedsheep.engine.handlers.effects.ChooserResolution
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
@@ -346,7 +347,8 @@ class SelectFromCollectionExecutor(
         }
         val eligibilityHidden = hiddenDeciders.isNotEmpty()
         val prior = context.pipeline.storedCollections
-        fun selectedWithoutAsking(selected: List<EntityId>, stateAfter: GameState = state): EffectResult {
+        val grouped = if (effect.asPile && cards.isNotEmpty()) state.recordGuessOrPile(context) else state
+        fun selectedWithoutAsking(selected: List<EntityId>, stateAfter: GameState = grouped): EffectResult {
             val collections = mutableMapOf(effect.storeSelected to selected)
             if (remainderName != null) collections[remainderName] = cards.filter { it !in selected }
             collections += HiddenPools.marks(listOfNotNull(effect.storeSelected, remainderName), hiddenDeciders, prior)
@@ -363,7 +365,7 @@ class SelectFromCollectionExecutor(
             val mustAsk = look || (requested > 0 && limits.payment > 0 && eligibilityHidden)
             if (!mustAsk) return selectedWithoutAsking(emptyList())
             return createDecision(
-                state, context, effect, emptyList(), 0, 0, decidingPlayerId,
+                grouped, context, effect, emptyList(), 0, 0, decidingPlayerId,
                 allCards = cards, nonSelectableCards = if (effect.showAllCards) cards else emptyList(),
                 controllerPermanentColors = controllerPermanentColors, hiddenDeciders = hiddenDeciders,
                 lookOnly = requested == 0
@@ -394,7 +396,7 @@ class SelectFromCollectionExecutor(
                     val conditionalMinimums = conditionalMinimumsFor(state, context, effect.from, effect.restrictions, eligibleCards, count)
                     val minSelections = conditionalMinimums.minOfOrNull { it.minimumSelections } ?: count
                     createDecision(
-                        state,
+                        grouped,
                         context,
                         effect,
                         eligibleCards,
@@ -416,7 +418,7 @@ class SelectFromCollectionExecutor(
                 if (count == 0) return noPicks(requested)
                 val nonSelectable = if (effect.showAllCards) cards.filter { it !in eligibleCards } else emptyList()
                 createDecision(
-                    state, context, effect, eligibleCards, 0, count, decidingPlayerId,
+                    grouped, context, effect, eligibleCards, 0, count, decidingPlayerId,
                     allCards = cards, nonSelectableCards = nonSelectable,
                     controllerPermanentColors = controllerPermanentColors, hiddenDeciders = hiddenDeciders
                 )
@@ -425,7 +427,7 @@ class SelectFromCollectionExecutor(
             is SelectionMode.Random -> {
                 val count = availableCount(requestedCount(selection.count))
                 // Preserve the seeded shuffle even at zero for existing game replays.
-                val (shuffledEligible, stateAfterShuffle) = state.nextRandom { shuffle(eligibleCards) }
+                val (shuffledEligible, stateAfterShuffle) = grouped.nextRandom { shuffle(eligibleCards) }
                 val selected = shuffledEligible.take(count)
                 val result = selectedWithoutAsking(selected, stateAfterShuffle)
                 if (selected.isEmpty()) return result

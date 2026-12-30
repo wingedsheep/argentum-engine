@@ -108,6 +108,17 @@ class ObjectTriggersTest : RulesTest({
             you.does(Effects.DestroyAll(creatures))
             you.life shouldBe 21
         }
+        fact("a sacrifice or destruction trigger ignores other departures and uses the object's old types") {
+            val objects = Filter.Artifact and Filter.Noncreature
+            you.controls(enchantment { countsEach(Triggers.a(objects).leaves(sacrificedOrDestroyed = true)) })
+            opponent.does(opponent.controls(artifact())) { Effects.SacrificeTarget(it) }
+            you.counters(CounterType.ENERGY) shouldBe 1
+            you.does(opponent.controls(artifact())) { Effects.Destroy(it) }
+            you.counters(CounterType.ENERGY) shouldBe 2
+            you.does(you.controls(artifact())) { Effects.Exile(it) }
+            you.does(you.controls(creature(1, 1, type = "Artifact Creature — Construct"))) { Effects.Destroy(it) }
+            you.counters(CounterType.ENERGY) shouldBe 2
+        }
         fact("destroyed by an opponent, and not by you") {
             you.controls(enchantment { countsEach(Triggers.a(Filter.Artifact.youControl()).leaves(destroyedByOpponent = true)) })
             val (one, other) = List(2) { you.controls(artifact()) }

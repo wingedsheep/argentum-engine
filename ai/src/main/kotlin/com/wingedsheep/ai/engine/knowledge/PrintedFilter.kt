@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.CharacteristicValue
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 
 /**
  * Whether a printed card, sitting in a deck list, would match a [GameObjectFilter] once it is cast
@@ -17,7 +18,7 @@ import com.wingedsheep.sdk.scripting.predicates.CardPredicate
  * something only a game knows (a chosen colour, another object's power, a target). A caller drops
  * such a filter rather than reading it as matching nothing, which would call its payoff unfed in
  * every deck. State predicates (tapped, attacking, entered this turn) are game state any card can
- * be in, so they don't narrow the match.
+ * be in, so they don't narrow the match. A mana ability, though, can be read from the card itself.
  *
  * It follows [com.wingedsheep.sdk.model.CompanionEligibility.matchesPrinted], which fails closed for
  * a deck-legality check; this one has to tell "no" from "can't tell".
@@ -25,6 +26,10 @@ import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 internal object PrintedFilter {
 
     fun matches(card: CardDefinition, filter: GameObjectFilter): Boolean? {
+        if (StatePredicate.HasManaAbility in filter.statePredicates &&
+            card.script.activatedAbilities.none { it.isManaAbility } &&
+            !(card.typeLine.isLand && card.typeLine.subtypes.any { it.value in Subtype.ALL_BASIC_LAND_TYPES })
+        ) return false
         val base = all(filter.cardPredicates.map { matches(card, it) })
         if (base == false || filter.anyOf.isEmpty()) return base
         return and(base, any(filter.anyOf.map { matches(card, it) }))
@@ -62,7 +67,8 @@ internal object PrintedFilter {
      */
     fun namesLandKind(filter: GameObjectFilter): Boolean {
         if (filter.anyOf.isNotEmpty()) return filter.anyOf.all(::namesLandKind)
-        return filter.cardPredicates.any(::namesLands) && isNarrow(filter, spells = false) == true
+        return (filter.cardPredicates.any(::namesLands) || StatePredicate.HasManaAbility in filter.statePredicates) &&
+            isNarrow(filter, spells = false) == true
     }
 
     private fun namesLands(predicate: CardPredicate): Boolean = when (predicate) {

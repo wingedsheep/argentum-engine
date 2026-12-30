@@ -16,6 +16,7 @@ import com.wingedsheep.engine.mechanics.combat.AttackedPermanents
 import com.wingedsheep.engine.mechanics.combat.CombatDefenders
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.handlers.recordGuessOrPile
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
@@ -269,6 +270,9 @@ class MoveCollectionExecutor(
                 moveToZone(state, context, cards, destination, effect.order, effect.revealed, effect.moveType, effect.faceDown, effect.noRegenerate, effect.storeMovedAs, effect.underOwnersControl, effect.revealToSelf, fromCollection = effect.from, entryCounterType = effect.addCounterType, countHidden = countHidden, entersWith = effect.entersWith, tappedIf = effect.tappedIf)
             is CardDestination.ToZoneExiledFrom ->
                 moveToZonesExiledFrom(state, context, cards, destination, effect)
+        }
+        if (effect.asPile && result.events.any { it is ZoneChangeEvent && it.entityId in cards }) {
+            result = result.copy(state = result.state.recordGuessOrPile(context))
         }
         val milledCandidates = context.pipeline.storedCollections[
             com.wingedsheep.engine.handlers.PipelineState.milledKey(effect.from)

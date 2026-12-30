@@ -5618,9 +5618,9 @@ object Effects {
     fun AddCountersToCollection(collection: CollectionSlot, counterType: CounterType, amount: DynamicAmount): Effect =
         AddCountersToCollectionEffect(collection.key, counterType, amount = amount)
 
-    /** The cards in [from] may be played from exile — see the String overload for the parameters. */
+    /** Omit [from] with [includeMatchingExiledCards] for a purely live permission over exile. */
     fun GrantMayPlayFromExile(
-        from: CollectionSlot,
+        from: CollectionSlot? = null,
         expiry: com.wingedsheep.sdk.scripting.effects.MayPlayExpiry =
             com.wingedsheep.sdk.scripting.effects.MayPlayExpiry.EndOfTurn,
         withAnyManaType: Boolean = false,
@@ -5653,7 +5653,7 @@ object Effects {
         affinityFor = affinityFor, genericCostReduction = genericCostReduction,
         grantsUndaunted = grantsUndaunted,
         foretellCostReduction = foretellCostReduction,
-        from = from.key,
+        from = from?.key,
         expiry = expiry,
         withAnyManaType = withAnyManaType,
         withAnyManaColor = withAnyManaColor,

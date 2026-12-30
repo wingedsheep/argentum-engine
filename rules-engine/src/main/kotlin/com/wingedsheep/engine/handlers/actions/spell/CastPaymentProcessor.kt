@@ -250,11 +250,6 @@ class CastPaymentProcessor(
         var poolAfterPayment = costHandler.payManaCost(pool, cost, spellContext)
             ?: return PaymentResult(state, emptyList(), "Insufficient mana in pool")
 
-        // Track mana spent for the event (unrestricted only — restricted changes tracked by count difference)
-        val unrestrictedBefore = ManaPool(poolComponent.white, poolComponent.blue, poolComponent.black, poolComponent.red, poolComponent.green, poolComponent.colorless, snowMana = poolComponent.snowMana, manaUnits = poolComponent.manaUnits, snowColorless = poolComponent.snowColorless)
-        val unrestrictedAfter = ManaPool(poolAfterPayment.white, poolAfterPayment.blue, poolAfterPayment.black, poolAfterPayment.red, poolAfterPayment.green, poolAfterPayment.colorless, snowMana = poolAfterPayment.snowMana, manaUnits = poolAfterPayment.manaUnits, snowColorless = poolAfterPayment.snowColorless)
-        val restrictedSpent = poolComponent.restrictedMana.size - poolAfterPayment.restrictedMana.size
-
         var whiteSpent = poolComponent.white - poolAfterPayment.white
         var blueSpent = poolComponent.blue - poolAfterPayment.blue
         var blackSpent = poolComponent.black - poolAfterPayment.black
@@ -332,15 +327,7 @@ class CastPaymentProcessor(
             return PaymentResult(state, emptyList(), "Insufficient mana in pool for X cost")
         }
 
-        // Consume provenance tags proportional to unrestricted mana pulled from the pool, plus the
-        // tags on each restricted unit spent. Everything is paid from the pool here, so there is
-        // no freshly-tapped-source provenance to add.
-        val unrestrictedSpent = (whiteSpent + blueSpent + blackSpent + redSpent + greenSpent + colorlessSpent) - restrictedSpent
-        val (poolWithProvenanceUpdated, unrestrictedProvenance) = poolAfterPayment.consumeProvenance(maxOf(0, unrestrictedSpent))
-        val spentProvenance = unrestrictedProvenance +
-            SpentManaProvenance.ofConsumedRestricted(poolComponent.restrictedMana, poolAfterPayment.restrictedMana) +
-            SpentManaProvenance.ofFloatingSnow(poolComponent.snowMana, poolComponent.snowTotal, poolAfterPayment.snowMana, poolAfterPayment.snowTotal)
-
+        val (poolWithProvenanceUpdated, spentProvenance) = poolAfterPayment.settleCastProvenance(pool)
         val newState = state.updateEntity(playerId) { container ->
             container.with(toComponent(poolWithProvenanceUpdated))
         }
@@ -380,11 +367,7 @@ class CastPaymentProcessor(
         val allocation = before.allocateFloating(cost, context, xValue * cost.xCount.coerceAtLeast(1), xColors)
             ?: return PaymentResult(state, emptyList(), "Insufficient mana in pool for complete allocation")
         val after = allocation.pool
-        val restrictedSpent = before.restrictedMana.size - after.restrictedMana.size
-        val (updated, ordinaryProvenance) = after.consumeProvenance(allocation.spent.total - restrictedSpent)
-        val provenance = ordinaryProvenance +
-            SpentManaProvenance.ofConsumedRestricted(before.restrictedMana, after.restrictedMana) +
-            SpentManaProvenance.ofFloatingSnow(before.snowMana, before.snowTotal, after.snowMana, after.snowTotal)
+        val (updated, provenance) = after.settleCastProvenance(before)
         val spent = allocation.spent
         return PaymentResult(
             state.updateEntity(playerId) { it.with(toComponent(updated)) },
@@ -485,24 +468,8 @@ class CastPaymentProcessor(
             xRemainingToPay--
         }
 
-        // Consume provenance tags proportional to unrestricted mana pulled from the pool during the
-        // floating-mana phase. Freshly-tapped sources (below) contribute their own provenance —
-        // unlike the legacy Treasure counter, general provenance covers solver-tapped mana too
-        // (Caves and the LCI mana-source lands are tapped directly, not filtered out like Treasure).
-        val poolUnrestrictedSpent = maxOf(
-            0,
-            (poolComponent.white - poolAfterPayment.white) +
-                (poolComponent.blue - poolAfterPayment.blue) +
-                (poolComponent.black - poolAfterPayment.black) +
-                (poolComponent.red - poolAfterPayment.red) +
-                (poolComponent.green - poolAfterPayment.green) +
-                (poolComponent.colorless - poolAfterPayment.colorless)
-        )
-        val (poolWithProvenanceUpdated, poolProvenance) = poolAfterPayment.consumeProvenance(poolUnrestrictedSpent)
-        var spentProvenance = poolProvenance +
-            SpentManaProvenance.ofConsumedRestricted(poolComponent.restrictedMana, poolAfterPayment.restrictedMana) +
-            SpentManaProvenance.ofFloatingSnow(poolComponent.snowMana, poolComponent.snowTotal, poolAfterPayment.snowMana, poolAfterPayment.snowTotal)
-
+        val (poolWithProvenanceUpdated, poolProvenance) = poolAfterPayment.settleCastProvenance(pool)
+        var spentProvenance = poolProvenance
         currentState = currentState.updateEntity(playerId) { container ->
             container.with(toComponent(poolWithProvenanceUpdated))
         }

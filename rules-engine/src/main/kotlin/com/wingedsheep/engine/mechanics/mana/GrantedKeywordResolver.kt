@@ -252,6 +252,10 @@ class GrantedKeywordResolver(
         val state = spell.state
         if (!affectsCaster(grant, state, controllerId, spell.casterId)) return false
         if ((grant.fromZone != null || grant.fromZoneOtherThan != null) && !coversZone(grant, spell.zone)) return false
+        grant.paidWithManaFrom?.let { type ->
+            val paid = spell.id?.let { state.getEntity(it)?.get<SpellOnStackComponent>() }
+            if ((paid?.manaSpentByCardType?.get(type) ?: 0) == 0) return false
+        }
         if (!grant.firstEachTurn) return spell.matches(grant.spellFilter, sourceId, controllerId)
 
         // Cast-trigger detection runs after the new record is appended. Judge the current

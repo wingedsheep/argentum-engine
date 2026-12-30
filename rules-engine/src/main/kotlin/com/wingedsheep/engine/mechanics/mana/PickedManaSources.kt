@@ -203,7 +203,7 @@ internal class PickedManaSources(
 
     /** The colors [cost] tells apart, or every color when some mana may be spent as another. */
     private val toldApart: Set<Color> =
-        if (empty.spendingColors.isNotEmpty() || context?.substituteColor != null || context?.spendAsAnyColor != null) Color.entries.toSet()
+        if (empty.colorsFor(context).isNotEmpty() || context?.substituteColor != null || context?.spendAsAnyColor != null) Color.entries.toSet()
         else Color.entries.filterTo(LinkedHashSet()) { color ->
             cost.symbols.any { it !is ManaSymbol.Generic && ManaCost(listOf(it)).colors.contains(color) }
         }
