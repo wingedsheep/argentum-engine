@@ -1,6 +1,7 @@
 package com.wingedsheep.rules.effects
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.registry.TokenArtRegistry
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
@@ -887,6 +888,22 @@ class ObjectEffectsTest : RulesTest({
     }
 
     section("Tokens") {
+        fact("a partial reprint sheet keeps its own matching art and falls back to the original token identity") {
+            val art = TokenArtRegistry()
+            val colorless = TokenPrinting("Thopter", "first", 1, 1, emptySet())
+            art.register("OLD", listOf(colorless, colorless.copy(imageUri = "second")))
+            art.register("NEW", listOf(colorless.copy(imageUri = "blue", colors = setOf(Color.BLUE))))
+            art.register("OTHER", listOf(TokenPrinting("Knight", "knight")))
+
+            fun images(set: String, colors: Set<Color> = emptySet()) =
+                art.resolveAll("Maker#OLD-1", "Thopter", 1, 1, colors, set)
+
+            images("OTHER") shouldBe listOf("first", "second")
+            images("NEW") shouldBe listOf("first", "second")
+            images("NEW", setOf(Color.BLUE)) shouldBe listOf("blue")
+            images("NEW", setOf(Color.RED)) shouldBe listOf("blue")
+        }
+
         rule("701.16a", "investigating makes a Clue") {
             you.does(Effects.Investigate(2))
             you.tokens.map { it.subtypes } shouldBe List(2) { setOf("Clue") }
