@@ -17,6 +17,8 @@ import com.wingedsheep.sdk.scripting.values.*
 import com.wingedsheep.sdk.dsl.Targets
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
 import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
@@ -861,6 +863,25 @@ class ChoiceEffectsTest : RulesTest({
             chooseOption(0)
             resolve()
             you.battlefield shouldBe emptyList()
+        }
+        rule("608.2d", "and an optional choice doesn't name one either") {
+            val printed = "You may sacrifice an artifact or discard a card. If you do, you gain 1 life."
+            fun offer(text: String? = printed) = Effects.May(ChooseActionEffect(listOf(
+                EffectChoice("Sacrifice an artifact", Effects.SacrificeOwn(Filter.Artifact) then gainLife(),
+                    FeasibilityCheck.ControlsPermanentMatching(Filter.Artifact)),
+                EffectChoice("Discard a card", Patterns.Hand.discardCards(1) then gainLife(), FeasibilityCheck.HasCardsInZone(Zone.HAND)),
+            )), descriptionOverride = text)
+            fun asked() = pending<YesNoDecision>().prompt.also { no() }
+            you.holds(land())
+            you.does(offer())
+            asked() shouldBe "You may discard a card. If you do, you gain 1 life."
+            you.does(offer(text = null))
+            asked() shouldContain "Discard a card"
+            you.does(offer(text = null))
+            asked() shouldNotContain "Sacrifice an artifact"
+            you.controls(artifact())
+            you.does(offer())
+            asked() shouldBe printed
         }
     }
 

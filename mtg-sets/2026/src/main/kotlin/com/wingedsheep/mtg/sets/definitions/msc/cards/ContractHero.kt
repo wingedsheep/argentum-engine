@@ -45,7 +45,8 @@ val ContractHero = card("Contract Hero") {
                 Patterns.Hand.discardCards(1) then Effects.ModifyStats(2, 0, EffectTarget.Self),
                 FeasibilityCheck.HasCardsInZone(zone = Zone.HAND)
             )
-        )))
+        )), descriptionOverride = "You may sacrifice an artifact or discard a card. If you do, this creature " +
+            "gets +2/+0 until end of turn.")
     }
 
     metadata {
